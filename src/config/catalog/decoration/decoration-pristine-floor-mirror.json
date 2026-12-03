@@ -1,0 +1,42 @@
+{
+  "id": "decoration-pristine-floor-mirror",
+  "category": "decoration",
+  "name": {
+    "en": "Pristine Floor Mirror",
+    "zh": "清楚落地镜",
+    "ja": "清楚なフロアミラー  ",
+    "ru": "Напольное зеркало «Ясность»",
+    "fr": "Miroir sur pied clareté",
+    "th": "กระจกตั้งพื้นชัดแจ๋ว",
+    "id": "Pristine Floor Mirror"
+  },
+  "icon": "decoration-pristine-floor-mirror",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "pink"
+  ]
+}

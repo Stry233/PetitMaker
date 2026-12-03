@@ -1,0 +1,50 @@
+{
+  "id": "furniture-reading-room-desk",
+  "category": "furniture",
+  "name": {
+    "en": "Reading Room Desk",
+    "zh": "阅读室自习桌",
+    "ja": "読書室の自習机  ",
+    "ru": "Учебный стол в читальном зале",
+    "fr": "Étagère de rangement de salle de lecture",
+    "th": "โต๊ะทบทวนบทเรียนห้องอ่านหนังสือ",
+    "id": "Reading Room Desk"
+  },
+  "icon": "furniture-reading-room-desk",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "desk",
+    "series": "reading-room"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "书桌"
+  ]
+}

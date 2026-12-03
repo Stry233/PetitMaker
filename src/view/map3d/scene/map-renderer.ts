@@ -32,6 +32,7 @@ import type { PassiveOverlays, ViewSettingsTarget } from '../../shared/viewport/
 import type { EventBus } from '../../../core/commands/event-bus';
 import type { EditorEvents } from '../../../state/editing/events';
 import { leaseModelCaches } from '../models/cache-lease';
+import { loadMapModels } from '../models/registry';
 import type { CameraAngle } from '../../../state/view-camera';
 import type { SeenView } from '../camera/camera-pose';
 import { islandBounds } from '../camera/controls';
@@ -167,6 +168,12 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.requestRender();
   };
 
+  /** Fetches the models `state`'s objects draw with, so a scene built for it next shows each object
+   *  from its first frame. A failed fetch is left to the object layer, which keeps asking. */
+  static prepare(state: GridState): Promise<void> {
+    return loadMapModels(state).catch(() => {});
+  }
+
   /** `bus` makes this a view on the editor: it tells camera moves there, and mirrors the map's edits
    *  unless `still` (a stand-in, `state/map-stand-in.ts`, whose map the edits are not). */
   constructor(private container: HTMLElement, private liveState: GridState, bus?: EventBus<EditorEvents>, opts?: { still?: boolean }) {
@@ -211,6 +218,11 @@ export class MapRenderer3D implements ViewSettingsTarget {
       scene: this.scene, sharedMat: this.sharedMat, modelMat: this.modelMat,
       state: () => this.liveState, hiddenLayers: () => this.hiddenLayers, quality: this.modelQuality,
       running: () => this.running, requestRender: this.requestRender,
+      modelsArrived: () => {
+        this.recastShadows();
+        this.objectDirty.mark('chrome');
+        this.requestRender();
+      },
     });
     this.motion = new ObjectMotion({
       drawn: (id) => this.instances.drawn(id), state: () => this.liveState,
@@ -245,6 +257,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
         // more than rebuilding the whole set from the live map once on resume.
         if (!this.running) {
           this.objectsStale = true;
+          if (data.added) this.instances.prefetch(data.added);
           return;
         }
         let roads = false;

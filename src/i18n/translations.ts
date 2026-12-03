@@ -13,8 +13,11 @@ export const translations: { en: Table } & Partial<Record<Locale, Table>> = { en
  *  it first shows that locale (`loadHelpTables`). A lookup reads the interface table first. */
 export const helpTranslations: Partial<Record<Locale, Table>> = {};
 
-/** Each other locale's table as its own chunk, fetched when the editor first shows that locale. */
-const LOADERS: Readonly<Record<Exclude<Locale, 'en'>, () => Promise<Table>>> = {
+/** Each other locale's table as its own chunk, fetched when the editor first shows that locale. A Lite
+ *  package that leaves a language out (`LiteHost.locales`) loads its tables as an empty module
+ *  (`scripts/edition-build.mts:liteLocalePlugin`), whose missing table registers nothing, so that
+ *  language's lookups read English. */
+const LOADERS: Readonly<Record<Exclude<Locale, 'en'>, () => Promise<Table | undefined>>> = {
   zh: () => import('./locales/zh').then((m) => m.zh),
   ja: () => import('./locales/ja').then((m) => m.ja),
   ru: () => import('./locales/ru').then((m) => m.ru),
@@ -23,7 +26,7 @@ const LOADERS: Readonly<Record<Exclude<Locale, 'en'>, () => Promise<Table>>> = {
   fr: () => import('./locales/fr').then((m) => m.fr),
 };
 
-const HELP_LOADERS: Readonly<Record<Locale, () => Promise<Table>>> = {
+const HELP_LOADERS: Readonly<Record<Locale, () => Promise<Table | undefined>>> = {
   en: () => import('./locales/help/en').then((m) => m.helpEn),
   zh: () => import('./locales/help/zh').then((m) => m.helpZh),
   ja: () => import('./locales/help/ja').then((m) => m.helpJa),
@@ -38,10 +41,11 @@ const arrivals = createSignal<number>(0);
 export const onLocaleTables = (listener: () => void): (() => void) => arrivals.subscribe(listener);
 export const localeTablesVersion = (): number => arrivals.get();
 
-/** Puts `table` in the registry as `locale`'s interface table, or its Help table. */
-export function registerLocaleTable(locale: Locale, table: Table, part: 'ui' | 'help' = 'ui'): void {
+/** Puts `table` in the registry as `locale`'s interface table, or its Help table; a table the package
+ *  left out changes nothing. */
+export function registerLocaleTable(locale: Locale, table: Table | undefined, part: 'ui' | 'help' = 'ui'): void {
   const tables = part === 'ui' ? translations : helpTranslations;
-  if (tables[locale] === table) return;
+  if (!table || tables[locale] === table) return;
   tables[locale] = table;
   arrivals.emit(arrivals.get() + 1);
 }

@@ -1,0 +1,43 @@
+{
+  "id": "greenery-street-potted-plant",
+  "category": "greenery",
+  "name": {
+    "en": "Street Potted Plant",
+    "zh": "街头盆栽",
+    "ja": "街角の観葉植物  ",
+    "ru": "Уличное растение в горшке",
+    "fr": "Plante en pot de rue",
+    "th": "กระถางริมทาง",
+    "id": "Street Potted Plant"
+  },
+  "icon": "greenery-street-potted-plant",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter",
+    "series": "street"
+  },
+  "mainColors": [
+    "white"
+  ]
+}

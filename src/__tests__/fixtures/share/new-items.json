@@ -1,0 +1,265 @@
+{
+ "catalogHash": 3353741836,
+ "cases": {
+  "rug-with-sofa": {
+   "templateId": "hexia",
+   "save": {
+    "version": 3,
+    "templateId": "hexia",
+    "cells": "10895*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,8181*_",
+    "objects": [
+     {
+      "id": "spec-decoration-baridi-crochet-rug-0",
+      "catalogId": "decoration-baridi-crochet-rug",
+      "x": 86,
+      "y": 57,
+      "rotation": 0,
+      "elevation": 0
+     },
+     {
+      "id": "spec-furniture-azure-vein-sofa-1",
+      "catalogId": "furniture-azure-vein-sofa",
+      "x": 86,
+      "y": 57,
+      "rotation": 0,
+      "elevation": 0
+     }
+    ],
+    "metadata": {
+     "savedAt": "2026-12-01T23:49:58.733Z"
+    },
+    "manifest": {
+     "appVersion": "0.0.0",
+     "saveVersion": 3,
+     "templateHash": 3695399512,
+     "catalogHash": 3353741836,
+     "exportedAt": "2026-12-01T23:49:58.736Z",
+     "integrity": "be825209"
+    }
+   },
+   "payload": "UDIEAAMFaGV4aWFYUkPcDArmxwYAAwNwaW5SrVPuCWO2NbBskBMdO3q79Pn32FP1RG3mu/t29IfPYAAAAAAAAAAAwfCSCbUmg2B6Rsq6T5JNQoQfgagJ3Y1sufTPia1JgjeUD2nHbyBpi/O4VAoP4DjbXRTcc3urcanXCAvToHrx8VMcAAAAAAAAAAAAAAAJsKcIOKSibKatMhiz4AAA",
+   "canonical": "dfd29a29100da3fb2afedbef70318ae3b14b2ac433143dc8214d8d2ac84b037d",
+   "standing": [
+    {
+     "item": "decoration-baridi-crochet-rug",
+     "x": 86,
+     "y": 57,
+     "rotation": 0,
+     "elevation": 0,
+     "table": null
+    },
+    {
+     "item": "furniture-azure-vein-sofa",
+     "x": 86,
+     "y": 57,
+     "rotation": 0,
+     "elevation": 0,
+     "table": null
+    }
+   ]
+  },
+  "table-with-items": {
+   "templateId": "hexia",
+   "save": {
+    "version": 3,
+    "templateId": "hexia",
+    "cells": "10895*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,8181*_",
+    "objects": [
+     {
+      "id": "spec-furniture-art-studio-desk-0",
+      "catalogId": "furniture-art-studio-desk",
+      "x": 86,
+      "y": 58,
+      "rotation": 0,
+      "elevation": 0
+     },
+     {
+      "id": "spec-decoration-amberfall-blue-gemstones-1",
+      "catalogId": "decoration-amberfall-blue-gemstones",
+      "x": 86,
+      "y": 58,
+      "rotation": 0,
+      "elevation": 0
+     },
+     {
+      "id": "spec-decoration-amberfall-red-gemstones-2",
+      "catalogId": "decoration-amberfall-red-gemstones",
+      "x": 87,
+      "y": 58,
+      "rotation": 0,
+      "elevation": 0
+     }
+    ],
+    "metadata": {
+     "savedAt": "2026-12-01T23:49:58.881Z"
+    },
+    "manifest": {
+     "appVersion": "0.0.0",
+     "saveVersion": 3,
+     "templateHash": 3695399512,
+     "catalogHash": 3353741836,
+     "exportedAt": "2026-12-01T23:49:58.883Z",
+     "integrity": "05aa2af3"
+    }
+   },
+   "payload": "UDIEAAMFaGV4aWFYUkPcDArmxwYAAwNwaW7icjbWdZ6XOSTRndrBm5CE8pnOIsm/dSYKr+WLdRwwwAAAAAAAAAAAwfCSCbUmg2B6Rsq6T5JNQoQfgagJ3Y1sufTPia1JgjeUD2nHbyBpi/O4VAoP4DjbXRTcc3urcanXCAvToHrx8VMcAAAAAAAAAAAAAAAI3KhUMjvqQrInVDVhoUtZZAAA",
+   "canonical": "d26614dee13a64573f4e723c67bbca89960901b0d33bf4099a9b79b7c26fae6d",
+   "standing": [
+    {
+     "item": "decoration-amberfall-blue-gemstones",
+     "x": 86,
+     "y": 58,
+     "rotation": 0,
+     "elevation": 0,
+     "table": "furniture-art-studio-desk"
+    },
+    {
+     "item": "furniture-art-studio-desk",
+     "x": 86,
+     "y": 58,
+     "rotation": 0,
+     "elevation": 0,
+     "table": null
+    },
+    {
+     "item": "decoration-amberfall-red-gemstones",
+     "x": 87,
+     "y": 58,
+     "rotation": 0,
+     "elevation": 0,
+     "table": "furniture-art-studio-desk"
+    }
+   ]
+  },
+  "half-cell-decoration": {
+   "templateId": "hexia",
+   "save": {
+    "version": 3,
+    "templateId": "hexia",
+    "cells": "10895*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,8181*_",
+    "objects": [
+     {
+      "id": "spec-decoration-fluffy-yeti-standee-0",
+      "catalogId": "decoration-fluffy-yeti-standee",
+      "x": 86.5,
+      "y": 58,
+      "rotation": 0,
+      "elevation": 0
+     },
+     {
+      "id": "spec-decoration-bazaar-stage-1",
+      "catalogId": "decoration-bazaar-stage",
+      "x": 89.5,
+      "y": 58.5,
+      "rotation": 0,
+      "elevation": 0
+     }
+    ],
+    "metadata": {
+     "savedAt": "2026-12-01T23:49:58.913Z"
+    },
+    "manifest": {
+     "appVersion": "0.0.0",
+     "saveVersion": 3,
+     "templateHash": 3695399512,
+     "catalogHash": 3353741836,
+     "exportedAt": "2026-12-01T23:49:58.914Z",
+     "integrity": "28a27156"
+    }
+   },
+   "payload": "UDIEAgMFaGV4aWFYUkPcDArmxwYAAwNwaW5U2vbZslK7caQAYYvz1BT3RSuyvx6U3UPZYsdFoM1unwAAAAAAAAAAwfCSCbUmg2B6Rsq6T5JNQoQfgagJ3Y1sufTPia1JgjeUD2nHbyBpi/O4VAoP4DjbXRTcc3urcanXCAvToHrx8VMcAAAAAAAAAAAAAAAI3KhUMjumY5nAroSYQAAA",
+   "canonical": "465c35254edb8c382cc150241146decf41c39fc5d2a6f33ca873319019cc8d85",
+   "standing": [
+    {
+     "item": "decoration-fluffy-yeti-standee",
+     "x": 86.5,
+     "y": 58,
+     "rotation": 0,
+     "elevation": 0,
+     "table": null
+    },
+    {
+     "item": "decoration-bazaar-stage",
+     "x": 89.5,
+     "y": 58.5,
+     "rotation": 0,
+     "elevation": 0,
+     "table": null
+    }
+   ]
+  },
+  "water-item": {
+   "templateId": "hexia",
+   "save": {
+    "version": 3,
+    "templateId": "hexia",
+    "cells": "9548*_,4*t2:0,165*_,4*t2:0,165*_,4*t2:0,165*_,4*t2:0,836*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,8181*_",
+    "objects": [
+     {
+      "id": "spec-decoration-simple-floating-platform-0",
+      "catalogId": "decoration-simple-floating-platform",
+      "x": 85,
+      "y": 57,
+      "rotation": 0,
+      "elevation": 0
+     },
+     {
+      "id": "spec-decoration-holiday-fishing-boat-1",
+      "catalogId": "decoration-holiday-fishing-boat",
+      "x": 85,
+      "y": 58.5,
+      "rotation": 0,
+      "elevation": 0
+     },
+     {
+      "id": "spec-decoration-paper-boat-lantern-2",
+      "catalogId": "decoration-paper-boat-lantern",
+      "x": 90,
+      "y": 57,
+      "rotation": 0,
+      "elevation": 0
+     }
+    ],
+    "metadata": {
+     "savedAt": "2026-12-01T23:49:58.997Z"
+    },
+    "manifest": {
+     "appVersion": "0.0.0",
+     "saveVersion": 3,
+     "templateHash": 3695399512,
+     "catalogHash": 3353741836,
+     "exportedAt": "2026-12-01T23:49:59.000Z",
+     "integrity": "9c3878de"
+    }
+   },
+   "payload": "UDIEAgMFaGV4aWFYUkPcDArmxwYAAwNwaW5gaDP3sMpMKgKg2MYRL93oI6e3hxfN+sg4OtW6Fa5nOgAAAAAAAAABeH0kCYbPPAUdRxv2Wkw+lL1YkVaYwE70/aarGSkzng05PdAH6zV1co+BKea49c0B4a4Ddlaq9IOemZklE5diiCVuVKpCiFmVIy59AAAAAAAAAAAAAAAAAKJ1n0veCKWvhHhvEczKUyHMIUgAAA==",
+   "canonical": "114526b0bfe5ed8edb0cd6e08acaaf7ffc1b6f37197a08df70353f8797c4156d",
+   "standing": [
+    {
+     "item": "decoration-simple-floating-platform",
+     "x": 85,
+     "y": 57,
+     "rotation": 0,
+     "elevation": 0,
+     "table": null
+    },
+    {
+     "item": "decoration-paper-boat-lantern",
+     "x": 90,
+     "y": 57,
+     "rotation": 0,
+     "elevation": 0,
+     "table": null
+    },
+    {
+     "item": "decoration-holiday-fishing-boat",
+     "x": 85,
+     "y": 58.5,
+     "rotation": 0,
+     "elevation": 0,
+     "table": null
+    }
+   ]
+  }
+ }
+}

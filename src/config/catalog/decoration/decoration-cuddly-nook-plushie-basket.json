@@ -1,0 +1,42 @@
+{
+  "id": "decoration-cuddly-nook-plushie-basket",
+  "category": "decoration",
+  "name": {
+    "en": "Cuddly Nook Plushie Basket",
+    "zh": "毛绒偶憩玩偶筐",
+    "ja": "憩いのふわもこ収納ボックス",
+    "ru": "Корзина для игрушек «Плюшевый уют»",
+    "fr": "Panier à peluches coin douillet",
+    "th": "ตะกร้าตุ๊กตาขนฟูนุ่มสบาย",
+    "id": "Cuddly Nook Plushie Basket"
+  },
+  "icon": "decoration-cuddly-nook-plushie-basket",
+  "width": 1,
+  "height": 1,
+  "loadValue": 109.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "pink"
+  ]
+}

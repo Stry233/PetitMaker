@@ -1,0 +1,50 @@
+{
+  "id": "greenery-maizeglow-potted-plant",
+  "category": "greenery",
+  "name": {
+    "en": "Maizeglow Potted Plant",
+    "zh": "暖黄新草盆栽",
+    "ja": "ポカポカ黄色の鉢植え",
+    "ru": "Растение в горшке соломенного цвета",
+    "fr": "Plante en pot éclat de maïs",
+    "th": "กระถางแสงละไม",
+    "id": "Maizeglow Potted Plant"
+  },
+  "icon": "greenery-maizeglow-potted-plant",
+  "width": 1,
+  "height": 1,
+  "loadValue": 108,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter",
+    "series": "maizeglow"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "大摆件",
+    "Large Decorations",
+    "落地盆栽",
+    "Floor Plants"
+  ]
+}

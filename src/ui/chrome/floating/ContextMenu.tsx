@@ -18,7 +18,7 @@ import { pressCommand } from '../../../editor/commands/run';
 import { deleteMenuObject, latchMove, latchMultiSelect, menuTarget, turnObjectQuarter } from '../../../editor/editing/object-menu';
 import { MAP_MENU_ENTRY } from '../../../editor/back/back-out';
 import { localizedName, useLocale, useT } from '../../../i18n/context';
-import { iconUrl } from '../../../assets/icon-urls';
+import { iconArt } from '../../../assets/icon-urls';
 import type { InputMode } from '../../../platform/device/input-mode';
 import { z } from '../../design/styles';
 import { LINE, PLATE_INK } from '../../design/tokens';
@@ -104,7 +104,7 @@ export function terrainMenuRows(t: Resolver, isGround: boolean, paste = false, t
 export function MenuHeader({ item, name }: { item: ReturnType<typeof getCatalogItem>; name: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '0 0 8px', marginBottom: 4, borderBottom: `1px solid ${LINE}` }}>
-      <Thumb {...(item?.icon ? { src: iconUrl(item.icon) } : {})} {...(item?.color ? { color: item.color } : {})} />
+      <Thumb art={item?.icon ? iconArt(item.icon) : undefined} {...(item?.color ? { color: item.color } : {})} />
       <span data-testid="context-menu-name" style={{ ...roleFont('head'), color: PLATE_INK, maxWidth: 220, lineHeight: 1.15, overflowWrap: 'break-word' }}>{name}</span>
     </div>
   );

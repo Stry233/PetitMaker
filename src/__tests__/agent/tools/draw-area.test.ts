@@ -245,13 +245,13 @@ describe('draw_area', () => {
 
   it('does not take a thing facing another way for the thing drawn', async () => {
     const { state, run } = world();
-    await run({ x: 10, y: 10, rows: ['s'], legend: ['s=building-stall'] });
-    const turned = await run({ x: 10, y: 10, rows: ['s'], legend: ['s=building-stall@90'] });
+    await run({ x: 10, y: 10, rows: ['s'], legend: ['s=other-medium-trading-rack'] });
+    const turned = await run({ x: 10, y: 10, rows: ['s'], legend: ['s=other-medium-trading-rack@90'] });
     expect(turned.content).not.toMatch(/already there/);
     expect(turned.content).toMatch(/facing 0/);
-    const swapped = await run({ x: 10, y: 10, rows: ['s'], legend: ['s=building-stall@90'], replace: true });
+    const swapped = await run({ x: 10, y: 10, rows: ['s'], legend: ['s=other-medium-trading-rack@90'], replace: true });
     expect(swapped.isError, swapped.content).toBe(false);
-    expect([...state.objects.values()].filter((o) => o.catalogId === 'building-stall').map((o) => o.rotation)).toEqual([90]);
+    expect([...state.objects.values()].filter((o) => o.catalogId === 'other-medium-trading-rack').map((o) => o.rotation)).toEqual([90]);
   });
 
   it('raises the level drawn under a building\'s own footprint, and says when the building cannot stand', async () => {

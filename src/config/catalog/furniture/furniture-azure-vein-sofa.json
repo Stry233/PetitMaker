@@ -1,0 +1,48 @@
+{
+  "id": "furniture-azure-vein-sofa",
+  "category": "furniture",
+  "name": {
+    "en": "Azure Vein Sofa",
+    "zh": "蓝色矿脉沙发",
+    "ja": "青い鉱脈ソファ  ",
+    "ru": "Диван «Синяя рудная жила»",
+    "fr": "Canap filon bleu",
+    "th": "โซฟาสายแร่สีฟ้า",
+    "id": "Azure Vein Sofa"
+  },
+  "icon": "furniture-azure-vein-sofa",
+  "width": 2,
+  "height": 1,
+  "loadValue": 188.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "座椅",
+    "Seating",
+    "沙发",
+    "Sofas & Armchairs"
+  ]
+}

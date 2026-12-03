@@ -10,7 +10,7 @@ import type { GridState, PlacedObject } from '../../../core/model/types';
 import type { AnnotationsState } from '../../../core/model/annotations';
 import { isCoatingItem } from '../../../core/model/traits';
 import { getCatalogItem } from '../../../state/catalog';
-import { iconUrl } from '../../../assets/icon-urls';
+import { iconArt, type IconArt } from '../../../assets/icon-urls';
 import { annotationInkScale } from '../../../core/model/annotation/text-metrics';
 import { TILE_SIZE } from '../geometry/world';
 import { surfaceImagesReady } from '../../shared/road/surface-image';
@@ -18,7 +18,7 @@ import { roadTileReady } from '../../shared/road/tile-texture';
 import { roadMaterialSettled } from '../../shared/road/material';
 import { noteTagLabel, pictureNotes } from '../../shared/annotation/draw-options';
 import { decodeIcons } from '../draw/icon-texture';
-import { objectSpriteUrl } from '../draw/object-sprite';
+import { objectSpriteArt } from '../draw/object-sprite';
 import { BaseLayer } from '../layers/base-layer';
 import { TerrainLayer } from '../layers/terrain-layer';
 import { ObjectLayer } from '../layers/object-layer';
@@ -45,30 +45,30 @@ export async function captureDetachedState(
 app: PIXI.Application, destroyed: () => boolean, state: GridState, capture: DetachedCaptureOptions = {},
 ): Promise<HTMLCanvasElement | null> {
   const { maxPx = 640, frame } = capture;
-  const icons = new Set<string>();
-  const tiles = new Set<string>();
+  const icons = new Set<IconArt>();
+  const tiles = new Set<IconArt>();
 
   let banded = false;
   for (const obj of state.objects.values()) {
     const item = getCatalogItem(obj.catalogId);
     if (item?.roadMaterial) banded = true;
 
-    const url = objectSpriteUrl(obj, item);
-    if (url) icons.add(url);
-    // A road carries a colour, so it has no sprite url — its art reaches the map as the fill of
+    const art = objectSpriteArt(obj, item);
+    if (art) icons.add(art);
+    // A road carries a colour, so it has no sprite — its art reaches the map as the fill of
     // its surface instead, one tile per material.
     const tile = isCoatingItem(item) ? item!.icon : undefined;
-    const tileUrl = tile ? iconUrl(tile) : undefined;
-    if (tileUrl) tiles.add(tileUrl);
+    const tileArt = tile ? iconArt(tile) : undefined;
+    if (tileArt) tiles.add(tileArt);
   }
   // A flag carries the object's own picture (`overlay/ghost.ts:paintItemSprite`).
   for (const obj of capture.flagged ?? []) {
-    const url = objectSpriteUrl(obj, getCatalogItem(obj.catalogId));
-    if (url) icons.add(url);
+    const art = objectSpriteArt(obj, getCatalogItem(obj.catalogId));
+    if (art) icons.add(art);
   }
   await Promise.all([
     surfaceImagesReady(Array.from(state.objects.values(), obj => getCatalogItem(obj.catalogId))), decodeIcons(icons),
-    ...[...tiles].map((url) => roadTileReady(url)), ...(banded ? [roadMaterialSettled()] : []),
+    ...[...tiles].map((art) => roadTileReady(art)), ...(banded ? [roadMaterialSettled()] : []),
   ]);
   if (destroyed()) return null;
 

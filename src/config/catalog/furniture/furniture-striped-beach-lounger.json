@@ -1,0 +1,48 @@
+{
+  "id": "furniture-striped-beach-lounger",
+  "category": "furniture",
+  "name": {
+    "en": "Striped Beach Lounger",
+    "zh": "条纹沙滩躺椅",
+    "ja": "ストライプのビーチチェア",
+    "ru": "Полосатый шезлонг",
+    "fr": "Chaise longue de plage à rayures",
+    "th": "เก้าอี้ชายหาดลายทาง",
+    "id": "Striped Beach Lounger"
+  },
+  "icon": "furniture-striped-beach-lounger",
+  "width": 1.5,
+  "height": 2,
+  "loadValue": 300,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "lounger"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "床",
+    "躺椅",
+    "Beds",
+    "Loungers"
+  ]
+}

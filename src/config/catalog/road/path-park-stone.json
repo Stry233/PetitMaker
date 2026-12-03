@@ -5,11 +5,11 @@
   "name": {
     "en": "Park Stone Path",
     "zh": "公园石板路",
-    "ja": "公園の石の道",
+    "ja": "公園の石畳の道",
     "ru": "Парковая каменная дорожка",
-    "th": "ทางหินสวนสาธารณะ",
-    "id": "Jalan Batu Taman",
-    "fr": "Chemin de pierres de parc"
+    "th": "ทางเดินหินสวนสาธารณะ",
+    "id": "Park Stone Path",
+    "fr": "Chemin pavé du parc"
   },
   "color": "#9b7b74",
   "width": 1,

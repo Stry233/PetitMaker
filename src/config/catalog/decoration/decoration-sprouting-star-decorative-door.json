@@ -1,0 +1,43 @@
+{
+  "id": "decoration-sprouting-star-decorative-door",
+  "category": "decoration",
+  "name": {
+    "en": "Sprouting Star Decorative Door",
+    "zh": "露芽星装饰门",
+    "ja": "芽吹く星のフェイクドア",
+    "ru": "Декоративная дверь «Росток Луки»",
+    "fr": "Porte décorée étoile germée",
+    "th": "ประตูตกแต่งดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Decorative Door"
+  },
+  "icon": "decoration-sprouting-star-decorative-door",
+  "width": 2,
+  "height": 0.5,
+  "loadValue": 149.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

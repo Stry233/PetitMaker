@@ -4,10 +4,10 @@
   "name": {
     "en": "Purple Agapanthus",
     "zh": "紫百子莲",
-    "ja": "パープルアガパンサス",
+    "ja": "紫のアガパンサス",
     "ru": "Фиолетовый агапантус",
-    "th": "อะกาแพนทัสม่วง",
-    "id": "Agapanthus Ungu",
+    "th": "อะกาแพนทัสสีม่วง",
+    "id": "Purple Agapanthus",
     "fr": "Agapanthe violette"
   },
   "icon": "flower-agapanthus",
@@ -28,5 +28,9 @@
   "plant": {
     "species": "flower-agapanthus",
     "colorFamily": "purple"
-  }
+  },
+  "mainColors": [
+    "blue",
+    "white"
+  ]
 }

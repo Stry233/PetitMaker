@@ -97,6 +97,11 @@ export const MORPH_RIDE_AT_ATTR = 'data-morph-ride-at';
  *  face fades, out early as it leaves and in late as it arrives. */
 export const MORPH_FACE_ATTR = 'data-morph-face';
 
+/** On a piece that, travelling in a lifting scope, crosses the paths of others and must read whole
+ *  all the way (a word moving between a row of names and a list beside cards): its copy is drawn over
+ *  every other travelling copy. */
+export const MORPH_OVER_ATTR = 'data-morph-over';
+
 /** On an element a morph measures, by its id, only as a box pieces ride: its owner draws its change
  *  on the motion's curve and duration (the Blueprint band gliding its own edges). */
 export const MORPH_GUIDE_ATTR = 'data-morph-guide';
@@ -629,7 +634,7 @@ function drawnKids(el: Element): HTMLElement[] {
 /** What marks an element as itself on the page or to the morph, which a copy of it never wears. */
 const OWN_ATTRS = [
   'id', 'data-testid', MORPH_ATTR, MORPH_PIECE_ATTR, MORPH_PRESENCE_ATTR, MORPH_SHAPE_ATTR, MORPH_REFLOW_ATTR, MORPH_GROUP_ATTR, MORPH_RAISED_ATTR,
-  MORPH_RIDE_ATTR, MORPH_RIDE_AT_ATTR, MORPH_GUIDE_ATTR,
+  MORPH_RIDE_ATTR, MORPH_RIDE_AT_ATTR, MORPH_GUIDE_ATTR, MORPH_OVER_ATTR,
 ];
 const OWN_MARKED = OWN_ATTRS.map((attr) => `[${attr}]`).join(',');
 
@@ -1081,7 +1086,12 @@ export function playMorph(
       Math.abs(left - box.left) < 0.5 && Math.abs(top - box.top) < 0.5 && Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005;
     // A lifting scope draws each piece that travels by a copy in its lifted layer; one standing still
     // stays itself.
-    const targets = reads.map((read) => (liftRung !== null && !still(read) ? liftOut(read.el, read.box) : read.el));
+    // The copies share one rung, so the later drawn stands over the earlier: a piece marked to travel
+    // over the rest is drawn last.
+    const over = (read: (typeof reads)[number]) => (read.el.hasAttribute(MORPH_OVER_ATTR) ? 1 : 0);
+    const lifts = new Map<(typeof reads)[number], HTMLElement>();
+    if (liftRung !== null) for (const read of [...reads].sort((a, b) => over(a) - over(b))) if (!still(read)) lifts.set(read, liftOut(read.el, read.box));
+    const targets = reads.map((read) => lifts.get(read) ?? read.el);
     reads.forEach((read, i) => {
       const target = targets[i]!;
       // A piece travelling to its face arrives around it late, the face showing all the way.

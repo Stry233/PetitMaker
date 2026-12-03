@@ -1,7 +1,6 @@
 /** Mode shortcuts toggle their surface; terrain tool shortcuts keep the selected tool armed. */
 import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { RUN, type CommandContext } from '../../../editor/commands/commands';
-import { ACTION_BY_ID, runTileAction } from '../../../editor/commands/actions';
 import { showPlanting } from '../../../editor/editing/object-shelf';
 import { getRoadMaterials } from '../../../state/catalog';
 import { useEditorStore } from '../../../state/store';
@@ -9,7 +8,7 @@ import { resetStore, setStoreState } from '../../_support/store';
 import { makeState } from '../../_support/map-state';
 import type { DesignMode } from '../../../state/editing/vocabulary';
 import type { RunCommandId } from '../../../state/keymap/registry';
-import { activeToolOf, armedMacroOf, designModeOf, buildShapeOf, holdsSelection, type BuildMode } from '../../../state/editing/edit-mode';
+import { activeToolOf, armedMacroOf, designModeOf, buildShapeOf, holdsSelection } from '../../../state/editing/edit-mode';
 
 function fakeCtx(): CommandContext & { toggleMenu: Mock<CommandContext['toggleMenu']> } {
   return { toggleMenu: vi.fn() };
@@ -47,32 +46,23 @@ describe('select-all enters selection', () => {
   });
 });
 
-describe('home-tile shortcuts do what a tap on the tile does', () => {
-  /** Each key, the tile it stands for, and the mode the editor is in when it is pressed. */
-  const cases: Array<[RunCommandId, string, BuildMode]> = [
-    ['surface.mountain', 'mountain', null],
-    ['surface.river', 'river', null],
-    ['surface.road', 'road', null],
-    ['tool.move', 'move', 'water'],
-    ['app.generate', 'generate', null],
-    ['app.new', 'new', null],
-    ['app.export_json', 'export', null],
-    ['app.export_image', 'image', null],
-  ];
+describe('Move and the window keys', () => {
+  it.each(['water', null] as const)('tool.move from %s puts every tool down, the region brush with it', (from) => {
+    const s = useEditorStore.getState();
+    s.setEditMode({ mode: from });
+    s.setSelectingRegion(true, 'generator');
+    RUN['tool.move'](fakeCtx());
+    expect([seen().mode, seen().selectingRegion]).toEqual([null, false]);
+  });
 
-  for (const [commandId, actionId, from] of cases) {
-    it(`[EDIT-40] ${commandId} leaves the editor as tapping the ${actionId} tile does`, () => {
-      const start = (): void => { resetStore(); useEditorStore.getState().setEditMode({ mode: from }); };
-      start();
-      const before = seen();
-      RUN[commandId](fakeCtx());
-      const byKey = seen();
-      start();
-      runTileAction(ACTION_BY_ID.get(actionId)!);
-      expect(byKey).toEqual(seen());
-      expect(byKey, 'the press changed what is on screen').not.toEqual(before);
-    });
-  }
+  it.each([
+    ['app.new', 'newProject', null],
+    ['app.export_json', 'share', 'keep'],
+    ['app.export_image', 'share', 'friend'],
+  ] as const)('%s opens its window, at the section it names', (commandId, modal, section) => {
+    RUN[commandId](fakeCtx());
+    expect([seen().modals[modal], section && seen().shareTarget]).toEqual([true, section]);
+  });
 });
 
 describe('build-tool shortcuts pressed at rest open the mountain surface with their tool', () => {

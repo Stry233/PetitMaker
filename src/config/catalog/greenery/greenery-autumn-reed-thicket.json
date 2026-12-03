@@ -1,0 +1,42 @@
+{
+  "id": "greenery-autumn-reed-thicket",
+  "category": "greenery",
+  "name": {
+    "en": "Autumn Reed Thicket",
+    "zh": "金秋芦苇丛",
+    "ja": "秋のヨシ原",
+    "ru": "Золотой осенний тростник",
+    "fr": "Fourré roseau d'automne",
+    "th": "พุ่มดอกอ้อฤดูใบไม้ร่วง",
+    "id": "Autumn Reed Thicket"
+  },
+  "icon": "greenery-autumn-reed-thicket",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "topiary"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

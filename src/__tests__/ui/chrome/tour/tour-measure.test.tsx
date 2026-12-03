@@ -2,7 +2,7 @@
 // measureTargets names no particular target and is pure geometry over the marked elements.
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
-import { measureTargets } from '../../../../ui/chrome/tour/measure';
+import { measureTargets, sheetRoomBesideClip } from '../../../../ui/chrome/tour/measure';
 import { tourTargetAttr } from '../../../../ui/chrome/tour/steps';
 import { poseLegacyZoom } from '../../../_support/legacy-zoom';
 
@@ -65,5 +65,58 @@ describe('measureTargets over several targets', () => {
     a!.getBoundingClientRect = () => ({ x: -200, y: 0, width: 40, height: 40, top: 0, left: -200, right: -160, bottom: 40, toJSON: () => ({}) }) as DOMRect;
     b!.getBoundingClientRect = () => ({ x: 30, y: 0, width: 40, height: 40, top: 0, left: 30, right: 70, bottom: 40, toJSON: () => ({}) }) as DOMRect;
     expect(measureTargets(['shelf-card'])?.left).toBe(30);
+  });
+});
+
+describe('sheetRoomBesideClip', () => {
+  const createRange = document.createRange.bind(document);
+  afterEach(() => { document.createRange = createRange; });
+
+  /** An upright sheet's screen as WebKit lays it out under the card's zoom: the reel's clip `clip` px
+   *  tall, the words' place `place` px tall around its room of stand-ins, and the rest of the screen
+   *  (bars and buttons) `others` px, every element's computed height exact and its `scrollHeight` and
+   *  `clientHeight` rounded. Each stand-in is a scroller whose content reaches `content` px, with a
+   *  `button` px row under it, 12 px apart. */
+  function sheet({ clip, place, others, zoom = 1, standIns }: {
+    clip: number; place: number; others: number; zoom?: number; standIns: { content: number; button: number }[];
+  }) {
+    const columns = standIns.map(({ content, button }) =>
+      `<div style="row-gap: 12px; height: ${place}px"><div data-scroller data-content="${content}" style="overflow-y: auto; height: ${Math.max(0, place - button - 12)}px"></div><div style="height: ${button}px"></div></div>`).join('');
+    document.body.innerHTML = `<div data-s><div data-c style="height: ${clip}px"></div><div data-p style="height: ${place}px"><div data-r>${columns}</div></div></div>`;
+    const screen = document.querySelector('[data-s]') as HTMLElement;
+    const screenH = clip + place + others;
+    screen.style.height = `${screenH}px`;
+    Object.defineProperty(screen, 'scrollHeight', { configurable: true, value: Math.round(screenH) });
+    Object.defineProperty(screen, 'clientHeight', { configurable: true, value: Math.round(screenH) });
+    screen.getBoundingClientRect = () => ({ height: screenH * zoom }) as DOMRect;
+    // A range's rect is where its content is drawn, in screen px; jsdom draws nothing, so it is posed.
+    document.createRange = () => {
+      let node: HTMLElement | null = null;
+      return {
+        selectNodeContents: (n: Node) => { node = n as HTMLElement; },
+        getBoundingClientRect: () => ({ height: Number(node?.dataset.content ?? 0) * zoom }) as DOMRect,
+      } as unknown as Range;
+    };
+    return { screen, clip: document.querySelector('[data-c]') as HTMLElement, room: document.querySelector('[data-r]') as HTMLElement };
+  }
+  const STAND_INS = [{ content: 100.04, button: 40 }, { content: 160.6, button: 40 }];
+
+  it('reads the same room whether the reel squeezes the words\' place or frees it, so the reel lands at once', () => {
+    // Two frames of a capped sheet: the clip 42 px shorter hands the place its 42 px.
+    const squeezed = sheet({ clip: 148.77, place: 172.62, others: 190.03, zoom: 0.5357, standIns: STAND_INS });
+    const squeezedRoom = sheetRoomBesideClip(squeezed.screen, squeezed.clip, squeezed.room);
+    const freed = sheet({ clip: 106.7, place: 214.69, others: 190.03, zoom: 0.5357, standIns: STAND_INS });
+    expect(sheetRoomBesideClip(freed.screen, freed.clip, freed.room)).toBeCloseTo(squeezedRoom, 3);
+  });
+
+  it('gives the words the tallest card\'s natural height, its words unscrolled and its buttons under them', () => {
+    const s = sheet({ clip: 120, place: 150, others: 190, standIns: STAND_INS });
+    expect(sheetRoomBesideClip(s.screen, s.clip, s.room)).toBeCloseTo(190 + 160.6 + 12 + 40, 3);
+  });
+
+  it('reads the same room whatever height the reel itself takes, under a zoom that rounds its reads', () => {
+    const taller = sheet({ clip: 97.363636, place: 200, others: 152.63, zoom: 1.294118, standIns: STAND_INS });
+    const shorter = sheet({ clip: 96.363636, place: 201, others: 152.63, zoom: 1.294118, standIns: STAND_INS });
+    expect(sheetRoomBesideClip(shorter.screen, shorter.clip, shorter.room)).toBeCloseTo(sheetRoomBesideClip(taller.screen, taller.clip, taller.room), 3);
   });
 });

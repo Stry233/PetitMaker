@@ -27,7 +27,7 @@ import type { InputMode } from '../../../platform/device/input-mode';
 import { __resetArrivals, announceArrival } from '../../../editor/session/arrival';
 import { __setRestoreOffer } from '../../../editor/session/restore';
 import { TOUR_OFFERED, TOUR_SEEN_KEY } from '../../_support/tour';
-import { TOUCH_UI_ZOOM_DEFAULT, UI_ZOOM_DEFAULT } from '../../../platform/storage/prefs';
+import { UI_ZOOM_DEFAULT } from '../../../platform/storage/prefs';
 import { __resetUiZoomAnim } from '../../../ui/design/ui-zoom-anim';
 
 vi.mock('../../../view/map2d/capture/thumbnail', async (importOriginal) => ({
@@ -65,10 +65,6 @@ beforeEach(() => {
   useEditorStore.getState().setEditMode({ mode: null });
   sizeWindow(390, 844);
 });
-/** Settles the UI scale at `inputMode`'s default. */
-function atDefaultScale(inputMode: InputMode): void {
-  act(() => { useEditorStore.setState({ uiZoom: inputMode === 'touch' ? TOUCH_UI_ZOOM_DEFAULT : UI_ZOOM_DEFAULT }); __resetUiZoomAnim(); });
-}
 
 afterEach(() => {
   cleanup();
@@ -155,9 +151,9 @@ describe('the arrival notice', () => {
     expect(name?.title).toBe(name?.textContent);
   });
 
-  spec('UI-27', 'on a phone the arrival answers and multi-select\'s Done draw a fingertip tall at touch mode\'s default scale, and the answers at the chrome zoom in PC mode', () => {
+  spec('UI-27', 'on a phone the arrival answers and multi-select\'s Done draw a fingertip tall at 125% in touch mode, and the answers at the chrome zoom in PC mode', () => {
     const drawn = (inputMode: InputMode) => {
-      atDefaultScale(inputMode);
+      act(() => { useEditorStore.setState({ uiZoom: inputMode === 'touch' ? 1.25 : UI_ZOOM_DEFAULT }); __resetUiZoomAnim(); });
       const band = mountArrival(inputMode);
       const zoom = Number(band.style.zoom);
       const answers = [screen.getByTestId('arrival-ok'), screen.getByTestId('arrival-switch')].map((b) => (parseFloat(b.style.minHeight) || 0) * zoom);

@@ -1,0 +1,44 @@
+{
+  "id": "utility-green-pitch-soccer-ball-cart",
+  "category": "utility",
+  "name": {
+    "en": "Green Pitch Soccer Ball Cart",
+    "zh": "绿茵球场足球筐",
+    "ja": "サッカー場のボールカゴ  ",
+    "ru": "Корзина для мячей «Зелёное поле»",
+    "fr": "Panier à ballons de terrain de football",
+    "th": "ตะกร้าฟุตบอลสนามเขียวขจี",
+    "id": "Green Pitch Soccer Ball Cart"
+  },
+  "icon": "utility-green-pitch-soccer-ball-cart",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "green-pitch"
+  },
+  "mainColors": [
+    "blue",
+    "orange"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "furniture-nelumbra-scroll-stand",
+  "category": "furniture",
+  "name": {
+    "en": "Nelumbra Scroll Stand",
+    "zh": "裁荷挂画架",
+    "ja": "ハスの葉の飾り棚",
+    "ru": "Мольберт «Нелумбра»",
+    "fr": "Chevalet nelumbra",
+    "th": "ขาตั้งแขวนภาพลายบัวตัด",
+    "id": "Nelumbra Scroll Rack"
+  },
+  "icon": "furniture-nelumbra-scroll-stand",
+  "width": 2,
+  "height": 1,
+  "loadValue": 157.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "nelumbra"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

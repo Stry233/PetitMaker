@@ -1,0 +1,42 @@
+{
+  "id": "fixture-bluewood-pegboard-divider",
+  "category": "fixture",
+  "name": {
+    "en": "Bluewood Pegboard Divider",
+    "zh": "洞洞蓝木隔板",
+    "ja": "青いペグボードの間仕切り",
+    "ru": "Перфорированная синяя панель",
+    "fr": "Cloison perforée en bois bleu",
+    "th": "ฉากกั้นไม้ลายฉลุสีฟ้า",
+    "id": "Bluewood Pegboard Divider"
+  },
+  "icon": "fixture-bluewood-pegboard-divider",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

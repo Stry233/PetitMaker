@@ -4,11 +4,11 @@
   "name": {
     "en": "Purple Moss Rose",
     "zh": "紫大花马齿苋",
-    "ja": "ムラサキマツバボタン",
+    "ja": "紫のマツバボタン",
     "ru": "Фиолетовый портулак",
-    "th": "คุณนายตื่นสายม่วง",
-    "id": "Krokot Ungu",
-    "fr": "Pourpier violet"
+    "th": "คุณนายตื่นสายสีม่วง",
+    "id": "Purple Moss Rose",
+    "fr": "Pourpier à grandes fleurs violettes"
   },
   "aliases": [
     "太阳花",
@@ -33,5 +33,8 @@
   "plant": {
     "species": "flower-portulaca",
     "colorFamily": "purple"
-  }
+  },
+  "mainColors": [
+    "purple"
+  ]
 }

@@ -1,0 +1,48 @@
+{
+  "id": "utility-honey-orange-sink",
+  "category": "utility",
+  "name": {
+    "en": "Honey Orange Sink",
+    "zh": "蜜橙洗手台",
+    "ja": "ハニーオレンジの洗面台  ",
+    "ru": "Умывальник «Медовый апельсин»",
+    "fr": "Lavabo orange-miel",
+    "th": "อ่างล้างมือส้มน้ำผึ้ง",
+    "id": "Honey Orange Sink"
+  },
+  "icon": "utility-honey-orange-sink",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "洗手池",
+    "洗浴用品",
+    "Bathing Essentials",
+    "Sinks"
+  ]
+}

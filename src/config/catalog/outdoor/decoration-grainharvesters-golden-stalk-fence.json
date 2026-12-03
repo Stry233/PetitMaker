@@ -1,0 +1,46 @@
+{
+  "id": "decoration-grainharvesters-golden-stalk-fence",
+  "category": "outdoor",
+  "name": {
+    "en": "Grainharvester's Golden Stalk Fence",
+    "zh": "拾穗麦草围栏",
+    "ja": "ハーベストのムギの柵",
+    "ru": "Соломенная ограда «Сбор урожая»",
+    "fr": "Clôture à tiges dorées du moissonneur",
+    "th": "รั้วข้าวสาลีเก็บเกี่ยวรวงข้าว",
+    "id": "Grainharvester's Golden Stalk Fence"
+  },
+  "icon": "decoration-grainharvesters-golden-stalk-fence",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "grainharvester"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

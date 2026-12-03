@@ -6,6 +6,9 @@
     <!-- CSP fallback subset — production headers are authoritative (see security/headers-policy.ts) -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; form-action 'self'; connect-src 'self' data: https: http://localhost:* http://127.0.0.1:*" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <!-- Read by iOS for a page opened from the Home Screen alone, whose map reaches under the status bar
+         (src/platform/device/viewport-meta.ts): the bar's text stands over the map. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <!-- Vite rewrites these with the configured base, so they resolve under the dev site's
          /Apollonius/ prefix as well as at a domain root. -->
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -19,6 +22,8 @@
     <!-- Classic and public, so it runs in an engine that cannot load the module below and stays
          a file the page's own script-src allows. It reports a browser that cannot start the app. -->
     <script src="/boot-guard.js"></script>
+    <!-- Classic for the same reason: it holds the install offer the browser may fire before the module runs. -->
+    <script src="/install-offer.js"></script>
   </head>
   <body>
     <!-- The pre-React ground: the page is this cream, not white, while the bundle itself

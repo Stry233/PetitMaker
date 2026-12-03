@@ -11,7 +11,7 @@ import { createDefaultRegistry } from '../../../../rules';
 import { LANDMARKS } from '../../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
 import { planetTemplateId } from '../../../../core/model/planet';
-import { createGridState, templateTerrainAt } from '../../../../core/model/template';
+import { createGridState, baseTerrainAt } from '../../../../core/model/template';
 import { templateAnchor } from '../../../../core/model/landmarks';
 import { footprintTerrain } from '../../../../core/grid/footprint';
 import { objectRect } from '../../../../state/object-geometry';
@@ -33,7 +33,7 @@ function expectTemplateGroundUnderAnchor(state: GridState): void {
   const under = footprintTerrain(objectRect(anchor));
   for (let y = under.y; y < under.y + under.h; y++) for (let x = under.x; x < under.x + under.w; x++) {
     const cell = state.cells[y]![x]!;
-    expect(cell.terrain, `cell ${x},${y}`).toEqual(templateTerrainAt(state.template, x, y, cell.zone));
+    expect(cell.terrain, `cell ${x},${y}`).toEqual(baseTerrainAt(state.template, x, y));
   }
 }
 

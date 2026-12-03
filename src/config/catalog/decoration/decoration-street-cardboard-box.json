@@ -1,0 +1,44 @@
+{
+  "id": "decoration-street-cardboard-box",
+  "category": "decoration",
+  "name": {
+    "en": "Street Cardboard Box",
+    "zh": "街头纸箱",
+    "ja": "街角のダンボール箱  ",
+    "ru": "Уличная картонная коробка",
+    "fr": "Carton de rue",
+    "th": "กล่องกระดาษริมทาง",
+    "id": "Street Cardboard Box"
+  },
+  "icon": "decoration-street-cardboard-box",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "street"
+  },
+  "mainColors": [
+    "orange",
+    "red"
+  ]
+}

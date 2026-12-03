@@ -1,0 +1,42 @@
+{
+  "id": "decoration-seaside-popcorn-cart",
+  "category": "decoration",
+  "name": {
+    "en": "Seaside Popcorn Cart",
+    "zh": "海岸边爆米花车",
+    "ja": "海辺のポップコーンワゴン  ",
+    "ru": "Тележка с попкорном с побережья",
+    "fr": "Chariot de popcorn en bord de mer",
+    "th": "รถป๊อปคอร์นริมทะเล",
+    "id": "Seaside Popcorn Cart"
+  },
+  "icon": "decoration-seaside-popcorn-cart",
+  "width": 1,
+  "height": 1,
+  "loadValue": 240,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "stall"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

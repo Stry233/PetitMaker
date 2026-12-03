@@ -1,7 +1,7 @@
 /**
- * Transfers a build by aligning source and destination anchor landmark centres, clearing the
- * destination's own terrain under the carried build, repairing terrain against the new template,
- * and replaying terrain, corners, then objects through live rules, with the plan notes moved by the
+ * Transfers a build by aligning source and destination anchor landmark centres onto the
+ * destination's base (a build never lands on a planet's original terrain), repairing terrain against
+ * the new template, and replaying terrain, corners, then objects through live rules, with the plan notes moved by the
  * same offset (`annotations.ts`). Paint batches split on refusal and land and build use separate
  * strokes. Work occurs on a detached map; `editor/operations/transfer-map.ts`
  * installs it when complete. Existing cell/object provenance is translated with the content. Nothing
@@ -17,7 +17,7 @@ import type { GridCellRef, GridId } from '../../../core/grid/grids';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../../../core/game/profile';
 import { isBuildableZone } from '../../../core/game/zones';
 import { isCoating } from '../../../core/model/traits';
-import { createGridState, templateHasTerrain } from '../../../core/model/template';
+import { createGridState, isUntouchedMap } from '../../../core/model/template';
 import { ProvSource } from '../../../core/provenance/types';
 import {
   TerrainType,
@@ -96,24 +96,13 @@ function carriedTerrain(state: GridState): (x: number, y: number) => TerrainCell
 }
 
 /**
- * Whether this map holds anything a transfer would carry.
- *
- * The same predicate `countCarried` counts by, so a caller that skips the transfer for an empty map
- * can never skip one that had something to move. A cell holding terrain counts however low it sits:
- * a ground-level edge cut is a `None` cell at elevation 0 with corners, which occupies no layer and
- * is invisible to any per-layer tally, and it is exactly the kind of work a silent skip would drop.
- * A plan note counts too: a map holding only notes still has them to carry.
+ * Whether this map holds a build to carry: anything a fresh map of its planet would not hold, from
+ * either start (`core/model/template.ts:isUntouchedMap`). A ground-level edge cut counts (a `None`
+ * cell at elevation 0 with corners, invisible to any per-layer tally), and so does a plan note; a map
+ * started from its planet's original terrain and not yet edited holds nothing of its own to carry.
  */
 export function hasCarriableContent(state: GridState): boolean {
-  if (state.annotations?.items.length) return true;
-  for (const o of state.objects.values()) if (!isLandmark(o)) return true;
-  const terrainAt = carriedTerrain(state);
-  for (let y = 0; y < state.template.height; y++) {
-    const row = state.cells[y];
-    if (!row) continue;
-    for (let x = 0; x < row.length; x++) if (terrainAt(x, y)) return true;
-  }
-  return false;
+  return !isUntouchedMap(state);
 }
 
 /** A transfer's arrival on a detached map, before anything is installed. */
@@ -142,10 +131,9 @@ interface BuiltTransfer {
 export function buildTransfer(source: GridState, target: MapTemplate): BuiltTransfer {
   const offset = anchorOffset(source.template, target);
   const registry = createDefaultRegistry();
-  // The destination as `initMap` builds it: the template's own zones, terrain and landmark objects.
+  // The destination as a flat new map opens: the template's zones, its base and its landmark objects.
   const dest = createGridState(target);
   dest.ignoreChunkLoad = source.ignoreChunkLoad;
-  clearUnderBuild(source, dest, offset);
   const executor = createExecutor(dest, registry);
 
   const violations = executor.transaction({ source: { source: ProvSource.Imported, tool: 'transfer' } }, (): ValidationError[] => {
@@ -205,36 +193,6 @@ function carriedFootprint(o: PlacedObject, offset: MacroCoord): MacroCoord[] {
   return footprintCells(o.position.x + offset.x, o.position.y + offset.y, w, h);
 }
 
-/** The destination terrain cells a carried object rests on. Terrain sits half a cell up-left of the
- *  object grid, so a whole-cell footprint rests on one more column and row than it covers. */
-function carriedGround(o: PlacedObject, offset: MacroCoord): MacroCoord[] {
-  const { w, h } = getPlacedObjectSize(o);
-  return terrainCellsUnder({ x: o.position.x + offset.x, y: o.position.y + offset.y, w, h });
-}
-
-/** Clears the planet's own terrain from every destination cell a source terrain cell lands on and
- *  every terrain cell a carried object rests on, except the ground the destination's landmarks
- *  stand on (`landmarkGround`). Runs on the fresh scratch state before any
- *  executor has read it. */
-function clearUnderBuild(source: GridState, dest: GridState, offset: MacroCoord): void {
-  if (!templateHasTerrain(dest.template)) return;
-  const terrainAt = carriedTerrain(source);
-  const kept = landmarkGround(dest);
-  const clear = (x: number, y: number): void => {
-    if (kept.has(y * dest.template.width + x)) return;
-    const cell = getCell(dest.cells, x, y);
-    if (cell) cell.terrain = null;
-  };
-  for (let sy = 0; sy < source.template.height; sy++) {
-    const row = source.cells[sy];
-    if (!row) continue;
-    for (let sx = 0; sx < row.length; sx++) if (terrainAt(sx, sy)) clear(sx + offset.x, sy + offset.y);
-  }
-  for (const o of source.objects.values()) {
-    if (isLandmark(o)) continue;
-    for (const c of carriedGround(o, offset)) clear(c.x, c.y);
-  }
-}
 
 // ── terrain ──────────────────────────────────────────────────────────────────────────────────────
 

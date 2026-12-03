@@ -38,7 +38,7 @@ import { downloadBlob } from '../../../io/export/download';
 import { LiteShareWindow } from '../../../ui/lite/LiteShareWindow';
 import { LiteWindows } from '../../../ui/lite/LiteWindows';
 import { inspectMapLink } from '../../../io/import/file';
-import { canonicalize, toSaveFile } from '../../../io/save/canonical';
+import { canonicalize } from '../../../io/save/canonical';
 
 const QR = 'data:image/png;base64,iVBORw0KGgo=';
 const TOY_ROOT = 'https://www.bilibili.com/toy/petitmaker/';
@@ -170,7 +170,7 @@ describe('sharing a link that opens the map', () => {
     const code = link.searchParams.get('map')!;
     const opened = await inspectMapLink(code);
     if (opened.status !== 'ready') throw new Error(`link refused: ${opened.status}`);
-    expect(JSON.stringify(toSaveFile(canonicalize(opened.preview.state)))).toBe(JSON.stringify(toSaveFile(canonicalize(state))));
+    expect(JSON.stringify(canonicalize(opened.preview.state))).toBe(JSON.stringify(canonicalize(state)));
   });
 
   spec('UI-72', 'shows no Share link in a web browser', async () => {
@@ -204,7 +204,7 @@ describe('sharing a link that opens the map', () => {
         expect(useEditorStore.getState().gridState).toBe(open);
       } else {
         await waitFor(() => expect(useEditorStore.getState().gridState).not.toBe(open));
-        expect(JSON.stringify(toSaveFile(canonicalize(useEditorStore.getState().gridState!)))).toBe(JSON.stringify(toSaveFile(canonicalize(linked))));
+        expect(JSON.stringify(canonicalize(useEditorStore.getState().gridState!))).toBe(JSON.stringify(canonicalize(linked)));
       }
       expect(location.search, 'a reload does not ask again').toBe('');
       cleanup();

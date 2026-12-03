@@ -117,6 +117,7 @@ This project includes the following third-party open-source packages, resolved f
 | form-data | 4.0.6 | MIT | Felix Geisendörfer <felix@debuggable.com> (http://debuggable.com/) | — |
 | framer-motion | 12.43.0 | MIT | Matt Perry | — |
 | function-bind | 1.1.2 | MIT | Raynos <raynos2@gmail.com> | https://github.com/Raynos/function-bind |
+| fzstd | 0.1.1 | MIT | Arjun Barrett | — |
 | get-caller-file | 2.0.5 | ISC | Stefan Penner | https://github.com/stefanpenner/get-caller-file#readme |
 | get-intrinsic | 1.3.0 | MIT | Jordan Harband <ljharb@gmail.com> | https://github.com/ljharb/get-intrinsic#readme |
 | get-proto | 1.0.1 | MIT | Jordan Harband <ljharb@gmail.com> | https://github.com/ljharb/get-proto#readme |
@@ -159,7 +160,6 @@ This project includes the following third-party open-source packages, resolved f
 | punycode | 1.4.1 | MIT | Mathias Bynens (https://mathiasbynens.be/) | https://mths.be/punycode |
 | qrcode-generator | 2.0.4 | MIT | Kazuhiko Arase | — |
 | qs | 6.16.1 | BSD-3-Clause | — | https://github.com/ljharb/qs |
-| re2js | 2.10.0 | MIT | Oleksii Vasyliev | https://github.com/le0pard/re2js#readme |
 | react | 18.3.1 | MIT | — | https://reactjs.org/ |
 | react-dom | 18.3.1 | MIT | — | https://reactjs.org/ |
 | regenerator-runtime | 0.13.11 | MIT | Ben Newman <bn@cs.stanford.edu> | — |
@@ -225,7 +225,8 @@ Fonts are not npm packages and are not part of the lockfile closure above; their
 - Copyright: Copyright (c) 2004 by MAGENTA Ltd.
 - Source: [https://github.com/mrdoob/three.js/tree/r169/examples/fonts](https://github.com/mrdoob/three.js/tree/r169/examples/fonts) ; original: [MgOpen typefaces (archived)](https://web.archive.org/web/20050528114140/https://ellak.gr/fonts/mgopen/index.en)
 - Full text: `licenses/mgopen-helvetiker/LICENSE`
-- Subsetting permitted: Permitted. The license grants reproduction, modification and distribution of the Font Software; this project ships the unmodified helvetiker_bold.typeface.json from three.js r169, which later releases stopped bundling. A modified copy may not be distributed under the "MgOpen" name, and the font may not be sold by itself.
+- Subsetting permitted: Permitted. The license grants reproduction, modification and distribution of the Font Software; this project ships src/assets/fonts/legend-bold.typeface.json, the 37 glyphs of three.js r169's Helvetiker Bold typeface the legend draws (A to Z, 0 to 9 and "?"), with outlines, advances, metrics, copyright and license text unchanged. A modified copy may not be distributed under the "MgOpen" name, and the font may not be sold by itself.
+- RFN compliance: The subset is a modified copy and is renamed "PW Legend" in its family and font names, none of which contains "MgOpen".
 
 ## Vendored assets
 

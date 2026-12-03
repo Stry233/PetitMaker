@@ -1,0 +1,47 @@
+{
+  "id": "decoration-stone-garden-balustrade",
+  "category": "outdoor",
+  "name": {
+    "en": "Stone Garden Balustrade",
+    "zh": "石园矮栏杆",
+    "ja": "石庭の欄干",
+    "ru": "Балюстрада «Сад камней»",
+    "fr": "Balustrade basse jardin de pierre",
+    "th": "รั้วเตี้ยสวนหิน",
+    "id": "Stone Garden Balustrade"
+  },
+  "icon": "decoration-stone-garden-balustrade",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "stone-garden"
+  },
+  "mainColors": [
+    "grey",
+    "brown"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

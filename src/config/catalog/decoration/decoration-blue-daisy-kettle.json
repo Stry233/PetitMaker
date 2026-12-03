@@ -1,0 +1,56 @@
+{
+  "id": "decoration-blue-daisy-kettle",
+  "category": "decoration",
+  "name": {
+    "en": "Blue Daisy Kettle",
+    "zh": "蓝色雏菊水壶",
+    "ja": "青いデイジーのポット",
+    "ru": "Голубой чайник с маргаритками",
+    "fr": "Bouilloire marguerite bleue",
+    "th": "กาน้ำลายดอกเดซี่",
+    "id": "Blue Daisy Kettle"
+  },
+  "icon": "decoration-blue-daisy-kettle",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "摆件",
+    "厨房用品",
+    "Kitchenware",
+    "餐具",
+    "Tableware"
+  ]
+}

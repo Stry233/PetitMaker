@@ -1,0 +1,48 @@
+{
+  "id": "decoration-caramel-pudding-bin",
+  "category": "decoration",
+  "name": {
+    "en": "Caramel Pudding Bin",
+    "zh": "焦糖布丁杂物桶",
+    "ja": "キャラメルプリンのゴミ箱  ",
+    "ru": "Контейнер «Карамельный пудинг»",
+    "fr": "Seau crème caramel",
+    "th": "ถังใส่ของจิปาถะพุดดิ้งคาราเมล",
+    "id": "Caramel Pudding Bin"
+  },
+  "icon": "decoration-caramel-pudding-bin",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bin"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "垃圾桶",
+    "清洁用品",
+    "Cleaning Essentials",
+    "Trash Cans"
+  ]
+}

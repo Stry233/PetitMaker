@@ -14,9 +14,8 @@
  */
 import { useState } from 'react';
 import { useReveal } from '../../primitives/use-reveal';
-import { useLayoutShape } from '../../design/input-mode';
 import type { CSSProperties } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { useT } from '../../../i18n/context';
 import { timedHint } from '../timed-hint';
 import { APP_VERSION, IS_DEV_BUILD } from '../../../platform/build/build-info';
@@ -24,12 +23,17 @@ import { LEGAL } from '../../../legal/config';
 import { TimedButton } from '../../primitives/TimedButton';
 import { TouchReach } from '../../primitives/TouchReach';
 import { useGlidingChromeScale } from '../../design/scale';
+import { useLayoutShape } from '../../design/input-mode';
 import { font, z } from '../../design/styles';
 import { roleWeight, roleFont } from '../../design/text-weight';
 import { NoticeBar, noticeActionStyle, useNoticeZoom } from '../../primitives/NoticeBar';
 import { useChromeLayer } from '../../primitives/chrome-layer';
 import { MAP_LABEL, FRAME_INK } from '../../design/tokens';
-import { ARRIVAL_ROW, arrivalRow, arrivalTop, fromChromePx, toastRow, uprightArrivalTop } from '../floating/toast-band';
+import { ARRIVAL_AIR, ARRIVAL_ROW, ARRIVAL_TOAST_ROOM, DEV_NOTICE_FOOT_VAR, arrivalRow, arrivalTop, fromChromePx, toastClearance, toastRow } from '../floating/toast-band';
+import { cssMotion } from '../../design/motion';
+import { useArrivalStanding } from '../../session/arrival-standing';
+import { useObservedHeight } from '../../primitives/use-observed-size';
+import { useRootCssVars } from '../../primitives/use-root-css-vars';
 import { useMorph } from '../../primitives/morph';
 
 /**
@@ -40,13 +44,8 @@ import { useMorph } from '../../primitives/morph';
  * row is the one it measures (`toast-band.ts:arrivalRow`), larger when touch mode lifts its zoom or
  * its answers wrap; `row` stands in until it does. `refusals` is the refusals' row in chrome px.
  */
-function noticeTop(row: number, refusals: number): string {
-  return `calc(${arrivalTop(refusals)} + ${arrivalRow(row)})`;
-}
-
-/** Upright, the greeting stands under the frame's top row, and the notice one row under it. */
-function uprightNoticeTop(row: number, refusals: number): string {
-  return `calc(${uprightArrivalTop(refusals)} + ${arrivalRow(row)})`;
+function noticeTop(row: number, refusals: number, upright: boolean): string {
+  return `calc(${arrivalTop(refusals, upright)} + ${arrivalRow(row)})`;
 }
 
 const linkStyle: CSSProperties = {
@@ -116,16 +115,30 @@ function DevNotice({ onDismiss }: { onDismiss: () => void }) {
   const row = ARRIVAL_ROW / ratio;
   const refusals = toastRow(ratio);
   const upright = useLayoutShape() === 'portrait';
+  const reduced = useReducedMotionConfig();
   // A hold pauses the countdown; the press still lands.
   const { shown: reading, bind: readingBind } = useReveal({ keepsClick: true });
+  // Upright the toasts stand over the greeting's row and this one under it, so more toasts than their
+  // row holds push it down: as far as they push the greeting while it stands, else past both rows.
+  const arrival = useArrivalStanding();
+  const room = arrival ? ARRIVAL_TOAST_ROOM : `calc(${ARRIVAL_TOAST_ROOM} + ${fromChromePx(arrivalRow(row), ratio)})`;
+  const clear: CSSProperties | undefined = upright
+    ? { marginTop: toastClearance(room), transition: cssMotion('notice.make_room', ['margin-top'], reduced) }
+    : undefined;
+  // On a wide window the toasts stand under the greeting's row, where this stands, so they stand
+  // under this as well while it stands and leaves.
+  const [notice, depth] = useObservedHeight();
+  useRootCssVars(upright || !depth ? {} : { [DEV_NOTICE_FOOT_VAR]: `calc(${noticeTop(row, refusals, false)} + ${(depth + ARRIVAL_AIR) / ratio}px)` });
 
   return (
     <NoticeBar
+      ref={notice}
       role="status"
       data-testid="dev-notice"
       {...morph}
       edge="top"
-      offset={fromChromePx(upright ? uprightNoticeTop(row, refusals) : noticeTop(row, refusals), ratio)}
+      offset={fromChromePx(noticeTop(row, refusals, upright), ratio)}
+      style={clear}
       stripe
       travel={12}
       {...readingBind}

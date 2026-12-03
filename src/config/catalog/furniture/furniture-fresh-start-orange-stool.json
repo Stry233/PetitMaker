@@ -1,0 +1,51 @@
+{
+  "id": "furniture-fresh-start-orange-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Orange Stool",
+    "zh": "新生活橘黄方凳",
+    "ja": "新生活のオレンジスツール",
+    "ru": "Оранжевый табурет «Новая жизнь»",
+    "fr": "Tabouret orange nouveau départ",
+    "th": "เก้าอี้สตูลสีส้มชีวิตใหม่",
+    "id": "Fresh Start Orange Stool"
+  },
+  "icon": "furniture-fresh-start-orange-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "小凳",
+    "Stools"
+  ]
+}

@@ -5,7 +5,7 @@ import { LOCALES } from '../../core/model/locale';
 import { createDefaultRegistry } from '../../rules';
 import { buildSystemPrompt } from '../../agent/prompts';
 import { getAllItems, getPlaceableByCategory } from '../../state/catalog';
-import { CATALOG_MODELS } from '../../config/catalog/models';
+import { loadedModel, loadModels } from '../../config/catalog/models';
 import { ItemCategory } from '../../config/catalog/categories';
 import { SHARE_CATALOG_ORDER } from '../../io/share/codec/catalog-order';
 
@@ -41,14 +41,15 @@ describe('flower colourways', () => {
     for (const id of NEW) expect(SHARE_CATALOG_ORDER, `${id} has no wire index`).toContain(id);
   });
 
-  it('carry a name in every locale, an icon of their own, and a 3D model', () => {
+  it('carry a name in every locale, an icon of their own, and a 3D model', async () => {
+    await loadModels(NEW);
     for (const id of NEW) {
       const item = byId.get(id)!;
       for (const loc of LOCALES) {
         expect((item.name as Record<string, string>)[loc], `${id}.${loc}`).toBeTruthy();
       }
       expect(item.icon, id).toBe(id);
-      expect(CATALOG_MODELS[id]?.model3d?.parts.length ?? 0, `${id} has no model`).toBeGreaterThan(0);
+      expect(loadedModel(id)?.model3d?.parts.length ?? 0, `${id} has no model`).toBeGreaterThan(0);
     }
   });
 

@@ -19,7 +19,7 @@ import { clonePlacedObject, cloneTerrain, getCell, mapVersionKey, scratchGrid } 
 import { generateId, generateObjectId } from '../../core/model/object-id';
 import { mapGroups, withSkipped, type GroupCell, type GroupSeed, type PlacedGroup } from '../../core/model/placed-group';
 import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
-import { isCoatingItem, isRamp, rampDropLayers } from '../../core/model/traits';
+import { isCoatingItem, isRamp, isTable, rampDropLayers } from '../../core/model/traits';
 import {
   TerrainType,
   type CatalogItem,
@@ -38,6 +38,7 @@ import { createDefaultRegistry } from '../../rules';
 import { objectBlocksTerrainCell } from '../../rules/object-blocks-terrain';
 import { paintBleedsOffBuildable } from '../../rules/zone-restriction';
 import { getCatalogItem } from '../../state/catalog';
+import { rectWithin, ridersAmong } from '../../state/table-top';
 import { createExecutor } from '../../state/executor';
 import { getObjectIndex, type ObjectIndex } from '../../state/object-index';
 import { laidElevation, objectRect, snapsOwnPlacement } from '../../state/object-geometry';
@@ -344,7 +345,8 @@ function settledLays(door: PasteDoor, body: BlueprintBody, at: MacroCoord): { la
 }
 
 /** The body's objects that may be offered, standing where the body puts them, coatings first so a
- *  solid finds the road it stands on; the rest are counted by why they are left out. */
+ *  solid finds the road it stands on and what stands on a table last so it finds the table; the rest
+ *  are counted by why they are left out. */
 function objectOffers(
   state: GridState, body: BlueprintBody, at: MacroCoord, base: number, ids: () => string,
 ): { offers: { obj: PlacedObject; item: CatalogItem }[]; capped: number; unknown: number } {
@@ -362,7 +364,9 @@ function objectOffers(
     }
     offers.push({ obj: objectAt(o, at, base, ids()), item });
   }
-  offers.sort((p, q) => Number(!isCoatingItem(p.item)) - Number(!isCoatingItem(q.item)));
+  const riders = ridersAmong(offers.map((o) => o.obj));
+  const rank = (o: { obj: PlacedObject; item: CatalogItem }): number => (isCoatingItem(o.item) ? 0 : riders.has(o.obj.id) ? 2 : 1);
+  offers.sort((p, q) => rank(p) - rank(q));
   return { offers, capped, unknown };
 }
 
@@ -408,6 +412,17 @@ export function quietSink(door: PasteDoor): Pick<CommandSink, 'execute'> {
 const expectedToLand = (door: PasteDoor, laid: ReadonlySet<string>) => ({ obj, item }: { obj: PlacedObject; item: CatalogItem }): boolean =>
   terrainCellsUnder(objectRect(obj, item)).some((c) => laid.has(cellKey(c.x, c.y))) || objectTakes(door, obj, item);
 
+type Offer = { obj: PlacedObject; item: CatalogItem };
+
+/** The offers expected to land (`expectedToLand`), where what stands on an offered table is expected
+ *  with its table, since it is laid after it. */
+function landingOffers(door: PasteDoor, laid: ReadonlySet<string>, offers: readonly Offer[]): Offer[] {
+  const riders = ridersAmong(offers.map((o) => o.obj));
+  const expected = offers.filter((o) => !riders.has(o.obj.id)).filter(expectedToLand(door, laid));
+  const tables = expected.filter((o) => isTable(o.item)).map((o) => objectRect(o.obj, o.item));
+  return offers.filter((o) => (riders.has(o.obj.id) ? tables.some((t) => rectWithin(objectRect(o.obj, o.item), t)) : expected.includes(o)));
+}
+
 /** The ghost of `body` laid as `p` asks, read off the map as it stands; it lays nothing. */
 export function previewBlueprint(door: PasteDoor, body: BlueprintBody, p: BlueprintPlacement): BlueprintPreview {
   const { state } = door;
@@ -417,7 +432,7 @@ export function previewBlueprint(door: PasteDoor, body: BlueprintBody, p: Bluepr
   const laid = new Set(laying.map((l) => cellKey(l.at.x, l.at.y)));
   let n = 0;
   const { offers } = objectOffers(state, turned, p.at, base, () => `blueprint-ghost-${n++}`);
-  const objects = offers.filter(expectedToLand(door, laid)).map(({ obj }) => obj);
+  const objects = landingOffers(door, laid, offers).map(({ obj }) => obj);
   return { cells: laying.map((l) => l.at), terrain: laying.map((l) => landing(l.t)), blocked: lays.filter(skipped).map((l) => l.at), objects, base };
 }
 
@@ -439,7 +454,7 @@ export function openLanding(door: PasteDoor, body: BlueprintBody, p: BlueprintPl
   let n = 0;
   const { offers } = objectOffers(state, turned, p.at, base, () => `blueprint-ghost-${n++}`);
   if (laid.size === 0 && offers.length === 0) return null;
-  return offers.every(expectedToLand(door, laid)) ? base : null;
+  return landingOffers(door, laid, offers).length === offers.length ? base : null;
 }
 
 /** Whether `now` holds what `t` lays: the same terrain to the same structural top, and its cuts. */

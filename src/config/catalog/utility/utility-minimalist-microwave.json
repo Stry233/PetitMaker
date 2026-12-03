@@ -1,0 +1,56 @@
+{
+  "id": "utility-minimalist-microwave",
+  "category": "utility",
+  "name": {
+    "en": "Minimalist Microwave",
+    "zh": "简约微波炉",
+    "ja": "シンプルな電子レンジ",
+    "ru": "Простая микроволновка",
+    "fr": "Micro-ondes minimaliste",
+    "th": "ไมโครเวฟมินิมอล",
+    "id": "Minimalist Microwave"
+  },
+  "icon": "utility-minimalist-microwave",
+  "width": 1,
+  "height": 1,
+  "loadValue": 115.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "微波炉",
+    "厨房用品",
+    "Kitchenware",
+    "烹饪用具",
+    "Cookware"
+  ]
+}

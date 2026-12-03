@@ -35,7 +35,7 @@ describe('connectRoadNetwork (region-portal router)', () => {
     const ctx = makeCtx(state, (c) => exec.execute(c), exec.getRegistry(), 7);
     const a = analyzeTerrain(state);
     const hub: MacroCoord = { x: 28, y: 40 }, plat: MacroCoord = { x: 13, y: 23 }, far: MacroCoord = { x: 60, y: 40 };
-    for (const p of [hub, plat, far]) expect(tryPlace(ctx, 'building-stall', p.x, p.y), `stall@${p.x},${p.y}`).toBeTruthy();
+    for (const p of [hub, plat, far]) expect(tryPlace(ctx, 'other-medium-trading-rack', p.x, p.y), `stall@${p.x},${p.y}`).toBeTruthy();
     const reg = (p: MacroCoord) => a.region[p.y * W + p.x]!;
     const nodes: Node[] = [
       { kind: 'hub', pos: hub, region: reg(hub) },

@@ -1,0 +1,56 @@
+{
+  "id": "decoration-handmade-pink-capybara-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Handmade Pink Capybara Plushie",
+    "zh": "手作粉水豚玩偶",
+    "ja": "ピンクのカピバラのぬいぐるみ",
+    "ru": "Самодельная плюшевая розовая капибара",
+    "fr": "Peluche de capybara rose faite main",
+    "th": "ตุ๊กตาคาปิบาร่าสีชมพูแฮนเมด",
+    "id": "Handmade Pink Capybara Plushie"
+  },
+  "icon": "decoration-handmade-pink-capybara-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 209.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "玩偶",
+    "小摆件",
+    "Small Decorations",
+    "小玩偶",
+    "Plushies"
+  ]
+}

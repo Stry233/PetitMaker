@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-field-junction",
   "name": {
-    "en": "Field Junction Print",
+    "en": "Green Pitch Junction Decal",
     "zh": "绿茵连接印花",
-    "ja": "フィールドの分岐模様",
-    "ru": "Т-образная разметка поля",
-    "th": "ลายทางแยกสนาม",
-    "id": "Motif Persimpangan Lapangan",
-    "fr": "Marquage en T de terrain"
+    "ja": "グリーンフィールド・リンクプリント",
+    "ru": "Принт «Зелёное сплетение»",
+    "th": "ลายพิมพ์เชื่อมต่อเขียวขจี",
+    "id": "Motif Koneksi Padang Hijau",
+    "fr": "Imprimé jonction de terrain de football"
   },
   "color": "#f0eedb",
   "width": 1,

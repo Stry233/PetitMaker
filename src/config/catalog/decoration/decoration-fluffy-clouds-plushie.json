@@ -1,0 +1,46 @@
+{
+  "id": "decoration-fluffy-clouds-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Fluffy Clouds Plushie",
+    "zh": "毛绒天空玩偶",
+    "ja": "ふわもこ天空のぬいぐるみ",
+    "ru": "Игрушка «Пушистое облачко»",
+    "fr": "Peluche nuages douillets",
+    "th": "ตุ๊กตาปุยเมฆ",
+    "id": "Fluffy Clouds Plushie"
+  },
+  "icon": "decoration-fluffy-clouds-plushie",
+  "width": 2,
+  "height": 1.5,
+  "loadValue": 164.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush",
+    "series": "fluffy-clouds"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "玩偶"
+  ]
+}

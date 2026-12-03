@@ -1,0 +1,44 @@
+{
+  "id": "decoration-sunflower-ceramic-vase",
+  "category": "decoration",
+  "name": {
+    "en": "Sunflower Ceramic Vase",
+    "zh": "向日葵彩绘陶罐",
+    "ja": "ヒマワリの絵付け壺",
+    "ru": "Керамический горшок «Подсолнух»",
+    "fr": "Vase en céramique tournesol",
+    "th": "โถเซรามิกลายดอกทานตะวัน",
+    "id": "Sunflower Ceramic Vase"
+  },
+  "icon": "decoration-sunflower-ceramic-vase",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "sunflower"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

@@ -24,7 +24,8 @@ import { buildingGate } from '../../../placement/object';
 import { doorGroundRect, hasGate } from '../../../../state/object-geometry';
 import { DOOR } from '../../../../core/game/profile';
 import { anchorCatalogItems } from './region-list';
-import { DOOR_ROTATION, type DesignInput, type DesignPlan, type Direction, type RegionPlan } from '../types';
+import { type DesignInput, type DesignPlan, type Direction, type RegionPlan } from '../types';
+import { DOOR_ROTATION } from '../../../../core/grid/directions';
 
 /** Cells kept between two buildings standing side by side, widest first. A gate strip reaches one
  *  cell past a 1x1 footprint's edges (`buildingGate`), so 2 keeps a neighbour's doorstep out of the

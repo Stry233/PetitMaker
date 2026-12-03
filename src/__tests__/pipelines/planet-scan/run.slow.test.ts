@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// Synchronous scan sessions over synthetic frames; seconds per case under a loaded or instrumented run.
-vi.setConfig({ testTimeout: 60_000 });
 import { ScanError } from '../../../pipelines/planet-scan/errors';
 import { lineProfiles, periodScale, resolveChunkSlips, type RunProfiles } from '../../../pipelines/planet-scan/track/lattice';
 import { SCAN_PROFILE } from '../../../pipelines/planet-scan/profile';

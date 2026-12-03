@@ -17,7 +17,7 @@ import { roadMaterialSettled } from '../../shared/road/material';
 import { getCatalogItem } from '../../../state/catalog';
 import type { GridState } from '../../../core/model/types';
 import { hasWebGL2 } from '../../../platform/device/device-quality';
-import { loadScene3D } from '../scene/preload';
+import { loadSceneFor } from '../scene/preload';
 import type { CameraAngle } from '../../../state/view-camera';
 import { buildSmartAngles } from '../../../state/shot-list';
 import type { SeenView } from '../camera/camera-pose';
@@ -42,7 +42,7 @@ export async function captureMapStills(
     if (!hasWebGL2()) return [];
     const useAngles = angles ?? buildSmartAngles(state);
     await Promise.all([surfaceImagesReady(Array.from(state.objects.values(), obj => getCatalogItem(obj.catalogId))), roadMaterialSettled()]);
-    const { MapRenderer3D } = await loadScene3D();
+    const { MapRenderer3D } = await loadSceneFor(state);
     const maxPx = opts.maxPx ?? 420;
     // `aspect` (width / height) lets callers request a landscape frame (the export 3D card's cell
     // shape) so the still needs no cropping to fill the card / menu tile. Defaults to square.

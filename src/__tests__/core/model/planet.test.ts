@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { TerrainType, type MacroCell, type MapTemplate } from '../../../core/model/types';
+import { TerrainType, type MacroCell, type MapTemplate, type TerrainCell } from '../../../core/model/types';
 import { CellZone, groundZone, isCellZone, isGrassZone, isLandZone, isSeaZone } from '../../../core/game/zones';
-import { groundFrame, planetTemplateId, isCustomTemplate } from '../../../core/model/planet';
-import { createGridState, seedPlanetTerrain } from '../../../core/model/template';
+import { cropPlanet, groundFrame, planetTemplateId, isCustomTemplate } from '../../../core/model/planet';
+import { createGridState, planetTerrain, terrainFromArrays } from '../../../core/model/template';
+import { encodePlanetTerrain } from '../../../core/model/terrain-text';
 import { deriveBoundary, groundUnderRim, refreshBoundary, rimSandOf } from '../../../core/model/shore';
 import { planetLandmarkObject, templateLandmarkObjects, hasLandmark, isLandmarkItem, templateLandmark } from '../../../core/model/landmarks';
-import { createGrid } from '../../../core/model/grid-model';
 import { PLANET_PROFILE } from '../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../_support/anchor';
 import { getMapTemplate } from '../../../config/maps';
@@ -81,14 +81,12 @@ describe('groundUnderRim', () => {
     expect(rimSandOf(ground, zones)).toEqual([0, 1, 4]);
   });
 
-  // Tafa's rim cells that touch no sand: (110, 2) lies between grass and sea, (34, 6) and (35, 6) in a
-  // notch enclosed by grass and rim.
-  it.each([['hexia', []], ['tafa', ['34,6', '35,6', '110,2']]] as const)('finds sand under every rim cell of %s that touches sand', (id, enclosed) => {
+  it.each(['hexia', 'tafa'])('finds sand under every rim cell of %s', (id) => {
     const zones = getMapTemplate(id).zones;
     const under = groundUnderRim(zones);
     const rim = zones.flatMap((row, y) => row.flatMap((z, x) => (z === CellZone.Boundary ? [{ at: `${x},${y}`, z: under[y]![x] }] : [])));
     expect(rim.length).toBeGreaterThan(0);
-    expect(rim.filter((c) => c.z !== B).map((c) => c.at).sort()).toEqual([...enclosed].sort());
+    expect(rim.filter((c) => c.z !== B).map((c) => c.at)).toEqual([]);
   });
 });
 
@@ -243,22 +241,24 @@ describe('planetTemplateId', () => {
   });
 });
 
-describe('seedPlanetTerrain', () => {
-  it('lays the template terrain as mountains on grass', () => {
-    const t: MapTemplate = { id: 'custom-x', name: { en: 'X' }, width: 2, height: 1, zones: [[G, G]], landmarks: [], terrain: Uint8Array.from([0, 2]) };
-    const cells = createGrid(t);
-    seedPlanetTerrain(t, cells);
+describe('a map started from the original terrain', () => {
+  it('lays the planet\'s terrain as mountains on grass', () => {
+    const zones = [[G, G]];
+    const t: MapTemplate = { id: 'custom-x', name: { en: 'X' }, width: 2, height: 1, zones, landmarks: [], cells: terrainFromArrays({ width: 2, height: 1, zones }, [0, 2])! };
+    const { cells } = createGridState(t, 'original');
     expect(cells[0]![0]!.terrain).toBeNull();
     expect(cells[0]![1]!.terrain).toEqual({ type: TerrainType.Mountain, elevation: 2 });
   });
 });
 
 describe('createGridState', () => {
-  it('opens a template with its zones, seeded terrain and landmark, and nothing else', () => {
-    const t: MapTemplate = { id: 'custom-x', name: { en: 'X' }, width: 40, height: 40, zones: grid(40, 40, G), landmarks: [landmarkAt(3.5, 4, 0)], terrain: Uint8Array.from({ length: 1600 }, (_, i) => (i === 1599 ? 2 : 0)) };
-    const state = createGridState(t);
+  it('opens a template with its zones, its terrain from the original start, its landmark, and nothing else', () => {
+    const zones = grid(40, 40, G);
+    const t: MapTemplate = { id: 'custom-x', name: { en: 'X' }, width: 40, height: 40, zones, landmarks: [landmarkAt(3.5, 4, 0)], cells: terrainFromArrays({ width: 40, height: 40, zones }, Array.from({ length: 1600 }, (_, i) => (i === 1599 ? 2 : 0)))! };
+    const state = createGridState(t, 'original');
     expect(state.template).toBe(t);
     expect(state.cells[39]![39]!.terrain).toEqual({ type: TerrainType.Mountain, elevation: 2 });
+    expect(createGridState(t).cells[39]![39]!.terrain).toBeNull();
     expect([...state.objects.values()]).toEqual([(templateLandmarkObjects(t)[0] ?? null)]);
     expect(state.lockedLayers.size).toBe(0);
     expect(state.provenance).toBeUndefined();
@@ -276,10 +276,38 @@ describe('templateLandmarkObjects', () => {
 });
 
 describe('planetTemplateId canonical form', () => {
+  const body = { width: 4, height: 4, zones: grid(4, 4, G), landmarks: [] };
+  const raised = Array.from({ length: 16 }, (_, i) => (i === 3 ? 2 : 0));
   it('hashes an all-zero terrain like an absent one', () => {
-    const body = { width: 4, height: 4, zones: grid(4, 4, G), landmarks: [] };
-    expect(planetTemplateId({ ...body, terrain: new Uint8Array(16) })).toBe(planetTemplateId(body));
-    const raised = new Uint8Array(16); raised[3] = 2;
-    expect(planetTemplateId({ ...body, terrain: raised })).not.toBe(planetTemplateId(body));
+    expect(planetTemplateId({ ...body, cells: encodePlanetTerrain(new Array(16).fill(null)) })).toBe(planetTemplateId(body));
+    expect(planetTemplateId({ ...body, cells: terrainFromArrays(body, raised)! })).not.toBe(planetTemplateId(body));
+  });
+  it('gives a planet with a cut corner an id of its own', () => {
+    const plain = { ...body, cells: terrainFromArrays(body, raised)! };
+    const plane = new Array(16).fill(null);
+    plane[3] = { type: TerrainType.Mountain, elevation: 2, corners: ['fan', 'square', 'square', 'square'] };
+    expect(planetTemplateId({ ...body, cells: encodePlanetTerrain(plane) })).not.toBe(planetTemplateId(plain));
+  });
+});
+
+describe('cropPlanet', () => {
+  it('keeps each cell of terrain it is given on ground that can hold it, corners and fillets included', () => {
+    const ground = grid(48, 48, G);
+    ground[30]![30] = V;
+    const shaped: Record<string, TerrainCell> = {
+      '5,5': { type: TerrainType.Mountain, elevation: 2, corners: ['fan', 'square', 'square', 'square'] },
+      '6,5': { type: TerrainType.Mountain, elevation: 2, patchOnly: true, patchBase: 1, corners: ['tri-NW', 'square', 'square', 'square'] },
+      '7,5': { type: TerrainType.Water, elevation: 1, corners: ['tri-SE', 'square', 'square', 'square'] },
+      // A corner of bare ground cut into water beside it.
+      '8,5': { type: TerrainType.None, elevation: 0, corners: ['fan', 'square', 'square', 'square'] },
+      '9,5': { type: TerrainType.None, elevation: 0 },
+      '10,5': { type: TerrainType.Mountain, elevation: 0 },
+      '30,30': { type: TerrainType.Mountain, elevation: 1 },
+    };
+    const t = cropPlanet(ground, [], (x, y) => shaped[`${x},${y}`], 'Bay')!.template;
+    const at = (x: number, y: number) => planetTerrain(t)[y * t.width + x];
+    for (const key of ['5,5', '6,5', '7,5', '8,5']) expect(at(...(key.split(',').map(Number) as [number, number])), key).toEqual(shaped[key]);
+    // Cells that hold no block and no cut lay nothing.
+    expect([at(9, 5), at(10, 5), at(30, 30)]).toEqual([null, null, null]);
   });
 });

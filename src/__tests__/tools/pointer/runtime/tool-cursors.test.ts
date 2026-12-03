@@ -243,7 +243,7 @@ describe('the placer names what the click will do', () => {
     const state = makeState(20, 20);
     const exec = makeExecutor(state);
     // A repeatable item, so only the overlap at the occupied cell can refuse it.
-    const stall = getCatalogItem('building-stall')!;
+    const stall = getCatalogItem('other-medium-trading-rack')!;
     exec.execute({
       type: CommandType.PlaceObject,       object: {
         id: 'stall-1', catalogId: stall.id, position: { x: 4, y: 4 },

@@ -1,0 +1,49 @@
+{
+  "id": "decoration-fluffy-clouds-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Fluffy Clouds Rug",
+    "zh": "毛绒天空地毯",
+    "ja": "ふわもこ天空のラグ",
+    "ru": "Ковёр «Пушистое облачко»",
+    "fr": "Tapis nuages douillets",
+    "th": "พรมปุยเมฆ",
+    "id": "Fluffy Clouds Rug"
+  },
+  "icon": "decoration-fluffy-clouds-rug",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug",
+    "series": "fluffy-clouds"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

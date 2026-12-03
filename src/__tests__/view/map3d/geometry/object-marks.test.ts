@@ -24,6 +24,10 @@ import { bodyFloorY, flatBodyTriangles, flatOutline, footprintMark } from '../..
 import { OverlayLayer3D } from '../../../../view/map3d/layers/overlay-layer';
 import { setReducedMotion } from '../../../../platform/channels/motion-state';
 import { PLACEMENT_GRID } from '../../../../core/game/profile';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 const ROAD = 'path-cobblestone';
 /** A drape's own lift over the surface plus a box's over the cell washes. */
@@ -120,7 +124,9 @@ describe('where an object\'s 3D marks sit', () => {
   it('a body outline leaves out what the ground hides: a ramp\'s sunk foot', () => {
     const { s, ramp } = scene();
     const { groupKey, inst } = objectInstance(s, ramp)!;
-    const geo = groupModelGeometry(groupKey, 'full')!.toNonIndexed();
+    // The cached geometry is shared with every scene; toNonIndexed returns it as is when it has no index.
+    const source = groupModelGeometry(groupKey, 'full')!;
+    const geo = source.index ? source.toNonIndexed() : source.clone();
     geo.applyMatrix4(new THREE.Matrix4().compose(
       new THREE.Vector3(inst.x, inst.y, inst.z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), inst.rotationY),
       new THREE.Vector3(inst.scaleX, inst.scaleY, inst.scaleZ),

@@ -4,10 +4,10 @@
   "name": {
     "en": "Purple Petunia",
     "zh": "紫矮牵牛",
-    "ja": "パープルペチュニア",
+    "ja": "紫のペチュニア",
     "ru": "Фиолетовая петуния",
-    "th": "พิทูเนียม่วง",
-    "id": "Petunia Ungu",
+    "th": "พิทูเนียสีม่วง",
+    "id": "Purple Petunia",
     "fr": "Pétunia violet"
   },
   "aliases": [
@@ -32,5 +32,9 @@
   "plant": {
     "species": "flower-petunia",
     "colorFamily": "purple"
-  }
+  },
+  "mainColors": [
+    "purple",
+    "white"
+  ]
 }

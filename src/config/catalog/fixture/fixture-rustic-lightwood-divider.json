@@ -1,0 +1,42 @@
+{
+  "id": "fixture-rustic-lightwood-divider",
+  "category": "fixture",
+  "name": {
+    "en": "Rustic Lightwood Divider",
+    "zh": "田园浅木隔板",
+    "ja": "カントリー風の白い間仕切り",
+    "ru": "Светлая панель по-деревенски",
+    "fr": "Cloison rustique en bois clair",
+    "th": "ฉากกั้นไม้สีอ่อนแนวคันทรี",
+    "id": "Rustic Lightwood Divider"
+  },
+  "icon": "fixture-rustic-lightwood-divider",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "white"
+  ]
+}

@@ -32,6 +32,7 @@ const CALLS: { name: string; input: Record<string, unknown> }[] = [
   { name: 'sculpt_terrace', input: { cx: 10, cy: 10, baseRadius: 6, tiers: 3 } },
   { name: 'carve_river', input: { points: [{ x: 1, y: 2 }, { x: 9, y: 9 }], width: 3 } },
   { name: 'copy_area', input: { x1: 2, y1: 2, x2: 6, y2: 5, copies: [{ x: 10, y: 2 }, { x: 18, y: 2 }] } },
+  { name: 'place_set', input: { kind: 'dining', x1: 2, y1: 2, x2: 8, y2: 6, facing: 'south', theme: 'cafe' } },
   { name: 'sculpt_wall', input: { x1: 2, y1: 2, x2: 20, y2: 8, crest: 3, flood: true } },
   { name: 'undo', input: { steps: 2 } },
   { name: 'update_plan', input: { stages: [{ label: 'Shape the hill' }, { label: 'Lay the paths' }, { label: 'Plant' }, { label: 'Review' }] } },

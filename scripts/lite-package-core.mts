@@ -45,6 +45,8 @@ export function validateLiteEntries(entries: LiteEntries, host: LiteHostId = DEF
     if (/worker|onnx|tesseract|tensorflow|neural/i.test(name)) throw new Error(`Unsupported Lite runtime: ${name}`);
     if (rules.picturesOnlyRemoteFolder && name.startsWith(REMOTE_FOLDER) && !REMOTE_FILE.test(name)) throw new Error(`${REMOTE_FOLDER} holds only pictures, since the container may serve it from afar: ${name}`);
     refuseOtherPlatforms(`The file name ${name}`, name, host);
+    const bytes = entries[name]!.length;
+    if (rules.maxScriptBytes !== null && name.endsWith('.js') && bytes > rules.maxScriptBytes) throw new Error(`Lite ${name} is ${bytes} bytes, over the ${byteLimit(rules.maxScriptBytes)} script limit`);
   }
   if (Object.keys(entries).filter(name => name.endsWith('.html')).join() !== 'index.html') throw new Error('Lite requires exactly one index.html');
   const entry = entries['index.html']!.length;
@@ -77,7 +79,8 @@ export function createLiteArchive(entries: LiteEntries, host: LiteHostId = DEFAU
   if (advise && textBytes > advise.totalTextBytes) advisories.push(`total text exceeds ${byteLimit(advise.totalTextBytes)} uncompressed`);
   // ZIP entry order and timestamps must not depend on the filesystem or build time.
   const ordered = Object.fromEntries(Object.keys(entries).sort().map(name => [name, entries[name]!]));
-  const zip = zipSync(ordered, { level: 6, mtime: new Date(1980, 0, 1) });
+  // fflate's best level, which deflates the single script smallest.
+  const zip = zipSync(ordered, { level: 9, mtime: new Date(1980, 0, 1) });
   checkZipSize(zip, host);
   if (advise && zip.length > advise.zipBytes) advisories.push(`ZIP exceeds the recommended ${byteLimit(advise.zipBytes)}`);
   return { zip, files: Object.keys(entries).length, advisories, host };

@@ -2,13 +2,13 @@
   "id": "building-sunset-cabin",
   "category": "building",
   "name": {
-    "en": "Msafiri's Savanna Sunset House",
+    "en": "Savanna Sunset House (Msafiri)",
     "zh": "原野落日小屋（萨飞里）",
-    "ja": "サフィールの家",
-    "ru": "Дом Мсафири",
-    "th": "บ้านของมาซาฟิริ",
-    "id": "Rumah Msafiri",
-    "fr": "Maison de Msafiri"
+    "ja": "原野の夕焼けの家（サフィール）",
+    "ru": "Дом закатной саванны (Мсафири)",
+    "th": "กระท่อมตะวันตกดินกลางทุ่งหญ้า (มาซาฟิริ)",
+    "id": "Savanna Sunset House (Msafiri)",
+    "fr": "Maison crépuscule de savane (Msafiri)"
   },
   "aliases": [
     "橙",
@@ -38,5 +38,9 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "brown",
+    "orange"
   ]
 }

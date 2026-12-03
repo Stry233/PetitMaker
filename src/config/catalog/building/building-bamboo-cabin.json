@@ -2,13 +2,13 @@
   "id": "building-bamboo-cabin",
   "category": "building",
   "name": {
-    "en": "Yunguo's Bamboo Harvest House",
+    "en": "Bamboo Harvest House (Yunguo)",
     "zh": "竹果丰年小屋（云果）",
     "ja": "豊作のタケの家（ユンカ）",
     "ru": "Домик бамбуковых зарослей (Юньго)",
-    "th": "บ้านไม้เล็กแสนสมบูรณ์ (อวิ๋นกั่ว)",
+    "th": "บ้านไผ่น้อยแสนสมบูรณ์ (อวิ๋นกั่ว)",
     "id": "Bamboo Harvest House (Yunguo)",
-    "fr": "Maison coupe-bambouette de Yunguo"
+    "fr": "Maison coupe-bambouette (Yunguo)"
   },
   "aliases": [
     "红",
@@ -17,7 +17,7 @@
   "icon": "building-bamboo-cabin",
   "width": 5,
   "height": 5,
-  "loadValue": 2322.1,
+  "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -38,5 +38,8 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "brown"
   ]
 }

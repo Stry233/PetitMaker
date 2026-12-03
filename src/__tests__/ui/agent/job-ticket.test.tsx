@@ -59,6 +59,11 @@ it('shows a localized operation target and retained counts while keeping provide
   expect(ui.container.textContent).not.toContain('RAW PROVIDER');
 });
 
+it('[FILE-14] names an item a record placed under a retired id as the item that replaced it', () => {
+  const ui = renderWithI18n(<OpRow op={makeOp({ name: 'place_object', input: { catalogId: 'building-stall', x: 1, y: 2 } })} />);
+  expect(ui.getByTestId('op-target').textContent).toContain('Medium Trading Rack');
+});
+
 let opSeq = 0;
 function makeOp(over: Partial<OpRowData> = {}): OpRowData {
   opSeq += 1;
@@ -325,13 +330,13 @@ describe('PlanRail (via JobTicket): stages and the active stage\'s nested ops', 
 });
 
 describe('OpRow: a reverted row', () => {
-  it('states that a partially reverted edit still has changes on the map', () => {
+  it('states that part of the edit was undone for a rule', () => {
     const op = makeOp({
       name: 'paint_terrain', status: 'revert',
       detail: { reverted: true, partialRevert: true, cells: 1 },
     });
     const { getByTestId, container } = renderWithI18n(<OpRow op={op} />);
-    expect(getByTestId('op-detail').textContent).toContain('The rest remain on the map.');
+    expect(getByTestId('op-detail').textContent).toContain(translations.en['agent.op_detail_partial']);
     expect(container.textContent).not.toContain('Put back:');
     fireEvent.click(getByTestId('op-row'));
     expect(container.textContent).toContain('partly kept');

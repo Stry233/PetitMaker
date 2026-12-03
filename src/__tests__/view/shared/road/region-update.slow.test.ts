@@ -7,7 +7,7 @@
  * so a failure names a reproducible step.
  */
 import { placeObjectCommand } from '../../../../core/model/command-build';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { EventBus } from '../../../../core/commands/event-bus';
 import { createDefaultRegistry } from '../../../../rules';
 import { roadLookup } from '../../../../state/object-index';
@@ -22,8 +22,6 @@ import { generateObjectId } from '../../../../core/model/object-id';
 import { makeState, makeExecutor } from '../../../_support/map-state';
 import { createExecutor } from '../../../../state/executor';
 import { ItemCategory } from '../../../../config/catalog/categories';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const SIZE = 24;
 const ROADS = getPlaceableByCategory(ItemCategory.Road).slice(0, 2).map((r) => r.id);

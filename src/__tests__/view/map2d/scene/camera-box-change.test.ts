@@ -32,9 +32,16 @@ function makeRenderer(box: Box): MapRenderer {
   return r;
 }
 
+/** The window as the browser reports it: its ratio and its css size. */
+function windowAt(dpr: number, width: number, height: number): void {
+  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: dpr });
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+}
+
 afterEach(() => {
   for (const r of renderers.splice(0)) r.destroy();
-  Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1 });
+  windowAt(1, 1000, 800);
 });
 
 describe('the viewport anchors the box centre through a resize', () => {
@@ -131,15 +138,34 @@ describe('a window resize while docked re-frames the map into the new box', () =
 
 describe('a page-zoom step keeps its physical framing through the resize that reports it', () => {
   it('holds the same world point under the same physical screen position', () => {
+    windowAt(1, 1000, 800);
     const r = makeRenderer({ left: 0, top: 0, width: 1000, height: 800 });
     r.viewport.fitToMap(40, 30);
     const worldBefore = r.viewport.screenToWorld(400, 300);
     const physicalBefore = r.viewport.getZoom();
-    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 1.25 });
+    // A zoom step raises the ratio and shrinks the window's css size by the same factor.
+    windowAt(1.25, 1000 / 1.25, 800 / 1.25);
     r.resize(1000 / 1.25, 800 / 1.25);
     const worldAfter = r.viewport.screenToWorld(400 / 1.25, 300 / 1.25);
     expect(worldAfter.x).toBeCloseTo(worldBefore.x, 6);
     expect(worldAfter.y).toBeCloseTo(worldBefore.y, 6);
     expect(r.viewport.getZoom() * 1.25).toBeCloseTo(physicalBefore, 10);
+  });
+});
+
+describe('a window moved to a screen of another scale keeps the map as it was', () => {
+  it('holds the camera zoom and the world point under each css position', () => {
+    windowAt(2, 1000, 800);
+    const r = makeRenderer({ left: 0, top: 0, width: 1000, height: 800 });
+    r.viewport.fitToMap(40, 30);
+    const worldBefore = r.viewport.screenToWorld(400, 300);
+    const zoomBefore = r.viewport.getZoom();
+    // The laptop's screen to a monitor of half the scale: the ratio halves, the css size holds.
+    windowAt(1, 1000, 800);
+    r.resize(1000, 800);
+    const worldAfter = r.viewport.screenToWorld(400, 300);
+    expect(r.viewport.getZoom()).toBeCloseTo(zoomBefore, 10);
+    expect(worldAfter.x).toBeCloseTo(worldBefore.x, 6);
+    expect(worldAfter.y).toBeCloseTo(worldBefore.y, 6);
   });
 });

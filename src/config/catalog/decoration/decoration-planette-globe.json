@@ -1,0 +1,50 @@
+{
+  "id": "decoration-planette-globe",
+  "category": "decoration",
+  "name": {
+    "en": "Planette Globe",
+    "zh": "小星球研究仪",
+    "ja": "小さな惑星儀",
+    "ru": "Глобус планеток",
+    "fr": "Globe mini-planète",
+    "th": "ดาวเคราะห์จำลอง",
+    "id": "Planette Globe"
+  },
+  "icon": "decoration-planette-globe",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown",
+    "blue"
+  ],
+  "gameWords": [
+    "摆件",
+    "小摆件",
+    "Small Decorations",
+    "其他小摆件",
+    "Other Small Decorations"
+  ]
+}

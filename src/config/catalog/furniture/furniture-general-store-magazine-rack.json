@@ -1,0 +1,47 @@
+{
+  "id": "furniture-general-store-magazine-rack",
+  "category": "furniture",
+  "name": {
+    "en": "General Store Magazine Rack",
+    "zh": "小卖部报刊架",
+    "ja": "売店のマガジンラック",
+    "ru": "Стойка с газетами для магазина",
+    "fr": "Présentoir de magazines Épicerie de quartier",
+    "th": "ชั้นวางหนังสือพิมพ์และนิตยสารร้านของชำ",
+    "id": "General Store Magazine Rack"
+  },
+  "icon": "furniture-general-store-magazine-rack",
+  "width": 1,
+  "height": 1,
+  "loadValue": 138.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "general-store"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "书架",
+    "置物架"
+  ]
+}

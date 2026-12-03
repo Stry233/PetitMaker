@@ -6,9 +6,10 @@
 import { getCatalogItem } from '../../../state/catalog';
 import { readingKey } from '../../../i18n/terms/device-readings';
 import { describe, expect, it } from 'vitest';
-import { holdsTemplateTerrain } from '../../../core/model/template';
+import { holdsBase } from '../../../core/model/template';
 import { sameTerrain } from '../../../core/model/grid-model';
 import { objectRect } from '../../../state/object-geometry';
+import { forEachFootprintCell } from '../../../tools/placement/object';
 import { HELP_SCENES, plotClearing, sceneWorld, type DemoCtx, type DemoView, type HelpScene, type SceneForm, type SceneStep } from '../../../ui/help/figures/scenes';
 import { SandboxWorld } from '../../../editor/sandbox/demo-world';
 import { TerrainType, type MacroCoord, type PlacedObject } from '../../../core/model/types';
@@ -181,7 +182,7 @@ describe('[UI-65] a building demonstration plays inside a lived-in map', () => {
     const apron = { x1: plot.x1 - 1, y1: plot.y1 - 1, x2: plot.x2 + 1, y2: plot.y2 + 1 };
     expect(standing.filter((o) => meets(objectRect(o), apron)), name).toEqual([]);
     for (let y = plot.y1; y <= plot.y2; y++) {
-      for (let x = plot.x1; x <= plot.x2; x++) expect(holdsTemplateTerrain(template, x, y, world.state.cells[y]![x]!), `${name} ${x},${y}`).toBe(true);
+      for (let x = plot.x1; x <= plot.x2; x++) expect(holdsBase(template, x, y, world.state.cells[y]![x]!), `${name} ${x},${y}`).toBe(true);
     }
     const before = world.state.cells.map((row) => row.map((c) => c.terrain));
     const run = play(scene);
@@ -604,15 +605,17 @@ describe('help demo scenes are proofs: the real commands land on the real templa
       const rowCells = run.world.state.cells[y]!;
       for (let x = 0; x < rowCells.length; x++) {
         const cell = rowCells[x]?.terrain;
-        if (!cell || cell.type === TerrainType.None || holdsTemplateTerrain(run.world.state.template, x, y, rowCells[x]!)) continue;
+        if (!cell || cell.type === TerrainType.None || holdsBase(run.world.state.template, x, y, rowCells[x]!)) continue;
         expect(inMark(x, y), `terrain at ${x},${y}`).toBe(true);
         inside++;
       }
     }
     expect(inside).toBeGreaterThan(20);
+    // An object lands inside when every cell its footprint covers does: a half-step piece stands at a
+    // half-cell position that names no cell of its own.
     for (const obj of run.world.state.objects.values()) {
       if (obj.locked) continue; // the plaza ships with the planet
-      expect(inMark(obj.position.x, obj.position.y), `${obj.catalogId} at ${obj.position.x},${obj.position.y}`).toBe(true);
+      forEachFootprintCell(obj, (x, y) => expect(inMark(x, y), `${obj.catalogId} at ${obj.position.x},${obj.position.y} covers ${x},${y}`).toBe(true));
     }
   });
 

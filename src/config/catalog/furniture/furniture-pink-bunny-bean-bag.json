@@ -1,0 +1,46 @@
+{
+  "id": "furniture-pink-bunny-bean-bag",
+  "category": "furniture",
+  "name": {
+    "en": "Pink Bunny Bean Bag",
+    "zh": "粉兔懒人沙发",
+    "ja": "ピンクうさぎのビーズソファ  ",
+    "ru": "Кресло-мешок «Розовый кролик»",
+    "fr": "Canapé paresseux lapin rose",
+    "th": "โซฟาขี้เกียจกระต่ายสีชมพู",
+    "id": "Pink Bunny Bean Bag"
+  },
+  "icon": "furniture-pink-bunny-bean-bag",
+  "width": 1,
+  "height": 1,
+  "loadValue": 112.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

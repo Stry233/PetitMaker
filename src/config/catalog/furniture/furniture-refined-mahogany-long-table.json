@@ -1,0 +1,52 @@
+{
+  "id": "furniture-refined-mahogany-long-table",
+  "category": "furniture",
+  "name": {
+    "en": "Refined Mahogany Long Table",
+    "zh": "古雅红木长几",
+    "ja": "古風な紅木の長机  ",
+    "ru": "Изящный длинный столик из красного дерева",
+    "fr": "Table longue en acajou raffiné",
+    "th": "โต๊ะยาวไม้แดงคลาสสิก",
+    "id": "Refined Mahogany Long Table"
+  },
+  "icon": "furniture-refined-mahogany-long-table",
+  "width": 2,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.57
+    }
+  ],
+  "furnishing": {
+    "part": "low-table"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "茶几",
+    "桌子",
+    "Tables",
+    "Coffee Tables"
+  ]
+}

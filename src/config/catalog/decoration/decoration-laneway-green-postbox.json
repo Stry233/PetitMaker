@@ -1,0 +1,43 @@
+{
+  "id": "decoration-laneway-green-postbox",
+  "category": "decoration",
+  "name": {
+    "en": "Laneway Green Postbox",
+    "zh": "街巷森绿邮筒",
+    "ja": "街頭の濃緑ポスト",
+    "ru": "Уличный зелёный почтовый ящик",
+    "fr": "Boîte aux lettres verte rue urbaine",
+    "th": "ตู้ไปรษณีย์ป่าเขียวขจีรายทาง",
+    "id": "Laneway Green Postbox"
+  },
+  "icon": "decoration-laneway-green-postbox",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

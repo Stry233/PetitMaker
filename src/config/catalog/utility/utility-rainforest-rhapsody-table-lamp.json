@@ -1,0 +1,56 @@
+{
+  "id": "utility-rainforest-rhapsody-table-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Rainforest Rhapsody Table Lamp",
+    "zh": "雨林狂想台灯",
+    "ja": "雨林ラプソディ・テーブルランプ  ",
+    "ru": "Настольная лампа «Тропическая рапсодия»",
+    "fr": "Lampe de bureau rhapsodie de la forêt tropicale",
+    "th": "โคมไฟตั้งโต๊ะห้วงฝันในป่าฝน",
+    "id": "Rainforest Rhapsody Table Lamp"
+  },
+  "icon": "utility-rainforest-rhapsody-table-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "table-lamp"
+  },
+  "mainColors": [
+    "white",
+    "green"
+  ],
+  "gameWords": [
+    "台灯",
+    "照明",
+    "Lighting",
+    "Table Lamps"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "decoration-handmade-gray-cat-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Handmade Gray Cat Plushie",
+    "zh": "手作小灰猫玩偶",
+    "ja": "灰色の猫のぬいぐるみ",
+    "ru": "Самодельный плюшевый серый котик",
+    "fr": "Peluche de chat gris faite main",
+    "th": "ตุ๊กตาแมวเทาแฮนเมด",
+    "id": "Handmade Gray Cat Plushie"
+  },
+  "icon": "decoration-handmade-gray-cat-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 171,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "玩偶",
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

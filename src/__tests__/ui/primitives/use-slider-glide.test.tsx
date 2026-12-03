@@ -44,7 +44,7 @@ describe('the slider glide', () => {
     await nextFrame();
     expect(left()).toBeGreaterThan(0);
     expect(left()).toBeLessThan(50);
-    await waitFor(() => expect(screen.getByTestId('knob').style.left).toBe('50%'), { timeout: 2000 });
+    await waitFor(() => expect(screen.getByTestId('knob').style.left).toBe('50%'));
     expect(renders).toBe(after);
   });
 

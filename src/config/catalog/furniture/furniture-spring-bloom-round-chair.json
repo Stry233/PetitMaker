@@ -1,0 +1,49 @@
+{
+  "id": "furniture-spring-bloom-round-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Spring Bloom Round Chair",
+    "zh": "春日盛放圆椅",
+    "ja": "春咲きの丸椅子  ",
+    "ru": "Круглый стул «Весеннее цветение»",
+    "fr": "Fauteuil rond floraison printanière",
+    "th": "เก้าอี้กลมฤดูใบไม้ผลิที่เบ่งบาน",
+    "id": "Spring Bloom Round Chair"
+  },
+  "icon": "furniture-spring-bloom-round-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

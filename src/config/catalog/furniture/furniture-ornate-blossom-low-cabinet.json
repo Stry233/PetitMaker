@@ -1,0 +1,48 @@
+{
+  "id": "furniture-ornate-blossom-low-cabinet",
+  "category": "furniture",
+  "name": {
+    "en": "Ornate Blossom Low Cabinet",
+    "zh": "宝相花绘矮柜",
+    "ja": "宝相華模様のチェスト  ",
+    "ru": "Низкий шкафчик с цветочной росписью",
+    "fr": "Buffet bas orné bourgeon",
+    "th": "ตู้เตี้ยลายดอกสะพรั่ง",
+    "id": "Ornate Blossom Low Cabinet"
+  },
+  "icon": "furniture-ornate-blossom-low-cabinet",
+  "width": 1,
+  "height": 1,
+  "loadValue": 400,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "side-cabinet"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "床头柜",
+    "柜台",
+    "Cabinets",
+    "Nightstands"
+  ]
+}

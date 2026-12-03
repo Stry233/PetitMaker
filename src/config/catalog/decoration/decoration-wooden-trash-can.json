@@ -1,0 +1,48 @@
+{
+  "id": "decoration-wooden-trash-can",
+  "category": "decoration",
+  "name": {
+    "en": "Wooden Trash Can",
+    "zh": "木制垃圾桶",
+    "ja": "木製のゴミ箱",
+    "ru": "Деревянная урна",
+    "fr": "Poubelle en bois",
+    "th": "ถังขยะไม้",
+    "id": "Wooden Trash Can"
+  },
+  "icon": "decoration-wooden-trash-can",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bin"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "垃圾桶",
+    "清洁用品",
+    "Cleaning Essentials",
+    "Trash Cans"
+  ]
+}

@@ -22,7 +22,7 @@ export interface HostScreenSpace {
   insets: { top: number; right: number; bottom: number; left: number };
 }
 
-/** Asks the container for its landscape immersive mode, listening first, and reports the room it gives
+/** Asks the container for its immersive mode, turning with the device, listening first, and reports the room it gives
  *  while a state shows that mode, null while none does; returns the stop function. Null where the host has no screen mode. */
 export const watchHostScreen: ((listener: (space: HostScreenSpace | null) => void) => () => void) | null = null;
 

@@ -1,0 +1,43 @@
+{
+  "id": "decoration-music-tile-do",
+  "category": "decoration",
+  "name": {
+    "en": "Music Tile: Do",
+    "zh": "音乐地砖哆",
+    "ja": "音楽タイル・ド",
+    "ru": "Музыкальная плитка «До»",
+    "fr": "Dalle musicale : Do",
+    "th": "กระเบื้องดนตรี โด",
+    "id": "Music Tile: Do"
+  },
+  "icon": "decoration-music-tile-do",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "music-tiles"
+  },
+  "mainColors": [
+    "pink"
+  ]
+}

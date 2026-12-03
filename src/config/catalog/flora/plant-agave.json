@@ -4,11 +4,11 @@
   "name": {
     "en": "Agave Plant",
     "zh": "龙舌兰丛",
-    "ja": "アガベ",
-    "ru": "Агава",
-    "th": "อากาเว่",
-    "id": "Agave",
-    "fr": "Agave"
+    "ja": "アガベの株",
+    "ru": "Куст агавы",
+    "th": "พุ่มอะกาเว",
+    "id": "Agave Plant",
+    "fr": "Plant d'agave"
   },
   "icon": "plant-agave",
   "iconColor": "#959a57",
@@ -28,5 +28,11 @@
   "plant": {
     "species": "plant-agave",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "灌木"
+  ]
 }

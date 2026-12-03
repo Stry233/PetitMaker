@@ -4,6 +4,8 @@
  * built neighbourhood the way a player's building plot does. A scene's worlds are built from nothing
  * but the template, its plot and fixed constants, so the same build gives the same worlds on any
  * thread: `scene-world.worker.ts` builds them off the main thread and `scene-worlds.ts` keeps them.
+ * They are built on a bare edit context under the full rules, never a `SandboxWorld`, whose figure
+ * verbs reach the 3D scene and its model table, which no worker may carry (`eager-bundle.test.ts`).
  */
 import { DOOR } from '../../core/game/profile';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
@@ -12,10 +14,15 @@ import { getAllItems, getCatalogItem } from '../../state/catalog';
 import { hasGate, objectRect } from '../../state/object-geometry';
 import { footprintCells } from '../../core/grid/footprint';
 import type { Rect } from '../../core/grid/rect';
-import { templateTerrainAt } from '../../core/model/template';
+import { baseTerrainAt, createGridState } from '../../core/model/template';
+import { cloneGridState } from '../../core/model/grid-model';
+import type { EditContext } from '../../core/commands/edit-context';
 import type { GridState, MacroCoord, TerrainType } from '../../core/model/types';
+import { getMapTemplate } from '../../config/maps';
+import { createDefaultRegistry } from '../../rules/index';
+import { detachedContext, paint } from '../../tools/macros';
+import { generateDesigned } from '../../tools/generation/designer';
 import { clearGenerated } from '../operations/generate';
-import { SandboxWorld } from './demo-world';
 
 /** Open cells between two rects, the larger of the two axes' gaps; 0 where they touch or overlap. */
 function rectGap(a: Rect, b: Rect): number {
@@ -44,11 +51,16 @@ export function plotClearing(cells: Rect): Rect {
 
 /** A fresh map of `templateId` built out by the scenes' one designed run under the full rules. */
 export function sceneNeighbourhood(templateId: string | undefined): GridState {
-  const world = new SandboxWorld(templateId);
-  world.beginStroke();
-  world.generateDesigned(SCENE_RECIPE);
-  world.commit();
-  return world.state;
+  const kit = editingOn(createGridState(getMapTemplate(templateId)));
+  const stroke = kit.executor.beginStroke();
+  generateDesigned({ state: kit.state, execute: (cmd) => kit.executor.execute(cmd), reg: kit.registry, ...SCENE_RECIPE });
+  stroke.commit();
+  return kit.state;
+}
+
+/** `state` under the full rule registry with a history of its own, starting empty. */
+function editingOn(state: GridState): EditContext {
+  return detachedContext(state, createDefaultRegistry());
 }
 
 /** `base` with `plot` and its margin cleared, the neighbourhood's objects kept clear of the plot. */
@@ -70,25 +82,25 @@ export function scenePlot(base: GridState, plot: ScenePlot): GridState {
  * cleared.
  */
 function clearedPlot(base: GridState, plot: Rect, free: readonly string[] = [], keep?: Rect): GridState {
-  const world = new SandboxWorld(undefined, { base });
+  const world = editingOn(cloneGridState(base));
   const region = footprintCells(plot.x, plot.y, plot.w, plot.h)
     .filter(({ x, y }) => world.state.cells[y]?.[x] !== undefined);
-  clearGenerated(world.kit, { region });
+  clearGenerated(world, { region });
   const freed = new Set(free);
   for (const obj of [...world.state.objects.values()]) {
-    if (freed.has(obj.catalogId)) world.execute(removeObjectCommand(obj));
+    if (freed.has(obj.catalogId)) world.executor.execute(removeObjectCommand(obj));
   }
   const relay = new Map<string, { type: TerrainType; elevation: number; cells: MacroCoord[] }>();
   for (const c of region) {
     const cell = world.state.cells[c.y]![c.x]!;
-    const laid = cell.terrain ? null : templateTerrainAt(base.template, c.x, c.y, cell.zone);
+    const laid = cell.terrain ? null : baseTerrainAt(base.template, c.x, c.y);
     if (!laid) continue;
     const key = `${laid.type}:${laid.elevation}`;
     const group = relay.get(key) ?? { type: laid.type, elevation: laid.elevation, cells: [] };
     group.cells.push(c);
     relay.set(key, group);
   }
-  for (const g of [...relay.values()].sort((a, b) => a.elevation - b.elevation)) world.paint(g.cells, g.type, g.elevation);
+  for (const g of [...relay.values()].sort((a, b) => a.elevation - b.elevation)) paint(world, g.cells, g.type, g.elevation);
   if (keep) {
     const widest = Math.max(0, ...getAllItems().map((i) => findTrait(i, 'exclusionRadius')?.radius ?? 0));
     for (const obj of base.objects.values()) {
@@ -97,7 +109,7 @@ function clearedPlot(base: GridState, plot: Rect, free: readonly string[] = [], 
       if (!item || hasGate(item)) continue;
       const need = findTrait(item, 'exclusionRadius') ? Math.max(1, widest) : 1;
       if (rectGap(objectRect(obj, item), keep) < need) continue;
-      world.execute(placeObjectCommand(obj));
+      world.executor.execute(placeObjectCommand(obj));
     }
   }
   return world.state;

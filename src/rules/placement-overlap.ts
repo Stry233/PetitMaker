@@ -7,14 +7,21 @@
  * a locked landmark needs no special case here.
  * A placement under an id another standing object holds is refused the same way (`repeatsLiveId`).
  */
-import { CommandType, type GridState, type PlacedObject, type StrokeScope } from '../core/model/types';
+import { CommandType, type CatalogItem, type GridState, type PlacedObject, type StrokeScope } from '../core/model/types';
 import { bodyEvidence } from '../core/grid/footprint';
-import { rectIntersection, rectsOverlap } from '../core/grid/rect';
-import { isCoating, isCoatingItem, isCrossing, standsOnCoating, coatingLayer } from '../core/model/traits';
+import { rectIntersection, rectsOverlap, type Rect } from '../core/grid/rect';
+import { isCoating, isCoatingItem, isCrossing, isRug, isTable, ridesTables, standsOnCoating, coatingLayer } from '../core/model/traits';
+import { isLaidLandmark } from '../core/model/landmarks';
 import { getCatalogItem } from '../state/catalog';
 import { objectElevation, objectRect } from '../state/object-geometry';
 import { entriesCovering, getObjectIndex, type ObjectIndexEntry } from '../state/object-index';
+import { rectWithin, tableUnder } from '../state/table-top';
 import { definePreRule } from './define';
+
+/** Whether two solids share cells as a rug and what stands on it: one of them is a rug, the other no
+ *  rug, and neither a landmark the template lays. */
+const rugAndRider = (a: PlacedObject, aItem: CatalogItem | undefined, b: ObjectIndexEntry): boolean =>
+  isRug(aItem) !== isRug(b.item) && !isLaidLandmark(a) && !isLaidLandmark(b.obj);
 
 /** Shared with repaint previews, which may ignore coatings the brush will remove. */
 export function placementBlockers(object: PlacedObject, state: GridState): ObjectIndexEntry[] {
@@ -22,9 +29,15 @@ export function placementBlockers(object: PlacedObject, state: GridState): Objec
   const candidate = getCatalogItem(object.catalogId);
   const coating = !!candidate && isCoating(candidate);
   const elevation = coating ? objectElevation(state, object) : 0;
+  // A rider shares cells with the table it stands on, and a table re-described where it stands with
+  // what stands on it; a table laid fresh over an object takes nothing onto its top.
+  const table = tableUnder(state, object, candidate)?.obj.id;
+  const standing = state.objects.get(object.id);
+  const inPlace = isTable(candidate) && !!standing && sameRect(objectRect(standing), rect);
   const blockers: ObjectIndexEntry[] = [];
   for (const entry of entriesCovering(getObjectIndex(state), rect)) {
-    if (entry.obj.id === object.id) continue;
+    if (entry.obj.id === object.id || entry.obj.id === table) continue;
+    if (inPlace && ridesTables(entry.item) && rectWithin(entry.rect, rect)) continue;
     // Solid placement strips existing coatings after its preview validates; repainting strips first.
     if (entry.coating && !coating) continue;
     if (coating && entry.coating && coatingLayer(candidate) !== coatingLayer(entry.item)) continue;
@@ -32,10 +45,13 @@ export function placementBlockers(object: PlacedObject, state: GridState): Objec
     // Pavement may run on the ground below a crossing's deck; a bridge's landings and a ramp's top
     // stand at the deck and remain occupied.
     if (coating && isCrossing(entry.item) && elevation < entry.obj.elevation) continue;
+    if (!coating && rugAndRider(object, candidate, entry)) continue;
     if (rectsOverlap(rect, entry.rect)) blockers.push(entry);
   }
   return blockers;
 }
+
+const sameRect = (a: Rect, b: Rect): boolean => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
 
 /** Whether placing `object` would put a second object under an id the map already holds. `objects`
  *  is keyed by id, so a repeat would replace that object, leave its old sprite drawn and lose it on
@@ -58,7 +74,7 @@ export function hasCoatingConflict(state: GridState): boolean {
 
 export const placementOverlapRule = definePreRule({
   id: 'V-PLACE-OVERLAP',
-  description: 'Solid footprints may not overlap. Coatings on different layers coexist. An item with coatingSupport keeps the roads under it, and a road may be laid beneath it; an item with growsOnPlantable keeps a plantable coating the same way. A road may pass beneath a bridge deck and under the lower end of a ramp.',
+  description: 'Solid footprints may not overlap, except that an item standing on a table shares cells with that table, and a rug with any solid but another rug or a landmark. Coatings on different layers coexist. An item with coatingSupport keeps the roads under it, and a road may be laid beneath it; an item with growsOnPlantable keeps a plantable coating the same way. A road may pass beneath a bridge deck and under the lower end of a ramp.',
   appliesTo: [CommandType.PlaceObject],
 
   validate(cmd, state, fail, scope) {

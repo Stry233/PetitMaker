@@ -36,7 +36,7 @@ function tamperDataRegion(code: ShareCode, count: number, seed: number): Uint8Ar
 }
 
 describe('PetitGlyph raster-first import/export', () => {
-  it('buildShareCode → importFromRaster round-trips a hand-edited corpus map exactly', { timeout: 20_000 }, async () => {
+  it('buildShareCode → importFromRaster round-trips a hand-edited corpus map exactly', async () => {
     const state = handEditedCase();
 
     const code = await buildShareCode(exportable(state), null, META, 1600);

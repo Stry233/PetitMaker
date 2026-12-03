@@ -1,0 +1,47 @@
+{
+  "id": "furniture-laneway-iron-bench",
+  "category": "furniture",
+  "name": {
+    "en": "Laneway Iron Bench",
+    "zh": "街巷铁艺长椅",
+    "ja": "街頭の鉄製ベンチ",
+    "ru": "Уличная кованая скамья",
+    "fr": "Banc en fer rue urbaine",
+    "th": "ม้านั่งยาวเหล็กดัดรายทาง",
+    "id": "Laneway Iron Bench"
+  },
+  "icon": "furniture-laneway-iron-bench",
+  "width": 2,
+  "height": 1,
+  "loadValue": 136.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "grey",
+    "brown"
+  ],
+  "gameWords": [
+    "座椅"
+  ]
+}

@@ -14,7 +14,6 @@ import { getCell } from '../../../core/model/grid-model';
 import { cellsBounds } from '../../../core/grid/rect';
 import { TerrainType, type MacroCoord } from '../../../core/model/types';
 import type { CategoryRole } from '../../../core/model/traits';
-import { categoryWithRole } from '../../../state/catalog';
 import { analyzeTerrain } from '../../placement/analysis';
 import { placeNature } from './nature';
 import { makeCtx } from '../../placement/object';
@@ -23,7 +22,7 @@ import { layDelight } from './delights';
 import { layGrammar, readGrammar } from './grammar';
 import { buildAreaCommunity, buildCommunity, buildHabitatField } from './habitat';
 import { objectsChanged } from '../runtime/measure';
-import { ageable, ageStand, CLIMAX_STAGE } from './succession';
+import { ageable, ageStand, CLIMAX_STAGE, rolePalette } from './succession';
 
 interface PatchInput {
   /** The cells the planting is confined to, or null for the whole map. */
@@ -246,7 +245,7 @@ function ageScopedStand(
   ctx: MacroContext, input: PatchInput & { cells: MacroCoord[] }, lead: CategoryRole, holdIds: ReadonlySet<string>,
 ): void {
   const stage = input.stage ?? 1;
-  const leadCategory = categoryWithRole(lead);
+  const leadCategory = rolePalette(lead)?.category;
   if (stage <= 1 || leadCategory === undefined || ageable(ctx.state, input.cells, holdIds).length === 0) return;
   const centre = centroid(input.cells);
   const field = buildHabitatField(analyzeTerrain(ctx.state, input.cells));

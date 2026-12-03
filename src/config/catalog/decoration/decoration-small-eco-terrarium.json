@@ -1,0 +1,53 @@
+{
+  "id": "decoration-small-eco-terrarium",
+  "category": "decoration",
+  "name": {
+    "en": "Small Eco Terrarium",
+    "zh": "小型生态昆虫缸",
+    "ja": "虫のエコテラリウム・小",
+    "ru": "Маленький Эко-инсектарий",
+    "fr": "Éco-terrarium (S)",
+    "th": "ตู้แมลงเชิงนิเวศขนาดเล็ก",
+    "id": "Small Eco Terrarium"
+  },
+  "icon": "decoration-small-eco-terrarium",
+  "width": 1,
+  "height": 1,
+  "loadValue": 102.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件",
+    "生态缸"
+  ]
+}

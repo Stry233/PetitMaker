@@ -4,11 +4,11 @@
   "name": {
     "en": "White King Protea",
     "zh": "白帝王花",
-    "ja": "ホワイトプロテア",
+    "ja": "白いキングプロテア",
     "ru": "Белая протея",
-    "th": "โปรเทียขาว",
-    "id": "Protea Putih",
-    "fr": "Protéa blanc"
+    "th": "คิงโพรเทียสีขาว",
+    "id": "White King Protea",
+    "fr": "Protée royale blanche"
   },
   "icon": "flower-protea",
   "iconColor": "#a5a591",
@@ -28,5 +28,9 @@
   "plant": {
     "species": "flower-protea",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ]
 }

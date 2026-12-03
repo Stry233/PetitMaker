@@ -3,8 +3,8 @@
  * Close at its ends, a body that takes the remaining height, and a footer with the way out on the
  * left and the confirming action on the right. The card never scrolls: the head and the footer keep
  * their height and the body alone scrolls, so Close and the actions stay in the card at any height,
- * until the card is so short that the body would show next to nothing: then the footer joins the end
- * of the body and scrolls with it. Scrolling the body tucks the title down to a smaller size, but only
+ * until the body would show less than twice the footer's height beside it: then the footer joins the
+ * end of the body and scrolls with it, so a tall footer never squeezes the body it serves. Scrolling the body tucks the title down to a smaller size, but only
  * where that body is the window's whole width: a column beside another leaves the title as it is.
  */
 import {
@@ -31,8 +31,9 @@ export const WINDOW_PADDING_X = 24;
 const WINDOW_PADDING = `24px ${WINDOW_PADDING_X}px 20px`;
 /** The glyph inside a window header's icon buttons, in css px. */
 const WINDOW_GLYPH = 18;
-/** The gap between the footer's actions, in css px. */
+/** The gap between the footer's actions, in css px, side by side and stacked. */
 const WINDOW_FOOTER_GAP = 8;
+const WINDOW_STACK_GAP = 10;
 
 /** The card frame: the window plate, the shared padding and a column the parts stack in. Spread into
  *  `ModalShell`'s `cardStyle`, then add what the window itself needs. */
@@ -53,9 +54,11 @@ export const windowColumn: CSSProperties = { display: 'flex', flexDirection: 'co
 const BODY_BLEED = 6;
 
 /** The least height, in css px, a scrolling body must show beside a footer that stands apart: about two
- *  rows. Under it the footer joins the body's end and scrolls with it, and stands apart again only once
- *  the body would show `BODY_SLACK` more, so a height near the line never flips it back and forth. */
+ *  rows, and at least `FOOTER_SHARE` times the footer's own height. Under it the footer joins the body's
+ *  end and scrolls with it, and stands apart again only once the body would show `BODY_SLACK` more, so
+ *  a height near the line never flips it back and forth. */
 const BODY_LEAST = 88;
+const FOOTER_SHARE = 2;
 const BODY_SLACK = 16;
 /** The card height, in its own px, under which a window's head starts tucked: a phone held sideways. */
 const SHORT_CARD = 520;
@@ -325,13 +328,15 @@ export function WindowClose(props: EdgeButtonProps) {
  * The footer row: `tertiary` at the start on its own, then the way out (`cancel`) and the confirming
  * action (`primary`) at the end, in that order in every window. A row too wide for the card wraps
  * rather than pushing an action out of it. `lead` stands on a line of its own over them, across the
- * footer's width.
+ * footer's width. `stack` lays the actions one under another across the footer's width instead, the
+ * confirming ones (`primary` may hold several) over the way out.
  */
-export function WindowFooter({ lead, cancel, primary, tertiary, style }: {
+export function WindowFooter({ lead, cancel, primary, tertiary, stack = false, style }: {
   lead?: ReactNode;
   cancel?: ReactNode;
   primary?: ReactNode;
   tertiary?: ReactNode;
+  stack?: boolean;
   style?: CSSProperties;
 }) {
   const parts = useContext(WindowPartsContext);
@@ -351,10 +356,19 @@ export function WindowFooter({ lead, cancel, primary, tertiary, style }: {
     const foot = parts.joined ? height.current : 0;
     const shown = parts.body.shown - foot;
     const scrolls = parts.body.content - foot > shown + 1;
-    const next = parts.body.shown > 0 && scrolls && shown < (parts.joined ? BODY_LEAST + BODY_SLACK : BODY_LEAST);
+    const least = Math.max(BODY_LEAST, FOOTER_SHARE * height.current);
+    const next = parts.body.shown > 0 && scrolls && shown < (parts.joined ? least + BODY_SLACK : least);
     if (next !== parts.joined) parts.setJoined(next);
   });
-  const content = (
+  const content = stack ? (
+    <div ref={row} data-window-footer={joined ? 'joined' : 'apart'}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: WINDOW_STACK_GAP, flex: 'none', ...style }}>
+      {lead}
+      {tertiary}
+      {primary}
+      {cancel}
+    </div>
+  ) : (
     <div ref={row} data-window-footer={joined ? 'joined' : 'apart'}
       style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: WINDOW_FOOTER_GAP, flex: 'none', ...style }}>
       {lead ? <div style={{ flex: '1 0 100%', minWidth: 0, display: 'flex' }}>{lead}</div> : null}

@@ -38,7 +38,7 @@ function setup(): { state: GridState; ctx: MacroContext; place: (catalogId: stri
   };
   const hub = templateLandmarkObjects({ landmarks: [{ id: ANCHOR_LANDMARK.id, x: 10, y: 10, width: 1, height: 1 }] })[0]!;
   state.objects.set(hub.id, hub);
-  place('building-stall', 10, 16);       // hamlet 6 cells south
+  place('other-medium-trading-rack', 10, 16);       // hamlet 6 cells south
   return { state, ctx, place };
 }
 

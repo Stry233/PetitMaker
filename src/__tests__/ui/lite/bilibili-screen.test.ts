@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * The Bilibili Toy build's screen: on start it listens to the container and then asks for landscape and
- * immersive mode, lays the page out by the container's viewport, safe area and top bar once a state
- * shows that mode, and keeps the window's own layout when none does. The bridge is the one the build
+ * The Bilibili Toy build's screen: on start it listens to the container and then asks for immersive mode
+ * following the device's orientation, lays the page out by the container's viewport, safe area and top bar
+ * once a state shows that mode, upright or sideways, and keeps the window's own layout when none does. The bridge is the one the build
  * aliases (`scripts/edition-build.mts`), with a `window.toy` double.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -46,12 +46,21 @@ beforeEach(() => {
 });
 afterEach(() => { delete (window as { toy?: unknown }).toy; vi.unstubAllGlobals(); });
 
-describe('[UI-25] the Bilibili container\'s landscape mode', () => {
-  it('listens to the container before it asks for landscape and immersive mode', async () => {
+describe('[UI-25] the Bilibili container\'s immersive mode', () => {
+  it('listens to the container before it asks for immersive mode following the device', async () => {
     const double = containerDouble();
     await start();
     expect(double.asked).toEqual(['listen', 'set']);
-    expect(double.toy.setContainerMode).toHaveBeenCalledWith({ orientation: 'landscape', immersive: true });
+    expect(double.toy.setContainerMode).toHaveBeenCalledWith({ orientation: 'auto', immersive: true });
+  });
+
+  it('lays the page out by the container in an upright immersive state too', async () => {
+    const double = containerDouble();
+    const viewportSize = await start();
+    double.send({ ...LANDSCAPE, orientation: 'portrait', viewport: { width: 400, height: 900 }, safeArea: { top: 30, right: 0, bottom: 20, left: 0 }, capsule: { top: 34, left: 300, width: 90, height: 32 } });
+    expect(viewportSize()).toEqual({ width: 400, height: 814 });
+    double.send(LANDSCAPE);
+    expect(viewportSize()).toEqual({ width: 840, height: 348 });
   });
 
   it('lays the page out by the container once a state shows the mode, clear of the top bar', async () => {

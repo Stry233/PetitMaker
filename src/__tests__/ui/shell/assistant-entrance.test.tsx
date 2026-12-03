@@ -14,6 +14,8 @@ import { MODE_PLATE, MODE_PLATE_ID } from '../../../ui/shell/frame';
 import { Shell } from '../../../ui/shell/Shell';
 import { UiPreviewProvider } from '../../../ui/design/preview';
 import { deskSeat } from '../../../ui/agent/character/seat';
+import { loadPanelColumn } from '../../../ui/shell/edition-surfaces';
+import { passTime } from '../../_support/test-clock';
 
 const backing = new Map<string, string>();
 Object.defineProperty(globalThis, 'localStorage', {
@@ -40,7 +42,7 @@ beforeAll(async () => {
   backing.set(TOUR_SEEN_KEY, TOUR_OFFERED);
   useEditorStore.setState({ locale: 'en', assistantOpen: true });
   mountShell();
-  await screen.findByTestId('shell-assistant-panel', undefined, { timeout: 30_000 });
+  await screen.findByTestId('shell-assistant-panel');
   cleanup();
 });
 
@@ -95,15 +97,16 @@ describe("the character's entrance", () => {
 describe('a pictured shell', () => {
   it('mounts no assistant panel while the live one stands open, so the character keeps her live seat', async () => {
     useEditorStore.setState({ assistantOpen: true });
-    render(
+    // Every frame and timer the shell set as it mounted has run.
+    await passTime('pending', () => render(
       <I18nProvider>
         <UiPreviewProvider pose={{ viewport: { w: 1280, h: 720 } }}>
           <Shell>{null}</Shell>
         </UiPreviewProvider>
       </I18nProvider>,
-    );
-    // The chunk is warm, so a panel the picture mounted would stand within a few frames.
-    await act(async () => { await new Promise((r) => setTimeout(r, 150)); });
+    ), ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout']);
+    // The panel's chunk has settled, so a panel the picture mounted would stand.
+    await act(async () => { await loadPanelColumn(); });
     expect(screen.queryByTestId('shell-assistant-panel')).toBeNull();
     expect(deskSeat()).toBeNull();
   });

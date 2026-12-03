@@ -31,50 +31,50 @@
 
   var COPY = {
     en: {
-      title: 'Your browser is out of date',
-      body: 'PetitMaker needs a newer browser with JavaScript enabled, such as the latest Chrome or Firefox.',
+      title: 'Something went wrong',
+      body: 'Please try refreshing the page in a moment. If the problem continues, consider updating your browser.',
       chrome: 'Get Chrome',
       firefox: 'Get Firefox',
       proceed: 'Continue anyway'
     },
     zh: {
-      title: '浏览器版本过旧',
-      body: '谷地工坊需要已启用 JavaScript 的新版浏览器，例如最新版 Chrome 或 Firefox。',
+      title: '出错啦！',
+      body: '请稍后尝试刷新页面。如果问题仍然存在，请考虑升级浏览器。',
       chrome: '获取 Chrome',
       firefox: '获取 Firefox',
       proceed: '仍要继续'
     },
     ja: {
-      title: 'ブラウザのバージョンが古すぎます',
-      body: 'PetitMaker のご利用には、JavaScript が有効な最新の Chrome や Firefox などの新しいブラウザが必要です。',
+      title: '問題が発生しました',
+      body: 'しばらくしてからページを再読み込みしてください。問題が解決しない場合は、ブラウザの更新をご検討ください。',
       chrome: 'Chrome を入手',
       firefox: 'Firefox を入手',
       proceed: 'このまま続ける'
     },
     ru: {
-      title: 'Ваш браузер устарел',
-      body: 'Для PetitMaker нужен более новый браузер с включённым JavaScript, например последняя версия Chrome или Firefox.',
+      title: 'Что-то пошло не так',
+      body: 'Попробуйте перезагрузить страницу чуть позже. Если проблема не исчезнет, попробуйте обновить браузер.',
       chrome: 'Скачать Chrome',
       firefox: 'Скачать Firefox',
       proceed: 'Всё равно продолжить'
     },
     th: {
-      title: 'เบราว์เซอร์ของคุณเก่าเกินไป',
-      body: 'PetitMaker ต้องใช้เบราว์เซอร์รุ่นใหม่ที่เปิดใช้งาน JavaScript เช่น Chrome หรือ Firefox เวอร์ชันล่าสุด',
+      title: 'เกิดข้อผิดพลาด',
+      body: 'กรุณาลองโหลดหน้านี้ใหม่อีกครั้งในอีกสักครู่ หากปัญหายังไม่หายไป ลองอัปเดตเบราว์เซอร์ของคุณ',
       chrome: 'ดาวน์โหลด Chrome',
       firefox: 'ดาวน์โหลด Firefox',
       proceed: 'ใช้งานต่อไป'
     },
     id: {
-      title: 'Browser Anda sudah usang',
-      body: 'PetitMaker memerlukan browser yang lebih baru dengan JavaScript aktif, misalnya Chrome atau Firefox versi terbaru.',
+      title: 'Terjadi kesalahan',
+      body: 'Coba muat ulang halaman ini sebentar lagi. Jika masalah berlanjut, pertimbangkan untuk memperbarui browser Anda.',
       chrome: 'Unduh Chrome',
       firefox: 'Unduh Firefox',
       proceed: 'Tetap lanjutkan'
     },
     fr: {
-      title: 'Votre navigateur est trop ancien',
-      body: 'PetitMaker nécessite un navigateur plus récent avec JavaScript activé, par exemple la dernière version de Chrome ou Firefox.',
+      title: 'Un problème est survenu',
+      body: 'Essayez de recharger la page dans un instant. Si le problème persiste, pensez à mettre à jour votre navigateur.',
       chrome: 'Télécharger Chrome',
       firefox: 'Télécharger Firefox',
       proceed: 'Continuer quand même'

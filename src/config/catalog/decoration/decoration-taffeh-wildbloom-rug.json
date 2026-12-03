@@ -1,0 +1,48 @@
+{
+  "id": "decoration-taffeh-wildbloom-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Taffeh Wildbloom Rug",
+    "zh": "塔法炽野地毯",
+    "ja": "タファの常夏ラグ",
+    "ru": "Ковёр «Прерии Тафиса»",
+    "fr": "Tapis à fleurs sauvages Taffeh",
+    "th": "พรมดอกไม้ป่าทัฟเฟ่",
+    "id": "Taffeh Wildbloom Rug"
+  },
+  "icon": "decoration-taffeh-wildbloom-rug",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

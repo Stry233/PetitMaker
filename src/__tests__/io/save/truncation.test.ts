@@ -13,8 +13,6 @@ import legacyV1 from '../../fixtures/saves/legacy-v1-no-provenance.json';
 import { makeExecutor, paintCmd } from '../../_support/map-state';
 import { exportable } from '../../_support/exportable';
 
-vi.setConfig({ testTimeout: 30_000 });
-
 /** A built-in map with three mountain runs, so its cell list has several runs and tokens. */
 function workingMap(): GridState {
   const state = createGridState(DEFAULT_MAP);

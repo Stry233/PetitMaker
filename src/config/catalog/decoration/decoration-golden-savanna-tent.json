@@ -1,0 +1,43 @@
+{
+  "id": "decoration-golden-savanna-tent",
+  "category": "decoration",
+  "name": {
+    "en": "Golden Savanna Tent",
+    "zh": "落日原帐篷",
+    "ja": "夕焼け大地のテント",
+    "ru": "Палатка «Золотая саванна»",
+    "fr": "Tente savane dorée",
+    "th": "เต็นท์ทุ่งตะวันรอน",
+    "id": "Golden Savanna Tent"
+  },
+  "icon": "decoration-golden-savanna-tent",
+  "width": 2,
+  "height": 2,
+  "loadValue": 146.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "tent",
+    "series": "golden-savanna"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

@@ -5,11 +5,11 @@
   "name": {
     "en": "Patterned Tile Path",
     "zh": "锦花砖路",
-    "ja": "模様タイルの道",
-    "ru": "Узорчатая плиточная дорожка",
-    "th": "ทางกระเบื้องลวดลาย",
-    "id": "Jalan Ubin Bermotif",
-    "fr": "Chemin de carreaux à motifs"
+    "ja": "ロゼット風タイルの道",
+    "ru": "Дорога из узорных плиток",
+    "th": "ทางอิฐห้วงดอกไม้",
+    "id": "Patterned Tile Path",
+    "fr": "Chemin de briques à motif"
   },
   "color": "#85706f",
   "width": 1,

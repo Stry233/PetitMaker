@@ -1,0 +1,43 @@
+{
+  "id": "decoration-floral-patchwork-kitty",
+  "category": "decoration",
+  "name": {
+    "en": "Floral Patchwork Kitty",
+    "zh": "花叶拼布猫猫",
+    "ja": "フラワーパッチワークの猫ベッド",
+    "ru": "Котик из цветных лоскутков",
+    "fr": "Chaton patchwork floral",
+    "th": "ผ้าต่อลายดอกไม้แมวเหมียว",
+    "id": "Floral Patchwork Kitty"
+  },
+  "icon": "decoration-floral-patchwork-kitty",
+  "width": 1,
+  "height": 1,
+  "loadValue": 118.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "floral-patchwork"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

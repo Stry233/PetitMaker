@@ -4,10 +4,10 @@
   "name": {
     "en": "Ginkgo",
     "zh": "银杏树",
-    "ja": "イチョウ",
+    "ja": "イチョウの木",
     "ru": "Гинкго",
     "th": "ต้นแปะก๊วย",
-    "id": "Pohon Ginkgo",
+    "id": "Ginkgo",
     "fr": "Ginkgo"
   },
   "aliases": [
@@ -37,5 +37,8 @@
   "plant": {
     "species": "tree-ginkgo",
     "colorFamily": "yellow"
-  }
+  },
+  "mainColors": [
+    "orange"
+  ]
 }

@@ -4,7 +4,7 @@ import { Icon, type SetMarkId } from '../../../ui/agent/parts/sprite';
 
 /** Every set mark id, as a runtime list `tsc` keeps complete. */
 const SET_MARK_IDS: Record<SetMarkId, true> = {
-  'pw-check': true, 'pw-cross': true, 'pw-chevron': true, 'pw-question': true, 'pw-warning': true, 'pw-link-out': true,
+  'pw-check': true, 'pw-cross': true, 'pw-chevron': true, 'pw-question': true, 'pw-warning': true, 'pw-link-out': true, 'pw-settings': true,
 };
 export const setMarkIds = Object.keys(SET_MARK_IDS) as SetMarkId[];
 

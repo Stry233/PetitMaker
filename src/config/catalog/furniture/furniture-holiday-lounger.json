@@ -1,0 +1,48 @@
+{
+  "id": "furniture-holiday-lounger",
+  "category": "furniture",
+  "name": {
+    "en": "Holiday Lounger",
+    "zh": "假日躺椅",
+    "ja": "ホリデーのラウンジャー  ",
+    "ru": "Шезлонг «Каникулы»",
+    "fr": "Transat Vacances",
+    "th": "เก้าอี้เอนวันหยุด",
+    "id": "Holiday Lounger"
+  },
+  "icon": "furniture-holiday-lounger",
+  "width": 1,
+  "height": 2,
+  "loadValue": 148.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "lounger",
+    "series": "holiday"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ],
+  "gameWords": [
+    "床",
+    "躺椅"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "fixture-light-wooden-divider",
+  "category": "fixture",
+  "name": {
+    "en": "Light Wooden Divider",
+    "zh": "浅木色竖格隔板",
+    "ja": "淡色の木製パーテーション",
+    "ru": "Перегородка из реек",
+    "fr": "Cloison en bois clair",
+    "th": "ฉากกั้นระแนงไม้สีอ่อน",
+    "id": "Light Wooden Divider"
+  },
+  "icon": "fixture-light-wooden-divider",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "结构",
+    "Layout",
+    "隔板类",
+    "Dividers"
+  ]
+}

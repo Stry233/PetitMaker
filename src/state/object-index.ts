@@ -33,7 +33,7 @@ import { objectDeltasSince } from '../core/model/grid-model';
 import type { RoadLookup } from '../core/model/road-lookup';
 import type { MapPoint } from '../core/grid/grids';
 import { getCatalogItem } from './catalog';
-import { isCoating, isCoatingItem, isSurfacePrint, coatingLayer } from '../core/model/traits';
+import { isCoating, isCoatingItem, isRug, isSurfacePrint, isTable, coatingLayer } from '../core/model/traits';
 import { objectRect } from './object-geometry';
 
 export interface ObjectIndexEntry {
@@ -240,9 +240,16 @@ export function roadLookup(state: GridState): RoadLookup {
   return lookup;
 }
 
-/** Whether `e` outranks `picked` at one spot: a solid over any coating, a higher coating layer over a lower one. */
+/** Where a solid stands in the pick order over one spot: a rug lies under everything else, and over a
+ *  table any other solid can only stand on its top. */
+const solidRank = (e: ObjectIndexEntry): number => (isRug(e.item) ? 0 : isTable(e.item) ? 1 : 2);
+
+/** Whether `e` outranks `picked` at one spot: a solid over any coating, a higher coating layer over a
+ *  lower one, and among solids a higher `solidRank`. */
 function outranks(e: ObjectIndexEntry, picked: ObjectIndexEntry | undefined): boolean {
-  return !picked || (picked.coating && (!e.coating || coatingLayer(e.item) > coatingLayer(picked.item)));
+  if (!picked) return true;
+  if (picked.coating) return !e.coating || coatingLayer(e.item) > coatingLayer(picked.item);
+  return !e.coating && solidRank(e) > solidRank(picked);
 }
 
 /**
@@ -252,7 +259,9 @@ function outranks(e: ObjectIndexEntry, picked: ObjectIndexEntry | undefined): bo
  * "nothing here" on the cell its own left half is drawn over, while the 3D view's mesh raycast
  * (which hit-tests the mesh itself, not a stored rect) reads that same click as a hit — one click
  * must not get two answers across the views. The two tests agree exactly for a whole-integer
- * footprint. Solids take priority over prints and pavement. Insertion order breaks ties within a layer.
+ * footprint. Solids take priority over prints and pavement, what stands on a rug over the rug, and what
+ * stands on a table over the table.
+ * Insertion order breaks ties within a layer.
  *
  * Reports what is there, locked or not: whether a found object may change is V-LOCK-02's
  * question. An object whose catalogId is unknown has no footprint to test, so it is skipped.

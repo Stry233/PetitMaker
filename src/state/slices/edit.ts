@@ -164,10 +164,14 @@ export interface EditSlice {
    *  but never over what `object-shelf-view.ts:brushBarRefusal` names; it closes when the shelf's mode
    *  or its armed card goes. */
   objectBrushBar: boolean;
+  /** The wide object shelf stands unfolded into its explorer, opened only in the shelf's mode; it
+   *  folds when that mode goes, and stays unfolded under the brush bar standing in the shelf's place. */
+  objectExplorer: boolean;
   setObjectBrush: (brush: ObjectBrush) => void;
   setObjectPaintShape: (shape: BuildShape) => void;
   setObjectPaintSpacing: (spacing: number) => void;
   setObjectBrushBar: (open: boolean) => void;
+  setObjectExplorer: (open: boolean) => void;
   /** Touch multi-select: while on, a press reads as if the multi-select key were held
    *  (`keymap/held.ts`). Any change of mode or arming ends it. */
   multiSelectLatched: boolean;
@@ -226,6 +230,7 @@ export function editModeFields(s: EditModeReads, inputs: EditModeInputs): Partia
   // The bar opens with nothing armed too, so only putting down a card it stood for closes it.
   const closesBrushBar = s.objectBrushBar
     && (editMode.mode !== 'object' || (!!armedItemOf(s) && !armedItemOf(next)) || armedMacroOf(next) !== null);
+  const foldsExplorer = s.objectExplorer && editMode.mode !== 'object';
   return {
     editMode,
     ...leftOwned,
@@ -235,6 +240,7 @@ export function editModeFields(s: EditModeReads, inputs: EditModeInputs): Partia
     ...(leftRegion ? { selectingRegion: false, regionSelectionOwner: null, regionUndoLane: [], regionRedoLane: [], ...asideAgentLane(s) } : null),
     ...rearm,
     ...(closesBrushBar ? { objectBrushBar: false } : null),
+    ...(foldsExplorer ? { objectExplorer: false } : null),
   };
 }
 
@@ -412,6 +418,7 @@ export const createEditSlice: StateCreator<EditSlice & Pick<AnnotationsSlice, 'a
   objectPaintShape: 'free',
   objectPaintSpacing: 0,
   objectBrushBar: false,
+  objectExplorer: false,
   setObjectBrush: (brush) => set({ objectBrush: brush }),
   setObjectPaintShape: (shape) => set({ objectPaintShape: shape }),
   setObjectPaintSpacing: (spacing) => set({ objectPaintSpacing: Math.max(OBJECT_SPACING.min, Math.min(OBJECT_SPACING.max, Math.round(spacing))) }),
@@ -420,6 +427,7 @@ export const createEditSlice: StateCreator<EditSlice & Pick<AnnotationsSlice, 'a
     // Opening the bar, by the button or its pointer, says the button has been found.
     if (get().objectBrushBar) markBrushHintSeen();
   },
+  setObjectExplorer: (open) => set((s) => (open && s.editMode.mode !== 'object' ? s : { objectExplorer: open })),
   multiSelectLatched: false,
   moveLatched: false,
   setMultiSelectLatched: (on) => set({ multiSelectLatched: on }),

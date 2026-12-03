@@ -11,7 +11,7 @@ import { getMapStats } from '../../state/map-stats';
 import { makeState } from '../_support/map-state';
 import { CHUNK_LOAD_LIMIT, CHUNK_SIZE } from '../../core/game/profile';
 
-const CATALOG_ID = 'flower-daisy'; // 1x1, non-zero loadValue
+const CATALOG_ID = 'flower-daisy'; // 1x1, load 100
 const ITEM_LOAD = getCatalogItem(CATALOG_ID)!.loadValue;
 
 function obj(id: string, x: number, y: number): PlacedObject {
@@ -152,8 +152,9 @@ describe('chunkLoadViolations equivalence with the naive tally', () => {
     const mapSize = 128;
     const rng = makeRng(42);
     const state = scatterObjects(600, mapSize, rng);
-    // A dense cluster in chunk (0,0), so some candidates there are refused by existing load alone.
-    for (let i = 0; i < 1200; i++) {
+    // A dense cluster in chunk (0,0), 8,000 of its 10,000, so candidates there are refused at a
+    // smaller load than elsewhere; the naive tally has no branch for a chunk already over the limit.
+    for (let i = 0; i < 8000 / getCatalogItem(CATALOG_ID)!.loadValue; i++) {
       state.objects.set(`cluster-${i}`, obj(`cluster-${i}`, rng.int(CHUNK_SIZE), rng.int(CHUNK_SIZE)));
     }
 

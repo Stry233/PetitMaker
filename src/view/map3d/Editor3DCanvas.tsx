@@ -23,7 +23,7 @@ import { mapHostAttr } from '../interaction/map-wheel';
 import { takeParkedCamera } from '../shared/viewport/parked-camera';
 import { setMapRenderer3D } from './scene/renderer-registry';
 import { shownMap } from '../../state/map-stand-in';
-import { loadScene3D } from './scene/preload';
+import { loadSceneFor } from './scene/preload';
 import { showToast } from '../../platform/channels/toast-bus';
 import { translate } from '../../i18n/context';
 
@@ -155,7 +155,7 @@ export function Editor3DCanvas({ fade }: { fade: (visible: boolean) => string })
       showToast(translate('view3d.unavailable'), 'error');
       useEditorStore.getState().setViewMode('2d');
     };
-    void loadScene3D().then(({ MapRenderer3D: Scene }) => {
+    void loadSceneFor(gridState).then(({ MapRenderer3D: Scene }) => {
       if (cancelled || !hostRef.current) return;
       if (sceneRef.current) disposeScene(sceneRef.current);
       let scene: MapRenderer3D;

@@ -3,6 +3,10 @@ import type { ModelSpec } from '../../../../config/catalog/model-spec';
 import { buildModel, deckGeometry, disposeModels, modelGeometry } from '../../../../view/map3d/models/build-model';
 import { getKnownItems, landmarkItem } from '../../../../state/catalog';
 import { getDeckSpec, getSpec } from '../../../../view/map3d/models/registry';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 afterEach(disposeModels);
 
@@ -43,7 +47,7 @@ describe('model quality', () => {
     },
   );
 
-  it('retains every architectural surface and its calibration across the catalog', { timeout: 20_000 }, () => {
+  it('retains every architectural surface and its calibration across the catalog', () => {
     let reduced = 0;
     for (const item of [...getKnownItems(), landmarkItem()]) {
       for (const spec of [getSpec(item.id), getDeckSpec(item.id)]) {
@@ -73,7 +77,7 @@ describe('model quality', () => {
     expect(reduced).toBeGreaterThan(20);
   });
 
-  it('caches each tier independently for bodies and decks and clears both on disposal', { timeout: 20_000 }, () => {
+  it('caches each tier independently for bodies and decks and clears both on disposal', () => {
     for (const [get, id] of [[modelGeometry, 'building-myhouse'], [deckGeometry, landmarkItem().id]] as const) {
       const full = get(id, 'full')!, lite = get(id, 'lite')!;
       expect(lite).not.toBe(full);

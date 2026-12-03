@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-orange-goal",
   "name": {
-    "en": "Orange Goal Print",
+    "en": "Orange Goal Decal",
     "zh": "橙色终点格印花",
-    "ja": "オレンジのゴール模様",
-    "ru": "Оранжевая отметка финиша",
-    "th": "ลายจุดหมายสีส้ม",
-    "id": "Motif Tujuan Oranye",
-    "fr": "Motif d’arrivée orange"
+    "ja": "ゴールマス（オレンジ）",
+    "ru": "Оранжевый паттерн «Финиш»",
+    "th": "ลายพิมพ์ช่องจุดหมายสีส้ม",
+    "id": "Orange Goal Decal",
+    "fr": "Imprimé but orange"
   },
   "color": "#e5bd78",
   "width": 1,

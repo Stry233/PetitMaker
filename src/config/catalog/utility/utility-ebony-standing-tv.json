@@ -1,0 +1,48 @@
+{
+  "id": "utility-ebony-standing-tv",
+  "category": "utility",
+  "name": {
+    "en": "Ebony Standing TV",
+    "zh": "乌木立式电视机",
+    "ja": "コクタンのテレビ",
+    "ru": "Эбеновый телевизор на ножках",
+    "fr": "Télévision sur pied en ébène",
+    "th": "ทีวีตั้งพื้นสีดำ",
+    "id": "Ebony Standing TV"
+  },
+  "icon": "utility-ebony-standing-tv",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "电视",
+    "生活电器",
+    "Home Appliances",
+    "TVs"
+  ]
+}

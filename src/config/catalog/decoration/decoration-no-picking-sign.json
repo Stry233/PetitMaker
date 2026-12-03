@@ -1,0 +1,43 @@
+{
+  "id": "decoration-no-picking-sign",
+  "category": "decoration",
+  "name": {
+    "en": "No Picking Sign",
+    "zh": "禁止采摘路牌",
+    "ja": "採取禁止の標識  ",
+    "ru": "Табличка «Сбор запрещён!»",
+    "fr": "Panneau « Cueillette interdite »",
+    "th": "ป้ายห้ามเด็ด",
+    "id": "No Picking Sign"
+  },
+  "icon": "decoration-no-picking-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "grey",
+    "red"
+  ]
+}

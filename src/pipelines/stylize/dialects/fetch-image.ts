@@ -14,10 +14,11 @@ function isHttps(url: string): boolean {
   } catch { return false; }
 }
 
-async function readBounded(res: Response): Promise<Uint8Array> {
+/** `res`'s body, read as it streams and refused as `bad_response` once it passes `maxBytes`. */
+export async function readBounded(res: Response, maxBytes: number): Promise<Uint8Array> {
   if (!res.body) {
     const bytes = new Uint8Array(await res.arrayBuffer());
-    if (bytes.length > MAX_IMAGE_BYTES) throw new StylizeError('bad_response');
+    if (bytes.length > maxBytes) throw new StylizeError('bad_response');
     return bytes;
   }
   const reader = res.body.getReader();
@@ -28,7 +29,7 @@ async function readBounded(res: Response): Promise<Uint8Array> {
       const next = await reader.read();
       if (next.done) break;
       size += next.value.byteLength;
-      if (size > MAX_IMAGE_BYTES) {
+      if (size > maxBytes) {
         await reader.cancel().catch(() => {});
         throw new StylizeError('bad_response');
       }
@@ -71,7 +72,7 @@ export async function fetchProviderImage(url: string, signal?: AbortSignal): Pro
     throw new StylizeError('bad_response');
   }
 
-  const bytes = await readBounded(res);
+  const bytes = await readBounded(res, MAX_IMAGE_BYTES);
   const mime = sniffImageType(bytes);
   if (!mime) throw new StylizeError('bad_response');
 

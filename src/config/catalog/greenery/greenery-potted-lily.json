@@ -1,0 +1,55 @@
+{
+  "id": "greenery-potted-lily",
+  "category": "greenery",
+  "name": {
+    "en": "Potted Lily",
+    "zh": "百合盆栽",
+    "ja": "ユリの鉢植え",
+    "ru": "Лилия в горшке",
+    "fr": "Pot de lys",
+    "th": "กระถางลิลลี่",
+    "id": "Potted Lily"
+  },
+  "icon": "greenery-potted-lily",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

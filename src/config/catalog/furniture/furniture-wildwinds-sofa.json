@@ -1,0 +1,50 @@
+{
+  "id": "furniture-wildwinds-sofa",
+  "category": "furniture",
+  "name": {
+    "en": "Wildwinds Sofa",
+    "zh": "野风沙发",
+    "ja": "野風のソファ",
+    "ru": "Диван «Вольный ветер»",
+    "fr": "Canapé vents sauvages",
+    "th": "โซฟาสายลมในป่าใหญ่",
+    "id": "Wildwinds Sofa"
+  },
+  "icon": "furniture-wildwinds-sofa",
+  "width": 2,
+  "height": 1,
+  "loadValue": 225.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench",
+    "series": "wildwinds"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ],
+  "gameWords": [
+    "座椅",
+    "Seating",
+    "沙发",
+    "Sofas & Armchairs"
+  ]
+}

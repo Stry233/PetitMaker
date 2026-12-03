@@ -3,7 +3,7 @@ import type { PlacedObject } from '../../../core/model/types';
 import { TILE_SIZE } from '../geometry/world';
 import { getCatalogItem } from '../../../state/catalog';
 import { getPlacedObjectSize } from '../../../state/object-geometry';
-import { iconUrl } from '../../../assets/icon-urls';
+import { iconArt } from '../../../assets/icon-urls';
 import { animConfig } from '../../shared/motion/anim-config';
 import { arcMotion, arcOffset, flipOffset, flipSquash, groupEase, spinOffset } from '../../shared/motion/group-arc';
 import { plopScale, spinEase } from '../../shared/motion/object-beats';
@@ -237,8 +237,8 @@ export function animateRemove(
 
   const item = obj ? getCatalogItem(obj.catalogId) : undefined;
   // Same-hue tint: the icon's own colour, else the item's tint.
-  const delUrl = item?.icon ? iconUrl(item.icon) : undefined;
-  const color = (delUrl ? iconColor(delUrl) : null) ?? itemTint(item);
+  const delArt = item?.icon ? iconArt(item.icon) : undefined;
+  const color = (delArt ? iconColor(delArt) : null) ?? itemTint(item);
   const size = obj ? getPlacedObjectSize(obj) : { w: 1, h: 1 };
   const lcx = (size.w * TILE_SIZE) / 2, lcy = (size.h * TILE_SIZE) / 2;
   const worldCx = wrapper.x + lcx, worldCy = wrapper.y + lcy;

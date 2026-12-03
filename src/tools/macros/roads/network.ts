@@ -9,7 +9,7 @@ import { getPlaceableWhere, getCatalogItem, isDecoration } from '../../../state/
 import type { PlacementAnalysis } from '../../placement/analysis';
 import { regionPairKey, routeRegionsMulti, type Portal } from './portals';
 import { turnPenaltyFor } from './road-style';
-import { crossingEndClearance, crossingEnds, mainCrossingId } from '../../placement/crossings';
+import { crossingEnds, mainCrossingId } from '../../placement/crossings';
 import { makeNetworkVariation, orderTail, VARY, type NetworkVariation } from './network-variation';
 import { isCoating, isCrossing } from '../../../core/model/traits';
 
@@ -162,9 +162,6 @@ function setupNet(
       const crossing = tryPlace(ctx, id, c.anchor.x, c.anchor.y);
       if (!crossing) continue;
       walkCrossing(crossing);
-      // Entrance clearance. A decoration already standing there was placed by a hand and stays: the
-      // cells are reserved, and the route goes round it.
-      for (const c of crossingEndClearance(crossing)) if (inB(c.x, c.y)) ctx.clearance.add(idx(c.x, c.y));
       placedPairs.add(pairKey(c));
       crossings.push(crossing);
       linkToNetwork(c.approachA); linkToNetwork(c.approachB);

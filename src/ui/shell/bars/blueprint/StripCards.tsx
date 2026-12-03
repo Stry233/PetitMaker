@@ -8,7 +8,8 @@ import { MorphOnChange } from '../../../primitives/MorphOnChange';
 import type { MorphFirst } from '../../../primitives/morph';
 import { BlueprintCard, NewBlueprintCard } from './BlueprintCard';
 import { useAsks } from './blueprint-asks';
-import { usePieces, type BlueprintShelfModel } from './use-blueprint-shelf';
+import type { BlueprintShelfModel } from './use-blueprint-shelf';
+import { usePieces } from '../explorer/unfold-pieces';
 import { BLUEPRINT_SLOT_ATTR, cardPiece, withSlot, type useReorderGlide } from './use-blueprint-carry';
 
 export function StripCards({ model, glide, cardW }: {

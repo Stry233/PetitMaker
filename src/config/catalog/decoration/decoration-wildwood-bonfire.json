@@ -1,0 +1,42 @@
+{
+  "id": "decoration-wildwood-bonfire",
+  "category": "decoration",
+  "name": {
+    "en": "Wildwood Bonfire",
+    "zh": "野木大篝火",
+    "ja": "野木のキャンプファイヤー",
+    "ru": "Костёр диколесья",
+    "fr": "Feu de joie bois sauvage",
+    "th": "กองไฟป่าไม้",
+    "id": "Wildwood Bonfire"
+  },
+  "icon": "decoration-wildwood-bonfire",
+  "width": 2,
+  "height": 2,
+  "loadValue": 153,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "hearth"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

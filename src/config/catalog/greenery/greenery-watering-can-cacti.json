@@ -1,0 +1,56 @@
+{
+  "id": "greenery-watering-can-cacti",
+  "category": "greenery",
+  "name": {
+    "en": "Watering Can Cacti",
+    "zh": "仙人球水壶盆栽",
+    "ja": "サボテンのジョウロ型鉢植え",
+    "ru": "Кактус в лейке",
+    "fr": "Cactus en arrosoir",
+    "th": "กระบองเพชรทรงบัวรดน้ำ",
+    "id": "Watering Can Cacti"
+  },
+  "icon": "greenery-watering-can-cacti",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "white",
+    "green"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

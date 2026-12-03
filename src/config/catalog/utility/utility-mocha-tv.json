@@ -1,0 +1,55 @@
+{
+  "id": "utility-mocha-tv",
+  "category": "utility",
+  "name": {
+    "en": "Mocha TV",
+    "zh": "棕色有线电视",
+    "ja": "茶色のテレビ",
+    "ru": "Коричневый телевизор",
+    "fr": "Télévision mocha",
+    "th": "ทีวีสีน้ำตาล",
+    "id": "Mocha TV"
+  },
+  "icon": "utility-mocha-tv",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "电视",
+    "生活电器",
+    "Home Appliances",
+    "TVs"
+  ]
+}

@@ -10,6 +10,8 @@ import { shouldShowSplash } from '../../../io/storage/splash-facts';
 import { markSplashDone } from '../../../editor/session/visit-marks';
 import { splashAssetUrls } from '../../../editor/session/boot-asset-list';
 import { decodeImage } from '../../../platform/async/http-cache';
+import { iconUrl } from '../../../assets/icon-urls';
+import { getCatalogByRole } from '../../../state/catalog';
 import { FONT_FILES, __resetFontFaces } from '../../../assets/fonts/faces';
 import { INTERFACE_FACE } from '../../../assets/fonts/family';
 
@@ -50,12 +52,14 @@ afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(
 describe('the boot asset run', () => {
   it('enumerates the art the app resolves through its own globs, deduplicated', () => {
     const urls = splashAssetUrls();
-    expect(urls.length).toBeGreaterThan(90); // 79 catalog icons + ui icons + shell + cursors + brand
+    expect(urls.length).toBeGreaterThan(90); // the generated items' icons + ui icons + shell + cursors + brand
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls.some((u: string) => u.includes('banner.svg'))).toBe(true);
     expect(urls.some((u: string) => u.includes('cursors'))).toBe(true);
     expect(urls.some((u: string) => /shelf-object\/thumb-/.test(u))).toBe(false);
     expect(urls.some((u: string) => u.includes('bridge-park-arch'))).toBe(true);
+    const decoration = getCatalogByRole('decor').find((item) => item.icon)!;
+    expect(urls).not.toContain(iconUrl(decoration.icon!));
   });
 
   it('waits for catalog pixels before completing the splash preload', async () => {

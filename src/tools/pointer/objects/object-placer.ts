@@ -8,21 +8,24 @@ import type { ToolOverlay } from '../runtime/view-seam';
 import type { ToolArming } from '../../../state/editing/arming';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';
 import { getCatalogItem } from '../../../state/catalog';
-import { getFootprint } from '../../../core/grid/footprint';
+import { bodyCells, getFootprint } from '../../../core/grid/footprint';
 import { getPlacedObjectSize, placementGrab, resolveAnchor, snapsOwnPlacement } from '../../../state/object-geometry';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { candidateObject } from '../../objects/candidate';
-import type { GridCell, MapPoint } from '../../../core/grid/grids';
+import type { GridCell, GridCellRef, MapPoint } from '../../../core/grid/grids';
 import { halfPoint } from '../../../core/grid/pointer';
-import { cellSet } from '../../../core/grid/grids';
+import { mixedCellSet } from '../../../core/grid/grids';
 import { ObjectPaint, landPlacement, paintsUnder } from './paint-stroke';
 
 
 /** What the placement ghost draws for one hovered cell, and whether the click would be accepted. */
 export interface PlacementGhostPlan {
-  /** The cells to outline: the real footprint, a snapped bridge/ramp span, or (when a snapping
-   *  item found no legal span here) just the hovered cell. */
-  cells: MacroCoord[];
+  /** The cells to outline on the placement grid unless a cell names its own: the real footprint
+   *  (`core/grid/footprint.ts:bodyCells`), a snapped bridge/ramp span, or (when a snapping item found
+   *  no legal span here) just the hovered cell. */
+  cells: (MacroCoord | GridCellRef)[];
+  /** Where the body would stand: the resolved anchor, or a bridge or ramp's snapped end. */
+  anchor: MacroCoord;
   valid: boolean;
   /** Supporting elevation, or null when no body can be placed here. */
   bodyElevation: number | null;
@@ -60,7 +63,7 @@ function planPlacementGhost(
   const item = getCatalogItem(itemId);
   if (!item) return null;
 
-  // A halfStep item (ramp/bridge) probes at the half-cell point nearest the pointer, not the whole
+  // A halfStep item probes at the half-cell point nearest the pointer, not the whole
   // cell `coord` names (see resolveAnchor); the pointer holds the footprint by its centre.
   const appliedRotation = item.rotatable ? rotation : 0;
   const anchor = resolveAnchor(item, coord, halfReading(item, coord, ctx), placementGrab(item, appliedRotation));
@@ -70,10 +73,10 @@ function planPlacementGhost(
     const landed = ctx.registry.resolve(requested, ctx.state);
     const object = landed.object;
     const errors = ctx.validateCommand(landed);
-    if (errors.length > 0) return { cells: [anchor], valid: false, bodyElevation: null, rotation: 0 };
+    if (errors.length > 0) return { cells: [anchor], anchor, valid: false, bodyElevation: null, rotation: 0 };
     const { w, h } = getPlacedObjectSize(object, item);
     return {
-      cells: getFootprint(object.position.x, object.position.y, w, h), valid: true,
+      cells: getFootprint(object.position.x, object.position.y, w, h), anchor: object.position, valid: true,
       bodyElevation: object.elevation, rotation: object.rotation, span: object,
     };
   }
@@ -83,7 +86,8 @@ function planPlacementGhost(
   const errors = ctx.validateCommand(placeObjectCommand(obj));
   const { w, h } = getPlacedObjectSize(obj, item);
   return {
-    cells: getFootprint(anchor.x, anchor.y, w, h),
+    cells: bodyCells({ x: anchor.x, y: anchor.y, w, h }),
+    anchor,
     valid: errors.length === 0,
     // A self-sized object (a landmark) has no catalog-sized sprite to ride the ghost; its outline is the preview.
     bodyElevation: obj.width === undefined ? obj.elevation : null,
@@ -106,11 +110,11 @@ export function showPlacementHover(
     return null;
   }
   if (plan.bodyElevation === null) overlay.clearGhost();
-  overlay.showGhost(cellSet(PLACEMENT_GRID, plan.cells), { placement: true, valid: plan.valid });
+  overlay.showGhost(mixedCellSet(PLACEMENT_GRID, plan.cells), { placement: true, valid: plan.valid });
   if (plan.bodyElevation !== null) {
-    // plan.cells[0] is the resolved anchor (the pointer's cell or half point moved by the grab, or a
-    // bridge or ramp's snapped end); `coord` alone would draw the body ghost at the pointer's cell.
-    const anchor = plan.cells[0] ?? coord;
+    // The resolved anchor (the pointer's cell or half point moved by the grab, or a bridge or ramp's
+    // snapped end); `coord` alone would draw the body ghost at the pointer's cell.
+    const { anchor } = plan;
     overlay.showPlacementGhost({
       catalogId: itemId, x: anchor.x, y: anchor.y, rotation: plan.rotation, elevation: plan.bodyElevation, spanLength: plan.span?.spanLength,
     }, plan.valid);

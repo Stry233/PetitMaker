@@ -14,6 +14,7 @@ import { TOOL_CELLS } from '../../../shell/bars/terrain-cells';
 import { BUILD_SHAPES } from '../../../../state/editing/edit-mode';
 import type { ContentType } from '../../../../state/editing/edit-mode';
 import { ItemCard, SmartCard } from '../../../shell/bars/objects/ItemCard';
+import { TILE_NAME_H } from '../../../shell/bars/CardNameBubble';
 
 
 const noop = () => {};
@@ -65,9 +66,11 @@ export function TerrainToolsStrip({ active, surface = 'mountain', size, fill }: 
 
 /** A row of the shelf's own cards standing up out of the shelf's own dark band, the way the
  *  bottom bar draws them. `selected` is the card the demo pointer has picked up; `counts` feeds
- *  the cards' placed badges from the demo world. */
-export function ShelfStrip({ items, smart = false, selected = null, counts = null, fill }: {
+ *  the cards' placed badges from the demo world; `named` stands every card's name over it, as the
+ *  live row does in touch mode, in a line the strip adds above its cards. */
+export function ShelfStrip({ items, smart = false, selected = null, counts = null, fill, named = false }: {
   items: readonly string[];
+  named?: boolean;
   /** The least width the band spans, the figure's map, as the shelf's band spans the window. */
   fill?: number;
   /** Lead the row with the smart-planting card, the way the live trees and plants tabs do.
@@ -85,7 +88,7 @@ export function ShelfStrip({ items, smart = false, selected = null, counts = nul
         position: 'relative',
         display: 'flex', gap: STRIP_GAP, justifyContent: 'center', alignItems: 'flex-end',
         pointerEvents: 'none', userSelect: 'none',
-        padding: '8px 22px 10px', minWidth: fill, boxSizing: 'border-box',
+        padding: `${8 + (named ? TILE_NAME_H : 0)}px 22px 10px`, minWidth: fill, boxSizing: 'border-box',
       }}
     >
       {/* Sized to just the band's own visible top (`units.ts:PLATE_BAND.top`), so `overflow:
@@ -97,7 +100,7 @@ export function ShelfStrip({ items, smart = false, selected = null, counts = nul
       <ScaleProvider value={SHELF_SCALE}>
         {smart && (
           <div data-strip-card style={{ position: 'relative' }}>
-            <SmartCard selected={selected === 0} onToggle={noop} onReach={noop} />
+            <SmartCard selected={selected === 0} onToggle={noop} onReach={noop} named={named} />
           </div>
         )}
         {items.map((id, i) => {
@@ -105,7 +108,8 @@ export function ShelfStrip({ items, smart = false, selected = null, counts = nul
           if (!item) return null;
           return (
             <div key={id} data-strip-card style={{ position: 'relative' }}>
-              <ItemCard item={item} placed={counts?.get(id) ?? 0} selected={i + lead === selected} onToggle={noop} onReach={noop} carries={false} />
+              <ItemCard item={item} placed={counts?.get(id) ?? 0} selected={i + lead === selected} onToggle={noop} onReach={noop} carries={false}
+                named={named} />
             </div>
           );
         })}

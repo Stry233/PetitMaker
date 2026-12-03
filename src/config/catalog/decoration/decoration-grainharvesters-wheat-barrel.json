@@ -1,0 +1,44 @@
+{
+  "id": "decoration-grainharvesters-wheat-barrel",
+  "category": "decoration",
+  "name": {
+    "en": "Grainharvester's Wheat Barrel",
+    "zh": "拾穗麦草桶",
+    "ja": "ハーベストの干草樽",
+    "ru": "Бочонок с колосьями «Сбор урожая»",
+    "fr": "Panier de foin du moissonneur",
+    "th": "ถังข้าวสาลีเก็บเกี่ยวรวงข้าว",
+    "id": "Grainharvester's Wheat Barrel"
+  },
+  "icon": "decoration-grainharvesters-wheat-barrel",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "grainharvester"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ]
+}

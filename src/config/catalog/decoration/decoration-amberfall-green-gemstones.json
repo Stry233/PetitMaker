@@ -1,0 +1,50 @@
+{
+  "id": "decoration-amberfall-green-gemstones",
+  "category": "decoration",
+  "name": {
+    "en": "Amberfall Green Gemstones",
+    "zh": "千珀彩宝绿",
+    "ja": "アンバーフォールの宝石・グリーン",
+    "ru": "Зелёный переливчатый самоцвет",
+    "fr": "Gemmes vertes Ambre millénaire",
+    "th": "อัญมณีแอมเบอร์ฟอลล์สีเขียว",
+    "id": "Amberfall Green Gems"
+  },
+  "icon": "decoration-amberfall-green-gemstones",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

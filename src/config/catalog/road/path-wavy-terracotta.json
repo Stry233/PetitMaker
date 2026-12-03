@@ -5,11 +5,11 @@
   "name": {
     "en": "Wavy Terracotta Path",
     "zh": "波纹红砖路",
-    "ja": "波模様テラコッタの道",
-    "ru": "Волнистая терракотовая дорожка",
-    "th": "ทางดินเผาลายคลื่น",
-    "id": "Jalan Terakota Bergelombang",
-    "fr": "Chemin de terre cuite ondulé"
+    "ja": "波模様の赤レンガの道",
+    "ru": "Терракотовая дорожка с волнистым узором",
+    "th": "ทางเดินอิฐแดงลายคลื่น",
+    "id": "Wavy Terracotta Path",
+    "fr": "Chemin en chevrons de brique rouge"
   },
   "color": "#af654c",
   "width": 1,

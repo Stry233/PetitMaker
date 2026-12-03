@@ -74,3 +74,10 @@ function physicalVisualRect(target: Element | Range): VisualRect {
 export function visualRect(target: Element | Range): VisualRect {
   return toLayoutRect(physicalVisualRect(target));
 }
+
+/** An element's laid-out height in its own CSS px, unrounded and free of transforms. `offsetHeight` and
+ *  `scrollHeight` round to whole px, and under CSS zoom WebKit rounds `offsetHeight` in screen px and
+ *  scales it back, so a size taken as a difference of them shifts by a px as its parts resize. */
+export function laidOutHeight(el: HTMLElement): number {
+  return parseFloat(getComputedStyle(el).height) || 0;
+}

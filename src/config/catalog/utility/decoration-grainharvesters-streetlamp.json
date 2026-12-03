@@ -1,0 +1,51 @@
+{
+  "id": "decoration-grainharvesters-streetlamp",
+  "category": "utility",
+  "name": {
+    "en": "Grainharvester's Streetlamp",
+    "zh": "拾穗路灯",
+    "ja": "ハーベストの街灯",
+    "ru": "Фонарь «Сбор урожая»",
+    "fr": "Réverbère du moissonneur",
+    "th": "ไฟถนนเก็บเกี่ยวรวงข้าว",
+    "id": "Grainharvester's Streetlamp"
+  },
+  "icon": "decoration-grainharvesters-streetlamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 217.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-lamp",
+    "series": "grainharvester"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "路灯",
+    "照明",
+    "Lighting",
+    "户外灯",
+    "Outdoor Lighting"
+  ]
+}

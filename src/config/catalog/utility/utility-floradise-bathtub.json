@@ -1,0 +1,46 @@
+{
+  "id": "utility-floradise-bathtub",
+  "category": "utility",
+  "name": {
+    "en": "Floradise Bathtub",
+    "zh": "花野栖居浴缸",
+    "ja": "花薫る里のバスタブ",
+    "ru": "Ванна «Цветочная обитель»",
+    "fr": "Baignoire floradis",
+    "th": "อ่างอาบน้ำที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Bathtub"
+  },
+  "icon": "utility-floradise-bathtub",
+  "width": 2,
+  "height": 1,
+  "loadValue": 112.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "浴缸"
+  ]
+}

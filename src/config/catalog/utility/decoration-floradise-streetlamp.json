@@ -1,0 +1,47 @@
+{
+  "id": "decoration-floradise-streetlamp",
+  "category": "utility",
+  "name": {
+    "en": "Floradise Streetlamp",
+    "zh": "花野栖居路灯",
+    "ja": "花薫る里の街灯",
+    "ru": "Фонарь «Цветочная обитель»",
+    "fr": "Lampadaire floradis",
+    "th": "ไฟถนนที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Streetlamp"
+  },
+  "icon": "decoration-floradise-streetlamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 221.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-lamp",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue",
+    "brown"
+  ],
+  "gameWords": [
+    "路灯"
+  ]
+}

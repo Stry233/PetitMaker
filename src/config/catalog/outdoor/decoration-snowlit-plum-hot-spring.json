@@ -1,0 +1,46 @@
+{
+  "id": "decoration-snowlit-plum-hot-spring",
+  "category": "outdoor",
+  "name": {
+    "en": "Snowlit Plum Hot Spring",
+    "zh": "照雪栖梅温泉池",
+    "ja": "雪見梅の温泉  ",
+    "ru": "Бассейн «Снежная слива»",
+    "fr": "Bain thermal prunier sous la neige",
+    "th": "บ่อน้ำพุร้อนหิมะสะท้อนดอกเหมย",
+    "id": "Snowlit Plum Hot Spring"
+  },
+  "icon": "decoration-snowlit-plum-hot-spring",
+  "width": 4,
+  "height": 4,
+  "loadValue": 279.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "温泉"
+  ]
+}

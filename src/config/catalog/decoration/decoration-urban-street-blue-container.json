@@ -1,0 +1,48 @@
+{
+  "id": "decoration-urban-street-blue-container",
+  "category": "decoration",
+  "name": {
+    "en": "Urban Street Blue Container",
+    "zh": "街区蓝集装箱",
+    "ja": "街角の青いコンテナ",
+    "ru": "Синий контейнер",
+    "fr": "Conteneur bleu urbain",
+    "th": "ตู้คอนเทนเนอร์สีน้ำเงินแนวสตรีท",
+    "id": "Urban Street Blue Container"
+  },
+  "icon": "decoration-urban-street-blue-container",
+  "width": 3,
+  "height": 2,
+  "loadValue": 205.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "市政建设",
+    "Urban Construction",
+    "其他市政建设",
+    "Other Urban Construction"
+  ]
+}

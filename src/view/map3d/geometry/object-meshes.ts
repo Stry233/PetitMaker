@@ -12,8 +12,9 @@
  */
 import { type GridState, type PlacedObject, type CatalogItem, type Rotation } from '../../../core/model/types';
 import { getCatalogItem } from '../../../state/catalog';
-import { getPlacedObjectSize, objectElevation, isSelfSized } from '../../../state/object-geometry';
-import { surfaceY, cellCornerWorld, layerToY, platformTopY, LAYER_HEIGHT, SPAN_DECK_CLEARANCE, bridgeDeckY } from './coords';
+import { getPlacedObjectSize, objectElevation, isSelfSized, standsOnWater } from '../../../state/object-geometry';
+import { tableTopLift } from '../../../state/table-top';
+import { surfaceY, cellCornerWorld, layerToY, platformTopY, LAYER_HEIGHT, SPAN_DECK_CLEARANCE, bridgeDeckY, waterSurfaceY } from './coords';
 import { objectColor } from '../draw/palette';
 import { getDeckSpec, hasModel, modelGroupKey } from '../models/registry';
 import type { ArchetypeKey, ObjectInstance } from './types';
@@ -26,6 +27,9 @@ import { PLACEMENT_GRID } from '../../../core/game/profile';
 // (the only items with a visible front) point the opposite direction. Symmetric
 // items (trees, roads, bridges…) are unaffected by the 180°.
 const ROT: Record<Rotation, number> = { 0: Math.PI, 90: Math.PI / 2, 180: 0, 270: -Math.PI / 2 };
+
+/** The yaw, in radians about the up axis, the 3D view turns a model standing at `rotation` by. */
+export const modelYaw = (rotation: Rotation): number => ROT[rotation];
 
 const RAMP_SINK = 0.07;  // sink the ramp's low tip below grade (and grow its height to compensate) so a road meeting it tucks under, never overlaps
 
@@ -132,15 +136,16 @@ export function objectInstance(state: GridState, obj: PlacedObject): { groupKey:
     };
   } else {
     // Everything stands on a surface the terrain provides: surfaceY, the slab top at layer 0 and the
-    // terrain top above.
+    // terrain top above, or the waterline its layer's water is drawn at for an object afloat; an
+    // object on a table stands on its top, a cell being one world unit.
     const elev = objectElevation(state, obj);
     inst = {
       x: center.x,
-      y: isBridge(item) ? bridgeDeckY(elev) : surfaceY(elev),
+      y: isBridge(item) ? bridgeDeckY(elev) : standsOnWater(state, obj, item) ? waterSurfaceY(elev) : surfaceY(elev) + tableTopLift(state, obj, item),
       z: center.z,
       // A self-sized object's width and height are already its turned footprint: its art rests
       // upright, so it takes the unturned yaw.
-      rotationY: obj.width !== undefined ? ROT[0] : ROT[obj.rotation],
+      rotationY: modelYaw(obj.width !== undefined ? 0 : obj.rotation),
       // A footprint-authored model → no scaling; a bridge model is authored in
       // Unit span-space → stretch by (span × deck width); an archetype is a unit
       // shape → scale to the footprint.

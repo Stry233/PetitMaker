@@ -1,0 +1,43 @@
+{
+  "id": "utility-street-ac-unit",
+  "category": "utility",
+  "name": {
+    "en": "Street AC Unit",
+    "zh": "街头空调外机",
+    "ja": "街角のエアコン室外機  ",
+    "ru": "Уличный внешний блок кондиционера",
+    "fr": "Unité extérieure de climatiseur de rue",
+    "th": "คอมเพรสเซอร์เครื่องปรับอากาศริมทาง",
+    "id": "Street AC Unit"
+  },
+  "icon": "utility-street-ac-unit",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance",
+    "series": "street"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

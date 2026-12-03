@@ -63,9 +63,9 @@ beforeAll(async () => {
   backing.set(TOUR_SEEN_KEY, TOUR_OFFERED);
   useEditorStore.setState({ locale: 'en', assistantOpen: true, assistantPinned: false });
   mountShell();
-  await screen.findByTestId('shell-assistant-panel', undefined, { timeout: 30_000 });
+  await screen.findByTestId('shell-assistant-panel');
   cleanup();
-}, 40_000);
+});
 
 beforeEach(() => {
   useEditorStore.setState({

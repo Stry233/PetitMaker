@@ -14,6 +14,7 @@ import { PLATE_COUNT_BAND, plateAdjacency } from '../../../../../tools/generatio
 import { compositionVariety, type CompositionSample } from '../../../../_support/design-eval';
 import { ELEVATION_MAX } from '../../../../../core/game/profile';
 import { templateAnchor } from '../../../../../core/model/landmarks';
+import { encodePlanetTerrain } from '../../../../../core/model/terrain-text';
 
 const TEMPLATES: MapTemplate[] = [MAP_TEMPLATES.hexia!, MAP_TEMPLATES.tafa!];
 /** Twenty unrelated seeds, so a batch reading is not one arithmetic sequence. */
@@ -202,7 +203,7 @@ describe('tier legality', () => {
 
   it('keeps the plaza plate at layer 0 where nothing is laid under the plaza', () => {
     for (const base of TEMPLATES) {
-      const template: MapTemplate = { ...base, terrain: new Uint8Array(base.width * base.height) };
+      const template: MapTemplate = { ...base, cells: encodePlanetTerrain(new Array(base.width * base.height).fill(null)) };
       expect(anchorTier(template)).toBe(0);
       for (const seed of SEEDS.slice(0, 6)) {
         const plan = planComposition({ seed, template, richness: 1 });
@@ -245,7 +246,7 @@ describe('the asked height is reached', () => {
       }
     });
 
-    it(`never passes the cap on ${template.id}, whatever the richness`, { timeout: 20_000 }, () => {
+    it(`never passes the cap on ${template.id}, whatever the richness`, () => {
       for (const cap of [1, 3, 5, 8]) {
         for (const richness of [0.2, 0.5, 1]) {
           for (const seed of SEEDS.slice(0, 8)) {

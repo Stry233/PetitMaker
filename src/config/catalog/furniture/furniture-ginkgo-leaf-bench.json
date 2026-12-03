@@ -1,0 +1,48 @@
+{
+  "id": "furniture-ginkgo-leaf-bench",
+  "category": "furniture",
+  "name": {
+    "en": "Ginkgo Leaf Bench",
+    "zh": "银杏叶长椅",
+    "ja": "イチョウの葉のベンチ",
+    "ru": "Скамья «Лист гинкго»",
+    "fr": "Banc feuille de ginkgo",
+    "th": "ม้านั่งยาวใบแปะก๊วย",
+    "id": "Ginkgo Leaf Bench"
+  },
+  "icon": "furniture-ginkgo-leaf-bench",
+  "width": 2,
+  "height": 1,
+  "loadValue": 143.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "座椅",
+    "Seating",
+    "长凳",
+    "Benches"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "furniture-rustic-mahogany-low-table",
+  "category": "furniture",
+  "name": {
+    "en": "Rustic Mahogany Low Table",
+    "zh": "古朴红木矮几",
+    "ja": "古風な紅木のローテーブル  ",
+    "ru": "Ретро-столик из красного дерева",
+    "fr": "Table basse en acajou rustique",
+    "th": "โต๊ะเตี้ยไม้แดงโบราณ",
+    "id": "Rustic Mahogany Low Table"
+  },
+  "icon": "furniture-rustic-mahogany-low-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.43
+    }
+  ],
+  "furnishing": {
+    "part": "low-table"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "茶几",
+    "桌子",
+    "Tables",
+    "Coffee Tables"
+  ]
+}

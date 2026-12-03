@@ -1,0 +1,56 @@
+{
+  "id": "decoration-cherrywood-planet-box",
+  "category": "decoration",
+  "name": {
+    "en": "Cherrywood Planet Box",
+    "zh": "樱桃木星球盒",
+    "ja": "チェリー材のプラネットボックス",
+    "ru": "Ящик из вишни с планетами",
+    "fr": "Coffret de planètes en cerisier",
+    "th": "กล่องดาวไม้เชอร์รี่",
+    "id": "Cherrywood Planet Box"
+  },
+  "icon": "decoration-cherrywood-planet-box",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件",
+    "小摆件",
+    "Small Decorations",
+    "其他小摆件",
+    "Other Small Decorations"
+  ]
+}

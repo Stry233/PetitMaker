@@ -3,6 +3,10 @@ import { Color } from 'three';
 import { modelGeometry, groupModelGeometry } from '../../../../view/map3d/models/build-model';
 import { getSpec, modelGroupKey } from '../../../../view/map3d/models/registry';
 import { ELEVATION_COLORS } from '../../../../core/model/palette';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 describe('grassy ramp', () => {
   it('keeps the grass and soil faces in one closed shell at both quality levels', () => {

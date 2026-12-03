@@ -1,0 +1,43 @@
+{
+  "id": "greenery-verdant-guardian-topiary",
+  "category": "greenery",
+  "name": {
+    "en": "Verdant Guardian Topiary",
+    "zh": "绿野守候植雕",
+    "ja": "緑葉の見守りトピアリー",
+    "ru": "Топиарий «Зелёная стража»",
+    "fr": "Sculpture végétale gardien verdoyante",
+    "th": "ประติมากรรมพฤกษาเฝ้าพงไพร",
+    "id": "Verdant Guardian Topiary"
+  },
+  "icon": "greenery-verdant-guardian-topiary",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "topiary",
+    "series": "emerald-garden"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

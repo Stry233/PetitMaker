@@ -1,0 +1,47 @@
+{
+  "id": "furniture-redcap-grove-display-stand",
+  "category": "furniture",
+  "name": {
+    "en": "Redcap Grove Display Stand",
+    "zh": "红伞之森装饰架",
+    "ja": "赤キノコの森の飾り棚",
+    "ru": "Полка «Алая сень»",
+    "fr": "Présentoir bosquet des chapeaux rouges",
+    "th": "ชั้นวางของตกแต่งผืนป่าในร่มแดง",
+    "id": "Redcap Grove Display Stand"
+  },
+  "icon": "furniture-redcap-grove-display-stand",
+  "width": 2,
+  "height": 1,
+  "loadValue": 203.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "redcap-grove"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

@@ -20,7 +20,6 @@ import { ToolbarRow, type ToolbarSlot, type ToolbarSpec } from '../toolbar-morph
 import { ELEVATION_COLORS, ZONE_COLORS } from '../../../../core/model/palette';
 import { CellZone } from '../../../../core/game/zones';
 import { getCatalogItem } from '../../../../state/catalog';
-import { PLANET_PROFILE } from '../../../../core/game/profile';
 import { PLANET_MATERIALS, type PlanetMaterial } from '../../../../state/slices/planet-session';
 import type { I18nKey } from '../../../../i18n/keys';
 
@@ -118,7 +117,7 @@ export function useTerrainToolbar(surface: ContentType): ToolbarSpec {
  *  Grass is named for what it lays: ground while the planet's ground stays flat, mountain once it
  *  may stack. */
 const MATERIAL_ART: Record<PlanetMaterial, { labelKey: I18nKey; color: string }> = {
-  mountain: { labelKey: PLANET_PROFILE.maxLayer > 0 ? 'planet.material_mountain' : 'layer.ground', color: ELEVATION_COLORS[1]! },
+  mountain: { labelKey: 'planet.material_mountain', color: ELEVATION_COLORS[1]! },
   sand: { labelKey: 'planet.material_sand', color: ZONE_COLORS[CellZone.Beach]! },
 };
 

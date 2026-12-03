@@ -407,7 +407,7 @@ describe('a local data wipe while the library writes', () => {
     await wiping;
     await giving;
     autosave.setSuspended(false);
-    expect(readPref('blueprintExamplesGiven')).toBe(false);
+    expect(readPref('blueprintExamplesGiven')).toBeNull();
     expect([...store.keys()]).toEqual([]);
   });
 

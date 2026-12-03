@@ -5,9 +5,9 @@ import type { CanonicalSave } from '../../save/canonical';
 import { canonicalize, canonicalBytes, templateHash, catalogHash, objKey } from '../../save/canonical';
 import { getMapTemplate } from '../../../config/maps';
 import { resolveTemplate, UnknownTemplateError } from '../../../config/maps/resolve';
-import { isCustomTemplate } from '../../../core/model/planet';
+import { isCustomTemplate, PLANET_MAX_CELLS } from '../../../core/model/planet';
 import { ByteWriter, ByteReader } from './bytes';
-import { encodeTemplateRecord, decodeTemplateRecord } from './template-record';
+import { encodeTemplateRecord, decodeTemplateRecord, planetTrimsText, withPlanetTrims } from './template-record';
 import { sha256 } from '../../../core/base/sha256';
 import { ShareTooLargeError } from '../errors';
 import { ImportError } from '../../save/import-error';
@@ -22,6 +22,8 @@ import { clampNotes } from '../../../core/model/notes';
 import { decodeAnnotations } from '../../save/annotations-codec';
 import { isGenerationConfig } from '../../save/generation-record';
 import { CompressionMethod, deflate, inflate } from '../raster/zlib';
+import { SHARE_CATALOG_ORDER, writeCatalogIndex, readCatalogIndex } from './catalog-order';
+import { recordFootprints, type RecordedFootprints } from '../../save/footprints';
 
 export interface ShareCodeMeta {
   appVersion: string;
@@ -43,13 +45,33 @@ const MAGIC1 = 0x32; // '2'
 /** Supported frame range. Frame 3 has no annotations; frame 4 adds a length-prefixed annotation
  * record between the generation note and map residual; frame 5 adds the title and description
  * after the annotations; frame 6 adds the custom planet after the notes, whose record it always
- * writes. A map without notes is still written as frame 4 and a built-in map never as frame 6,
- * so older readers keep reading them. */
+ * writes; frame 7 adds, after that record, the planet's cells its elevations and water cannot carry
+ * (corners and fillets, `template-record.ts:planetTrimsText`), compressed; frame 8 adds, after those
+ * cells, the footprints of the items whose footprint differs from the baseline (`save/footprints.ts`),
+ * always some, with the planet record and its cells written empty for a map without them. A map
+ * without notes is still written as frame 4, a built-in map never as frame 6, a planet without such
+ * cells never as frame 7 and a map without such items never as frame 8, so older readers keep
+ * reading them. */
 const EARLIEST_FRAME_VERSION = 3;
 const ANNOTATIONS_FRAME_VERSION = 4;
 const NOTES_FRAME_VERSION = 5;
 const TEMPLATE_FRAME_VERSION = 6;
-const FRAME_VERSION = 6;
+const PLANET_CELLS_FRAME_VERSION = 7;
+const FOOTPRINTS_FRAME_VERSION = 8;
+const FRAME_VERSION = 8;
+/** The flag a footprint side byte carries when the side holds a half cell; the low bits are then
+ *  twice the side. A whole side is its own byte. */
+const HALF_SIDE_FLAG = 0x80;
+
+/** One footprint side as its byte: a whole side as itself, a side with a half cell as
+ *  `HALF_SIDE_FLAG | (2 x side)`. */
+const sideByte = (side: number): number => (Number.isInteger(side) ? side : HALF_SIDE_FLAG | (side * 2));
+
+/** The side a footprint side byte names (`sideByte`). */
+const byteSide = (byte: number): number => (byte & HALF_SIDE_FLAG ? (byte & ~HALF_SIDE_FLAG) / 2 : byte);
+/** The planet cells record's bound once inflated: every cell of the largest planet, at a generous
+ *  entry length. */
+const PLANET_CELLS_MAX_BYTES = PLANET_MAX_CELLS * PLANET_MAX_CELLS * 32;
 
 function bytesEqual(a: Uint8Array, b: Uint8Array): boolean {
   if (a.length !== b.length) return false;
@@ -146,14 +168,46 @@ function readNotes(bytes: Uint8Array): MapNotes | undefined {
   return clampNotes({ title: r.str16(), description: r.str16() });
 }
 
-/** Unambiguous hash input: length-prefixed map bytes, then annotations, then (frame 5) the notes,
- *  then (frame 6) the planet record. A planet record always follows a notes length, even zero. */
-function contentBytes(
-  canonical: CanonicalSave, annotations: Uint8Array, notes: Uint8Array = new Uint8Array(0), template: Uint8Array = new Uint8Array(0),
-): Uint8Array {
-  const parts = [canonicalBytes(canonical), annotations];
-  if (notes.length || template.length) parts.push(notes);
-  if (template.length) parts.push(template);
+/** The footprints record of a map holding `objects`, one entry per item that needs one; empty when
+ *  none does. An entry is the item's index in `SHARE_CATALOG_ORDER` (a u8, past the escape followed by
+ *  a u16: `catalog-order.ts:writeCatalogIndex`), its width and its height, each a u8. Every shared item
+ *  has an index, since the map stream names it by one. */
+function footprintsBytes(objects: readonly { catalogId: string }[]): Uint8Array {
+  const recorded = recordFootprints(objects.map((o) => o.catalogId));
+  if (!recorded) return new Uint8Array(0);
+  const w = new ByteWriter();
+  for (const [id, [width, height]] of Object.entries(recorded)) {
+    writeCatalogIndex(SHARE_CATALOG_ORDER.indexOf(id), (v) => w.u8(v), (v) => w.u16(v));
+    w.u8(sideByte(width));
+    w.u8(sideByte(height));
+  }
+  return w.toBytes();
+}
+
+function readFootprints(bytes: Uint8Array): RecordedFootprints {
+  const r = new ByteReader(bytes, () => new ImportError('corrupt', 'Malformed footprints record.'));
+  const out: RecordedFootprints = {};
+  while (r.remaining() > 0) {
+    const id = SHARE_CATALOG_ORDER[readCatalogIndex(() => r.u8(), () => r.u16())];
+    if (id === undefined) throw new ImportError('corrupt', 'Footprints record names an unknown item.');
+    out[id] = [byteSide(r.u8()), byteSide(r.u8())];
+  }
+  return out;
+}
+
+/** The records after the annotations in frame order (the notes, the planet record, the planet's
+ *  cells, the footprints: frames 5 to 8), cut after the last non-empty one, so a frame carries every
+ *  record up to its own and an earlier one empty when the map has none. */
+function laterRecords(...records: Uint8Array[]): Uint8Array[] {
+  let n = records.length;
+  while (n > 0 && records[n - 1]!.length === 0) n--;
+  return records.slice(0, n);
+}
+
+/** Unambiguous hash input: length-prefixed map bytes, then annotations, then the later records
+ *  (`laterRecords`), the planet's cells as plain text. */
+function contentBytes(canonical: CanonicalSave, annotations: Uint8Array, later: readonly Uint8Array[] = []): Uint8Array {
+  const parts = [canonicalBytes(canonical), annotations, ...later];
   const out = new Uint8Array(parts.reduce((n, b) => n + 4 + b.length, 0));
   const view = new DataView(out.buffer);
   let at = 0;
@@ -170,6 +224,10 @@ interface FrameParts {
   canonical: CanonicalSave;
   template: MapTemplate;
   templateRecord: Uint8Array;
+  /** The compressed planet cells record; empty below frame 7. */
+  planetCells: Uint8Array;
+  /** The footprints record; empty below frame 8. */
+  footprints: Uint8Array;
   contentHash: Uint8Array;
   generation: RecordedRecipe | undefined;
   annotations: Uint8Array;
@@ -179,7 +237,7 @@ interface FrameParts {
 }
 
 function buildFrame(parts: FrameParts, variant: number): Uint8Array {
-  const { canonical, template, templateRecord, contentHash, generation, annotations, notes, summary, meta } = parts;
+  const { canonical, template, templateRecord, planetCells, footprints, contentHash, generation, annotations, notes, summary, meta } = parts;
   const enc = new RangeEncoder();
   encodeMap(enc, template, tokensOf(canonical.cells).map(parseToken), canonical.objects, MODEL_VARIANTS[variant]!);
   const residual = enc.finish();
@@ -190,7 +248,8 @@ function buildFrame(parts: FrameParts, variant: number): Uint8Array {
   const w = new ByteWriter();
   w.u8(MAGIC0);
   w.u8(MAGIC1);
-  w.u8(templateRecord.length ? TEMPLATE_FRAME_VERSION : notes.length ? NOTES_FRAME_VERSION : ANNOTATIONS_FRAME_VERSION);
+  const later = laterRecords(notes, templateRecord, planetCells, footprints);
+  w.u8(ANNOTATIONS_FRAME_VERSION + later.length);
   w.u8(variant);
   w.u8(canonical.version);
   w.str8(canonical.templateId);
@@ -200,8 +259,7 @@ function buildFrame(parts: FrameParts, variant: number): Uint8Array {
   w.raw(contentHash);
   w.blob16(note);
   w.blob16(annotations);
-  if (notes.length || templateRecord.length) w.blob16(notes);
-  if (templateRecord.length) w.blob16(templateRecord);
+  for (const record of later) w.blob16(record);
   w.raw(residual);
   return w.toBytes();
 }
@@ -212,15 +270,19 @@ export async function encodeMapPayload(state: GridState, summary: MapProvenanceS
   const custom = isCustomTemplate(state.template);
   const template = custom ? state.template : getMapTemplate(canonical.templateId);
   const templateRecord = custom ? encodeTemplateRecord(template) : new Uint8Array(0);
+  const planetCellsText = custom ? new TextEncoder().encode(planetTrimsText(template)) : new Uint8Array(0);
+  const planetCells = planetCellsText.length ? await deflate(planetCellsText, CompressionMethod.Deflate) : new Uint8Array(0);
+  if (planetCells.length > 0xffff) throw new ShareTooLargeError('Planet terrain exceeds the PetitGlyph frame limit.');
   const cells = tokensOf(canonical.cells).map(parseToken);
   const annotations = await annotationRecord(state.annotations);
   const notes = notesBytes(clampNotes(attributedNotes(state)));
-  const want = await sha256(contentBytes(canonical, annotations.plain, notes, templateRecord));
+  const footprints = footprintsBytes(canonical.objects);
+  const want = await sha256(contentBytes(canonical, annotations.plain, laterRecords(notes, templateRecord, planetCellsText, footprints)));
   // Try applicable models and retain the smallest frame; half-cell anchors require half support.
   const half = hasHalfPosition(canonical.objects);
   let frame: Uint8Array | null = null;
   const parts: FrameParts = {
-    canonical, template, templateRecord, contentHash: want,
+    canonical, template, templateRecord, planetCells, footprints, contentHash: want,
     generation: isGenerationConfig(state.generation) ? state.generation : undefined,
     annotations: annotations.compressed, notes, summary, meta,
   };
@@ -242,6 +304,8 @@ export interface DecodedMapPayload {
   notes?: MapNotes;
   /** The custom planet a frame-6 payload carries, validated and matching `canonical.templateId`. */
   template?: MapTemplate;
+  /** The footprints a frame-8 payload records, as a map file records them. */
+  footprints?: RecordedFootprints;
   templateHash: number;
   catalogHash: number;
 }
@@ -271,10 +335,21 @@ export async function decodeMapPayload(bytes: Uint8Array): Promise<DecodedMapPay
   const annotationBlob = version >= ANNOTATIONS_FRAME_VERSION ? r.blob16() : new Uint8Array(0);
   const notesBlob = version >= NOTES_FRAME_VERSION ? r.blob16() : new Uint8Array(0);
   const templateBlob = version >= TEMPLATE_FRAME_VERSION ? r.blob16() : new Uint8Array(0);
+  const planetCellsBlob = version >= PLANET_CELLS_FRAME_VERSION ? r.blob16() : new Uint8Array(0);
+  const footprintsBlob = version >= FOOTPRINTS_FRAME_VERSION ? r.blob16() : new Uint8Array(0);
   const residual = r.rest();
 
-  if (version >= TEMPLATE_FRAME_VERSION && templateBlob.length === 0) throw new ImportError('corrupt', 'Planet frame without a planet record.');
-  const embedded = templateBlob.length > 0 ? decodeTemplateRecord(templateBlob) : undefined;
+  // A frame's own record is never empty, while a later frame writes an earlier one's empty for a map
+  // without it; a planet's cells never come without the planet.
+  if (version === TEMPLATE_FRAME_VERSION && templateBlob.length === 0) throw new ImportError('corrupt', 'Planet frame without a planet record.');
+  if (planetCellsBlob.length > 0 && templateBlob.length === 0) throw new ImportError('corrupt', 'Planet cells without a planet record.');
+  if (version === PLANET_CELLS_FRAME_VERSION && planetCellsBlob.length === 0) throw new ImportError('corrupt', 'Planet cells frame without its cells.');
+  if (version === FOOTPRINTS_FRAME_VERSION && footprintsBlob.length === 0) throw new ImportError('corrupt', 'Footprints frame without its footprints.');
+  const planetCellsText = planetCellsBlob.length > 0
+    ? await inflate(planetCellsBlob, CompressionMethod.Deflate, { maxBytes: PLANET_CELLS_MAX_BYTES, maxRatio: ANNOTATION_MAX_INFLATE_RATIO })
+    : new Uint8Array(0);
+  const record = templateBlob.length > 0 ? decodeTemplateRecord(templateBlob) : undefined;
+  const embedded = record && planetCellsText.length > 0 ? withPlanetTrims(record, new TextDecoder().decode(planetCellsText)) : record;
   if (embedded && embedded.id !== templateId) throw new ImportError('corrupt', 'Planet record does not match the map.');
   let template: MapTemplate;
   try {
@@ -319,13 +394,14 @@ export async function decodeMapPayload(bytes: Uint8Array): Promise<DecodedMapPay
   };
 
   const gotHash = await sha256(version >= ANNOTATIONS_FRAME_VERSION
-    ? contentBytes(canonical, annotationBytes, notesBlob, templateBlob)
+    ? contentBytes(canonical, annotationBytes, laterRecords(notesBlob, templateBlob, planetCellsText, footprintsBlob))
     : canonicalBytes(canonical));
   if (!bytesEqual(gotHash, contentHash)) throw new ImportError('corrupt', 'Content hash mismatch.');
 
   const result: DecodedMapPayload = { canonical, provenance, templateHash: tHash, catalogHash: cHash };
   if (generation !== undefined) result.generation = generation;
   if (embedded) result.template = embedded;
+  if (footprintsBlob.length > 0) result.footprints = readFootprints(footprintsBlob);
   if (notesBlob.length > 0) {
     const notes = readNotes(notesBlob);
     if (notes) result.notes = notes;

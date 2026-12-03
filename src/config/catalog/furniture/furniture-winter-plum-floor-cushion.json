@@ -1,0 +1,47 @@
+{
+  "id": "furniture-winter-plum-floor-cushion",
+  "category": "furniture",
+  "name": {
+    "en": "Winter Plum Floor Cushion",
+    "zh": "不知寒梅蒲团",
+    "ja": "雪中寒梅の円座  ",
+    "ru": "Подушка «Зимняя слива»",
+    "fr": "Coussin en rotin prune d'hiver",
+    "th": "เบาะรองนั่งดอกเหมยท้าลมหนาว",
+    "id": "Winter Plum Floor Cushion"
+  },
+  "icon": "furniture-winter-plum-floor-cushion",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "winter-plum"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

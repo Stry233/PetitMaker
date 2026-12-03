@@ -1,7 +1,8 @@
 import { attributedNotes } from '../../state/notes-attribution';
 import { readImageAttribution } from './image-attribution';
 import { ImportError } from './import-error';
-import { rleDecode, rleEncode } from './rle';
+import { rleDecode } from './rle';
+import { rleEncode } from '../../core/base/rle';
 import { serializeTemplate } from './planet-codec';
 import type { ParsedSave } from './parse';
 import { isCustomTemplate } from '../../core/model/planet';
@@ -12,11 +13,13 @@ import { createGrid } from '../../core/model/grid-model';
 import { templateLandmarkObjects } from '../../core/model/landmarks';
 import { generateObjectId } from '../../core/model/object-id';
 import { admitSaveObject } from './admission';
+import { recordFootprints, writtenFootprints } from './footprints';
 import { isValidId } from '../../core/base/guards';
 import { MAX_OBJECTS_PER_CELL } from './limits';
 import { CURRENT_VERSION, type SaveFile, type SaveObject, type PersistedCamera } from './format';
 import { serializeProvenance, deserializeProvenance, markLegacyUnknown } from '../../core/provenance/serialize';
-import { cellToToken, decodeCorners, encodeCorners, tokenToCell } from './terrain-token';
+import { cellToToken, tokenToCell } from './terrain-token';
+import { decodeCorners, encodeCorners } from '../../core/model/terrain-text';
 import { decodeAnnotations } from './annotations-codec';
 import { decodeGroups, encodeGroups } from './groups-codec';
 import { APP_VERSION } from '../../platform/build/build-info';
@@ -59,11 +62,13 @@ export function buildSaveFile(state: GridState, camera?: PersistedCamera): SaveF
   }
 
   const groups = encodeGroups(state);
+  const footprints = recordFootprints(objectList.map((o) => o.catalogId));
   const saveFile: SaveFile = {
     version: CURRENT_VERSION,
     templateId: template.id,
     cells: rleEncode(tokens),
     objects: objectList,
+    ...(footprints ? { footprints } : {}),
     metadata: { savedAt: new Date().toISOString() },
     ...(isCustomTemplate(template) ? { template: serializeTemplate(template) } : {}),
     // Taint kept for an object a load took off the map (for its return) is not the map's to save.
@@ -111,19 +116,20 @@ export function decodeSave(parsed: ParsedSave): GridState {
   const objects = new Map<string, PlacedObject>();
   // Provenance keys follow object IDs that are replaced during validation.
   const reIdedObjects = new Map<string, string>();
+  const written = writtenFootprints(save.footprints);
   for (const obj of save.objects) {
     // A landmark is recreated from the template below; catalog ids can enter model context, so
     // only registered ones load.
-    const admitted = admitSaveObject(obj, template);
+    const admitted = admitSaveObject(obj, template, written);
     if (!admitted) continue;
-    const { catalogId } = admitted;
+    const { catalogId, position } = admitted;
     // Object IDs can enter model context; replace values outside the app's emitted alphabet.
     const id = isValidId(obj.id) ? obj.id : generateObjectId();
     if (id !== obj.id && typeof obj.id === 'string') reIdedObjects.set(obj.id, id);
     const placed: PlacedObject = {
       id,
       catalogId,
-      position: { x: obj.x, y: obj.y },
+      position,
       rotation: obj.rotation as Rotation,
       elevation: obj.elevation ?? 0,
     };

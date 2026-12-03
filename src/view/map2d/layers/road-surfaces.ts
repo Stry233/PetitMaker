@@ -12,7 +12,7 @@ import { getCatalogItem } from '../../../state/catalog';
 import { coatingLayer } from '../../../core/model/traits';
 import { roadLookup } from '../../../state/object-index';
 import { objectElevation } from '../../../state/object-geometry';
-import { iconUrl } from '../../../assets/icon-urls';
+import { iconArt } from '../../../assets/icon-urls';
 import type { RoadRegion } from '../../shared/road/region';
 import { RoadRegionCache, roadSurfaceTiles } from '../../shared/road/region-cache';
 import { roadBandLayout, roadMaterialReady, type RoadBandWindow } from '../../shared/road/material';
@@ -146,8 +146,8 @@ export class RoadSurfaces {
     const material = region.material;
     // A path surface fills with its own tile art; the colour is the fill until that art has
     // decoded, and stays the fill for a surface that carries no art at all.
-    const tileUrl = item?.icon && !item.roadMaterial ? iconUrl(item.icon) : undefined;
-    const texture = tileUrl ? roadFillTexture(tileUrl, () => this.repaintMaterial(material)) : undefined;
+    const tileArt = item?.icon && !item.roadMaterial ? iconArt(item.icon) : undefined;
+    const texture = tileArt ? roadFillTexture(tileArt, () => this.repaintMaterial(material)) : undefined;
     drawRegion(g, region, { color, alpha: 0.85, texture, feather: item?.roadMaterial?.feather });
     return g;
   }

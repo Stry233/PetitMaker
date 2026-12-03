@@ -23,8 +23,8 @@ const offered = () => ACTIONS.filter((id) => !(screen.getByTestId(`multi-select-
 spec('EDIT-43', 'the multi-select bar offers each action where the selection card would, in the planet editor and on a locked object too', () => {
   const w = world();
   const at = w.openGround(8, 6);
-  const a = w.place('building-stall', at.x, at.y);
-  const b = w.place('building-stall', at.x + 3, at.y + 1);
+  const a = w.place('other-medium-trading-rack', at.x, at.y);
+  const b = w.place('other-medium-trading-rack', at.x + 3, at.y + 1);
   if (!a.ok || !b.ok) throw new Error('stall refused');
   const one = [{ kind: 'object' as const, id: a.id! }];
   const two = [...one, { kind: 'object' as const, id: b.id! }];

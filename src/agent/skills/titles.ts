@@ -5,7 +5,7 @@ import type { I18nKey } from '../../i18n/keys';
 
 /** Every skill name; `index.ts:SKILLS` holds exactly these. */
 const SKILL_NAMES = [
-  'layout-patterns', 'plan-island', 'region-kinds', 'neighbors', 'plan-on-map', 'build-from-plan', 'terrain-shaping', 'pro-terraforming', 'figure-landscape',
+  'layout-patterns', 'furnishing', 'plan-island', 'region-kinds', 'neighbors', 'plan-on-map', 'build-from-plan', 'terrain-shaping', 'pro-terraforming', 'figure-landscape',
 ] as const;
 
 export type SkillName = typeof SKILL_NAMES[number];

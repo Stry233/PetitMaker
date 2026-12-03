@@ -7,7 +7,7 @@
     "ja": "低木",
     "ru": "Куст",
     "th": "พุ่มไม้",
-    "id": "Semak",
+    "id": "Shrub",
     "fr": "Buisson"
   },
   "aliases": [
@@ -18,8 +18,7 @@
   "iconColor": "#92aa64",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -33,5 +32,11 @@
   "plant": {
     "species": "shrub",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "灌木"
+  ]
 }

@@ -4,11 +4,11 @@
   "name": {
     "en": "Green Iron Bridge",
     "zh": "绿意铁桥",
-    "ja": "鉄の橋",
-    "ru": "Железный мост",
-    "th": "สะพานเหล็ก",
-    "id": "Jembatan Besi",
-    "fr": "Pont en fer"
+    "ja": "新緑の鉄橋",
+    "ru": "Зелёный железный мост",
+    "th": "สะพานเหล็กสีเขียว",
+    "id": "Green Iron Bridge",
+    "fr": "Pont en fer verdoyant"
   },
   "aliases": [
     "metal",
@@ -29,5 +29,9 @@
     {
       "type": "halfStep"
     }
+  ],
+  "mainColors": [
+    "brown",
+    "green"
   ]
 }

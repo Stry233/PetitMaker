@@ -97,9 +97,12 @@ describe('SettingsModal — UI-scale slider', () => {
 
   // jsdom has no PointerEvent, so fireEvent.pointer* drops clientX; a MouseEvent of the pointer type
   // carries it and React's pointer handlers still catch it.
+  // Lays the slider and its own parts out 200 px wide; jsdom has no layout of its own.
   const mockRect = (el: Element) => {
-    el.getBoundingClientRect = () =>
-      ({ left: 0, top: 0, right: 200, bottom: 24, width: 200, height: 24, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    for (const part of [el, ...el.querySelectorAll('*')]) {
+      part.getBoundingClientRect = () =>
+        ({ left: 0, top: 0, right: 200, bottom: 24, width: 200, height: 24, x: 0, y: 0, toJSON() {} }) as DOMRect;
+    }
   };
   const ptr = (el: Element, type: string, init: MouseEventInit) =>
     fireEvent(el, new MouseEvent(type, { bubbles: true, ...init }));

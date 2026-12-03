@@ -1,0 +1,55 @@
+{
+  "id": "greenery-fragrant-flower-vase",
+  "category": "greenery",
+  "name": {
+    "en": "Fragrant Flower Vase",
+    "zh": "芳草花艺瓶",
+    "ja": "フローラルな花瓶",
+    "ru": "Ваза «Аромат цветов»",
+    "fr": "Vase à fleurs parfumées",
+    "th": "แจกันมวลแมกไม้",
+    "id": "Fragrant Flower Vase"
+  },
+  "icon": "greenery-fragrant-flower-vase",
+  "width": 1,
+  "height": 1,
+  "loadValue": 107.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "red"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

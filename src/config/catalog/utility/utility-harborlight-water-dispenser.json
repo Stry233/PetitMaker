@@ -1,0 +1,50 @@
+{
+  "id": "utility-harborlight-water-dispenser",
+  "category": "utility",
+  "name": {
+    "en": "Harborlight Water Dispenser",
+    "zh": "泊光饮水机",
+    "ja": "泊光のウォーターサーバー",
+    "ru": "Кулер для воды «Гавань света»",
+    "fr": "Distributeur d'eau Portluisant",
+    "th": "ตู้กดน้ำจรัสแสง",
+    "id": "Harborlight Water Dispenser"
+  },
+  "icon": "utility-harborlight-water-dispenser",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "appliance",
+    "series": "harborlight"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

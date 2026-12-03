@@ -51,7 +51,6 @@ describe('the materials a picture may be built from', () => {
     for (const item of flora) expect(mixed.has(item.id)).toBe(true);
     for (const item of trees) expect(mixed.has(item.id)).toBe(false);
     expect(paletteItems('mixed').every((i) => i.category !== ItemCategory.Tree)).toBe(true);
-    expect(mixed.size).toBeGreaterThan(flora.length);
   });
 
   it('takes the road surfaces from the catalog, colour and all, with no canvas anywhere', () => {

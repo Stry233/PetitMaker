@@ -1,0 +1,46 @@
+{
+  "id": "decoration-fluffy-snow-birdie",
+  "category": "decoration",
+  "name": {
+    "en": "Fluffy Snow Birdie",
+    "zh": "绒绒雪啾啾",
+    "ja": "もこもこ雪チュン  ",
+    "ru": "Пушистый снежный птенчик",
+    "fr": "Oisillon neige duveteuse",
+    "th": "จิ๊บจิ๊บหิมะนุ่มฟู",
+    "id": "Fluffy Snow Birdie"
+  },
+  "icon": "decoration-fluffy-snow-birdie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop",
+    "series": "fluffy-snow"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

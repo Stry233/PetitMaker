@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ROTATIONS, type GridState, type PlacedObject, type Rotation } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
 import { getRotatedSize } from '../../core/grid/footprint';
-import { groundZonesOf } from '../../core/model/traits';
+import { groundZonesOf, standsOn } from '../../core/model/traits';
 import { ItemCategory } from '../../config/catalog/categories';
-import { __setCatalogItem, getCatalogItem, getKnownItems } from '../../state/catalog';
+import { __setCatalogItem, getCatalogItem, getKnownItems, itemRole } from '../../state/catalog';
 import { hasGate } from '../../state/object-geometry';
 import { zoneRestrictionRule } from '../../rules/zone-restriction';
 import { createPlanetRegistry } from '../../rules/index';
@@ -30,13 +30,15 @@ function spots(catalogId: string, rotation: Rotation) {
 const verdict = (state: GridState, obj: PlacedObject): string[] =>
   [...new Set(zoneRestrictionRule.validate(placeCmd(obj), state).map((e) => e.message))];
 
-const SAND_ITEMS = ['building-forest-cabin', 'building-myhouse', 'facility-shop', 'facility-pavilion'];
+const SAND_ITEMS = ['building-forest-cabin', 'building-myhouse', 'facility-shop', 'facility-pavilion', 'decoration-grainharvesters-silo'];
 
 describe('V-ZONE-01: the ground zones an item stands on', () => {
-  it('lets every house and the two facilities stand on sand, and nothing else', () => {
+  it('lets every house, every decoration that stands on the ground and the two facilities stand on sand, and nothing else', () => {
     const onSand = getKnownItems().filter((i) => groundZonesOf(i).onSand).map((i) => i.id).sort();
     const houses = getKnownItems().filter((i) => hasGate(i)).map((i) => i.id);
-    expect(onSand).toEqual([...houses, 'facility-pavilion', 'facility-shop'].sort());
+    const decorations = getKnownItems().filter((i) => itemRole(i) === 'decor' && standsOn(i, 'ground')).map((i) => i.id);
+    expect(decorations.length).toBeGreaterThan(0);
+    expect(onSand).toEqual([...houses, ...decorations, 'facility-pavilion', 'facility-shop'].sort());
     expect(getKnownItems().filter((i) => groundZonesOf(i).acrossBoundary)).toEqual([]);
   });
 
@@ -49,9 +51,17 @@ describe('V-ZONE-01: the ground zones an item stands on', () => {
     expect(verdict(state, at(id, s.across.x, s.across.y, rotation))).toEqual(['error.across_zone_boundary']);
   });
 
-  // Every other placeable item is a single cell, so it can only stand on one ground or the other;
-  // a grass-only footprint across the boundary is the combinations case below.
-  const others = ROTATIONS.flatMap((rotation) => ['building-stall', 'tree-apple', 'flower-rose'].map((id) => ({ id, rotation })));
+  // A single cell stands on one ground or the other.
+  const single = ROTATIONS.flatMap((rotation) => ['other-medium-trading-rack', 'decoration-red-phone-booth'].map((id) => ({ id, rotation })));
+  it.each(single)('$id at $rotation degrees stands on grass or on sand', ({ id, rotation }) => {
+    const state = shore();
+    const s = spots(id, rotation);
+    expect(verdict(state, at(id, s.grass.x, s.grass.y, rotation))).toEqual([]);
+    expect(verdict(state, at(id, s.sand.x, s.sand.y, rotation))).toEqual([]);
+  });
+
+  // A grass-only footprint across the boundary is the combinations case below.
+  const others = ROTATIONS.flatMap((rotation) => ['tree-apple', 'flower-rose'].map((id) => ({ id, rotation })));
   it.each(others)('$id at $rotation degrees stays on grass', ({ id, rotation }) => {
     const state = shore();
     const s = spots(id, rotation);

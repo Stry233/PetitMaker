@@ -3,6 +3,7 @@ import { CommandType } from '../../../core/model/types';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
 import { decodeHistory, encodeHistory } from '../../../io/save/history-codec';
+import { STANDING_FOOTPRINTS } from '../../../io/save/footprints';
 import { applyOptionalSections } from '../../../io/import/sections-restore';
 import { makeState } from '../../_support/map-state';
 import { ID_MAX_LENGTH } from '../../../core/base/guards';
@@ -37,7 +38,7 @@ describe('shared map and history object admission', () => {
     expect(deserialize(JSON.stringify(saved), state.template).objects.has(object.id)).toBe(false);
     const restored = { ...object, ...invalid, position: { x: 'x' in invalid ? invalid.x : 5, y: 5 } };
     for (const carrier of ['place', 'remove', 'added', 'removed']) {
-      expect(decodeHistory(history(restored, carrier), state.template), carrier).toBeNull();
+      expect(decodeHistory(history(restored, carrier), state.template, STANDING_FOOTPRINTS), carrier).toBeNull();
     }
   });
 
@@ -47,7 +48,7 @@ describe('shared map and history object admission', () => {
     saved.objects = [{ ...object, x: 5, y: 5, spanLength }];
     expect(deserialize(JSON.stringify(saved), state.template).objects.get(object.id)?.spanLength).toBe(spanLength);
     expect(deserialize(JSON.stringify(saved), state.template).objects.has(object.id)).toBe(true);
-    expect(decodeHistory(history({ ...object, spanLength }, 'place'), state.template)).toHaveLength(1);
+    expect(decodeHistory(history({ ...object, spanLength }, 'place'), state.template, STANDING_FOOTPRINTS)).toHaveLength(1);
   });
 
   it('reports invalid history separately while preserving imported map content', () => {
@@ -104,6 +105,6 @@ describe('a malformed object entry', () => {
 
   it.each(steps.map((entry) => [JSON.stringify(entry) ?? String(entry), entry]))('%s rejects a history step that replays it', (_label, entry) => {
     const state = makeState(12, 12);
-    expect(decodeHistory(history(entry, 'place'), state.template)).toBeNull();
+    expect(decodeHistory(history(entry, 'place'), state.template, STANDING_FOOTPRINTS)).toBeNull();
   });
 });

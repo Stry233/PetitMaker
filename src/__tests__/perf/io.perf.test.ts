@@ -14,6 +14,7 @@ import { serialize } from '../../io/save/json-codec';
 import { deserialize } from '../_support/save-file';
 import { encodeMapPayload, decodeMapPayload } from '../../io/share/codec/payload';
 import { encodeHistory, decodeHistory } from '../../io/save/history-codec';
+import { STANDING_FOOTPRINTS } from '../../io/save/footprints';
 import { carrying, serializeWithSections } from '../../io/save/sections';
 import type { ShareCodeMeta } from '../../io/share/codec/payload';
 import { exportable } from '../_support/exportable';
@@ -62,7 +63,7 @@ describe.runIf(PERF)('perf: io', () => {
     await s.bench('history/encode', () => { section = encodeHistory(entries, 'all'); }, {
       meta: { entries: entries.length },
     });
-    await s.bench('history/decode', () => { decodeHistory(section, template); });
+    await s.bench('history/decode', () => { decodeHistory(section, template, STANDING_FOOTPRINTS); });
   });
 
   it('sectioned JSON export: pure assembly over the dense map', async () => {

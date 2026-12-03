@@ -1,18 +1,21 @@
 import type { LandmarkConfig, MapTemplate, MacroCoord, Rotation } from '../../core/model/types';
 import type { CellZone } from '../../core/game/zones';
 import { planetChunkGrid, upgradeLandmarks, PLANET_MAX_CELLS } from '../../core/model/planet';
-import { loadableWater } from '../../core/model/template';
+import { planetTerrain, terrainFromArrays } from '../../core/model/template';
+import { encodePlanetTerrain } from '../../core/model/terrain-text';
 import { hasLandmark } from '../../core/model/landmarks';
 import { isTrustedPlanet } from '../../core/model/planet-validate';
-import { rleDecode, rleEncode } from './rle';
+import { rleDecode } from './rle';
+import { rleEncode } from '../../core/base/rle';
 import { clampText } from '../../core/base/text';
 import { ImportError } from './import-error';
 import { ANCHOR_LANDMARK, ELEVATION_MAX } from '../../core/game/profile';
 
 export const PLANET_FILE_FORMAT = 'petitmaker.planet';
-/** Version 2 carries the landmark list; version 1, which carries the plaza alone, still reads. */
-const PLANET_FILE_VERSION = 2;
-const READABLE_PLANET_FILE_VERSIONS: readonly unknown[] = [1, PLANET_FILE_VERSION];
+/** Version 3 carries the planet's terrain as map cells; version 2 carries it as elevation and water
+ *  arrays, and version 1 the plaza alone in place of the landmark list. All three read. */
+const PLANET_FILE_VERSION = 3;
+const READABLE_PLANET_FILE_VERSIONS: readonly unknown[] = [1, 2, PLANET_FILE_VERSION];
 /** The longest planet name a file, a share code or the library keeps, in UTF-16 units. */
 export const PLANET_NAME_MAX = 24;
 
@@ -31,9 +34,12 @@ export interface SerializedTemplate {
   /** The anchor landmark alone, as templates stored it before they carried a landmark list; read, never written. */
   plaza?: Omit<SerializedLandmark, 'id'> | null;
   chunkGrid: { origin: MacroCoord; columns: number; rows: number };
-  /** RLE of one elevation digit per cell, row-major; absent when the template has no terrain array. */
+  /** The planet's terrain in the map cell text (`core/model/terrain-text.ts`), row-major; absent when it
+   *  has none. Written from version 3 on. */
+  cells?: string;
+  /** RLE of one elevation digit per cell, row-major, as version 2 stored the terrain; read, never written. */
   terrain?: string;
-  /** RLE of one 0/1 digit per cell marking water, row-major; absent when the template holds no water. */
+  /** RLE of one 0/1 digit per cell marking water, as version 2 stored it; read, never written. */
   water?: string;
 }
 
@@ -55,8 +61,8 @@ export function serializeTemplate(t: MapTemplate): SerializedTemplate {
     })),
     chunkGrid: planetChunkGrid(t),
   };
-  if (t.terrain?.some((e) => e > 0)) out.terrain = rleEncode([...t.terrain].map(String));
-  if (t.water?.some((e) => e > 0)) out.water = rleEncode([...t.water].map(String));
+  const plane = planetTerrain(t);
+  if (plane.some(Boolean)) out.cells = encodePlanetTerrain(plane);
   return out;
 }
 
@@ -97,7 +103,7 @@ export function parseTemplate(raw: unknown): MapTemplate {
 export function parseStoredTemplate(raw: unknown): MapTemplate {
   const s = raw as Partial<SerializedTemplate> | null;
   if (!s || typeof s !== 'object' || typeof s.zones !== 'string' || !Number.isInteger(s.width) || !Number.isInteger(s.height)) throw new ImportError('malformed', 'Planet file: invalid');
-  if ((s.terrain !== undefined && typeof s.terrain !== 'string') || (s.water !== undefined && typeof s.water !== 'string')) throw new ImportError('malformed', 'Planet file: invalid');
+  if ([s.cells, s.terrain, s.water].some((v) => v !== undefined && typeof v !== 'string')) throw new ImportError('malformed', 'Planet file: invalid');
   const w = s.width!, h = s.height!;
   if (w < 1 || h < 1 || w > PLANET_MAX_CELLS || h > PLANET_MAX_CELLS) throw new ImportError('malformed', 'Planet file: invalid');
   let flat: number[];
@@ -114,8 +120,8 @@ export function parseStoredTemplate(raw: unknown): MapTemplate {
   const zones: CellZone[][] = Array.from({ length: h }, (_, y) => flat.slice(y * w, (y + 1) * w) as CellZone[]);
   const landmarks = storedLandmarks(s);
   const chunkGrid = planetChunkGrid({ width: w, height: h, chunkGrid: s.chunkGrid !== null && typeof s.chunkGrid === 'object' ? s.chunkGrid : undefined });
-  const loadable = water && loadableWater({ width: w, zones, water });
-  const body = { width: w, height: h, zones, landmarks, chunkGrid, ...(terrain ? { terrain } : {}), ...(loadable ? { water: loadable } : {}) };
+  const cells = s.cells ?? terrainFromArrays({ width: w, height: h, zones }, terrain, water);
+  const body = { width: w, height: h, zones, landmarks, chunkGrid, ...(cells ? { cells } : {}) };
   const t: MapTemplate = { id: String(s.id), name: { en: clampName(s.name) }, ...body };
   if (!isTrustedPlanet(t)) throw new ImportError('malformed', 'Planet file: invalid');
   return t;

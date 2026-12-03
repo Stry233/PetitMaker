@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORIES, placedCategories, ItemCategory } from '../../../config/catalog/categories';
+import { CATEGORIES, SHELF_TABS, placedCategories, ItemCategory } from '../../../config/catalog/categories';
 import { isCoatingItem, isCrossing } from '../../../core/model/traits';
 import { LANDMARK_ITEMS } from '../../../config/catalog/landmarks';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -28,17 +28,24 @@ describe('the category registry', () => {
     for (const c of CATEGORIES) for (const item of c.items) expect(item.category).toBe(c.id);
   });
 
-  it('gives each surface a distinct position for every placed category', () => {
+  it('gives the build checklist a distinct position for every placed category', () => {
     const placed = CATEGORIES.filter((c) => c.placement).length;
-    for (const rank of ['menuRank', 'shelfRank', 'checklistRank'] as const) {
-      const ranks = placedCategories(rank).map((c) => c.placement[rank]);
-      expect(ranks).toEqual([...Array(placed).keys()]);
-    }
+    expect(placedCategories().map((c) => c.placement.checklistRank)).toEqual([...Array(placed).keys()]);
   });
 
-  it('gives each role to at most one category', () => {
-    const roles = CATEGORIES.flatMap((c) => (c.role ? [c.role] : []));
-    expect(roles).toEqual([...new Set(roles)]);
+  it('stands every placed category on one shelf tab after All, and All on every one', () => {
+    const placed = CATEGORIES.filter((c) => c.placement).map((c) => c.id).sort();
+    const [all, ...rest] = SHELF_TABS;
+    expect(all!.id).toBe('all');
+    expect(rest.flatMap((tab) => tab.categories).sort()).toEqual(placed);
+    expect([...all!.categories].sort()).toEqual(placed);
+  });
+
+  it('orders a tab of several categories over exactly its items', () => {
+    for (const tab of SHELF_TABS.filter((t) => t.id !== 'all' && t.categories.length > 1)) {
+      const held = CATEGORIES.filter((c) => tab.categories.includes(c.id)).flatMap((c) => c.items).filter((i) => !i.disabled).map((i) => i.id);
+      expect([...(tab.order ?? [])].sort()).toEqual(held.sort());
+    }
   });
 
   it('leaves a category without a role only where every item is a surface or a crossing by its traits', () => {

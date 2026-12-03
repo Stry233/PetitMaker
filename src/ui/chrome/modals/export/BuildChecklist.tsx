@@ -5,7 +5,8 @@
  */
 import { Pill } from '../../../primitives/Pill';
 import type { CSSProperties } from 'react';
-import { iconUrl } from '../../../../assets/icon-urls';
+import { iconArt } from '../../../../assets/icon-urls';
+import { IconImage } from '../../../primitives/IconImage';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
 import { layerName } from '../../../../i18n/terms/layer-name';
 import {
@@ -50,7 +51,7 @@ const itemsGrid: CSSProperties = {
 };
 const itemRowStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 };
 const iconSlot: CSSProperties = { width: 20, height: 20, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' };
-const iconImg: CSSProperties = { width: 18, height: 18, objectFit: 'contain', pointerEvents: 'none' };
+const ICON_PX = 18;
 const colorSwatch: CSSProperties = { width: 14, height: 14, borderRadius: radii.sm, border: `1px solid ${skin.line}` };
 const itemName: CSSProperties = {
   ...roleFont('label'), color: skin.ink, minWidth: 0, overflow: 'hidden',
@@ -68,11 +69,11 @@ const layerChip: CSSProperties = { ...windowChip('inset'), display: 'flex', alig
 const layerChipCount: CSSProperties = { fontWeight: roleWeight('subhead'), fontVariantNumeric: 'tabular-nums' };
 
 function ItemIcon({ icon, color }: { icon?: string; color?: string }) {
-  const url = icon ? iconUrl(icon) : undefined;
+  const art = icon ? iconArt(icon) : undefined;
   return (
     <span style={iconSlot}>
-      {url ? (
-        <img src={url} alt="" draggable={false} style={iconImg} />
+      {art ? (
+        <IconImage art={art} width={ICON_PX} height={ICON_PX} style={{ pointerEvents: 'none' }} />
       ) : color ? (
         <span style={{ ...colorSwatch, background: color }} />
       ) : null}

@@ -1,0 +1,44 @@
+{
+  "id": "furniture-general-store-freezer",
+  "category": "furniture",
+  "name": {
+    "en": "General Store Freezer",
+    "zh": "小卖部冰柜",
+    "ja": "売店の冷凍ショーケース",
+    "ru": "Холодильник для магазина",
+    "fr": "Congélateur Épicerie de quartier",
+    "th": "ตู้แช่ร้านของชำ",
+    "id": "General Store Freezer"
+  },
+  "icon": "furniture-general-store-freezer",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "general-store"
+  },
+  "mainColors": [
+    "green",
+    "grey"
+  ]
+}

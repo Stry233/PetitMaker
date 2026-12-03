@@ -4,16 +4,15 @@
   "name": {
     "en": "Grassy Ramp",
     "zh": "自然草坡",
-    "ja": "草地のスロープ",
-    "ru": "Травяной склон",
-    "th": "ทางลาดหญ้า",
-    "id": "Tanjakan Rumput",
-    "fr": "Rampe herbeuse"
+    "ja": "自然な草の丘",
+    "ru": "Природный травяной склон",
+    "th": "เนินหญ้าธรรมชาติ",
+    "id": "Lereng Rumput",
+    "fr": "Pente herbeuse naturelle"
   },
   "width": 2,
   "height": 2,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 150,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -25,5 +24,8 @@
       "type": "halfStep"
     }
   ],
-  "icon": "ramp-grassy"
+  "icon": "ramp-grassy",
+  "mainColors": [
+    "brown"
+  ]
 }

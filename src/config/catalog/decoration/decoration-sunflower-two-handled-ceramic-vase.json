@@ -1,0 +1,43 @@
+{
+  "id": "decoration-sunflower-two-handled-ceramic-vase",
+  "category": "decoration",
+  "name": {
+    "en": "Sunflower Two-Handled Ceramic Vase",
+    "zh": "向日葵双耳陶罐",
+    "ja": "ヒマワリの陶器花瓶",
+    "ru": "Сосуд «Подсолнух»",
+    "fr": "Vase en céramique à deux anses tournesol",
+    "th": "โถเซรามิกสองหูลายดอกทานตะวัน",
+    "id": "Sunflower Two-Handled Ceramic Vase"
+  },
+  "icon": "decoration-sunflower-two-handled-ceramic-vase",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "sunflower"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

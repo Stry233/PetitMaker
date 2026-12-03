@@ -13,6 +13,7 @@
  */
 import type { GridState, MacroCoord, PlacedObject } from '../../core/model/types';
 import { getCatalogItem } from '../../state/catalog';
+import { isRug } from '../../core/model/traits';
 import { getPlacedObjectSize } from '../../state/object-geometry';
 import { getObjectIndex, objectAtPoint } from '../../state/object-index';
 import type { BlockRef } from '../../state/selection';
@@ -27,7 +28,8 @@ import { groupUnder, type GroupProbe } from '../../state/placed-groups';
 /** What a press with nothing armed lands on at a map point. */
 export interface PointerTarget {
   /** The object under the pointer: the view's mesh-precise pick when it landed on one (a tree's
-   *  canopy picks the tree), else the object whose footprint holds the point. */
+   *  canopy picks the tree) other than a rug, else the object whose footprint holds the point, which
+   *  answers a rug only where nothing stands on it there. */
   hit: PlacedObject | null;
   /** The half-cell lattice point nearest the pointer: the centre of the 1×1 box that slides under
    *  the pointer in half-cell steps over ground. */
@@ -56,7 +58,10 @@ export function pointerTarget(gs: GridState, point: MapPoint, meshHitId?: string
   const admits = shown && ((obj: PlacedObject) => shown({ kind: 'object', id: obj.id }));
   const mesh = meshHitId && (!gs.unsettled || gs.unsettled.has(meshHitId)) ? gs.objects.get(meshHitId) : undefined;
   const meshHit = mesh && (!admits || admits(mesh)) ? mesh : undefined;
-  const hit = meshHit ?? objectAtPoint(getObjectIndex(gs), point, gs.unsettled, admits);
+  // A ray reaching a rug passed beside what stands on it there, whose footprint may still hold the point.
+  const hit = meshHit && !isRug(getCatalogItem(meshHit.catalogId))
+    ? meshHit
+    : objectAtPoint(getObjectIndex(gs), point, gs.unsettled, admits) ?? meshHit ?? null;
   const centre = halfPoint(point);
   const terrain = cellAtPoint(mapPoint(centre), TERRAIN_GRID);
   const pick = hit ? null : pickAt(gs, point, terrain);

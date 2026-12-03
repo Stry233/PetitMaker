@@ -1,0 +1,55 @@
+{
+  "id": "greenery-potted-bellflower",
+  "category": "greenery",
+  "name": {
+    "en": "Potted Bellflower",
+    "zh": "风铃草盆栽",
+    "ja": "フウリンソウの鉢植え",
+    "ru": "Колокольчик в горшке",
+    "fr": "Pot de campanules",
+    "th": "กระถางดอกระฆัง",
+    "id": "Potted Bellflower"
+  },
+  "icon": "greenery-potted-bellflower",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

@@ -1,10 +1,10 @@
 /*
- * The full art enumeration, in its own module on purpose: an eager `?url` glob
+ * The art the splash warms, in its own module on purpose: an eager `?url` glob
  * becomes one import per file in dev (350+ requests revalidated on every reload), so this module
  * must never sit in the boot-critical graph. `boot-assets.ts` imports it dynamically, only on the
- * cold boot that is about to fetch everything anyway; a warm boot never loads it.
+ * cold boot that is about to fetch it anyway; a warm boot never loads it.
  */
-import { allIconUrls } from '../../assets/icon-urls';
+import { bootIconUrls } from './boot-icons';
 
 const shellArt = import.meta.glob([
   '../../assets/shell/**/*.{png,svg}',
@@ -26,7 +26,7 @@ const cursorArt = import.meta.glob('../../assets/cursors/*.svg', {
  *  excluded: they already live in the bundle, so there is nothing to fetch. */
 export function splashAssetUrls(): string[] {
   return [...new Set([
-    ...allIconUrls(),
+    ...bootIconUrls(),
     ...Object.values(shellArt),
     ...Object.values(cursorArt),
     // The mastheads live in public/ under stable names — the boot loader references them before

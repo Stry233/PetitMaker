@@ -18,9 +18,9 @@ export const FORMS: readonly WaterForm[] = ['basin', 'cove', 'ring', 'medallion'
  * The shortest a figure's long axis may be, and the widest it is drawn.
  *
  * The floor is above the widest a fountain court can be, and that is the reason for the number rather
- * than the size: any mirrored body holding an islet and spanning 17 cells or less on both axes reads as
- * a formal court, and a region holds one main court, so a figure drawn smaller than this would read as a
- * second fountain in whatever region it landed in.
+ * than the size: a mirrored body holding an islet within `tools/reading/courts.ts:COURT_SPAN_MAX` on both
+ * axes reads as a formal court, and a region holds one main court, so a figure drawn smaller than this
+ * would read as a second fountain in whatever region it landed in.
  */
 const SPAN = { min: 19, max: 40 } as const;
 /**
@@ -186,8 +186,15 @@ function coveCells(rect: Rect, seed: number): MacroCoord[] {
   const taken: MacroCoord[] = [];
   const room = [...cells].map(unkey)
     .sort((a, b) => seedHash01(seed ^ 0x2f19, key(a.x, a.y)) - seedHash01(seed ^ 0x2f19, key(b.x, b.y)));
+  // Twice the axes of the outline's own bounds, which a reader mirrors the finished body about. An
+  // islet on an axis, or one mirroring another, is symmetric about it, and a thin outline barely shows
+  // its lobes, so either would let the cove read as a court.
+  const sumX = Math.min(...room.map((c) => c.x)) + Math.max(...room.map((c) => c.x));
+  const sumY = Math.min(...room.map((c) => c.y)) + Math.max(...room.map((c) => c.y));
   for (const at of room) {
     if (taken.length >= want) break;
+    if (2 * at.x === sumX || 2 * at.y === sumY) continue;
+    if (taken.some((o) => (o.y === at.y && o.x + at.x === sumX) || (o.x === at.x && o.y + at.y === sumY))) continue;
     if (taken.some((o) => Math.abs(o.x - at.x) + Math.abs(o.y - at.y) < 2 * ISLET_R + 3)) continue;
     if (!islandFits(cells, at)) continue;
     cutIsland(cells, at);

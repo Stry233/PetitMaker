@@ -1,8 +1,12 @@
 /**
- * Carrying a build to another planet: what stood on the old planet stands the same way on the new
- * one, moved only by the offset between the two planets' anchors.
+ * Changing planet: the ways a map can start on the planet chosen, and a carried build, where what
+ * stood on the old planet stands the same way on the new one, moved only by the offset between the
+ * two planets' anchors.
  */
 import { describe, it, expect } from 'vitest';
+import { spec } from '../../_support/spec';
+import { planetFixture } from '../../_support/planet';
+import { defaultStart, startsOffered } from '../../../editor/session/planet-switch';
 import { getMapTemplate } from '../../../config/maps';
 import { createGridState } from '../../../core/model/template';
 import { paintTerrainCommand, placeObjectCommand } from '../../../core/model/command-build';
@@ -56,4 +60,22 @@ describe('a carried build arrives as it stood', () => {
       }
     });
   }
+});
+
+describe('the ways to start on a planet', () => {
+  spec('PLAN-23', 'offers the original terrain, flat ground and the build, choosing the build when there is one, else the way new maps start', () => {
+    const tafa = getMapTemplate('tafa');
+    const plain = planetFixture({ terrain: null });
+    expect(startsOffered({ target: tafa, startingOver: false, hasBuild: true })).toEqual(['original', 'flat', 'carry']);
+    expect(startsOffered({ target: tafa, startingOver: false, hasBuild: false })).toEqual(['original', 'flat']);
+    expect(startsOffered({ target: tafa, startingOver: true, hasBuild: true })).toEqual(['original', 'flat']);
+    expect(startsOffered({ target: plain, startingOver: false, hasBuild: true })).toEqual(['flat', 'carry']);
+    expect(startsOffered({ target: plain, startingOver: false, hasBuild: false })).toEqual(['flat']);
+    for (const preferred of ['original', 'flat'] as const) {
+      expect(defaultStart(['original', 'flat', 'carry'], preferred)).toBe('carry');
+      expect(defaultStart(['original', 'flat'], preferred)).toBe(preferred);
+      expect(defaultStart(['flat', 'carry'], preferred)).toBe('carry');
+      expect(defaultStart(['flat'], preferred)).toBe('flat');
+    }
+  });
 });

@@ -1,0 +1,47 @@
+{
+  "id": "decoration-large-eco-aquarium",
+  "category": "decoration",
+  "name": {
+    "en": "Large Eco Aquarium",
+    "zh": "大型生态鱼缸",
+    "ja": "魚のエコテラリウム・大",
+    "ru": "Большой Эко-аквариум",
+    "fr": "Éco-aquarium (L)",
+    "th": "ตู้ปลาเชิงนิเวศขนาดใหญ่",
+    "id": "Large Eco Aquarium"
+  },
+  "icon": "decoration-large-eco-aquarium",
+  "width": 2,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "摆件",
+    "生态缸"
+  ]
+}

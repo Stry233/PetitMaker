@@ -1,0 +1,51 @@
+{
+  "id": "furniture-nelumbra-tea-table",
+  "category": "furniture",
+  "name": {
+    "en": "Nelumbra Tea Table",
+    "zh": "裁荷茶几",
+    "ja": "ハスの葉のティーテーブル",
+    "ru": "Чайный столик «Нелумбра»",
+    "fr": "Table basse nelumbra",
+    "th": "โต๊ะชากาแฟลายบัวตัด",
+    "id": "Nelumbra Tea Table"
+  },
+  "icon": "furniture-nelumbra-tea-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "low-table",
+    "series": "nelumbra"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "茶几"
+  ]
+}

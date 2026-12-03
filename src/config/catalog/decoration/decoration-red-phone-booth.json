@@ -1,0 +1,48 @@
+{
+  "id": "decoration-red-phone-booth",
+  "category": "decoration",
+  "name": {
+    "en": "Red Phone Booth",
+    "zh": "红色电话亭",
+    "ja": "赤い電話ボックス",
+    "ru": "Красная телефонная будка",
+    "fr": "Cabine téléphonique rouge",
+    "th": "ตู้โทรศัพท์สีแดง",
+    "id": "Red Phone Booth"
+  },
+  "icon": "decoration-red-phone-booth",
+  "width": 1,
+  "height": 1,
+  "loadValue": 202.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture"
+  },
+  "mainColors": [
+    "red"
+  ],
+  "gameWords": [
+    "户外摆件",
+    "Outdoor Decor",
+    "其他户外摆件",
+    "Other Outdoor Decor"
+  ]
+}

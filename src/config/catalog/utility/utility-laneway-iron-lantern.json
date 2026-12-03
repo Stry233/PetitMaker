@@ -1,0 +1,54 @@
+{
+  "id": "utility-laneway-iron-lantern",
+  "category": "utility",
+  "name": {
+    "en": "Laneway Iron Lantern",
+    "zh": "街巷铁艺地灯",
+    "ja": "街頭の鉄製ガーデンライト",
+    "ru": "Уличный кованый фонарь",
+    "fr": "Lampe en fer rue urbaine",
+    "th": "โคมไฟตั้งพื้นเหล็กดัดรายทาง",
+    "id": "Laneway Iron Lantern"
+  },
+  "icon": "utility-laneway-iron-lantern",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "table-lamp",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ],
+  "gameWords": [
+    "台灯"
+  ]
+}

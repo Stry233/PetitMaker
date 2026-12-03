@@ -1,0 +1,44 @@
+{
+  "id": "decoration-music-tile-mi",
+  "category": "decoration",
+  "name": {
+    "en": "Music Tile: Mi",
+    "zh": "音乐地砖咪",
+    "ja": "音楽タイル・ミ",
+    "ru": "Музыкальная плитка «Ми»",
+    "fr": "Dalle musicale : Mi",
+    "th": "กระเบื้องดนตรี มี",
+    "id": "Music Tile: Mi"
+  },
+  "icon": "decoration-music-tile-mi",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "music-tiles"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ]
+}

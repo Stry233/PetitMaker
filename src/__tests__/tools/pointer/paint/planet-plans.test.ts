@@ -10,19 +10,10 @@ import { makeState, makeExecutor, setTerrain, setZone } from '../../../_support/
 import { createPlanetRegistry } from '../../../../rules/index';
 import { makeToolCtx, arm } from '../../../_support/tool-ctx';
 import type { HostedToolContext } from '../../../../tools/pointer/runtime/host';
-import { PLANET_PROFILE, ELEVATION_MAX } from '../../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
 import { planetLandmarkObject } from '../../../../core/model/landmarks';
 import { refreshBoundary } from '../../../../core/model/shore';
 import { cell, point } from '../../../_support/grid';
-
-/** Runs `body` with the profile's ground ceiling at `layer`, as turning stacking back on would. */
-function withMaxLayer(layer: number, body: () => void): void {
-  const profile = PLANET_PROFILE as { maxLayer: number };
-  const was = profile.maxLayer;
-  profile.maxLayer = layer;
-  try { body(); } finally { profile.maxLayer = was; }
-}
 
 function session(w = 12, h = 12) {
   const state = makeState(w, h);
@@ -58,7 +49,7 @@ function stroke(tool: DrawingTool | EraserTool, ctx: HostedToolContext, path: Ma
 }
 
 describe('planet session plans', () => {
-  it('mountain on sea lays ground first, then stacks one layer per stroke once the profile lets it', () => withMaxLayer(ELEVATION_MAX, () => {
+  it('mountain on sea lays ground first, then stacks one layer per stroke', () => {
     const { state, ctx } = session();
     const first = planPaint([{ x: 5, y: 5 }], ctx, 'mountain', new Set());
     expect(first.commands).toEqual([expect.objectContaining({ type: CommandType.PaintTerrain, elevation: 0, ground: CellZone.Grass })]);
@@ -66,28 +57,17 @@ describe('planet session plans', () => {
     expect(state.cells[5]![5]!.zone).toBe(CellZone.Grass);
     const second = planPaint([{ x: 5, y: 5 }], ctx, 'mountain', new Set());
     expect(second.commands.map((c) => (c as { elevation: number }).elevation)).toEqual([1]);
-  }));
+  });
 
-  it('mountain on grass stays at layer 0 at the profile ceiling of 0', () => withMaxLayer(0, () => {
+  it('mountain on grass stacks one layer per stroke, whatever the thickness', () => {
     const { state, ctx } = session(); setZone(state, 5, 5, CellZone.Grass);
-    expect(planPaint([m(5, 5)], { ...ctx, arming: { ...ctx.arming, terrainThickness: 3 } }, 'mountain', new Set()).commands).toEqual([]);
-  }));
+    const up = planPaint([m(5, 5)], { ...ctx, arming: { ...ctx.arming, terrainThickness: 3 } }, 'mountain', new Set());
+    expect(up.commands.map((c) => (c as { elevation: number }).elevation)).toEqual([1]);
+  });
 
-  it('never raises a layer the planet already holds above the ceiling', () => withMaxLayer(0, () => {
+  it('raises a layer the planet already holds by one', () => {
     const { state, ctx } = session(); setZone(state, 5, 5, CellZone.Grass); setTerrain(state, 5, 5, TerrainType.Mountain, 2);
-    expect(planPaint([m(5, 5)], ctx, 'mountain', new Set()).commands).toEqual([]);
-  }));
-
-  it('the profile ceiling is the one switch: raising it restores stacking to that layer', () => {
-    const { state, ctx } = session(); setZone(state, 5, 5, CellZone.Grass);
-    expect(PLANET_PROFILE.maxLayer).toBe(0);
-    expect(planPaint([m(5, 5)], ctx, 'mountain', new Set()).commands).toEqual([]);
-    withMaxLayer(2, () => {
-      const up = planPaint([m(5, 5)], ctx, 'mountain', new Set());
-      expect(up.commands.map((c) => (c as { elevation: number }).elevation)).toEqual([1]);
-      setTerrain(state, 5, 5, TerrainType.Mountain, 2);
-      expect(planPaint([m(5, 5)], ctx, 'mountain', new Set()).commands).toEqual([]);
-    });
+    expect(planPaint([m(5, 5)], ctx, 'mountain', new Set()).commands.map((c) => (c as { elevation: number }).elevation)).toEqual([3]);
   });
 
   it('a thickness of 3 still lays only the ground on sea', () => {
@@ -181,7 +161,7 @@ describe('planet session plans', () => {
 });
 
 describe('planet session tools', () => {
-  it('one mountain stroke on sea yields ground only, and a second stroke stacks layer 1 once the profile lets it', () => withMaxLayer(ELEVATION_MAX, () => {
+  it('one mountain stroke on sea yields ground only, and a second stroke stacks layer 1', () => {
     const { state, ctx } = session();
     const tool = new DrawingTool();
     arm(ctx, { contentType: 'mountain', shape: 'free' });
@@ -194,33 +174,32 @@ describe('planet session tools', () => {
     }
     stroke(tool, ctx, [m(5, 5)]);
     expect(state.cells[5]![5]!.terrain).toMatchObject({ type: TerrainType.Mountain, elevation: 1 });
-  }));
+  });
 
-  it('a session stroke over grass stays at layer 0, and repeated strokes never stack', () => {
+  it('repeated session strokes over the ground raise it one layer each', () => {
     const { state, ex, ctx } = session();
     const tool = new DrawingTool();
     arm(ctx, { contentType: 'mountain', shape: 'free' });
     const wide = { ...ctx, arming: { ...ctx.arming, brushSize: 3 } };
     stroke(tool, wide, [m(5, 5)]);
     const laid = ex.historyDepth();
-    for (let i = 0; i < 3; i++) stroke(tool, wide, [m(5, 5)]);
-    for (const row of state.cells) for (const cell of row) expect(cell.terrain).toBeNull();
-    expect(state.cells[5]![5]!.zone).toBe(CellZone.Grass);
-    expect(ex.historyDepth()).toBe(laid);
+    for (let i = 0; i < 2; i++) stroke(tool, wide, [m(5, 5)]);
+    expect(state.cells[5]![5]!.terrain).toMatchObject({ type: TerrainType.Mountain, elevation: 2 });
+    expect(ex.historyDepth()).toBe(laid + 2);
   });
 
-  it('highlights layer 0 over grass while the ground stays flat', () => {
+  it('highlights layer 1 over grass, the layer the stroke raises it to', () => {
     const { state, ctx } = session(); setZone(state, 5, 5, CellZone.Grass);
     const layers: (number | null)[] = [];
     const watched = { ...ctx, arming: { ...ctx.arming, terrainThickness: 2 }, setDisplayLayer: (l: number | null) => { layers.push(l); } };
     const tool = new DrawingTool();
     arm(ctx, { contentType: 'mountain', shape: 'free' });
     tool.onPointerDown(cell(m(5, 5)), point(m(5, 5)), watched);
-    expect(layers[0]).toBe(0);
+    expect(layers[0]).toBe(1);
     tool.onPointerUp(cell(m(5, 5)), point(m(5, 5)), watched);
   });
 
-  it('a wide dab on open sea lays ground, then raises the interior and keeps the coast ground once the profile lets it', () => withMaxLayer(ELEVATION_MAX, () => {
+  it('a wide dab on open sea lays ground, then raises the interior and keeps the coast ground', () => {
     const { state, ex, ctx } = session();
     const wide = { ...ctx, arming: { ...ctx.arming, brushSize: 3 } };
     const tool = new DrawingTool();
@@ -246,7 +225,7 @@ describe('planet session tools', () => {
     }
     expect(raised).toBeGreaterThan(0);
     expect(raised).toBeLessThan(dab.length);
-  }));
+  });
 
   it('a stroke reaching past the canvas edge reports the clip, and one inside it does not', () => {
     const { ctx } = session();
@@ -348,14 +327,11 @@ describe('planet session tools', () => {
     expect(state.cells[4]![1]!.zone).toBe(CellZone.Boundary);
   });
 
-  it('a water stroke leaves raised ground alone, as it does sand', () => {
+  it('a water stroke over raised ground plans as it does on a map', () => {
     const { state, ctx } = session(); land(state, 2, 2, 9, 9);
     setTerrain(state, 6, 5, TerrainType.Mountain, 2);
-    stroke(new DrawingTool(), waterCtx(ctx), [m(4, 5), m(5, 5), m(6, 5), m(7, 5)]);
-    expect([4, 5, 6, 7].map((x) => state.cells[5]![x]!.terrain)).toEqual([
-      { type: TerrainType.Water, elevation: 0 }, { type: TerrainType.Water, elevation: 0 },
-      { type: TerrainType.Mountain, elevation: 2 }, { type: TerrainType.Water, elevation: 0 },
-    ]);
+    const onMap = { ...waterCtx(ctx), arming: { ...waterCtx(ctx).arming, groundEditable: false } };
+    expect(planPaint([m(6, 5)], waterCtx(ctx), 'water', new Set()).commands).toEqual(planPaint([m(6, 5)], onMap, 'water', new Set()).commands);
   });
 
   it('Ground over a pond turns it back to grass, as the ordinary ladder converts water to the layer it paints', () => {

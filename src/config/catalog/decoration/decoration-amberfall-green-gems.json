@@ -1,0 +1,42 @@
+{
+  "id": "decoration-amberfall-green-gems",
+  "category": "decoration",
+  "name": {
+    "en": "Amberfall Green Gems",
+    "zh": "千珀晶矿绿",
+    "ja": "アンバーフォールの水晶・グリーン",
+    "ru": "Зелёный переливчатый кристалл",
+    "fr": "Gemmes vertes brutes Ambre millénaire",
+    "th": "ผลึกแร่แอมเบอร์ฟอลล์สีเขียว",
+    "id": "Amberfall Rough Green Gemstones"
+  },
+  "icon": "decoration-amberfall-green-gems",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

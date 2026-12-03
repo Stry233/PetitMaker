@@ -1,0 +1,49 @@
+{
+  "id": "furniture-simple-rattan-cushion",
+  "category": "furniture",
+  "name": {
+    "en": "Simple Rattan Cushion",
+    "zh": "简单藤编蒲团",
+    "ja": "シンプルな籐編みクッション  ",
+    "ru": "Простая подушка из ротанга",
+    "fr": "Coussin de méditation en rotin simple",
+    "th": "เบาะรองนั่งหวายสานแบบเรียบง่าย",
+    "id": "Simple Rattan Cushion"
+  },
+  "icon": "furniture-simple-rattan-cushion",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "坐垫",
+    "Cushions"
+  ]
+}

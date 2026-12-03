@@ -1,0 +1,46 @@
+{
+  "id": "utility-seaside-serenade-floor-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Seaside Serenade Floor Lamp",
+    "zh": "潮间曲落地灯",
+    "ja": "海辺の唄のフロアライト",
+    "ru": "Торшер «Мелодия прилива»",
+    "fr": "Lampe sérénade des marées",
+    "th": "โคมไฟตั้งพื้นทำนองคลื่น",
+    "id": "Seaside Serenade Floor Lamp"
+  },
+  "icon": "utility-seaside-serenade-floor-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 116.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp",
+    "series": "seaside-serenade"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "落地灯"
+  ]
+}

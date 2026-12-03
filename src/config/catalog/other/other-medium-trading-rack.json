@@ -1,0 +1,46 @@
+{
+  "id": "other-medium-trading-rack",
+  "category": "other",
+  "name": {
+    "en": "Medium Trading Rack",
+    "zh": "中型寄售架",
+    "ja": "無人販売ラック・中",
+    "ru": "Средний прилавок",
+    "fr": "Étagère commerciale (M)",
+    "th": "ชั้นฝากขายขนาดกลาง",
+    "id": "Medium Trading Rack"
+  },
+  "icon": "other-medium-trading-rack",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "aliases": [
+    "摊位"
+  ],
+  "furnishing": {
+    "part": "workbench"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ]
+}

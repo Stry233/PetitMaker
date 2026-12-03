@@ -1,0 +1,49 @@
+{
+  "id": "utility-sunbeam-stove",
+  "category": "utility",
+  "name": {
+    "en": "Sunbeam Stove",
+    "zh": "日光小灶",
+    "ja": "蓮陽のコンロ",
+    "ru": "Плита «Солнечный лучик»",
+    "fr": "Gazinière rayon de soleil",
+    "th": "เตาแสงตะวัน",
+    "id": "Sunbeam Stove"
+  },
+  "icon": "utility-sunbeam-stove",
+  "width": 1,
+  "height": 1,
+  "loadValue": 120.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "white",
+    "brown"
+  ],
+  "gameWords": [
+    "厨房用品",
+    "Kitchenware",
+    "厨灶",
+    "Stoves"
+  ]
+}

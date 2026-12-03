@@ -4,18 +4,17 @@
   "name": {
     "en": "White Agapanthus",
     "zh": "白百子莲",
-    "ja": "ホワイトアガパンサス",
+    "ja": "白いアガパンサス",
     "ru": "Белый агапантус",
-    "th": "อะกาแพนทัสขาว",
-    "id": "Agapanthus Putih",
+    "th": "อะกาแพนทัสสีขาว",
+    "id": "White Agapanthus",
     "fr": "Agapanthe blanche"
   },
   "icon": "flower-agapanthus-white",
   "iconColor": "#935b44",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-agapanthus",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "white"
+  ]
 }

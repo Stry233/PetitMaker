@@ -2,13 +2,13 @@
   "id": "building-plush-cabin",
   "category": "building",
   "name": {
-    "en": "Medowlyn's Floofy House",
+    "en": "Fluffnest House (Medowlyn)",
     "zh": "毛绒小息小屋（绵朵莉）",
-    "ja": "メードリンの家",
-    "ru": "Дом Мэдоулин",
-    "th": "บ้านของเมโดว์ลิน",
-    "id": "Rumah Medowlyn",
-    "fr": "Maison de Medowlyn"
+    "ja": "ふわもこの川辺の家（メードリン）",
+    "ru": "Пушистый домик (Мэдоулин)",
+    "th": "บ้านพักปุยนุ่ม (เมโดว์ลิน)",
+    "id": "Fluffnest House (Medowlyn)",
+    "fr": "Maison doudouce de repos (Medowlyn)"
   },
   "aliases": [
     "紫",
@@ -22,8 +22,7 @@
   "icon": "building-plush-cabin",
   "width": 5,
   "height": 5,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -44,5 +43,8 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "blue"
   ]
 }

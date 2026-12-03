@@ -1,0 +1,47 @@
+{
+  "id": "furniture-greenhouse-shelf",
+  "category": "furniture",
+  "name": {
+    "en": "Greenhouse Shelf",
+    "zh": "温室置物架",
+    "ja": "温室の収納ラック  ",
+    "ru": "Полка для теплицы",
+    "fr": "Étagère de serre",
+    "th": "ชั้นวางโรงเรือน",
+    "id": "Greenhouse Shelf"
+  },
+  "icon": "furniture-greenhouse-shelf",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "greenhouse"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

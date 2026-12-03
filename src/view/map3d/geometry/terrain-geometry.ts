@@ -31,12 +31,12 @@ const SEA_FLOOR = -0.28;    // opaque deep-sea floor → the sea reads as having
 const FALL_SEGMENTS = 10;   // vertical subdivisions of a waterfall face (animation resolution)
 const DEEP_SEA: Rgb = hexToRgb01('#3f9ec9'); // deeper blue beneath the translucent sea surface
 
-/** A vertical water face. For waterfall/cliff faces (fallMode) it's subdivided
+/** A vertical water face from `rise.bottom` to `rise.top`. For waterfall/cliff faces (fallMode) it's subdivided
  *  into FALL_SEGMENTS stacked quads so the cascade animation has resolution; a
  *  short rim is a single quad. b1/b2 are the bottom-edge corners (x,z). */
-function wallFace(m: MeshData, fallMode: boolean, edge: readonly [Pt, Pt], yTop: number, col: Rgb): void {
+function wallFace(m: MeshData, fallMode: boolean, edge: readonly [Pt, Pt], rise: { bottom: number; top: number }, col: Rgb): void {
   const [b1, b2] = edge;
-  const bottom = waterSurfaceY(0);
+  const { bottom, top: yTop } = rise;
   if (yTop <= bottom) return;
   if (!fallMode) {
     quad(m, [[b1[0], bottom, b1[1]], [b2[0], bottom, b2[1]], [b2[0], yTop, b2[1]], [b1[0], yTop, b1[1]]], col);
@@ -97,7 +97,7 @@ function pushRevealBacking(
         else if (on(p1[0], p2[0], x1c)) interior = nWater(1, 0);
         else if (on(p1[1], p2[1], z0)) interior = nWater(0, -1);
         else if (on(p1[1], p2[1], z1c)) interior = nWater(0, 1);
-        if (!interior) wallFace(water, false, [p1, p2], y, foam);
+        if (!interior) wallFace(water, false, [p1, p2], { bottom: waterSurfaceY(0), top: y }, foam);
       }
     }
   }
@@ -126,6 +126,14 @@ function pushBevelQuads(
 function mtnTop(state: GridState, x: number, y: number): number {
   const t = getCell(state.cells, x, y)?.terrain;
   return t && t.type === TerrainType.Mountain ? solidTopOf(t, TerrainType.Mountain) : 0;
+}
+
+/** Where a water side face toward the neighbour `t` starts: the top of a square mountain, whose own wall stands in
+ *  the same plane below it (two coplanar faces fight for depth and flicker as the camera moves), else the lowest
+ *  waterline. A trimmed mountain leaves part of the side open, so the face stays whole. */
+function waterSideFloor(t: TerrainCell | null | undefined): number {
+  if (!t || t.type !== TerrainType.Mountain || t.corners?.some((c) => c !== 'square')) return waterSurfaceY(0);
+  return Math.max(waterSurfaceY(0), layerToY(t.patchOnly ? t.elevation : solidTopOf(t, TerrainType.Mountain)));
 }
 
 /** Water mass top of the cell at (x,y), or 0 if none. */
@@ -321,10 +329,11 @@ function emitSquareWater(r: Region, at: CellAt, tier: number): void {
   const fallMode = yTop >= FALL_MIN;
   const sideMesh = fallMode ? fall : water;
   quad(water, [[x0, yTop, z0], [x0, yTop, z1], [x1, yTop, z1], [x1, yTop, z0]], wc);
-  if (tier > waterTop(state, x - 1, y)) wallFace(sideMesh, fallMode, [[x0, z1], [x0, z0]], yTop, foam);
-  if (tier > waterTop(state, x + 1, y)) wallFace(sideMesh, fallMode, [[x1, z0], [x1, z1]], yTop, foam);
-  if (tier > waterTop(state, x, y - 1)) wallFace(sideMesh, fallMode, [[x0, z0], [x1, z0]], yTop, foam);
-  if (tier > waterTop(state, x, y + 1)) wallFace(sideMesh, fallMode, [[x1, z1], [x0, z1]], yTop, foam);
+  const nb = neighborsOf(state, x, y);
+  if (tier > waterTop(state, x - 1, y)) wallFace(sideMesh, fallMode, [[x0, z1], [x0, z0]], { bottom: waterSideFloor(nb(-1, 0)), top: yTop }, foam);
+  if (tier > waterTop(state, x + 1, y)) wallFace(sideMesh, fallMode, [[x1, z0], [x1, z1]], { bottom: waterSideFloor(nb(1, 0)), top: yTop }, foam);
+  if (tier > waterTop(state, x, y - 1)) wallFace(sideMesh, fallMode, [[x0, z0], [x1, z0]], { bottom: waterSideFloor(nb(0, -1)), top: yTop }, foam);
+  if (tier > waterTop(state, x, y + 1)) wallFace(sideMesh, fallMode, [[x1, z1], [x0, z1]], { bottom: waterSideFloor(nb(0, 1)), top: yTop }, foam);
 }
 
 /**
@@ -371,16 +380,18 @@ function emitTrimmedWater(r: Region, at: CellAt, pass: { tier: number; corners: 
     // A surviving edge on a cell side is a rim, culled against that side's water neighbour.
     // Everything else (a mid-line edge exposed by an empty sibling, a triangle hypotenuse, a fan
     // arc) is a cut face and always shown.
-    let nTop: number | null = null;
-    if (p1[0] === x0 && p2[0] === x0) nTop = waterTop(state, x - 1, y);
-    else if (p1[0] === x1 && p2[0] === x1) nTop = waterTop(state, x + 1, y);
-    else if (p1[1] === z0 && p2[1] === z0) nTop = waterTop(state, x, y - 1);
-    else if (p1[1] === z1 && p2[1] === z1) nTop = waterTop(state, x, y + 1);
-    if (nTop !== null && tier <= nTop) continue;
+    let side: readonly [number, number] | null = null;
+    if (p1[0] === x0 && p2[0] === x0) side = [x - 1, y];
+    else if (p1[0] === x1 && p2[0] === x1) side = [x + 1, y];
+    else if (p1[1] === z0 && p2[1] === z0) side = [x, y - 1];
+    else if (p1[1] === z1 && p2[1] === z1) side = [x, y + 1];
+    if (side && tier <= waterTop(state, side[0], side[1])) continue;
+    const floor = side ? waterSideFloor(getCell(state.cells, side[0], side[1])?.terrain) : waterSurfaceY(0);
     if (yBottom > 0) {
-      quad(sideMesh, [[p1[0], yBottom, p1[1]], [p2[0], yBottom, p2[1]], [p2[0], yTop, p2[1]], [p1[0], yTop, p1[1]]], foam);
+      const from = Math.max(yBottom, floor);
+      if (from < yTop) quad(sideMesh, [[p1[0], from, p1[1]], [p2[0], from, p2[1]], [p2[0], yTop, p2[1]], [p1[0], yTop, p1[1]]], foam);
     } else {
-      wallFace(sideMesh, fallMode, [p1, p2], yTop, foam);
+      wallFace(sideMesh, fallMode, [p1, p2], { bottom: floor, top: yTop }, foam);
     }
   }
 }

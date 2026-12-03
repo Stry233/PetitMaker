@@ -5,11 +5,11 @@
   "name": {
     "en": "Overgrown Dirt Path",
     "zh": "野趣沙土路",
-    "ja": "草生した土の道",
-    "ru": "Заросшая грунтовая дорожка",
-    "th": "ทางดินหญ้าขึ้น",
-    "id": "Jalan Tanah Berumput",
-    "fr": "Chemin de terre envahi"
+    "ja": "草が生い茂った土の道",
+    "ru": "Заросшая грунтовая дорога",
+    "th": "ทางเดินดินรก",
+    "id": "Overgrown Dirt Path",
+    "fr": "Chemin de terre envahi par la végétation"
   },
   "color": "#aa885c",
   "width": 1,

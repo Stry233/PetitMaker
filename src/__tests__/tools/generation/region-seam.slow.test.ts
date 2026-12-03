@@ -19,6 +19,7 @@ import { __resetCandidateCache, generateCandidate } from '../../../tools/generat
 import { clearGenerated, generateMap } from '../../../editor/operations/generate';
 import { readRegionBase, repairRegionSeam } from '../../../tools/generation/terrain-plan';
 import { clearAllTerrain } from '../../../tools/generation';
+import { forEachFootprintCell } from '../../../tools/placement/object';
 import type { EditContext } from '../../../core/commands/edit-context';
 import { makeState, setTerrain, makeExecutor } from '../../_support/map-state';
 
@@ -107,7 +108,7 @@ describe('a region run over ground the outside leans on', () => {
     expect(terrainOf(state, (x, y) => !inside.has(`${x},${y}`))).toBe(before.out);
     expect(ctx.registry.validatePostStroke(state)).toEqual([]);
     expect(outcome.scopeEmpty).toBeUndefined();
-  }, 240000);
+  });
 
   it('holds for a planet of the generator\'s own, water and all', async () => {
     __resetCandidateCache();
@@ -131,7 +132,7 @@ describe('a region run over ground the outside leans on', () => {
     expect(outcome.placed).toBeGreaterThan(0);
     expect(terrainOf(state, (x, y) => !inside.has(`${x},${y}`))).toBe(beforeOut);
     expect(ctx.registry.validatePostStroke(state)).toEqual([]);
-  }, 240000);
+  });
 
   it('lands the same map whether the run is replayed from a candidate or built again', async () => {
     const recipe = (region: MacroCoord[]): GenerateConfig => defaultConfig('designed', { maxElevation: 8, richness: 0.7, seed: 42, region });
@@ -151,7 +152,7 @@ describe('a region run over ground the outside leans on', () => {
       landed.push(terrainOf(state, () => true));
     }
     expect(landed[0]).toBe(landed[1]);
-  }, 300000);
+  });
 
   it('takes a Clear back without the map outside its scope reverting it', async () => {
     __resetCandidateCache();
@@ -169,7 +170,7 @@ describe('a region run over ground the outside leans on', () => {
     // What stands in the region is the seam the ground outside needs.
     expect(terrainOf(state, (x, y) => inside.has(`${x},${y}`))).not.toBe(before);
     expect(ctx.registry.validatePostStroke(state)).toEqual([]);
-  }, 240000);
+  });
 });
 
 /**
@@ -224,7 +225,7 @@ describe('what a region run reports when it built nothing', () => {
     const built = await generateMap(freeCtx, { config: picture(region, true), region });
     expect(built.placed).toBeGreaterThan(0);
     expect(built.scopeEmpty).toBeUndefined();
-  }, 60000);
+  });
 
   it('ties the notice to what stands, on a real planet run inside a massif', async () => {
     // What the designed run builds here may change; the notice must stay silent while anything of the
@@ -264,11 +265,11 @@ describe('what a region run reports when it built nothing', () => {
       const t = getCell(state.cells, c.x, c.y)?.terrain;
       const [type, tier] = (was.get(`${c.x},${c.y}`) ?? '-').split(':');
       return !!t && (t.elevation > Number(tier ?? 0) || `${t.type}` !== type);
-    }) || [...state.objects.values()].some((o) => inside.has(`${o.position.x},${o.position.y}`));
+    }) || [...state.objects.values()].some((o) => { let hit = false; forEachFootprintCell(o, (x, y) => { hit ||= inside.has(`${x},${y}`); }); return hit; });
 
     expect(outcome.scopeEmpty === undefined).toBe(stands);
     if (!stands) expect(outcome.scopeEmpty).toBe('reclaimed');
-  }, 120000);
+  });
 
   it('reads a region the run was free to build in and did not as the quiet case', async () => {
     __resetCandidateCache();
@@ -280,7 +281,7 @@ describe('what a region run reports when it built nothing', () => {
 
     expect(outcome.scopeEmpty).toBe('empty');
     expect(outcome.placed).toBe(0);
-  }, 60000);
+  });
 });
 
 describe('repairRegionSeam', () => {

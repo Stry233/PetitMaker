@@ -1,0 +1,42 @@
+{
+  "id": "other-epistolarians-desk-set",
+  "category": "other",
+  "name": {
+    "en": "Epistolarian's Desk Set",
+    "zh": "寄念柜桌椅组",
+    "ja": "星間通信デスクセット",
+    "ru": "Секретер со стулом",
+    "fr": "Ensemble bureau et chaise épistolier",
+    "th": "ชุดโต๊ะเก้าอี้ตู้ฝากความคิดถึง",
+    "id": "Epistolarian's Desk Set"
+  },
+  "icon": "other-epistolarians-desk-set",
+  "width": 2,
+  "height": 1,
+  "loadValue": 500,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "workbench"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

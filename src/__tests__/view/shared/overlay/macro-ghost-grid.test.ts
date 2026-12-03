@@ -26,7 +26,6 @@ import { overlayPart } from '../../../_support/overlay-parts';
 interface Shape { x: number; y: number; width?: number; height?: number }
 interface Data { shape: Shape; fillStyle: { color: number; alpha: number } }
 
-const frame = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() => r()); });
 
 /** A stream along row 20 through a road down column 20: its water, a bridge tile it lays and the
  *  road tile it replaces. */
@@ -42,10 +41,10 @@ const show = (overlay: { showGhost: OverlayLayer['showGhost'] }): void => {
 };
 
 describe('a stream ghost through a road', () => {
-  it('draws its object cells and losses where the objects stand in 2D', async () => {
+  it('draws its object cells and losses where the objects stand in 2D', () => {
     const overlay = new OverlayLayer(() => {});
     show(overlay);
-    await frame();
+    overlay.flush();
     const rects = overlayPart<{ geometry: { graphicsData: Data[] } }>(overlay, 'ghostGraphics').geometry.graphicsData
       .map((d) => d.shape).filter((r) => typeof r.width === 'number' && r.height === TILE_SIZE);
     const at = (x: number, y: number) => rects.some((r) => r.x === x && r.y === y && r.width === TILE_SIZE);

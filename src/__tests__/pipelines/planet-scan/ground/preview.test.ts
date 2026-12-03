@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fitPalette } from '../../../../pipelines/planet-scan/ground/classify';
 import { GRASS, localPalette, PaletteSampler, SAND, SEA } from '../../../../pipelines/planet-scan/ground/color';
 import { EvidenceAccumulator, evidenceGrid } from '../../../../pipelines/planet-scan/ground/evidence';
@@ -8,8 +8,6 @@ import {
 } from '../../../../pipelines/planet-scan/ground/preview';
 import { SCAN_PROFILE } from '../../../../pipelines/planet-scan/profile';
 import { islandScene, paintWorld, scanPositions, testLattice, viewTile } from './ground-synthetic';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 const { width: W, height: H } = SCAN_PROFILE.tile;
 

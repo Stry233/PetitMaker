@@ -1,0 +1,48 @@
+{
+  "id": "furniture-reading-room-lounge-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Reading Room Lounge Chair",
+    "zh": "阅读室休闲椅",
+    "ja": "読書室のリラックスチェア  ",
+    "ru": "Кресло «Читальный зал»",
+    "fr": "Fauteuil de détente de salle de lecture",
+    "th": "เก้าอี้พักผ่อนห้องอ่านหนังสือ",
+    "id": "Reading Room Lounge Chair"
+  },
+  "icon": "furniture-reading-room-lounge-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "reading-room"
+  },
+  "mainColors": [
+    "white",
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

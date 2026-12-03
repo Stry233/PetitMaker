@@ -26,6 +26,7 @@ Composition devices
 - Step: levels rising away from the way in, each band with its own planting row, the stair on the axis.
 - Threshold: where the path enters a part, a cell or two of a second paving and a matching pair either side.
 - Contrast: dense beside open, straight beside stepped, water beside paving. A part that is plain on purpose makes its neighbour read.
+- Furniture: where people sit or gather, a set laid by place_set says what the place is; load furnishing.
 
 Sizes that work
 - A path 2 or 3 wide; a border 1 wide; a bed 3 to 6 wide; a pool at least 4 across; a stroke of a figure 2 or 3 cells thick; a court 2 cells wider than its building on every side.

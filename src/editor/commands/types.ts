@@ -78,13 +78,20 @@ export interface Command {
   args: readonly CommandArg[];
   /** The present value of what the command changes, where it has one. */
   current?(): CommandValue;
+  /** Whether this page can run it at all, as its browser, device and edition stand (`now`), and the
+   *  watch that tells when that changes, absent where it never does during a visit; a control for it
+   *  stands only where it holds. `later` says whether a watched command not offered now may still be
+   *  offered during this visit, absent where it may. Absent, everywhere. */
+  offered?: { now(): boolean; watch?(tell: () => void): () => void; later?(): boolean };
   /** Runs with arguments already checked against `args`. */
   invoke(args: CommandArgs, ctx: CommandContext): CommandResult | Promise<CommandResult>;
 }
 
 /** A command as a caller is shown it, with its present value read. */
-export interface CommandInfo extends Omit<Command, 'current' | 'invoke'> {
+export interface CommandInfo extends Omit<Command, 'current' | 'offered' | 'invoke'> {
   current?: CommandValue;
+  /** Whether this page can run it now (`Command.offered`). */
+  offered: boolean;
 }
 
 export type CommandOutcome = { ok: true; result: string } | CommandRefusal;

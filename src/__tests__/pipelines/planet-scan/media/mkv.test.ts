@@ -219,7 +219,7 @@ describe('Matroska files left to playback', () => {
     const head = mkvFile({ openSegment: true, clusters: [openCluster(0, key(0))] });
     const { src } = virtual([Array.from(head), { pattern: [ID.Void, 0x80], length: 2 * 4_000_100 }]);
     await expect(read(src)).rejects.toThrow(/too many elements/);
-  }, 30_000);
+  });
 });
 
 describe('reading Matroska in bounded windows', () => {

@@ -88,7 +88,7 @@ describe('Generate → Clear', () => {
     expect(gs().objects.has(mine!.id), 'the hand-planted tree stayed').toBe(true);
     expect(after.filter((o) => inRegion.has(`${o.position.x},${o.position.y}`) && o.id !== mine!.id))
       .toEqual([]);
-  }, 120000);
+  });
 
   it('takes the whole map back when the run had no region', async () => {
     await generate(42, null);
@@ -96,7 +96,7 @@ describe('Generate → Clear', () => {
 
     clearGenerated(currentEditor()!, { region: null });
     expect([...gs().objects.values()].filter((o) => !o.locked)).toEqual([]);
-  }, 120000);
+  });
 
   it("[GEN-11] keeps each map's own scope: a map opened in between starts with none", async () => {
     const parked = currentEditor()!;
@@ -106,5 +106,5 @@ describe('Generate → Clear', () => {
     useEditorStore.getState().initMap(getMapTemplate('hexia')!, createDefaultRegistry());
     expect(clearGenerated(currentEditor()!, { region: null }).cells, 'the new map has no scope').toEqual([]);
     expect(clearGenerated(parked, { region: null }).cells, 'the parked map kept its own').toEqual(region);
-  }, 60000);
+  });
 });

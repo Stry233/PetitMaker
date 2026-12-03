@@ -71,11 +71,12 @@ describe('hard ledger: anchors', () => {
     expect(ids).toContain('facility-shop');
     ids.filter((id) => id !== 'facility-shop')
       .forEach((id, i) => place(state, id, (i % 5) * 10, Math.floor(i / 5) * 10));
-    place(state, 'building-stall', 55, 55);
+    const twice = ids.find((id) => id !== 'facility-shop')!;
+    place(state, twice, 50, 50);
     const { hard } = evaluateMap(state);
     expect(hard.allAnchorsPlaced.pass).toBe(false);
     expect(hard.allAnchorsPlaced.missing).toEqual(['facility-shop']);
-    expect(hard.allAnchorsPlaced.repeated).toEqual([{ id: 'building-stall', count: 2 }]);
+    expect(hard.allAnchorsPlaced.repeated).toEqual([{ id: twice, count: 2 }]);
   });
 });
 

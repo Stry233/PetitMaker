@@ -1,0 +1,49 @@
+{
+  "id": "decoration-tv-shopping-billboard",
+  "category": "decoration",
+  "name": {
+    "en": "TV Shopping Billboard",
+    "zh": "电视购广告牌",
+    "ja": "テレビショッピングの広告",
+    "ru": "Рекламный щит телемагазина",
+    "fr": "Enseigne télé-achat",
+    "th": "ป้ายโฆษณาทีวีช้อปปิ้ง",
+    "id": "TV Shopping Billboard"
+  },
+  "icon": "decoration-tv-shopping-billboard",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ],
+  "gameWords": [
+    "市政建设",
+    "Urban Construction",
+    "道路摆件",
+    "Street Decorations"
+  ]
+}

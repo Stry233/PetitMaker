@@ -16,6 +16,7 @@ import { line4 } from '../../core/grid/shapes';
 import { wholeCellsOf } from '../../core/grid/footprint';
 import { objectRect } from '../../state/object-geometry';
 import { isCirculationTag } from '../../config/annotation-tags';
+import { baseTerrain } from '../../core/model/template';
 
 interface ZoneFact {
   id: string;
@@ -262,7 +263,7 @@ export function surveyAnnotations(state: GridState): AnnotationSurvey {
 
 /** What a built map holds, by kind: the catalog roles, surfaces (coatings such as roads), crossings
  *  (other placed items without a role) and the two terrains. */
-const CONTENT_KINDS = ['home', 'amenity', 'canopy', 'groundcover', 'surface', 'crossing', 'water', 'mountain'] as const;
+const CONTENT_KINDS = ['home', 'amenity', 'canopy', 'groundcover', 'decor', 'surface', 'crossing', 'water', 'mountain'] as const;
 export type ContentKind = typeof CONTENT_KINDS[number];
 
 /** The kind of one placed item. */
@@ -300,7 +301,7 @@ function zoneContents(state: GridState): { zones: Map<string, ZoneContent>; outs
     if (t?.type === TerrainType.Water) terrain[y * W + x] = 2;
     else if (t?.type === TerrainType.Mountain && t.elevation > 0) terrain[y * W + x] = 1;
   }
-  const baseline = state.template.terrain;
+  const baseline = baseTerrain(state.template);
   const result = new Map<string, ZoneContent>();
   const add = (counts: Partial<Record<ContentKind, number>>, kind: ContentKind) => { counts[kind] = (counts[kind] ?? 0) + 1; };
   zones.forEach((z, k) => {
@@ -309,7 +310,7 @@ function zoneContents(state: GridState): { zones: Map<string, ZoneContent>; outs
     let built = 0;
     for (const i of cells) {
       if (terrain[i] === 2) add(counts, 'water');
-      else if (terrain[i] === 1 && !baseline?.[i]) add(counts, 'mountain');
+      else if (terrain[i] === 1 && !baseline[i]) add(counts, 'mountain');
       if (usedBy[i] || terrain[i] === 2 || (terrain[i] === 1 && !baseline?.[i])) built++;
     }
     for (const c of centres) if (cells.has(c.at)) add(counts, c.kind);
@@ -324,7 +325,7 @@ const box = (b: { x1: number; y1: number; x2: number; y2: number }) => `(${b.x1}
 
 /** The words a zone's contents read in. */
 const CONTENT_WORDS: Record<ContentKind, string> = {
-  home: 'home', amenity: 'facility', canopy: 'tree', groundcover: 'flora', surface: 'paving', crossing: 'crossing',
+  home: 'home', amenity: 'facility', canopy: 'tree', groundcover: 'flora', decor: 'decoration', surface: 'paving', crossing: 'crossing',
   water: 'water cells', mountain: 'raised cells',
 };
 

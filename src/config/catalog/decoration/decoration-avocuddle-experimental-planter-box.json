@@ -1,0 +1,47 @@
+{
+  "id": "decoration-avocuddle-experimental-planter-box",
+  "category": "decoration",
+  "name": {
+    "en": "Avocuddle Experimental Planter Box",
+    "zh": "果果乐实验箱",
+    "ja": "実だくさんの実験箱  ",
+    "ru": "Набор для экспериментов «Фруктовая фиеста»",
+    "fr": "Jardinière expérimentale avocâlin",
+    "th": "กล่องทดลองผลไม้หรรษา",
+    "id": "Avo Fun Experiment Box"
+  },
+  "icon": "decoration-avocuddle-experimental-planter-box",
+  "width": 2,
+  "height": 1,
+  "loadValue": 109.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "avocuddle"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

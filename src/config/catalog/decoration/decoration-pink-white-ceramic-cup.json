@@ -1,0 +1,56 @@
+{
+  "id": "decoration-pink-white-ceramic-cup",
+  "category": "decoration",
+  "name": {
+    "en": "Pink & White Ceramic Cup",
+    "zh": "粉白陶瓷杯",
+    "ja": "白とピンクのマグカップ",
+    "ru": "Бело-розовая кружка",
+    "fr": "Tasse en céramique rose et blanc",
+    "th": "แก้วเซรามิกสีชมพูขาว",
+    "id": "Pink & White Ceramic Cup"
+  },
+  "icon": "decoration-pink-white-ceramic-cup",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "摆件",
+    "厨房用品",
+    "Kitchenware",
+    "餐具",
+    "Tableware"
+  ]
+}

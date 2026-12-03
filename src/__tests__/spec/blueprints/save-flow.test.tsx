@@ -417,7 +417,7 @@ spec('BLUE-05', 'the dock saves into the chosen folder through the live framing 
 });
 
 spec('BLUE-05', 'the dock files under My Blueprints unless one of the player\'s own folders is open', async () => {
-  writePref('blueprintExamplesGiven', false);
+  writePref('blueprintExamplesGiven', null);
   await giveBlueprintExamples(editor.lib());
   editor.lib().addFolder('Gardens');
   const sc = scene();

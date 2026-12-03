@@ -9,7 +9,7 @@ import { objectRect } from '../../../state/object-geometry';
 import type { Rect } from '../../../core/grid/rect';
 
 const ROAD = 'path-blue-board';
-const STALL = 'building-stall';
+const STALL = 'other-medium-trading-rack';
 
 function captured(w: SpecWorld, frame: Rect): BlueprintBody {
   const out = captureBlueprint(w.state, frame);

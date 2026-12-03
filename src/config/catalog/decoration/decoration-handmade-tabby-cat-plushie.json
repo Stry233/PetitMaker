@@ -1,0 +1,49 @@
+{
+  "id": "decoration-handmade-tabby-cat-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Handmade Tabby Cat Plushie",
+    "zh": "手作虎斑猫玩偶",
+    "ja": "キジ猫のぬいぐるみ",
+    "ru": "Самодельный плюшевый полосатый котик",
+    "fr": "Peluche de chat tigré faite main",
+    "th": "ตุ๊กตาแมวลายสลิดแฮนเมด",
+    "id": "Handmade Tabby Cat Plushie"
+  },
+  "icon": "decoration-handmade-tabby-cat-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 171,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "玩偶",
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

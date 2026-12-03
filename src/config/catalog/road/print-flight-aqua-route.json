@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-aqua-route",
   "name": {
-    "en": "Light Blue Flight Route Print",
+    "en": "Light Blue Flight Path Decal",
     "zh": "浅蓝航线印花",
-    "ja": "水色の航路模様",
-    "ru": "Голубая отметка маршрута",
-    "th": "ลายเส้นทางบินสีฟ้า",
-    "id": "Motif Rute Penerbangan Biru Muda",
-    "fr": "Motif de parcours aérien bleu clair"
+    "ja": "航空路（水色）",
+    "ru": "Светло-голубая разметка «Направление»",
+    "th": "ลายพิมพ์เส้นทางการบินสีฟ้าอ่อน",
+    "id": "Light Blue Flight Path Decal",
+    "fr": "Imprimé trajectoire de vol bleu clair"
   },
   "color": "#8bc6c5",
   "width": 1,

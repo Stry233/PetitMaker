@@ -14,8 +14,9 @@ interface PackMetaShape {
   id: string;
   /** Literal i18n key naming this pack. Scanned as source text by the i18n drift test. */
   nameKey: I18nKey;
-  /** Render work in device-independent units, bucketed 1 to 5. Seconds are not portable across
-   *  machines, so the shelf sorts and filters on this and shows a calibrated estimate separately. */
+  /** Render work in device-independent units, bucketed 1 to 5, which the style list shows as its
+   *  cost pips. Seconds are not portable across machines: an on-device take's time is measured on the
+   *  device as it draws (`neural/eta.ts`). */
   cost: 1 | 2 | 3 | 4 | 5;
   palette: PackPalette;
   /** The on-device model this pack draws through. A pack with one is drawn by a neural network from

@@ -7,12 +7,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cursors, font, radii, z } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
 import { useEditorStore } from '../../../state/store';
-import { anyModalOpen } from '../../../state/slices/shell';
+import { anyModalOpen, tourCardsStand } from '../../../state/slices/shell';
 import { useT } from '../../../i18n/context';
 import type { ValidationError } from '../../../core/model/types';
 import { setToastPresenter, type ToastAction, type ToastType } from '../../../platform/channels/toast-bus';
 import { ActionButton } from '../../primitives/ActionButton';
-import { TOAST_BAND_TOP, UPRIGHT_TOAST_TOP, bandCentre, bandMaxWidth, bandTop, fromChromePx } from './toast-band';
+import { TOAST_BAND_DEPTH_VAR, TOAST_GAP, TOAST_TOP, bandCentre, bandMaxWidth, fromChromePx } from './toast-band';
+import { useObservedHeight } from '../../primitives/use-observed-size';
+import { useRootCssVars } from '../../primitives/use-root-css-vars';
 import { useLayoutShape } from '../../design/input-mode';
 import { useGlidingChromeScale, useViewportSize } from '../../design/scale';
 import { refusalKey, ruleToast } from '../../../i18n/terms/rule-copy';
@@ -24,10 +26,10 @@ const TOAST_DURATION = 3000;
 const ACTION_TOAST_DURATION = 6000;
 
 /** Where the band stands, its places written in chrome px and converted to the toasts' own by `ratio`
- *  (`toast-band.ts:fromChromePx`); upright, under the frame's top row. */
+ *  (`toast-band.ts:fromChromePx`): under the frame's top row, and under the greeting while it stands. */
 const containerStyle = (ratio: number, upright: boolean, overWindow: boolean): CSSProperties => ({
   position: 'fixed',
-  top: fromChromePx(upright ? UPRIGHT_TOAST_TOP : bandTop(TOAST_BAND_TOP), ratio),
+  top: fromChromePx(TOAST_TOP, ratio),
   // Centred over the work: a docked panel owns a strip at one side of the window, and a notice about
   // what just happened on the map belongs over the map, upright between the frame's side margins.
   left: bandCentre(ratio, upright),
@@ -37,7 +39,7 @@ const containerStyle = (ratio: number, upright: boolean, overWindow: boolean): C
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
-  gap: 8,
+  gap: TOAST_GAP,
   pointerEvents: 'none',
 });
 
@@ -170,7 +172,8 @@ export function ToastContainer() {
 
   const addToast = useCallback((text: string, type: ToastType = 'error', action?: ToastAction) => {
     const prev = listRef.current;
-    const overWindow = anyModalOpen(useEditorStore.getState());
+    const s = useEditorStore.getState();
+    const overWindow = anyModalOpen(s) || tourCardsStand(s);
     // A toast offering a press stands alone, so each keeps its own press.
     const existing = action ? undefined : prev.find((toast) => toast.text === text && toast.type === type && !toast.action);
     const id = existing?.id ?? nextId++;
@@ -215,7 +218,7 @@ function ToastBand({ toasts, onEmptied, onDismiss }: { toasts: ToastMessage[]; o
   // Touch mode draws the refusals at the band's zoom (`NoticeBar.tsx:useNoticeZoom`). From `left: 50%`
   // a lifted card would only have the half window to its right, so it is held at its words' width
   // and never past the window less a docked panel's strip and the side margins: upright, the
-  // frame's own, which the greeting under it keeps as well (`ArrivalToast.tsx:uprightContainerStyle`).
+  // frame's own, which the greeting keeps as well (`toast-band.ts:bandMaxWidth`).
   const layer = useChromeLayer({ control: NOTICE_CONTROL });
   const zoom = useNoticeZoom();
   const ratio = useGlidingChromeScale() / zoom;
@@ -225,11 +228,15 @@ function ToastBand({ toasts, onEmptied, onDismiss }: { toasts: ToastMessage[]; o
     width: 'max-content',
     maxWidth: bandMaxWidth(viewportW, zoom, ratio, upright),
   };
+  // Upright the greeting and the dev-build notice stand under the band, so it tells them how far its
+  // toasts reach, a leaving one included, in its own px, which are theirs.
+  const [band, depth] = useObservedHeight();
+  useRootCssVars(upright ? { [TOAST_BAND_DEPTH_VAR]: `${depth}px` } : {});
   // The band stays mounted until the last toast's exit has played (`onExitComplete`), since
   // unmounting it would tear down <AnimatePresence> mid-exit; empty, it is inert (pointerEvents: none).
   const morph = useMorph('toasts');
   return (
-    <div data-testid="toast-band" {...morph} style={{ ...layer, ...containerStyle(ratio, upright, toasts.some((toast) => toast.overWindow)), ...lifted }}>
+    <div ref={band} data-testid="toast-band" {...morph} style={{ ...layer, ...containerStyle(ratio, upright, toasts.some((toast) => toast.overWindow)), ...lifted }}>
       <AnimatePresence onExitComplete={() => { if (toasts.length === 0) onEmptied(); }}>
         {toasts.map((toast) => (
           <motion.div

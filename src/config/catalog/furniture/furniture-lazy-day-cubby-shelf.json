@@ -1,0 +1,48 @@
+{
+  "id": "furniture-lazy-day-cubby-shelf",
+  "category": "furniture",
+  "name": {
+    "en": "Lazy-Day Cubby Shelf",
+    "zh": "悠闲格子柜",
+    "ja": "のんびり格子棚  ",
+    "ru": "Клетчатый шкафчик «Беззаботность»",
+    "fr": "Étagère à casiers jour de détente",
+    "th": "ตู้ชั้นวางแบบช่องแสนสบาย",
+    "id": "Lazy-Day Cubby Shelf"
+  },
+  "icon": "furniture-lazy-day-cubby-shelf",
+  "width": 2,
+  "height": 1,
+  "loadValue": 205.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "柜台",
+    "Cabinets",
+    "储物柜",
+    "Storage Cabinets"
+  ]
+}

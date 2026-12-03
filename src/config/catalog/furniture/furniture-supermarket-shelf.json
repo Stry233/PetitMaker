@@ -1,0 +1,46 @@
+{
+  "id": "furniture-supermarket-shelf",
+  "category": "furniture",
+  "name": {
+    "en": "Supermarket Shelf",
+    "zh": "超市货架",
+    "ja": "スーパーの陳列カゴ  ",
+    "ru": "Стеллаж для супермаркета",
+    "fr": "Rayonnage de supermarché",
+    "th": "ชั้นวางสินค้าซูเปอร์มาร์เก็ต",
+    "id": "Supermarket Shelf"
+  },
+  "icon": "furniture-supermarket-shelf",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "supermarket"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

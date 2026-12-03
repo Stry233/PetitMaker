@@ -42,8 +42,8 @@ describe('save/share/search Help figures mount the real components', () => {
 
   it('SavePreview stands a built island in for an empty map', async () => {
     mount(SavePreview);
-    await waitFor(() => expect(screen.getByTestId('restore-card')).toBeTruthy(), { timeout: 10_000 });
-  }, 15_000);
+    await waitFor(() => expect(screen.getByTestId('restore-card')).toBeTruthy());
+  });
 
   it('SharePreview mounts ExportPreview', async () => {
     const { container } = mount(SharePreview);
@@ -75,8 +75,8 @@ describe('save/share/search Help figures mount the real components', () => {
   it('ChecklistPreview stands a built island in for an empty map', async () => {
     mount(ChecklistPreview);
     // The island builds after first paint (a designed run), so the list arrives a beat later.
-    await waitFor(() => expect(screen.getByTestId('checklist-copy-button')).toBeTruthy(), { timeout: 10_000 });
-  }, 15_000);
+    await waitFor(() => expect(screen.getByTestId('checklist-copy-button')).toBeTruthy());
+  });
 
   it('CandidatesPreview mounts the generate shelf\'s real card row: the dealt cards and the own card', () => {
     mount(CandidatesPreview);

@@ -99,6 +99,8 @@ describe('paintPlanet', () => {
   it('sizes the backing store to the render scale', () => {
     recordCanvases();
     vi.stubGlobal('devicePixelRatio', 2);
+    // A machine of ordinary cores and memory, so the low-end cap never reads the runner's own.
+    vi.stubGlobal('navigator', Object.create(navigator, { hardwareConcurrency: { value: 8 }, deviceMemory: { value: 8 } }));
     setGlQualityOverride('full');
     try {
       const canvas = canvasOf(300, 200);

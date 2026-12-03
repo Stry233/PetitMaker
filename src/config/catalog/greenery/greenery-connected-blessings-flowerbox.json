@@ -1,0 +1,48 @@
+{
+  "id": "greenery-connected-blessings-flowerbox",
+  "category": "greenery",
+  "name": {
+    "en": "Connected Blessings Flowerbox",
+    "zh": "连接祝福花箱",
+    "ja": "祝福を繋ぐフラワーボックス  ",
+    "ru": "Соедините цветочные ящики благословения",
+    "fr": "Boîte à fleurs bénédictions reliées",
+    "th": "กล่องดอกไม้เชื่อมพร",
+    "id": "Hubungkan Kotak Bunga Berkah"
+  },
+  "icon": "greenery-connected-blessings-flowerbox",
+  "width": 1,
+  "height": 1,
+  "loadValue": 191.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "大摆件",
+    "Large Decorations",
+    "落地盆栽",
+    "Floor Plants"
+  ]
+}

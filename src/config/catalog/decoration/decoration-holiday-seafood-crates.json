@@ -1,0 +1,43 @@
+{
+  "id": "decoration-holiday-seafood-crates",
+  "category": "decoration",
+  "name": {
+    "en": "Holiday Seafood Crates",
+    "zh": "假日水产箱",
+    "ja": "ホリデーのトロ箱  ",
+    "ru": "Аквариум для морских обитателей «Каникулы»",
+    "fr": "Caisses de fruits de mer Vacances",
+    "th": "กล่องอาหารทะเลวันหยุด",
+    "id": "Holiday Seafood Crates"
+  },
+  "icon": "decoration-holiday-seafood-crates",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "holiday"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

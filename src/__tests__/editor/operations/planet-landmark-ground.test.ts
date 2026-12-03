@@ -116,7 +116,7 @@ describe('landmarks in the planet session', () => {
     const same = (u: MapTemplate) => {
       expect(u.id).toBe(t.id);
       expect(u.landmarks).toEqual(t.landmarks);
-      expect(u.terrain).toEqual(t.terrain);
+      expect(u.cells).toEqual(t.cells);
     };
     same(parseTemplate(JSON.parse(JSON.stringify(serializeTemplate(t)))));
     same(readPlanetFile(writePlanetFile('Bay', t)).template);

@@ -4,8 +4,7 @@
 // Share codes, exports and the canonical map never carry them.
 import { prunedGroup, type GroupCell, type PlacedGroup } from '../../core/model/placed-group';
 import type { BlueprintBody, BlueprintCell, BlueprintObject } from '../../core/model/blueprint';
-import { admitBlueprintBody } from '../blueprint/codec';
-import { currentCatalogId } from '../../config/catalog/retired-ids';
+import { admitBlueprintBody, blueprintBodyJson } from '../blueprint/codec';
 import { clonePlacedObject, cloneTerrain, getCell } from '../../core/model/grid-model';
 import { cellKey, rectContains, type Rect } from '../../core/grid/rect';
 import { footprintTerrain } from '../../core/grid/footprint';
@@ -13,13 +12,13 @@ import { BLUEPRINT_MAX_SIDE } from '../../tools/blueprint';
 import type { GridState } from '../../core/model/types';
 import { BLUEPRINT_NAME_MAX } from '../blueprint/facts';
 import { clampText } from '../../core/base/text';
-import { isValidElevation } from './admission';
 import { isValidId } from '../../core/base/guards';
-import { parseTerrain, terrainToken } from './terrain-token';
+import { isValidElevation, parseTerrain, terrainToken } from '../../core/model/terrain-text';
 
 /** One group as a save writes it; `cells` hold `[x, y, prior]` with `prior` a terrain token, or `_`
  *  for bare ground; `skipped` holds `PlacedGroup.skipped`, its cells as `[index, cell]` in the
- *  frame's terrain cells, absent when nothing was skipped and in files written before it. */
+ *  frame's terrain cells and its objects' footprints as a blueprint body records them, absent when
+ *  nothing was skipped and in files written before it. */
 export interface SaveGroup {
   id: string;
   blueprint: string;
@@ -29,7 +28,7 @@ export interface SaveGroup {
   base: number;
   objects: string[];
   cells: [number, number, string][];
-  skipped?: { cells: [number, BlueprintCell][]; objects: BlueprintObject[] };
+  skipped?: { cells: [number, BlueprintCell][]; objects: BlueprintObject[]; footprints?: unknown };
 }
 
 /** The most groups a save keeps. */
@@ -66,22 +65,25 @@ const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInt
 const clampName = (v: unknown): string | null => clampText(v, BLUEPRINT_NAME_MAX);
 
 function encodeSkipped(body: BlueprintBody): NonNullable<SaveGroup['skipped']> {
-  return { cells: body.cells.flatMap((c, i) => (c ? [[i, c] as [number, BlueprintCell]] : [])), objects: [...body.objects] };
+  const { footprints } = blueprintBodyJson(body);
+  return {
+    cells: body.cells.flatMap((c, i) => (c ? [[i, c] as [number, BlueprintCell]] : [])), objects: [...body.objects],
+    ...(footprints ? { footprints } : null),
+  };
 }
 
 /** A saved group's `skipped` in `frame`, admitted as a blueprint file's body is; undefined when
  *  absent or malformed, so the group lays what it holds. */
 function decodeSkipped(raw: unknown, frame: Rect): BlueprintBody | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
-  const r = raw as { cells?: unknown; objects?: unknown };
+  const r = raw as { cells?: unknown; objects?: unknown; footprints?: unknown };
   if (!Array.isArray(r.cells)) return undefined;
   const cells: unknown[] = new Array<unknown>((frame.w + 1) * (frame.h + 1)).fill(null);
   for (const c of r.cells) {
     if (!Array.isArray(c) || c.length !== 2 || !isInt(c[0]) || c[0] < 0 || c[0] >= cells.length || cells[c[0]] !== null) return undefined;
     cells[c[0]] = c[1];
   }
-  const body = admitBlueprintBody({ w: frame.w, h: frame.h, cells, objects: r.objects });
-  return body ? { ...body, objects: body.objects.map((o) => ({ ...o, catalogId: currentCatalogId(o.catalogId) })) } : undefined;
+  return admitBlueprintBody({ w: frame.w, h: frame.h, cells, objects: r.objects, footprints: r.footprints }) ?? undefined;
 }
 
 /** One saved group read against the map `state` decoded, with what the map holds as what it laid; null

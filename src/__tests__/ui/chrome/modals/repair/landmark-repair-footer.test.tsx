@@ -34,8 +34,6 @@ import { editorPort } from '../../../../../editor/session/context';
 import { LandmarkRepairWindow } from '../../../../../ui/chrome/modals/repair/LandmarkRepairWindow';
 import { installPictureRenderer } from '../../../../_support/picture-renderer';
 
-vi.setConfig({ testTimeout: 60_000 });
-
 const FILE = join(__dirname, '..', '..', '..', '..', 'fixtures', 'saves', 'hexia-plaza-frame-1.5.557.json.gz');
 const store = () => useEditorStore.getState();
 

@@ -14,6 +14,7 @@ import { paintableMask } from '../../../../../tools/generation/designer/planet';
 import { cutComposedBodies, type ComposedBody } from '../../../../../tools/generation/designer/water/water-forms';
 import { fitForm, formCells, type WaterForm } from '../../../../../tools/generation/designer/water/water-form-shapes';
 import type { DesignPlan } from '../../../../../tools/generation/designer/types';
+import { readsAsCourt } from '../../../../../tools/reading/courts';
 
 const HEXIA = MAP_TEMPLATES['hexia']!;
 const SEEDS = [12345, 777, 42, 2026, 7, 31337];
@@ -211,6 +212,33 @@ describe('the figures, cut into a terrace', () => {
     });
     for (const body of bodies) {
       for (const c of body.cells) expect(before[flatIndex(c.x, c.y, HEXIA.width)]).toBe(0);
+    }
+  });
+
+  it('cuts no figure a reader takes for a formal court where only court-sized rooms are left', () => {
+    // A region holds one main court, so a figure under the court span that mirrors and holds an islet
+    // is a second fountain. Rooms 18 by 16 behind 4-cell walls leave only coves and combs that size.
+    const W = HEXIA.width, H = HEXIA.height;
+    for (const seed of [6, 8, 9, 10]) {
+      const { t, grass } = flatIsland(HEXIA);
+      const flat = new Uint8Array(W * H).fill(1);
+      for (let y0 = 4; y0 + 16 < H - 4; y0 += 20) {
+        for (let x0 = 4; x0 + 18 < W - 4; x0 += 22) {
+          for (let y = y0; y < y0 + 16; y++) for (let x = x0; x < x0 + 18; x++) flat[flatIndex(x, y, W)] = 0;
+        }
+      }
+      const bodies = cutComposedBodies({
+        t, grass, flat, plan: emptyPlan(HEXIA), hub: { x: W >> 1, y: H >> 1 }, richness: 1, seed, budget: 2000,
+      });
+      expect(bodies.length, `seed ${seed}`).toBeGreaterThan(0);
+      for (const body of bodies) {
+        const box = boxOf(body.cells);
+        const court = readsAsCourt({
+          cells: body.cells.map((c) => flatIndex(c.x, c.y, W)), holes: holesOf(body.cells, box),
+          x0: box.x, y0: box.y, x1: box.x + box.w - 1, y1: box.y + box.h - 1,
+        }, W);
+        expect(court, `seed ${seed}: ${body.form} ${box.w}x${box.h} at ${box.x},${box.y}`).toBe(false);
+      }
     }
   });
 

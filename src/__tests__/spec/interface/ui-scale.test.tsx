@@ -66,14 +66,21 @@ const wide = ({ children }: { children: ReactNode }) => (
 );
 
 describe('the interface scale per input mode', () => {
-  spec('UI-34', 'PC mode reads 100% and touch mode 125% on an upright screen by default', () => {
+  spec('UI-34', 'PC mode reads 100% and touch mode 110% on an upright screen by default', () => {
     expect(settings('pc').getAttribute('aria-valuenow')).toBe('100');
     cleanup();
     switchTo('touch');
-    expect(useEditorStore.getState().uiZoom).toBe(1.25);
-    expect(settings('touch').getAttribute('aria-valuenow')).toBe('125');
+    expect(useEditorStore.getState().uiZoom).toBe(1.1);
+    expect(settings('touch').getAttribute('aria-valuenow')).toBe('110');
     switchTo('pc');
     expect(useEditorStore.getState().uiZoom, 'PC mode keeps its own scale').toBe(1);
+  });
+
+  spec('UI-34', 'an upright touch scale someone chose stays theirs, an earlier default of 125% included', () => {
+    writePref('touchUiZoom', 1.25);
+    switchTo('touch');
+    expect(useEditorStore.getState().uiZoom).toBe(1.25);
+    expect(settings('touch').getAttribute('aria-valuenow')).toBe('125');
   });
 
   spec('UI-34', 'the Settings scale control changes only the scale of the mode in force', () => {
@@ -92,16 +99,16 @@ describe('the interface scale per input mode', () => {
     expect(useEditorStore.getState().uiZoom, 'switching back brings the touch scale').toBe(0.6);
   });
 
-  spec('UI-34', 'the touch slider runs from 60% in steps of 5% through 125%, which its reset restores', () => {
+  spec('UI-34', 'the touch slider runs from 60% in steps of 5% through 110%, which its reset restores', () => {
     switchTo('touch');
     const slider = settings('touch');
     expect(slider.getAttribute('aria-valuemin')).toBe('60');
     fireEvent.keyDown(slider, { key: 'ArrowRight' });
-    expect(useEditorStore.getState().uiZoom).toBe(1.3);
+    expect(useEditorStore.getState().uiZoom).toBe(1.15);
     fireEvent.keyDown(slider, { key: 'ArrowLeft' });
     fireEvent.keyDown(slider, { key: 'ArrowLeft' });
-    expect(useEditorStore.getState().uiZoom).toBe(1.2);
-    expect(screen.getByRole('button', { name: 'UI scale 125%' })).toBeTruthy();
+    expect(useEditorStore.getState().uiZoom).toBe(1.05);
+    expect(screen.getByRole('button', { name: 'UI scale 110%' })).toBeTruthy();
   });
 
   spec('UI-34', 'a key on the slider that switches the editor to PC mode steps the PC scale from its own value', () => {
@@ -111,7 +118,7 @@ describe('the interface scale per input mode', () => {
       fireEvent.keyDown(settings('touch'), { key: 'ArrowRight' });
       expect(useEditorStore.getState().inputMode).toBe('pc');
       expect(readPref('uiZoom')).toBe(1.05);
-      expect(readPref('touchUiZoom'), 'the touch scale is untouched').toBe(1.25);
+      expect(readPref('touchUiZoom'), 'the touch scale is untouched').toBe(1.1);
     } finally {
       stop();
     }
@@ -139,9 +146,9 @@ describe('the interface scale per input mode', () => {
     switchTo('touch');
     act(() => { useEditorStore.getState().setUiZoom(0.8); });
     settings('touch');
-    fireEvent.click(screen.getByRole('button', { name: 'UI scale 125%' }));
-    expect(useEditorStore.getState().uiZoom).toBe(1.25);
-    expect(readPref('touchUiZoom')).toBe(1.25);
+    fireEvent.click(screen.getByRole('button', { name: 'UI scale 110%' }));
+    expect(useEditorStore.getState().uiZoom).toBe(1.1);
+    expect(readPref('touchUiZoom')).toBe(1.1);
   });
 
   spec('UI-34', 'resetting Local data restores every default', async () => {
@@ -153,7 +160,7 @@ describe('the interface scale per input mode', () => {
     const autosave = { clear: () => {}, setSuspended: () => {} } as unknown as Autosave;
     await wipeLocalData(autosave);
     expect(readPref('uiZoom')).toBe(1);
-    expect(readPref('touchUiZoom')).toBe(1.25);
+    expect(readPref('touchUiZoom')).toBe(1.1);
     expect(readPref('touchWideUiZoom')).toBe(1.05);
   });
 
@@ -166,9 +173,9 @@ describe('the interface scale per input mode', () => {
     expect(screen.getByRole('button', { name: 'UI scale 105%' }), 'the reset names the wide default').toBeTruthy();
     fireEvent.keyDown(slider, { key: 'ArrowRight' });
     expect(readPref('touchWideUiZoom')).toBe(1.1);
-    expect(readPref('touchUiZoom'), 'the upright scale is untouched').toBe(1.25);
+    expect(readPref('touchUiZoom'), 'the upright scale is untouched').toBe(1.1);
     act(() => { useEditorStore.getState().setLayoutShape('portrait'); });
-    expect(useEditorStore.getState().uiZoom, 'upright brings its own').toBe(1.25);
+    expect(useEditorStore.getState().uiZoom, 'upright brings its own').toBe(1.1);
     act(() => { useEditorStore.getState().setLayoutShape('landscape'); });
     expect(useEditorStore.getState().uiZoom, 'wide again brings the wide one back').toBe(1.1);
   });
@@ -195,11 +202,11 @@ describe('the interface scale per input mode', () => {
       switchTo('touch');
       const frame = renderHook(() => useFrameZoom(), { wrapper });
       const atDefault = frame.result.current;
-      act(() => { useEditorStore.getState().setUiZoom(1); });
+      act(() => { useEditorStore.getState().setUiZoom(0.9); });
       frame.rerender();
       expect(frame.result.current, `${w}x${h}`).toBeLessThan(atDefault / 1.1);
       cleanup();
-      act(() => { useEditorStore.getState().setUiZoom(1.25); });
+      act(() => { useEditorStore.getState().setUiZoom(1.1); });
     }
   });
 

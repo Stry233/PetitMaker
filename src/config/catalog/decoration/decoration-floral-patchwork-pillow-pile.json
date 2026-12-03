@@ -1,0 +1,43 @@
+{
+  "id": "decoration-floral-patchwork-pillow-pile",
+  "category": "decoration",
+  "name": {
+    "en": "Floral Patchwork Pillow Pile",
+    "zh": "花叶拼布抱枕堆",
+    "ja": "フラワーパッチワークのクッション",
+    "ru": "Куча подушек из цветных лоскутков",
+    "fr": "Tas de coussins patchwork floral",
+    "th": "กองหมอนนุ่มนิ่มผ้าต่อลายดอกไม้",
+    "id": "Floral Patchwork Pillow Pile"
+  },
+  "icon": "decoration-floral-patchwork-pillow-pile",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "floral-patchwork"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

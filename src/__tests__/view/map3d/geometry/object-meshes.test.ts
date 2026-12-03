@@ -34,10 +34,10 @@ describe('preview3d/object-meshes', () => {
   });
 
   it('an item with a bespoke 3D model groups under m:<catalogId> at scale 1', () => {
-    // building-stall has a model3d in the catalog (a real catalog item).
-    const obj: PlacedObject = { id: 's', catalogId: 'building-stall', position: { x: 3, y: 3 }, rotation: 0, elevation: 0 };
+    // other-medium-trading-rack has a model3d in the catalog (a real catalog item).
+    const obj: PlacedObject = { id: 's', catalogId: 'other-medium-trading-rack', position: { x: 3, y: 3 }, rotation: 0, elevation: 0 };
     const { groupKey, inst } = placed(emptyGrid(8, 8, [obj]), obj);
-    expect(groupKey).toBe('m:building-stall');
+    expect(groupKey).toBe('m:other-medium-trading-rack');
     expect(inst.scaleX).toBe(1); // model is authored at the item's footprint, not scaled
     expect(inst.scaleZ).toBe(1);
   });

@@ -1,0 +1,48 @@
+{
+  "id": "utility-retro-orange-fridge",
+  "category": "utility",
+  "name": {
+    "en": "Retro Orange Fridge",
+    "zh": "橘黄复古冰箱",
+    "ja": "レトロなオレンジの冷蔵庫",
+    "ru": "Оранжевый ретро-холодильник",
+    "fr": "Réfrigérateur orange rétro",
+    "th": "ตู้เย็นส้มวินเทจ",
+    "id": "Retro Orange Fridge"
+  },
+  "icon": "utility-retro-orange-fridge",
+  "width": 1,
+  "height": 1,
+  "loadValue": 149.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "冰箱",
+    "厨房用品",
+    "Kitchenware",
+    "Fridges"
+  ]
+}

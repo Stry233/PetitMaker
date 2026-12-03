@@ -1,0 +1,56 @@
+{
+  "id": "decoration-quill-pen-astrology-book",
+  "category": "decoration",
+  "name": {
+    "en": "Quill Pen & Astrology Book",
+    "zh": "羽笔星空书",
+    "ja": "羽根ペンと星空の本",
+    "ru": "Книга о звёздах и перо",
+    "fr": "Plume d'oie et livre d'astrologie",
+    "th": "ปากกาขนนกและหนังสือศาสตร์ดวงดาว",
+    "id": "Quill Pen & Astrology Book"
+  },
+  "icon": "decoration-quill-pen-astrology-book",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "red"
+  ],
+  "gameWords": [
+    "摆件",
+    "小摆件",
+    "Small Decorations",
+    "其他小摆件",
+    "Other Small Decorations"
+  ]
+}

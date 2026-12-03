@@ -10,7 +10,8 @@ import { CATEGORY_BY_ID } from '../../../config/catalog/categories';
 import { traitPlacementRule } from '../../../rules/placement';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { makeState } from '../../_support/map-state';
-import type { PlacementTrait } from '../../../core/model/types';
+import type { PlacementTrait, StandingSurface } from '../../../core/model/types';
+import { hasTrait } from '../../../core/model/traits';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
 import { LOCALES } from '../../../core/model/locale';
 
@@ -24,7 +25,17 @@ const TRAIT_FIELDS: Record<PlacementTrait['type'], readonly string[]> = {
   surfaceCoating: ['layer?'],
   exclusionRadius: ['radius'],
   groundZones: ['onGrass:boolean', 'onSand:boolean', 'acrossBoundary:boolean'],
+  surfaces: ['on:object'],
+  tableTop: ['height'],
+  rug: [],
 };
+
+/** What a rug carries and never carries: it lies flat on the ground and keeps the roads under it, as
+ *  the other ground furniture does, and stands on no water, table or span. */
+const RUG_TRAITS = { with: ['flat', 'coatingSupport'], without: ['surfaces', 'tableTop', 'waterSpan', 'heightDrop', 'surfaceCoating'] } as const;
+
+/** Every surface a `surfaces` trait may name. */
+const SURFACES = { ground: true, water: true, table: true } as const satisfies Record<StandingSurface, true>;
 
 /** A `TRAIT_FIELDS` entry's key and the type its value has. */
 const fieldOf = (field: string): { name: string; type: string; optional: boolean } => {
@@ -38,10 +49,12 @@ const ENTRY_KEYS = {
   id: true, category: true, name: true, icon: true, color: true, width: true, height: true,
   loadValue: true, loadUnknown: true, maxCount: true, ruleTBD: true, disabled: true, rotatable: true,
   artInFootprint: true, placementMode: true, traits: true, strokeConnections: true, strokeCurve: true,
-  plant: true, iconColor: true, footprintColor: true, roadMaterial: true, surfacePrint: true, aliases: true,
+  plant: true, furnishing: true, iconColor: true, footprintColor: true, roadMaterial: true, surfacePrint: true, aliases: true,
+  mainColors: true, gameWords: true,
 } as const satisfies Record<keyof CatalogEntry, true>;
 
 const PLANT_KEYS = { species: true, colorFamily: true } as const satisfies Record<keyof NonNullable<CatalogEntry['plant']>, true>;
+const FURNISHING_KEYS = { part: true, series: true } as const satisfies Record<keyof NonNullable<CatalogEntry['furnishing']>, true>;
 
 /** The keys of `value` that `allowed` does not name. */
 const strayKeys = (value: object, allowed: readonly string[]): string[] =>
@@ -56,7 +69,12 @@ describe('catalog data', () => {
     expect(item.name.en).toBeTruthy();
     expect(item.name.zh).toBeTruthy();
     expect(item.icon ?? item.color).toBeTruthy();
-    for (const size of [item.width, item.height]) expect(size).toBeGreaterThan(0);
+    for (const size of [item.width, item.height]) {
+      expect(size).toBeGreaterThan(0);
+      expect(Number.isInteger(size * 2), 'a side is a multiple of half a cell').toBe(true);
+      // A half-cell side sits flush against whole-cell neighbours only from a half-cell anchor.
+      if (!Number.isInteger(size)) expect(hasTrait(item, 'halfStep'), 'a half-cell side carries halfStep').toBe(true);
+    }
     expect(Number.isFinite(item.loadValue)).toBe(true);
     expect(typeof item.rotatable).toBe('boolean');
     expect(['point', 'brush']).toContain(item.placementMode);
@@ -68,6 +86,14 @@ describe('catalog data', () => {
         if (optional && value === undefined) continue;
         expect(typeof value, `${trait.type}.${name}`).toBe(type);
       }
+      if (trait.type === 'surfaces') {
+        expect(trait.on.length, 'surfaces.on names a surface').toBeGreaterThan(0);
+        for (const surface of trait.on) expect(Object.keys(SURFACES), 'surfaces.on').toContain(surface);
+      }
+    }
+    if (hasTrait(item, 'rug')) {
+      for (const type of RUG_TRAITS.with) expect(hasTrait(item, type), `a rug carries ${type}`).toBe(true);
+      for (const type of RUG_TRAITS.without) expect(hasTrait(item, type), `a rug carries no ${type}`).toBe(false);
     }
   });
 
@@ -75,6 +101,7 @@ describe('catalog data', () => {
     expect(strayKeys(item, Object.keys(ENTRY_KEYS))).toEqual([]);
     expect(strayKeys(item.name, LOCALES)).toEqual([]);
     if (item.plant) expect(strayKeys(item.plant, Object.keys(PLANT_KEYS))).toEqual([]);
+    if (item.furnishing) expect(strayKeys(item.furnishing, Object.keys(FURNISHING_KEYS))).toEqual([]);
     for (const trait of item.traits) {
       const fields = TRAIT_FIELDS[trait.type];
       expect(fields, trait.type).toBeDefined();

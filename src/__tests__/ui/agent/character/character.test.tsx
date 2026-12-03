@@ -476,17 +476,19 @@ describe('the press acknowledgement', () => {
   });
 });
 
-/** The sleeping plume holds its position while the body moves beneath it. It alternates between
- * sleep marks and a dream glyph, with a breath bubble during the transition. */
+/** The sleeping plume holds its position while the body moves beneath it: the zzz alone. */
 describe('the sleeper\'s plume', () => {
   afterEach(() => { act(() => { live.setDream('off'); }); });
 
-  it('cuts every plume beat under reduced motion', () => {
+  it('wears only the zzz, never a glyph, in full and reduced motion', () => {
     act(() => { live.setDream('zzz'); });
-    const { container } = render(
-      <MotionConfig reducedMotion="always"><Character pose="sleeping" size={60} /></MotionConfig>,
-    );
-    expect(part(container, 'dream-zzz').style.transition).toBe('none');
-    expect(part(container, 'dream-glyph').style.transition).toBe('none');
+    for (const reducedMotion of ['never', 'always'] as const) {
+      const { container, unmount } = render(
+        <MotionConfig reducedMotion={reducedMotion}><Character pose="sleeping" size={60} /></MotionConfig>,
+      );
+      expect(part(container, 'dream-badge').getAttribute('data-dream')).toBe('zzz');
+      expect(container.querySelector('[data-part="dream-glyph"]')).toBeNull();
+      unmount();
+    }
   });
 });

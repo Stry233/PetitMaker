@@ -1,0 +1,50 @@
+{
+  "id": "furniture-floral-patchwork-coffee-table",
+  "category": "furniture",
+  "name": {
+    "en": "Floral Patchwork Coffee Table",
+    "zh": "花叶拼布茶几",
+    "ja": "フラワーパッチワークのティーテーブル",
+    "ru": "Чайный столик «Цветные лоскутки»",
+    "fr": "Table basse patchwork floral",
+    "th": "โต๊ะชาผ้าต่อลายดอกไม้",
+    "id": "Floral Patchwork Coffee Table"
+  },
+  "icon": "furniture-floral-patchwork-coffee-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.69
+    }
+  ],
+  "furnishing": {
+    "part": "low-table",
+    "series": "floral-patchwork"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "茶几"
+  ]
+}

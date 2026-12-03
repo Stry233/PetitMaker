@@ -1,18 +1,19 @@
 // @vitest-environment jsdom
 /**
- * Overlay teardown: dispose cancels every frame the layer scheduled, and calls arriving after the
- * renderer destroyed its Graphics are no-ops.
+ * Overlay teardown: dispose cancels every frame the layer scheduled and drops the ghost asked for,
+ * and calls arriving after the renderer destroyed its Graphics are no-ops.
  */
 import '../../../_support/pixi-env';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { OverlayLayer } from '../../../../view/map2d/layers/overlay-layer';
 import { cellSet } from '../../../../core/grid/grids';
 import { __resetMotionState } from '../../../../platform/channels/motion-state';
+import { overlayPart } from '../../../_support/overlay-parts';
 
 describe('OverlayLayer.dispose', () => {
   afterEach(() => { __resetMotionState(); vi.restoreAllMocks(); });
 
-  it('cancels running flashes, the pending ghost, the region pulse and the planet flash', () => {
+  it('cancels running flashes, the region pulse and the planet flash, and drops the pending ghost', () => {
     let next = 0;
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => ++next);
     const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
@@ -27,6 +28,8 @@ describe('OverlayLayer.dispose', () => {
     layer.dispose();
     const cancelled = new Set(cancel.mock.calls.map(([id]) => id));
     for (let id = 1; id <= scheduled; id++) expect(cancelled.has(id), `frame ${id}`).toBe(true);
+    layer.flush();
+    expect(overlayPart<{ geometry: { graphicsData: unknown[] } }>(layer, 'ghostGraphics').geometry.graphicsData).toEqual([]);
   });
 
   it('turns later drawing calls into no-ops once the Graphics are destroyed', () => {
@@ -46,6 +49,7 @@ describe('OverlayLayer.dispose', () => {
       layer.showFrame(null);
       layer.clearGhost();
       layer.flashCommit([cellSet('terrain', [{ x: 1, y: 1 }])]);
+      layer.flush();
     }).not.toThrow();
     expect(raf).not.toHaveBeenCalled();
   });

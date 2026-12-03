@@ -1,0 +1,47 @@
+{
+  "id": "decoration-sprouting-star-fence",
+  "category": "outdoor",
+  "name": {
+    "en": "Sprouting Star Fence",
+    "zh": "露芽星围栏",
+    "ja": "芽吹く星の柵",
+    "ru": "Забор «Росток Луки»",
+    "fr": "Clôture étoile germée",
+    "th": "รั้วดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Fence"
+  },
+  "icon": "decoration-sprouting-star-fence",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "green",
+    "blue"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

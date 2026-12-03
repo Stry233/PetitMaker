@@ -11,6 +11,7 @@ import {
   type MacroCoord,
   type PlacedObject,
   type Rotation,
+  type StandingSurface,
   ROTATIONS,
 } from '../../core/model/types';
 import type { ToolOutcome } from './spec';
@@ -22,7 +23,7 @@ import { detectBridgeSpan } from '../../core/domain/terrain/bridge-span';
 import { hasGate, objectRect } from '../../state/object-geometry';
 import { doorGroundRule } from '../../rules/door-ground';
 import { footprintCells, getRotatedSize } from '../../core/grid/footprint';
-import { findTrait, groundZonesOf } from '../../core/model/traits';
+import { findTrait, groundZonesOf, terrainSurfacesOf } from '../../core/model/traits';
 import type { AgentToolDeps } from './deps';
 import { argError } from './feedback';
 import { nearPoint, pointInput } from './geometry';
@@ -73,9 +74,10 @@ function findFlatAreas(deps: AgentToolDeps, input: FlatQuery): ToolOutcome {
   const elevation = input.elevation ?? 0;
   const limit = input.limit ?? 5;
   const near = pointInput(input, 'near') ?? { x: Math.floor(width / 2), y: Math.floor(height / 2) };
-  // match the flat trait's check area: footprint + 1 cell right/bottom
-  const needW = minW + 1;
-  const needH = minH + 1;
+  // The flat trait's check area at a whole anchor, the terrain cells the footprint rests on: its
+  // side + 1 cell right/bottom, or its whole part + 1 for a side holding a half cell.
+  const needW = Math.floor(minW) + 1;
+  const needH = Math.floor(minH) + 1;
 
   const occupied = new Set<string>();
   for (const o of state.objects.values()) {
@@ -85,18 +87,21 @@ function findFlatAreas(deps: AgentToolDeps, input: FlatQuery): ToolOutcome {
     // own cells would read as flat and unoccupied.
     for (const { x, y } of footprintCells(r.x, r.y, r.w, r.h)) occupied.add(cellKey(x, y));
   }
-  const level = (x: number, y: number): boolean => {
+  // Level at `elevation` on one surface the item may stand on: ground, or water at that layer.
+  const levelOn = (surface: StandingSurface) => (x: number, y: number): boolean => {
     const cell = state.cells[y]?.[x];
     if (!cell || occupied.has(cellKey(x, y))) return false;
     const tr = cell.terrain;
-    if (tr?.patchOnly || tr?.type === TerrainType.Water) return false;
+    if (tr?.patchOnly) return false;
+    if (surface === 'water') return tr?.type === TerrainType.Water && tr.elevation === elevation;
+    if (tr?.type === TerrainType.Water) return false;
     return (tr?.elevation ?? 0) === elevation && (elevation === 0 || tr?.type === TerrainType.Mountain);
   };
   const onGrass = (x: number, y: number): boolean => zones.onGrass && isBuildableZone(state.cells[y]![x]!.zone);
   const onSand = (x: number, y: number): boolean => zones.onSand && isSandZone(groundZone(state.cells[y]![x]!));
-  // Prefix sums over each ground's ok-grid → O(1) window checks. A window is whole on one ground,
-  // or on either where the item may cross the boundary.
-  const sums = (ok: (x: number, y: number) => boolean): ((x: number, y: number) => boolean) => {
+  // Prefix sums over each surface's and ground's ok-grid → O(1) window checks. A window is whole on
+  // one surface and one ground, or on either ground where the item may cross the boundary.
+  const sums = (level: (x: number, y: number) => boolean, ok: (x: number, y: number) => boolean): ((x: number, y: number) => boolean) => {
     const t = new Int32Array((width + 1) * (height + 1));
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {
@@ -107,9 +112,12 @@ function findFlatAreas(deps: AgentToolDeps, input: FlatQuery): ToolOutcome {
     const at = (x: number, y: number): number => t[y * (width + 1) + x]!;
     return (x, y) => at(x + needW, y + needH) - at(x + needW, y) - at(x, y + needH) + at(x, y) === needW * needH;
   };
-  const windows = zones.acrossBoundary
-    ? [sums((x, y) => onGrass(x, y) || onSand(x, y))]
-    : [sums(onGrass), ...(zones.onSand ? [sums(onSand)] : [])];
+  const windows = (item ? terrainSurfacesOf(item) : ['ground' as const]).flatMap((surface) => {
+    const level = levelOn(surface);
+    return zones.acrossBoundary
+      ? [sums(level, (x, y) => onGrass(x, y) || onSand(x, y))]
+      : [sums(level, onGrass), ...(zones.onSand ? [sums(level, onSand)] : [])];
+  });
 
   const anchors: MacroCoord[] = [];
   for (let y = 0; y + needH <= height; y++) {

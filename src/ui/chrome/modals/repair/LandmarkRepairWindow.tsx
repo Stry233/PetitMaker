@@ -38,6 +38,10 @@ const primaryStyle: CSSProperties = { flex: '0 0 auto', minWidth: 160 };
 /** In one column the confirming action takes the footer's remaining width instead. */
 const stackedPrimaryStyle: CSSProperties = { flex: '1 1 auto', minWidth: 0 };
 
+/** Each picture's side, in css px, where the two choices stand as squares on a phone: small enough
+ *  that the label and the count under it keep room of their own. */
+const REPAIR_SQUARE = 112;
+
 export function LandmarkRepairWindow() {
   const t = useT();
   const locale = useLocale();
@@ -69,7 +73,8 @@ export function LandmarkRepairWindow() {
           <WindowBody contentStyle={choiceStyle}>
             <p style={leadStyle}>{t('repair.lead')}{objects && <><br />{t('repair.choose')}</>}</p>
             {objects ? (
-              <PictureChoices<Choice> value={choice} onChange={setChoice} labelledBy={titleId} columns={columns} choices={[
+              <PictureChoices<Choice> value={choice} onChange={setChoice} labelledBy={titleId} columns={columns}
+                initialFocus squareSide={REPAIR_SQUARE} choices={[
                 {
                   value: 'auto', testId: 'repair-auto-option', label: t('repair.auto'), badge: autoBadge,
                   picture: (onTap) => (

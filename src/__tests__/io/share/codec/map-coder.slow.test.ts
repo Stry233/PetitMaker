@@ -8,8 +8,10 @@ import { corpusCases } from '../corpus';
 import type { SaveObject } from '../../../../io/save/format';
 import type { MapTemplate } from '../../../../core/model/types';
 
+/** Round trips under `variant`, by default the first shape that carries the map, as a share code would. */
 const roundTrip = (
-  template: MapTemplate, cells: (CellFields | null)[], objects: SaveObject[], variant = 0,
+  template: MapTemplate, cells: (CellFields | null)[], objects: SaveObject[],
+  variant = MODEL_VARIANTS.findIndex((v) => modelCanRepresent(template, cells, objects, v)),
 ) => {
   const enc = new RangeEncoder();
   encodeMap(enc, template, cells, objects, MODEL_VARIANTS[variant]!);
@@ -29,7 +31,7 @@ describe('map coder', () => {
       expect(got.cells.map(tokenOf), `${name}: cells`).toEqual(cells.map(tokenOf));
       expect(got.objects.map(objKey).sort(), `${name}: objects`).toEqual(c.objects.map(objKey).sort());
     }
-  }, 120_000);
+  });
 
   it('returns the same map under every applicable model shape', async () => {
     const { state } = (await corpusCases()).find((c) => c.name === 'maze-64')!;
@@ -40,7 +42,7 @@ describe('map coder', () => {
       const { got } = roundTrip(state.template, cells, c.objects, v);
       expect(got.cells.map(tokenOf), `variant ${v}`).toEqual(cells.map(tokenOf));
     }
-  }, 60_000);
+  });
 
   it('picks up a lattice the plain shape misses', async () => {
     // A maze is decided by the parity of its cells; the shape that knows about parity must beat
@@ -53,7 +55,7 @@ describe('map coder', () => {
     const plain = roundTrip(state.template, cells, c.objects, 0).bytes.length;
     const lattice = roundTrip(state.template, cells, c.objects, 1).bytes.length;
     expect(lattice).toBeLessThan(plain);
-  }, 60_000);
+  });
 
   it('spells out a cut the silhouette cannot explain', async () => {
     // Most corner slots are locked square by the geometry and cost nothing. A cut in one of those
@@ -91,14 +93,15 @@ describe('map coder', () => {
 
   it('costs less when the map is one the rules explain', async () => {
     // The derivation has to be worth its complexity: a generated island, whose corners the
-    // silhouette accounts for, must code far smaller than the same cell count of noise.
+    // silhouette accounts for, must code far smaller than the same cell count of noise. Only the
+    // terrain is measured, since the island's furnishings outnumber the noise map's objects.
     const cases = await corpusCases();
     const island = cases.find((c) => c.name === 'generated-hexia')!;
     const noise = cases.find((c) => c.name === 'adversarial')!;
     const size = (s: typeof island) => {
       const c = canonicalize(s.state);
-      return roundTrip(s.state.template, tokensOf(c.cells).map(parseToken), c.objects).bytes.length;
+      return roundTrip(s.state.template, tokensOf(c.cells).map(parseToken), []).bytes.length;
     };
     expect(size(island)).toBeLessThan(size(noise) / 1.5);
-  }, 120_000);
+  });
 });

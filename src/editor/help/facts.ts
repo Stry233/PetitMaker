@@ -13,7 +13,7 @@ import { NOTE_LIMITS } from '../../core/model/notes';
 import { PLANET_PROFILE, CHUNK_LOAD_LIMIT, ELEVATION_MAX, BASE_SUPPORT, DOOR, LANDMARKS, layerNumber, type LayerNumber } from '../../core/game/profile';
 import { hasGate } from '../../state/object-geometry';
 import { ANNOTATION_COLORS } from '../../config/annotation-palette';
-import { getAllItems, getCatalogItem, getPlaceableByRole, getPlaceableWhere } from '../../state/catalog';
+import { getAllItems, getCatalogItem, getPlaceableByRole, getPlaceableWhere, itemRole } from '../../state/catalog';
 import { AUTOSAVE_DEBOUNCE_MS } from '../../io/storage/facts';
 import { CANDIDATES, DRAWN_SEED_MAX, MAZE_MAX_ELEVATION, RECIPE_RANGES, SEED_MAX, STENCIL_MIN_SIDE } from '../../tools/generation/facts';
 import { BLUEPRINT_MAX_SIDE } from '../../tools/blueprint/facts';
@@ -74,7 +74,8 @@ function ownFacts(locale: Locale): HelpFacts {
   const spacing = findTrait(trees[0], 'exclusionRadius')!;
   const oneEach = getAllItems().filter((i) => i.maxCount === 1).length;
   const houseGap = findTrait(getAllItems().find(hasGate), 'exclusionRadius')!.radius;
-  const sandNonHouses = getAllItems().filter((i) => !hasGate(i) && groundZonesOf(i).onSand);
+  // Decorations are named as a kind in the copy, not item by item.
+  const sandNonHouses = getAllItems().filter((i) => !hasGate(i) && itemRole(i) !== 'decor' && groundZonesOf(i).onSand);
   const narrowWidth = Math.min(...bridges.map((b) => b.width));
   const search = searchExamples(locale);
   const illustrationIds = STYLIZE_PROVIDERS.filter((provider) => provider.id !== 'custom');

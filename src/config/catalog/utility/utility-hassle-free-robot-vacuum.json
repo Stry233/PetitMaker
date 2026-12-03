@@ -1,0 +1,43 @@
+{
+  "id": "utility-hassle-free-robot-vacuum",
+  "category": "utility",
+  "name": {
+    "en": "Hassle-Free Robot Vacuum",
+    "zh": "省时省力扫地机",
+    "ja": "時短掃除ロボット",
+    "ru": "Робот-пылесос для занятых",
+    "fr": "Aspirateur robot zéro souci",
+    "th": "เครื่องกวาดพื้นทุ่นแรงและเวลา",
+    "id": "Hassle-Free Robot Vacuum"
+  },
+  "icon": "utility-hassle-free-robot-vacuum",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "white",
+    "grey"
+  ]
+}

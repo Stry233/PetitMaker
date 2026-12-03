@@ -5,7 +5,7 @@ import { serializeTemplate } from '../../../io/save/planet-codec';
 import { createGridState } from '../../../core/model/template';
 import { inspectImportFile } from '../../../io/import/file';
 import { carrying, sectionSizeFormats } from '../../../io/save/sections';
-import { planetFixture, pondMask, landmarkAt } from '../../_support/planet';
+import { planetFixture, pondMask, landmarkAt, shapedPlanet } from '../../_support/planet';
 import { jsonFile } from '../../_support/json-file';
 import { getMapTemplate } from '../../../config/maps';
 import { TerrainType } from '../../../core/model/types';
@@ -29,10 +29,17 @@ describe('saves on a custom planet', () => {
   });
   it('embed a planet with a pond and reopen it with the water in place', () => {
     const t = planetFixture({ water: pondMask([[40, 20]]) });
-    const raw = JSON.parse(serialize(createGridState(t)));
+    const raw = JSON.parse(serialize(createGridState(t, 'original')));
     const back = decodeSave(parseSave(raw));
     expect(back.template).toEqual(t);
     expect(back.cells[20]![40]!.terrain).toMatchObject({ type: TerrainType.Water, elevation: 0 });
+  });
+  it('embed a planet with a cut corner and a fillet and reopen it with both in place', () => {
+    const shaped = shapedPlanet();
+    const back = decodeSave(parseSave(JSON.parse(serialize(createGridState(shaped, 'original')))));
+    expect(back.template).toEqual(shaped);
+    expect(back.cells[10]![10]!.terrain?.corners).toEqual(['square', 'fan', 'square', 'square']);
+    expect(back.cells[10]![11]!.terrain?.patchOnly).toBe(true);
   });
   it('rejects an embedded template that fails validation', () => {
     const raw = JSON.parse(serialize(createGridState(planetFixture())));

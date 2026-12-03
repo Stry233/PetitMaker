@@ -58,6 +58,8 @@ export const MODAL_IDS = [
   'planetImport',
   // How to move what a just-opened map held under the planet's landmarks.
   'landmarkRepair',
+  // The start question: how the map starts, asked once per browser (`editor/session/start-choice.ts`).
+  'startChoice',
 ] as const;
 export type ModalId = typeof MODAL_IDS[number];
 
@@ -201,6 +203,12 @@ export function tourOpenable(s: Parameters<typeof mapHeld>[0]): boolean {
 /** Whether a Show me stands: a run is in one of its cards' Show me. */
 function showMeStands(s: Pick<ShellSlice, 'tourRunning' | 'tourPhase'>): boolean {
   return s.tourRunning && s.tourPhase.kind === 'show';
+}
+
+/** Whether the tips' cards stand, which stand as a window does: a run is on and no Show me's try
+ *  stands on the live interface. */
+export function tourCardsStand(s: Pick<ShellSlice, 'tourRunning' | 'tourPhase'>): boolean {
+  return s.tourRunning && !showMeStands(s);
 }
 
 /** Whether a Show me can start: not while a note is being written, which its pose would ask to

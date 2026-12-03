@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
 import { NoticeAction, NoticeLink } from '../../../ui/primitives/NoticeBar';
 import { WindowFooter, WindowHeader } from '../../../ui/primitives/Window';
@@ -16,13 +16,12 @@ describe('NoticeBar', () => {
 
   /** How the pill stands while hovered and then while pressed, settled under reduced motion. */
   const feedback = async (el: HTMLElement) => {
-    const settle = () => act(() => new Promise((r) => setTimeout(r, 80)));
     fireEvent.pointerEnter(el, { pointerType: 'pen' });
-    await settle();
+    await waitFor(() => expect(el.style.transform).toMatch(/scale\(1\.03\)/));
     const hovered = el.style.transform;
     fireEvent.pointerLeave(el, { pointerType: 'pen' });
     fireEvent.pointerDown(el, { pointerType: 'pen', isPrimary: true, button: 0 });
-    await settle();
+    await waitFor(() => expect(el.style.transform).toMatch(/scale\(0\.95\)/));
     return { hovered, pressed: el.style.transform };
   };
 

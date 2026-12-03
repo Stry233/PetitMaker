@@ -14,7 +14,9 @@ import { turnedLandmark, hasLandmark, landmarkObjects } from '../../core/model/l
 import { PLANET_CANVAS_ID_PREFIX } from '../../tools/generation/run';
 import { bumpCellsVersion } from '../../core/model/grid-model';
 import { groundZone, OFF_MAP_ZONE, type CellZone } from '../../core/game/zones';
-import { type GridState, type LandmarkConfig, type MacroCoord, type MapTemplate, type PlaceObjectCommand, type PlacedObject, type ValidationError, type ValidationResult } from '../../core/model/types';
+import { type GridState, type LandmarkConfig, type MacroCoord, type MapTemplate, type PlaceObjectCommand, type PlacedObject, type TerrainCell, type ValidationError, type ValidationResult } from '../../core/model/types';
+import { planetTerrain } from '../../core/model/template';
+import { encodePlanetTerrain } from '../../core/model/terrain-text';
 import { createPlanetRegistry } from '../../rules/index';
 import { hasTrait } from '../../core/model/traits';
 import { getCatalogItem } from '../../state/catalog';
@@ -25,6 +27,10 @@ import type { ViewCameras } from '../../state/view-camera';
 import type { SessionPort } from '../session/context';
 import { cellSet, type CellSet } from '../../core/grid/grids';
 import { cellsOn } from '../../core/grid/grid-convert';
+import { terrainCellsUnder } from '../../core/grid/footprint';
+import { cellKey } from '../../core/grid/rect';
+import { realSurface } from '../../core/domain/terrain/terrain-surface';
+import { objectRect } from '../../state/object-geometry';
 
 /** Numbers each session's canvas id; the id names no planet and is never persisted. */
 let canvasSessions = 0;
@@ -64,8 +70,7 @@ const isEntry = (source: SessionEntry | PlanetDraft): source is SessionEntry => 
 function canvasTemplate(planet: PlanetDraft | null, name: string): { template: MapTemplate; at: MacroCoord } {
   const n = PLANET_MAX_CELLS;
   const ground = Array.from({ length: n }, () => Array.from({ length: n }, (): CellZone => OFF_MAP_ZONE));
-  const terrain = new Uint8Array(n * n);
-  const water = new Uint8Array(n * n);
+  const plane = new Array<TerrainCell | null>(n * n).fill(null);
   let landmarks: LandmarkConfig[] = [];
   let at: MacroCoord = { x: 0, y: 0 };
   if (planet) {
@@ -74,10 +79,10 @@ function canvasTemplate(planet: PlanetDraft | null, name: string): { template: M
     const ox = Math.floor((n - t.width) / 2 / CHUNK_SIZE) * CHUNK_SIZE;
     const oy = Math.floor((n - t.height) / 2 / CHUNK_SIZE) * CHUNK_SIZE;
     at = { x: ox, y: oy };
+    const own = planetTerrain(t);
     for (let y = 0; y < t.height; y++) for (let x = 0; x < t.width; x++) {
       ground[y + oy]![x + ox] = under[y]![x]!;
-      terrain[(y + oy) * n + x + ox] = t.terrain?.[y * t.width + x] ?? 0;
-      water[(y + oy) * n + x + ox] = t.water?.[y * t.width + x] ?? 0;
+      plane[(y + oy) * n + x + ox] = own[y * t.width + x]!;
     }
     landmarks = t.landmarks.filter((l) => hasLandmark(l)).map((l) => ({ ...l, x: l.x + ox, y: l.y + oy }));
   }
@@ -88,8 +93,7 @@ function canvasTemplate(planet: PlanetDraft | null, name: string): { template: M
     height: n,
     zones: ground,
     landmarks,
-    terrain,
-    water,
+    ...(plane.some(Boolean) ? { cells: encodePlanetTerrain(plane) } : {}),
     chunkGrid: { origin: { x: 0, y: 0 }, columns: PLANET_PROFILE.maxChunks, rows: PLANET_PROFILE.maxChunks },
   };
   return { template, at };
@@ -215,12 +219,19 @@ export function reviewOpenCount(session: PlanetSession | null, state: GridState 
 
 /**
  * The planet drawn on the canvas (`cropPlanet`): ground and landmarks cropped to their chunk frame, shore
- * derived from the ground under it, mountain elevations, water and the landmarks translated into the crop,
- * with the sand under the rim. Null when the canvas has no ground.
+ * derived from the ground under it, terrain and the landmarks translated into the crop, with the sand
+ * under the rim. A cell under a landmark keeps only its real block (`realSurface`), so the base the
+ * planet derives there holds no cut and the load repair leaves it as it is. Null when the canvas has no ground.
  */
 function sessionPlanet(state: GridState): SessionPlanet | null {
   const ground = state.cells.map((row) => row.map(groundZone));
-  const cut = cropPlanet(ground, landmarkObjects(state), (x, y) => state.cells[y]?.[x]?.terrain, state.template.name.en ?? '');
+  const landmarks = landmarkObjects(state);
+  const under = new Set(landmarks.flatMap((l) => terrainCellsUnder(objectRect(l))).map(({ x, y }) => cellKey(x, y)));
+  const terrainAt = (x: number, y: number) => {
+    const t = state.cells[y]?.[x]?.terrain;
+    return under.has(cellKey(x, y)) ? realSurface(t) : t;
+  };
+  const cut = cropPlanet(ground, landmarks, terrainAt, state.template.name.en ?? '');
   return cut && { template: cut.template, rimSand: cut.rimSand };
 }
 

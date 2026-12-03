@@ -27,7 +27,7 @@ function mount() {
 /** A map three regions across and two down, with something standing in the middle one. */
 function mapWithLoad() {
   const state = makeState(CHUNK_SIZE * 3, CHUNK_SIZE * 2);
-  const obj = makeObject('building-stall', CHUNK_SIZE + 2, CHUNK_SIZE + 2);
+  const obj = makeObject('other-medium-trading-rack', CHUNK_SIZE + 2, CHUNK_SIZE + 2);
   state.objects.set(obj.id, obj);
   bumpObjectsVersion(state, { added: [obj] });
   return state;
@@ -101,7 +101,7 @@ describe('the regions window', () => {
       const object = { ...makeObject('flower-protea', i % 12, Math.floor(i / 12)), id: `flower-${i}` };
       state.objects.set(object.id, object);
     }
-    const unknown = makeObject('shrub', 14, 14);
+    const unknown = makeObject('facility-station', 9, 9);
     state.objects.set(unknown.id, unknown);
     act(() => {
       useEditorStore.setState({ gridState: state });
@@ -120,8 +120,8 @@ describe('the regions window', () => {
   it('marks a region holding an item of unknown load', () => {
     const state = makeState(CHUNK_SIZE * 3, CHUNK_SIZE);
     const known = makeObject('flower-protea', 2, 2);
-    const unknown = makeObject('shrub', CHUNK_SIZE + 2, 2);
-    const both = [known, { ...makeObject('shrub', 4, 4), id: 'shrub-a1' }];
+    const unknown = makeObject('facility-station', CHUNK_SIZE, 0);
+    const both = [known, { ...makeObject('facility-station', 4, 4), id: 'station-a1' }];
     for (const obj of [...both, unknown]) state.objects.set(obj.id, obj);
     act(() => {
       useEditorStore.setState({ gridState: state });

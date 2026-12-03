@@ -1,0 +1,50 @@
+{
+  "id": "furniture-fresh-start-mint-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Mint Bed",
+    "zh": "新生活薄荷小床",
+    "ja": "新生活のミントベッド",
+    "ru": "Мятная кровать «Новая жизнь»",
+    "fr": "Lit vert menthe nouveau départ",
+    "th": "เตียงสีมินต์ชีวิตใหม่",
+    "id": "Fresh Start Mint Bed"
+  },
+  "icon": "furniture-fresh-start-mint-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

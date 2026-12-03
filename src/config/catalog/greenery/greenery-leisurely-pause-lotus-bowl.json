@@ -1,0 +1,43 @@
+{
+  "id": "greenery-leisurely-pause-lotus-bowl",
+  "category": "greenery",
+  "name": {
+    "en": "Leisurely Pause Lotus Bowl",
+    "zh": "得闲赏荷盆栽",
+    "ja": "閑暇のハスの水鉢  ",
+    "ru": "Лотос в горшке «Блаженное безделье»",
+    "fr": "Plante en pot lotus tranquille",
+    "th": "กระถางชมบัวยามว่าง",
+    "id": "Leisurely Pause Lotus Potted Plant"
+  },
+  "icon": "greenery-leisurely-pause-lotus-bowl",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter",
+    "series": "leisurely-pause"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

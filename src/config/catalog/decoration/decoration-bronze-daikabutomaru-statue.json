@@ -1,0 +1,50 @@
+{
+  "id": "decoration-bronze-daikabutomaru-statue",
+  "category": "decoration",
+  "name": {
+    "en": "Bronze Daikabutomaru Statue",
+    "zh": "铜大兜丸像",
+    "ja": "銅のオオカブト丸像",
+    "ru": "Бронзовая статуя Дайкабутомару",
+    "fr": "Statue de daikabutomaru en bronze",
+    "th": "รูปปั้นทองแดงไดคาบุโตะมารุ",
+    "id": "Bronze Daikabutomaru Statue"
+  },
+  "icon": "decoration-bronze-daikabutomaru-statue",
+  "width": 1,
+  "height": 1,
+  "loadValue": 192,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ]
+}

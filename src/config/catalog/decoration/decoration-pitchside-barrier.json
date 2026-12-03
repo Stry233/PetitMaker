@@ -1,0 +1,43 @@
+{
+  "id": "decoration-pitchside-barrier",
+  "category": "decoration",
+  "name": {
+    "en": "Pitchside Barrier",
+    "zh": "绿茵场边围挡",
+    "ja": "グラウンドのフェンス  ",
+    "ru": "Боковая ограда «Зелёное поле»",
+    "fr": "Barrière de touche de terrain de football",
+    "th": "รั้วกั้นขอบสนามเขียวขจี",
+    "id": "Pitchside Barrier"
+  },
+  "icon": "decoration-pitchside-barrier",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "green-pitch"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

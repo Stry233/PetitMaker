@@ -1,0 +1,53 @@
+{
+  "id": "decoration-floradise-potted-plant",
+  "category": "decoration",
+  "name": {
+    "en": "Floradise Potted Plant",
+    "zh": "花野栖居盆栽",
+    "ja": "花薫る里の観葉植物",
+    "ru": "Растение в горшке «Цветочная обитель»",
+    "fr": "Plante en pot floradis",
+    "th": "กระถางที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Potted Plant"
+  },
+  "icon": "decoration-floradise-potted-plant",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

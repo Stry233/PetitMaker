@@ -64,12 +64,13 @@ export const readHostProfileName: typeof Host.readHostProfileName = async () => 
   }
 };
 
-const WANTED = { orientation: 'landscape', immersive: true } as const;
+/** Immersive mode turning with the device; a state reports the orientation it then shows. */
+const WANTED = { orientation: 'auto', immersive: true } as const;
 const size = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0);
 
-/** The room `state` gives the page, or null when it does not show the mode asked for or names no viewport. */
+/** The room `state` gives the page, or null when it does not show immersive mode or names no viewport. */
 function spaceOf(state: ToyContainerState): Host.HostScreenSpace | null {
-  if (state.orientation !== WANTED.orientation || state.immersive !== WANTED.immersive) return null;
+  if (state.immersive !== WANTED.immersive) return null;
   const width = size(state.viewport?.width), height = size(state.viewport?.height);
   if (!width || !height) return null;
   const safe = state.safeArea ?? {};

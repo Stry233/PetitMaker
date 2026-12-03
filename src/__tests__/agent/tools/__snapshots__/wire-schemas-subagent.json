@@ -41,7 +41,14 @@
       "road",
       "bridge",
       "ramp",
-      "facility"
+      "facility",
+      "decoration",
+      "furniture",
+      "utility",
+      "greenery",
+      "outdoor",
+      "fixture",
+      "other"
      ]
     },
     "x1": {
@@ -61,7 +68,7 @@
  },
  {
   "name": "get_catalog_item",
-  "description": "Full catalog details for one item id (size, traits, display name, maxCount).",
+  "description": "Full catalog details for one item id (size, traits, display name, maxCount, and for furniture its part in a set and its series).",
   "parameters": {
    "type": "object",
    "properties": {
@@ -237,6 +244,80 @@
      "description": "Max anchors to return (default 5, spread apart)."
     }
    }
+  }
+ },
+ {
+  "name": "place_set",
+  "description": "Lay one furniture set in one step, composed for you: a focal piece (a table, a fountain, a farm piece), the seats facing it, what stands on its tables, lights, a rug under it, planters and a canopy, mirrored about the line through the focal piece and the side it opens to. Give the frame x1,y1,x2,y2 it may take, the side it opens to (facing, where its way in and its view are), the kind of place it serves (theme), and optionally a series of the game to draw its pieces from. The set is centred in the frame and lays the largest version of itself that stands whole there; sets asked alike are alike, so two in mirrored frames opening to opposite sides mirror each other exactly; the result names what it laid, what it left out and why, its mirror line, and the series that hold its core. Its pieces are placed one by one as place_object places them, all on one level, and stand as ordinary objects; the set undoes in one step. Lay sets after the ground and the paving, before the planting round them.",
+  "parameters": {
+   "type": "object",
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "dining",
+      "lounge",
+      "picnic",
+      "overlook",
+      "centrepiece",
+      "terminal",
+      "house-front",
+      "harvest"
+     ],
+     "description": "dining: a table with a chair either side facing it, a piece on the table, lamps at the open corners, planters at the far corners and a parasol behind, up to 11 cells across its axis and 3 along it; lounge: two seats or benches facing across a low table on a rug, lamps behind them, a shelf or counter at the back and planters at the open corners, up to 11 cells across its axis and 5 along it; picnic: a low table on a rug with seats on three sides, planters or topiary framing the back and ornaments or plush toys at the open corners, up to 10 cells across its axis and 4 along it; overlook: seats, loungers or benches facing out of the open side either side of a small table, lamps outside them and planters at the far corners, up to 12 cells across its axis and 3 along it; centrepiece: a fountain, statue or rockery faced by benches from four sides, with lamps and planters in the corners, up to 9 cells across its axis and 9 along it; terminal: the end of a street: a planter or topiary with a bench either side facing out, lamps outside them and a bin or sign at the ends, up to 14 cells across its axis and 1 along it; house-front: benches or seats either side of a door's path, lamps at the open corners and planters outside them, laid with the frame against the house, up to 13 cells across its axis and 2 along it; harvest: a farm piece with farm pieces or crates either side, lamps at the far corners and crates or farm pieces at the open corners, up to 15 cells across its axis and 2 along it."
+    },
+    "x1": {
+     "type": "integer"
+    },
+    "y1": {
+     "type": "integer"
+    },
+    "x2": {
+     "type": "integer"
+    },
+    "y2": {
+     "type": "integer"
+    },
+    "facing": {
+     "type": "string",
+     "enum": [
+      "north",
+      "south",
+      "east",
+      "west"
+     ],
+     "description": "The side the set opens to: its way in, its view, the door path of a house front."
+    },
+    "theme": {
+     "type": "string",
+     "enum": [
+      "garden",
+      "street",
+      "cafe",
+      "seaside",
+      "camp",
+      "harvest",
+      "study",
+      "play",
+      "home",
+      "snow"
+     ],
+     "description": "The kind of place the set serves, which its pieces come from."
+    },
+    "series": {
+     "type": "string",
+     "description": "A series id from get_catalog_item or an earlier place_set result that holds the set's core; left out, one of the theme's series is drawn."
+    }
+   },
+   "required": [
+    "kind",
+    "x1",
+    "y1",
+    "x2",
+    "y2",
+    "facing",
+    "theme"
+   ]
   }
  },
  {

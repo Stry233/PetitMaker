@@ -1,0 +1,52 @@
+{
+  "id": "furniture-mysterious-scholars-desk",
+  "category": "furniture",
+  "name": {
+    "en": "Mysterious Scholar's Desk",
+    "zh": "神秘学者书桌",
+    "ja": "神秘学者のデスク  ",
+    "ru": "Письменный стол мистика",
+    "fr": "Bureau du mystérieux érudit",
+    "th": "โต๊ะหนังสือนักวิชาการศาสตร์ลึกลับ",
+    "id": "Mysterious Scholar's Desk"
+  },
+  "icon": "furniture-mysterious-scholars-desk",
+  "width": 2,
+  "height": 1,
+  "loadValue": 170.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.68
+    }
+  ],
+  "furnishing": {
+    "part": "desk"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "书桌",
+    "桌子",
+    "Tables",
+    "Desks"
+  ]
+}

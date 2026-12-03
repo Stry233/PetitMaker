@@ -9,6 +9,7 @@ import { useGridRevision } from '../../../session/use-map-derived';
 import { useObservedSize } from '../../../primitives/use-observed-size';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { type GridState, type MapTemplate, type PlacedObject } from '../../../../core/model/types';
+import type { PlanetStart } from '../../../../core/model/template';
 import { paintPlanet, planetPictureSide, type CellExtent, type PlanetPaintInput } from '../../../../view/map2d/capture/planet-painter';
 import { usePlanetPicture } from './use-planet-picture';
 import { Spinner } from '../../../primitives/Spinner';
@@ -51,8 +52,10 @@ const line: CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOver
 
 export interface PlanetPreviewProps {
   template: MapTemplate;
-  /** The map to draw on it; absent draws the planet as a fresh map opens on it. */
+  /** The map to draw on it; absent draws the planet as a fresh map opens on it from `start`. */
   state?: GridState;
+  /** How that fresh map starts; flat ground when absent. */
+  start?: PlanetStart;
   /** Cells marked in the loss red, each naming the grid it lies on. */
   dropped?: PlanetPaintInput['dropped'];
   /** Objects drawn flagged, as the live map flags them; they need not stand on `state`. */
@@ -72,7 +75,7 @@ export interface PlanetPreviewProps {
   children?: ReactNode;
 }
 
-export function PlanetPreview({ template, state, dropped, flagged, fit, label, size, toolbar, onTap, pending = false, children }: PlanetPreviewProps) {
+export function PlanetPreview({ template, state, start, dropped, flagged, fit, label, size, toolbar, onTap, pending = false, children }: PlanetPreviewProps) {
   const t = useT();
   const pz = usePanZoom(onTap ? { onTap } : {});
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -81,7 +84,9 @@ export function PlanetPreview({ template, state, dropped, flagged, fit, label, s
   const [toolbarWidth, setToolbarWidth] = useState(0);
   const { tx, ty, scale } = pz.view;
   const revision = useGridRevision(state);
-  const input = { template, ...(state ? { state } : {}), revision, ...(dropped ? { dropped } : {}), ...(flagged ? { flagged } : {}) };
+  const input = {
+    template, ...(state ? { state } : {}), ...(start ? { start } : {}), revision, ...(dropped ? { dropped } : {}), ...(flagged ? { flagged } : {}),
+  };
   const placing = { margin: PICTURE_MARGIN, ...(fit ? { bounds: fit } : {}) };
   // The sharpness the stage asks for, known once its canvas has a box.
   const [side, setSide] = useState(0);
@@ -103,7 +108,7 @@ export function PlanetPreview({ template, state, dropped, flagged, fit, label, s
   pendingRef.current = pending;
 
   const paintNow = useEffectEvent(paint);
-  useLayoutEffect(() => { if (!pending) paintNow(); }, [template, state, revision, dropped, flagged, fit, tx, ty, scale, label, pending, picture]);
+  useLayoutEffect(() => { if (!pending) paintNow(); }, [template, state, start, revision, dropped, flagged, fit, tx, ty, scale, label, pending, picture]);
 
   // The canvas takes its backing size from its box, so a resized stage repaints. The toolbar is
   // measured before the first paint, so the label never shows over it.

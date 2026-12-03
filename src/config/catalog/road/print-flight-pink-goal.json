@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-pink-goal",
   "name": {
-    "en": "Pink Goal Print",
+    "en": "Pink Goal Decal",
     "zh": "粉色终点格印花",
-    "ja": "ピンクのゴール模様",
-    "ru": "Розовая отметка финиша",
-    "th": "ลายจุดหมายสีชมพู",
-    "id": "Motif Tujuan Merah Muda",
-    "fr": "Motif d’arrivée rose"
+    "ja": "ゴールマス（ピンク）",
+    "ru": "Розовый паттерн «Финиш»",
+    "th": "ลายพิมพ์ช่องจุดหมายสีชมพู",
+    "id": "Pink Goal Decal",
+    "fr": "Imprimé but rose"
   },
   "color": "#da8eaa",
   "width": 1,

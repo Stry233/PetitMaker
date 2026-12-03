@@ -11,7 +11,7 @@ function known(id: string): void {
   if (requirement.retired) throw new Error(`${id} is retired in docs/spec/${requirement.area}.md`);
 }
 
-export function spec(id: string, title: string, fn: () => unknown, timeout?: number): void {
+export function spec(id: string, title: string, fn: () => unknown): void {
   known(id);
-  it(`[${id}] ${title}`, fn, timeout);
+  it(`[${id}] ${title}`, fn);
 }

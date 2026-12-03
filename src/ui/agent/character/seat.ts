@@ -104,6 +104,20 @@ function placeCarried(seat: SeatedAt, step: CarryStep, at: number): void {
   hero.el.style.top = `${seat.top + back * step.top * step.scale}px`;
 }
 
+/** Clips her drawn box to `viewport`'s, the scrolling plate her seat stands in, while it is scrolled,
+ *  so a seat scrolled past its edge never draws her outside it; a plate at its top, as every deep dock
+ *  stands, or null draws her whole, her glides and artwork past the plate's edge included. */
+export function clipCharacterTo(viewport: HTMLElement | null): void {
+  const hero = getCharacterHandle();
+  if (!hero) return;
+  if (!viewport || (viewport.scrollTop === 0 && viewport.scrollLeft === 0)) { hero.el.style.clipPath = ''; return; }
+  const v = viewport.getBoundingClientRect(), r = hero.el.getBoundingClientRect();
+  // The inset is in her own px, which CSS zoom draws larger than the window's.
+  const scale = hero.el.offsetHeight > 0 ? r.height / hero.el.offsetHeight : 1;
+  const cut = [v.top - r.top, r.right - v.right, r.bottom - v.bottom, v.left - r.left].map((d) => Math.max(0, d) / scale);
+  hero.el.style.clipPath = cut.every((d) => d === 0) ? '' : `inset(${cut.map((d) => `${d}px`).join(' ')})`;
+}
+
 /** Scale from panel pixels to the character layer, derived from the measured seat width. */
 function seatScale(seat: SeatedAt): number {
   return seat.width / (CHARACTER_SEAT.w - CHARACTER_SEAT.pad * 2);

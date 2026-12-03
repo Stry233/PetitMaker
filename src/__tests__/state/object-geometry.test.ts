@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { hasHalfStep, resolveAnchor, buildObjectOccupancy, placementGrab, snapsOwnPlacement } from '../../state/object-geometry';
+import { hasHalfStep, resolveAnchor, buildObjectOccupancy, placementGrab, snapsOwnPlacement, resizedPosition, doorOf, objectRect } from '../../state/object-geometry';
 import { isSelfSnappingTrait } from '../../core/model/traits';
-import { coveredCells, getFootprint, getRotatedSize } from '../../core/grid/footprint';
+import { getFootprint, getRotatedSize } from '../../core/grid/footprint';
 import { getAllItems, getCatalogItem } from '../../state/catalog';
-import type { CatalogItem } from '../../core/model/types';
+import { ROTATIONS, type CatalogItem, type PlacedObject } from '../../core/model/types';
 import { makeState } from '../_support/map-state';
 import { ItemCategory } from '../../config/catalog/categories';
 
@@ -37,20 +37,6 @@ describe('snapsOwnPlacement', () => {
   it('is false for a missing item and a plain one', () => {
     expect(snapsOwnPlacement(undefined)).toBe(false);
     expect(snapsOwnPlacement(getCatalogItem('tree-apple'))).toBe(false);
-  });
-});
-
-describe('coveredCells', () => {
-  it('expands a half-integer origin to every partially covered cell', () => {
-    expect(coveredCells(7.5, 2, 'x')).toEqual([7, 8, 9]);
-  });
-
-  it('matches the plain integer span for a whole-integer origin', () => {
-    expect(coveredCells(7, 2, 'x')).toEqual([7, 8]);
-  });
-
-  it('handles size 1 at a half origin', () => {
-    expect(coveredCells(7.5, 1, 'x')).toEqual([7, 8]);
   });
 });
 
@@ -110,5 +96,37 @@ describe('placementGrab', () => {
 
   it('is nothing for a bridge or ramp, which aims by the gap or cliff under the pointer', () => {
     for (const item of getAllItems().filter(snapsOwnPlacement)) expect(placementGrab(item, 0), item.id).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('resizedPosition', () => {
+  const placed = (catalogId: string, x: number, y: number, rotation: PlacedObject['rotation']): PlacedObject =>
+    ({ id: 'o', catalogId, position: { x, y }, rotation, elevation: 0 });
+
+  it('keeps a house\'s door cell and the side it faces at every turn, growing or shrinking', () => {
+    const house = getCatalogItem('building-myhouse')!;
+    for (const was of [{ width: 7, height: 4 }, { width: 5, height: 5 }, { width: 3, height: 3 }, { width: 8, height: 6 }]) {
+      for (const rotation of ROTATIONS) {
+        const before = placed(house.id, 20, 20, rotation);
+        const at = resizedPosition(before, was, house);
+        const door = doorOf(objectRect(before, { ...house, ...was }), rotation);
+        expect(doorOf(objectRect({ ...before, position: at }, house), rotation), `${was.width}x${was.height} at ${rotation}`).toEqual(door);
+      }
+    }
+  });
+
+  it('keeps anything without a door on its centre, rounded onto its own grid', () => {
+    const tree = getCatalogItem('tree-apple')!;
+    expect(resizedPosition(placed(tree.id, 10, 10, 0), { width: 3, height: 3 }, tree)).toEqual({ x: 11, y: 11 });
+    expect(resizedPosition(placed(tree.id, 10, 10, 0), { width: 2, height: 1 }, tree)).toEqual({ x: 11, y: 10 });
+    const ramp = getAllItems().find(hasHalfStep)!;
+    const at = resizedPosition(placed(ramp.id, 10, 10, 90), { width: ramp.width + 1, height: ramp.height }, ramp);
+    expect(at).toEqual({ x: 10, y: 10.5 });
+  });
+
+  it('leaves an object whose footprint is unchanged where it is', () => {
+    const tree = getCatalogItem('tree-apple')!;
+    const before = placed(tree.id, 4, 5, 180);
+    expect(resizedPosition(before, { width: tree.width, height: tree.height }, tree)).toBe(before.position);
   });
 });

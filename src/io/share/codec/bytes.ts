@@ -35,12 +35,16 @@ export class ByteWriter {
   toBytes(): Uint8Array { return Uint8Array.from(this.out); }
 }
 
+const endedPayload = (): ImportError => new ImportError('decode-failed', 'Payload ends unexpectedly.');
+
 export class ByteReader {
   private pos = 0;
-  constructor(private buf: Uint8Array) {}
+  /** `ended` is what a read past the end throws: a record names its own damage. */
+  constructor(private buf: Uint8Array, private ended: () => Error = endedPayload) {}
   private need(n: number): void {
-    if (this.pos + n > this.buf.length) throw new ImportError('decode-failed', 'Payload ends unexpectedly.');
+    if (this.pos + n > this.buf.length) throw this.ended();
   }
+  remaining(): number { return this.buf.length - this.pos; }
   u8(): number { this.need(1); return this.buf[this.pos++]!; }
   u16(): number {
     this.need(2);

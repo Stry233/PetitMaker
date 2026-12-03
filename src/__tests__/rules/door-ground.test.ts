@@ -121,8 +121,8 @@ describe('V-PLACE-DOOR', () => {
     const state = makeState(32, 32);
     expect(refusals(state, cabin(90, 0, { x: 1, y: 12 }))).toEqual(['V-PLACE-DOOR']);
     expect(refusals(state, cabin(90, 0, { x: 2, y: 12 }))).toEqual([]);
-    expect(hasGate(getCatalogItem('building-stall')!)).toBe(false);
-    expect(refusals(makeState(32, 32), { ...cabin(0, 0), id: 'stall', catalogId: 'building-stall', position: { x: 0, y: 31 } })).toEqual([]);
+    expect(hasGate(getCatalogItem('other-medium-trading-rack')!)).toBe(false);
+    expect(refusals(makeState(32, 32), { ...cabin(0, 0), id: 'stall', catalogId: 'other-medium-trading-rack', position: { x: 0, y: 31 } })).toEqual([]);
   });
 
   it('refuses a terrain edit that breaks a standing door, not one beyond it, and holds a broken door to the same rule', () => {
@@ -171,5 +171,5 @@ describe('V-PLACE-DOOR in generation', () => {
     });
     expect(houses.length).toBeGreaterThan(0);
     for (const o of houses) expect(doorGroundRule.validate(placeCmd(o), state), o.id).toEqual([]);
-  }, 120_000);
+  });
 });

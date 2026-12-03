@@ -1,0 +1,46 @@
+{
+  "id": "furniture-baridi-loveseat",
+  "category": "furniture",
+  "name": {
+    "en": "Baridi Loveseat",
+    "zh": "凉草双人沙发",
+    "ja": "バリディのダブルソファ",
+    "ru": "Двухместный диван «Бариди»",
+    "fr": "Causeuse baridi",
+    "th": "โซฟาคู่หญ้าบาริดิ",
+    "id": "Baridi Loveseat"
+  },
+  "icon": "furniture-baridi-loveseat",
+  "width": 2,
+  "height": 1,
+  "loadValue": 219.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench",
+    "series": "baridi"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "座椅"
+  ]
+}

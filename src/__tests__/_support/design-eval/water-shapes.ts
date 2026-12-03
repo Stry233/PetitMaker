@@ -3,7 +3,7 @@
  * sit framed by mountain, meet a crossing), shared by every water reading so they agree on a shape.
  */
 import { NEIGHBORS4 } from '../../../core/grid/directions';
-import type { MapMasks, WaterBody } from '../../../tools/reading';
+import { mirrorShare, type MapMasks, type WaterBody } from '../../../tools/reading';
 
 /** The largest body that counts as an accent (a landscape pool beside a path) rather than a feature. */
 export const WATER_ACCENT_MAX = 6;
@@ -75,22 +75,9 @@ export function bodiesTouch(g: MapMasks, a: WaterBody, b: WaterBody): boolean {
   return false;
 }
 
-/**
- * How well a body mirrors about the better axis of its own box, 0 to 1: it separates a composed court
- * from a blob that happens to hold an islet. One axis suffices because a single symmetric figure, such
- * as a heart, mirrors left to right but not top to bottom.
- */
-export function mirrors(g: MapMasks, body: WaterBody): number {
-  const { W } = g;
-  const cells = new Set(body.cells);
-  let acrossX = 0, acrossY = 0;
-  for (const i of body.cells) {
-    const x = i % W, y = (i / W) | 0;
-    if (cells.has(y * W + (body.x0 + body.x1 - x))) acrossX++;
-    if (cells.has((body.y0 + body.y1 - y) * W + x)) acrossY++;
-  }
-  return body.cells.length ? Math.max(acrossX, acrossY) / body.cells.length : 0;
-}
+/** How well a body mirrors about the better axis of its own box, 0 to 1: it separates a composed court
+ *  from a blob that happens to hold an islet. */
+export const mirrors = (g: MapMasks, body: WaterBody): number => mirrorShare(body, g.W);
 
 /** How many of a body's four sides are framed by mountain: the border that makes a pool read as a
  *  box cut into the hill. */

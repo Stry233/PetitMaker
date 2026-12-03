@@ -1,0 +1,47 @@
+{
+  "id": "decoration-cream-recycling-bin",
+  "category": "decoration",
+  "name": {
+    "en": "Cream Recycling Bin",
+    "zh": "浅黄循环回收箱",
+    "ja": "クリーム色のリサイクルボックス",
+    "ru": "Кремовый контейнер для переработки",
+    "fr": "Poubelle de recyclage crème",
+    "th": "ถังขยะสีครีม",
+    "id": "Cream Recycling Bin"
+  },
+  "icon": "decoration-cream-recycling-bin",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bin"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "垃圾桶",
+    "日常生活",
+    "Daily Life"
+  ]
+}

@@ -4,7 +4,7 @@ import { makeRng } from '../../../core/base/rng';
 import { smoothstep } from '../../../core/base/math';
 import { valueNoise01 } from '../../../core/base/noise';
 import { tryDecorate, type PlaceCtx } from '../../placement/object';
-import { categoryWithRole, getPlaceableByRole } from '../../../state/catalog';
+import { categoriesWithRole, getPlaceableByRole } from '../../../state/catalog';
 import type { PlacementAnalysis } from '../../placement/analysis';
 import { stepDistance } from '../../../core/grid/cell-sets';
 import { parseCellKey } from '../../../core/grid/rect';
@@ -41,8 +41,8 @@ const ECOLOGY = {
 
 /**
  * What species to plant at a cell: the caller's species policy (`tools/macros/planting/habitat.ts`
- * `buildCommunity`, a habitat-sorted community). Handed the category being planted and its whole
- * placeable pool.
+ * `buildCommunity`, a habitat-sorted community). Handed the key of what is being planted (a
+ * category's id, or `communityKey` for a role's pool) and its whole placeable pool.
  *
  * Called only where a plant is about to go in, and it must draw no randomness from this module's
  * `rng` — the where is decided by that stream, and a picker that consumed from it would move every
@@ -51,6 +51,10 @@ const ECOLOGY = {
 export type SpeciesPicker = (
   category: CategoryId, pool: readonly string[], x: number, y: number, i: number,
 ) => string;
+
+/** The key a role's pool is planted under: its categories' ids joined, which for a role of one
+ *  category is that category's id, the key `succession.ts` ages each plant under. */
+const communityKey = (role: CategoryRole): CategoryId => categoriesWithRole(role).join('+');
 
 /** Layered ecology: forest stands (clustered, with glades + soft edges) of the species `pick` names,
  *  wildflowers along forest edges / shorelines / meadows, thinning toward the village. Multi-tier:
@@ -69,7 +73,7 @@ export function placeNature(
   const W = a.width, H = a.height;
   const rng = makeRng(ctx.seed ^ 0x9a7e2e);
   const wanted = (r: CategoryRole): boolean => !roles || roles.includes(r);
-  const canopy = categoryWithRole('canopy'), groundcover = categoryWithRole('groundcover');
+  const canopy = communityKey('canopy'), groundcover = communityKey('groundcover');
   const trees = wanted('canopy') ? getPlaceableByRole('canopy') : [];
   const flora = wanted('groundcover') ? getPlaceableByRole('groundcover') : [];
   const allTreeIds = trees.map((t) => t.id);
@@ -117,7 +121,7 @@ export function placeNature(
       // Dense in the stand core, soft at the edge.
       const core = smoothstep(0, ECOLOGY.standEdgeSoft, depthInStand[i] ?? 0);
       if (rng.float() < nature * ECOLOGY.treeDensity * (0.35 + 0.65 * core) * wild) {
-        tryDecorate(ctx, pick(canopy!, allTreeIds, x, y, i), x, y); // exclusionRadius spaces them; clearance keeps gates/crossings clear; reject → skip
+        tryDecorate(ctx, pick(canopy, allTreeIds, x, y, i), x, y); // exclusionRadius spaces them; clearance keeps gates/crossings clear; reject → skip
         continue;
       }
     }
@@ -130,7 +134,7 @@ export function placeNature(
       const drift = meadowN(x * ECOLOGY.meadowDriftScale, y * ECOLOGY.meadowDriftScale) >= ECOLOGY.meadowDriftThreshold ? ECOLOGY.floraMeadow : 0;
       const p = nature * Math.max(drift, ecotone, waterside) * wild;
       if (rng.float() < p) {
-        tryDecorate(ctx, pick(groundcover!, allFloraIds, x, y, i), x, y); // 1×1 flora stays allowed in clearance zones
+        tryDecorate(ctx, pick(groundcover, allFloraIds, x, y, i), x, y); // 1×1 flora stays allowed in clearance zones
       }
     }
   }

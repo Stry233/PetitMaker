@@ -4,18 +4,17 @@
   "name": {
     "en": "Pink Violet",
     "zh": "粉紫罗兰",
-    "ja": "ピンクスミレ",
+    "ja": "ピンクのスミレ",
     "ru": "Розовая фиалка",
-    "th": "ไวโอเล็ตชมพู",
-    "id": "Violet Merah Muda",
+    "th": "ไวโอเล็ตสีชมพู",
+    "id": "Pink Violet",
     "fr": "Violette rose"
   },
   "icon": "flower-violet-pink",
   "iconColor": "#db92ab",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,9 @@
   "plant": {
     "species": "flower-violet",
     "colorFamily": "pink"
-  }
+  },
+  "mainColors": [
+    "pink",
+    "white"
+  ]
 }

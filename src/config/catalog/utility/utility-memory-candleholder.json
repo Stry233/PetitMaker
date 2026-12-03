@@ -1,0 +1,53 @@
+{
+  "id": "utility-memory-candleholder",
+  "category": "utility",
+  "name": {
+    "en": "Memory Candleholder",
+    "zh": "记忆烛光灯台",
+    "ja": "記憶のキャンドルスタンド  ",
+    "ru": "Подсвечник воспоминаний",
+    "fr": "Chandelier de la flamme du souvenir",
+    "th": "เชิงเทียนแสงความทรงจำ",
+    "id": "Memory Candleholder"
+  },
+  "icon": "utility-memory-candleholder",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "table-lamp"
+  },
+  "mainColors": [
+    "orange",
+    "blue"
+  ],
+  "gameWords": [
+    "蜡烛"
+  ]
+}

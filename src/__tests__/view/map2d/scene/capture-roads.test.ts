@@ -8,6 +8,7 @@ import '../../../_support/pixi-env';
 import * as PIXI from 'pixi.js-legacy';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { GridState, PlacedObject, CatalogItem } from '../../../../core/model/types';
+import type { IconArt } from '../../../../assets/icon-urls';
 import type { EditorEvents } from '../../../../state/editing/events';
 import { makeState } from '../../../_support/map-state';
 import { MapRenderer } from '../../../../view/map2d/scene/map-renderer';
@@ -31,8 +32,8 @@ vi.mock('../../../../view/shared/road/surface-image', () => ({
 }));
 vi.mock('../../../../view/shared/road/tile-texture', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../../view/shared/road/tile-texture')>();
-  const roadTileCanvas = (url: string, onReady?: () => void): HTMLCanvasElement | undefined => {
-    art.asked.push(url);
+  const roadTileCanvas = (icon: IconArt, onReady?: () => void): HTMLCanvasElement | undefined => {
+    art.asked.push(icon.url);
     if (art.canvas) return art.canvas;
     if (onReady) art.waiting.push(onReady);
     return undefined;
@@ -40,8 +41,8 @@ vi.mock('../../../../view/shared/road/tile-texture', async (importOriginal) => {
   return {
     ...actual,
     roadTileCanvas,
-    roadTileReady: (url: string): Promise<void> =>
-      new Promise<void>((resolve) => { if (roadTileCanvas(url, resolve)) resolve(); }),
+    roadTileReady: (icon: IconArt): Promise<void> =>
+      new Promise<void>((resolve) => { if (roadTileCanvas(icon, resolve)) resolve(); }),
   };
 });
 

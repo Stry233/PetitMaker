@@ -37,7 +37,7 @@ import { AssistantBlock, ENTRANCE_CHAR_W, ModeRow, useChromeSwap } from './contr
 import { FrameLayoutProvider, useFrameLayout } from './frame-layout';
 import { MapLayer } from './map-layer';
 import { useLayoutShape } from '../design/input-mode';
-import { UPRIGHT_EDGE_LEFT_VAR, UPRIGHT_EDGE_RIGHT_VAR, UPRIGHT_TOP_VAR, WIDE_SECOND_ROW_VAR } from '../chrome/floating/toast-band';
+import { TOP_ROW_END_VAR, UPRIGHT_EDGE_LEFT_VAR, UPRIGHT_EDGE_RIGHT_VAR, WIDE_SECOND_ROW_VAR } from '../chrome/floating/toast-band';
 import { PlanetNameplate } from './planet/PlanetNameplate';
 import { RepairPlate } from './planet/RepairPlate';
 import { useFramePose } from '../session/use-frame-pose';
@@ -183,21 +183,21 @@ function RestoreOffer({ busy, inSession, splashActive }: {
 }
 
 /**
- * The chrome's band tenants that span an upright window keep the frame's side margin and stand under
- * its top row, where the plan opens the assistant's panel; on a wide window the greeting stands level
- * with the second row: published in chrome px, `units.ts:ZOOM` per
- * frame px at every scale, so they move with the frame through a UI-zoom glide without re-rendering.
+ * The chrome's band tenants stand under the frame's top row (where the plan hangs its panel: under the
+ * mode tiles' names on a wide window, under the corner actions upright), and those spanning an upright
+ * window keep its side margins: published in chrome px, `units.ts:ZOOM` per frame px at every scale,
+ * so they move with the frame through a UI-zoom glide without re-rendering.
  */
 function BandVars() {
   const layout = useFrameLayout();
   const upright = layout?.shape === 'portrait';
   const toChrome = (px: number) => `${px * ZOOM}px`;
-  useRootCssVars(!layout ? {} : upright
-    ? {
-      [UPRIGHT_EDGE_LEFT_VAR]: toChrome(layout.edgeLeft), [UPRIGHT_EDGE_RIGHT_VAR]: toChrome(layout.edgeRight),
-      [UPRIGHT_TOP_VAR]: toChrome(layout.panel.top),
-    }
-    : { [WIDE_SECOND_ROW_VAR]: toChrome(layout.railTop) });
+  useRootCssVars(!layout ? {} : {
+    [TOP_ROW_END_VAR]: toChrome(layout.panel.top),
+    ...(upright
+      ? { [UPRIGHT_EDGE_LEFT_VAR]: toChrome(layout.edgeLeft), [UPRIGHT_EDGE_RIGHT_VAR]: toChrome(layout.edgeRight) }
+      : { [WIDE_SECOND_ROW_VAR]: toChrome(layout.railTop) }),
+  });
   return null;
 }
 
@@ -221,9 +221,10 @@ interface ShellProps {
  * what hangs below its own foot off a bottom dock. Its own component, so a change of mode re-renders
  * only it, not the shell around the planes.
  */
-function ShellVignette({ vignetteRef, hidden, left, right, bottom }: {
-  vignetteRef: RefObject<HTMLDivElement>; hidden: boolean; left: number; right: number; bottom: number;
+function ShellVignette({ vignetteRef, hidden, box }: {
+  vignetteRef: RefObject<HTMLDivElement>; hidden: boolean; box: { top: number; left: number; right: number; bottom: number };
 }) {
+  const { bottom } = box;
   const mode = useEditorStore((s) => s.editMode.mode);
   // The vignette slides on the bottom bar's own clock, arriving or leaving with it.
   const shade = useBeat('mode.switch', mode === null ? 'vignette.leaving' : 'vignette.arriving');
@@ -233,7 +234,7 @@ function ShellVignette({ vignetteRef, hidden, left, right, bottom }: {
       ref={vignetteRef}
       aria-hidden
       data-testid="shell-vignette"
-      style={{ position: 'fixed', top: 0, left, right, bottom, pointerEvents: 'none', zIndex: z.canvasControls, background: EDGE_VIGNETTE }}
+      style={{ position: 'fixed', ...box, pointerEvents: 'none', zIndex: z.canvasControls, background: EDGE_VIGNETTE }}
       initial={false}
       animate={{ y: away ? VIGNETTE_DEPTH : 0, clipPath: bottom > 0 ? `inset(0px 0px ${away ? VIGNETTE_DEPTH : 0}px 0px)` : 'none' }}
       transition={shade}
@@ -242,14 +243,16 @@ function ShellVignette({ vignetteRef, hidden, left, right, bottom }: {
 }
 
 /**
- * Whether the blueprint library unfolded across a wide window stands over the right-hand column and
- * the character's seat, so both stand under its band: from the unfold, and on a fold until the band
- * has travelled back down.
+ * Whether a shelf unfolded across a wide window into its explorer (the blueprint library, the object
+ * shelf's) stands over the right-hand column and the character's seat, so both stand under its band:
+ * from the unfold, and on a fold until the band has travelled back down.
  */
 function useLibraryOverColumn(): boolean {
   const wide = useLayoutShape() === 'landscape';
   const pose = useUiPreviewPose();
-  const live = useEditorStore((s) => s.editMode.mode === 'blueprint' && explorerUnfolded(s.blueprintStep));
+  // The object explorer under the brush bar covers nothing: the bar stands in the shelf's place.
+  const live = useEditorStore((s) => (s.editMode.mode === 'blueprint' && explorerUnfolded(s.blueprintStep))
+    || (s.editMode.mode === 'object' && s.objectExplorer && !s.objectBrushBar));
   // A picture covers the column only with the explorer its figure poses.
   const covers = (pose ? pose.mode === 'blueprint' && !!pose.blueprintExplorer : live) && wide;
   const reduced = useReducedMotionConfig() === true;
@@ -283,11 +286,11 @@ export function Shell({ children, splashActive = false }: ShellProps) {
           dock its plate stands from the moment the dock opens, so a turn that carries the panel in from
           its free place never shows the foot of the window empty. */}
       {!preview && SUPPORTS_ASSISTANT && assistantOpen && !hidden && planes.dockBottom > 0
-        ? <div ref={planes.plateRef} aria-hidden style={{ position: 'fixed', left: 0, right: 0, bottom: 0, height: planes.dockBottom, zIndex: z.ground, background: PLATE, pointerEvents: 'none' }} />
+        ? <div ref={planes.plateRef} aria-hidden style={{ position: 'fixed', ...planes.plateBox, zIndex: z.ground, background: PLATE, pointerEvents: 'none' }} />
         : null}
       {!preview && SUPPORTS_ASSISTANT && <DockedAssistant hidden={hidden} onClose={closeAssistant} />}
       <div ref={planes.mapRef} data-testid="shell-map-plane" style={planes.mapStyle}>{children}</div>
-      <ShellVignette vignetteRef={planes.vignetteRef} hidden={hidden} left={planes.dockLeft} right={planes.dockRight} bottom={planes.dockBottom} />
+      <ShellVignette vignetteRef={planes.vignetteRef} hidden={hidden} box={planes.vignetteBox} />
       <ShapeEdgeFilter />
       {/* The frame arrives with the 3D fly-in, by opacity only: a transform would pull its fixed clusters off the window. */}
       <motion.div ref={planes.frameRef} data-testid="shell-frame-plane" style={planes.frameStyle} initial={arriving ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={arrive}>

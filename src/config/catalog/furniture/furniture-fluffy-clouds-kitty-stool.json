@@ -1,0 +1,48 @@
+{
+  "id": "furniture-fluffy-clouds-kitty-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Fluffy Clouds Kitty Stool",
+    "zh": "毛绒天空猫猫凳",
+    "ja": "ふわもこ天空の猫スツール",
+    "ru": "Табурет-котик «Пушистое облачко»",
+    "fr": "Tabouret chat nuages douillets",
+    "th": "เก้าอี้แมวปุยเมฆ",
+    "id": "Fluffy Clouds Kitty Stool"
+  },
+  "icon": "furniture-fluffy-clouds-kitty-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "fluffy-clouds"
+  },
+  "mainColors": [
+    "orange",
+    "blue"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

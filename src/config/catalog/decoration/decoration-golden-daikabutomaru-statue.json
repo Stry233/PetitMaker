@@ -1,0 +1,55 @@
+{
+  "id": "decoration-golden-daikabutomaru-statue",
+  "category": "decoration",
+  "name": {
+    "en": "Golden Daikabutomaru Statue",
+    "zh": "黄金大兜丸雕像",
+    "ja": "黄金のオオカブト丸像",
+    "ru": "Золотая статуя Дайкабутомару",
+    "fr": "Statue de daikabutomaru dorée",
+    "th": "รูปปั้นไดคาบุโตะมารุยักษ์สีทอง",
+    "id": "Golden Daikabutomaru Statue"
+  },
+  "icon": "decoration-golden-daikabutomaru-statue",
+  "width": 1,
+  "height": 1,
+  "loadValue": 192,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "其他小摆件",
+    "Other Small Decorations"
+  ]
+}

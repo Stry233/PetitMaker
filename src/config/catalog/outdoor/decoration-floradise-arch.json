@@ -1,0 +1,46 @@
+{
+  "id": "decoration-floradise-arch",
+  "category": "outdoor",
+  "name": {
+    "en": "Floradise Arch",
+    "zh": "花野栖居拱门",
+    "ja": "花薫る里のガーデンアーバー",
+    "ru": "Арка «Цветочная обитель»",
+    "fr": "Arche floradis",
+    "th": "ซุ้มประตูที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Arch"
+  },
+  "icon": "decoration-floradise-arch",
+  "width": 3,
+  "height": 0.5,
+  "loadValue": 225.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "arch",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "拱门"
+  ]
+}

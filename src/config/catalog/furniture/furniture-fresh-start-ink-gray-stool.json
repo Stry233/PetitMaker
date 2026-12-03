@@ -1,0 +1,51 @@
+{
+  "id": "furniture-fresh-start-ink-gray-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Ink-Gray Stool",
+    "zh": "新生活墨灰方凳",
+    "ja": "新生活のグレースツール",
+    "ru": "Антрацитовый табурет «Новая жизнь»",
+    "fr": "Tabouret gris encre nouveau départ",
+    "th": "เก้าอี้สตูลสีเทาเข้มชีวิตใหม่",
+    "id": "Fresh Start Ink-Gray Stool"
+  },
+  "icon": "furniture-fresh-start-ink-gray-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "black",
+    "grey"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "小凳",
+    "Stools"
+  ]
+}

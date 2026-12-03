@@ -3,10 +3,8 @@
  * that join end to end so a street can be laid along them, themes the kit library answers, and the
  * same walk from the same seed.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// Synchronous generation batch; seconds per case under a loaded or instrumented run.
-vi.setConfig({ testTimeout: 60_000 });
 import { MAP_TEMPLATES } from '../../../../../config/maps';
 import type { MapTemplate } from '../../../../../core/model/types';
 import { makeRng } from '../../../../../core/base/rng';

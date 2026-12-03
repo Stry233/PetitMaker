@@ -1,0 +1,50 @@
+{
+  "id": "furniture-maizeglow-square-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Maizeglow Square Stool",
+    "zh": "暖黄方凳",
+    "ja": "ポカポカ黄色のスツール",
+    "ru": "Табурет соломенного цвета",
+    "fr": "Tabouret carré éclat de maïs",
+    "th": "ม้านั่งสี่เหลี่ยมแสงละไม",
+    "id": "Maizeglow Square Stool"
+  },
+  "icon": "furniture-maizeglow-square-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "maizeglow"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "小凳",
+    "Stools"
+  ]
+}

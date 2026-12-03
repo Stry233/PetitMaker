@@ -1,0 +1,50 @@
+{
+  "id": "furniture-fluffy-clouds-coffee-table",
+  "category": "furniture",
+  "name": {
+    "en": "Fluffy Clouds Coffee Table",
+    "zh": "毛绒天空茶几",
+    "ja": "ふわもこ天空のティーテーブル",
+    "ru": "Чайный столик «Пушистое облачко»",
+    "fr": "Table basse nuages douillets",
+    "th": "โต๊ะกาแฟปุยเมฆ",
+    "id": "Fluffy Clouds Coffee Table"
+  },
+  "icon": "furniture-fluffy-clouds-coffee-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.69
+    }
+  ],
+  "furnishing": {
+    "part": "low-table",
+    "series": "fluffy-clouds"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "茶几"
+  ]
+}

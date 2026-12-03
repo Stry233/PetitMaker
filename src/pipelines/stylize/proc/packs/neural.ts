@@ -7,6 +7,7 @@
 import { drawBase } from './aquarelle';
 import { PROC_PACK_META, type ProcPackMeta } from './manifest';
 import type { ProcPack } from './types';
+import type { NeuralListener } from '../../neural/eta';
 import { loadNeuralSession } from '../../neural/load-session';
 import type { ProcFields } from '../fields';
 import { viewHeight, viewWidth, type ProcView } from '../draw';
@@ -21,13 +22,13 @@ function neuralPack(meta: NeuralPackMeta): ProcPack {
   return {
     ...meta,
     draw: drawBase,
-    async drawAsync(ctx: CanvasRenderingContext2D, fields: ProcFields, view: ProcView, source?: CanvasImageSource): Promise<void> {
+    async drawAsync(ctx: CanvasRenderingContext2D, fields: ProcFields, view: ProcView, source?: CanvasImageSource, listener?: NeuralListener): Promise<void> {
       if (!source) {
         drawBase(ctx, fields, view);
         return;
       }
       const { stylizeNeural } = await loadNeuralSession();
-      const painted = await stylizeNeural(source, style, meta.palette.paper, fields.seed);
+      const painted = await stylizeNeural(source, style, meta.palette.paper, fields.seed, listener);
       ctx.drawImage(painted, 0, 0, Math.ceil(viewWidth(view)), Math.ceil(viewHeight(view)));
     },
   };

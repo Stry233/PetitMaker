@@ -1,0 +1,46 @@
+{
+  "id": "furniture-white-wrought-iron-chair",
+  "category": "furniture",
+  "name": {
+    "en": "White Wrought-Iron Chair",
+    "zh": "白色铁艺街心椅",
+    "ja": "白い鉄製ガーデンチェア",
+    "ru": "Белая кованая уличная скамья",
+    "fr": "Banc de parc en fer blanc",
+    "th": "ม้านั่งในสวนเหล็กกล้าสีขาว",
+    "id": "White Wrought Iron Park Bench"
+  },
+  "icon": "furniture-white-wrought-iron-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

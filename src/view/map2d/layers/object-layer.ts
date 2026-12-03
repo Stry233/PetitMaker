@@ -5,12 +5,13 @@ import { TILE_SIZE } from '../geometry/world';
 import type { GridState, PlacedObject } from '../../../core/model/types';
 import { getCatalogItem } from '../../../state/catalog';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
-import { coatingLayer, hasTrait, isCoatingItem, isRamp, isSurfacePrint } from '../../../core/model/traits';
+import { coatingLayer, hasTrait, isCoatingItem, isRamp, isRug, isSurfacePrint } from '../../../core/model/traits';
 import { roadLookup } from '../../../state/object-index';
 import { isMotionReduced } from '../../../platform/channels/motion-state';
 import { objectElevation, getPlacedObjectSize } from '../../../state/object-geometry';
+import { tableUnder } from '../../../state/table-top';
 import { hexStringToNumber } from '../../../core/base/color';
-import { iconUrl } from '../../../assets/icon-urls';
+import { iconArt, type IconArt } from '../../../assets/icon-urls';
 import { animConfig } from '../../shared/motion/anim-config';
 import { FALLBACK_TINT } from '../../shared/icon/item-tint';
 import { spawnPuff } from '../draw/particles';
@@ -64,6 +65,14 @@ interface ObjectLayerDeps {
 
 type Size = { w: number; h: number };
 
+/** The solids a layer draws apart from the rest, by their container's zIndex among the layer's other
+ *  solids (0, in insertion order): the rugs under them, so what stands on a rug never sinks under it,
+ *  and what stands on a table's top over them, so a rider never sinks under its table. */
+const TIER_Z = { rugs: -1, tops: 1 } as const;
+type Tier = keyof typeof TIER_Z;
+/** The coatings' container's zIndex in a layer's container: under its rugs. */
+const SURFACES_Z = -2;
+
 /** A rounded box over the whole footprint: an icon's multi-cell backing, or an item's placeholder. */
 function footprintBox(size: Size, fill: number, alpha: number): PIXI.Graphics {
   const g = new PIXI.Graphics();
@@ -87,7 +96,7 @@ export class ObjectLayer {
    *  sampling is what keeps icons panel-crisp; a fixed LOD always minifies through trilinear
    *  mip-blends at rest zoom (uniformly soft on hi-res displays). Keyed (not a flat array) so
    *  removeObjects drops an id in O(1) instead of filtering every tracked sprite on the map. */
-  private lodSprites: Map<string, { sprite: PIXI.Sprite; url: string; footprintPx: number }> = new Map();
+  private lodSprites: Map<string, { sprite: PIXI.Sprite; icon: IconArt; footprintPx: number }> = new Map();
   private hiddenLayers = new Set<number>();
   private showNumbers = false;
   // Elevation labels also honour the number-overlay zoom LOD: below MIN_NUMBER_ZOOM they'd be an
@@ -105,6 +114,9 @@ export class ObjectLayer {
    *  zIndex = `coatingLayer`, the key 3D's `renderOrder` reads, whatever order they were drawn in. */
   private surfaceContainers = new Map<number, PIXI.Container>();
   private layerChunks = new Map<number, ChunkGrid>();
+  /** Per tier and elevation (`tier:elev`), the solids drawn apart from the rest of their layer,
+   *  bucketed as `layerChunks` is (`TIER_Z`). */
+  private tierChunks = new Map<string, ChunkGrid>();
   private layerFadeAnim = new Map<number, () => void>();
   private lastCullRect: CullRect | null = null;
   /** Deferred elevation-label geometry per object — the Text is built lazily, only while
@@ -147,8 +159,12 @@ export class ObjectLayer {
     if (!lc) {
       lc = new PIXI.Container();
       lc.zIndex = elev; // higher elevations render on top
+      // The coatings, then the rugs, then everything else the layer holds in its insertion order, then
+      // the table tops (`SURFACES_Z`, `TIER_Z`).
+      lc.sortableChildren = true;
       if (this.hiddenLayers.has(elev)) { lc.visible = false; lc.alpha = 0; }
       const surfaces = new PIXI.Container();
+      surfaces.zIndex = SURFACES_Z;
       surfaces.sortableChildren = true;
       lc.addChild(surfaces);
       this.surfaceContainers.set(elev, surfaces);
@@ -176,10 +192,26 @@ export class ObjectLayer {
     return grid.bucketFor(worldX, worldY);
   }
 
+  /** The chunk bucket for a solid of `tier` at (worldX, worldY) on `elev`. */
+  private tierBucketFor(tier: Tier, elev: number, worldX: number, worldY: number): PIXI.Container {
+    const key = `${tier}:${elev}`;
+    let grid = this.tierChunks.get(key);
+    if (!grid) {
+      const root = new PIXI.Container();
+      root.zIndex = TIER_Z[tier];
+      this.layerContainerFor(elev).addChild(root);
+      grid = new ChunkGrid(root);
+      if (this.lastCullRect) grid.cull(this.lastCullRect);
+      this.tierChunks.set(key, grid);
+    }
+    return grid.bucketFor(worldX, worldY);
+  }
+
   /** Toggle chunk visibility against the camera rect (called per viewport change). */
   cull(rect: CullRect): void {
     this.lastCullRect = rect;
     for (const grid of this.layerChunks.values()) grid.cull(rect);
+    for (const grid of this.tierChunks.values()) grid.cull(rect);
     for (const grid of this.printChunks.values()) grid.cull(rect);
     // Newly visible chunks may hold objects whose labels were deferred.
     if (this.labelsVisible()) this.buildVisibleLabels();
@@ -232,7 +264,7 @@ export class ObjectLayer {
   private unculledWrappers = new Set<PIXI.Container>();
 
   private buildVisibleLabels(): void {
-    for (const grid of this.layerChunks.values()) {
+    for (const grid of [...this.layerChunks.values(), ...this.tierChunks.values()]) {
       for (const bucket of grid.visibleBuckets()) {
         for (const child of bucket.children) this.buildLabelFor(child);
       }
@@ -296,12 +328,12 @@ export class ObjectLayer {
   /** Sprites added since the last settle — fresh sprites carry an oversized default texture,
    *  so the next updateLod settles just these: a placement costs O(new sprites), and a full
    *  sweep runs only when the scale or icon-LOD version changes. */
-  private pendingLod: Array<{ sprite: PIXI.Sprite; url: string; footprintPx: number }> = [];
+  private pendingLod: Array<{ sprite: PIXI.Sprite; icon: IconArt; footprintPx: number }> = [];
 
-  private settleLod(e: { sprite: PIXI.Sprite; url: string; footprintPx: number }, scale: number): void {
+  private settleLod(e: { sprite: PIXI.Sprite; icon: IconArt; footprintPx: number }, scale: number): void {
     if (e.sprite.destroyed) return;
     const w = e.sprite.width, h = e.sprite.height; // absolute size — survives the swap
-    const tex = getIconTexture(e.url, e.footprintPx * scale);
+    const tex = getIconTexture(e.icon, e.footprintPx * scale);
     if (e.sprite.texture !== tex) { e.sprite.texture = tex; e.sprite.width = w; e.sprite.height = h; }
   }
 
@@ -390,7 +422,9 @@ export class ObjectLayer {
 
       this.objectMap.set(obj.id, wrapper);
       this.drawnFrom.set(obj.id, drawnAs(obj));
-      this.mount(wrapper, elev, size, print ? coatingLayer(item) : undefined);
+      const tier: Tier | null = isRug(item) ? 'rugs' : gridState && tableUnder(gridState, obj, item) ? 'tops' : null;
+      if (tier) this.tierBucketFor(tier, elev, wrapper.x, wrapper.y).addChild(wrapper);
+      else this.mount(wrapper, elev, size, print ? coatingLayer(item) : undefined);
       // A deliberately point-placed object plops (squash + dust puff) the instant its wrapper
       // exists. Bulk adds never request a plop.
       if (this.pendingPlop.delete(obj.id)) this.playPlop(obj, item, size);
@@ -455,14 +489,14 @@ export class ObjectLayer {
    */
   private drawIcon(wrapper: PIXI.Container, obj: PlacedObject, item: CatalogEntry | undefined, size: Size, pose: SpritePose): void {
     if (pose.art.kind !== 'icon') return;
-    const { url } = pose.art;
+    const { icon } = pose.art;
     const footprintPx = Math.max(size.w, size.h) * TILE_SIZE;
-    const tex = getIconTexture(url, footprintPx * maxRenderScale() * 4);
+    const tex = getIconTexture(icon, footprintPx * maxRenderScale() * 4);
     const sprite = new PIXI.Sprite();
     // animateRotation tweens this; a footprint-turning item's art rests upright and spins in only as it turns.
     if (item && (item.rotatable || hasTrait(item, 'footprintTurn'))) sprite.name = OBJECT_CHILD.icon;
     poseSprite(sprite, pose, tex, { x: 0, y: 0 }, this.requestRender);
-    const lodEntry = { sprite, url, footprintPx };
+    const lodEntry = { sprite, icon, footprintPx };
     this.lodSprites.set(obj.id, lodEntry);
     this.pendingLod.push(lodEntry); // starts on the oversized default; the next updateLod settles it (O(new))
     wrapper.addChild(sprite);
@@ -514,8 +548,8 @@ export class ObjectLayer {
   private playPlop(obj: PlacedObject, item: CatalogEntry | undefined, size: Size): void {
     this.animateSquash(obj.id, Math.max(size.w, size.h));
     const place = animConfig.puff.place;
-    const placeUrl = item?.icon ? iconUrl(item.icon) : undefined;
-    const placeColor = (placeUrl ? iconColor(placeUrl) : null) ?? place.color;
+    const placeArt = item?.icon ? iconArt(item.icon) : undefined;
+    const placeColor = (placeArt ? iconColor(placeArt) : null) ?? place.color;
     const ext = (size.w + size.h) / 2;
     spawnPuff(
       this.container,

@@ -1,0 +1,50 @@
+{
+  "id": "furniture-redcap-grove-round-table",
+  "category": "furniture",
+  "name": {
+    "en": "Redcap Grove Round Table",
+    "zh": "红伞之森大圆桌",
+    "ja": "赤キノコの森のテーブル",
+    "ru": "Большой круглый стол «Алая сень»",
+    "fr": "Table ronde bosquet des chapeaux rouges",
+    "th": "โต๊ะกลมผืนป่าในร่มแดง",
+    "id": "Redcap Grove Round Table"
+  },
+  "icon": "furniture-redcap-grove-round-table",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.76
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "redcap-grove"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "餐桌"
+  ]
+}

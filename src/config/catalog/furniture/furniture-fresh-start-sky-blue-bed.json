@@ -1,0 +1,50 @@
+{
+  "id": "furniture-fresh-start-sky-blue-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Sky Blue Bed",
+    "zh": "新生活天蓝小床",
+    "ja": "新生活のスカイブルーベッド",
+    "ru": "Небесно-голубая кровать «Новая жизнь»",
+    "fr": "Lit bleu ciel nouveau départ",
+    "th": "เตียงสีฟ้าใสชีวิตใหม่",
+    "id": "Fresh Start Sky Blue Bed"
+  },
+  "icon": "furniture-fresh-start-sky-blue-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 105,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "brown",
+    "blue"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

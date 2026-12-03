@@ -1,0 +1,47 @@
+{
+  "id": "decoration-sunflower-streetlamp",
+  "category": "utility",
+  "name": {
+    "en": "Sunflower Streetlamp",
+    "zh": "向日葵路灯",
+    "ja": "ヒマワリの街灯",
+    "ru": "Уличный фонарь «Подсолнух»",
+    "fr": "Réverbère tournesol",
+    "th": "โคมไฟถนนดอกทานตะวัน",
+    "id": "Sunflower Streetlamp"
+  },
+  "icon": "decoration-sunflower-streetlamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-lamp",
+    "series": "sunflower"
+  },
+  "mainColors": [
+    "brown",
+    "yellow"
+  ],
+  "gameWords": [
+    "路灯"
+  ]
+}

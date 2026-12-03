@@ -1,0 +1,43 @@
+{
+  "id": "decoration-sunflower-mosaic-pool",
+  "category": "outdoor",
+  "name": {
+    "en": "Sunflower Mosaic Pool",
+    "zh": "向日葵花砖水池",
+    "ja": "ヒマワリのタイル池",
+    "ru": "Мозаичный бассейн «Подсолнух»",
+    "fr": "Piscine en mosaïque tournesol",
+    "th": "กระเบื้องสระน้ำดอกทานตะวัน",
+    "id": "Sunflower Mosaic Pool"
+  },
+  "icon": "decoration-sunflower-mosaic-pool",
+  "width": 2.5,
+  "height": 2,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "sunflower"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

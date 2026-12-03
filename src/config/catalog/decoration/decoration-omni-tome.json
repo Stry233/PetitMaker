@@ -1,0 +1,42 @@
+{
+  "id": "decoration-omni-tome",
+  "category": "decoration",
+  "name": {
+    "en": "Omni-Tome",
+    "zh": "万象之书",
+    "ja": "万象の書  ",
+    "ru": "Книга мироздания",
+    "fr": "Livre de récompenses du catalogue",
+    "th": "หนังสือแห่งโอมนิ",
+    "id": "Kitab Wanxiang"
+  },
+  "icon": "decoration-omni-tome",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

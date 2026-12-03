@@ -4,10 +4,10 @@
   "name": {
     "en": "Teal Lily",
     "zh": "青百合",
-    "ja": "シアンユリ",
+    "ja": "青いユリ",
     "ru": "Бирюзовая лилия",
-    "th": "ลิลลี่ฟ้า",
-    "id": "Bunga Lili Toska",
+    "th": "ลิลลี่สีเขียวอมฟ้า",
+    "id": "Teal Lily",
     "fr": "Lys turquoise"
   },
   "aliases": [
@@ -18,8 +18,7 @@
   "iconColor": "#9ac2bf",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -33,5 +32,8 @@
   "plant": {
     "species": "flower-lily",
     "colorFamily": "cyan"
-  }
+  },
+  "mainColors": [
+    "white"
+  ]
 }

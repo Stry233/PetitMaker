@@ -7,7 +7,7 @@
     "ja": "スモモの木",
     "ru": "Слива",
     "th": "ต้นพลัม",
-    "id": "Pohon Plum",
+    "id": "Plum Tree",
     "fr": "Prunier"
   },
   "aliases": [
@@ -39,5 +39,8 @@
   "plant": {
     "species": "tree-plum",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ]
 }

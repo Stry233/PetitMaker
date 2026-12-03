@@ -10,11 +10,6 @@ const KEY = 'sk-ant-api03-livekey';
 
 afterEach(async () => { await deleteVault(); vi.unstubAllGlobals(); });
 
-/** Lets the save's sealing, which runs after the save returns, finish. */
-async function settle(): Promise<void> {
-  for (let i = 0; i < 50; i++) await new Promise((resolve) => setTimeout(resolve, 0));
-}
-
 describe('a saved key', () => {
   spec('ASST-03', 'is sealed under a browser key that cannot be exported, and no copy of it stays readable', async () => {
     const local = memoryLocalStorage();
@@ -24,7 +19,11 @@ describe('a saved key', () => {
     await deleteVault();
 
     saveAgentSettings({ ...loadAgentSettings(), provider: 'claude', keys: { claude: KEY } }, newSealState());
-    await settle();
+    // The sealing runs after the save returns: it is done once the record names the sealed keys and the vault holds the browser key.
+    await vi.waitFor(() => {
+      expect(local.written()).toContain('keysSealed');
+      expect(vault.values().some((v) => v instanceof CryptoKey)).toBe(true);
+    });
 
     const written = local.written();
     expect(written).not.toContain(KEY);

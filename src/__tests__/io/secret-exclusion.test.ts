@@ -269,7 +269,7 @@ describe('history/undo state never enters share payloads', () => {
     const decoded = await decodeMapPayload(payload);
 
     // decoded.canonical.cells is RLE-encoded like a save file's, so the save codec expands it.
-    const rebuilt = deserialize(JSON.stringify(toSaveFile(decoded.canonical)), state.template);
+    const rebuilt = deserialize(JSON.stringify(toSaveFile(decoded.canonical, undefined, decoded.footprints)), state.template);
 
     expect(rebuilt.cells[3]![3]!.terrain?.type).toBe(TerrainType.Mountain);
     expect(rebuilt.cells[3]![3]!.terrain?.elevation).toBe(FINAL_ELEV);

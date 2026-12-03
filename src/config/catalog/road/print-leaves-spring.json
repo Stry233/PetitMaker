@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-leaves-spring",
   "name": {
-    "en": "Spring Leaves Print",
+    "en": "Spring Leaf Decal",
     "zh": "留春之叶印花",
-    "ja": "春の葉模様",
-    "ru": "Узор весенних листьев",
-    "th": "ลายใบไม้ฤดูใบไม้ผลิ",
-    "id": "Motif Daun Musim Semi",
-    "fr": "Motif de feuilles printanières"
+    "ja": "春の葉のプリント",
+    "ru": "Принт «Весенние листья»",
+    "th": "ลายพิมพ์ใบไม้ฤดูใบไม้ผลิ",
+    "id": "Cap Daun Liuchun",
+    "fr": "Imprimé fleur de printemps"
   },
   "color": "#b2ca71",
   "width": 1,

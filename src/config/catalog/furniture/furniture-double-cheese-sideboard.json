@@ -1,0 +1,48 @@
+{
+  "id": "furniture-double-cheese-sideboard",
+  "category": "furniture",
+  "name": {
+    "en": "Double Cheese Sideboard",
+    "zh": "双层芝士餐边柜",
+    "ja": "ダブルチーズダイニングボード  ",
+    "ru": "Буфет «Двойной сыр»",
+    "fr": "Buffet double fromage",
+    "th": "ตู้ไซด์บอร์ดชีสสองชั้น",
+    "id": "Double Cheese Sideboard"
+  },
+  "icon": "furniture-double-cheese-sideboard",
+  "width": 2,
+  "height": 1,
+  "loadValue": 104.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "厨房用品",
+    "Kitchenware",
+    "橱柜",
+    "Kitchen Counters"
+  ]
+}

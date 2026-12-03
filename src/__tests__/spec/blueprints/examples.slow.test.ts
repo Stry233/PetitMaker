@@ -27,9 +27,6 @@ function waterExamples(): { name: string; body: BlueprintBody }[] {
   return examples().filter((r) => r.body.cells.some((c) => c?.type === TerrainType.Water)).map((r) => ({ name: r.name, body: r.body }));
 }
 
-/** Each test below lays a whole example several times, its objects included. */
-const LAYS_TIMEOUT = 60_000;
-
 spec('BLUE-13', 'together the examples carry mountain, water and objects', () => {
   const carried = new Set<string>();
   for (const { body } of examples()) {
@@ -50,7 +47,7 @@ for (const record of examples()) {
       expect({ quarters, skips }).toEqual({ quarters, skips: { ground: 0, objects: 0, capped: 0, unknown: 0 } });
       expect(isLegalMap(w.state, w.sandbox.kit.registry), `quarters ${quarters}`).toBe(true);
     }
-  }, LAYS_TIMEOUT);
+  });
 }
 
 /** Uneven ground under a w by h patch whose top-left is `g`: two halves, layer 1 and layer 2, side by
@@ -115,7 +112,7 @@ for (const { name, body } of waterExamples()) {
       expect(isLegalMap(w.state, w.sandbox.kit.registry), label).toBe(true);
       expectGhostTold(w, cells, preview, res.skips.ground, label);
     }
-  }, LAYS_TIMEOUT);
+  });
 }
 
 spec('BLUE-08', 'a waterfall whose cap cannot land keeps the rest of its water, standing legal, with the ghost marking what it skips', () => {

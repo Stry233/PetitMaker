@@ -1,0 +1,51 @@
+{
+  "id": "furniture-laneway-iron-round-table",
+  "category": "furniture",
+  "name": {
+    "en": "Laneway Iron Round Table",
+    "zh": "街巷铁艺圆桌",
+    "ja": "街頭の鉄製テーブル",
+    "ru": "Уличный кованый круглый стол",
+    "fr": "Table ronde en fer rue urbaine",
+    "th": "โต๊ะกลมเหล็กดัดรายทาง",
+    "id": "Laneway Iron Round Table"
+  },
+  "icon": "furniture-laneway-iron-round-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 124.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "grey",
+    "green"
+  ],
+  "gameWords": [
+    "餐桌"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "furniture-supermarket-checkout-counter",
+  "category": "furniture",
+  "name": {
+    "en": "Supermarket Checkout Counter",
+    "zh": "超市柜台",
+    "ja": "スーパーのキャビネット  ",
+    "ru": "Прилавок для супермаркета",
+    "fr": "Comptoir de caisse de supermarché",
+    "th": "เคาน์เตอร์ซูเปอร์มาร์เก็ต",
+    "id": "Supermarket Checkout Counter"
+  },
+  "icon": "furniture-supermarket-checkout-counter",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "counter",
+    "series": "supermarket"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

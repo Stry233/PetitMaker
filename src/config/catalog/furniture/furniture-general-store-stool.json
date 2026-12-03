@@ -1,0 +1,47 @@
+{
+  "id": "furniture-general-store-stool",
+  "category": "furniture",
+  "name": {
+    "en": "General Store Stool",
+    "zh": "小卖部矮凳",
+    "ja": "売店の小さなスツール",
+    "ru": "Табурет для магазина",
+    "fr": "Tabouret Épicerie de quartier",
+    "th": "ม้านั่งเตี้ยร้านของชำ",
+    "id": "General Store Stool"
+  },
+  "icon": "furniture-general-store-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "general-store"
+  },
+  "mainColors": [
+    "red"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

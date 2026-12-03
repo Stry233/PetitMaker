@@ -1,6 +1,6 @@
 /**
  * Every `panel.*` motion in the registry has a call site; that no source times its own motion is
- * `__tests__/ui/design/motion-registry.test.ts`'s scan, over every layer.
+ * `__tests__/ui/design/motion-registry.contract.test.ts`'s scan, over every layer.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ const DIR = 'src/ui/agent';
 
 /** Docking moves the panel and the whole interface together, so the `panel.pin.*` call sites live in
  *  the shell, outside the panel's lazy boundary. Only this file is added, since `ui/shell` motions are
- *  `motion-registry.test.ts`'s subject. */
+ *  `motion-registry.contract.test.ts`'s subject. */
 const DOCK_DRIVER = 'src/ui/shell/use-dock.ts';
 
 function sources(dir: string): { path: string; text: string }[] {

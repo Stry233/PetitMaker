@@ -1,0 +1,48 @@
+{
+  "id": "furniture-bazaar-stall",
+  "category": "furniture",
+  "name": {
+    "en": "Bazaar Stall",
+    "zh": "星空街展台",
+    "ja": "マーケットの屋台",
+    "ru": "Стенд с Галактического базара",
+    "fr": "Stand bazar",
+    "th": "บูธห้วงดารา",
+    "id": "Bazaar Stall"
+  },
+  "icon": "furniture-bazaar-stall",
+  "width": 2,
+  "height": 1,
+  "loadValue": 276,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "bazaar"
+  },
+  "mainColors": [
+    "green",
+    "blue"
+  ]
+}

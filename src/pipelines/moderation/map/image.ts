@@ -1,5 +1,4 @@
-import * as tf from '@tensorflow/tfjs';
-import { setWasmPaths } from '@tensorflow/tfjs-backend-wasm';
+import * as tf from './tf';
 import { NSFW_MODEL, TF_WASM_PATHS } from './assets';
 import { load } from 'nsfwjs/core';
 import { explicitImage } from './evidence';
@@ -7,7 +6,7 @@ import { crop } from './raster';
 
 /** `progress` is called after each step, so the caller can tell a slow check from a stalled one. */
 export async function checkImage(views: OffscreenCanvas[], assetBase: string, progress: () => void = () => {}): Promise<boolean> {
-  setWasmPaths({ ...TF_WASM_PATHS });
+  tf.setWasmPaths({ ...TF_WASM_PATHS });
   tf.enableProdMode();
   await tf.setBackend('wasm'); await tf.ready();
   progress();

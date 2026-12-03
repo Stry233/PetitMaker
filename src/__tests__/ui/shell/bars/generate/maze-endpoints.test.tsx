@@ -2,7 +2,7 @@
 /** The maze's end marks on the map: a mark answers the pointer as every pressable does, and dragging it
  *  still moves its end. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
 import { I18nProvider } from '../../../../../i18n/context';
 import { setActiveView } from '../../../../../view/active-view';
@@ -22,8 +22,6 @@ const ends: MazeEnds = { entrance: { cell: { x: 2, y: 2 }, kind: 'hole' }, exit:
 /** jsdom has no PointerEvent; MouseEvent carries every field the drag reads. */
 const pointer = (type: string, init: MouseEventInit = {}) => new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
 
-const settle = () => act(() => new Promise((r) => setTimeout(r, 80)));
-
 /** The scale a settled transform draws at, 1 where it draws none. */
 const scaleOf = (el: HTMLElement): number => Number(/scale\(([\d.]+)\)/.exec(el.style.transform)?.[1] ?? 1);
 
@@ -35,12 +33,10 @@ describe('a maze end mark', () => {
     render(<MotionConfig reducedMotion="always"><I18nProvider><MazeEndpoints ends={ends} onMove={() => {}} /></I18nProvider></MotionConfig>);
     const mark = screen.getByTestId('shell-gate-entrance');
     fireEvent.pointerEnter(mark, { pointerType: 'pen' });
-    await settle();
-    expect(scaleOf(mark)).toBeGreaterThan(1);
+    await waitFor(() => expect(scaleOf(mark)).toBeGreaterThan(1));
     fireEvent.pointerLeave(mark, { pointerType: 'pen' });
     fireEvent.pointerDown(mark, { pointerType: 'pen', isPrimary: true, button: 0 });
-    await settle();
-    expect(scaleOf(mark)).toBeLessThan(1);
+    await waitFor(() => expect(scaleOf(mark)).toBeLessThan(1));
     fireEvent.pointerUp(window, { pointerType: 'pen', isPrimary: true, button: 0 });
   });
 

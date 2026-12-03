@@ -1,0 +1,46 @@
+{
+  "id": "furniture-radiant-star-bench",
+  "category": "furniture",
+  "name": {
+    "en": "Radiant Star Bench",
+    "zh": "灿烂星双人椅",
+    "ja": "輝く星のベンチ",
+    "ru": "Скамья «Сияющие звёзды»",
+    "fr": "Banc étoile radieuse",
+    "th": "เก้าอี้คู่ประกายดาว",
+    "id": "Radiant Star Bench"
+  },
+  "icon": "furniture-radiant-star-bench",
+  "width": 2,
+  "height": 1,
+  "loadValue": 115.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench",
+    "series": "radiant-star"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "座椅"
+  ]
+}

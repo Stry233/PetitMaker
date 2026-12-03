@@ -5,11 +5,11 @@
   "name": {
     "en": "Geometric Terracotta Path",
     "zh": "菱花砖路",
-    "ja": "幾何学テラコッタの道",
-    "ru": "Геометрическая терракотовая дорожка",
-    "th": "ทางดินเผาลายเรขาคณิต",
-    "id": "Jalan Terakota Geometris",
-    "fr": "Chemin de terre cuite géométrique"
+    "ja": "花菱レンガの道",
+    "ru": "Терракотовая дорожка в ромбик",
+    "th": "ทางเดินอิฐลายข้าวหลามตัด",
+    "id": "Geometric Terracotta Path",
+    "fr": "Chemin de briques rhomboïdales"
   },
   "color": "#d36455",
   "width": 1,

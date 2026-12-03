@@ -81,8 +81,10 @@ function mount(): HTMLElement {
 
 /** Press `button`, drag by (dx, dy) past the 3px threshold, release. */
 function dragWith(el: HTMLElement, button: number, dx: number, dy: number): void {
-  el.dispatchEvent(pointer('pointerdown', { button, buttons: button === 1 ? 4 : 2, clientX: 100, clientY: 100 }));
-  window.dispatchEvent(pointer('pointermove', { button, clientX: 100 + dx, clientY: 100 + dy }));
+  // The held button's bit in the `buttons` mask, which every move of the drag reports.
+  const held = button === 1 ? 4 : 2;
+  el.dispatchEvent(pointer('pointerdown', { button, buttons: held, clientX: 100, clientY: 100 }));
+  window.dispatchEvent(pointer('pointermove', { button, buttons: held, clientX: 100 + dx, clientY: 100 + dy }));
   window.dispatchEvent(pointer('pointerup', { button, clientX: 100 + dx, clientY: 100 + dy }));
 }
 

@@ -1,0 +1,12 @@
+{
+  "stateDriven": {
+    "primitives/ConfirmationModal.tsx": "the generic confirmation, opened from its caller's state",
+    "chrome/modals/export/review/ExportNotice.tsx": "the export it stands in front of, which awaits its decision",
+    "chrome/modals/import/DropImportOverlay.tsx": "a file dragged over the page",
+    "chrome/tour/TourDeck.tsx": "the tour, open while a run stands on a card or its summary",
+    "lite/LinkImport.tsx": "a map the page was opened with through a link, offered once the page settles"
+  },
+  "notWindows": {
+    "preview3d": "the 3D preview takes over the screen; its host mounts it while the flag is on"
+  }
+}

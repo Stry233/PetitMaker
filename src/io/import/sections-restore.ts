@@ -7,6 +7,7 @@
 
 import type { HistoryEntry } from '../../core/commands/command-apply';
 import { decodeHistory } from '../save/history-codec';
+import { writtenFootprints } from '../save/footprints';
 import type { GridState } from '../../core/model/types';
 import { isGenerationConfig } from '../save/generation-record';
 import { ELEVATION_MAX } from '../../core/game/profile';
@@ -70,7 +71,7 @@ export function applyOptionalSections(raw: unknown, deps: SectionRestoreDeps): S
 
   if ('history' in obj) {
     try {
-      const entries = decodeHistory(obj.history, deps.state.template, deps.state.objects);
+      const entries = decodeHistory(obj.history, deps.state.template, writtenFootprints(obj.footprints), deps.state.objects);
       if (entries && deps.executor) {
         deps.executor.restoreHistory(entries);
         restored.push('history');

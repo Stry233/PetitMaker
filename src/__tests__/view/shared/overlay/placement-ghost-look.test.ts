@@ -5,7 +5,7 @@
  * footprint; a refused placement tinted, washed and outlined in the loss red.
  */
 import '../../../_support/pixi-env';
-import { describe, expect } from 'vitest';
+import { beforeAll, describe, expect } from 'vitest';
 import * as THREE from 'three';
 import { spec } from '../../../_support/spec';
 import { OverlayLayer } from '../../../../view/map2d/layers/overlay-layer';
@@ -16,13 +16,13 @@ import { getTerrainColor, getZoneColor } from '../../../../view/map2d/draw/terra
 import { SAND_ZONE } from '../../../../core/game/zones';
 import { getCatalogItem } from '../../../../state/catalog';
 import { iconUrl } from '../../../../assets/icon-urls';
+import { loadEveryModel } from '../../../_support/models';
 import { mixedCellSet } from '../../../../core/grid/grids';
 import { TerrainType, type GridState } from '../../../../core/model/types';
 import { makeState } from '../../../_support/map-state';
 import { layerToY } from '../../../../view/map3d/geometry/coords';
 
 const TREE = 'tree-apple';
-const frame = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() => r()); });
 
 interface Data { fillStyle?: { color: number; alpha: number; visible: boolean }; lineStyle?: { color: number; width: number; visible: boolean } }
 const graphicsData = (overlay: OverlayLayer, field: string): Data[] =>
@@ -47,24 +47,24 @@ describe('the 2D placement ghost', () => {
     expect(sprite.tint).toBe(ghostTint(false));
   });
 
-  spec('UI-69', 'a valid footprint is only outlined; a refused one is washed and outlined in the loss red', async () => {
+  spec('UI-69', 'a valid footprint is only outlined; a refused one is washed and outlined in the loss red', () => {
     const overlay = new OverlayLayer(() => {});
     overlay.showGhost(mixedCellSet('object', [{ x: 2, y: 2 }, { x: 3, y: 2 }]), { placement: true, valid: true });
-    await frame();
+    overlay.flush();
     expect(fills(graphicsData(overlay, 'ghostGraphics'))).toEqual([]);
     expect(lines(graphicsData(overlay, 'ghostGraphics')).length).toBeGreaterThan(0);
 
     overlay.showGhost(mixedCellSet('object', [{ x: 2, y: 2 }, { x: 3, y: 2 }]), { placement: true, valid: false });
-    await frame();
+    overlay.flush();
     const data = graphicsData(overlay, 'ghostGraphics');
     expect(fills(data).map((f) => [f.color, f.alpha])).toContainEqual([GHOST_LOSS, GHOST_LOOK.refusedWash]);
     expect(lines(data).every((l) => l.color === GHOST_LOSS)).toBe(true);
   });
 
-  spec('UI-69', 'terrain blocks draw in their own layer colours, tinted when refused, see-through', async () => {
+  spec('UI-69', 'terrain blocks draw in their own layer colours, tinted when refused, see-through', () => {
     const overlay = new OverlayLayer(() => {});
     overlay.showGhost(mixedCellSet('terrain', blocks), { placement: true, valid: true, blocks });
-    await frame();
+    overlay.flush();
     const own = fills(graphicsData(overlay, 'blockGraphics')).map((f) => f.color);
     expect(own).toEqual(expect.arrayContaining(blocks.map((b) => getTerrainColor(b.terrain.type, b.terrain.elevation))));
     expect(overlayPart<{ alpha: number }>(overlay, 'laySlot').alpha).toBe(GHOST_LOOK.opacity);
@@ -72,18 +72,18 @@ describe('the 2D placement ghost', () => {
     expect(lines(graphicsData(overlay, 'blockGraphics')).length).toBeGreaterThan(0);
 
     overlay.showGhost(mixedCellSet('terrain', blocks), { placement: true, valid: false, blocks });
-    await frame();
+    overlay.flush();
     const refused = fills(graphicsData(overlay, 'blockGraphics')).map((f) => f.color);
     expect(refused).toEqual(expect.arrayContaining(blocks.map((b) => ghostColor(getTerrainColor(b.terrain.type, b.terrain.elevation), false))));
   });
 });
 
 describe('a ground ghost', () => {
-  spec('UI-69', "draws the ground a planet stroke turns in its zone's colour, in both views", async () => {
+  spec('UI-69', "draws the ground a planet stroke turns in its zone's colour, in both views", () => {
     const ground = [{ x: 4, y: 4, zone: SAND_ZONE }, { x: 5, y: 4, zone: SAND_ZONE }];
     const flat = new OverlayLayer(() => {});
     flat.showGhost(mixedCellSet('terrain', ground), { placement: true, valid: true, ground });
-    await frame();
+    flat.flush();
     expect(fills(graphicsData(flat, 'blockGraphics')).map((f) => f.color)).toEqual([getZoneColor(SAND_ZONE)]);
 
     const o = new OverlayLayer3D({ state: () => makeState(24, 24) as GridState, requestRender: () => {} });
@@ -115,11 +115,11 @@ describe('a refused road ghost in 2D', () => {
       return out;
     };
     overlay.showGhost(mixedCellSet('object', [{ x: 6, y: 6 }]), { placement: true, valid: false, tiles: [tile] });
-    await frame();
+    overlay.flush();
     expect(tints().length).toBeGreaterThan(0);
     expect(tints().every((t) => t === ghostTint(false))).toBe(true);
     overlay.showGhost(mixedCellSet('object', [{ x: 6, y: 6 }]), { placement: true, valid: true, tiles: [tile] });
-    await frame();
+    overlay.flush();
     expect(tints().every((t) => t === 0xffffff)).toBe(true);
   });
 
@@ -132,7 +132,7 @@ describe('a refused road ghost in 2D', () => {
     const overlay = new OverlayLayer(() => {}, () => live);
     const tile = { id: 'ghost', catalogId: material, position: { x: 6, y: 6 }, rotation: 0 as const, elevation: 0 };
     overlay.showGhost(mixedCellSet('object', [{ x: 6, y: 6 }]), { placement: true, valid: false, tiles: [tile] });
-    await frame();
+    overlay.flush();
     type Layer = { slot: { visible: boolean; mask: { geometry: { graphicsData: { shape: { x: number; width: number } }[] } } | null } };
     const layers = overlayPart<{ own: Layer; beside: Layer }>(overlay, 'roadLayers');
     const maskX = (l: Layer) => l.slot.mask!.geometry.graphicsData.map((d) => [d.shape.x / 64, d.shape.width / 64]);
@@ -143,6 +143,8 @@ describe('a refused road ghost in 2D', () => {
 });
 
 describe('the 3D placement ghost', () => {
+  // A model is fetched as a scene first draws it; these read the tree's own.
+  beforeAll(loadEveryModel);
   const overlayFor = (gs: GridState) => new OverlayLayer3D({ state: () => gs, requestRender: () => {} });
 
   spec('UI-69', 'an object shows its own model colours at the ghost opacity, red-tinted when refused', () => {

@@ -8,10 +8,8 @@
  * several regions, and hand-built fixtures of that shape join by luck.
  */
 import { placeObjectCommand } from '../../../../core/model/command-build';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// Synchronous route search on the real planet; over ten seconds for the ramp case.
-vi.setConfig({ testTimeout: 60_000 });
 import { CommandExecutor } from '../../../../core/commands/command-executor';
 import { categoryOf } from '../../../../state/catalog';
 import { cloneGridState } from '../../../../core/model/grid-model';

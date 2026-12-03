@@ -1,0 +1,49 @@
+{
+  "id": "furniture-scent-of-early-summer-round-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Scent of Early Summer Round Chair",
+    "zh": "初夏香氛圆椅",
+    "ja": "初夏のアロマスツール  ",
+    "ru": "Круглый стул «Аромат раннего лета»",
+    "fr": "Chaise ronde effluves estivales",
+    "th": "เก้าอี้กลมกลิ่นหอมต้นฤดูร้อน",
+    "id": "Scent of Early Summer Round Chair"
+  },
+  "icon": "furniture-scent-of-early-summer-round-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

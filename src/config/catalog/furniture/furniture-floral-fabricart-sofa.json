@@ -1,0 +1,49 @@
+{
+  "id": "furniture-floral-fabricart-sofa",
+  "category": "furniture",
+  "name": {
+    "en": "Floral Fabricart Sofa",
+    "zh": "碎绿布艺沙发",
+    "ja": "リーフ柄のファブリックソファ",
+    "ru": "Диван с цветочной обивкой",
+    "fr": "Canapé artissu à fleurs",
+    "th": "โซฟาผ้าลายดอกไม้",
+    "id": "Floral Fabricart Sofa"
+  },
+  "icon": "furniture-floral-fabricart-sofa",
+  "width": 3,
+  "height": 1,
+  "loadValue": 222,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "座椅",
+    "Seating",
+    "沙发",
+    "Sofas & Armchairs"
+  ]
+}

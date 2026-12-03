@@ -5,7 +5,7 @@
  * press a Ctrl+click makes, and the toasts a person reads. The map is a spec world the editor store
  * holds; a cell is ten screen pixels.
  */
-import { describe, expect, beforeEach, afterEach } from 'vitest';
+import { describe, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { useRef } from 'react';
 import { spec } from '../../_support/spec';
@@ -25,14 +25,21 @@ import { setToastPresenter } from '../../../platform/channels/toast-bus';
 import { resetStore, setStoreState } from '../../_support/store';
 import { headlessViewVerbs } from '../../_support/tool-manager';
 import { surfaceElevationAt } from '../../../state/object-geometry';
+import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
 import type { BuildShape } from '../../../state/editing/vocabulary';
 
 const ROSE = 'flower-rose';
 const DAISY = 'flower-daisy';
 const CABIN = 'building-forest-cabin';
-/** A one-cell item that turns and may be laid many at a time. */
-const STALL = 'building-stall';
+/** A one-cell item that turns and may be laid many at a time: the medium trading rack laid on whole
+ *  cells, since every one-cell item of the catalog that turns stands on half cells and so is placed
+ *  one at a time (EDIT-69). */
+const STALL = 'test-turning-stall';
+beforeAll(() => {
+  const rack = getCatalogItem('other-medium-trading-rack')!;
+  __setCatalogItem({ ...rack, id: STALL, traits: rack.traits.filter((t) => t.type !== 'halfStep') });
+});
 const noop = (): void => {};
 /** Each placement ghost the overlay was asked to show: its members, newest last. */
 let ghosts: { rotation: number }[][] = [];

@@ -26,7 +26,7 @@ const messages = (state: GridState, obj: PlacedObject) =>
 describe('exclusionRadius between houses and trees', () => {
   it('every house carries the trees\' spacing mechanism, at one cell', () => {
     for (const item of getCatalogByRole('home').filter(hasGate)) expect(findTrait(item, 'exclusionRadius'), item.id).toEqual({ type: 'exclusionRadius', radius: 1 });
-    expect(findTrait(getCatalogItem('building-stall'), 'exclusionRadius')).toBeUndefined();
+    expect(findTrait(getCatalogItem('other-medium-trading-rack'), 'exclusionRadius')).toBeUndefined();
   });
 
   it.each(ROTATIONS)('keeps a cell between two houses on every side, the second turned %i degrees', (rotation) => {
@@ -79,7 +79,7 @@ describe('exclusionRadius between houses and trees', () => {
     expect(messages(state, at('t2', TREE, 32, 30))).toEqual([]);
     const flower = getCatalogByRole('groundcover')[0]!.id;
     expect(messages(state, at('f', flower, 21, 16))).toEqual([]);
-    expect(messages(state, at('s', 'building-stall', 21, 16))).toEqual([]);
+    expect(messages(state, at('s', 'other-medium-trading-rack', 21, 16))).toEqual([]);
   });
 
   it('moving a house onto its own spot is not spacing against itself', () => {

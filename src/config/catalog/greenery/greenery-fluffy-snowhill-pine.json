@@ -1,0 +1,44 @@
+{
+  "id": "greenery-fluffy-snowhill-pine",
+  "category": "greenery",
+  "name": {
+    "en": "Fluffy Snowhill Pine",
+    "zh": "绒绒雪丘松树",
+    "ja": "モフモフの雪の丘のマツの木  ",
+    "ru": "Сосна «Пушистый сугроб»",
+    "fr": "Pin colline de neige duveteuse",
+    "th": "ต้นสนเนินหิมะนุ่มฟู",
+    "id": "Fluffy Snowhill Pine"
+  },
+  "icon": "greenery-fluffy-snowhill-pine",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "topiary",
+    "series": "fluffy-snow"
+  },
+  "mainColors": [
+    "white",
+    "grey"
+  ]
+}

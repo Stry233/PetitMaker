@@ -1,4 +1,4 @@
-import { LITE_HOST_ALIASES, liteAliases, webEditionBoundary } from './scripts/edition-build.mts';
+import { LITE_HOST_ALIASES, liteAliases, liteLocalePlugin, webEditionBoundary } from './scripts/edition-build.mts';
 import { liteBuildFolder } from './scripts/lite-package-core.mts';
 import { liteCompatibilityPlugin } from './scripts/lite-compat-build.mts';
 import { liteBuildPlugin } from './scripts/lite-build-plugin.mts';
@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundleReportPlugin } from './scripts/bundle-report-plugin.mts';
-import { WORKER_FILES_TOKEN, assetSizeManifest, moderationDir, moderationFingerprint, workerFileCollector, workerFileInjector } from './scripts/warm-build.mts';
+import { WORKER_FILES_TOKEN, assetSizeManifest, moderationDir, moderationFingerprint, ocrCoreFiles, workerFileCollector, workerFileInjector } from './scripts/warm-build.mts';
 import {
   HEADERS_POLICY,
   parseExtraConnectSrc,
@@ -81,11 +81,13 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url)).replace(/\\/g, '/').re
 export const DEP_SCAN_ENTRIES = ['index.html', 'scripts/internal/**/*.html'];
 
 /**
- * Vite's default deny list, plus nested worktrees and any dependency tree under tool output.
+ * Vite's default deny list, plus key files, nested worktrees and any dependency tree under tool output.
+ * The dev server serves every file under the root, dotfiles included, so a key kept under tool output
+ * (an evaluation's provider key) would otherwise be one fetch away from any page on the dev origin.
  * Anchored at the root so a checkout that is itself a nested worktree still serves its own files;
  * harness Vite caches under tool output stay servable.
  */
-export const SERVE_DENY = ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', `${ROOT}/.claude/**`, `${ROOT}/artifacts/**/node_modules/**`];
+export const SERVE_DENY = ['.env', '.env.*', '*.{crt,pem,key}', '.key', '**/.git/**', `${ROOT}/.claude/**`, `${ROOT}/artifacts/**/node_modules/**`];
 
 const { info: BUILD_INFO, stamped: BUILD_IS_STAMPED } = resolveBuildInfo({ readStamp });
 // Resolve once so generated HTML and the app receive the same deployment target.
@@ -155,6 +157,22 @@ function signInDevEndpoint(local: Record<string, string>): Plugin {
   };
 }
 
+/** Hands nsfwjs the image check's own TensorFlow.js (`pipelines/moderation/map/tf.ts`) for the full
+ *  package, and a stub for the Buffer polyfill it needs only for inline weights. */
+function imageCheckTf(): Plugin {
+  const swaps: Record<string, string> = {
+    '@tensorflow/tfjs': resolve('src/pipelines/moderation/map/tf.ts'),
+    buffer: resolve('src/pipelines/moderation/map/no-buffer.ts'),
+  };
+  return {
+    name: 'petit:image-check-tf',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      return importer?.replace(/\\/g, '/').includes('/node_modules/nsfwjs/') && Object.hasOwn(swaps, source) ? swaps[source]! : null;
+    },
+  };
+}
+
 // ONNX emits every runtime variant; unused jsep/jspi binaries exceed static-host file limits.
 function dropUnusedOrtBinariesPlugin(): Plugin {
   return {
@@ -175,6 +193,8 @@ export default defineConfig(({ mode, command }) => {
   // The web build fingerprints the map check's folder and lists each worker's files for the warm schedule.
   const webBuild = !lite && command === 'build';
   const moderationFolder = webBuild ? moderationDir() : 'moderation/';
+  // Console and debugger statements leave the production bundle here; the Oxc transform has no drop option.
+  const minify = mode !== 'development' ? { compress: { dropConsole: true, dropDebugger: true } } : undefined;
   // Production must identify a source build; local development can run before its first stamp.
   if (!BUILD_IS_STAMPED) {
     if (command === 'build') throw new Error(unstampedMessage(true));
@@ -194,10 +214,11 @@ export default defineConfig(({ mode, command }) => {
       },
     } : {}),
     plugins: [
-      ...(lite ? [liteCompatibilityPlugin()] : []),
+      ...(lite ? [liteCompatibilityPlugin(), liteLocalePlugin(LITE_HOST)] : []),
       react(),
       ...(!lite ? [signInDevEndpoint(loadEnv(mode, process.cwd(), ['MODELSCOPE_', 'SIGN_IN_']))] : []),
       ...(!lite ? [artworkBuildPlugin(), bundleReportPlugin(), webEditionBoundary()] : []),
+      ...(!lite ? [ocrCoreFiles()] : []),
       ...(webBuild ? [workerFileInjector(), moderationFingerprint(moderationFolder)] : []),
       ...(!lite ? [assetSizeManifest()] : []),
       ...(!lite ? [devCspExtensionPlugin(
@@ -207,6 +228,7 @@ export default defineConfig(({ mode, command }) => {
       lite ? liteBuildPlugin(LITE_HOST) : indexHeadPlugin(TARGET, process.env.PETIT_BASE_PATH || '/'),
       stampWatchPlugin(),
       dropUnusedOrtBinariesPlugin(),
+      imageCheckTf(),
     ],
     resolve: {
       alias: lite ? [...LITE_HOST_ALIASES[LITE_HOST.id], ...liteAliases] : [],
@@ -214,7 +236,7 @@ export default defineConfig(({ mode, command }) => {
     optimizeDeps: {
       entries: DEP_SCAN_ENTRIES,
       // Worker-only imports escape the initial scan; discovering them during inference reloads the page.
-      include: lite ? [] : ['onnxruntime-web/webgpu', 'onnxruntime-web', 'opencc-js/t2cn', 'obscenity', '@2toad/profanity', '@tensorflow/tfjs', '@tensorflow/tfjs-backend-wasm', 'nsfwjs/core', 'tesseract.js', 'wasm-feature-detect', 'cuss', 'linkify-it', 're2js'],
+      include: lite ? [] : ['onnxruntime-web/webgpu', 'onnxruntime-web', 'opencc-js/t2cn', 'obscenity', '@2toad/profanity', '@tensorflow/tfjs', '@tensorflow/tfjs-core', '@tensorflow/tfjs-core/dist/public/chained_ops/register_all_chained_ops', '@tensorflow/tfjs-layers', '@tensorflow/tfjs-backend-cpu', '@tensorflow/tfjs-backend-webgl', '@tensorflow/tfjs-backend-wasm', 'nsfwjs/core', 'tesseract.js', 'wasm-feature-detect', 'cuss', 'linkify-it'],
     },
     server: {
       /**
@@ -246,8 +268,14 @@ export default defineConfig(({ mode, command }) => {
       __PETIT_WORKER_FILES__: JSON.stringify(webBuild ? WORKER_FILES_TOKEN : ''),
     },
     // Module workers: the stylize inference worker code-splits (it loads one of two ONNX runtime
-    // builds), which Rollup cannot do inside an IIFE.
-    worker: { format: 'es', plugins: () => (webBuild ? [workerFileCollector()] : []) },
+    // builds), which Rollup cannot do inside an IIFE. They minify and drop annotations as Vite does
+    // for the page, so a lazy chunk a worker and the page both import (the moderation indexes)
+    // renders identically and ships as one file.
+    worker: {
+      format: 'es',
+      plugins: () => [imageCheckTf(), ...(webBuild ? [workerFileCollector()] : [])],
+      ...(minify ? { rolldownOptions: { output: { minify, comments: { annotation: false } } } } : {}),
+    },
     build: {
       outDir: lite ? liteBuildFolder(LITE_HOST.id) : 'dist',
       ...(lite ? { target: ['es2017', 'chrome61'], cssTarget: 'chrome61', cssCodeSplit: false } : {}),
@@ -255,11 +283,10 @@ export default defineConfig(({ mode, command }) => {
       // No inline module-preload polyfill → no inline <script>, so the CSP can keep a strict
       // `script-src 'self'` (no 'unsafe-inline'). Modern browsers support modulepreload natively.
       modulePreload: lite ? false : { polyfill: false },
-      // Console and debugger statements leave the production bundle here; the Oxc transform has no drop option.
       rolldownOptions: {
         output: {
           ...(lite ? { format: 'iife' as const, inlineDynamicImports: true } : {}),
-          minify: mode !== 'development' ? { compress: { dropConsole: true, dropDebugger: true } } : undefined,
+          minify,
         },
       },
     },

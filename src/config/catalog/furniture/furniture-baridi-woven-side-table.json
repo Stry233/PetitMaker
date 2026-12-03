@@ -1,0 +1,51 @@
+{
+  "id": "furniture-baridi-woven-side-table",
+  "category": "furniture",
+  "name": {
+    "en": "Baridi Woven Side Table",
+    "zh": "凉草编织边几",
+    "ja": "バリディのサイドテーブル",
+    "ru": "Плетёный приставной столик «Бариди»",
+    "fr": "Guéridon baridi",
+    "th": "โต๊ะสานจากหญ้าบาริดิ",
+    "id": "Baridi Woven Side Table"
+  },
+  "icon": "furniture-baridi-woven-side-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.85
+    }
+  ],
+  "furnishing": {
+    "part": "low-table",
+    "series": "baridi"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "茶几"
+  ]
+}

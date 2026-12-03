@@ -1,0 +1,43 @@
+{
+  "id": "utility-floradise-seesaw",
+  "category": "utility",
+  "name": {
+    "en": "Floradise Seesaw",
+    "zh": "花野栖居跷跷板",
+    "ja": "花薫る里のシーソー",
+    "ru": "Качели «Цветочная обитель»",
+    "fr": "Bascule floradis",
+    "th": "ม้ากระดกที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Seesaw"
+  },
+  "icon": "utility-floradise-seesaw",
+  "width": 3,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

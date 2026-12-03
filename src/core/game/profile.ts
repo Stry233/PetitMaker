@@ -207,9 +207,6 @@ export const PLANET_PROFILE = {
    *  rim is one cell wide between the grass and whatever lies beyond. The built-in planets' Boundary
    *  cells are exactly this set. */
   shoreRadius: 1,
-  /** The highest mountain layer a custom planet's ground may take while it is shaped; 0 keeps the
-   *  ground flat. Planets saved with higher layers still load, keep them and may be lowered. */
-  maxLayer: 0,
   /** Every custom template id starts with this; no built-in id does. */
   templatePrefix: 'custom-',
   /** The footprint turns a landmark may take while its planet is shaped. */

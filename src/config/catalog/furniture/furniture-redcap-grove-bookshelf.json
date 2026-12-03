@@ -1,0 +1,46 @@
+{
+  "id": "furniture-redcap-grove-bookshelf",
+  "category": "furniture",
+  "name": {
+    "en": "Redcap Grove Bookshelf",
+    "zh": "红伞之森书柜",
+    "ja": "赤キノコの森の本棚",
+    "ru": "Книжный шкаф «Алая сень»",
+    "fr": "Étagère bosquet des chapeaux rouges",
+    "th": "ตู้หนังสือผืนป่าในร่มแดง",
+    "id": "Redcap Grove Bookshelf"
+  },
+  "icon": "furniture-redcap-grove-bookshelf",
+  "width": 2,
+  "height": 1,
+  "loadValue": 150.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "redcap-grove"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "书柜"
+  ]
+}

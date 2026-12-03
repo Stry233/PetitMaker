@@ -1,0 +1,42 @@
+{
+  "id": "decoration-red-traffic-cone",
+  "category": "decoration",
+  "name": {
+    "en": "Red Traffic Cone",
+    "zh": "红色三角路障",
+    "ja": "赤いカラーコーン",
+    "ru": "Красный дорожный конус",
+    "fr": "Cône de signalisation rouge",
+    "th": "กรวยจราจรสีแดง",
+    "id": "Red Traffic Cone"
+  },
+  "icon": "decoration-red-traffic-cone",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture"
+  },
+  "mainColors": [
+    "red"
+  ]
+}

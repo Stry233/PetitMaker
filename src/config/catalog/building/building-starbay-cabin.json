@@ -2,13 +2,13 @@
   "id": "building-starbay-cabin",
   "category": "building",
   "name": {
-    "en": "Harpeno's Starhaven House",
+    "en": "Starhaven House (Harpeno)",
     "zh": "星泊湾小屋（哈佩诺）",
-    "ja": "ハーペノの家",
-    "ru": "Дом Харпено",
-    "th": "บ้านของฮาร์เปโน",
-    "id": "Rumah Harpeno",
-    "fr": "Maison de Harpeno"
+    "ja": "星降る入り江の家（ハーペノ）",
+    "ru": "Домик звёздной гавани (Харпено)",
+    "th": "บ้านอ่าวประกายดาว (ฮาร์เปโน)",
+    "id": "Starhaven House (Harpeno)",
+    "fr": "Maison baie stellaire (Harpeno)"
   },
   "aliases": [
     "橙",
@@ -38,5 +38,9 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "brown",
+    "orange"
   ]
 }

@@ -9,9 +9,6 @@ import { getCatalogItem } from '../../../../state/catalog';
 import { hexStringToNumber } from '../../../../core/base/color';
 import * as clipperModule from 'clipper-lib';
 
-// Each test imports the renderers afresh after a module reset, which is slow on a loaded machine.
-vi.setConfig({ testTimeout: 30_000 });
-
 // The clipper arrives when the test hands it over, never on the timing of a real chunk load.
 const arrivals = vi.hoisted(() => [] as Array<{ resolve(lib: unknown): void; reject(error: Error): void }>);
 vi.mock('../../../../view/shared/road/clipper-loader', () => ({

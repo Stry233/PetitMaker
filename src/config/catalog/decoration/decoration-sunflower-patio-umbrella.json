@@ -1,0 +1,47 @@
+{
+  "id": "decoration-sunflower-patio-umbrella",
+  "category": "decoration",
+  "name": {
+    "en": "Sunflower Patio Umbrella",
+    "zh": "向日葵遮阳伞",
+    "ja": "ヒマワリのパラソル",
+    "ru": "Зонт от солнца «Подсолнух»",
+    "fr": "Parasol tournesol",
+    "th": "ร่มกันแดดลายดอกทานตะวัน",
+    "id": "Sunflower Patio Umbrella"
+  },
+  "icon": "decoration-sunflower-patio-umbrella",
+  "width": 1,
+  "height": 1,
+  "loadValue": 155.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "parasol",
+    "series": "sunflower"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "遮阳伞"
+  ]
+}

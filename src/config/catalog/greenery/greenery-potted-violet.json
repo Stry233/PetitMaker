@@ -1,0 +1,55 @@
+{
+  "id": "greenery-potted-violet",
+  "category": "greenery",
+  "name": {
+    "en": "Potted Violet",
+    "zh": "紫罗兰盆栽",
+    "ja": "スミレの鉢植え",
+    "ru": "Фиалка в горшке",
+    "fr": "Pot de violettes",
+    "th": "กระถางไวโอเล็ต",
+    "id": "Potted Violet"
+  },
+  "icon": "greenery-potted-violet",
+  "width": 1,
+  "height": 1,
+  "loadValue": 114,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "purple"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

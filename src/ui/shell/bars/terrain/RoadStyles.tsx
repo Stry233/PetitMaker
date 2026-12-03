@@ -6,7 +6,8 @@ import { useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useSwapReel } from '../../../primitives/use-swap-clip';
 import { SwapIcon } from '../../../primitives/line-glyphs';
-import { iconUrl } from '../../../../assets/icon-urls';
+import { iconArt, type IconArt } from '../../../../assets/icon-urls';
+import { IconImage } from '../../../primitives/IconImage';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
 import { isSurfacePrint } from '../../../../core/model/traits';
 import { getRoadMaterials, getCatalogItem } from '../../../../state/catalog';
@@ -29,7 +30,7 @@ const NAME_LIFT = ROW.pad * SHELF_SCALE + SLACK - GROW;
 export interface MaterialSwatch {
   id: string;
   name: string;
-  icon?: string;
+  icon?: IconArt;
   color?: string;
   art?: ReactNode;
   rotation?: number;
@@ -45,7 +46,7 @@ export function RoadStyles() {
   const rotation = useEditorStore(s => s.placementRotation);
   const prints = isSurfacePrint(getCatalogItem(tileMaterial));
   const swatches = getRoadMaterials(prints).map((item): MaterialSwatch => ({
-    id: item.id, name: localizedName(item.name, locale), icon: item.icon ? iconUrl(item.icon) : undefined, color: item.color,
+    id: item.id, name: localizedName(item.name, locale), icon: item.icon ? iconArt(item.icon) : undefined, color: item.color,
     transparent: prints, rotation: prints && item.id === tileMaterial ? rotation : 0,
   }));
   const toggle = () => run('tool.road_family', { family: prints ? 'roads' : 'prints' });
@@ -134,14 +135,15 @@ function MaterialTile({ item, active, onPick, onReach, onLeave }: {
       {item.art ? (
         <span aria-hidden="true" style={{ position: 'relative', display: 'flex', color: PLATE_INK }}>{item.art}</span>
       ) : icon ? (
-        <img
-          src={icon}
-          alt=""
-          draggable={false}
+        <IconImage
+          art={icon}
+          width={INNER}
+          height={INNER}
+          fit="cover"
           style={{
             ...SWATCH_FACE,
             background: item.transparent ? DARK_PLATE : undefined,
-            objectFit: 'cover', transform: `rotate(${item.rotation ?? 0}deg)`,
+            transform: `rotate(${item.rotation ?? 0}deg)`,
             transition: cssMotion('frame.layout.adapt', ['transform']),
           }}
         />

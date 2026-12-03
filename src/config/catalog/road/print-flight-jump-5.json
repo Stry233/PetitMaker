@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "road",
   "name": {
-    "en": "Jump Tile Print 5",
+    "en": "Jump Tile Decal 5",
     "zh": "飞跃格印花5号",
-    "ja": "ジャンプマス模様5",
-    "ru": "Узор клетки прыжка 5",
-    "th": "ลายช่องกระโดด 5",
-    "id": "Motif Petak Lompatan 5",
-    "fr": "Motif de case de saut 5"
+    "ja": "フライトマス・5",
+    "ru": "Паттерн «Прыжковая плитка» 5",
+    "th": "ลายพิมพ์ช่องกระโดด 5",
+    "id": "Jump Tile Decal 5",
+    "fr": "Imprimé tuile de saut 5"
   },
   "color": "#8bc6c5",
   "width": 1,

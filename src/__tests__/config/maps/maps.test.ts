@@ -4,6 +4,8 @@ import { mapChunkAxes } from '../../../core/grid/map-chunks';
 import { LANDMARKS } from '../../../core/game/profile';
 import { CellZone } from '../../../core/game/zones';
 import { deriveBoundary, groundUnderRim } from '../../../core/model/shore';
+import { hasOriginalTerrain, planetTerrain } from '../../../core/model/template';
+import { TerrainType } from '../../../core/model/types';
 
 describe('getMapTemplate', () => {
   it('resolves a registered id to its own template', () => {
@@ -38,7 +40,6 @@ describe('getMapTemplate', () => {
 
 // Tafa's ground where the game's edit-mode outline and grass edges moved it off the layout sheet, in
 // the template frame as `x,y:zone`.
-const RIM_OVER_SEA = ['110,2:4', '34,6:4', '35,6:4'];
 const TAFA_COAST = [
   // A: west inner edge
   '16,12:4 16,13:4 16,14:4 16,15:4 16,16:4 16,17:4 16,18:4 16,19:4 16,20:4 16,21:4 16,22:4 16,23:4',
@@ -62,14 +63,12 @@ const TAFA_COAST = [
   '134,0:1 81,1:1 82,1:1 83,1:1 84,1:1 85,1:1 128,1:1 129,1:1 130,1:1 131,1:1 134,1:1 135,1:1 135,0:1',
   // R: east shore
   '162,94:0',
-  // G: north inner edge
-  '31,6:2 32,6:2 33,6:2',
+  // G: north inner edge, sand under the rim by the game's own ground (2026-11-28)
+  '31,6:4 32,6:4 33,6:4',
   // J: east inner edge
   '154,29:2',
   // H: north tongue shore
   '108,1:0 109,1:0 110,1:0 111,1:0 113,0:1 114,0:1 115,0:1 114,1:1 115,1:1',
-  // Rim cells no sand touches, beside the H shore and in the G notch: the shore rule reads sea under them
-  RIM_OVER_SEA.join(' '),
 ].join(' ').split(' ');
 
 describe('tafa coast', () => {
@@ -80,16 +79,45 @@ describe('tafa coast', () => {
       return `${x},${y}:${zones[y!]![x!]}`;
     });
     expect(read).toEqual(TAFA_COAST);
-    expect(TAFA_COAST).toHaveLength(140);
+    expect(TAFA_COAST).toHaveLength(137);
   });
 
-  it('keeps its rim and the ground under it as the shore rule derives them', () => {
+  it('keeps its rim and the ground under it as the shore rule derives them, sand beside every rim cell', () => {
     const { zones } = getMapTemplate('tafa');
     const ground = groundUnderRim(zones);
     expect(deriveBoundary(ground)).toEqual(zones);
-    expect(RIM_OVER_SEA.map((cell) => {
-      const [x, y] = cell.split(':')[0]!.split(',').map(Number);
-      return ground[y!]![x!];
-    })).toEqual([CellZone.Void, CellZone.Void, CellZone.Void]);
+    const rimOverSea = zones.flatMap((row, y) => row.flatMap((z, x) => (z === CellZone.Boundary && ground[y]![x] === CellZone.Void ? [`${x},${y}`] : [])));
+    expect(rimOverSea).toEqual([]);
+  });
+});
+
+// Every cell whose ground the game corrected on 2026-11-28, in the template frame as [x, y, zone
+// before, zone after]; the rim moves with the grass it is derived from.
+type Changed = readonly (readonly [x: number, y: number, before: number, after: number])[];
+const HEXIA_CHANGED: Changed = [[6, 34, 1, 0]];
+const TAFA_CHANGED: Changed = [[109, 2, 4, 1], [110, 2, 4, 0], [111, 2, 4, 1], [112, 2, 4, 1], [109, 3, 4, 1], [110, 3, 2, 4], [111, 3, 2, 4],
+  [118, 3, 4, 1], [110, 4, 2, 4], [117, 4, 2, 4], [30, 5, 4, 1], [31, 5, 4, 1], [32, 5, 4, 1], [33, 5, 4, 1], [34, 5, 4, 1], [75, 5, 4, 1],
+  [105, 5, 4, 1], [31, 6, 2, 4], [32, 6, 2, 4], [33, 6, 2, 4], [76, 6, 2, 4], [105, 6, 4, 1], [106, 6, 2, 4], [106, 7, 2, 4], [6, 34, 1, 0],
+  [3, 131, 1, 0], [47, 136, 1, 0], [48, 136, 1, 0], [49, 136, 1, 0], [33, 137, 1, 0], [48, 137, 1, 0], [49, 137, 1, 0], [51, 137, 1, 0],
+  [52, 137, 1, 0], [48, 138, 1, 0], [49, 138, 1, 0], [51, 138, 1, 0], [52, 138, 1, 0]];
+
+describe('the built-in planets against the game', () => {
+  it.each([['hexia', HEXIA_CHANGED], ['tafa', TAFA_CHANGED]] as const)('[PLAN-36] %s holds the game\'s ground on the corrected cells', (id, cells) => {
+    const t = getMapTemplate(id);
+    for (const [x, y, , after] of cells) expect(t.zones[y]![x], `${x},${y}`).toBe(after);
+  });
+
+  it('keeps the signatures their saves and share codes record', () => {
+    expect(getMapTemplate('hexia').signature).toBe(3695399512);
+    expect(getMapTemplate('tafa').signature).toBe(3856410696);
+  });
+
+  it.each([['hexia', 872], ['tafa', 755]] as const)('[PLAN-36] %s starts from the game\'s terrain: hills, %i cells of water and cut corners', (id, water) => {
+    const plane = planetTerrain(getMapTemplate(id));
+    expect(plane.filter((c) => c?.type === TerrainType.Water)).toHaveLength(water);
+    expect(plane.some((c) => c?.type === TerrainType.Mountain && c.elevation >= 5)).toBe(true);
+    expect(plane.some((c) => c?.corners && !c.patchOnly)).toBe(true);
+    expect(plane.some((c) => c?.patchOnly)).toBe(true);
+    expect(hasOriginalTerrain(getMapTemplate(id))).toBe(true);
   });
 });

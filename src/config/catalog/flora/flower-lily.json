@@ -4,18 +4,17 @@
   "name": {
     "en": "White Lily",
     "zh": "白百合",
-    "ja": "ホワイトユリ",
+    "ja": "白いユリ",
     "ru": "Белая лилия",
-    "th": "ลิลลี่ขาว",
-    "id": "Bunga Lili Putih",
+    "th": "ลิลลี่สีขาว",
+    "id": "White Lily",
     "fr": "Lys blanc"
   },
   "icon": "flower-lily",
   "iconColor": "#ad8c77",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-lily",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "white"
+  ]
 }

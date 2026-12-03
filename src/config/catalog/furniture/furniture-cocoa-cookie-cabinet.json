@@ -1,0 +1,48 @@
+{
+  "id": "furniture-cocoa-cookie-cabinet",
+  "category": "furniture",
+  "name": {
+    "en": "Cocoa Cookie Cabinet",
+    "zh": "可可饼干橱柜",
+    "ja": "ココアクッキーのキッチンカウンター  ",
+    "ru": "Шкафчик «Шоколадное печенье»",
+    "fr": "Armoire à biscuits au cacao",
+    "th": "ตู้ครัวคุกกี้โกโก้",
+    "id": "Cocoa Cookie Cabinet"
+  },
+  "icon": "furniture-cocoa-cookie-cabinet",
+  "width": 2,
+  "height": 1,
+  "loadValue": 121.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "厨房用品",
+    "Kitchenware",
+    "橱柜",
+    "Kitchen Counters"
+  ]
+}

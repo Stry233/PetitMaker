@@ -4,15 +4,13 @@
  * game's own dark edges and compression noise; the world keeps the calibrated scale whenever the
  * window fits the frame at the frame's height.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { CALIBRATED_FRAMING, CALIBRATED_WINDOW, placeWindow, surveyPlacement, WindowSurvey, worldMeasured, type Placement, type PictureSize } from '../../../../pipelines/planet-scan/frame/framing';
 import { SCAN_PROFILE } from '../../../../pipelines/planet-scan/profile';
 import { surveyFraming, surveyTimes } from '../../../../pipelines/planet-scan/media/survey';
 import type { PixelRect, RgbaImage } from '../../../../pipelines/planet-scan/types';
 import { hudFrame, rng } from '../synthetic';
 import { hudLayout } from '../../../../pipelines/planet-scan/frame/hud';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 const { width: FW, height: FH } = SCAN_PROFILE.frame;
 

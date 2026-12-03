@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readPlanetFile, serializeTemplate, writePlanetFile } from '../../../io/save/planet-codec';
 import { ImportError } from '../../../io/save/import-error';
+import { rleDecode } from '../../../io/save/rle';
 import { classifyImportFile } from '../../../io/import/kind';
 import { inspectImportFile } from '../../../io/import/file';
 import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
@@ -49,9 +50,9 @@ describe('a damaged planet file', () => {
   it('refuses a run count that would expand past the planet without expanding it', () => {
     const parsed = JSON.parse(file());
     const zones = `${Number.MAX_SAFE_INTEGER}*2`;
-    const started = performance.now();
     expect(reason(JSON.stringify({ ...parsed, template: { ...parsed.template, zones } }))).not.toBe('read');
-    expect(performance.now() - started).toBeLessThan(1000);
+    // The planet's cells decode through `rleDecode`, which weighs a run against the planet's area before writing a cell.
+    expect(() => rleDecode(zones, parsed.template.width * parsed.template.height)).toThrow('more cells than the map template holds');
   });
 
   it('[PLAN-08] refuses a template whose content does not hash to its id', () => {

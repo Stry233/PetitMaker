@@ -1,0 +1,53 @@
+{
+  "id": "decoration-pufferfish-teacup",
+  "category": "decoration",
+  "name": {
+    "en": "Pufferfish Teacup",
+    "zh": "鲀鲀茶杯",
+    "ja": "フグの湯呑み",
+    "ru": "Чашка «Иглобрюшка»",
+    "fr": "Tasse à thé poisson-globe",
+    "th": "ถ้วยชาปลาปักเป้า",
+    "id": "Pufferfish Teacup"
+  },
+  "icon": "decoration-pufferfish-teacup",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "white",
+    "brown"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

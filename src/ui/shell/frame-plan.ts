@@ -12,7 +12,7 @@ import {
   type FrameArt, type RailCell,
 } from './frame';
 import { CHARACTER_SEAT, PANEL_LEFT, PANEL_TOP, TOUCH_FRAME_REACH, modeRowSpan, uprightTopRow } from './panel-frame';
-import { EDGE, EDGE_LEFT, EDGE_RIGHT, EDGE_TOP, LABEL_BOX_DEPTH, MODE, PLATE_BAND, RAIL, RAIL_FLOOR, SHELF_HEADING_HEIGHT, SHELF_TABS, UPRIGHT_SPACE, UPRIGHT_TOUCH_EDGE } from './units';
+import { EDGE, EDGE_LEFT, EDGE_RIGHT, EDGE_TOP, LABEL_BOX_DEPTH, MODE, PLATE_BAND, RAIL, RAIL_FLOOR, SHELF_HEADING_HEIGHT, SHELF_TABS, UPRIGHT_MODE_GAP, UPRIGHT_SPACE, UPRIGHT_TOUCH_EDGE } from './units';
 
 /** A group of `n` round buttons broken into `files` files, in css px of depth. */
 const foldedHeight = (n: number, files: number) => railStack(Math.ceil(n / files));
@@ -228,16 +228,17 @@ const PORTRAIT_BAR_H = BAR_PAD + MODE.height + MODE.label.gap + LABEL_BOX_DEPTH 
  * The upright mode row across the bottom bar, between the side margins `edges`: its blocks spread
  * across them up to twice the landscape gap, then centred on the window while that keeps them inside
  * the margins. `EDGE` exceeds `PLATE_OVERHANG`, so the splat under an end block stays on screen. Where
- * the blocks abutting still do not fit between the margins, the row scrolls in a box as wide as they leave.
+ * the blocks at `UPRIGHT_MODE_GAP` do not fit between the margins, the row scrolls at that gap in a box
+ * as wide as they leave.
  */
 function portraitModeRow(width: number, height: number, count: number, edges: { left: number; right: number }): FrameLayout['modeRow'] {
   const n = Math.max(1, count);
   const room = width - edges.left - edges.right;
-  if (room < modeRowSpan(n, 0)) {
-    return { left: edges.left, top: height - PORTRAIT_BAR_H + BAR_PAD, gap: 0, placement: 'bottom', band: PORTRAIT_BAR_H, scroll: { width: room } };
+  if (room < modeRowSpan(n, UPRIGHT_MODE_GAP)) {
+    return { left: edges.left, top: height - PORTRAIT_BAR_H + BAR_PAD, gap: UPRIGHT_MODE_GAP, placement: 'bottom', band: PORTRAIT_BAR_H, scroll: { width: room } };
   }
   const spread = n > 1 ? (room - n * MODE.size) / (n - 1) : 0;
-  const gap = Math.max(0, Math.min(2 * MODE.gap, spread));
+  const gap = Math.max(UPRIGHT_MODE_GAP, Math.min(2 * MODE.gap, spread));
   const left = Math.max(edges.left, (width - modeRowSpan(n, gap)) / 2);
   return { left, top: height - PORTRAIT_BAR_H + BAR_PAD, gap, placement: 'bottom', band: PORTRAIT_BAR_H };
 }

@@ -1,0 +1,49 @@
+{
+  "id": "decoration-paper-boat-lantern",
+  "category": "outdoor",
+  "name": {
+    "en": "Paper Boat Lantern",
+    "zh": "纸船水灯",
+    "ja": "紙船のランプ",
+    "ru": "Бумажный кораблик-фонарик",
+    "fr": "Lanterne flottante en papier",
+    "th": "โคมลอยน้ำเรือกระดาษ",
+    "id": "Paper Boat Lantern"
+  },
+  "icon": "decoration-paper-boat-lantern",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "water"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "on-water"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

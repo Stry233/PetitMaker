@@ -1,0 +1,53 @@
+{
+  "id": "utility-golden-savanna-camping-lantern",
+  "category": "utility",
+  "name": {
+    "en": "Golden Savanna Camping Lantern",
+    "zh": "落日原露营灯",
+    "ja": "夕焼け大地のランタン",
+    "ru": "Кемпинговый фонарь «Золотая саванна»",
+    "fr": "Lampe de camping savane dorée",
+    "th": "โคมไฟตั้งแคมป์ทุ่งตะวันรอน",
+    "id": "Golden Savanna Camping Lantern"
+  },
+  "icon": "utility-golden-savanna-camping-lantern",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "table-lamp",
+    "series": "golden-savanna"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "台灯"
+  ]
+}

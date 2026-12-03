@@ -1,0 +1,43 @@
+{
+  "id": "furniture-general-store-counter",
+  "category": "furniture",
+  "name": {
+    "en": "General Store Counter",
+    "zh": "小卖部柜台",
+    "ja": "売店のカウンター",
+    "ru": "Прилавок для магазина",
+    "fr": "Comptoir Épicerie de quartier",
+    "th": "เคาน์เตอร์ร้านของชำ",
+    "id": "General Store Counter"
+  },
+  "icon": "furniture-general-store-counter",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter",
+    "series": "general-store"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

@@ -8,13 +8,15 @@
  * region to find out where it may stand.
  *
  * The row is `Toast.tsx`'s own metrics: 11px of padding either side of a 21px line, plus the
- * container's 8px gap between one toast and the next.
+ * container's gap between one toast and the next.
  */
 import { useEffect, useState } from 'react';
 import { SPACE } from '../../design/styles';
 
 export const TOAST_BAND_TOP = 64;
-const TOAST_BAND_ROW = 51;
+/** The air between one toast and the next, in the band's own px. */
+export const TOAST_GAP = 8;
+const TOAST_BAND_ROW = 43 + TOAST_GAP;
 
 /** The root custom property that moves the whole band down, in chrome css px, past the surfaces
  *  standing in its place (`useToastBandShift`). */
@@ -41,14 +43,41 @@ export function useToastBandShift(px: number): void {
 }
 
 /** The root custom properties an upright frame publishes, in chrome css px: the margins it keeps at
- *  the window's left and right and where its top row ends, which a band tenant spanning the window keeps to. */
+ *  the window's left and right, which a band tenant spanning the window keeps to. */
 export const UPRIGHT_EDGE_LEFT_VAR = '--upright-edge-left';
 export const UPRIGHT_EDGE_RIGHT_VAR = '--upright-edge-right';
-export const UPRIGHT_TOP_VAR = '--upright-top';
+
+/** The root custom property every frame publishes, in chrome css px: where its top row ends, under
+ *  the mode tiles and their names on a wide window and under the corner actions upright. The band
+ *  stands no higher. */
+export const TOP_ROW_END_VAR = '--top-row-end';
 
 /** The root custom property a wide frame publishes, in chrome css px: the top of its second row (the
- *  character and the layer rail), which the greeting stands level with, clear of the mode row above. */
+ *  character and the layer rail), which the greeting stands level with. */
 export const WIDE_SECOND_ROW_VAR = '--wide-second-row';
+
+/** The root custom property the greeting publishes while it stands on a wide window and through its
+ *  exit, in chrome css px: the foot of its row. Level with the second row, it stands where the
+ *  refusals would, so they stand under it until it has gone; upright they stand over it. */
+export const ARRIVAL_FOOT_VAR = '--arrival-foot';
+
+/** The root custom property a standing dev-build notice publishes on a wide window, in chrome css px:
+ *  the foot of its row under the greeting's, which the refusals stand under while it stands. */
+export const DEV_NOTICE_FOOT_VAR = '--dev-notice-foot';
+
+/** The root custom property the toast band publishes while it stands upright, in its own css px,
+ *  which the greeting and the dev-build notice share (`NoticeBar.tsx:useNoticeZoom`): the height
+ *  its toasts take, however many stand and however many lines each wraps to. */
+export const TOAST_BAND_DEPTH_VAR = '--toast-band-depth';
+
+/** How far an upright tenant standing `room` (a CSS length in the notices' own px) under the band's
+ *  top drops to stand clear of the toasts above it, in those px: nothing while they fit that room. */
+export function toastClearance(room: string): string {
+  return `max(0px, var(${TOAST_BAND_DEPTH_VAR}, 0px) + ${TOAST_GAP}px - ${room})`;
+}
+
+/** The room the band leaves the greeting upright, one refusals' row, in the notices' own px. */
+export const ARRIVAL_TOAST_ROOM = `${TOAST_BAND_ROW}px`;
 
 /** What a band tenant keeps clear at the window's sides, in chrome px: a docked panel's strip, and
  *  upright the frame's side margins as well. */
@@ -94,19 +123,18 @@ export function toastRow(ratio: number): number {
   return TOAST_BAND_ROW / ratio;
 }
 
-/** The greeting's `top` in the band: under the refusals' row (`toastRow`, chrome px), moved with the
- *  band, and on a wide frame never above its second row. */
-export function arrivalTop(row: number): string {
-  return `max(${bandTop(TOAST_BAND_TOP + row)}, var(${WIDE_SECOND_ROW_VAR}, 0px))`;
-}
+/** The refusals' `top`: under the frame's top row and, on a wide window, under a standing greeting's
+ *  and dev-build notice's rows, and never above their place in the band, which a plate over the map
+ *  may have moved down. */
+export const TOAST_TOP = `max(var(${TOP_ROW_END_VAR}, 0px), var(${ARRIVAL_FOOT_VAR}, 0px), var(${DEV_NOTICE_FOOT_VAR}, 0px), ${bandTop(TOAST_BAND_TOP)})`;
 
-/** The refusals' `top` on an upright window: under the frame's top row, and never above their place
- *  in the band, which a plate over the map may have moved down. */
-export const UPRIGHT_TOAST_TOP = `max(var(${UPRIGHT_TOP_VAR}, 0px), ${bandTop(TOAST_BAND_TOP)})`;
-
-/** The greeting's `top` on an upright window: under the refusals' row (`row`, chrome px) there. */
-export function uprightArrivalTop(row: number): string {
-  return `max(calc(var(${UPRIGHT_TOP_VAR}, 0px) + ${row}px), ${arrivalTop(row)})`;
+/** The greeting's `top`: upright, one refusals' row (`row`, chrome px) under the refusals, from which
+ *  more toasts than that row holds push it down (`toastClearance`); wide, level with the frame's
+ *  second row, and never above the refusals' row in the band. */
+export function arrivalTop(row: number, upright: boolean): string {
+  return upright
+    ? `max(calc(var(${TOP_ROW_END_VAR}, 0px) + ${row}px), ${bandTop(TOAST_BAND_TOP + row)})`
+    : `max(var(${WIDE_SECOND_ROW_VAR}, 0px), ${bandTop(TOAST_BAND_TOP + row)})`;
 }
 
 /** A CSS `length` written in chrome css px, for a surface whose own px are `ratio` chrome px

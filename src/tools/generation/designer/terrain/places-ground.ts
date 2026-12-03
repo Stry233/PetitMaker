@@ -35,6 +35,13 @@ const RING_W = 1;
 
 // --- what may never be touched ------------------------------------------------------------------
 
+/** Mark the cells of `rect` that lie on a map `W` by `H` in `mask`. */
+export function markRect(mask: Uint8Array, rect: Rect, W: number, H: number): void {
+  for (let y = Math.max(0, rect.y); y < Math.min(H, rect.y + rect.h); y++) {
+    for (let x = Math.max(0, rect.x); x < Math.min(W, rect.x + rect.w); x++) mask[flatIndex(x, y, W)] = 1;
+  }
+}
+
 /**
  * The cells no later pass may change: the pavement and everything placed on the ground. The `flat`
  * trait needs a footprint plus one column right and one row below at one level, so a road cell
@@ -48,11 +55,7 @@ export function flatReservation(
   const W = template.width, H = template.height;
   const core = new Uint8Array(W * H);
   const doorsteps: MacroCoord[] = [];
-  const mark = (rect: Rect): void => {
-    for (let y = Math.max(0, rect.y); y < Math.min(H, rect.y + rect.h); y++) {
-      for (let x = Math.max(0, rect.x); x < Math.min(W, rect.x + rect.w); x++) core[flatIndex(x, y, W)] = 1;
-    }
-  };
+  const mark = (rect: Rect): void => markRect(core, rect, W, H);
   const markCell = (c: MacroCoord): void => {
     if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) core[flatIndex(c.x, c.y, W)] = 1;
   };

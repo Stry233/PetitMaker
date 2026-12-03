@@ -6,7 +6,7 @@
     "zh": "万象馆",
     "ja": "万象館",
     "ru": "Биосферикум",
-    "th": "แกลเลอรีโอมินิ",
+    "th": "แกลลอรีโอมนิ",
     "id": "Omni-Gallery",
     "fr": "Omni-galerie"
   },
@@ -17,7 +17,7 @@
   "icon": "facility-pavilion",
   "width": 6,
   "height": 5,
-  "loadValue": 651.7,
+  "loadValue": 551.7,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -34,5 +34,9 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "grey",
+    "white"
   ]
 }

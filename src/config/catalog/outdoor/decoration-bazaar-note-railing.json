@@ -1,0 +1,47 @@
+{
+  "id": "decoration-bazaar-note-railing",
+  "category": "outdoor",
+  "name": {
+    "en": "Bazaar Note Railing",
+    "zh": "星空街音符栏杆",
+    "ja": "マーケットの音符の柵",
+    "ru": "Нотное ограждение с Галактического базара",
+    "fr": "Balustrade musicale boulevard des étoiles",
+    "th": "รั้วตัวโน้ตห้วงดารา",
+    "id": "Bazaar Note Railing"
+  },
+  "icon": "decoration-bazaar-note-railing",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "bazaar"
+  },
+  "mainColors": [
+    "blue",
+    "orange"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

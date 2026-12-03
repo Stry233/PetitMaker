@@ -7,8 +7,9 @@
 import { describe, it, expect } from 'vitest';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
-import { parseTerrain } from '../../../io/save/terrain-token';
+import { parseTerrain } from '../../../core/model/terrain-text';
 import { decodeHistory, encodeHistory } from '../../../io/save/history-codec';
+import { STANDING_FOOTPRINTS } from '../../../io/save/footprints';
 import { migrateToCurrent } from '../../../io/save/format/migrate';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import type { PlacedObject } from '../../../core/model/types';
@@ -51,9 +52,8 @@ describe('deserialize rejects saves that do not fit the template', () => {
     const state = makeState(10, 10);
     const save = roundTripBase();
     save.cells = '999999999*_';
-    const t0 = performance.now();
-    expect(() => deserialize(JSON.stringify(save), state.template)).toThrow();
-    expect(performance.now() - t0).toBeLessThan(1000);
+    // The run's count is weighed against the template's area before a single cell is written.
+    expect(() => deserialize(JSON.stringify(save), state.template)).toThrow('more cells than the map template holds');
   });
 });
 
@@ -121,19 +121,19 @@ describe('history section content validation', () => {
   };
 
   it('accepts honest entries', () => {
-    expect(decodeHistory(section([entryWith([goodObj])]), bounds)).not.toBeNull();
+    expect(decodeHistory(section([entryWith([goodObj])]), bounds, STANDING_FOOTPRINTS)).not.toBeNull();
   });
 
   it('rejects entries carrying an unknown catalogId', () => {
     const forged = { ...goodObj, catalogId: 'not-a-real-item' };
-    expect(decodeHistory(section([entryWith([forged])]), bounds)).toBeNull();
+    expect(decodeHistory(section([entryWith([forged])]), bounds, STANDING_FOOTPRINTS)).toBeNull();
   });
 
   it('rejects entries with non-finite or out-of-bounds numbers', () => {
     const nan = { ...goodObj, elevation: Number.NaN };
-    expect(decodeHistory(section([entryWith([nan])]), bounds)).toBeNull();
+    expect(decodeHistory(section([entryWith([nan])]), bounds, STANDING_FOOTPRINTS)).toBeNull();
     const off = { ...goodObj, position: { x: 500, y: 2 } };
-    expect(decodeHistory(section([entryWith([off])]), bounds)).toBeNull();
+    expect(decodeHistory(section([entryWith([off])]), bounds, STANDING_FOOTPRINTS)).toBeNull();
   });
 
   it('rejects cell snapshots with illegal terrain', () => {
@@ -142,12 +142,12 @@ describe('history section content validation', () => {
       before: [{ coord: { x: 1, y: 1 }, cell: { zone: 2, terrain: { type: TerrainType.Mountain, elevation: 99 } } }],
       after: [],
     };
-    expect(decodeHistory(section([entry]), bounds)).toBeNull();
+    expect(decodeHistory(section([entry]), bounds, STANDING_FOOTPRINTS)).toBeNull();
   });
 
   it('still rejects wrong versions and shapes', () => {
-    expect(decodeHistory({ v: HISTORY_V + 1, totalSteps: 0, entries: [] }, bounds)).toBeNull();
-    expect(decodeHistory({ v: HISTORY_V, entries: 'nope' }, bounds)).toBeNull();
+    expect(decodeHistory({ v: HISTORY_V + 1, totalSteps: 0, entries: [] }, bounds, STANDING_FOOTPRINTS)).toBeNull();
+    expect(decodeHistory({ v: HISTORY_V, entries: 'nope' }, bounds, STANDING_FOOTPRINTS)).toBeNull();
   });
 });
 

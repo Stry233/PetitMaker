@@ -3,10 +3,8 @@
 // are the ones a commit cannot repair: every anchor gets a spot, no two footprints share a cell, a
 // footprint stays inside its lot, and every door either faces the lot's entry side or the court lane
 // that leads back to it.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
-// Synchronous design-plan batches over both templates; about fifteen seconds on an idle machine.
-vi.setConfig({ testTimeout: 60_000 });
 import { MAP_TEMPLATES } from '../../../../../config/maps';
 import type { MapTemplate, Rotation } from '../../../../../core/model/types';
 import type { Rect } from '../../../../../core/grid/rect';
@@ -16,7 +14,8 @@ import { planAnchors, type AnchorPlan } from '../../../../../tools/generation/de
 import { planDesignFor } from '../_design-plan';
 import { memo } from '../_designed-map';
 import { anchorCatalogItems } from '../../../../../tools/generation/designer/places/region-list';
-import { DOOR_ROTATION, type DesignPlan } from '../../../../../tools/generation/designer/types';
+import type { DesignPlan } from '../../../../../tools/generation/designer/types';
+import { DOOR_ROTATION } from '../../../../../core/grid/directions';
 
 const HEXIA = MAP_TEMPLATES['hexia']!;
 const TAFA = MAP_TEMPLATES['tafa']!;

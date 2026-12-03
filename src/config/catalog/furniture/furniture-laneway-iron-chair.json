@@ -1,0 +1,47 @@
+{
+  "id": "furniture-laneway-iron-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Laneway Iron Chair",
+    "zh": "街巷铁艺椅",
+    "ja": "街頭の鉄製チェア",
+    "ru": "Уличный кованый стул",
+    "fr": "Chaise en fer rue urbaine",
+    "th": "เก้าอี้เหล็กดัดรายทาง",
+    "id": "Laneway Iron Chair"
+  },
+  "icon": "furniture-laneway-iron-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

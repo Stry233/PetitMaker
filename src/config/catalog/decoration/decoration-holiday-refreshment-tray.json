@@ -1,0 +1,54 @@
+{
+  "id": "decoration-holiday-refreshment-tray",
+  "category": "decoration",
+  "name": {
+    "en": "Holiday Refreshment Tray",
+    "zh": "假日特调饮品组",
+    "ja": "ホリデーの特製ドリンクセット  ",
+    "ru": "Набор для напитков «Каникулы»",
+    "fr": "Plateau de rafraîchissements Vacances",
+    "th": "ชุดเครื่องดื่มสูตรพิเศษวันหยุด",
+    "id": "Holiday Refreshment Tray"
+  },
+  "icon": "decoration-holiday-refreshment-tray",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop",
+    "series": "holiday"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

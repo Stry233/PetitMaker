@@ -11,6 +11,7 @@
 
 import type { ProvenanceState } from '../provenance/types';
 import type { AnnotationsState } from './annotations';
+import type { FurnishingFacts } from './furnishing';
 import type { PlacedGroup } from './placed-group';
 import type { GridCell, GridId } from '../grid/grids';
 import type { LocalizedName } from './locale';
@@ -42,6 +43,9 @@ export interface TerrainCell {
    *  already was; it never invents a base. Absent (old saves) ⇒ falls back to `elevation - 1`. */
   patchBase?: number;
 }
+
+/** A planet's terrain as a map holds it: one terrain cell, or none, per cell, row-major over its template. */
+export type PlanetTerrain = readonly (TerrainCell | null)[];
 
 // --- The Macro-Cell ---
 export interface MacroCell {
@@ -90,6 +94,10 @@ export interface PlacedObject {
  *  the kernel and the engines never name one and ask a category role or a trait instead. */
 export type CategoryId = string;
 
+/** A surface an item may stand on: dry ground, a mountain's top included, the surface of water, or
+ *  the top of a table (an item carrying `tableTop`). */
+export type StandingSurface = 'ground' | 'water' | 'table';
+
 export type PlacementTrait =
   | { type: 'flat' }
   | { type: 'waterSpan'; min: number; max: number }
@@ -107,9 +115,10 @@ export type PlacementTrait =
   // the layer the object stands at (a landmark).
   | { type: 'terrainBase' }
   // May anchor on the half-cell grid in both axes (whole or half integer
-  // position), not the macro grid only — the game's exception for ramps and
-  // bridges, which lets a deck align flush with the terrain grid, and for the
-  // landmarks, which a planet being shaped moves in half cells.
+  // position), not the macro grid only: the game's exception for an item whose
+  // footprint has a half-cell side, so it sits flush against whole-cell
+  // neighbours, for ramps and bridges, which lets a deck align flush with the
+  // terrain grid, and for the landmarks, which a planet being shaped moves in half cells.
   | { type: 'halfStep' }
   // Turns as a whole footprint about its centre (width and height swap) while the map it stands
   // on is being shaped, and only unlocked; its art rests upright in every footprint while a spin plays each turn.
@@ -117,7 +126,17 @@ export type PlacementTrait =
   // The ground zones a footprint may stand on (V-ZONE-01): wholly on buildable ground (`onGrass`),
   // wholly on the shore's sand (`onSand`), or across the boundary between the two
   // (`acrossBoundary`). An item without it stands wholly on buildable ground only.
-  | { type: 'groundZones'; onGrass: boolean; onSand: boolean; acrossBoundary: boolean };
+  | { type: 'groundZones'; onGrass: boolean; onSand: boolean; acrossBoundary: boolean }
+  // The surfaces its footprint may stand on, wholly on one of them (V-PLACE-TRAIT): on water it stands
+  // at the water's own layer, on a table when its footprint lies wholly within the table's. An item
+  // without it stands on ground only.
+  | { type: 'surfaces'; on: readonly StandingSurface[] }
+  // A table: an item that may stand on a table stands on its top, `height` cells above the ground
+  // the table stands on, wherever its footprint lies wholly within the table's.
+  | { type: 'tableTop'; height: number }
+  // A rug: it lies flat on the ground and adds no height, so any other object but a rug may share its
+  // cells and stands on the ground under it; it draws and picks beneath them.
+  | { type: 'rug' };
 
 /** The colour families a plant can read as at map scale, in the order generation offers them.
  *  Neutrals (grey, black, brown) name no plant. */
@@ -142,6 +161,8 @@ export interface CatalogItem {
   /** Icon PNG basename under src/assets/icons/ (catalog/ or ui/), resolved by iconUrl(). */
   icon?: string;
   color?: string;
+  /** The footprint at rotation 0, in placement cells: whole, or a multiple of half a cell on an item
+   *  carrying `halfStep`. */
   width: number;
   height: number;
   loadValue: number;
@@ -165,6 +186,8 @@ export interface CatalogItem {
   strokeCurve?: boolean;
   /** A tree's or a flower's species and colour family. */
   plant?: PlantFacts;
+  /** A build-menu item's part in a furniture set and its series. */
+  furnishing?: FurnishingFacts;
 }
 
 // --- Map Template ---
@@ -190,10 +213,9 @@ export interface MapTemplate {
   zones: CellZone[][];
   /** At most one of each landmark, in profile order. */
   landmarks: LandmarkConfig[];
-  /** Row-major initial mountain elevations (0 = bare), laid on every fresh state built from this template. */
-  terrain?: Uint8Array;
-  /** Row-major initial water cells (1 = water at the layer `terrain` gives, 0 when absent), laid with `terrain`. */
-  water?: Uint8Array;
+  /** The planet's terrain in the map cell text (`terrain-text.ts:encodePlanetTerrain`), row-major; absent
+   *  when it has none. Read through `template.ts:planetTerrain`, which also derives the base every map lays. */
+  cells?: string;
   /** Complete reference grid, including sea outside the saved cell rectangle. Origin uses macro cells. */
   chunkGrid?: ChunkGrid;
   /** A built-in template's signature as its saves and share codes record it, which stays fixed when

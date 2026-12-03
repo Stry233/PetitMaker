@@ -5,11 +5,11 @@
   "name": {
     "en": "Cobblestone Path",
     "zh": "广场石砖路",
-    "ja": "石畳の道",
-    "ru": "Булыжная дорожка",
-    "th": "ทางหินกรวด",
-    "id": "Jalan Batu Bulat",
-    "fr": "Chemin de pavés"
+    "ja": "広場の石畳の道",
+    "ru": "Брусчатая дорога",
+    "th": "ทางปูหินคอบเบิล",
+    "id": "Cobblestone Path",
+    "fr": "Chemin pavé"
   },
   "color": "#bcad9c",
   "width": 1,

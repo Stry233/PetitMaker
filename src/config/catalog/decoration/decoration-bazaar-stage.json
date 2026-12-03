@@ -1,0 +1,43 @@
+{
+  "id": "decoration-bazaar-stage",
+  "category": "decoration",
+  "name": {
+    "en": "Bazaar Stage",
+    "zh": "星空街舞台",
+    "ja": "マーケットのステージ",
+    "ru": "Сцена с Галактического базара",
+    "fr": "Scène bazar",
+    "th": "เวทีถนนห้วงดารา",
+    "id": "Bazaar Stage"
+  },
+  "icon": "decoration-bazaar-stage",
+  "width": 2.5,
+  "height": 2,
+  "loadValue": 162,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "bazaar"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

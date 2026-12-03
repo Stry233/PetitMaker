@@ -1,0 +1,46 @@
+{
+  "id": "decoration-floradise-wishing-fountain",
+  "category": "outdoor",
+  "name": {
+    "en": "Floradise Wishing Fountain",
+    "zh": "花野栖居心愿池",
+    "ja": "花薫る里の噴水",
+    "ru": "Фонтан желаний «Цветочная обитель»",
+    "fr": "Fontaine à souhait floradis",
+    "th": "สระขอพรที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Wishing Fountain"
+  },
+  "icon": "decoration-floradise-wishing-fountain",
+  "width": 2,
+  "height": 2,
+  "loadValue": 249.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "喷泉"
+  ]
+}

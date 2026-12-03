@@ -1,0 +1,47 @@
+{
+  "id": "decoration-leisurely-pause-patio-umbrella",
+  "category": "decoration",
+  "name": {
+    "en": "Leisurely Pause Patio Umbrella",
+    "zh": "得闲遮阳伞",
+    "ja": "閑暇の日よけ傘  ",
+    "ru": "Зонт от солнца для патио «Блаженная нега»",
+    "fr": "Parasol de terrasse Loisirs paisibles",
+    "th": "ร่มกันแดดยามว่าง",
+    "id": "Leisurely Pause Patio Umbrella"
+  },
+  "icon": "decoration-leisurely-pause-patio-umbrella",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "parasol",
+    "series": "leisurely-pause"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "遮阳伞"
+  ]
+}

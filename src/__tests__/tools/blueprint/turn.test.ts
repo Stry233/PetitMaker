@@ -5,7 +5,7 @@ import { makeRng, type Rng } from '../../../core/base/rng';
 import { CORNER_TRIMS, ROTATIONS, TerrainType, type Corners } from '../../../core/model/types';
 import { getPlacedObjectSize } from '../../../state/object-geometry';
 
-const STALL = 'building-stall';
+const STALL = 'other-medium-trading-rack';
 const PAVILION = 'facility-pavilion';
 const BRIDGE = 'bridge-iron';
 const RAMP = 'ramp-grassy';

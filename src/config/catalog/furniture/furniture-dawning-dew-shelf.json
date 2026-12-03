@@ -1,0 +1,49 @@
+{
+  "id": "furniture-dawning-dew-shelf",
+  "category": "furniture",
+  "name": {
+    "en": "Dawning Dew Shelf",
+    "zh": "沐芒置物架",
+    "ja": "マンゴーシャワーのラック",
+    "ru": "Стеллаж для растений «Сияние росы»",
+    "fr": "Étagère rosée matinale",
+    "th": "ชั้นวางของชโลมแสง",
+    "id": "Dawning Dew Shelf"
+  },
+  "icon": "furniture-dawning-dew-shelf",
+  "width": 1,
+  "height": 1,
+  "loadValue": 157.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "dawning-dew"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "置物架",
+    "架子",
+    "Racks & Shelving",
+    "Shelves"
+  ]
+}

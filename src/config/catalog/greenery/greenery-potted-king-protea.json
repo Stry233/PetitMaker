@@ -1,0 +1,49 @@
+{
+  "id": "greenery-potted-king-protea",
+  "category": "greenery",
+  "name": {
+    "en": "Potted King Protea",
+    "zh": "帝王花盆栽",
+    "ja": "キングプロテアの鉢植え",
+    "ru": "Протея в горшке",
+    "fr": "Pot de protées royales",
+    "th": "กระถางคิงโพรเทีย",
+    "id": "Potted King Protea"
+  },
+  "icon": "greenery-potted-king-protea",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

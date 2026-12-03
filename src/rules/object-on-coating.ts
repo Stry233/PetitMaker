@@ -1,13 +1,14 @@
 /** Finished strokes must leave each solid object on a compatible surface. */
 import { type Rect, rectIntersection, rectsOverlap } from '../core/grid/rect';
 import { bodyEvidence } from '../core/grid/footprint';
-import { isCrossing, standsOnCoating } from '../core/model/traits';
+import { isCrossing, ridesTables, standsOnCoating } from '../core/model/traits';
 import { entriesCovering, getObjectIndex } from '../state/object-index';
+import { tableUnder } from '../state/table-top';
 import { definePostRule } from './define';
 
 export const objectOnCoatingRule = definePostRule({
   id: 'V-PLACE-COATED',
-  description: 'An item with coatingSupport may stand on any road, an item with growsOnPlantable on a plantable coating, and a bridge or ramp over any road. Any other solid object needs ground with no coating under it.',
+  description: 'An item with coatingSupport may stand on any road, an item with growsOnPlantable on a plantable coating, a bridge or ramp over any road, and an item on a table over whatever the table stands on. Any other solid object needs ground with no coating under it.',
 
   validate(state, opts, fail) {
     const index = getObjectIndex(state);
@@ -20,6 +21,7 @@ export const objectOnCoatingRule = definePostRule({
     const evidence: Rect[] = [];
     for (const e of index.entries) {
       if (e.coating || isCrossing(e.item)) continue;
+      if (ridesTables(e.item) && tableUnder(state, e.obj, e.item)) continue;
       if (opts?.firstOnly && evidence.length > 0) break;
       for (const road of entriesCovering(index, e.rect)) {
         if (!road.coating) continue;

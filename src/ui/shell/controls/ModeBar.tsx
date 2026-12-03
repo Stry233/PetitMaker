@@ -6,7 +6,7 @@
  */
 import { useUiPreviewPose, type UiPreviewPose } from '../../design/preview';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
-import type { ItemCategory } from '../../../config/catalog/categories';
+import type { ShelfTabId } from '../../../config/catalog/categories';
 import { AnimatePresence, motion, usePresence, useReducedMotionConfig } from 'framer-motion';
 import type { BuildMode } from '../../../state/editing/edit-mode';
 import { barInFront, type BarFront } from '../../../state/keymap/toolbar';
@@ -115,7 +115,7 @@ export function ModeBar({ mode, surface }: { mode: BuildMode; surface: ContentTy
   // Touch multi-select stands in whatever bar the mode shows until Done.
   const multi = useEditorStore((s) => s.multiSelectLatched);
   // Multi-select unmounts the object shelf without leaving the mode, so Done gives it back on the same tab.
-  const shelfTab = useRef<ItemCategory | null>(null);
+  const shelfTab = useRef<ShelfTabId | null>(null);
   useEffect(() => { if (mode !== 'object') shelfTab.current = null; }, [mode]);
   const toolbar = multi ? null : surface ?? (mode === 'annotate' ? 'notes' : null);
   // A picture of the region screen or the save step stands nothing under it: the live bar there is hidden and only holds its claim.

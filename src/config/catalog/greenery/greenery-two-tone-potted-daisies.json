@@ -1,0 +1,56 @@
+{
+  "id": "greenery-two-tone-potted-daisies",
+  "category": "greenery",
+  "name": {
+    "en": "Two-Tone Potted Daisies",
+    "zh": "双色雏菊盆栽",
+    "ja": "2色のデイジーの鉢植え  ",
+    "ru": "Двухцветная композиция из маргариток",
+    "fr": "Pot de marguerites deux couleurs",
+    "th": "กระถางเดซี่สองสี",
+    "id": "Two-Tone Potted Daisies"
+  },
+  "icon": "greenery-two-tone-potted-daisies",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown",
+    "yellow"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

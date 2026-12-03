@@ -1,0 +1,43 @@
+{
+  "id": "utility-professional-projector",
+  "category": "utility",
+  "name": {
+    "en": "Professional Projector",
+    "zh": "专业放映机",
+    "ja": "プロ用映写機  ",
+    "ru": "Профессиональный проектор",
+    "fr": "Projecteur professionnel",
+    "th": "เครื่องฉายภาพมืออาชีพ",
+    "id": "Professional Projector"
+  },
+  "icon": "utility-professional-projector",
+  "width": 1,
+  "height": 1,
+  "loadValue": 255.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "grey",
+    "blue"
+  ]
+}

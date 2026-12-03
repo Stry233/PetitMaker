@@ -8,6 +8,11 @@ import { budgetStencil } from '../../../../tools/generation/stencil/stencil-budg
 import { layStencilDecor, runStencilPlan } from '../../../../tools/generation/stencil/stencil-generator';
 import { LoadBudget } from '../../../../state/load-budget';
 import { makeState, makeExecutor } from '../../../_support/map-state';
+import { __setCatalogItem, getCatalogItem } from '../../../../state/catalog';
+
+/** A plant whose load the game's table lacks; every shipped plant has one. */
+const UNKNOWN_ID = 'stencil-budget-unknown-plant';
+__setCatalogItem({ ...getCatalogItem('shrub')!, id: UNKNOWN_ID, loadValue: 0, loadUnknown: true });
 
 const flower = { catalogId: 'flower-protea', rgb: 0x808080 };
 function slab(size: number): Stencil {
@@ -107,7 +112,7 @@ describe('complete stencils under regional budgets', () => {
   });
 
   it('does not exploit unknown loads as free color substitutes', () => {
-    const source = { ...plan(), objectPalette: [flower, { catalogId: 'shrub', rgb: 0x818181 }] };
+    const source = { ...plan(), objectPalette: [flower, { catalogId: UNKNOWN_ID, rgb: 0x818181 }] };
     const prepared = budgetStencil(makeState(), source, candidate => Array(candidate.stencil.width * candidate.stencil.height).fill(flower));
     expect(prepared?.plan.stencil.width).toBe(16);
     expect(prepared?.matches.filter(Boolean)).toHaveLength(100);
@@ -115,7 +120,7 @@ describe('complete stencils under regional budgets', () => {
   });
 
   it('retains unknown items when they were already selected', () => {
-    const unknown = { catalogId: 'shrub', rgb: 0x808080 };
+    const unknown = { catalogId: UNKNOWN_ID, rgb: 0x808080 };
     const source = { ...plan(), objectPalette: [unknown] };
     const prepared = budgetStencil(makeState(), source, () => Array(256).fill(unknown));
     expect(prepared?.adapted).toBe(false);
@@ -123,7 +128,7 @@ describe('complete stencils under regional budgets', () => {
   });
 
   it('retains every originally matched zero-load cell in a mixed-cost image', () => {
-    const unknown = { catalogId: 'shrub', rgb: 0x818181 };
+    const unknown = { catalogId: UNKNOWN_ID, rgb: 0x818181 };
     const source = { ...plan(), objectPalette: [flower, unknown] };
     const original = Array.from({ length: 256 }, (_, i) => i % 2 ? unknown : flower);
     const prepared = budgetStencil(makeState(), source, () => original);

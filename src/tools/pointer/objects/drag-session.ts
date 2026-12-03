@@ -9,9 +9,9 @@
  */
 import type { CommandExecutor } from '../../../core/commands/command-executor';
 import type { GridState, MacroCoord, PlacedObject, Refusal } from '../../../core/model/types';
-import type { MapPoint } from '../../../core/grid/grids';
-import { cellSet } from '../../../core/grid/grids';
-import { getFootprint } from '../../../core/grid/footprint';
+import type { GridCellRef, MapPoint } from '../../../core/grid/grids';
+import { mixedCellSet } from '../../../core/grid/grids';
+import { bodyCells } from '../../../core/grid/footprint';
 import { cellAtPoint, halfPoint } from '../../../core/grid/pointer';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { selectedObjectIds, type BlockRef } from '../../../state/selection';
@@ -19,7 +19,8 @@ import { getPlacedObjectSize, hasHalfStep, resolveAnchor, snapsOwnPlacement } fr
 import { getCatalogItem } from '../../../state/catalog';
 import { planObjectMove } from '../../placement/probe';
 import { moveObject } from '../../objects/actions';
-import { groupMembers, moveGroup, planGroupMove } from '../../objects/group-actions';
+import { moveGroup, planGroupMove } from '../../objects/group-actions';
+import { holdsRiders } from '../../../state/table-top';
 import type { ToolOverlay } from '../runtime/view-seam';
 import type { NoticeTone } from '../runtime/types';
 import type { Translate } from '../../../i18n/keys';
@@ -60,12 +61,19 @@ function groupDragIds(sel: readonly BlockRef[], anchorId: string): string[] | nu
   return ids.length > 1 && ids.includes(anchorId) ? ids : null;
 }
 
+/** The ids a move anchored on `anchorId` carries as a body, or null for that object alone: the plural
+ *  selection it belongs to, or the anchor by itself when it is a table something stands on, which
+ *  the group move carries with it. */
+function bodyDragIds(gs: GridState, sel: readonly BlockRef[], anchor: PlacedObject): string[] | null {
+  return groupDragIds(sel, anchor.id) ?? (holdsRiders(gs, anchor) ? [anchor.id] : null);
+}
+
 /**
  * `obj`'s anchor at map point `point` plus `offset`: the one seam the press (offset {0,0}, to
  * capture the grab), the live preview and the drop all resolve through
  * (`state/object-geometry:resolveAnchor`), so none of the three can land on a different cell for
  * the same pointer read. Reads the point at `obj`'s own item's granularity: the half-cell point for
- * a halfStep ramp or bridge, the placement cell otherwise. Falls back to the plain whole-cell
+ * a halfStep item, the placement cell otherwise. Falls back to the plain whole-cell
  * reading when `obj`'s catalog item is unknown (a corrupt catalogId).
  *
  * Not used for a group move: a mixed selection's delta stays a whole-cell integer deliberately.
@@ -115,7 +123,7 @@ export class ObjectDragSession {
     }
     this.objectId = anchorId;
     // The grab offset, at the same granularity the preview and the drop read the pointer at
-    // (offset {0,0}: nothing is grabbed yet): half-cell for a halfStep ramp or bridge, so a grab
+    // (offset {0,0}: nothing is grabbed yet): half-cell for a halfStep item, so a grab
     // anywhere on its half-covered footprint drags true, whole otherwise.
     const pressAnchor = grab ? objectPointerAnchor(obj, grab, { x: 0, y: 0 }) : fallback;
     this.grabOffsetX = obj.position.x - pressAnchor.x;
@@ -182,7 +190,7 @@ export class ObjectDragSession {
       showCopyGhost(view.overlay, plan.objects, plan.valid);
       return;
     }
-    const groupIds = groupDragIds(this.port.selection(), obj.id);
+    const groupIds = bodyDragIds(gs, this.port.selection(), obj);
     if (groupIds) {
       // A group drag moves by whole cells: half steps would push the members without halfStep
       // off their grid, and the trait rule would refuse the whole move every time.
@@ -192,13 +200,12 @@ export class ObjectDragSession {
       this.lastGhostKey = ghostKey;
       // A group is judged as a group: every member's destination, with the whole group lifted (so
       // a row sliding along itself is not a collision), and one tint for all of them.
-      const members = groupMembers(gs, groupIds);
-      const { valid, landed } = planGroupMove(executor, gs, groupIds, dx, dy);
-      const cells: MacroCoord[] = members.flatMap((m) => {
+      const { valid, members, landed } = planGroupMove(executor, gs, groupIds, dx, dy);
+      const cells: (MacroCoord | GridCellRef)[] = members.flatMap((m) => {
         const size = getPlacedObjectSize(m);
-        return getFootprint(m.position.x + dx, m.position.y + dy, size.w, size.h);
+        return bodyCells({ x: m.position.x + dx, y: m.position.y + dy, ...size });
       });
-      view.overlay.showGhost(cellSet(PLACEMENT_GRID, cells), { placement: true, valid });
+      view.overlay.showGhost(mixedCellSet(PLACEMENT_GRID, cells), { placement: true, valid });
       // Each member keeps its whole-cell destination and takes the elevation its plan resolved
       // (half-cell anchors and terrain-snapped items).
       view.overlay.showObjectMove(members.map((m, i) => (
@@ -219,7 +226,7 @@ export class ObjectDragSession {
     const valid = plan.errors.length === 0;
     const at = plan.preview;
     const size = getPlacedObjectSize(at);
-    view.overlay.showGhost(cellSet(PLACEMENT_GRID, getFootprint(at.position.x, at.position.y, size.w, size.h)), { placement: true, valid });
+    view.overlay.showGhost(mixedCellSet(PLACEMENT_GRID, bodyCells({ ...at.position, ...size })), { placement: true, valid });
     view.overlay.showObjectMove([at], valid);
   }
 
@@ -261,7 +268,7 @@ export class ObjectDragSession {
       return;
     }
 
-    const groupIds = groupDragIds(this.port.selection(), obj.id);
+    const groupIds = bodyDragIds(gs, this.port.selection(), obj);
     if (groupIds) {
       const { dx, dy } = this.groupDelta(obj, point);
       if (dx === 0 && dy === 0) return;

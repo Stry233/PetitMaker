@@ -4,11 +4,11 @@
   "name": {
     "en": "Retro Block Stone Steps",
     "zh": "复古街区石阶",
-    "ja": "レトロな階段",
-    "ru": "Ретро-ступени",
-    "th": "บันไดย้อนยุค",
-    "id": "Tangga Retro",
-    "fr": "Marches rétro"
+    "ja": "レトロな街の石段",
+    "ru": "Каменная лестница старого квартала",
+    "th": "บันไดหินย่านย้อนยุค",
+    "id": "Retro Block Stone Steps",
+    "fr": "Marches rétro en briques de pierre"
   },
   "aliases": [
     "pink",
@@ -29,5 +29,8 @@
     }
   ],
   "icon": "ramp-retro-steps",
-  "footprintColor": "#b39a86"
+  "footprintColor": "#b39a86",
+  "mainColors": [
+    "brown"
+  ]
 }

@@ -9,9 +9,11 @@ import { CommandType, TerrainType } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import type { Command, GridState, MacroCoord, PlacedObject } from '../../../core/model/types';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
-import { getCatalogByCategory } from '../../../state/catalog';
+import { getAllItems, getCatalogByCategory, itemRole } from '../../../state/catalog';
 import { makeState, setTerrain, setZone, makeExecutor } from '../../_support/map-state';
 import { ItemCategory } from '../../../config/catalog/categories';
+import { footprintCells } from '../../../core/grid/footprint';
+import { getPlacedObjectSize } from '../../../state/object-geometry';
 
 /** A 4x4 region in the top-left of a 12x12 map. */
 const REGION: MacroCoord[] = [];
@@ -175,8 +177,8 @@ describe('a half-anchored ramp partially over the region boundary', () => {
 
 const call = (name: string, input: Record<string, unknown>) => ({ id: 't1', name, input });
 
-const rotatableBuilding = () => getCatalogByCategory(ItemCategory.Building)
-  .find((i) => i.rotatable && i.width <= 3 && i.height <= 3)!;
+/** Any small item that turns: the region lock is what is under test, not the kind of item. */
+const rotatableSmall = () => getAllItems().find((i) => itemRole(i) === 'decor' && i.rotatable && i.width <= 3 && i.height <= 3)!;
 
 describe('build_road', () => {
   it('refuses a path that leaves the region, and lays nothing', async () => {
@@ -243,7 +245,7 @@ describe('rotate_object', () => {
   it('refuses to turn an object standing outside the region, leaving its facing alone', async () => {
     const { state, executor, deps } = world(REGION);
     state.objects.set('o1', {
-      id: 'o1', catalogId: rotatableBuilding().id, position: { x: 8, y: 8 }, rotation: 0, elevation: 0,
+      id: 'o1', catalogId: rotatableSmall().id, position: { x: 8, y: 8 }, rotation: 0, elevation: 0,
     });
     const before = executor.historyDepth();
     const r = await executeToolCall(call('rotate_object', { objectId: 'o1', rotation: 90 }), deps);
@@ -256,10 +258,41 @@ describe('rotate_object', () => {
   it('turns one standing inside it', async () => {
     const { state, deps } = world(REGION);
     state.objects.set('o1', {
-      id: 'o1', catalogId: rotatableBuilding().id, position: { x: 1, y: 1 }, rotation: 0, elevation: 0,
+      id: 'o1', catalogId: rotatableSmall().id, position: { x: 1, y: 1 }, rotation: 0, elevation: 0,
     });
     const r = await executeToolCall(call('rotate_object', { objectId: 'o1', rotation: 90 }), deps);
     expect(r.isError).toBe(false);
     expect(state.objects.get('o1')?.rotation).toBe(90);
+  });
+});
+
+describe('place_set', () => {
+  const dining = { kind: 'dining', facing: 'south', theme: 'cafe' };
+  /** The cells a placed object covers, as the region guard counts them. */
+  const covered = (o: PlacedObject): MacroCoord[] => {
+    const { w, h } = getPlacedObjectSize(o);
+    return footprintCells(o.position.x, o.position.y, w, h);
+  };
+
+  it('refuses a frame wholly outside the region, laying nothing', async () => {
+    const { state, executor, deps } = world(REGION, 24, 16);
+    const before = executor.historyDepth();
+    const r = await executeToolCall(call('place_set', { ...dining, x1: 8, y1: 6, x2: 19, y2: 12 }), deps);
+    expect(r.isError).toBe(true);
+    expect(r.detail?.regionBlocked).toBe(true);
+    expect(r.content).toContain('OUT OF REGION');
+    expect(state.objects.size).toBe(0);
+    expect(executor.historyDepth()).toBe(before);
+  });
+
+  it('lays only a version standing wholly inside a region that cuts across the frame', async () => {
+    const region: MacroCoord[] = [];
+    for (let y = 2; y <= 12; y++) for (let x = 2; x <= 21; x++) region.push({ x, y });
+    const { state, deps } = world(region, 24, 16);
+    const r = await executeToolCall(call('place_set', { ...dining, x1: 2, y1: 8, x2: 21, y2: 14 }), deps);
+    expect(r.isError, r.content).toBe(false);
+    expect(state.objects.size).toBeGreaterThan(0);
+    const inside = new Set(region.map((c) => `${c.x},${c.y}`));
+    for (const o of state.objects.values()) for (const c of covered(o)) expect(inside.has(`${c.x},${c.y}`), `${o.catalogId} at (${c.x},${c.y})`).toBe(true);
   });
 });

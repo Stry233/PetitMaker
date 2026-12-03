@@ -1,0 +1,46 @@
+{
+  "id": "decoration-sunflower-well",
+  "category": "outdoor",
+  "name": {
+    "en": "Sunflower Well",
+    "zh": "向日葵水井",
+    "ja": "ヒマワリの井戸",
+    "ru": "Колодец «Подсолнух»",
+    "fr": "Puits tournesol",
+    "th": "บ่อน้ำดอกทานตะวัน",
+    "id": "Sunflower Well"
+  },
+  "icon": "decoration-sunflower-well",
+  "width": 1,
+  "height": 1,
+  "loadValue": 168.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "sunflower"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "水井"
+  ]
+}

@@ -1,29 +1,63 @@
 /*
- * Resolves icon PNG basenames → URLs via a single Vite glob
- * over src/assets/icons/ (recursive: icons live in `catalog/` item sprites and
- * `ui/` chrome). Shared by the UI (the layer tiles, the placement picker) and the
- * PixiJS renderer (object-layer sprites) so both pull from the one folder.
- * Lookup is by basename, so the subfolder layout is transparent to callers
- * (basenames are unique across folders).
+ * Resolves icon basenames to the pictures they draw from: chrome icons (`icons/ui/`) through one Vite
+ * glob, each a picture of its own, and catalog item icons through `catalog-icons.ts`, where a build may
+ * pack them into atlases. Shared by the UI and both renderers, so all draw from the one table. Lookup
+ * is by basename, so the subfolder layout is transparent to callers (basenames are unique across
+ * folders).
  */
-const modules = import.meta.glob('./icons/**/*.png', {
+import { CATALOG_PICTURES } from './catalog-icons';
+
+/** Where a packed icon stands in its atlas, in the atlas's pixels, with the atlas's own size. */
+export interface IconFrame {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+  readonly sheetW: number;
+  readonly sheetH: number;
+}
+
+/** An icon as something to draw: the whole picture at `url`, or the part of it `frame` marks. There
+ *  is one object per packed icon and one per whole picture, so a cache may key by it. */
+export interface IconArt {
+  readonly url: string;
+  readonly frame?: IconFrame;
+}
+
+const uiModules = import.meta.glob('./icons/ui/**/*.png', {
   eager: true,
   query: '?url',
   import: 'default',
 }) as Record<string, string>;
 
-/** Map of icon basename (e.g. "tree-apple") → resolved URL. */
-const ICON_URLS: Record<string, string> = {};
-for (const path in modules) {
-  const name = path.split('/').pop()!.replace('.png', '');
-  ICON_URLS[name] = modules[path]!;
+const ARTS = new Map<string, IconArt>();
+const wholeByUrl = new Map<string, IconArt>();
+const whole = (url: string): IconArt => {
+  let art = wholeByUrl.get(url);
+  if (!art) { art = { url }; wholeByUrl.set(url, art); }
+  return art;
+};
+for (const path in uiModules) ARTS.set(path.slice(path.lastIndexOf('/') + 1, -'.png'.length), whole(uiModules[path]!));
+for (const name in CATALOG_PICTURES.files) ARTS.set(name, whole(CATALOG_PICTURES.files[name]!));
+for (const name in CATALOG_PICTURES.frames) {
+  const [sheet, x, y, w, h] = CATALOG_PICTURES.frames[name]!;
+  const { url, w: sheetW, h: sheetH } = CATALOG_PICTURES.sheets[sheet]!;
+  ARTS.set(name, { url, frame: { x, y, w, h, sheetW, sheetH } });
 }
 
+/** What the icon `name` draws: a whole picture, or a frame of an atlas. */
+export function iconArt(name: string): IconArt | undefined {
+  return ARTS.get(name);
+}
+
+/** The address of an icon that is a whole picture, for an element that shows it as one; undefined for
+ *  a packed icon, which only `iconArt` draws. Chrome icons are never packed. */
 export function iconUrl(name: string): string | undefined {
-  return ICON_URLS[name];
+  const art = ARTS.get(name);
+  return art && !art.frame ? art.url : undefined;
 }
 
-/** Every icon URL the glob resolved — the boot splash preloads the lot. */
+/** Every picture an icon draws from, each once: whole icons and atlases alike. */
 export function allIconUrls(): string[] {
-  return Object.values(ICON_URLS);
+  return [...new Set([...ARTS.values()].map((art) => art.url))];
 }

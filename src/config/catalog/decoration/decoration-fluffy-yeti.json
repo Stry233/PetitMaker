@@ -1,0 +1,42 @@
+{
+  "id": "decoration-fluffy-yeti",
+  "category": "decoration",
+  "name": {
+    "en": "Fluffy Yeti",
+    "zh": "绒绒小雪怪",
+    "ja": "もふもふスノーモンスター  ",
+    "ru": "Пушистый йети",
+    "fr": "Petit monstre des neiges pelucheux",
+    "th": "สโนว์โคนนุ่มฟู",
+    "id": "Fluffy Yeti"
+  },
+  "icon": "decoration-fluffy-yeti",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "white"
+  ]
+}

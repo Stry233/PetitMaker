@@ -23,7 +23,7 @@ import { composesFormally, mirrorOf, type Axis } from './symmetry';
 import { LoadBudget } from '../../../../state/load-budget';
 import type { DesignInput, DesignPlan, RegionPlan } from '../types';
 import { coverCap } from './elements';
-import type { DressInput, KitCanvas, KitGround, KitStyle, PlantMark } from './types';
+import type { DressInput, KitCanvas, KitGround, KitSets, KitStyle, PlantMark } from './types';
 import { styleOf } from './kits';
 import { clamp, lerpClamped } from '../../../../core/base/math';
 import { fnv1a32 } from '../../../../core/base/hash';
@@ -31,6 +31,11 @@ import { readMap } from '../../../reading/masks';
 import { plantableSurface } from '../../../reading/surface';
 import { type FormalRun, composeRun, endMarks, markGroups, markObject } from './ends';
 import { layForecourts } from './forecourts';
+import { setLaying } from './lay-set';
+import { lightStreets, type KerbOwner } from './lights';
+import { furnishMainRoads, mainRoadKerb } from './promenade';
+import { clearOf, frameMarks, frameRings, furnishPlaces, placeAsks, planPlaceSite } from './places';
+import { furnishYards, houseYards } from './yards';
 import { assignRuns, groupPalettes, levelGroups, openGround, segmentRuns } from './ground';
 
 // --- tunables ------------------------------------------------------------------------------------
@@ -52,8 +57,8 @@ const YIELD = 0.98;
 const COVER_MIN = 0.08;
 /** Share of runs offered a mirror. About two thirds of a planet's decorated regions mirror, so the aim
  *  is that band and not every region, and the share is higher than that band because `FORMAL_FILL`
- *  turns some of the offers down. */
-const FORMAL_SHARE = 0.75;
+ *  turns some of the offers down and the furniture standing in a run breaks some mirrors. */
+const FORMAL_SHARE = 0.8;
 /** How much of its own bounding box a run must fill to be worth mirroring at all. */
 const FORMAL_FILL = 0.5;
 /**
@@ -82,6 +87,7 @@ export function planKitGround(
       pools: Math.round(wanted * (0.4 + 0.6 * r)),
       sunken: style.sunken === true,
       ring: style.ring === true,
+      place: planPlaceSite(region, style),
     };
   });
 }
@@ -121,18 +127,7 @@ export function dressRegions(input: DressInput): DressOutcome {
   // things that decides where a plant may stand.
   out.paved = layForecourts(input, surface);
 
-  const open = openGround(place, surface, input.avoid, input.within);
-  const runs = segmentRuns(open, surface, W, H);
-  const owners = assignRuns(runs, plan, W);
-  const palettes = planPalettes(plan, seed);
-  const paletteOf = groupPalettes(owners, levelGroups(place, surface, W, H), plan);
   const byId = new Map(plan.regions.map((r) => [r.id, r] as const));
-
-  // The budget, shared by appetite: `k` is the cover a run of appetite 1 gets, so the whole map lands
-  // in the density band whatever the kits happened to be drawn.
-  // Planting changes no terrain or zone, so one reading of the map serves the whole pass.
-  const masks = readMap(state);
-  const land = masks.landCells;
   const styles = new Map<string, KitStyle>();
   const styleFor = (region: RegionPlan): KitStyle => {
     const hit = styles.get(region.id);
@@ -141,6 +136,51 @@ export function dressRegions(input: DressInput): DressOutcome {
     styles.set(region.id, made);
     return made;
   };
+  // Furniture and planting change no terrain or zone, so one reading of the map serves the whole pass.
+  const masks = readMap(state);
+  const tierAt = (x: number, y: number): number => masks.elev[flatIndex(x, y, W)]!;
+  const furnishable = (x: number, y: number): boolean => {
+    const i = flatIndex(x, y, W);
+    return x >= 0 && y >= 0 && x < W && y < H && surface[i]! >= 0 && !input.avoid?.has(i) && (input.within?.(x, y) ?? true);
+  };
+  const setsOf = (id: string): KitSets | undefined => {
+    const region = byId.get(id);
+    return region ? styleFor(region).sets : undefined;
+  };
+  // The furniture goes down next: each block's place, a yard beside each house, the bench pairs of
+  // the main roads, then a lamp along every other kerb, so the ground read after them leaves each a
+  // walk round it and the beds stand round them.
+  const laying = setLaying(place);
+  const places = furnishPlaces(laying, placeAsks(input.ground, setsOf, seed), furnishable, tierAt, seed);
+  const clearOfPlaces = clearOf(places);
+  const beside = (x: number, y: number): boolean => furnishable(x, y) && clearOfPlaces(x, y);
+  furnishYards(laying, houseYards(anchors, state, (id) => {
+    const sets = setsOf(id);
+    return sets?.yard ? { kind: sets.yard, themes: sets.themes } : undefined;
+  }), beside, tierAt, seed);
+  const mainRoads = input.mainRoads ?? new Set<number>();
+  const hub = { x: Math.floor(plan.hubArea.x + plan.hubArea.w / 2), y: Math.floor(plan.hubArea.y + plan.hubArea.h / 2) };
+  furnishMainRoads(laying, beside, tierAt, { cells: mainRoads, hub }, seed);
+  // A main road's kerb is lit by its bench pairs' lamps.
+  const onMainRoad = mainRoadKerb(laying, mainRoads);
+  lightStreets(laying, (x, y) => beside(x, y) && !onMainRoad(x, y), kerbOwner(plan, setsOf, W, H), seed);
+
+  const avoid = new Set(input.avoid);
+  for (const i of laying.walks) avoid.add(i);
+  const open = openGround(place, surface, avoid, input.within);
+  const palettes = planPalettes(plan, seed);
+  // The ground that frames each place is kept off the runs, so no bed is composed over it.
+  const rings = frameRings(places, open, W);
+  for (const ring of rings) for (const pair of ring.pairs) for (const c of pair) open[flatIndex(c.x, c.y, W)] = 0;
+  const runs = segmentRuns(open, surface, W, H);
+  const owners = assignRuns(runs, plan, W);
+  const paletteOf = groupPalettes(owners, levelGroups(place, surface, W, H), plan);
+  // A frame is planted in the palette of the run round it, so the block reads as one planting.
+  const frames = frameMarks(rings, (ring) => palettes.get(ring.outer.map((i) => paletteOf.get(i)).find((p) => p !== undefined) ?? ring.regionId));
+
+  // The budget, shared by appetite: `k` is the cover a run of appetite 1 gets, so the whole map lands
+  // in the density band whatever the kits happened to be drawn.
+  const land = masks.landCells;
   let weight = 0;
   for (const owned of owners) {
     const region = byId.get(owned.regionId);
@@ -210,11 +250,11 @@ export function dressRegions(input: DressInput): DressOutcome {
     for (const i of job.canvas.cells) formalRuns.set(i, run);
   }
   const ends = endMarks(input, { surface, open, W, plan, palettes, ownerOf, paletteOf, formalRuns });
-  const endCount = ends.reduce((n, group) => n + group.length, 0);
+  const apart = [...ends, ...frames].reduce((n, group) => n + group.length, 0);
   for (let pass = 0; pass < 3; pass++) {
-    // The end spots count against the same budget: they are marks on the map, and leaving them out
-    // of the correction puts a map over its decoration band by exactly their number.
-    const total = composed.reduce((a, marks) => a + marks.length, 0) + endCount;
+    // The end spots and the frames count against the same budget: they are marks on the map, and
+    // leaving them out of the correction puts a map over its decoration band by exactly their number.
+    const total = composed.reduce((a, marks) => a + marks.length, 0) + apart;
     if (total === 0) break;
     let trees = 0;
     for (const marks of composed) for (const m of marks) if (isTree(m.catalogId)) trees++;
@@ -252,6 +292,7 @@ export function dressRegions(input: DressInput): DressOutcome {
       else { out.refused++; ledger.change(objects[i]!, -1); }
     }
   };
+  for (const group of frames) plant(group);
   const taken = new Set<number>();
   for (const [index, job] of jobs.entries()) {
     out.composed++;
@@ -268,6 +309,25 @@ export function dressRegions(input: DressInput): DressOutcome {
 }
 
 // --- small helpers ------------------------------------------------------------------------------------
+
+/** The block whose lot holds a kerb cell, and the themes its kit furnishes with; a kerb in no lot
+ *  belongs to the street. */
+function kerbOwner(plan: DesignPlan, setsOf: (id: string) => KitSets | undefined, W: number, H: number): KerbOwner {
+  const owner = new Int32Array(W * H).fill(-1);
+  plan.regions.forEach((region, k) => {
+    for (const lot of region.lot) {
+      for (let y = Math.max(0, lot.y); y < Math.min(H, lot.y + lot.h); y++) {
+        for (let x = Math.max(0, lot.x); x < Math.min(W, lot.x + lot.w); x++) if (owner[flatIndex(x, y, W)] === -1) owner[flatIndex(x, y, W)] = k;
+      }
+    }
+  });
+  return (x, y) => {
+    const region = plan.regions[owner[flatIndex(x, y, W)]!];
+    const themes = region ? setsOf(region.id)?.themes : undefined;
+    return region && themes ? { key: region.id, themes } : undefined;
+  };
+}
+
 
 /** A stable seed per (map seed, region id), so a region's style does not depend on how many regions
  *  were drawn before it. */

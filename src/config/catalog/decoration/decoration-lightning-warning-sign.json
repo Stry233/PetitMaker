@@ -1,0 +1,42 @@
+{
+  "id": "decoration-lightning-warning-sign",
+  "category": "decoration",
+  "name": {
+    "en": "Lightning Warning Sign",
+    "zh": "小心雷电路牌",
+    "ja": "雷注意の標識  ",
+    "ru": "Табличка «Осторожно, молния!»",
+    "fr": "Panneau « Attention à la foudre »",
+    "th": "ป้ายให้ระวังฟ้าผ่า",
+    "id": "Lightning Warning Sign"
+  },
+  "icon": "decoration-lightning-warning-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

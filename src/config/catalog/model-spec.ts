@@ -86,3 +86,11 @@ export interface ModelSpec {
 export interface DeckModelSpec extends ModelSpec {
   footprint: [number, number];
 }
+
+/** One `<id>.model.json` sidecar: what `models.ts` loads for a catalog item. */
+export interface CatalogModel {
+  /** Bespoke low-poly model. Every category sidecar carries one. */
+  readonly model3d?: ModelSpec;
+  /** Parts standing on the deck when the item is placed as a platform object. */
+  readonly deckModel3d?: DeckModelSpec;
+}

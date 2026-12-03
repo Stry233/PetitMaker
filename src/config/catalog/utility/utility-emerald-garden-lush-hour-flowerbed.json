@@ -1,0 +1,43 @@
+{
+  "id": "utility-emerald-garden-lush-hour-flowerbed",
+  "category": "utility",
+  "name": {
+    "en": "Emerald Garden Lush-Hour Flowerbed",
+    "zh": "绿野匆匆花坛",
+    "ja": "緑葉の移ろい花時計  ",
+    "ru": "Пышная зелёная клумба",
+    "fr": "Parterre fleuri de l'heure verdoyante du jardin émeraude",
+    "th": "แปลงดอกไม้ทุ่งหญ้าไวว่อง",
+    "id": "Emerald Garden Lush-Hour Flowerbed"
+  },
+  "icon": "utility-emerald-garden-lush-hour-flowerbed",
+  "width": 2,
+  "height": 2,
+  "loadValue": 400,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "emerald-garden"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

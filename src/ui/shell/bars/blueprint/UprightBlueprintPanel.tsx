@@ -40,8 +40,10 @@ import { BinSquare, SwapFace } from './BinSquare';
 import { radii } from '../../../design/styles';
 import { FolderTabs } from './FolderTabs';
 import { UprightBlueprintExplorer, uprightExplorerLeast } from './UprightBlueprintExplorer';
-import { ExplorerKept, explorerViewIn } from './BlueprintExplorer';
-import { usePieces, useShelfChange, type BlueprintShelfModel, type ShelfChange } from './use-blueprint-shelf';
+import { explorerViewIn } from './BlueprintExplorer';
+import { ExplorerKept, type ShelfChange } from '../explorer/UnfoldingShelf';
+import { useShelfChange, type BlueprintShelfModel } from './use-blueprint-shelf';
+import { usePieces } from '../explorer/unfold-pieces';
 import { BLUEPRINT_ORDER_ATTR, BLUEPRINT_SHELF_ATTR, CARRY_EDGE_ATTR, useReorderGlide } from './use-blueprint-carry';
 
 export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel }) {
@@ -175,7 +177,7 @@ export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel })
             <div ref={stageRef} style={{ position: 'relative', display: 'flex', flexDirection: 'column', height: settled, minHeight: 0 }}>
               {!model.unfolded && carried ? <CarryCancel style={{ position: 'absolute', left: 0, right: 0, top: 0, height: rowH }} /> : null}
               {model.unfolded || model.carry.keepsExplorer || following ? (
-                <ExplorerKept hidden={!model.unfolded}><UprightBlueprintExplorer model={model} /></ExplorerKept>
+                <ExplorerKept hidden={!model.unfolded} holds={model.carry.keepsExplorer}><UprightBlueprintExplorer model={model} /></ExplorerKept>
               ) : null}
               {model.unfolded ? null : (
                 <div

@@ -1,0 +1,46 @@
+{
+  "id": "decoration-harborlight-navigation-chart",
+  "category": "decoration",
+  "name": {
+    "en": "Harborlight Navigation Chart",
+    "zh": "泊光星航图",
+    "ja": "泊光の星の航路図",
+    "ru": "Астронавигационная карта «Гавань света»",
+    "fr": "Carte de navigation Portluisant",
+    "th": "แผนที่ดาวจรัสแสง",
+    "id": "Harborlight Navigation Chart"
+  },
+  "icon": "decoration-harborlight-navigation-chart",
+  "width": 2,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "harborlight"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

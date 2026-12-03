@@ -16,7 +16,6 @@ export const GENERATION_STYLE = {
     { id: 'building-starbay-cabin', role: 'residential' },
     { id: 'building-sunset-cabin', role: 'residential' },
     { id: 'building-wave-cabin', role: 'residential' },
-    { id: 'building-stall', role: 'residential' },
     { id: 'building-myhouse', role: 'own-house' },
     { id: 'facility-pavilion', role: 'museum' },
     { id: 'facility-shop', role: 'shop' },

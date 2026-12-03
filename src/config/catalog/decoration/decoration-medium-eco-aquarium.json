@@ -1,0 +1,47 @@
+{
+  "id": "decoration-medium-eco-aquarium",
+  "category": "decoration",
+  "name": {
+    "en": "Medium Eco Aquarium",
+    "zh": "中型生态鱼缸",
+    "ja": "魚のエコテラリウム・中",
+    "ru": "Средний Эко-аквариум",
+    "fr": "Éco-aquarium (M)",
+    "th": "ตู้ปลาเชิงนิเวศขนาดกลาง",
+    "id": "Medium Eco Aquarium"
+  },
+  "icon": "decoration-medium-eco-aquarium",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "摆件",
+    "生态缸"
+  ]
+}

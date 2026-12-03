@@ -1,0 +1,52 @@
+{
+  "id": "furniture-glacial-cloudstone-table",
+  "category": "furniture",
+  "name": {
+    "en": "Glacial Cloudstone Table",
+    "zh": "冰川流云原石桌",
+    "ja": "氷河流雲の原石テーブル  ",
+    "ru": "Каменный стол «Ледниковые облака»",
+    "fr": "Table en pierre-nuage glaciale",
+    "th": "โต๊ะหินดิบธาราเมฆคล้อย",
+    "id": "Glacial Cloudstone Table"
+  },
+  "icon": "furniture-glacial-cloudstone-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "table"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "餐桌",
+    "桌子",
+    "Tables",
+    "Dining Tables"
+  ]
+}

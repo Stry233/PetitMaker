@@ -1,0 +1,43 @@
+{
+  "id": "decoration-grainharvesters-wheat-bouquet",
+  "category": "decoration",
+  "name": {
+    "en": "Grainharvester's Wheat Bouquet",
+    "zh": "拾穗麦草花束",
+    "ja": "ハーベストの干草ブーケ",
+    "ru": "Букет из колосьев «Сбор урожая»",
+    "fr": "Bouquet de blé du moissonneur",
+    "th": "ช่อข้าวสาลีเก็บเกี่ยวรวงข้าว",
+    "id": "Grainharvester's Wheat Bouquet"
+  },
+  "icon": "decoration-grainharvesters-wheat-bouquet",
+  "width": 1,
+  "height": 1,
+  "loadValue": 177.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "grainharvester"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

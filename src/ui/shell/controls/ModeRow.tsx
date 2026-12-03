@@ -334,12 +334,16 @@ export function ModeRow({ modes, mode, swap, dimmed = false, onPick }: {
   const zoom = useFrameZoom();
   const fade = useScrollFade(rowRef, 'x', { on: !!scroll });
   useWheelToHorizontal(rowRef, { zoom, smooth: true });
-  // The open mode's tile is brought to the middle of the scrolling row, clear of the fades.
+  // The open mode's tile is brought to the middle of the scrolling row, clear of the fades, as the mode
+  // opens or the row's box changes width; a re-plan that keeps the box, or a mode list drawn afresh with
+  // the same open mode, leaves a finger's scroll alone, so the effect hears the open mode's id.
+  const scrollWidth = scroll?.width ?? null;
+  const openId = selectedMode >= 0 ? modes[selectedMode]!.id : null;
   useEffect(() => {
     const box = rowRef.current;
-    const tile = selectedMode >= 0 ? box?.querySelector<HTMLElement>(`[data-mode-tile="${modes[selectedMode]!.id}"]`) : null;
-    if (scroll && box && tile) centreIn(box, tile, 'x');
-  }, [scroll, selectedMode, modes]);
+    const tile = openId !== null ? box?.querySelector<HTMLElement>(`[data-mode-tile="${openId}"]`) : null;
+    if (scrollWidth !== null && box && tile) centreIn(box, tile, 'x');
+  }, [scrollWidth, openId]);
   const t = useT();
   // Whether folding the row into its stack or unfolding it, rather than a switch of mode, last moved the
   // splat, which then fades with the words.
@@ -349,7 +353,7 @@ export function ModeRow({ modes, mode, swap, dimmed = false, onPick }: {
     <>
       {row.band > 0 ? (
         <motion.span {...swap} style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: z.panel }}>
-          <ShelfBand tone={tone} upright bare={!panel} glide={!panel?.following} height={row.band + (panel?.height ?? 0)} testId="shell-mode-band" morph="mode-band" />
+          <ShelfBand tone={tone} upright bare={!panel} held={!!panel?.following} height={row.band + (panel?.height ?? 0)} testId="shell-mode-band" morph="mode-band" />
         </motion.span>
       ) : null}
       <motion.div
@@ -372,13 +376,12 @@ export function ModeRow({ modes, mode, swap, dimmed = false, onPick }: {
         }}
       >
         {scroll ? (
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-end', flex: 'none', paddingBottom: row.band - UPRIGHT_SPACE.band - MODE.height }}>
+          // The room under the tiles is a margin, not padding: the splat is placed from this box's foot,
+          // which padding would move below the tiles.
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-end', flex: 'none', gap: row.gap, marginBottom: row.band - UPRIGHT_SPACE.band - MODE.height }}>
             <AnimatePresence initial={false} custom={folding}>
               {selectedMode >= 0
-                ? (
-                  <BlockPlate key={selectedMode} mode={modes[selectedMode]!.id} centre={row.left + (selectedMode + 0.5) * MODE.size}
-                    rowLeft={row.left} folding={folding} />
-                )
+                ? <BlockPlate key={selectedMode} mode={modes[selectedMode]!.id} centre={blockCentre(selectedMode, row)} rowLeft={row.left} folding={folding} />
                 : null}
             </AnimatePresence>
             {modes.map((art) => (

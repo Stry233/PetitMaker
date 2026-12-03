@@ -184,7 +184,7 @@ export function useNotesToolbar(): ToolbarSpec {
 
 const SIZE_KEY = { s: 'annot.size_s', m: 'annot.size_m', l: 'annot.size_l', none: 'annot.size_none' } as const;
 /** Each size's letter height in the glyph's 24 units. */
-const SIZE_CAP = { s: 10, m: 12, l: 14, none: 12 } as const;
+const SIZE_CAP = { s: 11, m: 14, l: 17, none: 14 } as const;
 
 /** How far under its size the Done and Discard pair starts as it arrives. */
 const DRAFT_ACTIONS_FROM = 0.92;

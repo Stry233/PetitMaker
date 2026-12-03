@@ -1,0 +1,42 @@
+{
+  "id": "decoration-meadow-nap-tent",
+  "category": "decoration",
+  "name": {
+    "en": "Meadow Nap Tent",
+    "zh": "草甸小憩帐篷",
+    "ja": "草原の休憩テント  ",
+    "ru": "Палатка «Отдых на лугу»",
+    "fr": "Tente sieste dans la prairie",
+    "th": "เต็นท์ทุ่งหญ้าพักผ่อน",
+    "id": "Meadow Nap Tent"
+  },
+  "icon": "decoration-meadow-nap-tent",
+  "width": 2,
+  "height": 2,
+  "loadValue": 291.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "tent"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

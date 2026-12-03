@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "path-blue-board",
   "name": {
-    "en": "Blue Gameboard Path",
+    "en": "Blue Board Path",
     "zh": "蓝色棋格路",
-    "ja": "青のボードゲームの道",
-    "ru": "Синяя дорожка для настольной игры",
-    "th": "ทางกระดานเกมสีน้ำเงิน",
-    "id": "Jalan Papan Permainan Biru",
-    "fr": "Chemin de plateau de jeu bleu"
+    "ja": "青ボードの道",
+    "ru": "Синяя клетчатая дорога",
+    "th": "ทางเดินตารางหมากรุกสีฟ้า",
+    "id": "Blue Board Path",
+    "fr": "Chemin de cases bleues"
   },
   "color": "#5f81a5",
   "width": 1,

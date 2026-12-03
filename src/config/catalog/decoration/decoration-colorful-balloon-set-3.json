@@ -1,0 +1,43 @@
+{
+  "id": "decoration-colorful-balloon-set-3",
+  "category": "decoration",
+  "name": {
+    "en": "Colorful Balloon Set #3",
+    "zh": "缤纷气球组3号",
+    "ja": "カラフルバルーンセット3号  ",
+    "ru": "Набор разноцветных шаров 3",
+    "fr": "Ensemble de ballons colorés n°3",
+    "th": "ชุดลูกโป่งหลากสี 3",
+    "id": "Colorful Balloon Set 3"
+  },
+  "icon": "decoration-colorful-balloon-set-3",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play"
+  },
+  "mainColors": [
+    "red",
+    "blue"
+  ]
+}

@@ -13,6 +13,7 @@ import { bleedsOffBuildable } from '../../../rules/zone-restriction';
 import { BASE_SUPPORT } from '../../../core/game/profile';
 import type { MapTemplate } from '../../../core/model/types';
 import type { CompositionPlan } from './composition/composition';
+import { baseTerrain } from '../../../core/model/template';
 
 /** Tiers a cell may stand above the nearest ground nothing stands on, per cell of distance. */
 export const TIER_PER_CELL = BASE_SUPPORT.reach;
@@ -57,17 +58,18 @@ function anchorGround(template: MapTemplate): Rect {
 
 /**
  * The tier the template's anchor landmark stands at: the lowest mountain layer on `anchorGround`, since
- * support counts only where every cell holds it. Zero when the template lays no terrain there or has
- * no anchor. The generator neither lowers nor paints that ground, so the plaza's plate is planned at
+ * support counts only where every cell holds it. Zero when the template's base holds no terrain there
+ * or it has no anchor. The generator neither lowers nor paints that ground, so the plaza's plate is planned at
  * this tier and the ground round the plaza meets it flush.
  */
 export function anchorTier(template: MapTemplate): number {
   const r = anchorGround(template);
-  if (!template.terrain || r.w <= 0 || r.h <= 0) return 0;
+  if (r.w <= 0 || r.h <= 0) return 0;
+  const base = baseTerrain(template);
   let low = Infinity;
   for (let y = Math.max(0, r.y); y < Math.min(template.height, r.y + r.h); y++) {
     for (let x = Math.max(0, r.x); x < Math.min(template.width, r.x + r.w); x++) {
-      low = Math.min(low, template.terrain[flatIndex(x, y, template.width)] ?? 0);
+      low = Math.min(low, base[flatIndex(x, y, template.width)]?.elevation ?? 0);
     }
   }
   return Number.isFinite(low) ? low : 0;

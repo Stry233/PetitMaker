@@ -1,0 +1,48 @@
+{
+  "id": "furniture-radiant-star-camp-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Radiant Star Camp Chair",
+    "zh": "灿烂星露营椅",
+    "ja": "輝く星のアウトドアチェア",
+    "ru": "Походный стул «Сияющие звёзды»",
+    "fr": "Chaise de campement étoile radieuse",
+    "th": "เก้าอี้ตั้งแคมป์ประกายดาว",
+    "id": "Radiant Star Camp Chair"
+  },
+  "icon": "furniture-radiant-star-camp-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 120.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "radiant-star"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

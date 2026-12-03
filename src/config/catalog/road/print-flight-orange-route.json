@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-orange-route",
   "name": {
-    "en": "Orange Flight Route Print",
+    "en": "Orange Flight Path Decal",
     "zh": "橙色航线印花",
-    "ja": "オレンジの航路模様",
-    "ru": "Оранжевая отметка маршрута",
-    "th": "ลายเส้นทางบินสีส้ม",
-    "id": "Motif Rute Penerbangan Oranye",
-    "fr": "Motif de parcours aérien orange"
+    "ja": "航空路（オレンジ）",
+    "ru": "Оранжевая разметка «Направление»",
+    "th": "ลายพิมพ์เส้นทางการบินสีส้ม",
+    "id": "Orange Flight Path Decal",
+    "fr": "Imprimé trajectoire de vol orange"
   },
   "color": "#e5bd78",
   "width": 1,

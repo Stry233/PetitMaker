@@ -714,6 +714,18 @@ describe('the two decks, and the clock that steps up beside the word', () => {
     });
   });
 
+  /** Once a plan's last stage is done the model still takes a turn to close the job, and the dock
+   *  keeps counting the stage in hand while it does. */
+  it('never counts past the plan while the closing turn runs', () => {
+    const closing = makeView({
+      phase: 'thinking',
+      current: makeJob({ plan: { stages: PLAN, currentIndex: 3, doneCount: 4, revision: 1 } }),
+    });
+    const { getByTestId } = renderWithI18n(<DeskHeader view={closing} now={0} />);
+    expect(getByTestId('dock-meta').textContent)
+      .toBe(translations.en['agent.dock_step_of']!.replace('{n}', '4').replace('{m}', '4'));
+  });
+
   /**
    * `dock_try_of` carries an attempt counter word in zh and ja, which over a hold would read as a
    * retry ladder, so the paused line has its own stage string.

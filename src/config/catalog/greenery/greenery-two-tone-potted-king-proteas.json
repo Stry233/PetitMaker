@@ -1,0 +1,50 @@
+{
+  "id": "greenery-two-tone-potted-king-proteas",
+  "category": "greenery",
+  "name": {
+    "en": "Two-Tone Potted King Proteas",
+    "zh": "双色帝王花盆栽",
+    "ja": "2色のキングプロテアの鉢植え  ",
+    "ru": "Двухцветная композиция из протей",
+    "fr": "Pot de protées royales deux couleurs",
+    "th": "กระถางคิงโพรเทียสองสี",
+    "id": "Two-Tone Potted King Proteas"
+  },
+  "icon": "greenery-two-tone-potted-king-proteas",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown",
+    "pink"
+  ]
+}

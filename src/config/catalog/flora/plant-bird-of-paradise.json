@@ -3,12 +3,12 @@
   "category": "flora",
   "name": {
     "en": "Bird of Paradise Bush",
-    "zh": "天堂鸟花丛",
-    "ja": "ゴクラクチョウカ",
-    "ru": "Стрелиция",
-    "th": "ปักษาสวรรค์",
-    "id": "Bunga Cendrawasih",
-    "fr": "Oiseau de paradis"
+    "zh": "鹤望兰丛",
+    "ja": "極楽鳥花の茂み",
+    "ru": "Куст стрелитции",
+    "th": "พุ่มปักษาสวรรค์",
+    "id": "Bird of Paradise Bush",
+    "fr": "Buisson de strelitzias"
   },
   "aliases": [
     "橙",
@@ -32,5 +32,11 @@
   "plant": {
     "species": "plant-bird-of-paradise",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "灌木"
+  ]
 }

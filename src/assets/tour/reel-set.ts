@@ -4,16 +4,16 @@
  *
  * A set lives at `assets/tour/<locale>/<form>/`: `<kind>.webm` (AV1), `<kind>.mp4` (H.264), `<kind>.jpg`
  * (the poster, the reel's last frame) and `reels.json` (`{ <kind>: { end, segs: [[segId, start], ...] } }`).
- * `scripts/internal/tour-reels/` records and exports the sets and keeps its own copy of the forms.
+ * One export tool writes the sets at `REEL_SIZE`; no set is edited by hand.
  */
 import type { Locale } from '../../core/model/locale';
 
 /** The four arrangements a reel is recorded in: the input mode, then the screen's shape. */
 export type ReelForm = 'mouse-land' | 'mouse-tall' | 'touch-tall' | 'touch-land';
 
-/** Each form's recorded frame in video px. */
-export const REEL_SIZE: Record<ReelForm, { w: number; h: number }> = {
-  'mouse-land': { w: 960, h: 600 }, 'mouse-tall': { w: 410, h: 590 }, 'touch-tall': { w: 360, h: 480 }, 'touch-land': { w: 780, h: 360 },
+/** Each form's recorded frame in video px, 720p-class: within 1280x720 landscape or 720x1280 upright. */
+export const REEL_SIZE: Readonly<Record<ReelForm, { w: number; h: number }>> = {
+  'mouse-land': { w: 1152, h: 720 }, 'mouse-tall': { w: 500, h: 720 }, 'touch-tall': { w: 540, h: 720 }, 'touch-land': { w: 1280, h: 590 },
 };
 
 /** Each form's recorded frame, width over height. */

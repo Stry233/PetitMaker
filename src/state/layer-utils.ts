@@ -1,8 +1,7 @@
 /** The layer panel's per-layer cell/object counts, read from `state/map-stats`, and whether the map numbers its layers. */
 import type { GridState } from '../core/model/types';
 import { getMapStats } from './map-stats';
-import { ELEVATION_MAX, PLANET_PROFILE } from '../core/game/profile';
-import type { PlanetSession } from './slices/planet-session';
+import { ELEVATION_MAX } from '../core/game/profile';
 
 interface LayerInfo {
   elevation: number;
@@ -42,8 +41,7 @@ export function layerRows(state: GridState, activeLayer = ELEVATION_MAX): { elev
   }));
 }
 
-/** Whether the map shows its layer numbers: as toggled, except in a planet session whose ground
- *  stays flat (`PLANET_PROFILE.maxLayer` 0), where there are no layers to number. */
-export function layerNumbersShown(s: { showLayerNumbers: boolean; planetSession: PlanetSession | null }): boolean {
-  return s.showLayerNumbers && !(s.planetSession && PLANET_PROFILE.maxLayer === 0);
+/** Whether the map shows its layer numbers: as toggled, in the planet editor as on a map. */
+export function layerNumbersShown(s: { showLayerNumbers: boolean }): boolean {
+  return s.showLayerNumbers;
 }

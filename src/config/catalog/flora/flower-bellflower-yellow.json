@@ -3,19 +3,18 @@
   "category": "flora",
   "name": {
     "en": "Yellow Bellflower",
-    "zh": "黄风铃",
-    "ja": "イエローホタルブクロ",
+    "zh": "黄风铃草",
+    "ja": "黄色いフウリンソウ",
     "ru": "Жёлтый колокольчик",
-    "th": "ดอกระฆังเหลือง",
-    "id": "Bunga Lonceng Kuning",
+    "th": "ดอกระฆังสีเหลือง",
+    "id": "Yellow Bellflower",
     "fr": "Campanule jaune"
   },
   "icon": "flower-bellflower-yellow",
   "iconColor": "#ac8155",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,9 @@
   "plant": {
     "species": "flower-bellflower",
     "colorFamily": "yellow"
-  }
+  },
+  "mainColors": [
+    "orange",
+    "white"
+  ]
 }

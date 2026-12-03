@@ -1,0 +1,44 @@
+{
+  "id": "decoration-emerald-garden-gazebo",
+  "category": "outdoor",
+  "name": {
+    "en": "Emerald Garden Gazebo",
+    "zh": "绿野花园亭",
+    "ja": "緑葉のガーデンガゼボ",
+    "ru": "Павильон изумрудного сада",
+    "fr": "Pavillon jardin émeraude",
+    "th": "ศาลาสวนมรกต",
+    "id": "Emerald Garden Gazebo"
+  },
+  "icon": "decoration-emerald-garden-gazebo",
+  "width": 2,
+  "height": 2,
+  "loadValue": 399.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "pavilion",
+    "series": "emerald-garden"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

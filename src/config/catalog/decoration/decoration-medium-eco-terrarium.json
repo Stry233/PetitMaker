@@ -1,0 +1,46 @@
+{
+  "id": "decoration-medium-eco-terrarium",
+  "category": "decoration",
+  "name": {
+    "en": "Medium Eco Terrarium",
+    "zh": "中型生态昆虫缸",
+    "ja": "虫のエコテラリウム・中",
+    "ru": "Средний Эко-инсектарий",
+    "fr": "Éco-terrarium (M)",
+    "th": "ตู้แมลงเชิงนิเวศขนาดกลาง",
+    "id": "Medium Eco Terrarium"
+  },
+  "icon": "decoration-medium-eco-terrarium",
+  "width": 1,
+  "height": 1,
+  "loadValue": 103.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件",
+    "生态缸"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "furniture-sapientia-saeculorum-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Sapientia Saeculorum Chair",
+    "zh": "“博古通今”椅",
+    "ja": "「悠久の歴史」ソファ",
+    "ru": "Стул Sapientia saeculorum",
+    "fr": "Chaise sapientia saeculorum",
+    "th": "เก้าอี้ \"รอบรู้\"",
+    "id": "Sapientia Saeculorum Chair"
+  },
+  "icon": "furniture-sapientia-saeculorum-chair",
+  "width": 1.5,
+  "height": 1,
+  "loadValue": 124.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

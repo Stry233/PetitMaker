@@ -1,0 +1,48 @@
+{
+  "id": "furniture-pink-long-sofa",
+  "category": "furniture",
+  "name": {
+    "en": "Pink Long Sofa",
+    "zh": "粉绘沙发长椅",
+    "ja": "ピンクのロングソファ",
+    "ru": "Розовая скамья с подушками",
+    "fr": "Canapé long rose",
+    "th": "โซฟายาวสีชมพู",
+    "id": "Pink Long Sofa"
+  },
+  "icon": "furniture-pink-long-sofa",
+  "width": 2,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "座椅",
+    "Seating",
+    "沙发",
+    "Sofas & Armchairs"
+  ]
+}

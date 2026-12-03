@@ -15,9 +15,6 @@ import { spec } from '../../_support/spec';
 import { installWebAnimations } from '../../_support/web-animations';
 import { MORPH_ANIMATION } from '../../../ui/primitives/morph';
 
-// The first mount transforms the whole editor graph, which a loaded machine cannot fit in 5 s.
-vi.setConfig({ testTimeout: 60_000 });
-
 /** Measured 3 and 4 (the switch and the surfaces that re-measure their own boxes after it); a re-size
  *  committed on every frame takes about twenty. */
 const MODE_SWITCH_COMMITS = 6;

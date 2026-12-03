@@ -1,0 +1,46 @@
+{
+  "id": "decoration-stone-garden-pagoda-lantern",
+  "category": "utility",
+  "name": {
+    "en": "Stone Garden Pagoda Lantern",
+    "zh": "石园地灯",
+    "ja": "石庭の灯籠",
+    "ru": "Светильник-пагода «Сад камней»",
+    "fr": "Lanterne jardin de pierre",
+    "th": "โคมไฟตั้งพื้นสวนหิน",
+    "id": "Stone Garden Pagoda Lantern"
+  },
+  "icon": "decoration-stone-garden-pagoda-lantern",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-lamp",
+    "series": "stone-garden"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "路灯"
+  ]
+}

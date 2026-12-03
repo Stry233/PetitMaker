@@ -8,10 +8,18 @@ import { flora } from './flora';
 import { road } from './road';
 import { bridge } from './bridge';
 import { ramp } from './ramp';
+import { decoration } from './decoration';
+import { furniture } from './furniture';
+import { utility } from './utility';
+import { greenery } from './greenery';
+import { outdoor } from './outdoor';
+import { fixture } from './fixture';
+import { other } from './other';
 import type { I18nKey } from '../../i18n/keys';
 
 /** The game's item categories. Only game data and its presentation name a member; shared code asks
- *  the category's `role` or an item's traits. */
+ *  the category's `role` or an item's traits. A role may span several categories, as the build
+ *  menu's furniture tabs all play `decor`. */
 export enum ItemCategory {
   Building = 'building',
   Tree = 'tree',
@@ -20,22 +28,22 @@ export enum ItemCategory {
   Bridge = 'bridge',
   Ramp = 'ramp',
   Facility = 'facility',
+  Decoration = 'decoration',
+  Furniture = 'furniture',
+  Utility = 'utility',
+  Greenery = 'greenery',
+  Outdoor = 'outdoor',
+  Fixture = 'fixture',
+  Other = 'other',
 }
 
-/** How a category is offered for placing one item at a time. Each rank orders one surface. */
+/** How a category is offered for placing one item at a time. Its shelf tab is `SHELF_TABS`'. */
 interface CategoryPlacement {
-  /** Icon basename `iconUrl` resolves, shared by the Place menu and the shelf. */
-  readonly icon: string;
-  /** Id of the Place menu action that arms the category. */
-  readonly actionId: string;
-  /** i18n key of the shelf tab, also the build checklist's card header. */
+  /** i18n key of the category's name: the build checklist's card header, and the shelf tab's where
+   *  the category's tab holds it alone. */
   readonly tabKey: I18nKey;
-  /** i18n key of the Place menu entry. */
+  /** i18n key of the category's name as a placing verb ("Place building" in Chinese), a word catalog search matches. */
   readonly placeKey: I18nKey;
-  /** Position in the Place menu. */
-  readonly menuRank: number;
-  /** Position among the shelf tabs, left to right. */
-  readonly shelfRank: number;
   /** Position in the build checklist, the order a player rebuilding the map needs. */
   readonly checklistRank: number;
 }
@@ -72,28 +80,56 @@ export interface CategoryEntry {
 export const CATEGORIES: readonly CategoryEntry[] = [
   {
     id: ItemCategory.Facility, items: facility as CatalogEntry[], searchKey: 'catalog.terms_facility', tint: 0xfb923c, markColor: '#74b0d4', archetype: 'kiosk', role: 'amenity',
-    placement: { icon: 'facility', actionId: 'facility', tabKey: 'shelf.tab_facility', placeKey: 'menu.place_facility', menuRank: 1, shelfRank: 5, checklistRank: 3 },
+    placement: { tabKey: 'shelf.tab_facility', placeKey: 'menu.place_facility', checklistRank: 3 },
   },
   {
     id: ItemCategory.Building, items: building as CatalogEntry[], searchKey: 'catalog.terms_building', tint: 0xe6c48a, markColor: '#e8a857', archetype: 'house', role: 'home', stylizeLabel: 'building',
-    placement: { icon: 'building', actionId: 'building', tabKey: 'shelf.tab_building', placeKey: 'menu.place_building', menuRank: 0, shelfRank: 0, checklistRank: 0 },
+    placement: { tabKey: 'shelf.tab_building', placeKey: 'menu.place_building', checklistRank: 0 },
   },
   {
     id: ItemCategory.Tree, items: tree as CatalogEntry[], searchKey: 'catalog.terms_tree', tint: 0x7cc24a, markColor: '#5cb837', archetype: 'tree', role: 'canopy', stylizeLabel: 'plant',
-    placement: { icon: 'tree', actionId: 'tree', tabKey: 'shelf.tab_tree', placeKey: 'menu.place_tree', menuRank: 2, shelfRank: 1, checklistRank: 1 },
+    placement: { tabKey: 'shelf.tab_tree', placeKey: 'menu.place_tree', checklistRank: 1 },
   },
   {
     id: ItemCategory.Flora, items: flora as CatalogEntry[], searchKey: 'catalog.terms_flora', tint: 0xf2a8c8, markColor: '#7dba53', archetype: 'bush', role: 'groundcover', stylizeLabel: 'plant',
-    placement: { icon: 'flower', actionId: 'flower', tabKey: 'shelf.tab_flora', placeKey: 'menu.place_flower', menuRank: 3, shelfRank: 2, checklistRank: 2 },
+    placement: { tabKey: 'shelf.tab_flora', placeKey: 'menu.place_flower', checklistRank: 2 },
   },
   { id: ItemCategory.Road, items: road as CatalogEntry[], searchKey: 'catalog.terms_road', tint: 0xc4a882, markColor: '#d4c9b0', archetype: 'slab', stylizeLabel: 'road' },
   {
     id: ItemCategory.Bridge, items: bridge as CatalogEntry[], searchKey: 'catalog.terms_bridge', tint: 0xc7a06a, markColor: '#c4a06a', archetype: 'deck',
-    placement: { icon: 'bridge', actionId: 'bridge', tabKey: 'shelf.tab_bridge', placeKey: 'menu.place_bridge', menuRank: 4, shelfRank: 3, checklistRank: 4 },
+    placement: { tabKey: 'shelf.tab_bridge', placeKey: 'menu.place_bridge', checklistRank: 4 },
   },
   {
     id: ItemCategory.Ramp, items: ramp as CatalogEntry[], searchKey: 'catalog.terms_ramp', tint: 0xb8aeb0, markColor: '#b88c50', archetype: 'wedge',
-    placement: { icon: 'ramp', actionId: 'ramp', tabKey: 'shelf.tab_ramp', placeKey: 'menu.place_ramp', menuRank: 5, shelfRank: 4, checklistRank: 5 },
+    placement: { tabKey: 'shelf.tab_ramp', placeKey: 'menu.place_ramp', checklistRank: 5 },
+  },
+  {
+    id: ItemCategory.Decoration, items: decoration as CatalogEntry[], searchKey: 'catalog.terms_decoration', tint: 0xd9a5e0, markColor: '#c79bd6', archetype: 'kiosk', role: 'decor',
+    placement: { tabKey: 'shelf.tab_decoration', placeKey: 'menu.place_decoration', checklistRank: 6 },
+  },
+  {
+    id: ItemCategory.Furniture, items: furniture as CatalogEntry[], searchKey: 'catalog.terms_furniture', tint: 0xd8b48a, markColor: '#c49a6c', archetype: 'kiosk', role: 'decor',
+    placement: { tabKey: 'shelf.tab_furniture', placeKey: 'menu.place_furniture', checklistRank: 7 },
+  },
+  {
+    id: ItemCategory.Utility, items: utility as CatalogEntry[], searchKey: 'catalog.terms_utility', tint: 0xf2d16b, markColor: '#d9b84a', archetype: 'kiosk', role: 'decor',
+    placement: { tabKey: 'shelf.tab_utility', placeKey: 'menu.place_utility', checklistRank: 8 },
+  },
+  {
+    id: ItemCategory.Greenery, items: greenery as CatalogEntry[], searchKey: 'catalog.terms_greenery', tint: 0x74c69d, markColor: '#4f9a6e', archetype: 'bush', role: 'decor',
+    placement: { tabKey: 'shelf.tab_greenery', placeKey: 'menu.place_greenery', checklistRank: 9 },
+  },
+  {
+    id: ItemCategory.Outdoor, items: outdoor as CatalogEntry[], searchKey: 'catalog.terms_outdoor', tint: 0xa7b4c9, markColor: '#9a9fb5', archetype: 'kiosk', role: 'decor',
+    placement: { tabKey: 'shelf.tab_outdoor', placeKey: 'menu.place_outdoor', checklistRank: 10 },
+  },
+  {
+    id: ItemCategory.Fixture, items: fixture as CatalogEntry[], searchKey: 'catalog.terms_fixture', tint: 0xc8b6a6, markColor: '#a8927e', archetype: 'kiosk', role: 'decor',
+    placement: { tabKey: 'shelf.tab_fixture', placeKey: 'menu.place_fixture', checklistRank: 11 },
+  },
+  {
+    id: ItemCategory.Other, items: other as CatalogEntry[], searchKey: 'catalog.terms_other', tint: 0xe0b8a0, markColor: '#c99a80', archetype: 'kiosk', role: 'decor',
+    placement: { tabKey: 'shelf.tab_other', placeKey: 'menu.place_other', checklistRank: 12 },
   },
 ];
 
@@ -101,7 +137,60 @@ export const CATEGORY_BY_ID: ReadonlyMap<CategoryId, CategoryEntry> = new Map(CA
 
 type PlacedCategory = CategoryEntry & { readonly placement: CategoryPlacement };
 
-/** The categories placed item by item, ordered by the given surface's rank. */
-export function placedCategories(rank: 'menuRank' | 'shelfRank' | 'checklistRank'): PlacedCategory[] {
-  return CATEGORIES.filter((c): c is PlacedCategory => !!c.placement).sort((a, b) => a.placement[rank] - b.placement[rank]);
+/** The categories placed item by item, in the build checklist's order. */
+export function placedCategories(): PlacedCategory[] {
+  return CATEGORIES.filter((c): c is PlacedCategory => !!c.placement).sort((a, b) => a.placement.checklistRank - b.placement.checklistRank);
 }
+
+/** A tab of the object shelf: `all`, or the first category its row holds. */
+export type ShelfTabId = ItemCategory | 'all';
+
+export interface ShelfTabEntry {
+  readonly id: ShelfTabId;
+  readonly labelKey: I18nKey;
+  /** The categories whose items its row holds, in the row's order. */
+  readonly categories: readonly ItemCategory[];
+  /** Where a tab holds several categories, its row's order by item id, as the game lists them; an
+   *  item missing from it follows these in its category's order. */
+  readonly order?: readonly string[];
+}
+
+/** The game's 设施 list (设施 / 房屋 / 自建房屋), by game item number, then the house it lacks. */
+const FACILITY_TAB_ORDER = [
+  'building-peach-cabin', // 27002
+  'facility-pavilion', // 80007
+  'building-bamboo-cabin', // 80022
+  'building-forest-cabin', // 80024
+  'building-boat-cabin', // 80025
+  'building-plush-cabin', // 80027
+  'facility-shop', // 80039
+  'building-sunset-cabin', // 80045
+  'building-starbay-cabin', // 80054
+  'building-wave-cabin', // 80056
+  'building-fluorite-cabin', // 80058
+  'building-orchard-cabin', // 80072
+  'building-myhouse', // 80073
+  'building-pine-cabin',
+] as const;
+
+/** A tab holding the one category `id`, under its name. */
+function own(id: ItemCategory): ShelfTabEntry {
+  return { id, labelKey: CATEGORY_BY_ID.get(id)!.placement!.tabKey, categories: [id] };
+}
+
+/** The tabs after All: the game's 设施, holding the houses with the facilities, then the plants,
+ *  bridges and ramps; then the build menu's decorative tabs in the menu's order; then Other. All reads
+ *  them in this order, so its row shows the houses, facilities, plants, bridges and ramps first. */
+const CATEGORY_TABS: readonly ShelfTabEntry[] = [
+  { ...own(ItemCategory.Facility), categories: [ItemCategory.Facility, ItemCategory.Building], order: FACILITY_TAB_ORDER },
+  own(ItemCategory.Tree), own(ItemCategory.Flora), own(ItemCategory.Bridge), own(ItemCategory.Ramp),
+  own(ItemCategory.Furniture), own(ItemCategory.Utility), own(ItemCategory.Fixture), own(ItemCategory.Decoration),
+  own(ItemCategory.Greenery), own(ItemCategory.Outdoor),
+  own(ItemCategory.Other),
+];
+
+/** The object shelf's tabs, left to right; All holds every other tab's row, one after another. */
+export const SHELF_TABS: readonly ShelfTabEntry[] = [
+  { id: 'all', labelKey: 'shelf.tab_all', categories: CATEGORY_TABS.flatMap((tab) => tab.categories) },
+  ...CATEGORY_TABS,
+];

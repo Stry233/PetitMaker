@@ -1,0 +1,50 @@
+{
+  "id": "furniture-fresh-start-cherry-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Cherry Bed",
+    "zh": "新生活甜果小床",
+    "ja": "新生活のフルーツベッド  ",
+    "ru": "Маленькая кровать «Новая жизнь: Сладкий фрукт»",
+    "fr": "Lit bonbon nouveau départ",
+    "th": "เตียงผลไม้หวานชีวิตใหม่",
+    "id": "Fresh Start Cherry Bed"
+  },
+  "icon": "furniture-fresh-start-cherry-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 372.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

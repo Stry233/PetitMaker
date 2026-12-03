@@ -1,4 +1,4 @@
-import type { CatalogItem, PlacementTrait } from './types';
+import type { CatalogItem, PlacementTrait, StandingSurface } from './types';
 import { TERRAIN_GRID_OFFSET } from '../grid/grid-convert';
 
 /** Whether a catalog item carries a placement trait of the given type. The one shared
@@ -25,11 +25,15 @@ export function findTrait<T extends PlacementTrait['type']>(
 
 /**
  * What a category's items are to the engines, which ask the role and never the category id: a tall
- * plant that forms a canopy, a low one that covers the ground, a structure people live in, or one
- * that serves them. A crossing or a surface coating says what it is through its placement traits
- * instead. The game's data maps each category to at most one role, and each role to at most one category.
+ * plant that forms a canopy, a low one that covers the ground, a structure people live in, one that
+ * serves them, or a decoration or piece of furniture, which no generator places. A crossing or a
+ * surface coating says what it is through its placement traits instead. The game's data maps each
+ * category to at most one role; a role may span several categories.
  */
-export type CategoryRole = 'canopy' | 'groundcover' | 'home' | 'amenity';
+export type CategoryRole = 'canopy' | 'groundcover' | 'home' | 'amenity' | 'decor';
+
+/** Whether generators may place a role's items: decorations are placed by hand only. */
+export const generatorPlaces = (role: CategoryRole | undefined): boolean => role !== 'decor';
 
 /** Whether a role's items are plants. */
 export const isPlantRole = (role: CategoryRole | undefined): boolean => role === 'canopy' || role === 'groundcover';
@@ -79,6 +83,33 @@ export function groundZonesOf(item: CatalogItem): Omit<Extract<PlacementTrait, {
     ? { onGrass: own.onGrass, onSand: own.onSand, acrossBoundary: own.acrossBoundary }
     : { onGrass: true, onSand: false, acrossBoundary: false };
 }
+
+/** The surfaces an item stands on without a `surfaces` trait. */
+const GROUND_ONLY: readonly StandingSurface[] = ['ground'];
+
+/** The surfaces an item's footprint may stand on, wholly on one of them: its `surfaces` trait, or
+ *  ground alone for an item without one. */
+export const surfacesOf = (item: CatalogItem): readonly StandingSurface[] => findTrait(item, 'surfaces')?.on ?? GROUND_ONLY;
+
+/** The surfaces of `surfacesOf` that terrain provides, a table's top left out. */
+export const terrainSurfacesOf = (item: CatalogItem): readonly StandingSurface[] => surfacesOf(item).filter((s) => s !== 'table');
+
+/** Whether the item may stand on `surface`; false for a missing item. */
+export const standsOn = (item: CatalogItem | undefined | null, surface: StandingSurface): boolean =>
+  !!item && surfacesOf(item).includes(surface);
+
+/** The height of a table's top above the ground the table stands on, in cells (`tableTop`);
+ *  undefined for an item that is no table. */
+export const tableTopHeight = (item: CatalogItem | undefined | null): number | undefined => findTrait(item, 'tableTop')?.height;
+
+/** Whether the item is a table, whose top other items may stand on; false for a missing item. */
+export const isTable = (item: CatalogItem | undefined | null): boolean => !!item && hasTrait(item, 'tableTop');
+
+/** Whether the item may stand on a table's top: it allows the `table` surface and is no table itself. */
+export const ridesTables = (item: CatalogItem | undefined | null): boolean => standsOn(item, 'table') && !isTable(item);
+
+/** Whether the item is a rug (`rug`), which other objects may stand on; false for a missing item. */
+export const isRug = (item: CatalogItem | undefined | null): boolean => !!item && hasTrait(item, 'rug');
 
 /** Whether the item is a crossing: a bridge or a ramp, which detects its own site and may stand over coatings. */
 export const isCrossing = (item: CatalogItem | undefined | null): boolean => isBridge(item) || isRamp(item);

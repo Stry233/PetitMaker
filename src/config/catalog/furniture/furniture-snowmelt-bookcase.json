@@ -1,0 +1,50 @@
+{
+  "id": "furniture-snowmelt-bookcase",
+  "category": "furniture",
+  "name": {
+    "en": "Snowmelt Bookcase",
+    "zh": "暖雪书柜",
+    "ja": "雪解けの本棚",
+    "ru": "Книжный шкаф «Пушистый снег»",
+    "fr": "Bibliothèque fonte-neige",
+    "th": "ตู้หนังสือหิมะละมุน",
+    "id": "Snowmelt Bookcase"
+  },
+  "icon": "furniture-snowmelt-bookcase",
+  "width": 2,
+  "height": 1,
+  "loadValue": 138,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "snowmelt"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "书柜",
+    "架子",
+    "Racks & Shelving",
+    "置物架",
+    "Shelves"
+  ]
+}

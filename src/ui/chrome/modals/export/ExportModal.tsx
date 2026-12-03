@@ -254,8 +254,12 @@ export function ExportPanel(
     </>
   );
 
+  // A host's deliveries stand one under another, and like any footer join the settings' end where the
+  // window is too short to keep them apart.
   const actions = deliveries ? (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14, flex: 'none' }}>
+    <WindowFooter stack style={{ marginTop: 14, flex: 'none' }}
+      cancel={<ActionButton appearance="secondary" onClick={onDone}>{t('export.btn_cancel')}</ActionButton>}
+      primary={<>
       {deliveries.map((delivery) => <ActionButton key={delivery.id} appearance="primary" onClick={() => void handleExport(false, delivery)} disabled={exportDisabled || !delivery.available} aria-busy={exporting}>{delivery.label}</ActionButton>)}
       {link && <ActionButton appearance="primary" disabled={exporting || sharingLink} busy={sharingLink}
         onClick={() => {
@@ -270,8 +274,8 @@ export function ExportPanel(
             setSharingLink(false);
           });
         }}>{link.label}</ActionButton>}
-      <ActionButton appearance="secondary" onClick={onDone}>{t('export.btn_cancel')}</ActionButton>
-    </div>
+      </>}
+    />
   ) : (
     <WindowFooter style={{ marginTop: 14, flex: 'none' }}
       cancel={<ActionButton appearance="secondary" onClick={onDone}>{t('export.btn_cancel')}</ActionButton>}

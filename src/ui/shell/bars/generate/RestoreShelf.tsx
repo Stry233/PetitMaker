@@ -37,6 +37,7 @@ import { CARD, GAP, PAD, STRIP, cardHeight } from './generate-shelf';
 import { useFrameLayout } from '../../frame-layout';
 import { PanelTone, UPRIGHT_FOOT, useBarSurface } from '../bar-panel';
 import { useObservedSize } from '../../../primitives/use-observed-size';
+import { laidOutHeight } from '../../../design/visual-rect';
 import { LANDSCAPE_BAR } from '../../frame-plan';
 
 /** The rule over the mode tiles closing the upright offer, on the dark plate. */
@@ -130,7 +131,8 @@ function RestoreShelfBody({ state, splashActive = false }: RestoreShelfProps) {
   });
   useObservedSize(
     () => (upright ? column.current : null),
-    ([box]) => { if (box && picture.current) setRest(UPRIGHT_SPACE.pad + UPRIGHT_FOOT + box.offsetHeight - picture.current.offsetHeight); },
+    // Read unrounded: the picture sizes from `rest`, and rounded reads can disagree by a px as it resizes.
+    ([box]) => { if (box && picture.current) setRest(UPRIGHT_SPACE.pad + UPRIGHT_FOOT + laidOutHeight(box) - laidOutHeight(picture.current)); },
     [upright],
   );
   const fullH = candidateH * CARD_SCALE;

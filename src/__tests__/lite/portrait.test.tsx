@@ -44,5 +44,5 @@ describe('the Lite shell on an upright window', () => {
     expect(row.dataset.placement).toBe('bottom');
     expect(screen.getByTestId('shell-corner-actions')).toBeTruthy();
     // The whole Lite entry loads here, every module of the app, which takes several seconds.
-  }, 20_000);
+  });
 });

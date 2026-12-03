@@ -14,8 +14,7 @@
   "iconColor": "#c492d1",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,9 @@
   "plant": {
     "species": "flower-violet",
     "colorFamily": "purple"
-  }
+  },
+  "mainColors": [
+    "purple",
+    "white"
+  ]
 }

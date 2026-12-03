@@ -1,0 +1,48 @@
+{
+  "id": "greenery-fragrant-flowerbox-2",
+  "category": "greenery",
+  "name": {
+    "en": "Fragrant Flowerbox #2",
+    "zh": "花香花箱2号",
+    "ja": "フラワーボックス・2",
+    "ru": "Цветочный ящик «Аромат» №2",
+    "fr": "Jardinière parfumée n°2",
+    "th": "กล่องดอกไม้หอม 2",
+    "id": "Fragrant Flowerbox #2"
+  },
+  "icon": "greenery-fragrant-flowerbox-2",
+  "width": 1,
+  "height": 1,
+  "loadValue": 214.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "大摆件",
+    "Large Decorations",
+    "落地盆栽",
+    "Floor Plants"
+  ]
+}

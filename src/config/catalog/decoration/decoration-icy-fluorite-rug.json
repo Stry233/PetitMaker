@@ -1,0 +1,49 @@
+{
+  "id": "decoration-icy-fluorite-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Icy Fluorite Rug",
+    "zh": "萤雪岩地毯",
+    "ja": "スノーライトのラグ",
+    "ru": "Ковёр «Снежное свечение»",
+    "fr": "Tapis fluorite glacée",
+    "th": "พรมหินหิมะเรืองแสง",
+    "id": "Icy Fluorite Rug"
+  },
+  "icon": "decoration-icy-fluorite-rug",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug",
+    "series": "icy-fluorite"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

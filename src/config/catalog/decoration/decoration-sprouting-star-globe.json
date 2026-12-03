@@ -1,0 +1,47 @@
+{
+  "id": "decoration-sprouting-star-globe",
+  "category": "decoration",
+  "name": {
+    "en": "Sprouting Star Globe",
+    "zh": "露芽星星球仪",
+    "ja": "芽吹く星の惑星儀",
+    "ru": "Глобус «Росток Луки»",
+    "fr": "Globe étoile germée",
+    "th": "ลูกโลกจำลองดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Globe"
+  },
+  "icon": "decoration-sprouting-star-globe",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

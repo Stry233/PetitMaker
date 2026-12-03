@@ -1,0 +1,53 @@
+{
+  "id": "furniture-mushwood-round-table",
+  "category": "furniture",
+  "name": {
+    "en": "Mushwood Round Table",
+    "zh": "菇木大圆桌",
+    "ja": "キノコ型の丸テーブル",
+    "ru": "Деревянный стол-гриб",
+    "fr": "Table ronde en champibois",
+    "th": "โต๊ะกลมไม้เห็ด",
+    "id": "Mushwood Round Table"
+  },
+  "icon": "furniture-mushwood-round-table",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "table"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "餐桌",
+    "桌子",
+    "Tables",
+    "Dining Tables"
+  ]
+}

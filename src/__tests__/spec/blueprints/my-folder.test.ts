@@ -20,6 +20,7 @@ import { loadLocale } from '../../../i18n/translations';
 import { writePref } from '../../../platform/storage/prefs';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
 import { resetStore, setStoreState } from '../../_support/store';
+import { edition as EXAMPLES_EDITION } from '../../../config/blueprints/edition.json';
 
 const mem = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -137,7 +138,7 @@ spec('BLUE-11', 'a file of one blueprint names no folder, and one of several nam
 spec('BLUE-13', 'a library that already exists gains My Blueprints once, its blueprints staying where they are, and again after Settings, Local data', async () => {
   await speak('en');
   const db = storedBackend();
-  writePref('blueprintExamplesGiven', true);
+  writePref('blueprintExamplesGiven', { edition: EXAMPLES_EDITION, joined: Date.now() });
   writePref('blueprintFolders', ['Gardens']);
   await db.put(blueprint('t', 'Terrace', 'Gardens', 2));
   await db.put(blueprint('l', 'Lane', null, 1));

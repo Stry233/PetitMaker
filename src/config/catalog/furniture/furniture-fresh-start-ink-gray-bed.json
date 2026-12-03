@@ -1,0 +1,50 @@
+{
+  "id": "furniture-fresh-start-ink-gray-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Ink-Gray Bed",
+    "zh": "新生活墨灰小床",
+    "ja": "新生活のグレーベッド",
+    "ru": "Антрацитовая кровать «Новая жизнь»",
+    "fr": "Lit gris encre nouveau départ",
+    "th": "เตียงสีเทาเข้มชีวิตใหม่",
+    "id": "Fresh Start Ink-Gray Bed"
+  },
+  "icon": "furniture-fresh-start-ink-gray-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 105,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

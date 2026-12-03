@@ -3,19 +3,18 @@
   "category": "flora",
   "name": {
     "en": "White Bellflower",
-    "zh": "白风铃",
-    "ja": "ホワイトホタルブクロ",
+    "zh": "白风铃草",
+    "ja": "白いフウリンソウ",
     "ru": "Белый колокольчик",
-    "th": "ดอกระฆังขาว",
-    "id": "Bunga Lonceng Putih",
+    "th": "ดอกระฆังสีขาว",
+    "id": "White Bellflower",
     "fr": "Campanule blanche"
   },
   "icon": "flower-bellflower",
   "iconColor": "#a68159",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-bellflower",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "white"
+  ]
 }

@@ -5,11 +5,11 @@
   "name": {
     "en": "Classic Basketweave Brick Path",
     "zh": "经典木纹砖路",
-    "ja": "クラシック編み模様レンガの道",
-    "ru": "Классическая кирпичная дорожка «плетёнка»",
-    "th": "ทางอิฐลายสานคลาสสิก",
-    "id": "Jalan Bata Anyaman Klasik",
-    "fr": "Chemin de briques tressé classique"
+    "ja": "クラシックな木目調タイルの道",
+    "ru": "Классическая плитка под дерево",
+    "th": "ทางเดินอิฐลายสานคลาสสิก",
+    "id": "Classic Basketweave Brick Path",
+    "fr": "Chemin classique de briques texture bois"
   },
   "color": "#ba7b5e",
   "width": 1,

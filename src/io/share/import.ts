@@ -44,7 +44,7 @@ export async function importFromPayload(payload: Uint8Array): Promise<ImportResu
     // A carried planet's landmarks take the profile's footprints, and the map the planet's new id.
     const planet = dec.template && upgradeLandmarks(dec.template);
     const templateId = planet ? planet.id : dec.canonical.templateId;
-    const save = toSaveFile({ ...dec.canonical, templateId }, dec.annotations);
+    const save = toSaveFile({ ...dec.canonical, templateId }, dec.annotations, dec.footprints);
     const { state, cleared } = loadParsedSave(parseSave(save, { template: resolveTemplate(templateId, planet) }));
     if (isGenerationConfig(dec.generation)) state.generation = dec.generation;
     state.notes = dec.notes ?? clampNotes({ title: dec.provenance.title });

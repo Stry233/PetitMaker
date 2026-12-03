@@ -4,18 +4,17 @@
   "name": {
     "en": "Blue Agapanthus",
     "zh": "蓝百子莲",
-    "ja": "ブルーアガパンサス",
+    "ja": "青いアガパンサス",
     "ru": "Синий агапантус",
-    "th": "อะกาแพนทัสน้ำเงิน",
-    "id": "Agapanthus Biru",
+    "th": "อะกาแพนทัสสีฟ้า",
+    "id": "Blue Agapanthus",
     "fr": "Agapanthe bleue"
   },
   "icon": "flower-agapanthus-blue",
   "iconColor": "#696389",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-agapanthus",
     "colorFamily": "blue"
-  }
+  },
+  "mainColors": [
+    "blue"
+  ]
 }

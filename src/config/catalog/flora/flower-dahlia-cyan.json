@@ -4,11 +4,11 @@
   "name": {
     "en": "Teal Dwarf Dahlia",
     "zh": "青小丽花",
-    "ja": "シアンダリア",
-    "ru": "Бирюзовая георгина",
-    "th": "ดอกรักเร่ฟ้า",
-    "id": "Dahlia Toska",
-    "fr": "Dahlia turquoise"
+    "ja": "青いダリア",
+    "ru": "Бирюзовый георгин",
+    "th": "ดาเลียแคระสีเขียวอมฟ้า",
+    "id": "Teal Dwarf Dahlia",
+    "fr": "Dahlia nain turquoise"
   },
   "aliases": [
     "blue",
@@ -19,8 +19,7 @@
   "iconColor": "#82c3d1",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -34,5 +33,9 @@
   "plant": {
     "species": "flower-dahlia",
     "colorFamily": "cyan"
-  }
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ]
 }

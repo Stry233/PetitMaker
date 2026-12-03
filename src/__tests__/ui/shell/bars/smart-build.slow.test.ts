@@ -97,5 +97,5 @@ describe('smart construction on generated terrain', () => {
       }
       expect(paved, `${o.catalogId}@${o.position.x},${o.position.y} stands with no pavement at either end`).toBe(true);
     }
-  }, 120_000);
+  });
 });

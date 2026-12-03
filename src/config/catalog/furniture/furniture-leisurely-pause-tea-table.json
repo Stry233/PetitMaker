@@ -1,0 +1,51 @@
+{
+  "id": "furniture-leisurely-pause-tea-table",
+  "category": "furniture",
+  "name": {
+    "en": "Leisurely Pause Tea Table",
+    "zh": "得闲茶几",
+    "ja": "閑暇のティーテーブル  ",
+    "ru": "Чайный столик «Блаженная нега»",
+    "fr": "Table basse loisirs paisibles",
+    "th": "โต๊ะชายามว่าง",
+    "id": "Leisurely Pause Tea Table"
+  },
+  "icon": "furniture-leisurely-pause-tea-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.57
+    }
+  ],
+  "furnishing": {
+    "part": "low-table",
+    "series": "leisurely-pause"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ],
+  "gameWords": [
+    "茶几"
+  ]
+}

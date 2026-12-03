@@ -1,0 +1,43 @@
+{
+  "id": "decoration-no-archiboo-sign",
+  "category": "decoration",
+  "name": {
+    "en": "No Archiboo Sign",
+    "zh": "禁止阿奇宝路牌",
+    "ja": "アーキボ禁止の標識  ",
+    "ru": "Табличка «Арчибу вход запрещен!»",
+    "fr": "Panneau « Interdit aux Archibous »",
+    "th": "ป้ายห้ามอาชิบู",
+    "id": "No Archiboo Sign"
+  },
+  "icon": "decoration-no-archiboo-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "grey",
+    "red"
+  ]
+}

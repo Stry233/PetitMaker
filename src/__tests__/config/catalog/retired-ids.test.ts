@@ -7,13 +7,14 @@ import { describe, it, expect } from 'vitest';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
 import { decodeHistory, encodeHistory } from '../../../io/save/history-codec';
+import { writtenFootprints } from '../../../io/save/footprints';
 import { RETIRED_CATALOG_IDS, currentCatalogId } from '../../../config/catalog/retired-ids';
 import { encodeMapPayload, decodeMapPayload } from '../../../io/share/codec/payload';
 import { createGridState } from '../../../core/model/template';
 import { toSaveFile } from '../../../io/save/canonical';
 import { SHARE_CATALOG_ORDER } from '../../../io/share/codec/catalog-order';
 import { getMapTemplate } from '../../../config/maps';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem, getOfferedItem } from '../../../state/catalog';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import type { GridState, PlacedObject } from '../../../core/model/types';
 import type { HistoryEntry } from '../../../core/commands/command-apply';
@@ -32,10 +33,11 @@ const road = (id: string, catalogId: string, x: number, y: number) =>
   ({ id, catalogId, x, y, rotation: 0, elevation: 0 });
 
 describe('retired catalog ids', () => {
-  it('name a replacement that is a road in the live catalog', () => {
+  it('name a replacement the live catalog offers, never another retired id', () => {
     for (const [retired, replacement] of Object.entries(RETIRED_CATALOG_IDS)) {
       expect(getCatalogItem(retired), retired).toBeUndefined();
-      expect(getCatalogItem(replacement)?.category, replacement).toBe('road');
+      expect(getOfferedItem(replacement)?.id, replacement).toBe(replacement);
+      expect(Object.hasOwn(RETIRED_CATALOG_IDS, replacement), replacement).toBe(false);
     }
   });
 
@@ -86,7 +88,7 @@ describe('an undo history written before the retirement', () => {
   };
 
   it('replays with the replacement instead of being dropped whole', () => {
-    const decoded = decodeHistory(encodeHistory([entry('road-stone')], 'all'), makeTemplate(10, 10));
+    const decoded = decodeHistory(encodeHistory([entry('road-stone')], 'all'), makeTemplate(10, 10), writtenFootprints(undefined));
     expect(decoded).toHaveLength(1);
     const cmd = decoded![0]!.cmd as { object: PlacedObject };
     expect(cmd.object.catalogId).toBe('path-garden-stone');
@@ -94,7 +96,7 @@ describe('an undo history written before the retirement', () => {
   });
 
   it('is still dropped for an id with no item and no replacement', () => {
-    expect(decodeHistory(encodeHistory([entry('road-nonesuch')], 'all'), makeTemplate(10, 10))).toBeNull();
+    expect(decodeHistory(encodeHistory([entry('road-nonesuch')], 'all'), makeTemplate(10, 10), writtenFootprints(undefined))).toBeNull();
   });
 });
 
@@ -123,7 +125,7 @@ describe('a share code written before the retirement', () => {
   it('loads as the replacement once the decoded save becomes a map', async () => {
     // The steps importFromRaster takes after the gate.
     const dec = await decodeMapPayload(await legacyFrame());
-    const state = deserialize(JSON.stringify(toSaveFile(dec.canonical)), getMapTemplate(dec.canonical.templateId));
+    const state = deserialize(JSON.stringify(toSaveFile(dec.canonical, undefined, dec.footprints)), getMapTemplate(dec.canonical.templateId));
     const ids = [...state.objects.values()].map((o) => o.catalogId);
     expect(ids).toContain('path-rustic-dirt');
     expect(ids).not.toContain('road-dirt');

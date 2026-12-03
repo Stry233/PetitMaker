@@ -64,7 +64,7 @@ describe('clearAllObjects', () => {
     for (const o of [
       obj('road-1', 5, 5),  // a tile/road surface
       obj('tree-apple-1', 7, 7),      // a placement
-      obj('building-stall-1', 9, 9),
+      obj('other-medium-trading-rack-1', 9, 9),
     ]) state.objects.set(o.id, o);
 
     const executor = makeExecutor(state);

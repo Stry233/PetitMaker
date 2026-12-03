@@ -1,0 +1,49 @@
+{
+  "id": "utility-dawning-dew-bathtub",
+  "category": "utility",
+  "name": {
+    "en": "Dawning Dew Bathtub",
+    "zh": "沐芒浴缸",
+    "ja": "マンゴーシャワーのバスタブ",
+    "ru": "Ванна «Сияние росы»",
+    "fr": "Baignoire rosée matinale",
+    "th": "อ่างอาบน้ำชโลมแสง",
+    "id": "Dawning Dew Bathtub"
+  },
+  "icon": "utility-dawning-dew-bathtub",
+  "width": 2,
+  "height": 1,
+  "loadValue": 170.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance",
+    "series": "dawning-dew"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "浴缸",
+    "洗浴用品",
+    "Bathing Essentials",
+    "Bathtubs"
+  ]
+}

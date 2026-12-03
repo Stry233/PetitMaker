@@ -5,11 +5,11 @@
   "name": {
     "en": "Square Brick Path",
     "zh": "四方砖路",
-    "ja": "四角レンガの道",
-    "ru": "Квадратная кирпичная дорожка",
-    "th": "ทางอิฐสี่เหลี่ยม",
-    "id": "Jalan Bata Persegi",
-    "fr": "Chemin de briques carrées"
+    "ja": "四角い石畳の道",
+    "ru": "Дорога из квадратного кирпича",
+    "th": "ทางเดินอิฐสี่เหลี่ยม",
+    "id": "Square Brick Path",
+    "fr": "Chemin pavé"
   },
   "color": "#877177",
   "width": 1,

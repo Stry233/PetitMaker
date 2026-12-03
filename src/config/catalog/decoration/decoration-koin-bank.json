@@ -1,0 +1,43 @@
+{
+  "id": "decoration-koin-bank",
+  "category": "decoration",
+  "name": {
+    "en": "Koin Bank",
+    "zh": "锦鲤存钱罐",
+    "ja": "ニシキゴイの貯金箱",
+    "ru": "Копилка «Кои»",
+    "fr": "Tirelire carpe koï",
+    "th": "กระปุกออมสินปลาคาร์ป",
+    "id": "Koin Bank"
+  },
+  "icon": "decoration-koin-bank",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "white",
+    "orange"
+  ]
+}

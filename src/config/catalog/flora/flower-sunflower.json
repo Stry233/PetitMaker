@@ -4,18 +4,17 @@
   "name": {
     "en": "Yellow Sunflower",
     "zh": "黄向日葵",
-    "ja": "イエローヒマワリ",
+    "ja": "黄色いヒマワリ",
     "ru": "Жёлтый подсолнух",
-    "th": "ทานตะวันเหลือง",
-    "id": "Bunga Matahari Kuning",
+    "th": "ทานตะวันสีเหลือง",
+    "id": "Yellow Sunflower",
     "fr": "Tournesol jaune"
   },
   "icon": "flower-sunflower",
   "iconColor": "#bf8c56",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-sunflower",
     "colorFamily": "yellow"
-  }
+  },
+  "mainColors": [
+    "yellow"
+  ]
 }

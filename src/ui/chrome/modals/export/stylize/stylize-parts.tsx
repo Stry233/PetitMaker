@@ -206,9 +206,9 @@ export function SampleTile({ url, art, radius = 8, style }: {
   return <canvas aria-hidden ref={ref} style={box} />;
 }
 
-/** The connection gear, drawn rather than typed: eight round-capped teeth around an open hub, in
- *  the button's own ink. It leans into a turn while its button is hovered, riding `IconVerb`'s
- *  variants; the turn is decoration, so reduced motion leaves the gear square. */
+/** The connection gear, drawn rather than typed: the set's six-toothed gear, in the button's own
+ *  ink. It leans into a turn while its button is hovered, riding `IconVerb`'s variants; the turn is
+ *  decoration, so reduced motion leaves the gear square. */
 export function GearGlyph() {
   return (
     <motion.span

@@ -1,0 +1,50 @@
+{
+  "id": "furniture-art-studio-desk",
+  "category": "furniture",
+  "name": {
+    "en": "Art Studio Desk",
+    "zh": "画室书桌",
+    "ja": "アトリエのデスク  ",
+    "ru": "Стол «Арт-студия»",
+    "fr": "Bureau d'atelier",
+    "th": "โต๊ะหนังสือห้องวาดภาพ",
+    "id": "Art Studio Desk"
+  },
+  "icon": "furniture-art-studio-desk",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "desk",
+    "series": "art-studio"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "书桌"
+  ]
+}

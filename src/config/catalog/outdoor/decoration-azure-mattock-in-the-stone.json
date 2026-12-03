@@ -1,0 +1,42 @@
+{
+  "id": "decoration-azure-mattock-in-the-stone",
+  "category": "outdoor",
+  "name": {
+    "en": "Azure Mattock in the Stone",
+    "zh": "苍蓝石中斧摆件",
+    "ja": "ブルーフローライトの石の中の斧  ",
+    "ru": "Лазурный топор в камне",
+    "fr": "Décoration hache en fluorite turquoise",
+    "th": "ของตกแต่งขวานในหินสีคราม",
+    "id": "Azure Mattock in the Stone"
+  },
+  "icon": "decoration-azure-mattock-in-the-stone",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "statue"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

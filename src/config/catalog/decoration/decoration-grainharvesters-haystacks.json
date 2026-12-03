@@ -1,0 +1,49 @@
+{
+  "id": "decoration-grainharvesters-haystacks",
+  "category": "decoration",
+  "name": {
+    "en": "Grainharvester's Haystacks",
+    "zh": "拾穗麦草垛",
+    "ja": "ハーベストの干草",
+    "ru": "Сноп соломы «Сбор урожая»",
+    "fr": "Meules de foin du moissonneur",
+    "th": "กองฟางข้าวสาลีเก็บเกี่ยวรวงข้าว",
+    "id": "Grainharvester's Haystacks"
+  },
+  "icon": "decoration-grainharvesters-haystacks",
+  "width": 2,
+  "height": 1,
+  "loadValue": 152.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "grainharvester"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "景观园林",
+    "Garden Landscape",
+    "装饰景观",
+    "Landscaping Decoration"
+  ]
+}

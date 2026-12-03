@@ -1,0 +1,43 @@
+{
+  "id": "decoration-straight-ahead-sign",
+  "category": "decoration",
+  "name": {
+    "en": "Straight Ahead Sign",
+    "zh": "直行路牌",
+    "ja": "直進標識  ",
+    "ru": "Дорожный знак «Движение прямо»",
+    "fr": "Panneau « Circuler tout droit »",
+    "th": "ป้ายบอกทางทางตรง",
+    "id": "Straight Ahead Sign"
+  },
+  "icon": "decoration-straight-ahead-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 114,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ]
+}

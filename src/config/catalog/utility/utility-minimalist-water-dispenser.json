@@ -1,0 +1,56 @@
+{
+  "id": "utility-minimalist-water-dispenser",
+  "category": "utility",
+  "name": {
+    "en": "Minimalist Water Dispenser",
+    "zh": "简约饮水器",
+    "ja": "シンプルなウォーターサーバー",
+    "ru": "Простой диспенсер для воды",
+    "fr": "Fontaine à eau minimaliste",
+    "th": "เครื่องกดน้ำมินิมอล",
+    "id": "Minimalist Water Dispenser"
+  },
+  "icon": "utility-minimalist-water-dispenser",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "white",
+    "brown"
+  ],
+  "gameWords": [
+    "厨房用品",
+    "Kitchenware",
+    "烹饪用具",
+    "Cookware"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "decoration-dark-phone-booth",
+  "category": "decoration",
+  "name": {
+    "en": "Dark Phone Booth",
+    "zh": "深色电话亭",
+    "ja": "ダークブラウンの電話ボックス",
+    "ru": "Тёмная телефонная будка",
+    "fr": "Cabine téléphonique sombre",
+    "th": "ตู้โทรศัพท์สีเข้ม",
+    "id": "Dark Phone Booth"
+  },
+  "icon": "decoration-dark-phone-booth",
+  "width": 1,
+  "height": 1,
+  "loadValue": 296.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "户外摆件",
+    "Outdoor Decor",
+    "其他户外摆件",
+    "Other Outdoor Decor"
+  ]
+}

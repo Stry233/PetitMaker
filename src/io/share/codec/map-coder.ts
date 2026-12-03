@@ -9,14 +9,14 @@ import {
   encodeTree, decodeTree, encodeUint, decodeUint, zigzag, unzigzag,
 } from './bitio';
 import type { CellFields } from './grid-io';
-import { SHARE_CATALOG_ORDER } from './catalog-order';
+import { SHARE_CATALOG_ORDER, ESCAPED_INDEX_BITS, writeCatalogIndex, readCatalogIndex } from './catalog-order';
 import { frozenTemplateMask } from './template-mask';
 import type { MapTemplate } from '../../../core/model/types';
 import type { SaveObject } from '../../save/format';
 import { MAX_OBJECTS_PER_CELL } from '../../save/limits';
 import { ROTATIONS, TerrainType } from '../../../core/model/types';
 import { structuralTop } from '../../../core/domain/terrain/terrain-surface';
-import { CORNER_CODE } from '../../save/terrain-token';
+import { CORNER_CODE } from '../../../core/model/terrain-text';
 
 /** The encoder's inverse of `SHARE_CATALOG_ORDER[idx]`, asked once per object per pass. */
 const SHARE_CATALOG_INDEX = new Map(SHARE_CATALOG_ORDER.map((id, i) => [id, i]));
@@ -47,6 +47,8 @@ class Models {
   occ = models(16, () => new BitModel());
   sameId = models(2, () => new BitModel());
   catalog = new TreeModel(8);
+  /** The index past the escape (`catalog-order.ts:writeCatalogIndex`); a stream naming only indices below 255 never touches it. */
+  catalogEscaped = new TreeModel(ESCAPED_INDEX_BITS);
   rotZero = new BitModel();
   rot = new TreeModel(2);
   hasElev = new BitModel();
@@ -123,13 +125,18 @@ function codedRow(mask: Readonly<Uint8Array> | null, y: number, width: number): 
   return false;
 }
 
-/** Whether a model can omit its masked coordinates without losing map data. */
+/** Does any object stand off the whole-cell grid? Decides which half of MODEL_VARIANTS applies. */
+export const hasHalfPosition = (objects: readonly SaveObject[]): boolean =>
+  objects.some((o) => !Number.isInteger(o.x) || !Number.isInteger(o.y));
+
+/** Whether a model carries the map whole: a half position needs a half shape, and a mask may omit no map data. */
 export function modelCanRepresent(
   template: MapTemplate,
   cells: readonly (CellFields | null)[],
   objects: readonly SaveObject[],
   opts: MapModelOpts,
 ): boolean {
+  if (!opts.half && hasHalfPosition(objects)) return false;
   if (!opts.templateMask) return true;
   const mask = frozenTemplateMask(template, opts.templateMask);
   if (!mask) return false;
@@ -141,10 +148,6 @@ export function modelCanRepresent(
     return mask[index] === 1;
   });
 }
-
-/** Does any object stand off the whole-cell grid? Decides which half of MODEL_VARIANTS applies. */
-export const hasHalfPosition = (objects: readonly SaveObject[]): boolean =>
-  objects.some((o) => !Number.isInteger(o.x) || !Number.isInteger(o.y));
 
 /** The sub-cell offset of an anchor: bit 0 = half a cell along x, bit 1 = along y, 0 = whole. */
 function halfOffsetOf(o: SaveObject): number {
@@ -179,6 +182,7 @@ export function encodeMap(
   enc: RangeEncoder, template: MapTemplate, cells: (CellFields | null)[], objects: SaveObject[],
   opts: MapModelOpts = { parity: false, half: false },
 ): void {
+  if (!opts.half && hasHalfPosition(objects)) throw new Error('map-coder: half position under a whole-cell shape');
   if (!modelCanRepresent(template, cells, objects, opts)) {
     throw new Error('map-coder: template mask would omit map data');
   }
@@ -263,11 +267,9 @@ export function encodeMap(
         if (ctxId !== null) {
           const same = o.catalogId === ctxId ? 1 : 0;
           enc.encodeBit(M.sameId[j === 0 ? 0 : 1]!, same);
-          if (!same) encodeTree(enc, M.catalog, idx);
-        } else encodeTree(enc, M.catalog, idx);
-        const half = halfOffsetOf(o);
-        if (opts.half) encodeTree(enc, M.halfOffset, half);
-        else if (half !== 0) throw new Error('map-coder: half position under a whole-cell shape');
+          if (!same) encodeCatalogIndex(enc, M, idx);
+        } else encodeCatalogIndex(enc, M, idx);
+        if (opts.half) encodeTree(enc, M.halfOffset, halfOffsetOf(o));
         enc.encodeBit(M.rotZero, o.rotation !== 0 ? 1 : 0);
         if (o.rotation !== 0) encodeTree(enc, M.rot, ROTS.indexOf(o.rotation));
         enc.encodeBit(M.hasElev, o.elevation !== undefined ? 1 : 0);
@@ -288,6 +290,11 @@ export function encodeMap(
     }
   }
 }
+
+const encodeCatalogIndex = (enc: RangeEncoder, M: Models, idx: number): void =>
+  writeCatalogIndex(idx, (v) => encodeTree(enc, M.catalog, v), (v) => encodeTree(enc, M.catalogEscaped, v));
+const decodeCatalogIndex = (dec: RangeDecoder, M: Models): number =>
+  readCatalogIndex(() => decodeTree(dec, M.catalog), () => decodeTree(dec, M.catalogEscaped));
 
 const rowHasTerrain = (cells: (CellFields | null)[], y: number, width: number): boolean => {
   for (let i = y * width; i < (y + 1) * width; i++) if (cells[i]) return true;
@@ -372,8 +379,7 @@ export function decodeMap(
         let catalogId: string;
         if (ctxId !== null && dec.decodeBit(M.sameId[j === 0 ? 0 : 1]!) === 1) catalogId = ctxId;
         else {
-          const idx = decodeTree(dec, M.catalog);
-          const id = SHARE_CATALOG_ORDER[idx];
+          const id = SHARE_CATALOG_ORDER[decodeCatalogIndex(dec, M)];
           if (id === undefined) throw new Error('map-coder: catalog index out of range');
           catalogId = id;
         }

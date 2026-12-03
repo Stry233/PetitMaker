@@ -16,6 +16,10 @@ import { TerrainType, type GridState } from '../../../../core/model/types';
 import { makeState } from '../../../_support/map-state';
 import { mixedCellSet, cellSet, evidenceOn } from '../../../../core/grid/grids';
 import { surfaceY } from '../../../../view/map3d/geometry/coords';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 /** A multi-part model: trunk cylinders standing inside overlapping canopy spheres. */
 const TREE = 'tree-apple';

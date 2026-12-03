@@ -1,0 +1,46 @@
+{
+  "id": "furniture-reading-room-large-bookcase",
+  "category": "furniture",
+  "name": {
+    "en": "Reading Room Large Bookcase",
+    "zh": "阅读室大书柜",
+    "ja": "読書室の大きな本棚  ",
+    "ru": "Большой книжный шкаф «Читальный зал»",
+    "fr": "Grande bibliothèque salle de lecture",
+    "th": "ตู้หนังสือใหญ่ในห้องอ่านหนังสือ",
+    "id": "Reading Room Large Bookcase"
+  },
+  "icon": "furniture-reading-room-large-bookcase",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "reading-room"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "书柜"
+  ]
+}

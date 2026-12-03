@@ -1,0 +1,47 @@
+{
+  "id": "furniture-icy-fluorite-sofa",
+  "category": "furniture",
+  "name": {
+    "en": "Icy Fluorite Sofa",
+    "zh": "萤雪岩沙发",
+    "ja": "スノーライトのソファ",
+    "ru": "Диван «Снежное свечение»",
+    "fr": "Canapé fluorite glacée",
+    "th": "โซฟาหินหิมะเรืองแสง",
+    "id": "Icy Fluorite Sofa"
+  },
+  "icon": "furniture-icy-fluorite-sofa",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "icy-fluorite"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

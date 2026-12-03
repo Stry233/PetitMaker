@@ -1,0 +1,49 @@
+{
+  "id": "decoration-march-plum-rug",
+  "category": "decoration",
+  "name": {
+    "en": "March Plum Rug",
+    "zh": "三月李地毯",
+    "ja": "春のスモモのマット",
+    "ru": "Ковёр «Мартовские сливы»",
+    "fr": "Tapis prune de mars",
+    "th": "พรมลายพลัมเดือนสาม",
+    "id": "March Plum Rug"
+  },
+  "icon": "decoration-march-plum-rug",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "地毯",
+    "Rugs"
+  ]
+}

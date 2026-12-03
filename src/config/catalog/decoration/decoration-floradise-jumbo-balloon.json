@@ -1,0 +1,44 @@
+{
+  "id": "decoration-floradise-jumbo-balloon",
+  "category": "decoration",
+  "name": {
+    "en": "Floradise Jumbo Balloon",
+    "zh": "花野栖居大气球",
+    "ja": "花薫る里のバルーン",
+    "ru": "Воздушный шар «Цветочная обитель»",
+    "fr": "Grande montgolfière floradis",
+    "th": "ลูกโป่งยักษ์ที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Jumbo Balloon"
+  },
+  "icon": "decoration-floradise-jumbo-balloon",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

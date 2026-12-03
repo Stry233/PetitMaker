@@ -1,0 +1,44 @@
+{
+  "id": "decoration-music-tile-re",
+  "category": "decoration",
+  "name": {
+    "en": "Music Tile: Re",
+    "zh": "音乐地砖唻",
+    "ja": "音楽タイル・レ",
+    "ru": "Музыкальная плитка «Ре»",
+    "fr": "Dalle musicale : Ré",
+    "th": "กระเบื้องดนตรี เร",
+    "id": "Music Tile: Re"
+  },
+  "icon": "decoration-music-tile-re",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "music-tiles"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ]
+}

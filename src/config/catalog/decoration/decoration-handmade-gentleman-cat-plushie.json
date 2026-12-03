@@ -1,0 +1,50 @@
+{
+  "id": "decoration-handmade-gentleman-cat-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Handmade Gentleman Cat Plushie",
+    "zh": "手作绅士猫玩偶",
+    "ja": "紳士な猫のぬいぐるみ",
+    "ru": "Самодельный плюшевый котик-джентльмен",
+    "fr": "Peluche de chat gentleman faite main",
+    "th": "ตุ๊กตาแมวทักซิโด้แฮนเมด",
+    "id": "Handmade Gentleman Cat Plushie"
+  },
+  "icon": "decoration-handmade-gentleman-cat-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 171,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ],
+  "gameWords": [
+    "玩偶",
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

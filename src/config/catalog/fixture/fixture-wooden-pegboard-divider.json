@@ -1,0 +1,42 @@
+{
+  "id": "fixture-wooden-pegboard-divider",
+  "category": "fixture",
+  "name": {
+    "en": "Wooden Pegboard Divider",
+    "zh": "洞洞木隔板",
+    "ja": "ペグボードの間仕切り",
+    "ru": "Перфорированная деревянная панель",
+    "fr": "Cloison perforée en bois",
+    "th": "ฉากกั้นลายฉลุ",
+    "id": "Wooden Pegboard Divider"
+  },
+  "icon": "fixture-wooden-pegboard-divider",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

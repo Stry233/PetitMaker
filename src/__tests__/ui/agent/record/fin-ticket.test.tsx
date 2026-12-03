@@ -220,7 +220,7 @@ describe('the stat row', () => {
     const { getAllByTestId } = renderWithI18n(<FlipTicket job={VILLAGE} />);
     const figures = () => getAllByTestId('ticket-stat-n').map((el) => el.textContent);
     expect(figures()).toEqual(['0', '0']);
-    await waitFor(() => { expect(figures()).toEqual(['118', '30']); }, { timeout: 4000 });
+    await waitFor(() => { expect(figures()).toEqual(['118', '30']); });
   });
 
   it('stands at the figure outright under reduced motion', () => {

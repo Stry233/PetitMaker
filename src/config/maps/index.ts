@@ -5,18 +5,11 @@
  */
 import type { MapTemplate } from '../../core/model/types';
 
-/** A map JSON as stored: its row-major terrain (the supports under its landmarks) is a plain array. */
-type StoredMap = Omit<MapTemplate, 'terrain'> & { terrain?: number[] };
-
-const modules = import.meta.glob('./*.json', { eager: true }) as Record<string, { default: StoredMap }>;
+const modules = import.meta.glob('./*.json', { eager: true }) as Record<string, { default: MapTemplate }>;
 
 /** Built-in maps keyed by `template.id`. */
 export const MAP_TEMPLATES: Record<string, MapTemplate> = {};
-for (const mod of Object.values(modules)) {
-  const { terrain, ...rest } = mod.default;
-  const tmpl: MapTemplate = { ...rest, ...(terrain ? { terrain: Uint8Array.from(terrain) } : {}) };
-  MAP_TEMPLATES[tmpl.id] = tmpl;
-}
+for (const mod of Object.values(modules)) MAP_TEMPLATES[mod.default.id] = mod.default;
 
 /** Stable display order for the picker (by id). */
 export const MAP_LIST: MapTemplate[] = Object.values(MAP_TEMPLATES).sort((a, b) => a.id.localeCompare(b.id));

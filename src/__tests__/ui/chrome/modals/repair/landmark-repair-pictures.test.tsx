@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, render, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '../../../../../i18n/context';
 import { useEditorStore } from '../../../../../state/store';
@@ -18,11 +18,8 @@ import { editorPort } from '../../../../../editor/session/context';
 import { getMapTemplate } from '../../../../../config/maps';
 import { createGridState } from '../../../../../core/model/template';
 import { LandmarkRepairWindow } from '../../../../../ui/chrome/modals/repair/LandmarkRepairWindow';
-import { PlanetCarryStep } from '../../../../../ui/chrome/modals/planet/PlanetCarryStep';
+import { PlanetStartStep } from '../../../../../ui/chrome/modals/planet/PlanetStartStep';
 import { drawnNotes, installPictureRenderer, sampleNotes } from '../../../../_support/picture-renderer';
-
-// Reading and planning a whole visitor's map outlasts the default timeout on a loaded machine.
-vi.setConfig({ testTimeout: 60_000 });
 
 const FILE = join(__dirname, '..', '..', '..', '..', 'fixtures', 'saves', 'hexia-plaza-frame-1.5.557.json.gz');
 
@@ -82,7 +79,9 @@ describe('the landmark repair pictures', () => {
     const carried = createGridState(target);
     carried.annotations = sampleNotes();
     const preview = { state: carried, dropped: [], moved: { cells: 0, objects: 0 }, droppedCounts: { cells: 0, objects: 0 } };
-    const carry = render(<I18nProvider><PlanetCarryStep target={target} preview={preview} carry="carry" onCarry={() => {}} labelledBy="x" /></I18nProvider>);
+    const carry = render(<I18nProvider>
+      <PlanetStartStep target={target} offered={['flat', 'carry']} preview={preview} start="carry" onStart={() => {}} hasBuild labelledBy="x" />
+    </I18nProvider>);
     const stages = [
       ...within(repair.baseElement).getByTestId('landmark-repair').querySelectorAll('[data-testid="planet-preview"]'),
       ...carry.container.querySelectorAll('[data-testid="planet-preview"]'),

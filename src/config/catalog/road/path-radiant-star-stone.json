@@ -5,11 +5,11 @@
   "name": {
     "en": "Radiant Star Stone Path",
     "zh": "灿烂星石路",
-    "ja": "星模様の石の道",
-    "ru": "Каменная дорожка «звезда»",
-    "th": "ทางหินลายดาว",
-    "id": "Jalan Batu Bintang",
-    "fr": "Chemin de pierres étoilé"
+    "ja": "輝く星の道",
+    "ru": "Дорога из звёздных камней",
+    "th": "ทางเดินหินประกายดาว",
+    "id": "Radiant Star Stone Path",
+    "fr": "Chemin de pierres étoile radieuse"
   },
   "color": "#699787",
   "width": 1,

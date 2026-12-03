@@ -1,0 +1,50 @@
+{
+  "id": "greenery-two-tone-potted-amaryllises",
+  "category": "greenery",
+  "name": {
+    "en": "Two-Tone Potted Amaryllises",
+    "zh": "双色朱顶红盆栽",
+    "ja": "2色のアマリリスの鉢植え  ",
+    "ru": "Двухцветная композиция из амариллисов",
+    "fr": "Pot d'amaryllis deux couleurs",
+    "th": "กระถางว่านสี่ทิศสองสี",
+    "id": "Two-Tone Potted Amaryllises"
+  },
+  "icon": "greenery-two-tone-potted-amaryllises",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown",
+    "pink"
+  ]
+}

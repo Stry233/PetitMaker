@@ -14,6 +14,7 @@ import { bumpObjectsVersion } from '../../core/model/grid-model';
 import { getMapTemplate } from '../../config/maps/index';
 import { createDefaultRegistry } from '../../rules/index';
 import { deserialize } from '../_support/save-file';
+import { clearUnderLandmarks } from '../../tools/repair';
 
 /** What the registry says about `state` as it stands: every post-stroke rule over the whole map,
  *  and every pre-command rule over each object placed again on the map without it. A landmark is
@@ -45,5 +46,11 @@ describe('the game\'s own maps hold under every rule', () => {
     const state = createGridState(getMapTemplate(id));
     expect(state.objects.size).toBeGreaterThan(0);
     expect(describeAll(violations(state))).toEqual([]);
+  });
+
+  it.each(['hexia', 'tafa'])('the built-in %s laid from its original terrain, which the load repair leaves as it is', (id) => {
+    const state = createGridState(getMapTemplate(id), 'original');
+    expect(describeAll(violations(state))).toEqual([]);
+    expect(clearUnderLandmarks(state, createDefaultRegistry()).report).toBeUndefined();
   });
 });

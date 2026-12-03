@@ -2,7 +2,8 @@
  *  own menu on a right press or a hold. */
 import { useT } from '../../../../i18n/context';
 import { ShelfTabs } from '../ShelfTabs';
-import { folderPiece, folderRide, usePieces, type BlueprintShelfModel } from './use-blueprint-shelf';
+import { folderPiece, folderRide, type BlueprintShelfModel } from './use-blueprint-shelf';
+import { usePieces } from '../explorer/unfold-pieces';
 import { BLUEPRINT_FOLDER_ATTR } from './use-blueprint-carry';
 import { useFolderPress } from './blueprint-asks';
 

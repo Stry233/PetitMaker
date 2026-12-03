@@ -35,7 +35,7 @@ function fixtureState(): GridState {
       });
     }
   };
-  place('building-stall', 2, 5, 5);
+  place('other-medium-trading-rack', 2, 5, 5);
   place('tree-apple', 3, 5, 8);
   place('flower-daisy', 1, 5, 11);
   place('path-overgrown-dirt', 4, 5, 14);
@@ -79,10 +79,10 @@ afterEach(() => {
 describe('BuildChecklist — supply shelves', () => {
   it('renders one full-width card per non-empty category, each carrying its own header + count chip', () => {
     renderChecklist();
-    const buildingCard = screen.getByTestId(`checklist-card-${ItemCategory.Building}`);
-    expect(within(buildingCard).getByText('Buildings')).toBeTruthy();
-    expect(within(buildingCard).getByText('2')).toBeTruthy();
-    expect(within(buildingCard).getByTestId('checklist-item-building-stall')).toBeTruthy();
+    const otherCard = screen.getByTestId(`checklist-card-${ItemCategory.Other}`);
+    expect(within(otherCard).getByText('Other')).toBeTruthy();
+    expect(within(otherCard).getByText('2')).toBeTruthy();
+    expect(within(otherCard).getByTestId('checklist-item-other-medium-trading-rack')).toBeTruthy();
 
     const treeCard = screen.getByTestId(`checklist-card-${ItemCategory.Tree}`);
     expect(within(treeCard).getByText('Trees')).toBeTruthy();
@@ -94,7 +94,7 @@ describe('BuildChecklist — supply shelves', () => {
 
   it('shows the real catalog sprite for a normal item and the tile art for a road', () => {
     renderChecklist();
-    const stallRow = screen.getByTestId('checklist-item-building-stall');
+    const stallRow = screen.getByTestId('checklist-item-other-medium-trading-rack');
     // An icon's alt="" (decorative) reads as ARIA role "presentation", not "img"; query the
     // element directly rather than by role, same as the sibling AboutModal avatar test does.
     const img = stallRow.querySelector('img') as HTMLImageElement;

@@ -19,8 +19,8 @@ afterEach(() => {
 spec('BLUE-14', 'the multi-select bar\'s Flip, beside Rotate, mirrors the selected objects and waits while one is selected', () => {
   const w = world();
   const at = w.openGround(8, 6);
-  const a = w.place('building-stall', at.x, at.y, { rotation: 90 });
-  const b = w.place('building-stall', at.x + 3, at.y + 1);
+  const a = w.place('other-medium-trading-rack', at.x, at.y, { rotation: 90 });
+  const b = w.place('other-medium-trading-rack', at.x + 3, at.y + 1);
   if (!a.ok || !b.ok) throw new Error('stall refused');
   setStoreState({ gridState: w.state, commandExecutor: w.sandbox.executor, selection: [{ kind: 'object', id: a.id! }], multiSelectLatched: true });
   render(<InputModeProvider inputMode="touch" shape="portrait"><I18nProvider><MultiSelectBar /></I18nProvider></InputModeProvider>);

@@ -1,0 +1,49 @@
+{
+  "id": "furniture-cloudherders-lounger",
+  "category": "furniture",
+  "name": {
+    "en": "Cloudherder's Lounger",
+    "zh": "牧流云躺椅",
+    "ja": "流れる雲のラウンジャー",
+    "ru": "Шезлонг «Парящее облако»",
+    "fr": "Chaise longue berger-nuage",
+    "th": "เก้าอี้เอนหลังเมฆพริ้ว",
+    "id": "Cloudherder's Lounger"
+  },
+  "icon": "furniture-cloudherders-lounger",
+  "width": 1.5,
+  "height": 2,
+  "loadValue": 576,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "lounger",
+    "series": "cloudherder"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "床",
+    "躺椅",
+    "Beds",
+    "Loungers"
+  ]
+}

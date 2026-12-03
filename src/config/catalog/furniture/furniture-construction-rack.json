@@ -1,0 +1,45 @@
+{
+  "id": "furniture-construction-rack",
+  "category": "furniture",
+  "name": {
+    "en": "Construction Rack",
+    "zh": "施工置物架",
+    "ja": "工事用収納ラック  ",
+    "ru": "Строительный стеллаж",
+    "fr": "Étagère de chantier",
+    "th": "ชั้นวางก่อสร้าง",
+    "id": "Construction Rack"
+  },
+  "icon": "furniture-construction-rack",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

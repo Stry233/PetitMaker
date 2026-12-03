@@ -4,11 +4,11 @@
   "name": {
     "en": "White Moss Rose",
     "zh": "白大花马齿苋",
-    "ja": "シロバナマツバボタン",
+    "ja": "白いマツバボタン",
     "ru": "Белый портулак",
-    "th": "คุณนายตื่นสายขาว",
-    "id": "Krokot Putih",
-    "fr": "Pourpier blanc"
+    "th": "คุณนายตื่นสายสีขาว",
+    "id": "White Moss Rose",
+    "fr": "Pourpier à grandes fleurs blanches"
   },
   "aliases": [
     "太阳花",
@@ -35,5 +35,8 @@
   "plant": {
     "species": "flower-portulaca",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "white"
+  ]
 }

@@ -10,6 +10,7 @@ import { readParsedSaveCamera } from '../save/camera';
 import type { LandmarkClearance } from '../../tools/repair';
 import { loadParsedSave } from '../import/open-save';
 import { encodeHistory, decodeHistory, type HistorySection } from '../save/history-codec';
+import { writtenFootprints } from '../save/footprints';
 import { prefStorageAvailable, readStoredPref, removePref, writePref } from '../../platform/storage/prefs';
 import type { HistoryEntry } from '../../core/commands/command-apply';
 import type { GridState } from '../../core/model/types';
@@ -164,15 +165,16 @@ export interface RestoredAutosave {
 function readHistory(state: GridState, save: Partial<AutosaveFile>, migrated: Partial<AutosaveFile>): HistoryEntry[] | undefined {
   // A migration that drops the history drops the separately stored one with it.
   if (save.history !== undefined && migrated.history === undefined) return undefined;
+  const written = writtenFootprints(save.footprints);
   if (save.autosave === 1) {
-    return decodeHistory(save.history, state.template, state.objects) ?? undefined;
+    return decodeHistory(save.history, state.template, written, state.objects) ?? undefined;
   }
   if (migrated.version !== save.version) return undefined;
   const stored = readStoredPref('autosaveHistory');
   const json = stored.available ? stored.raw : null;
   if (!json) return undefined;
   try {
-    return decodeHistory(JSON.parse(json), state.template, state.objects) ?? undefined;
+    return decodeHistory(JSON.parse(json), state.template, written, state.objects) ?? undefined;
   } catch (err) {
     if (!isInputRefusal(err)) console.error('[autosave] history restore failed', err);
     return undefined;

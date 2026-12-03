@@ -1,0 +1,52 @@
+{
+  "id": "furniture-crystal-display-case",
+  "category": "furniture",
+  "name": {
+    "en": "Crystal Display Case",
+    "zh": "晶石收藏柜",
+    "ja": "晶石コレクション棚  ",
+    "ru": "Кристальная витрина",
+    "fr": "Présentoir de cristaux",
+    "th": "ตู้สะสมคริสตัล",
+    "id": "Crystal Display Case"
+  },
+  "icon": "furniture-crystal-display-case",
+  "width": 2,
+  "height": 1,
+  "loadValue": 126,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.99
+    }
+  ],
+  "furnishing": {
+    "part": "counter"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "柜台",
+    "Cabinets",
+    "储物柜",
+    "Storage Cabinets"
+  ]
+}

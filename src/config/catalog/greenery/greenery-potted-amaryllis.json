@@ -1,0 +1,49 @@
+{
+  "id": "greenery-potted-amaryllis",
+  "category": "greenery",
+  "name": {
+    "en": "Potted Amaryllis",
+    "zh": "朱顶红盆栽",
+    "ja": "アマリリスの鉢植え",
+    "ru": "Амариллис в горшке",
+    "fr": "Pot d'amaryllis",
+    "th": "กระถางว่านสี่ทิศ",
+    "id": "Potted Amaryllis"
+  },
+  "icon": "greenery-potted-amaryllis",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

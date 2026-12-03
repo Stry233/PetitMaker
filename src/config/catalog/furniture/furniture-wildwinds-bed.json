@@ -1,0 +1,50 @@
+{
+  "id": "furniture-wildwinds-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Wildwinds Bed",
+    "zh": "野风床",
+    "ja": "野風のベッド",
+    "ru": "Кровать «Вольный ветер»",
+    "fr": "Lit vents sauvages",
+    "th": "เตียงสายลมในป่าใหญ่",
+    "id": "Wildwinds Bed"
+  },
+  "icon": "furniture-wildwinds-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 161.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "wildwinds"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

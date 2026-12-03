@@ -41,16 +41,15 @@ function graphicsData(overlay: OverlayLayer, field: string): Data[] {
 const icon = (overlay: OverlayLayer) =>
   overlayPart<{ visible: boolean; x: number; y: number; width: number; height: number }>(overlay, 'previewIcon');
 
-const frame = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() => r()); });
 
 const cells = (x: number, y: number, n: number) =>
   Array.from({ length: n * n }, (_, i) => ({ x: x + (i % n), y: y + Math.floor(i / n) }));
 
 describe('the preview card in the 2D overlay', () => {
-  it('draws ONE background over the whole footprint, on the terrain grid', async () => {
+  it('draws ONE background over the whole footprint, on the terrain grid', () => {
     const overlay = new OverlayLayer(() => {});
     overlay.showGhost(mixedCellSet('terrain', cells(4, 6, 3)), { icon: 'eraser', valid: true });
-    await frame();
+    overlay.flush();
     const rects = graphicsData(overlay, 'ghostGraphics').filter((d) => typeof d.shape.width === 'number');
     expect(rects.length).toBe(2);
     for (const r of rects) {
@@ -62,11 +61,11 @@ describe('the preview card in the 2D overlay', () => {
     }
   });
 
-  it('puts the four dots at the footprint corners, in the palette colour, whatever the size', async () => {
+  it('puts the four dots at the footprint corners, in the palette colour, whatever the size', () => {
     for (const n of [1, 5]) {
       const overlay = new OverlayLayer(() => {});
       overlay.showGhost(mixedCellSet('object', cells(10, 20, n)), { icon: 'trim', valid: true });
-      await frame();
+      overlay.flush();
       const circles = graphicsData(overlay, 'ghostGraphics').filter((d) => d.shape.radius !== undefined && d.shape.width === undefined);
       expect(circles).toHaveLength(4);
       const want = previewDots({ x: 10, y: 20, w: n, h: n });
@@ -79,10 +78,10 @@ describe('the preview card in the 2D overlay', () => {
     }
   });
 
-  it('keeps the glyph at 1x1 size in the middle of a big footprint', async () => {
+  it('keeps the glyph at 1x1 size in the middle of a big footprint', () => {
     const overlay = new OverlayLayer(() => {});
     overlay.showGhost(mixedCellSet('object', cells(2, 3, 6)), { icon: 'trim', valid: true });
-    await frame();
+    overlay.flush();
     const art = PREVIEW_ICON_ART.trim;
     const g = icon(overlay);
     expect(g.visible).toBe(true);
@@ -92,26 +91,26 @@ describe('the preview card in the 2D overlay', () => {
     expect(g.height).toBeCloseTo(art.h * TILE_SIZE, 6);
   });
 
-  it('paints the refused palette with its stripes, and the accepted one without', async () => {
+  it('paints the refused palette with its stripes, and the accepted one without', () => {
     const bad = new OverlayLayer(() => {});
     bad.showGhost(mixedCellSet('terrain', cells(4, 4, 2)), { icon: 'eraser', valid: false });
-    await frame();
+    bad.flush();
     const polys = graphicsData(bad, 'ghostGraphics').filter((d) => (d.shape as { points?: number[] }).points !== undefined);
     expect(polys.length).toBeGreaterThan(2);
     for (const p of polys) expect(p.fillStyle?.color).toBe(PREVIEW_PALETTES.invalid.hatch);
 
     const good = new OverlayLayer(() => {});
     good.showGhost(mixedCellSet('terrain', cells(4, 4, 2)), { icon: 'eraser', valid: true });
-    await frame();
+    good.flush();
     expect(graphicsData(good, 'ghostGraphics').filter((d) => (d.shape as { points?: number[] }).points !== undefined)).toHaveLength(0);
   });
 
-  it('drops the card when the ghost is cleared', async () => {
+  it('drops the card when the ghost is cleared', () => {
     const overlay = new OverlayLayer(() => {});
     overlay.showGhost(mixedCellSet('object', cells(1, 1, 2)), { icon: 'trim', valid: true });
-    await frame();
+    overlay.flush();
     overlay.clearGhost();
-    await frame();
+    overlay.flush();
     expect(graphicsData(overlay, 'ghostGraphics')).toHaveLength(0);
     expect(icon(overlay).visible).toBe(false);
   });

@@ -1,0 +1,49 @@
+{
+  "id": "utility-dawning-dew-sink",
+  "category": "utility",
+  "name": {
+    "en": "Dawning Dew Sink",
+    "zh": "沐芒洗手台",
+    "ja": "マンゴーシャワーの洗面台",
+    "ru": "Умывальник «Сияние росы»",
+    "fr": "Évier rosée matinale",
+    "th": "อ่างล้างมือชโลมแสง",
+    "id": "Dawning Dew Sink"
+  },
+  "icon": "utility-dawning-dew-sink",
+  "width": 1,
+  "height": 1,
+  "loadValue": 115.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance",
+    "series": "dawning-dew"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "洗手池",
+    "洗浴用品",
+    "Bathing Essentials",
+    "Sinks"
+  ]
+}

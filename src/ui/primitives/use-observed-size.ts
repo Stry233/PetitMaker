@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type DependencyList } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type DependencyList, type RefObject } from 'react';
 
 /**
  * Calls `onResize` with the observed elements once when the effect runs and again whenever any
@@ -30,4 +30,12 @@ export function useObservedSize<E extends Element = HTMLElement>(
     return () => observer.disconnect();
     // The caller's deps decide when to re-observe.
   }, deps);
+}
+
+/** A ref for an element and its `offsetHeight` in its own CSS px, read again whenever its box changes; 0 until it mounts. */
+export function useObservedHeight<E extends HTMLElement = HTMLDivElement>(): [RefObject<E>, number] {
+  const ref = useRef<E>(null);
+  const [height, setHeight] = useState(0);
+  useObservedSize(() => ref.current, ([el]) => { if (el) setHeight(el.offsetHeight); }, []);
+  return [ref, height];
 }

@@ -5,10 +5,10 @@
   "name": {
     "en": "Retro Block Path",
     "zh": "复古街区路",
-    "ja": "レトロブロックの道",
-    "ru": "Ретро-дорожка из блоков",
-    "th": "ทางบล็อกย้อนยุค",
-    "id": "Jalan Blok Retro",
+    "ja": "レトロな街の道",
+    "ru": "Дорога старого квартала",
+    "th": "ทางเดินย่านย้อนยุค",
+    "id": "Retro Block Path",
     "fr": "Chemin de blocs rétro"
   },
   "color": "#be9883",

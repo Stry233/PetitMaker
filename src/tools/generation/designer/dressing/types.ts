@@ -16,6 +16,8 @@ import type { RegionPalette } from './palette';
 import type { DesignPlan, Direction } from '../types';
 import type { PlaceCtx } from '../../../placement/object';
 import type { AnchorPlan } from '../places/anchors';
+import type { FurnishingTheme } from '../../../../config/catalog/furnishing';
+import type { SetKind } from '../../../sets/recipes';
 
 /** One planted cell. */
 export interface PlantMark { x: number; y: number; catalogId: string }
@@ -23,12 +25,23 @@ export interface PlantMark { x: number; y: number; catalogId: string }
 /** The ground treatment a region's kit asks for, decided at plan time so the terrain sculpt can cut
  *  it: terrain must be down before a road or a plant is. `pools` are water beds framed by the
  *  region's own terrace, `sunken` drops a court a tier below its platform, `ring` raises a one-layer
- *  terrace inside the lot's border. */
+ *  terrace inside the lot's border, and `place` is the site its furnished place keeps. */
 export interface KitGround {
   regionId: string;
   pools: number;
   sunken: boolean;
   ring: boolean;
+  place: PlaceSite | null;
+}
+
+/** Where a block's furnished place may stand: `rect`, centred on its lot's street side, which no
+ *  sunken court takes; `band`, the whole street side it lies in; and the side the place opens to.
+ *  The water passes and the seam erosion still take what ground of either they reach, so the place
+ *  is laid along the band where the ground they left carries it. */
+export interface PlaceSite {
+  rect: Rect;
+  band: Rect;
+  opens: Direction;
 }
 
 /**
@@ -63,6 +76,17 @@ export interface KitStyle {
   /** A one-layer terrace ring inside the lot's border, open at the entry side: the shop complex
    *  (a one-layer mountain ring around the shops). */
   ring?: boolean;
+  /** The furniture its block is furnished with, and the themes its pieces come from. */
+  sets?: KitSets;
+}
+
+/** What a kit furnishes with: the kinds of set its block's one place may repeat (none for a block
+ *  whose buildings hold its street side), the set beside each of its houses, and the themes of the
+ *  game's series its pieces are drawn from. */
+export interface KitSets {
+  kinds: readonly SetKind[];
+  yard?: SetKind;
+  themes: readonly FurnishingTheme[];
 }
 
 /** A kit field fixed in its table, or drawn from the region's rng when the style is read. */
@@ -82,6 +106,7 @@ export function drawStyle(spec: KitSpec, rng: Rng): KitStyle {
   if (spec.pools !== undefined) style.pools = draw(spec.pools, rng);
   if (spec.sunken !== undefined) style.sunken = draw(spec.sunken, rng);
   if (spec.ring !== undefined) style.ring = draw(spec.ring, rng);
+  if (spec.sets !== undefined) style.sets = draw(spec.sets, rng);
   return style;
 }
 
@@ -130,6 +155,11 @@ export interface DressInput {
    *  a stroke two cells wide carries plantable ground down its middle, and a plant standing there
    *  is a letter that cannot be read. */
   avoid?: ReadonlySet<number>;
+  /** What each region's kit asked of its ground at plan time, its place's site among it. */
+  ground: readonly KitGround[];
+  /** The main roads' cells as flat indices: the trunk streets and the plaza's apron, whose kerbs
+   *  take bench pairs. */
+  mainRoads?: ReadonlySet<number>;
   /** The painted region a scoped run is confined to. It gates the ground rather than the marks, so
    *  a composition is built on the ground the region actually offers — a mark filter applied
    *  afterwards would cut mirrored pairs in half and leave the region reading as a torn edge of a

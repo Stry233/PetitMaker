@@ -1,0 +1,44 @@
+{
+  "id": "decoration-stone-garden-square-gate-wall",
+  "category": "outdoor",
+  "name": {
+    "en": "Stone Garden Square Gate Wall",
+    "zh": "石园方门墙",
+    "ja": "石庭の門塀",
+    "ru": "Стена с воротами «Сад камней»",
+    "fr": "Mur de porte carrée jardin de pierre",
+    "th": "ผนังประตูทรงเหลี่ยมสวนหิน",
+    "id": "Stone Garden Square Gate Wall"
+  },
+  "icon": "decoration-stone-garden-square-gate-wall",
+  "width": 3,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "stone-garden"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ]
+}

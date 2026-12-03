@@ -51,6 +51,13 @@ This area covers the AI assistant that edits the open map on the user's instruct
 - **ASST-39** When the assistant looks at the map to judge its work, it sees the map as built, without its plan annotations drawn over it unless it asks for the plan, and it can see the ground alone, each level in its own colour and every waterfall marked.
 - **ASST-40** The assistant and the helpers it briefs can carry water down terraces in waterfalls, each fall framed as the rules ask (V-WTR-02, V-WTR-03); a river begun inside a raised pool falls at each step it crosses.
 - **ASST-41** Asked to build a home for one of the game's neighbours, named in any of the app's languages, the assistant knows which house is theirs and what the game says they love. Source: owner request 2026-11-20.
+- **ASST-42** The assistant can lay a furniture set in one step: given a frame, a kind of set, the side it opens to, the kind of place it serves and optionally a series of the game, it lays the largest form of that set that stands whole in the frame, built round one piece and mirror-symmetric about the line through that piece and its open side, as Planet builds its sets (GEN-27). Source: owner request 2026-12-01.
+- **ASST-43** Sets asked for alike are alike, so two laid in mirrored frames opening to opposite sides are mirror images, and a set's result says where its frame left an odd spare cell across the set's axis. Source: owner request 2026-12-01.
+- **ASST-44** Laying a set asks approval as any other edit and undoes in one step; it changes no terrain, lays nothing outside the painted region and leaves its pieces as ordinary objects, as if each had been placed by hand. Source: owner request 2026-12-01; owner ruling 2026-12-02.
+- **ASST-45** A set's pieces stand on the ground level under its focal piece, never the level under a rug laid beneath it. Source: owner request 2026-12-01.
+- **ASST-46** A set's result says which pieces it left out and why. Source: owner request 2026-12-01.
+- **ASST-47** The helpers and district leads the assistant briefs are offered the furniture-set tool too. Source: owner request 2026-12-01.
+- **ASST-48** The assistant's furnishing method covers a whole area as Planet does (GEN-26 to GEN-31): one place per street block or park in its lot, opening to its street, neighbouring places of different kinds, a small set beside each house, bench sets at a steady beat along the main roads and round the plaza, lamps along the other streets, and about 25 to 30 pieces for every thousand cells of land. Source: owner request 2026-12-02.
 
 ## Plans on the map
 

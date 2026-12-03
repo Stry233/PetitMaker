@@ -1,0 +1,46 @@
+{
+  "id": "decoration-laneway-iron-fence",
+  "category": "outdoor",
+  "name": {
+    "en": "Laneway Iron Fence",
+    "zh": "街巷铁艺栏杆",
+    "ja": "街頭の鉄の柵",
+    "ru": "Уличный кованый забор",
+    "fr": "Balustrade en fer rue urbaine",
+    "th": "รั้วเหล็กดัดรายทาง",
+    "id": "Laneway Iron Fence"
+  },
+  "icon": "decoration-laneway-iron-fence",
+  "width": 1,
+  "height": 1,
+  "loadValue": 112.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

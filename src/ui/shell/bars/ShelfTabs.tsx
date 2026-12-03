@@ -68,6 +68,10 @@ interface ShelfTabEntry<T extends string> {
   helpTarget?: HelpPageId;
   /** What the tab wears as a piece of a re-arrangement inside its surface (`primitives/morph.ts:morphScope`). */
   piece?: Record<string, string>;
+  /** What its name alone wears as such a piece, where the name travels apart from the tab, and its
+   *  chosen mark while it is chosen. */
+  labelPiece?: Record<string, string>;
+  markPiece?: Record<string, string>;
   /** Attributes naming what the tab stands for to a carry that hit tests it, and handlers of its own
    *  presses beyond the select (a folder's menu). */
   attrs?: Record<string, unknown>;
@@ -75,12 +79,14 @@ interface ShelfTabEntry<T extends string> {
   target?: boolean;
 }
 
-function ShelfTabButton({ label, active, onSelect, helpTarget, piece, attrs, target }: {
+function ShelfTabButton({ label, active, onSelect, helpTarget, piece, labelPiece, markPiece, attrs, target }: {
   label: string;
   active: boolean;
   onSelect: () => void;
   helpTarget?: HelpPageId;
   piece?: Record<string, string>;
+  labelPiece?: Record<string, string>;
+  markPiece?: Record<string, string>;
   attrs?: Record<string, unknown>;
   target?: boolean;
 }) {
@@ -103,19 +109,21 @@ function ShelfTabButton({ label, active, onSelect, helpTarget, piece, attrs, tar
         gap: SHELF_TABS.underlineGap,
       }}
     >
-      {/* On the map, not on the plate: the band starts below this row. */}
-      <BarText role="title" onMap>
-        {label}
-      </BarText>
       {/* Drawn on the unchosen tabs too, transparent: a mark that appeared on selection would nudge
-          the whole row down as the visitor moved between names. */}
+          the whole row down as the visitor moved between names. It comes first, drawn under the name,
+          so a morph carrying both draws the name over the mark as they travel. */}
       <span
         data-testid="shell-shelf-tab-mark"
+        {...(active ? markPiece : undefined)}
         style={{
-          height: SHELF_TABS.underline, borderRadius: SHELF_TABS.underline,
+          order: 1, height: SHELF_TABS.underline, borderRadius: SHELF_TABS.underline,
           background: active ? ACTIVE : 'transparent',
         }}
       />
+      {/* On the map, not on the plate: the band starts below this row. */}
+      <BarText role="title" onMap>
+        <span {...labelPiece}>{label}</span>
+      </BarText>
       <TouchReach zoom={zoom} />
     </ActionButton>
   );
@@ -165,6 +173,8 @@ export function ShelfTabs<T extends string>({ label, tabs, active, onSelect }: {
           onSelect={() => onSelect(tab.id)}
           {...(tab.helpTarget ? { helpTarget: tab.helpTarget } : {})}
           {...(tab.piece ? { piece: tab.piece } : {})}
+          {...(tab.labelPiece ? { labelPiece: tab.labelPiece } : {})}
+          {...(tab.markPiece ? { markPiece: tab.markPiece } : {})}
           {...(tab.attrs ? { attrs: tab.attrs } : {})}
           {...(tab.target ? { target: true } : {})}
         />

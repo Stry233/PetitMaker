@@ -1,0 +1,54 @@
+{
+  "id": "furniture-glowspire-round-side-table",
+  "category": "furniture",
+  "name": {
+    "en": "Glowspire Round Side Table",
+    "zh": "映央小圆桌",
+    "ja": "陽光の丸テーブル",
+    "ru": "Круглый столик «Центр сияния»",
+    "fr": "Guéridon halo d'espoir",
+    "th": "โต๊ะกลมเล็กสะท้อนที่ใจกลาง",
+    "id": "Glowspire Round Side Table"
+  },
+  "icon": "furniture-glowspire-round-side-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.85
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "glowspire"
+  },
+  "mainColors": [
+    "white",
+    "grey"
+  ],
+  "gameWords": [
+    "桌子",
+    "Tables",
+    "餐桌",
+    "Dining Tables"
+  ]
+}

@@ -8,8 +8,10 @@ const held = new Map<HTMLImageElement, () => boolean>();
 const listeners = new Set<() => void>();
 
 /** Hold `image`, whose load just failed, for the next retry while `wanted` says so; its own error
- *  handlers hold it again if that load fails too. */
+ *  handlers hold it again if that load fails too. A data URI carries its bytes and fails again the
+ *  same way, so it is never held. */
 export function holdFailedImage(image: HTMLImageElement, wanted: () => boolean = () => true): void {
+  if (image.src.startsWith('data:')) return;
   held.set(image, wanted);
   for (const listener of listeners) listener();
 }

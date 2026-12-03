@@ -1,0 +1,47 @@
+{
+  "id": "furniture-holiday-thatched-stall",
+  "category": "furniture",
+  "name": {
+    "en": "Holiday Thatched Stall",
+    "zh": "假日草顶小摊",
+    "ja": "ホリデーの草ぶき屋根の屋台  ",
+    "ru": "Киоск с соломенной крышей «Каникулы»",
+    "fr": "Échoppe de chaume Vacances",
+    "th": "แผงหลังคามุงจากวันหยุด",
+    "id": "Holiday Thatched Stall"
+  },
+  "icon": "furniture-holiday-thatched-stall",
+  "width": 2,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "holiday"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

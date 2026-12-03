@@ -1,18 +1,18 @@
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
-import type { Command, GridState, MacroCoord, PlaceObjectCommand, PlacedObject, ValidationResult, Rotation } from '../../core/model/types';
+import type { CatalogItem, Command, GridState, MacroCoord, PlaceObjectCommand, PlacedObject, ValidationResult, Rotation } from '../../core/model/types';
 import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
 import type { CommandSink } from '../../core/model/command-sink';
 import { NEIGHBORS4 } from '../../core/grid/directions';
 import { rectsOverlap, mapGrid } from '../../core/grid/rect';
 import { getCatalogItem, isDecoration } from '../../state/catalog';
-import { doorOf, hasGate, objectRect } from '../../state/object-geometry';
+import { doorOf, hasGate, objectRect, surfaceElevationAt } from '../../state/object-geometry';
 import { footprintCells, getRotatedSize } from '../../core/grid/footprint';
 import { entriesNear, getObjectIndex } from '../../state/object-index';
-import { surfaceElevation } from '../../core/domain/terrain/terrain-surface';
 import { hasTrait, isCoating, isSurfacePrint, isCrossing } from '../../core/model/traits';
 import type { PlacementAnalysis } from './analysis';
 import { generateObjectId } from '../../core/model/object-id';
 import { CLEARANCE } from '../../core/game/profile';
+import { crossingEndClearance } from './crossings';
 
 /** Context threaded through every placement stage. */
 export interface PlaceCtx extends CommandSink {
@@ -22,17 +22,15 @@ export interface PlaceCtx extends CommandSink {
    *  map routes at). Read off the map's own pavement by `road-style.ts:readRoadStyle` and turned into
    *  an A* turn cost by `turnPenaltyFor`. Not the shelf's richness knob. */
   naturalness: number;
-  /** Cells reserved as navigation clearance around building gates and ramp/bridge ends. All
-   *  decorations (trees, flora, facilities) are rejected here — gates and crossing approaches
-   *  stay visibly open. Populated by connectRoadNetwork; consumed via `tryDecorate`. */
+  /** Cells reserved as navigation clearance around building gates and ramp/bridge ends, which every
+   *  solid structure is refused, so gates and crossing approaches stay open. `tryPlace` reserves
+   *  them as a house or crossing lands; `removePlaced` frees a crossing's. */
   clearance: Set<number>;
   /** Cells covered by a surface-coating road, which `tryDecorate` keeps generated decoration off.
    *  Seeded from any roads already on the map; `tryPlace` records every road it lays. */
   roads: Set<number>;
-  /** What a clearance-reserving placement does with a decoration already sitting where it just
-   *  reserved: a house's own gate strip (`tryPlace`'s `hasGate` branch below), or `road-link.ts`'s
-   *  own crossing-end sweep (`realizeCrossings`), which reads this field directly since it never
-   *  goes through `tryPlace` for the sweep itself. `remove` (generation's, and the default when
+  /** What a clearance-reserving placement (`tryPlace` landing a house or a crossing) does with a
+   *  decoration already sitting where it just reserved. `remove` (generation's, and the default when
    *  absent) sweeps it — the populator plants before it knows where a door or a crossing will
    *  land, so that is its own mistake to clear. `refuse` (every live-map gesture's) leaves it
    *  standing; the cells are still reserved, so nothing new lands there, but nothing already there
@@ -80,19 +78,19 @@ export function tryDecorate(ctx: PlaceCtx, catalogId: string, x: number, y: numb
     if (item) {
       const { w, h } = getRotatedSize(item, rotation);
       const W = ctx.state.template.width;
-      for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
-        const i = yy * W + xx;
+      for (const c of footprintCells(x, y, w, h)) {
+        const i = c.y * W + c.x;
         if (ctx.clearance.has(i) || ctx.roads.has(i)) return null;
-        if (ctx.roads.size && insideRoad(ctx, xx, yy)) return null;
+        if (ctx.roads.size && insideRoad(ctx, c.x, c.y)) return null;
       }
     }
   }
   return tryPlace(ctx, catalogId, x, y, rotation);
 }
 
-/** Build one PlaceObjectCommand for a catalog item at (x,y). Elevation reads the standable surface
- *  via the kernel (surfaceElevation), same as the manual placer — so an object on a filleted/patched
- *  cell records the surface it actually sits on, not the raw block tier underneath. */
+/** Build one PlaceObjectCommand for a catalog item at (x,y), whole or half cells. Elevation reads the
+ *  standable surface under the anchor (`surfaceElevationAt`), as the manual placer does, so an object
+ *  on a filleted or patched cell records the surface it actually sits on, not the block tier under it. */
 function placeCommandFor(ctx: Pick<PlaceCtx, 'state'>, catalogId: string, x: number, y: number, rotation: Rotation): PlaceObjectCommand | null {
   const item = getCatalogItem(catalogId);
   if (!item) return null;
@@ -101,7 +99,7 @@ function placeCommandFor(ctx: Pick<PlaceCtx, 'state'>, catalogId: string, x: num
     catalogId,
     position: { x, y },
     rotation,
-    elevation: surfaceElevation(ctx.state.cells[y]?.[x]?.terrain),
+    elevation: surfaceElevationAt(ctx.state, x, y),
   };
   return placeObjectCommand(obj);
 }
@@ -139,14 +137,14 @@ export function buildingGate(
  *  Two gate regulations live here so every placement phase inherits them:
  *  - solid structures (anything but a road/bridge/ramp) may not land on reserved clearance, so a
  *    later stall/facility can never wall off an earlier house's gate or a crossing approach;
- *  - a house reserves its own gate strip the moment it lands (and sweeps any decor already there),
- *    so everything placed after it keeps the doorstep open for the road spur. */
+ *  - a house reserves its own gate strip, and a ramp or bridge the squares at its two ends, the
+ *    moment it lands (sweeping any decor already there), so everything placed after it keeps the
+ *    doorstep and the crossing's approaches open for the road. */
 export function tryPlace(ctx: PlaceCtx, catalogId: string, x: number, y: number, rotation: Rotation = 0): PlacedObject | null {
   const cmd = placeCommandFor(ctx, catalogId, x, y, rotation);
   if (!cmd) return null;
   const item = getCatalogItem(catalogId)!;
   const W = ctx.state.template.width;
-  const { inB, idx } = mapGrid(W, ctx.state.template.height);
   const coating = isCoating(item);
   const crossing = isCrossing(item);
   // Bulk/generated placement avoids reserved clearance (gates/crossing approaches)
@@ -156,8 +154,8 @@ export function tryPlace(ctx: PlaceCtx, catalogId: string, x: number, y: number,
   // Coatings (road over road) and crossings (paved across) are exempt.
   if (!coating && !crossing && (ctx.clearance.size || ctx.roads.size)) {
     const { w, h } = getRotatedSize(item, rotation);
-    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
-      const i = yy * W + xx;
+    for (const c of footprintCells(x, y, w, h)) {
+      const i = c.y * W + c.x;
       if (ctx.clearance.has(i) || ctx.roads.has(i)) return null;
     }
   }
@@ -175,13 +173,9 @@ export function tryPlace(ctx: PlaceCtx, catalogId: string, x: number, y: number,
     // What landed: a bridge or ramp resolves its own footprint.
     const landed = ctx.state.objects.get(cmd.object.id)!;
     if (coating && !isSurfacePrint(item)) forEachFootprintCell(landed, (xx, yy) => ctx.roads.add(yy * W + xx));
-    if (hasGate(item)) {
-      const strip = new Set<number>();
-      for (const c of buildingGate(objectRect(landed), rotation).clear) {
-        if (inB(c.x, c.y)) { ctx.clearance.add(idx(c.x, c.y)); strip.add(idx(c.x, c.y)); }
-      }
-      if (strip.size && ctx.sweep !== 'refuse') sweepClearanceCells(ctx, strip);
-    }
+    const kept = keptOpenCells(ctx, landed, item);
+    for (const i of kept) ctx.clearance.add(i);
+    if (kept.size && ctx.sweep !== 'refuse') sweepClearanceCells(ctx, kept);
     return landed;
   }
   return null;
@@ -209,16 +203,41 @@ function decorationsOn(ctx: PlaceCtx, hit: (x: number, y: number) => boolean): P
   return out;
 }
 
-/** Remove a placed object via the command path, as when rolling back a crossing that did not connect. */
+/** The cells `obj` keeps open for the walk once it stands: a house's gate strip or a crossing's end
+ *  squares, off-map cells included; none for anything else. */
+function keptOpen(obj: PlacedObject, item: CatalogItem): MacroCoord[] {
+  if (hasGate(item)) return buildingGate(objectRect(obj), obj.rotation).clear;
+  return isCrossing(item) ? crossingEndClearance(obj) : [];
+}
+
+/** The map cells, as `ctx.clearance` indices, that `obj` keeps open; off-map cells dropped, since a
+ *  row-major index of one names a cell at the opposite edge. */
+function keptOpenCells(ctx: PlaceCtx, obj: PlacedObject, item: CatalogItem): Set<number> {
+  const { inB, idx } = mapGrid(ctx.state.template.width, ctx.state.template.height);
+  const out = new Set<number>();
+  for (const c of keptOpen(obj, item)) if (inB(c.x, c.y)) out.add(idx(c.x, c.y));
+  return out;
+}
+
+/** Remove a placed object via the command path, as when rolling back a crossing that did not connect.
+ *  A crossing taken back gives up the end cells no standing house or crossing still keeps open. */
 export function removePlaced(ctx: PlaceCtx, obj: PlacedObject): void {
   ctx.execute(removeObjectCommand(obj));
+  const item = getCatalogItem(obj.catalogId);
+  if (!item || !isCrossing(item)) return;
+  const freed = keptOpenCells(ctx, obj, item);
+  const r = objectRect(obj), reach = CLEARANCE.crossingEndSide + 1;
+  for (const e of entriesNear(getObjectIndex(ctx.state), { x: r.x - reach, y: r.y - reach, w: r.w + 2 * reach, h: r.h + 2 * reach })) {
+    if (e.item) for (const i of keptOpenCells(ctx, e.obj, e.item)) freed.delete(i);
+  }
+  for (const i of freed) ctx.clearance.delete(i);
 }
 
 /** Remove every decoration (tree/flora) whose footprint touches `cells`, returning what was removed.
  *  Called the moment a gate/crossing clearance is reserved — themed decor placed earlier (garden
  *  rings, seam hedges) would otherwise sit in the approach and block the road routing that follows.
  *  Callers also un-occupy the freed cells so their pathfinding sees the opened corridor. */
-export function sweepClearanceCells(ctx: PlaceCtx, cells: Set<number>): PlacedObject[] {
+function sweepClearanceCells(ctx: PlaceCtx, cells: Set<number>): PlacedObject[] {
   const W = ctx.state.template.width;
   const removed = decorationsOn(ctx, (x, y) => cells.has(y * W + x));
   for (const o of removed) removePlaced(ctx, o);

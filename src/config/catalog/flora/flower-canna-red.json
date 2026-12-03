@@ -4,10 +4,10 @@
   "name": {
     "en": "Red Canna",
     "zh": "红美人蕉",
-    "ja": "アカバナカンナ",
+    "ja": "赤いカンナ",
     "ru": "Красная канна",
-    "th": "พุทธรักษาแดง",
-    "id": "Kana Merah",
+    "th": "พุทธรักษาสีแดง",
+    "id": "Red Canna",
     "fr": "Canna rouge"
   },
   "icon": "flower-canna-red",
@@ -28,5 +28,9 @@
   "plant": {
     "species": "flower-canna",
     "colorFamily": "red"
-  }
+  },
+  "mainColors": [
+    "orange",
+    "red"
+  ]
 }

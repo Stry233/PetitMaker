@@ -1,0 +1,49 @@
+{
+  "id": "decoration-stone-garden-key-pattern-paving",
+  "category": "decoration",
+  "name": {
+    "en": "Stone Garden Key Pattern Paving",
+    "zh": "石园回纹铺地",
+    "ja": "石庭の地面舗地",
+    "ru": "Узорная брусчатка «Сад камней»",
+    "fr": "Dalle en pierre à motif spirale",
+    "th": "พื้นลายวนสวนหิน",
+    "id": "Stone Garden Key Pattern Paving"
+  },
+  "icon": "decoration-stone-garden-key-pattern-paving",
+  "width": 3,
+  "height": 3,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug",
+    "series": "stone-garden"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

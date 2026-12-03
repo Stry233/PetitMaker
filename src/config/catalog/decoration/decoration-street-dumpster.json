@@ -1,0 +1,46 @@
+{
+  "id": "decoration-street-dumpster",
+  "category": "decoration",
+  "name": {
+    "en": "Street Dumpster",
+    "zh": "街头垃圾箱",
+    "ja": "街のゴミ箱  ",
+    "ru": "Уличный мусорный бак",
+    "fr": "Poubelle de rue",
+    "th": "ถังขยะริมทาง",
+    "id": "Street Trash Can"
+  },
+  "icon": "decoration-street-dumpster",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bin",
+    "series": "street"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "垃圾桶"
+  ]
+}

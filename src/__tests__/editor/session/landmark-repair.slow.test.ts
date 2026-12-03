@@ -32,9 +32,6 @@ import { TerrainType } from '../../../core/model/types';
 import { serialize } from '../../../io/save/json-codec';
 import { getMapTemplate } from '../../../config/maps';
 
-// Each case reads and plans a whole visitor's map, which outlasts the default timeout on a loaded machine.
-vi.setConfig({ testTimeout: 60_000 });
-
 const FILE = join(__dirname, '..', '..', 'fixtures', 'saves', 'hexia-plaza-frame-1.5.557.json.gz');
 const store = () => useEditorStore.getState();
 const ruleIds = () => createDefaultRegistry().validatePostStroke(store().gridState!).map((v) => v.ruleId);
@@ -60,8 +57,7 @@ const hand = () => {
 
 /** The hand repair's count re-reads once a frame after an edit, so the test waits for it. */
 async function leftBecomes(n: number): Promise<void> {
-  for (let i = 0; i < 100 && hand().left.length !== n; i++) await new Promise((r) => setTimeout(r, 20));
-  expect(hand().left).toHaveLength(n);
+  await vi.waitFor(() => expect(hand().left).toHaveLength(n));
 }
 
 async function importSave(): Promise<void> {

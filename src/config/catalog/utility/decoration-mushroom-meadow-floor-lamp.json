@@ -1,0 +1,57 @@
+{
+  "id": "decoration-mushroom-meadow-floor-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Mushroom Meadow Floor Lamp",
+    "zh": "小菇草地灯",
+    "ja": "キノコのガーデンライト",
+    "ru": "Газонный светильник «Грибочки»",
+    "fr": "Lampe champiprairie",
+    "th": "โคมไฟสนามทรงเห็ด",
+    "id": "Mushroom Meadow Floor Lamp"
+  },
+  "icon": "decoration-mushroom-meadow-floor-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "table-lamp"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "台灯",
+    "照明",
+    "Lighting",
+    "户外灯",
+    "Outdoor Lighting"
+  ]
+}

@@ -1,6 +1,6 @@
 /** The shelves' backing: a band across the window's foot that cards stand up out of (`units.ts:PLATE_BAND`),
  *  as tall as the frame's plan makes it (`frame-plan.ts:FrameLayout.bar`) from its container's foot. */
-import { useEffect, useRef, type CSSProperties, type DOMAttributes } from 'react';
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type DOMAttributes } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import { cssMotion, seconds } from '../../design/motion';
 import { visualRect } from '../../design/visual-rect';
@@ -12,7 +12,7 @@ import { LANDSCAPE_BAR } from '../frame-plan';
 import { PLATE_BAND } from '../units';
 
 /** The root custom property by which a held handle grows or shrinks the upright band past React, in
- *  frame px; its writer clears it as the hold ends (`use-handle-follow.ts`). */
+ *  frame px (`use-handle-follow.ts`); the band, its one reader, clears it as it stops reading it. */
 export const BAR_PANEL_DRAG_VAR = '--bar-panel-drag';
 
 /** Marks the upright bar's band, whose top edge the panels standing on it clip to while it moves. */
@@ -79,14 +79,16 @@ function clipTenants(e: TransitionEvent): void {
  * `morph` names it as a piece of the chrome's morph, which takes it box to box: a band holds nothing
  * that could stretch.
  */
-export function ShelfBand({ tone = 'dark', height, upright = false, bare = false, glide = true, testId = 'bar-plate', morph, piece, pull }: {
+export function ShelfBand({ tone = 'dark', height, upright = false, bare = false, held = false, testId = 'bar-plate', morph, piece, pull }: {
   tone?: 'dark' | 'cream'; height?: number; upright?: boolean; bare?: boolean; morph?: string;
   /** What it wears as a piece of a re-arrangement inside its surface (`primitives/morph.ts:morphScope`). */
   piece?: Record<string, string>;
   /** Pointer handlers for a band a finger pulls to resize what stands on it. */
   pull?: Pick<DOMAttributes<HTMLSpanElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>;
-  /** False while the height follows a finger, which it then takes at once, `BAR_PANEL_DRAG_VAR` added. */
-  glide?: boolean;
+  /** True while a finger holds the handle of the panel on it: the height then follows the finger at
+   *  once, `BAR_PANEL_DRAG_VAR` added, and the hold's end clears that offset as the band takes the
+   *  height the hold left (`use-handle-follow.ts` clears it as a hold starts). */
+  held?: boolean;
   testId?: string;
 }) {
   const bar = useFrameLayout()?.bar ?? LANDSCAPE_BAR;
@@ -100,11 +102,18 @@ export function ShelfBand({ tone = 'dark', height, upright = false, bare = false
     band.addEventListener('transitionrun', clipTenants);
     return () => band.removeEventListener('transitionrun', clipTenants);
   }, [upright, reduced]);
+  // A hold's end reaches the band only with the claim of the height it left, a commit after the panel's:
+  // the offset stays until that commit, so the band goes from the finger's height to the new one and no
+  // frame draws the height the hold began at.
+  useLayoutEffect(() => {
+    if (!upright || !held) return undefined;
+    return () => { document.documentElement.style.removeProperty(BAR_PANEL_DRAG_VAR); };
+  }, [upright, held]);
   const h = height ?? bar.height;
   const marked = useMorph(morph ?? '', 'fill');
   const shape: CSSProperties = upright
     ? {
-      left: 0, right: 0, bottom: 0, height: glide ? h : `calc(${h}px + var(${BAR_PANEL_DRAG_VAR}, 0px))`, borderRadius: `${radii.lg}px ${radii.lg}px 0 0`,
+      left: 0, right: 0, bottom: 0, height: held ? `calc(${h}px + var(${BAR_PANEL_DRAG_VAR}, 0px))` : h, borderRadius: `${radii.lg}px ${radii.lg}px 0 0`,
       borderTop: bare ? `${PANEL_EDGE_WIDTH}px solid transparent` : PANEL_EDGE,
       // Under a frame zoom below 1, Chromium (seen in headless 156 on SwiftShader) leaves the old top
       // corners' edge painted where the band has grown past them, a seam across the open panel; a
@@ -125,7 +134,7 @@ export function ShelfBand({ tone = 'dark', height, upright = false, bare = false
         // The upright cream band sits a step down the ramp, so the button plates standing on it read.
         background: bare ? 'transparent' : tone === 'dark' ? DARK_PLATE : upright ? INSET : PLATE,
         // A height the window's size alone re-planned is taken at once, as the rest of the frame is.
-        transition: [grow(glide ? ['height'] : []), cssMotion('shell.bar.expand', ['background-color', 'border-top-color'])].filter(Boolean).join(', '),
+        transition: [grow(held ? [] : ['height']), cssMotion('shell.bar.expand', ['background-color', 'border-top-color'])].filter(Boolean).join(', '),
         // Solid: the shelf root lets the map through around it, but a press or drag on the band is the shelf's.
         pointerEvents: bare ? 'none' : 'auto',
         ...(pull ? { touchAction: 'none' } : {}),

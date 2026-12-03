@@ -11,6 +11,7 @@ import { makeState } from '../../../../_support/map-state';
 import { ShareWindow } from '../../../../../ui/chrome/modals/export/ShareWindow';
 import { InputModeProvider } from '../../../../../ui/design/input-mode';
 import { spec } from '../../../../_support/spec';
+import { passTime } from '../../../../_support/test-clock';
 
 vi.mock('../../../../../ui/chrome/modals/export/review/ExportNotice', () => ({
   useExportNotice: () => ({ request: vi.fn(async () => true), notice: null }),
@@ -51,6 +52,7 @@ vi.mock('../../../../../editor/host/host', () => ({
 }));
 
 import { buildShareCode } from '../../../../../io/share/export';
+import { BUILD_DEBOUNCE_MS } from '../../../../../editor/export/share-code';
 import { captureBaseMap } from '../../../../../editor/export/preview';
 import { createExecutor } from '../../../../../state/executor';
 
@@ -59,7 +61,7 @@ const tab = (name: string) => screen.getByRole('button', { name });
 
 /** Every capture, paint and share-code build has run: the friend section's picture stands. */
 async function settled(): Promise<void> {
-  await waitFor(() => expect(picture()).not.toBeNull(), { timeout: 3000 });
+  await waitFor(() => expect(picture()).not.toBeNull());
 }
 
 beforeEach(() => {
@@ -77,15 +79,16 @@ afterEach(() => {
   vi.mocked(captureBaseMap).mockClear();
 });
 
-/** A trip away to a section reached for the first time, then back to the friend section. */
+/** A trip away to a section reached for the first time, then back to the friend section, each leg
+ *  outlasting the share code's build debounce, so a rebuild either one asked for has started. */
 async function tripAway(to: string): Promise<void> {
   const captures = vi.mocked(captureBaseMap).mock.calls.length;
   const builds = vi.mocked(buildShareCode).mock.calls.length;
-  fireEvent.click(tab(to));
-  await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
-  fireEvent.click(tab('For a friend'));
-  expect(picture(), 'the picture stands from the first frame of the return').not.toBeNull();
-  await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+  await passTime(BUILD_DEBOUNCE_MS, () => fireEvent.click(tab(to)));
+  await passTime(BUILD_DEBOUNCE_MS, () => {
+    fireEvent.click(tab('For a friend'));
+    expect(picture(), 'the picture stands from the first frame of the return').not.toBeNull();
+  });
   expect(picture()).not.toBeNull();
   expect(vi.mocked(captureBaseMap).mock.calls.length, 'no recapture').toBe(captures);
   expect(vi.mocked(buildShareCode).mock.calls.length, 'no share-code rebuild').toBe(builds);

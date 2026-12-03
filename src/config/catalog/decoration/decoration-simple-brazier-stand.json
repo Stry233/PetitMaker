@@ -1,0 +1,42 @@
+{
+  "id": "decoration-simple-brazier-stand",
+  "category": "decoration",
+  "name": {
+    "en": "Simple Brazier Stand",
+    "zh": "简易火盆架",
+    "ja": "簡易焚き火台  ",
+    "ru": "Простая подставка для жаровни",
+    "fr": "Support de brasero simple",
+    "th": "ขาตั้งกระถางไฟแบบเรียบง่าย",
+    "id": "Simple Brazier Stand"
+  },
+  "icon": "decoration-simple-brazier-stand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "hearth"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

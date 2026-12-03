@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "road",
   "name": {
-    "en": "Jump Tile Print 4",
+    "en": "Jump Tile Decal 4",
     "zh": "飞跃格印花4号",
-    "ja": "ジャンプマス模様4",
-    "ru": "Узор клетки прыжка 4",
-    "th": "ลายช่องกระโดด 4",
-    "id": "Motif Petak Lompatan 4",
-    "fr": "Motif de case de saut 4"
+    "ja": "フライトマス・4",
+    "ru": "Паттерн «Прыжковая плитка» 4",
+    "th": "ลายพิมพ์ช่องกระโดด 4",
+    "id": "Jump Tile Decal 4",
+    "fr": "Imprimé tuile de saut 4"
   },
   "color": "#8bc6c5",
   "width": 1,

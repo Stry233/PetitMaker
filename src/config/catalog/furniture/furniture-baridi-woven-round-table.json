@@ -1,0 +1,51 @@
+{
+  "id": "furniture-baridi-woven-round-table",
+  "category": "furniture",
+  "name": {
+    "en": "Baridi Woven Round Table",
+    "zh": "凉草编织圆几",
+    "ja": "バリディのマクラメ丸テーブル",
+    "ru": "Плетёный круглый столик «Бариди»",
+    "fr": "Table ronde tressée baridi",
+    "th": "โต๊ะกลมสานจากหญ้าบาริดิ",
+    "id": "Baridi Woven Round Table"
+  },
+  "icon": "furniture-baridi-woven-round-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.43
+    }
+  ],
+  "furnishing": {
+    "part": "low-table",
+    "series": "baridi"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "茶几"
+  ]
+}

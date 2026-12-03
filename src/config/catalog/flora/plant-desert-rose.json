@@ -4,11 +4,11 @@
   "name": {
     "en": "Desert Rose Shrub",
     "zh": "沙漠玫瑰丛",
-    "ja": "アデニウム",
-    "ru": "Адениум",
-    "th": "ชวนชม",
-    "id": "Kamboja Jepang",
-    "fr": "Rose du désert"
+    "ja": "砂漠のバラの茂み",
+    "ru": "Куст пустынной розы",
+    "th": "พุ่มกุหลาบทะเลทราย",
+    "id": "Desert Rose Shrub",
+    "fr": "Arbuste de rose du désert"
   },
   "aliases": [
     "绿",
@@ -32,5 +32,11 @@
   "plant": {
     "species": "plant-desert-rose",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "灌木"
+  ]
 }

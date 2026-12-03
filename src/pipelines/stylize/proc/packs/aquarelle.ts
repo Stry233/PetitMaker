@@ -8,7 +8,7 @@
  * crisp flat rendering of the map's own colours from the fields, handed to the same pass — so the
  * shelf sample and the app's takes share one look.
  */
-import { CATALOG_MODELS } from '../../../../config/catalog/models';
+import { loadedModel } from '../../../../config/catalog/models';
 import { contentRandom } from '../noise';
 import { fnv1a32 } from '../../../../core/base/hash';
 import { hexToLch, mixHex, reColor } from '../oklab';
@@ -28,7 +28,7 @@ function bloomColor(o: ProcObject): string {
   if (cached) return cached;
   let best: string | null = null;
   let bestScore = -1e9;
-  for (const p of CATALOG_MODELS[o.catalogId]?.model3d?.parts ?? []) {
+  for (const p of loadedModel(o.catalogId)?.model3d?.parts ?? []) {
     const col = p.color;
     if (typeof col !== 'string') continue;
     const [, C, h] = hexToLch(col);
@@ -92,7 +92,7 @@ export function drawBase(ctx: CanvasRenderingContext2D, F: ProcFields, view: Pro
     const src0 = o.topColor || '#9b8b6a';
     const [, srcC] = hexToLch(src0);
     // A platform object shows its paved deck from above, not a roof.
-    const c = CATALOG_MODELS[o.catalogId]?.deckModel3d
+    const c = loadedModel(o.catalogId)?.deckModel3d
       ? mixHex(pal.paper, pal.roadShade, 0.3)
       : (srcC < 0.06 ? mixHex(src0, '#B9A171', 0.5) : src0);
     ctx.fillStyle = c;

@@ -1,0 +1,47 @@
+{
+  "id": "decoration-sprouting-star-fountain",
+  "category": "outdoor",
+  "name": {
+    "en": "Sprouting Star Fountain",
+    "zh": "露芽星喷泉",
+    "ja": "芽吹く星の噴水",
+    "ru": "Фонтан «Росток Луки»",
+    "fr": "Fontaine étoile germée",
+    "th": "น้ำพุดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Fountain"
+  },
+  "icon": "decoration-sprouting-star-fountain",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "orange",
+    "green"
+  ],
+  "gameWords": [
+    "喷泉"
+  ]
+}

@@ -26,8 +26,6 @@ import type { GridState, PlacedObject } from '../../../../../core/model/types';
 import { LandmarkRepairWindow } from '../../../../../ui/chrome/modals/repair/LandmarkRepairWindow';
 import { installPictureRenderer, type PictureCall } from '../../../../_support/picture-renderer';
 
-vi.setConfig({ testTimeout: 120_000 });
-
 const SAVES = join(__dirname, '..', '..', '..', '..', 'fixtures', 'saves');
 const FIXTURES = ['hexia-plaza-frame-1.5.557.json.gz', 'hexia-complex-1.0.51.json.gz', 'custom-complex-1.6.1797.json.gz'];
 

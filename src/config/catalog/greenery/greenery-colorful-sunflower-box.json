@@ -1,0 +1,43 @@
+{
+  "id": "greenery-colorful-sunflower-box",
+  "category": "greenery",
+  "name": {
+    "en": "Colorful Sunflower Box",
+    "zh": "缤纷向日葵箱",
+    "ja": "カラフルヒマワリボックス  ",
+    "ru": "Ящик с разноцветными подсолнухами",
+    "fr": "Coffre tournesol coloré",
+    "th": "กล่องทานตะวันหลากสี",
+    "id": "Kotak Sunflower Berwarna-warni"
+  },
+  "icon": "greenery-colorful-sunflower-box",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

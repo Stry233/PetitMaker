@@ -1,0 +1,45 @@
+{
+  "id": "decoration-hedge-fence",
+  "category": "outdoor",
+  "name": {
+    "en": "Hedge Fence",
+    "zh": "灌木围栏",
+    "ja": "生垣",
+    "ru": "Изгородь из кустарника",
+    "fr": "Clôture de haies",
+    "th": "รั้วพุ่มไม้",
+    "id": "Hedge Fence"
+  },
+  "icon": "decoration-hedge-fence",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

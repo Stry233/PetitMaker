@@ -1,0 +1,44 @@
+{
+  "id": "decoration-bazaar-melody-post",
+  "category": "decoration",
+  "name": {
+    "en": "Bazaar Melody Post",
+    "zh": "星空街音符柱",
+    "ja": "マーケットの音符の柱",
+    "ru": "Нотная колонна с Галактического базара",
+    "fr": "Colonne note de musique bazar",
+    "th": "เสาตัวโน้ตห้วงดารา",
+    "id": "Bazaar Melody Post"
+  },
+  "icon": "decoration-bazaar-melody-post",
+  "width": 1.5,
+  "height": 1,
+  "loadValue": 147.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "bazaar"
+  },
+  "mainColors": [
+    "red",
+    "green"
+  ]
+}

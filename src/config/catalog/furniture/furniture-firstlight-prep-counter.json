@@ -1,0 +1,49 @@
+{
+  "id": "furniture-firstlight-prep-counter",
+  "category": "furniture",
+  "name": {
+    "en": "Firstlight Prep Counter",
+    "zh": "朝芒备菜台",
+    "ja": "陽の香の調理作業台",
+    "ru": "Стол для готовки «Утренний свет»",
+    "fr": "Comptoir de préparation première lueur",
+    "th": "โต๊ะเตรียมอาหารแสงอรุณ",
+    "id": "Firstlight Prep Counter"
+  },
+  "icon": "furniture-firstlight-prep-counter",
+  "width": 2,
+  "height": 1,
+  "loadValue": 202.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter",
+    "series": "firstlight"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "厨房用品",
+    "Kitchenware",
+    "橱柜",
+    "Kitchen Counters"
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "fixture-rustic-darkwood-divider",
+  "category": "fixture",
+  "name": {
+    "en": "Rustic Darkwood Divider",
+    "zh": "田园深木隔板",
+    "ja": "カントリー風の茶色い間仕切り",
+    "ru": "Тёмная панель по-деревенски",
+    "fr": "Cloison rustique en bois sombre",
+    "th": "ฉากกั้นไม้สีเข้มแนวคันทรี",
+    "id": "Rustic Darkwood Divider"
+  },
+  "icon": "fixture-rustic-darkwood-divider",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

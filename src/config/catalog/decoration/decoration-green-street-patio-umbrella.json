@@ -1,0 +1,45 @@
+{
+  "id": "decoration-green-street-patio-umbrella",
+  "category": "decoration",
+  "name": {
+    "en": "Green Street Patio Umbrella",
+    "zh": "绿色街心遮阳伞",
+    "ja": "緑のガーデンパラソル",
+    "ru": "Зелёный уличный зонт",
+    "fr": "Parasol de terrasse rue verte",
+    "th": "ร่มกันแดดถนนสีเขียว",
+    "id": "Green Street Patio Umbrella"
+  },
+  "icon": "decoration-green-street-patio-umbrella",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "parasol"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "遮阳伞"
+  ]
+}

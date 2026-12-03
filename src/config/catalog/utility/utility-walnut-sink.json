@@ -1,0 +1,49 @@
+{
+  "id": "utility-walnut-sink",
+  "category": "utility",
+  "name": {
+    "en": "Walnut Sink",
+    "zh": "胡桃木洗手台",
+    "ja": "ウォールナットの洗面台",
+    "ru": "Умывальник с ореховой тумбой",
+    "fr": "Évier en noyer",
+    "th": "ซิงค์ไม้วอลนัต",
+    "id": "Walnut Sink"
+  },
+  "icon": "utility-walnut-sink",
+  "width": 1,
+  "height": 1,
+  "loadValue": 138.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "洗手池",
+    "厨房用品",
+    "Kitchenware",
+    "水槽",
+    "Sinks"
+  ]
+}

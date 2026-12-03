@@ -1,0 +1,46 @@
+{
+  "id": "decoration-art-studio-landscape-easel",
+  "category": "decoration",
+  "name": {
+    "en": "Art Studio Landscape Easel",
+    "zh": "画室风光画架",
+    "ja": "アトリエの風景イーゼル  ",
+    "ru": "Мольберт с пейзажем «Арт-студия»",
+    "fr": "Chevalet de paysage d'atelier",
+    "th": "ขาตั้งวาดภาพทิวทัศน์ห้องวาดภาพ",
+    "id": "Art Studio Landscape Easel"
+  },
+  "icon": "decoration-art-studio-landscape-easel",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "art-studio"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

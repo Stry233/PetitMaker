@@ -1,0 +1,46 @@
+{
+  "id": "decoration-laneway-iron-trash-can",
+  "category": "decoration",
+  "name": {
+    "en": "Laneway Iron Trash Can",
+    "zh": "街巷铁垃圾桶",
+    "ja": "街頭の鉄製ゴミ箱",
+    "ru": "Уличный железный мусорный бак",
+    "fr": "Poubelle en fer rue urbaine",
+    "th": "ถังขยะเหล็กรายทาง",
+    "id": "Laneway Iron Trash Can"
+  },
+  "icon": "decoration-laneway-iron-trash-can",
+  "width": 1,
+  "height": 1,
+  "loadValue": 144.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bin",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "垃圾桶"
+  ]
+}

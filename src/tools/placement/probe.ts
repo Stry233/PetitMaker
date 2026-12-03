@@ -34,6 +34,20 @@ export function probeWithout(state: GridState, objects: readonly PlacedObject[])
 /** One probe view per live map: a cache keyed by the map's versions and the objects taken off. */
 const probeViews = new WeakMap<GridState, { key: string; probe: ProbeView }>();
 
+/** A read-only view of `state` with `objects` standing where they are about to land: what an object
+ *  carried on a table is judged in, with the table already standing where the same edit lays it. Its
+ *  object index is its own, built on first use, so a caller asks it only for a body holding such objects. */
+export function viewWith(state: GridState, objects: readonly PlacedObject[]): GridState {
+  const standing = new Map(state.objects);
+  for (const obj of objects) standing.set(obj.id, obj);
+  return { ...state, objects: standing, objectsDelta: undefined };
+}
+
+/** `probe` with `objects` standing as `viewWith` lays them, its lifted set unchanged. */
+export function probeWith(probe: ProbeView, objects: readonly PlacedObject[]): ProbeView {
+  return { view: viewWith(probe.view, objects), scope: probe.scope };
+}
+
 /** `obj` with its anchor at (newX, newY), as a drag or a turn aims it: elevation tracks the
  *  destination's surface, read through the straddle so a halfStep item's fractional coordinate
  *  names real cells (see `surfaceElevationAt`). For a snapping item the point is a probe anchor,

@@ -1,0 +1,50 @@
+{
+  "id": "furniture-harvestsong-bamboo-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Harvestsong Bamboo Chair",
+    "zh": "听丰年竹椅",
+    "ja": "豊作のタケのイス",
+    "ru": "Бамбуковый стул «Песня урожая»",
+    "fr": "Chaise en bambou chant des récoltes",
+    "th": "เก้าอี้ไผ่แว่วเสียงแสนอุดม",
+    "id": "Harvestsong Bamboo Chair"
+  },
+  "icon": "furniture-harvestsong-bamboo-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "harvestsong"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

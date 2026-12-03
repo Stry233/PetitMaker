@@ -1,4 +1,5 @@
 import { base64ToBytes } from '../../../core/base/bytes';
+import { memoLoad } from '../../../platform/async/memo-load';
 
 export type LexiconIndex = { version: number; logTotal: number; groups: Record<string, { words: string; weights: string }> };
 /** One byte holds ln(frequency) × 16; the largest source frequency needs about 190. */
@@ -10,7 +11,6 @@ const HAN = /\p{Script=Han}/u;
 let weights: Map<string, number> | null = null;
 let general: Set<string> | null = null;
 let logTotal = 0;
-let loading: Promise<void> | null = null;
 const extra = new Set<string>();
 
 /** A matcher's answer, and whether it rests on the segmentation lexicon not loaded yet: a
@@ -27,14 +27,16 @@ export function addLexiconWords(words: Iterable<string>): void {
   if (weights) for (const word of extra) if (!weights.has(word)) weights.set(word, 0);
 }
 
-export function loadLexicon(): Promise<void> {
-  loading ??= import('../../../assets/moderation/lexicon-index.json').then(({ default: index }) => install(index as LexiconIndex));
-  return loading;
+const loadIndex = memoLoad(() => import('../../../assets/moderation/lexicon-index.json'));
+
+/** Installs the lexicon once its chunk arrives; a fetch that failed is fetched again by the next call. */
+export async function loadLexicon(): Promise<void> {
+  const { default: index } = await loadIndex();
+  if (!weights) install(index as LexiconIndex);
 }
 
 export function __setLexicon(index: LexiconIndex): void {
   install(index);
-  loading = Promise.resolve();
 }
 
 /** Every lexicon word with its natural-log frequency. */

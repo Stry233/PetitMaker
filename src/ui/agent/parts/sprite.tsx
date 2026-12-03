@@ -8,7 +8,7 @@
 
 import type { ComponentType } from 'react';
 import { MASK_CUT, MASK_KEEP } from '../../design/drawing-palette';
-import { CheckIcon, ChevronIcon, CloseIcon, ExternalLinkIcon, QuestionIcon, WarningIcon } from '../../primitives/line-glyphs';
+import { CheckIcon, ChevronIcon, CloseIcon, ExternalLinkIcon, GearIcon, QuestionIcon, WarningIcon } from '../../primitives/line-glyphs';
 
 const SYMBOLS = `
   <symbol id="pw-terrain-raise" viewBox="0 0 24 24"><g transform="translate(1.162 1.093) scale(0.907)"><path d="M 4 19.6 L 9.4 10.6 L 14.8 19.6 Z" fill="currentColor" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round"/><path d="M 15.2 9 L 22 9 L 18.6 2.9 Z" fill="currentColor" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M 18.6 8.4 L 18.6 8.4 Q 20.4 8.4 20.4 10.2 L 20.4 13.4 Q 20.4 15.2 18.6 15.2 L 18.6 15.2 Q 16.8 15.2 16.8 13.4 L 16.8 10.2 Q 16.8 8.4 18.6 8.4 Z" fill="currentColor"/></g></symbol>
@@ -35,7 +35,6 @@ const SYMBOLS = `
   <symbol id="pw-subagent" viewBox="0 0 24 24"><path d="M 3.9 7.6 A 4.7 4.7 0 1 1 13.3 7.6 A 4.7 4.7 0 1 1 3.9 7.6 Z" fill="currentColor"/><path d="M 7.5 13 L 9.7 13 Q 13.6 13 13.6 16.9 L 13.6 16.9 Q 13.6 20.8 9.7 20.8 L 7.5 20.8 Q 3.6 20.8 3.6 16.9 L 3.6 16.9 Q 3.6 13 7.5 13 Z" fill="currentColor"/><circle cx="18.1" cy="10.8" r="2.9" fill="currentColor"/><path d="M 17.7 14.9 L 18.5 14.9 Q 21.4 14.9 21.4 17.85 Q 21.4 20.8 18.5 20.8 L 17.7 20.8 Q 14.8 20.8 14.8 17.85 Q 14.8 14.9 17.7 14.9 Z" fill="currentColor"/></symbol>
   <symbol id="pw-export" viewBox="0 0 24 24"><path d="M 21.2 12.6 A 9.2 9.2 0 0 1 2.8 12.6 L 6.6 12.6 A 5.4 5.4 0 0 0 17.4 12.6 Z" fill="currentColor"/><path d="M 7.2 7.6 L 16.8 7.6 L 12 2.6 Z" fill="currentColor" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M 12 7 L 12 7 Q 13.8 7 13.8 8.8 L 13.8 13.6 Q 13.8 15.4 12 15.4 L 12 15.4 Q 10.2 15.4 10.2 13.6 L 10.2 8.8 Q 10.2 7 12 7 Z" fill="currentColor"/></symbol>
   <symbol id="pw-snapshot" viewBox="0 0 24 24"><path d="M 10.4 4.2 L 13.6 4.2 Q 15.6 4.2 15.6 6.2 L 15.6 6.6 Q 15.6 8.6 13.6 8.6 L 10.4 8.6 Q 8.4 8.6 8.4 6.6 L 8.4 6.2 Q 8.4 4.2 10.4 4.2 Z" fill="currentColor"/><path d="M 6.6 7.2 L 17.4 7.2 Q 21 7.2 21 10.8 L 21 16.8 Q 21 20.4 17.4 20.4 L 6.6 20.4 Q 3 20.4 3 16.8 L 3 10.8 Q 3 7.2 6.6 7.2 Z M 7.5 13.6 A 4.5 4.5 0 1 0 16.5 13.6 A 4.5 4.5 0 1 0 7.5 13.6 Z M 16.4 10.2 A 1.9 1.9 0 1 0 20.2 10.2 A 1.9 1.9 0 1 0 16.4 10.2 Z" fill="currentColor" fill-rule="evenodd"/><path d="M 9.8 13.6 A 2.2 2.2 0 1 1 14.2 13.6 A 2.2 2.2 0 1 1 9.8 13.6 Z" fill="currentColor"/></symbol>
-  <symbol id="pw-settings" viewBox="0 0 24 24"><g transform="rotate(0 12.0 4.4)"><path d="M 11.4 2.4 L 12.6 2.4 Q 14.4 2.4 14.4 4.2 L 14.4 4.6 Q 14.4 6.4 12.6 6.4 L 11.4 6.4 Q 9.6 6.4 9.6 4.6 L 9.6 4.2 Q 9.6 2.4 11.4 2.4 Z" fill="currentColor"/></g><g transform="rotate(60 18.581793068761733 8.2)"><path d="M 17.98 6.2 L 19.18 6.2 Q 20.98 6.2 20.98 8 L 20.98 8.4 Q 20.98 10.2 19.18 10.2 L 17.98 10.2 Q 16.18 10.2 16.18 8.4 L 16.18 8 Q 16.18 6.2 17.98 6.2 Z" fill="currentColor"/></g><g transform="rotate(120 18.581793068761733 15.799999999999997)"><path d="M 17.98 13.8 L 19.18 13.8 Q 20.98 13.8 20.98 15.6 L 20.98 16 Q 20.98 17.8 19.18 17.8 L 17.98 17.8 Q 16.18 17.8 16.18 16 L 16.18 15.6 Q 16.18 13.8 17.98 13.8 Z" fill="currentColor"/></g><g transform="rotate(180 12.000000000000002 19.6)"><path d="M 11.4 17.6 L 12.6 17.6 Q 14.4 17.6 14.4 19.4 L 14.4 19.8 Q 14.4 21.6 12.6 21.6 L 11.4 21.6 Q 9.6 21.6 9.6 19.8 L 9.6 19.4 Q 9.6 17.6 11.4 17.6 Z" fill="currentColor"/></g><g transform="rotate(240 5.418206931238268 15.800000000000004)"><path d="M 4.82 13.8 L 6.02 13.8 Q 7.82 13.8 7.82 15.6 L 7.82 16 Q 7.82 17.8 6.02 17.8 L 4.82 17.8 Q 3.02 17.8 3.02 16 L 3.02 15.6 Q 3.02 13.8 4.82 13.8 Z" fill="currentColor"/></g><g transform="rotate(300 5.418206931238267 8.2)"><path d="M 4.82 6.2 L 6.02 6.2 Q 7.82 6.2 7.82 8 L 7.82 8.4 Q 7.82 10.2 6.02 10.2 L 4.82 10.2 Q 3.02 10.2 3.02 8.4 L 3.02 8 Q 3.02 6.2 4.82 6.2 Z" fill="currentColor"/></g><path d="M 4.8 12 A 7.2 7.2 0 1 1 19.2 12 A 7.2 7.2 0 1 1 4.8 12 Z M 8.9 12 A 3.1 3.1 0 1 0 15.1 12 A 3.1 3.1 0 1 0 8.9 12 Z" fill="currentColor" fill-rule="evenodd"/></symbol>
   <symbol id="pw-history" viewBox="0 0 24 24"><path d="M 2.6 12 A 9.4 9.4 0 1 1 21.4 12 A 9.4 9.4 0 1 1 2.6 12 Z M 5.7 12 A 6.3 6.3 0 1 0 18.3 12 A 6.3 6.3 0 1 0 5.7 12 Z" fill="currentColor" fill-rule="evenodd"/><path d="M 12 8.3 L 12 12.5 L 15.2 14.3" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="pw-region-frame" viewBox="0 0 24 24"><path d="M 3.4 9.2 L 3.4 6.4 Q 3.4 3.4 6.4 3.4 L 9.2 3.4" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M 14.8 3.4 L 17.6 3.4 Q 20.6 3.4 20.6 6.4 L 20.6 9.2" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M 20.6 14.8 L 20.6 17.6 Q 20.6 20.6 17.6 20.6 L 14.8 20.6" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M 9.2 20.6 L 6.4 20.6 Q 3.4 20.6 3.4 17.6 L 3.4 14.8" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="pw-key" viewBox="0 0 24 24"><g transform="rotate(-38 12 12)"><path d="M 1.6 12 A 5 5 0 1 1 11.6 12 A 5 5 0 1 1 1.6 12 Z M 4.3 12 A 2.3 2.3 0 1 0 8.9 12 A 2.3 2.3 0 1 0 4.3 12 Z" fill="currentColor" fill-rule="evenodd"/><path d="M 11.9 10.6 L 19.7 10.6 Q 21.2 10.6 21.2 12.1 L 21.2 12.1 Q 21.2 13.6 19.7 13.6 L 11.9 13.6 Q 10.4 13.6 10.4 12.1 L 10.4 12.1 Q 10.4 10.6 11.9 10.6 Z" fill="currentColor"/><path d="M 15 12.6 L 15 12.6 Q 16.4 12.6 16.4 14 L 16.4 16 Q 16.4 17.4 15 17.4 L 15 17.4 Q 13.6 17.4 13.6 16 L 13.6 14 Q 13.6 12.6 15 12.6 Z" fill="currentColor"/><path d="M 19.6 12.6 L 19.8 12.6 Q 21.2 12.6 21.2 14 L 21.2 16.8 Q 21.2 18.2 19.8 18.2 L 19.6 18.2 Q 18.2 18.2 18.2 16.8 L 18.2 14 Q 18.2 12.6 19.6 12.6 Z" fill="currentColor"/></g></symbol>
@@ -104,7 +103,6 @@ type SpriteId =
   | 'pw-subagent'
   | 'pw-export'
   | 'pw-snapshot'
-  | 'pw-settings'
   | 'pw-history'
   | 'pw-region-frame'
   | 'pw-key'
@@ -164,6 +162,7 @@ const SET_MARKS = {
   'pw-question': QuestionIcon,
   'pw-warning': WarningIcon,
   'pw-link-out': ExternalLinkIcon,
+  'pw-settings': GearIcon,
 } satisfies Record<string, ComponentType<{ size?: number }>>;
 
 export type SetMarkId = keyof typeof SET_MARKS;

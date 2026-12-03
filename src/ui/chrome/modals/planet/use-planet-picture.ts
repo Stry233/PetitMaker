@@ -4,12 +4,12 @@
  * picture on its way leaves the one shown standing; another map shows nothing until its own lands.
  */
 import { useEffect, useState } from 'react';
-import { planetPicture, type PlanetPaintInput } from '../../../../view/map2d/capture/planet-painter';
+import { picturedMap, planetPicture, type PlanetPaintInput } from '../../../../view/map2d/capture/planet-painter';
 import { useEditorStore } from '../../../../state/store';
 
 export function usePlanetPicture(input: PlanetPaintInput, longSidePx: number, enabled = true): HTMLCanvasElement | null {
-  const { state, template, revision, flagged } = input;
-  const subject = state ?? template;
+  const { state, template, start, revision, flagged } = input;
+  const subject = picturedMap(input);
   // The notes change in place under the epoch, and their tag labels follow the locale.
   const notes = useEditorStore((s) => s.annotationsEpoch);
   const locale = useEditorStore((s) => s.locale);
@@ -19,10 +19,10 @@ export function usePlanetPicture(input: PlanetPaintInput, longSidePx: number, en
     if (!enabled) return undefined;
     const asked = new AbortController();
     void planetPicture({
-      template, ...(state ? { state } : {}), ...(revision !== undefined ? { revision } : {}), ...(flagged ? { flagged } : {}),
+      template, ...(state ? { state } : {}), ...(start ? { start } : {}), ...(revision !== undefined ? { revision } : {}), ...(flagged ? { flagged } : {}),
     }, longSidePx, asked.signal).then((picture) => { if (picture) setShown({ subject, picture }); });
     return () => asked.abort();
-  }, [enabled, subject, state, template, revision, flagged, longSidePx, notes, locale]);
+  }, [enabled, subject, state, template, start, revision, flagged, longSidePx, notes, locale]);
 
   return shown && shown.subject === subject ? shown.picture : null;
 }

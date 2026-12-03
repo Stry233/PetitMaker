@@ -1,0 +1,43 @@
+{
+  "id": "decoration-street-trash-bags",
+  "category": "decoration",
+  "name": {
+    "en": "Street Trash Bags",
+    "zh": "街头垃圾袋",
+    "ja": "街角のゴミ袋  ",
+    "ru": "Уличный мусорный пакет",
+    "fr": "Sac poubelle de rue",
+    "th": "ถุงขยะริมทาง",
+    "id": "Street Trash Bags"
+  },
+  "icon": "decoration-street-trash-bags",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "street"
+  },
+  "mainColors": [
+    "white"
+  ]
+}

@@ -5,10 +5,10 @@
   "name": {
     "en": "Tilled Soil Path",
     "zh": "耕种土路",
-    "ja": "耕した土の道",
-    "ru": "Вспаханная грунтовая дорожка",
-    "th": "ทางดินไถพรวน",
-    "id": "Jalan Tanah Garapan",
+    "ja": "耕された土の道",
+    "ru": "Грунтовая тропа в поле",
+    "th": "ทางดินเพาะปลูก",
+    "id": "Tilled Soil Path",
     "fr": "Chemin de terre labourée"
   },
   "color": "#915a28",

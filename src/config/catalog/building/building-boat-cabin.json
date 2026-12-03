@@ -2,13 +2,13 @@
   "id": "building-boat-cabin",
   "category": "building",
   "name": {
-    "en": "Dorjelang's Yakraft House",
-    "zh": "雅舟小屋（多杰朗）",
-    "ja": "ドジェロの家",
-    "ru": "Дом Дорджеланга",
-    "th": "บ้านของดอร์เจลาง",
-    "id": "Rumah Dorjelang",
-    "fr": "Maison de Dorjelang"
+    "en": "Yakraft House (Dorjelang)",
+    "zh": "高原雅舟小屋（多杰朗）",
+    "ja": "高原のヤクラフトの家（ドジェロ）",
+    "ru": "Яктенный домик (Дорджеланг)",
+    "th": "บ้านยาคราฟที่ราบสูง (ดอร์เจลาง)",
+    "id": "Highland Yakraft House (Dorjelang)",
+    "fr": "Maison yakingéniositéux des hauts plateaux (Dorjelang)"
   },
   "aliases": [
     "船屋"
@@ -16,7 +16,7 @@
   "icon": "building-boat-cabin",
   "width": 5,
   "height": 4,
-  "loadValue": 400,
+  "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -37,5 +37,9 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "brown",
+    "orange"
   ]
 }

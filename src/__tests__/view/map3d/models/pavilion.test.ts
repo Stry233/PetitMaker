@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { buildModel } from '../../../../view/map3d/models/build-model';
 import { getSpec } from '../../../../view/map3d/models/registry';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 describe('pavilion facade', () => {
   it('keeps the closed door and jamb channels behind the projecting stone frame', () => {

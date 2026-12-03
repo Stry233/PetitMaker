@@ -17,6 +17,7 @@ import { ToolManager, type ActiveView, type ToolOverlay } from '../../../tools/p
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
 import { useEditorStore } from '../../../state/store';
+import { getCatalogItem } from '../../../state/catalog';
 import { holdEditInFlight } from '../../../state/edits-in-flight';
 import { activeToolOf, armedItemOf, armedPicksOf } from '../../../state/editing/edit-mode';
 import { toggleArmedItem, toggleItemPick } from '../../../editor/editing/object-shelf';
@@ -34,7 +35,7 @@ import { readTourWatch } from '../../../ui/session/tour-watch';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 
 const TREE = 'tree-apple';
-const STALL = 'building-stall';
+const STALL = 'other-medium-trading-rack';
 const DAISY = 'flower-daisy';
 const ROSE = 'flower-rose';
 const noop = (): void => {};
@@ -336,7 +337,10 @@ describe('turning before placing', () => {
     open(w);
     useEditorStore.getState().setEditMode({ mode: 'object', arm: { kind: 'item', itemId: HOUSE } });
     const anchor = { x: at.x + 2, y: at.y + 2 };
-    expect(placeItem(w, TREE, { x: at.x + 3, y: at.y + 8 })).not.toBeNull();
+    // The house is wider than deep: a tree just past its last row turned keeps its spacing from it
+    // unturned and is too close to it turned.
+    const { width } = getCatalogItem(HOUSE)!;
+    expect(placeItem(w, TREE, { x: anchor.x, y: anchor.y + width })).not.toBeNull();
     const fits = (rotation: 0 | 90) => {
       const held = heldCell(HOUSE, anchor, rotation);
       return w.sandbox.hoverPlacement(overlay, HOUSE, { x: held.x + 0.5, y: held.y + 0.5 } as never, rotation)!.valid;
@@ -373,7 +377,7 @@ describe('turning before placing', () => {
     const at = w.openGround(14, 14);
     const house = placeItem(w, HOUSE, { x: at.x + 2, y: at.y + 2 })!;
     open(w);
-    useEditorStore.getState().setEditMode({ mode: 'object', arm: { kind: 'item', itemId: 'building-stall' } });
+    useEditorStore.getState().setEditMode({ mode: 'object', arm: { kind: 'item', itemId: 'other-medium-trading-rack' } });
     setStoreState({ selection: [{ kind: 'object', id: house.id }] });
     key('selection.rotate_cw');
     expect(w.object(house.id)?.rotation).toBe(90);

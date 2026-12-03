@@ -25,7 +25,8 @@ const ROW_BESIDE_TRACK = 190;
  * chip that always stands. A drag moves only local state and commits on release, since committing
  * re-zooms the slider under the pointer; keys, double-click and the chip commit at once. It edits the
  * scale of the input mode in force, whose default the long tick marks and the chip restores. */
-export function UiScaleSlider({ label }: { label: string }) {
+/** `stacked` asks for the two-row arrangement whatever the width, as the Settings mosaic's cell does. */
+export function UiScaleSlider({ label, stacked: asked = false }: { label: string; stacked?: boolean }) {
   const weightAt = useReadableWeight();
   const uiZoom = useEditorStore((s) => s.uiZoom);
   const setUiZoom = (value: number) => pressCommand('settings.interface_zoom', { value });
@@ -84,7 +85,7 @@ export function UiScaleSlider({ label }: { label: string }) {
   const group = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useObservedSize(() => group.current, ([el]) => { if (el) setWidth(el.clientWidth); }, []);
-  const stacked = width > 0 && width - ROW_BESIDE_TRACK < TRACK_MIN;
+  const stacked = asked || (width > 0 && width - ROW_BESIDE_TRACK < TRACK_MIN);
 
   const track = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>

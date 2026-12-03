@@ -1,6 +1,6 @@
 /* The cells a footprint covers and rests on, on the placement and terrain grids. */
-import { GRIDS, PLACEMENT_GRID, TERRAIN_GRID } from '../game/profile';
-import { gridCellRun, gridCellsUnder, gridCellsUnderRect, onGrid, type GridCell } from './grids';
+import { GRIDS, HALF_GRID, PLACEMENT_GRID, TERRAIN_GRID } from '../game/profile';
+import { gridCellRun, gridCellsUnder, gridCellsUnderRect, onGrid, type GridCell, type GridCellRef } from './grids';
 import { cellKey, cellsBounds, type Rect } from './rect';
 import type { MacroCoord, Rotation } from '../base/coords';
 
@@ -74,13 +74,12 @@ export function getFootprint(x: number, y: number, w: number, h: number): MacroC
   return coords;
 }
 
-/** The placement-grid cell indices along `axis` that the span [pos, pos + size) overlaps, so a
- *  half-integer origin (a halfStep item) names every cell it partly covers. */
-export function coveredCells(pos: number, size: number, axis: 'x' | 'y'): number[] {
-  const { lo, hi } = gridCellRun(GRIDS[PLACEMENT_GRID].offset[axis], pos, size);
-  const cells: number[] = [];
-  for (let i = lo; i <= hi; i++) cells.push(i);
-  return cells;
+/** The cells a body's footprint `rect` is drawn as, for a cell set on the placement grid, tiling it
+ *  exactly: `getFootprint`'s unit squares when both sides are whole, else the half-grid cells it
+ *  covers, each naming that grid, since a side holding a half cell takes no whole square. */
+export function bodyCells(rect: Rect): (MacroCoord | GridCellRef)[] {
+  if (Number.isInteger(rect.w) && Number.isInteger(rect.h)) return getFootprint(rect.x, rect.y, rect.w, rect.h);
+  return gridCellsUnder(GRIDS[HALF_GRID], rect).map((c) => ({ ...c, grid: HALF_GRID }));
 }
 
 /** The placement-grid cells an (x, y, w, h) footprint overlaps, row by row: a half-integer origin

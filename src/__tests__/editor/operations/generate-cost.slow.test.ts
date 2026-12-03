@@ -59,7 +59,7 @@ describe('what a generation costs', () => {
     const cold = hexiaKit();
     await generateMap(cold, { config: config(2718), region: null });
     expect(landing).toBeLessThan(cold.counts.pre * LANDING_SHARE);
-  }, 120_000);
+  });
 
   it('lands a second card over the first planet without building it again', async () => {
     const kit = hexiaKit();
@@ -69,7 +69,7 @@ describe('what a generation costs', () => {
 
     await generateMap(kit, { config: config(12), region: null, candidate: second });
     expect(ids(kit.state)).toEqual(ids(second!.state));
-  }, 120_000);
+  });
 
   it('lands a card after Clear has taken the last run back', async () => {
     const kit = hexiaKit();
@@ -80,7 +80,7 @@ describe('what a generation costs', () => {
 
     await generateMap(kit, { config: config(22), region: null, candidate: second });
     expect(ids(kit.state)).toEqual(ids(second!.state));
-  }, 120_000);
+  });
 
   /**
    * An erase is refused outside the buildable zone, so the Γ patches auto edge-cut writes along the
@@ -94,5 +94,5 @@ describe('what a generation costs', () => {
 
     clearGenerated(kit, { region: null });
     expect(mapFingerprint(kit.state)).toBe(opened);
-  }, 120_000);
+  });
 });

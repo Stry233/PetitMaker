@@ -1,0 +1,51 @@
+{
+  "id": "furniture-fresh-start-sky-blue-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Sky Blue Stool",
+    "zh": "新生活天蓝方凳",
+    "ja": "新生活のスカイブルースツール",
+    "ru": "Небесно-голубой табурет «Новая жизнь»",
+    "fr": "Tabouret bleu ciel nouveau départ",
+    "th": "เก้าอี้สตูลสีฟ้าใสชีวิตใหม่",
+    "id": "Fresh Start Sky Blue Stool"
+  },
+  "icon": "furniture-fresh-start-sky-blue-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "orange",
+    "blue"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "小凳",
+    "Stools"
+  ]
+}

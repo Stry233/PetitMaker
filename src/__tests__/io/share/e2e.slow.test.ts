@@ -12,7 +12,6 @@ import { chromaSubsample420, jpegLike, downUp } from './glyph/degrade';
 import { exportable } from '../../_support/exportable';
 
 const META: ShareCodeMeta = { appVersion: 'e2e', saveVersion: CURRENT_VERSION };
-const TIMEOUT = 600000;
 
 /** Place a code band inside a synthetic full-image composition. */
 function inComposition(g: { rgba: Uint8Array; width: number; height: number }, padTop = 700, padX = 8) {
@@ -46,7 +45,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
     expect(result.ok, result.ok ? '' : `${result.error.code}: ${result.error.message}`).toBe(true);
     if (!result.ok) return;
     expect(result.state.annotations).toEqual(state.annotations);
-  }, TIMEOUT);
+  });
 
   it('restores the title and description from the visible code band', async () => {
     const { state } = (await corpusCases()).find((c) => c.name === 'hand-edit-small')!;
@@ -58,7 +57,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
     expect(result.ok, result.ok ? '' : `${result.error.code}: ${result.error.message}`).toBe(true);
     if (!result.ok) return;
     expect(result.state.notes).toEqual(state.notes);
-  }, TIMEOUT);
+  });
 
   it('every corpus map survives the full composed-PNG round trip exactly', async () => {
     for (const { name, state } of await corpusCases()) {
@@ -73,7 +72,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
       expect(result.warnings, name).toEqual([]);
       expect(canonicalBytes(canonicalize(result.state)), name).toEqual(canonicalBytes(canonicalize(state)));
     }
-  }, TIMEOUT);
+  });
 
   describe('degraded composition loop for coarse profiles', () => {
     for (const name of ['hand-edit-small', 'generated-64']) {
@@ -91,7 +90,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         expect(canonicalBytes(canonicalize(result.state))).toEqual(canonicalBytes(canonicalize(state)));
-      }, TIMEOUT);
+      });
     }
   });
 
@@ -108,7 +107,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
     expect(result.ok, result.ok ? '' : `${result.error.code}: ${result.error.message}`).toBe(true);
     if (!result.ok) return;
     expect(canonicalBytes(canonicalize(result.state))).toEqual(canonicalBytes(canonicalize(state)));
-  }, TIMEOUT);
+  });
 
   it('re-exporting an imported map retains its compact generation note', async () => {
     const { state } = (await corpusCases()).find((c) => c.name === 'generated-64')!;
@@ -128,5 +127,5 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
     expect(reCode).not.toBeNull();
     const delta = Math.abs(reCode!.payloadLen - code!.payloadLen) / code!.payloadLen;
     expect(delta).toBeLessThanOrEqual(0.1);
-  }, TIMEOUT);
+  });
 });

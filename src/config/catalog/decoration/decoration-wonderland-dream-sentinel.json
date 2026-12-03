@@ -1,0 +1,43 @@
+{
+  "id": "decoration-wonderland-dream-sentinel",
+  "category": "decoration",
+  "name": {
+    "en": "Wonderland Dream Sentinel",
+    "zh": "梦游奇境守卫桩",
+    "ja": "ワンダーランドのバリケード",
+    "ru": "Столб турникета Страны чудес",
+    "fr": "Sentinelle pays des merveilles",
+    "th": "เสาผู้พิทักษ์แดนฝันสุดอัศจรรย์",
+    "id": "Wonderland Dream Sentinel"
+  },
+  "icon": "decoration-wonderland-dream-sentinel",
+  "width": 2,
+  "height": 1,
+  "loadValue": 537,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play"
+  },
+  "mainColors": [
+    "brown",
+    "red"
+  ]
+}

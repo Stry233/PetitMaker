@@ -1,0 +1,48 @@
+{
+  "id": "decoration-taffeh-fullbloom-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Taffeh Fullbloom Rug",
+    "zh": "塔法繁英地毯",
+    "ja": "タファの満開ラグ",
+    "ru": "Ковёр «Цветение Тафис»",
+    "fr": "Tapis à fleurs Taffeh",
+    "th": "พรมบานสะพรั่งทัฟเฟ่",
+    "id": "Taffeh Fullbloom Rug"
+  },
+  "icon": "decoration-taffeh-fullbloom-rug",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

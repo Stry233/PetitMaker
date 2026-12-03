@@ -1,0 +1,42 @@
+{
+  "id": "decoration-red-vending-machine",
+  "category": "decoration",
+  "name": {
+    "en": "Red Vending Machine",
+    "zh": "红色饮料售货机",
+    "ja": "赤い自動販売機",
+    "ru": "Красный торговый автомат с напитками",
+    "fr": "Distributeur automatique rouge",
+    "th": "ตู้ขายเครื่องดื่มอัตโนมัติสีแดง",
+    "id": "Red Vending Machine"
+  },
+  "icon": "decoration-red-vending-machine",
+  "width": 1.5,
+  "height": 1,
+  "loadValue": 249.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "stall"
+  },
+  "mainColors": [
+    "red"
+  ]
+}

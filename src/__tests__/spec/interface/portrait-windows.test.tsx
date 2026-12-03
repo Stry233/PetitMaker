@@ -79,7 +79,7 @@ describe('windows on an upright screen', () => {
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeTruthy();
   });
 
-  spec('UI-27', 'a window on an upright screen in PC mode keeps the live chrome zoom; touch mode at its default lifts it to a fingertip', () => {
+  spec('UI-27', 'a window on an upright screen in PC mode keeps the live chrome zoom; touch mode at 125% lifts it to a fingertip', () => {
     sizeWindow(390, 844);
     const zoomIn = (inputMode: InputMode, shape: LayoutShape) => {
       const view = mount(<SettingsModal open onClose={() => {}} />, inputMode, shape);
@@ -90,7 +90,7 @@ describe('windows on an upright screen', () => {
     const live = zoomIn('pc', 'landscape');
     expect(zoomIn('pc', 'portrait')).toBeCloseTo(live);
     expect(live).toBeLessThan(1);
-    atDefaultScale('touch');
+    act(() => { useEditorStore.setState({ uiZoom: 1.25 }); __resetUiZoomAnim(); });
     expect(zoomIn('touch', 'portrait')).toBeGreaterThanOrEqual(44 / 34);
     atDefaultScale('pc');
   });
@@ -370,6 +370,21 @@ describe('a window whose body scrolls', () => {
     mount(<WhatsNewModal />, 'touch', 'landscape');
     return screen.getByRole('dialog');
   }
+  spec('UI-31', 'the actions join the body\'s end once it would show less than twice their height beside them', async () => {
+    sizeWindow(1280, 800);
+    const foot = (dialog: HTMLElement) => dialog.querySelector('[data-window-footer]')!.getAttribute('data-window-footer');
+    heights(110, 900);
+    expect(foot(whatsNew())).toBe('apart');
+    cleanup();
+    heights(100, 900);
+    const short = whatsNew();
+    await waitFor(() => expect(foot(short)).toBe('joined'));
+    cleanup();
+    // A region that holds all it has keeps them at the foot however short it is.
+    heights(60, 60);
+    expect(foot(whatsNew())).toBe('apart');
+  });
+
   spec('UI-31', 'scrolling the body tucks the title to a smaller size, and scrolling back restores it', async () => {
     sizeWindow(1280, 800);
     heights(300, 900);

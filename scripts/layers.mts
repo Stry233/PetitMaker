@@ -88,7 +88,7 @@ export const LAYER_DOCS: Readonly<Record<Layer, { summary: string; owns: string 
   },
   config: {
     summary: 'game data: the catalog, its 3D model sidecars, built-in maps',
-    owns: 'static data typed by `core`: the catalog (one item file per object, its 3D model in a `<id>.model.json` sidecar collected by `catalog/models.ts`), the category table and roles, plant species, built-in map templates and the other game data',
+    owns: 'static data typed by `core`: the catalog (one item file per object, its 3D model in a `<id>.model.json` sidecar, its own lazy chunk through `catalog/models.ts`), the category table and roles, plant species, built-in map templates and the other game data',
   },
   assets: {
     summary: 'icons, fonts, team art, the cursor catalogue, the brand palette',

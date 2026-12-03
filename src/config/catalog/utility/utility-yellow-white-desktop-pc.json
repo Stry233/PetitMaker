@@ -1,0 +1,56 @@
+{
+  "id": "utility-yellow-white-desktop-pc",
+  "category": "utility",
+  "name": {
+    "en": "Yellow & White Desktop PC",
+    "zh": "黄白台式电脑",
+    "ja": "白と黄色のデスクトップ",
+    "ru": "Кремовый компьютер",
+    "fr": "PC de bureau jaune et blanc",
+    "th": "คอมพิวเตอร์ตั้งโต๊ะสีขาวเหลือง",
+    "id": "Yellow & White Desktop PC"
+  },
+  "icon": "utility-yellow-white-desktop-pc",
+  "width": 1,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "white",
+    "grey"
+  ],
+  "gameWords": [
+    "电脑",
+    "生活电器",
+    "Home Appliances",
+    "Computers"
+  ]
+}

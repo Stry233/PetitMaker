@@ -23,6 +23,7 @@ import { placeObjectCommand } from '../../../core/model/command-build';
 import { getCatalogItem } from '../../../state/catalog';
 import { useEditorStore } from '../../../state/store';
 import { candidateObject } from '../../../tools/objects';
+import { holdsPlanetTerrain } from '../../../core/model/template';
 import { blueprintEditor } from '../blueprints/_blueprints';
 
 const review = vi.hoisted(() => ({ refused: new Set<string>(), checked: [] as string[] }));
@@ -252,6 +253,13 @@ describe('the planets and import by command', () => {
     expect(s().gridState!.template.id).toBe(listPlanets()[0]!.template.id);
     // The command has no way to open a planet empty: it takes the planet and nothing else.
     expect(ALL_COMMANDS.find((command) => command.id === 'planets.switch')!.args.map((arg) => arg.name)).toEqual(['planet']);
+  });
+
+  spec('PLAN-23', 'a switch run by command on a map with nothing built opens the planet from its original terrain, as Change planet\'s default does', async () => {
+    await ran('planets.switch', { planet: other.id });
+    const state = s().gridState!;
+    expect(state.template.id).toBe(other.id);
+    expect(state.cells.every((row, y) => row.every((cell, x) => holdsPlanetTerrain(other, x, y, cell)))).toBe(true);
   });
 
   spec('PLAN-25', 'a switch run by command closes Change planet and reports what the carry left behind, as the window\'s button does', async () => {

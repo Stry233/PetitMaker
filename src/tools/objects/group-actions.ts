@@ -9,95 +9,30 @@
  * selection was built.
  */
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
-import { type Command, type GridState, type MacroCoord, type PlacedObject, type Refusal, type ValidationError, turnRotation } from '../../core/model/types';
-import type { CommandExecutor, Stroke } from '../../core/commands/command-executor';
+import { type GridState, type MacroCoord, type PlacedObject, type Refusal, type ValidationError, turnRotation } from '../../core/model/types';
+import type { CommandExecutor } from '../../core/commands/command-executor';
 import { getFootprint } from '../../core/grid/footprint';
-import { movedObject, probeWithout, shiftedObject } from '../placement/probe';
-import { stripCoatingsFor } from '../placement/coatings';
+import { movedObject, probeWith, probeWithout, shiftedObject } from '../placement/probe';
 import { getCatalogItem } from '../../state/catalog';
 import { objectRect } from '../../state/object-geometry';
 import { groupBounds, groupMembers } from '../../state/selection';
+import { ridersAmong, withRiders } from '../../state/table-top';
+import { applyGroupTransform, NOTHING, type GroupOpResult, type GroupPlaceHook } from './carry';
 import type { GroupRotation } from './group-rotation';
 import { removeObject } from './actions';
 import { PLACEMENT_GRID } from '../../core/game/profile';
 import { evidenceOn } from '../../core/grid/grids';
 import { orientCorners, turnCorners } from '../../core/model/corners';
 import type { FlipTurn } from '../../core/base/coords';
-import { orientedFacing } from '../blueprint/turn';
-
-interface GroupOpResult {
-  /** Members re-placed. Zero on a refusal: a geometric group operation is all-or-nothing. */
-  moved: number;
-  /** The object that refused the operation, when one can be named. */
-  blockedBy: string | null;
-  /** The refused command and its errors, for callers that surface `validation-failed`. */
-  refusal: Refusal | null;
-}
+import { orientedFacing } from '../../core/domain/terrain/facing';
 
 /** Group membership and bounds live with the selection; the group's callers read them here too. */
 export { groupBounds, groupMembers };
 
-const NOTHING: GroupOpResult = { moved: 0, blockedBy: null, refusal: null };
-
-function refuse(
-  tx: Stroke, blockedBy: string | null, cmd: Command, errors: ValidationError[],
-): GroupOpResult {
-  tx.rollback();
-  return { moved: 0, blockedBy, refusal: { cmd, errors } };
-}
-
-/**
- * Visual hook invoked once per member right before its own place command executes — the moment its
- * new geometry is about to appear. By then every member's old wrapper is already gone
- * (`applyGroupTransform` removes the whole group before placing any of it, so there is no
- * "old wrapper still exists" moment to animate a departure from, unlike a single delete's poof).
- * Lets a caller request a landing animation on the view it owns; never invoked for a member the
- * transform never reaches (an earlier refusal rewinds before placing anything).
- */
-type GroupPlaceHook = (member: PlacedObject, next: PlacedObject) => void;
-
-/**
- * Lift every member off the map, then place each where `destination` puts it, as one stroke group
- * and one undo entry. Every removal lands before any placement, or a destination inside the group's
- * own footprint collides. Every removal's result is checked, since V-LOCK-02 refuses a locked
- * removal while nothing gates the placement after it. Any refusal rewinds to the start; move and
- * rotate share this contract, `deleteGroup` applies partially.
- */
-function applyGroupTransform(
-  executor: CommandExecutor, state: GridState, members: readonly PlacedObject[],
-  destination: (obj: PlacedObject) => PlacedObject,
-  onWillPlace?: GroupPlaceHook,
-): GroupOpResult {
-  if (members.length === 0) return NOTHING;
-  // Silent: the executor's own toast would name an intermediate command the user never issued.
-  // Refusals reach the caller through the result instead.
-  return executor.transaction({ silent: true }, (tx): GroupOpResult => {
-    for (const obj of members) {
-      const cmd = removeObjectCommand(obj);
-      const res = executor.execute(cmd);
-      if (!res.success) return refuse(tx, obj.id, cmd, res.errors);
-    }
-    let last: Command = removeObjectCommand(members[0]!);
-    for (const obj of members) {
-      const next = destination(obj);
-      onWillPlace?.(obj, next);
-      // Coat over any road the destination covers, as a single placement does. After the removal
-      // loop above, so a member's own cells are already free and a road it was sitting on is not
-      // mistaken for one to strip.
-      stripCoatingsFor(executor, state, next);
-      const cmd = placeObjectCommand(next);
-      last = cmd;
-      const res = executor.execute(cmd);
-      if (!res.success) return refuse(tx, obj.id, cmd, res.errors);
-    }
-    const violations = tx.commit();
-    if (violations.length > 0) {
-      // A post-stroke violation reverts only as far as a clean state, which would leave the rest of
-      // the group as a partial arrangement. No member is named: the violation is about the map.
-      return refuse(tx, null, last, violations);
-    }
-    return { moved: members.length, blockedBy: null, refusal: null };
-  });
+/** The objects `ids` names that still stand, with everything standing on a table among them: the body
+ *  every group edit moves, turns, flips or deletes. */
+function carriedMembers(state: GridState, ids: readonly string[]): PlacedObject[] {
+  return withRiders(state, groupMembers(state, ids));
 }
 
 /** Move every member of `ids` by `delta`. Stale ids are skipped; see `applyGroupTransform` for
@@ -110,7 +45,7 @@ export function moveGroup(
   return applyGroupTransform(
     executor,
     state,
-    groupMembers(state, ids),
+    carriedMembers(state, ids),
     (obj) => shiftedObject(state, obj, dx, dy),
     onWillPlace,
   );
@@ -190,7 +125,7 @@ export function rotateGroup(
   executor: CommandExecutor, state: GridState, ids: readonly string[], quarterTurns: QuarterTurn,
   onRotate?: GroupRotateHook,
 ): GroupOpResult {
-  const members = groupMembers(state, ids);
+  const members = carriedMembers(state, ids);
   if (members.length === 0) return NOTHING;
   const span = members.find(cannotTurnWithGroup);
   if (span) {
@@ -232,14 +167,14 @@ export function rotateGroup(
  * Flip the selection as one rigid body about the centre of its macro bounding box, as `flip` asks. A
  * mirror or a half turn never changes the box's shape, so every member's footprint lands on its own
  * mirror; its facing and corner cuts take the mirrored side as a blueprint's do
- * (`blueprint/turn.ts:orientedFacing`), since the game never mirrors an item's art. Stale ids are
+ * (`core/domain/terrain/facing.ts:orientedFacing`), since the game never mirrors an item's art. Stale ids are
  * skipped; ordering and the all-or-nothing contract are `applyGroupTransform`'s, so a member landing
  * where the rules refuse it, a bridge or ramp left off its span included, refuses the whole flip.
  */
 export function flipGroup(
   executor: CommandExecutor, state: GridState, ids: readonly string[], flip: FlipTurn, onFlip?: GroupRotateHook,
 ): GroupOpResult {
-  const members = groupMembers(state, ids);
+  const members = carriedMembers(state, ids);
   if (members.length === 0) return NOTHING;
   const { minX, minY, maxX, maxY } = groupBounds(members);
   const half = flip.quarters === 2;
@@ -275,7 +210,8 @@ export interface DeleteGroupResult {
 }
 
 /**
- * Delete every unlocked member of `ids` as one stroke group and one undo entry, skipping stale ids.
+ * Delete every unlocked member of `ids`, and everything standing on a table among them, as one stroke
+ * group and one undo entry, skipping stale ids.
  * Partial, unlike `applyGroupTransform`: survivors stay where they were. `onWillRemove` fires right
  * before a member's remove executes (the caller supplies the poof), gated on `removeObject`'s own
  * probe. One silent transaction, so skipped locks raise no toast each and a throw restores every
@@ -285,7 +221,7 @@ export function deleteGroup(
   executor: CommandExecutor, state: GridState, ids: readonly string[],
   onWillRemove?: (obj: PlacedObject) => void,
 ): DeleteGroupResult {
-  const members = groupMembers(state, ids);
+  const members = carriedMembers(state, ids);
   if (members.length === 0) return { deleted: 0, kept: 0, refusal: null };
   // A throw part-way takes the removals already applied back with it.
   const deleted = executor.transaction({ silent: true }, (tx) => {
@@ -308,10 +244,12 @@ export function deleteGroup(
   return { deleted: 0, kept: members.length, refusal: { cmd, errors } };
 }
 
-/** What a group drag previews: whether `moveGroup` would be accepted, and each member as it would
- *  land (a bridge or ramp snapped onto its span, as `planObjectMove` resolves a single move). */
+/** What a group drag previews: whether `moveGroup` would be accepted, the members it carries (what
+ *  stands on a carried table included) and each as it would land (a bridge or ramp snapped onto its
+ *  span, as `planObjectMove` resolves a single move). */
 interface GroupMovePlan {
   valid: boolean;
+  members: PlacedObject[];
   landed: PlacedObject[];
 }
 
@@ -324,16 +262,20 @@ interface GroupMovePlan {
 export function planGroupMove(
   executor: CommandExecutor, state: GridState, ids: readonly string[], dx: number, dy: number,
 ): GroupMovePlan {
-  const members = groupMembers(state, ids);
+  const members = carriedMembers(state, ids);
   const rules = executor.getRegistry();
   const probe = probeWithout(state, members);
   const cmds = members.map((obj) => placeObjectCommand(shiftedObject(state, obj, dx, dy)));
+  // What stands on a carried table is judged with the carried bodies under it already landed.
+  const riders = ridersAmong(cmds.map((cmd) => cmd.object));
+  const tops = riders.size > 0 ? probeWith(probe, cmds.filter((cmd) => !riders.has(cmd.object.id)).map((cmd) => cmd.object)) : probe;
+  const judgedIn = (id: string) => (riders.has(id) ? tops : probe);
   const landed = members.map((obj, i) => {
     const cmd = cmds[i]!;
     const removal = rules.validatePreCommand(removeObjectCommand(obj), state);
-    return removal.length > 0 ? cmd.object : rules.resolve(cmd, probe.view).object;
+    return removal.length > 0 ? cmd.object : rules.resolve(cmd, judgedIn(obj.id).view).object;
   });
   const valid = members.length > 0 && !members.some((obj) => obj.locked)
-    && cmds.every((cmd) => rules.validatePreCommand(cmd, probe.view, probe.scope).length === 0);
-  return { valid, landed };
+    && cmds.every((cmd) => rules.validatePreCommand(cmd, judgedIn(cmd.object.id).view, judgedIn(cmd.object.id).scope).length === 0);
+  return { valid, members, landed };
 }

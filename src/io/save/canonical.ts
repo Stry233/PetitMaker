@@ -2,6 +2,7 @@ import type { CatalogItem, GridState, MapTemplate } from '../../core/model/types
 import type { AnnotationsState } from '../../core/model/annotations';
 import { buildSaveFile } from './json-codec';
 import type { SaveFile, SaveObject } from './format';
+import type { RecordedFootprints } from './footprints';
 import { fnv1a32, hashJSON32 } from '../../core/base/hash';
 import { getKnownItems } from '../../state/catalog';
 import { ANCHOR_LANDMARK } from '../../core/game/profile';
@@ -54,13 +55,16 @@ function stable(c: CanonicalSave): string {
 
 export function canonicalBytes(c: CanonicalSave): Uint8Array { return new TextEncoder().encode(stable(c)); }
 
-/** The save file the shared save loader reads `c` and `annotations` from; it shares their objects. */
-export function toSaveFile(c: CanonicalSave, annotations?: AnnotationsState): SaveFile {
+/** The save file the shared save loader reads `c` and `annotations` from, recording `footprints`, the
+ *  footprints `c`'s objects were written at (a decoded share code's, or `footprints.ts:recordFootprints`
+ *  for a map made here); it shares their objects. */
+export function toSaveFile(c: CanonicalSave, annotations: AnnotationsState | undefined, footprints: RecordedFootprints | undefined): SaveFile {
   return {
     version: c.version,
     templateId: c.templateId,
     cells: c.cells,
     objects: c.objects,
+    ...(footprints ? { footprints } : {}),
     metadata: { savedAt: '' },
     ...(annotations ? { annotations } : {}),
   };

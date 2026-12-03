@@ -1,0 +1,43 @@
+{
+  "id": "decoration-golden-savanna-campfire-fish-rack",
+  "category": "decoration",
+  "name": {
+    "en": "Golden Savanna Campfire Fish Rack",
+    "zh": "落日原烤鱼架",
+    "ja": "夕焼け大地の焚き火台",
+    "ru": "Гриль для рыбы «Золотая саванна»",
+    "fr": "Support à poisson grillé savane dorée",
+    "th": "ตะแกรงย่างปลาทุ่งตะวันรอน",
+    "id": "Golden Savanna Campfire Fish Rack"
+  },
+  "icon": "decoration-golden-savanna-campfire-fish-rack",
+  "width": 1,
+  "height": 1,
+  "loadValue": 117.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "hearth",
+    "series": "golden-savanna"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

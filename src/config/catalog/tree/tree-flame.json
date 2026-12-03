@@ -4,11 +4,11 @@
   "name": {
     "en": "Taffean Flower Tree",
     "zh": "塔法花树",
-    "ja": "カエンボク",
-    "ru": "Огненное дерево",
-    "th": "ต้นหางนกยูง",
-    "id": "Pohon Flamboyan",
-    "fr": "Flamboyant"
+    "ja": "タファの花木",
+    "ru": "Цветущее дерево Тафиса",
+    "th": "ต้นดอกทัฟเฟ่",
+    "id": "Taffean Flower Tree",
+    "fr": "Arbre floral de Taffeh"
   },
   "aliases": [
     "凤凰木",
@@ -22,8 +22,7 @@
   "iconColor": "#d37f3d",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 299.7,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -41,5 +40,8 @@
   "plant": {
     "species": "tree-flame",
     "colorFamily": "orange"
-  }
+  },
+  "mainColors": [
+    "orange"
+  ]
 }

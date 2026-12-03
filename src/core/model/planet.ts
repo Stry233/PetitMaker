@@ -5,7 +5,9 @@ import { getRotatedSize } from '../grid/footprint';
 import { OFF_MAP_ZONE, isBuildableZone, isLandZone, type CellZone } from '../game/zones';
 import { ANCHOR_LANDMARK, LANDMARKS, PLANET_PROFILE, CHUNK_SIZE, landmarkSpec } from '../game/profile';
 import { deriveBoundary, rimSandOf } from './shore';
-import { anySet, loadableWater } from './template';
+import { shapedCells, terrainArrays } from './template';
+import { cloneTerrain } from './grid-model';
+import { encodePlanetTerrain } from './terrain-text';
 import { TerrainType, type LandmarkConfig, type MapTemplate, type PlacedObject, type TerrainCell } from './types';
 
 /** A custom planet is at most this many cells on each side: the profile's chunk cap in cells. */
@@ -63,10 +65,9 @@ export interface PlanetCut extends PlanetCrop { frame: PlanetFrame }
 
 /**
  * The planet a grid holds: its ground (each cell's own ground, no rim) and landmark cropped to their
- * chunk frame, the shore derived from that ground, mountain elevations and water from `terrainAt`
- * (grid coordinates) on the cells that can hold them, and the landmarks translated into the crop, with
- * the sand under the rim, and the frame it was cut at. The id is the content's. Null when the grid
- * has no ground.
+ * chunk frame, the shore derived from that ground, its terrain from `terrainAt` (grid coordinates) on
+ * the cells that can hold it, and the landmarks translated into the crop, with the sand under the rim,
+ * and the frame it was cut at. The id is the content's. Null when the grid has no ground.
  */
 export function cropPlanet(
   ground: readonly (readonly CellZone[])[],
@@ -79,41 +80,44 @@ export function cropPlanet(
   const width = frame.cols * CHUNK_SIZE, height = frame.rows * CHUNK_SIZE;
   const cropped = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => ground[frame.y0 + y]?.[frame.x0 + x] ?? OFF_MAP_ZONE));
   const zones = deriveBoundary(cropped);
-  const terrain = new Uint8Array(width * height);
-  const water = new Uint8Array(width * height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+  const plane = Array.from({ length: width * height }, (_, i): TerrainCell | null => {
+    const x = i % width, y = Math.floor(i / width);
     const t = terrainAt(frame.x0 + x, frame.y0 + y);
-    if (!t || !isBuildableZone(zones[y]![x]!)) continue;
-    if (t.type === TerrainType.Mountain) terrain[y * width + x] = t.elevation;
-    else if (t.type === TerrainType.Water) { terrain[y * width + x] = t.elevation; water[y * width + x] = 1; }
-  }
+    if (!t || !isBuildableZone(zones[y]![x]!)) return null;
+    // A cell with no block and no cut lays nothing; a cut on bare ground has no type but its corners.
+    const cut = t.corners || t.patchOnly;
+    if (!cut && (t.type === TerrainType.None || (t.type === TerrainType.Mountain && t.elevation === 0))) return null;
+    return cloneTerrain(t);
+  });
   const origin = { x: frame.x0, y: frame.y0 };
   const body = {
     width, height, zones, landmarks: landmarksOf(landmarks).map((o) => landmarkConfig(o, origin)),
-    ...(terrain.some((e) => e > 0) ? { terrain } : {}),
-    ...(water.some((e) => e > 0) ? { water } : {}),
+    ...(plane.some(Boolean) ? { cells: encodePlanetTerrain(plane) } : {}),
     chunkGrid: { origin: { x: 0, y: 0 }, columns: frame.cols, rows: frame.rows },
   };
   return { template: { id: planetTemplateId(body), name: { en: name }, ...body }, rimSand: rimSandOf(cropped, zones), frame };
 }
 
 /**
- * Content-addressed id over size, zones, landmarks, terrain and loadable water. An all-zero array
- * hashes like none, so a planet without water keeps the id it had before templates carried water.
- * The anchor landmark hashes in a fixed slot, as a zero footprint when absent; every other landmark
- * hashes only when present, so a planet holding the anchor alone keeps the id it had before
- * templates carried more than one landmark.
+ * Content-addressed id over size, zones, landmarks and terrain. The terrain hashes as the elevations
+ * and water flags templates stored before they held whole cells (`terrainArrays`), so every planet
+ * stored then keeps its id; corners and fillets, which those arrays could not hold, add one part over
+ * the cells that carry them. An all-zero terrain hashes like none. The anchor landmark hashes in a
+ * fixed slot, as a zero footprint when absent; every other landmark hashes only when present, so a
+ * planet holding the anchor alone keeps the id it had before templates carried more than one landmark.
  */
 export function planetTemplateId(t: Omit<MapTemplate, 'id' | 'name'>): string {
   const anchor = t.landmarks.find((l) => l.id === ANCHOR_LANDMARK?.id && hasLandmark(l));
   const [ax, ay, aw, ah, ar] = anchor ? [anchor.x * 2, anchor.y * 2, anchor.width, anchor.height, anchor.rotation ?? 0] : [0, 0, 0, 0, 0];
-  const parts = [t.width, t.height, ax, ay, aw, ah, ar, t.zones.map((r) => r.join('')).join('/'), anySet(t.terrain) ? t.terrain.join(',') : ''];
-  const water = loadableWater(t);
-  if (water) parts.push(`w${water.join('')}`);
+  const arrays = terrainArrays(t);
+  const parts = [t.width, t.height, ax, ay, aw, ah, ar, t.zones.map((r) => r.join('')).join('/'), arrays.terrain ? arrays.terrain.join(',') : ''];
+  if (arrays.water) parts.push(`w${arrays.water.join('')}`);
   for (const spec of LANDMARKS) {
     const l = spec.anchor ? undefined : t.landmarks.find((c) => c.id === spec.id && hasLandmark(c));
     if (l) parts.push(`l${l.id}:${l.x * 2},${l.y * 2},${l.width},${l.height},${l.rotation ?? 0}`);
   }
+  const shaped = shapedCells(t);
+  if (shaped.length) parts.push(`c${fnv1a(shaped.join(';'))}`);
   return `${PLANET_PROFILE.templatePrefix}${fnv1a(parts.join('|'))}`;
 }
 

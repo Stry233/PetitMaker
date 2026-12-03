@@ -1,0 +1,49 @@
+{
+  "id": "decoration-concrete-utility-pole",
+  "category": "decoration",
+  "name": {
+    "en": "Concrete Utility Pole",
+    "zh": "水泥电线杆",
+    "ja": "コンクリートの電柱",
+    "ru": "Бетонный столб электропередач",
+    "fr": "Poteau électrique en béton",
+    "th": "เสาไฟคอนกรีต",
+    "id": "Concrete Utility Pole"
+  },
+  "icon": "decoration-concrete-utility-pole",
+  "width": 1,
+  "height": 1,
+  "loadValue": 238.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ],
+  "gameWords": [
+    "户外摆件",
+    "Outdoor Decor",
+    "其他户外摆件",
+    "Other Outdoor Decor"
+  ]
+}

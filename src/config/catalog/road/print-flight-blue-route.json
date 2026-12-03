@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-blue-route",
   "name": {
-    "en": "Deep Blue Flight Route Print",
+    "en": "Navy Flight Path Decal",
     "zh": "深蓝航线印花",
-    "ja": "濃青の航路模様",
-    "ru": "Синяя отметка маршрута",
-    "th": "ลายเส้นทางบินสีน้ำเงินเข้ม",
-    "id": "Motif Rute Penerbangan Biru Tua",
-    "fr": "Motif de parcours aérien bleu foncé"
+    "ja": "航空路（藍）",
+    "ru": "Тёмно-синяя разметка «Старт»",
+    "th": "ลายพิมพ์เส้นทางการบินสีน้ำเงินเข้ม",
+    "id": "Deep Blue Flight Path Decal",
+    "fr": "Imprimé trajectoire de vol bleu profond"
   },
   "color": "#548da2",
   "width": 1,

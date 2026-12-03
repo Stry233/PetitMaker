@@ -1,0 +1,55 @@
+{
+  "id": "utility-minimalist-toaster",
+  "category": "utility",
+  "name": {
+    "en": "Minimalist Toaster",
+    "zh": "简约面包机",
+    "ja": "シンプルなトースター",
+    "ru": "Простой тостер",
+    "fr": "Grille-pain minimaliste",
+    "th": "เครื่องปิ้งขนมปังมินิมอล",
+    "id": "Minimalist Toaster"
+  },
+  "icon": "utility-minimalist-toaster",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "厨房用品",
+    "Kitchenware",
+    "烹饪用具",
+    "Cookware"
+  ]
+}

@@ -10,7 +10,7 @@ import { I18nProvider, translateFor } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
 import { createDefaultRegistry } from '../../../../rules';
 import { createGrid } from '../../../../core/model/grid-model';
-import { createGridState } from '../../../../core/model/template';
+import { createGridState, holdsPlanetTerrain } from '../../../../core/model/template';
 import { templateAnchor } from '../../../../core/model/landmarks';
 import { MAP_TEMPLATES } from '../../../../config/maps';
 import { CommandType, TerrainType, type GridState, type MacroCoord } from '../../../../core/model/types';
@@ -71,7 +71,7 @@ const press = async () => {
   });
 };
 
-/** Next only moves the window to its carry step; nothing is switched yet. */
+/** Next only moves the window to its start step; nothing is switched yet. */
 const next = press;
 
 beforeEach(() => { __resetArrivals(); localStorage.clear(); });
@@ -145,25 +145,29 @@ describe('switching planet', () => {
     expect(useEditorStore.getState().modals.newProject).toBe(false);
   });
 
-  it('an island with nothing on it takes the fresh road, and is greeted as an ordinary arrival', async () => {
+  it('[PLAN-23] an island with nothing on it opens the planet from its original terrain by default, greeted as an ordinary arrival', async () => {
     world([]);
     const seen = heard();
     render(<I18nProvider><Windows /></I18nProvider>);
 
     fireEvent.click(screen.getByTestId(`planet-${TAFA.id}`));
-    // An empty island shows no carry row, so one press switches.
+    await next();
     await press();
 
-    expect(opened().template.id).toBe(TAFA.id);
+    const state = opened();
+    expect(state.template.id).toBe(TAFA.id);
+    expect(state.cells.every((row, y) => row.every((cell, x) => holdsPlanetTerrain(TAFA, x, y, cell)))).toBe(true);
     expect(seen).toEqual([{ kind: 'boot' }]);
   });
 
-  it('choosing the planet you are on starts it over: the plain new map on this same template', async () => {
+  it('choosing the planet you are on starts it over: from flat ground, the plain new map on this same template', async () => {
     world();
     const seen = heard();
     render(<I18nProvider><Windows /></I18nProvider>);
 
     fireEvent.click(screen.getByTestId(`planet-${HEXIA.id}`));
+    await next();
+    fireEvent.click(screen.getByRole('radio', { name: /^Start from flat ground/ }));
     await press();
 
     expect(opened().template.id).toBe(HEXIA.id);
@@ -179,7 +183,7 @@ describe('switching planet', () => {
 
     fireEvent.click(screen.getByTestId(`planet-${TAFA.id}`));
     await next();
-    fireEvent.click(screen.getByRole('radio', { name: 'Start fresh' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Start from flat ground/ }));
     await press();
 
     expect(opened().template.id).toBe(TAFA.id);
@@ -189,8 +193,9 @@ describe('switching planet', () => {
 });
 
 describe('saved planets', () => {
+  // With no terrain of its own, flat ground is its one fresh start.
   const bay = (): PlanetEntry => {
-    const r = savePlanet('Bay', planetFixture());
+    const r = savePlanet('Bay', planetFixture({ terrain: null }));
     if (!r.ok) throw new Error('save failed');
     return r.entry;
   };
@@ -268,13 +273,14 @@ describe('Lite planet changes', () => {
     } finally { unregister(); }
   });
 
-  it('starts a fresh planet without transfer feedback', async () => {
+  it('starts a planet with nothing carried without transfer feedback', async () => {
     world([]);
     const present = vi.fn();
     const unregister = setToastPresenter(present);
     try {
       render(<I18nProvider><LiteWindows /></I18nProvider>);
       fireEvent.click(screen.getByTestId(`planet-${TAFA.id}`));
+      await next();
       await press();
       expect(opened().template.id).toBe(TAFA.id);
       expect(present).not.toHaveBeenCalled();

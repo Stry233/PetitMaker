@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-aqua-airport",
   "name": {
-    "en": "Light Blue Airport Print",
+    "en": "Light Blue Hangar Decal",
     "zh": "浅蓝停机坪印花",
-    "ja": "水色の飛行場模様",
-    "ru": "Голубая отметка аэродрома",
-    "th": "ลายสนามบินสีฟ้า",
-    "id": "Motif Bandara Biru Muda",
-    "fr": "Motif d’aérodrome bleu clair"
+    "ja": "待機マス（ライトブルー）",
+    "ru": "Светло-голубой паттерн «Ангар»",
+    "th": "ลายพิมพ์ลานจอดเครื่องบินสีฟ้าอ่อน",
+    "id": "Light Blue Hangar Decal",
+    "fr": "Imprimé hangar bleu clair"
   },
   "color": "#8bc6c5",
   "width": 1,

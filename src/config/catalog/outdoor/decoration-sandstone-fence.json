@@ -1,0 +1,45 @@
+{
+  "id": "decoration-sandstone-fence",
+  "category": "outdoor",
+  "name": {
+    "en": "Sandstone Fence",
+    "zh": "黄砂砖石栏",
+    "ja": "砂岩のレンガ塀",
+    "ru": "Ограда из жёлтого песчаника",
+    "fr": "Clôture en grès",
+    "th": "รั้วหินทราย",
+    "id": "Sandstone Fence"
+  },
+  "icon": "decoration-sandstone-fence",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

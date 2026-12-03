@@ -1,0 +1,56 @@
+{
+  "id": "decoration-sunbeam-pot",
+  "category": "decoration",
+  "name": {
+    "en": "Sunbeam Pot",
+    "zh": "日光小煮锅",
+    "ja": "蓮陽の鍋",
+    "ru": "Кастрюля «Солнечный лучик»",
+    "fr": "Marmite rayon de soleil",
+    "th": "หม้อต้มแสงตะวัน",
+    "id": "Sunbeam Pot"
+  },
+  "icon": "decoration-sunbeam-pot",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "摆件",
+    "厨房用品",
+    "Kitchenware",
+    "餐具",
+    "Tableware"
+  ]
+}

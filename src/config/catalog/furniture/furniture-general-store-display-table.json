@@ -1,0 +1,53 @@
+{
+  "id": "furniture-general-store-display-table",
+  "category": "furniture",
+  "name": {
+    "en": "General Store Display Table",
+    "zh": "小卖部货摊",
+    "ja": "売店の陳列台",
+    "ru": "Витрина для магазина",
+    "fr": "Table d'exposition Épicerie de quartier",
+    "th": "แผงร้านของชำ",
+    "id": "General Store Display Table"
+  },
+  "icon": "furniture-general-store-display-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "general-store"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

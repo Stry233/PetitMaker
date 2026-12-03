@@ -1,0 +1,50 @@
+{
+  "id": "greenery-two-tone-potted-sunflowers",
+  "category": "greenery",
+  "name": {
+    "en": "Two-Tone Potted Sunflowers",
+    "zh": "双色向日葵盆栽",
+    "ja": "2色のヒマワリの鉢植え  ",
+    "ru": "Двухцветная композиция из подсолнухов",
+    "fr": "Pot de tournesols deux couleurs",
+    "th": "กระถางทานตะวันสองสี",
+    "id": "Two-Tone Potted Sunflowers"
+  },
+  "icon": "greenery-two-tone-potted-sunflowers",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

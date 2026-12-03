@@ -21,6 +21,7 @@ import { VideoImportError, type ImportFailure, type ScanVideo, type ScanVideoOpt
 import type { ScanOutcome } from '../../../../../pipelines/planet-scan/run';
 import type { ScanPreview } from '../../../../../pipelines/planet-scan/ground/preview';
 import { seconds } from '../../../../../ui/design/motion';
+import { setToastPresenter } from '../../../../../platform/channels/toast-bus';
 import { planetFixture } from '../../../../_support/planet';
 import { ChangePlanetModal } from '../../../../../ui/chrome/modals/planet/ChangePlanetModal';
 import { newMap } from '../../../../../editor/operations/map';
@@ -170,10 +171,13 @@ describe('Import planet window', () => {
     fireEvent.click(screen.getByTestId('planet-import-video'));
     await screen.findByTestId('scan-file');
     const drop = (files: File[]) => fireEvent.drop(screen.getByText(t('planet.scan_drop')), { dataTransfer: { files } });
+    const refusals: string[] = [];
+    const unregister = setToastPresenter((text) => { refusals.push(text); });
     drop([new File(['x'], 'notes.txt', { type: 'text/plain' })]);
     expect(calls).toHaveLength(0);
     // One file is read at a time: the next drop waits for the refusal.
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    await waitFor(() => expect(refusals).toEqual([t('planet.import_unknown')]));
+    unregister();
     // macOS hands Matroska files over without a type.
     const mkv = new File([new Uint8Array(16)], 'Scan.MKV', { type: '' });
     drop([new File(['x'], 'notes.txt', { type: 'text/plain' }), mkv]);

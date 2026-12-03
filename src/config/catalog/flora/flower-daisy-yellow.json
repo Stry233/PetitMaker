@@ -4,18 +4,17 @@
   "name": {
     "en": "Yellow Daisy",
     "zh": "黄雏菊",
-    "ja": "イエローデイジー",
+    "ja": "黄色いデイジー",
     "ru": "Жёлтая маргаритка",
-    "th": "เดซี่เหลือง",
-    "id": "Aster Kuning",
+    "th": "เดซี่สีเหลือง",
+    "id": "Yellow Daisy",
     "fr": "Marguerite jaune"
   },
   "icon": "flower-daisy-yellow",
   "iconColor": "#a28967",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-daisy",
     "colorFamily": "yellow"
-  }
+  },
+  "mainColors": [
+    "yellow"
+  ]
 }

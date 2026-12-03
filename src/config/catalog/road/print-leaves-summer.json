@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-leaves-summer",
   "name": {
-    "en": "Summer Leaves Print",
+    "en": "Summer Leaf Decal",
     "zh": "观夏之叶印花",
-    "ja": "夏の葉模様",
-    "ru": "Узор летних листьев",
-    "th": "ลายใบไม้ฤดูร้อน",
-    "id": "Motif Daun Musim Panas",
-    "fr": "Motif de feuilles estivales"
+    "ja": "夏の葉のプリント",
+    "ru": "Принт «Летние листья»",
+    "th": "ลายพิมพ์ใบไม้ฤดูร้อน",
+    "id": "Motif Daun Guanxia",
+    "fr": "Imprimé fleur d'été"
   },
   "color": "#74b59b",
   "width": 1,

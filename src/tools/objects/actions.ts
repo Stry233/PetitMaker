@@ -1,17 +1,23 @@
 /*
  * The command sequences behind removing, moving, rotating and peeling one block: validate, execute, and
- * collapse into a single undo step.
+ * collapse into a single undo step. A table carries what stands on its top through a move and a turn
+ * (`carry.ts`).
  *
  * A rotation is a remove plus a place of the same id, so it has to collapse or undo would stop
  * between them. The result carries the spin the caller animates: an animation belongs to a view,
  * and this runs below one.
  */
 import { removeObjectCommand } from '../../core/model/command-build';
-import { type MacroCell, type PlacedObject, type GridState, type Refusal, type Rotation } from '../../core/model/types';
+import { turnRotation, type MacroCell, type PlacedObject, type GridState, type Refusal, type Rotation } from '../../core/model/types';
 import type { CommandExecutor } from '../../core/commands/command-executor';
+import { snapHalf, type Rect } from '../../core/grid/rect';
 import { peelCommand } from '../placement/terrain-peel';
-import { planObjectMove, planObjectRotation } from '../placement/probe';
+import { planObjectMove, planObjectRotation, shiftedObject } from '../placement/probe';
 import { stripCoatingsFor } from '../placement/coatings';
+import { getCatalogItem } from '../../state/catalog';
+import { hasHalfStep, objectRect } from '../../state/object-geometry';
+import { ridersOn } from '../../state/table-top';
+import { applyGroupTransform } from './carry';
 
 interface ActionResult {
   ok: boolean;
@@ -48,6 +54,16 @@ export function rotateObject(
   angle: Rotation,
   spin: { from: number; to: number },
 ): RotateResult {
+  const riders = ridersOn(state, obj);
+  if (riders.length > 0) {
+    // The table turns where it stands and what stands on it turns with its top, as one body.
+    const turned = { ...obj, rotation: angle };
+    const quarters = ((((angle - obj.rotation) / 90) % 4) + 4) % 4;
+    const before = objectRect(obj), after = objectRect(turned);
+    const res = applyGroupTransform(executor, state, [obj, ...riders], (o) =>
+      (o.id === obj.id ? turned : turnedOnTop(state, o, before, after, quarters)));
+    return res.moved > 0 ? { ok: true, refusal: null, spin } : { ok: false, refusal: res.refusal };
+  }
   const { cmd, errors } = planObjectRotation(executor, state, obj, angle);
   if (errors.length > 0) return { ok: false, refusal: { cmd, errors } };
   return executor.transaction({}, (tx): RotateResult => {
@@ -60,6 +76,25 @@ export function rotateObject(
 }
 
 /**
+ * `rider` carried by its table's top through `quarters` clockwise quarter turns, the table's footprint
+ * turning from `before` to `after`: the rider's footprint keeps its place on the top, and its facing
+ * turns with it where its item turns.
+ */
+function turnedOnTop(state: GridState, rider: PlacedObject, before: Rect, after: Rect, quarters: number): PlacedObject {
+  const r = objectRect(rider);
+  // The rider's centre in the top's own frame, turned a quarter at a time: (u, v) on a W by H top
+  // lands at (H - v, u) on the H by W top.
+  let u = r.x + r.w / 2 - before.x, v = r.y + r.h / 2 - before.y, w = before.w, h = before.h;
+  for (let i = 0; i < quarters; i++) [u, v, w, h] = [h - v, u, h, w];
+  const item = getCatalogItem(rider.catalogId);
+  const rotation = item?.rotatable ? turnRotation(rider.rotation, quarters) : rider.rotation;
+  const size = objectRect({ ...rider, rotation });
+  const snap = (c: number): number => (item && hasHalfStep(item) ? snapHalf(c) : Math.round(c));
+  const position = { x: snap(after.x + u - size.w / 2), y: snap(after.y + v - size.h / 2) };
+  return shiftedObject(state, { ...rider, rotation, position }, 0, 0);
+}
+
+/**
  * Move `obj` so its anchor lands on (x, y), as a single undo step: lift it, coat over any road the
  * destination covers as placing the item fresh would, and place it, so undo puts the road back with
  * the object. Judged on the snapped destination: a drop whose snapped pose is the current one is a
@@ -68,6 +103,14 @@ export function rotateObject(
 export function moveObject(
   executor: CommandExecutor, state: GridState, obj: PlacedObject, x: number, y: number,
 ): ActionResult {
+  const riders = ridersOn(state, obj);
+  if (riders.length > 0) {
+    // A table moves with what stands on its top, all of it by the table's own step.
+    const dx = x - obj.position.x, dy = y - obj.position.y;
+    if (dx === 0 && dy === 0) return { ok: false, refusal: null };
+    const res = applyGroupTransform(executor, state, [obj, ...riders], (o) => shiftedObject(state, o, dx, dy));
+    return { ok: res.moved > 0, refusal: res.refusal };
+  }
   const { cmd, errors, preview } = planObjectMove(executor, state, obj, x, y);
   if (preview.position.x === obj.position.x && preview.position.y === obj.position.y
       && preview.rotation === obj.rotation) return { ok: false, refusal: null };

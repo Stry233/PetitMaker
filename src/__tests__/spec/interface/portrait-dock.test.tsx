@@ -68,9 +68,9 @@ beforeAll(async () => {
   setStoreState({ locale: 'en', assistantOpen: true, assistantPinned: false, tourRunning: false });
   sizeWindow(390, 844);
   mount('portrait');
-  await screen.findByTestId('shell-assistant-panel', undefined, { timeout: 30_000 });
+  await screen.findByTestId('shell-assistant-panel');
   cleanup();
-}, 40_000);
+});
 
 beforeEach(() => {
   localStorage.setItem(TOUR_SEEN_KEY, TOUR_OFFERED);

@@ -24,8 +24,6 @@ import { ANCHOR_LANDMARK } from '../../../_support/anchor';
 import { annotationsOf } from '../../../../core/model/annotations';
 import { DEFAULT_TAG } from '../../../../config/annotation-tags';
 
-vi.setConfig({ testTimeout: 60_000 });
-
 const config: GenerateConfig = defaultConfig('designed', { maxElevation: 6, seed: 8123, richness: 1 });
 
 /** A small grass planet, so part of a hexia build lands on sea and off the canvas. */

@@ -67,15 +67,16 @@ export const getSelectionTool = defineTool({
 });
 
 export const getCatalogItemTool = defineTool({
-  description: 'Full catalog details for one item id (size, traits, display name, maxCount).',
+  description: 'Full catalog details for one item id (size, traits, display name, maxCount, and for furniture its part in a set and its series).',
   input: obj({ id: req(str()) }),
   access: 'read',
   run(_deps, { id }) {
     const item = getOfferedItem(id);
     if (!item) return argError(`unknown item id "${id}", use ids from the CATALOG section.`);
+    const set = item.furnishing ? `, set part=${item.furnishing.part}, series=${item.furnishing.series ?? 'none'}` : '';
     return {
       isError: false,
-      content: `${item.id}: "${localizedName(item.name, 'en')}" — category ${item.category}, ${item.width}x${item.height}, rotatable=${item.rotatable}, maxCount=${item.maxCount ?? 'unlimited'}, load=${item.loadUnknown ? 'unknown (counted as 0)' : item.loadValue}, traits=${JSON.stringify(item.traits)}`,
+      content: `${item.id}: "${localizedName(item.name, 'en')}" — category ${item.category}, ${item.width}x${item.height}, rotatable=${item.rotatable}, maxCount=${item.maxCount ?? 'unlimited'}, load=${item.loadUnknown ? 'unknown (counted as 0)' : item.loadValue}${set}, traits=${JSON.stringify(item.traits)}`,
     };
   },
 });

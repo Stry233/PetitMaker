@@ -1,0 +1,53 @@
+{
+  "id": "furniture-maizeglow-wooden-desk",
+  "category": "furniture",
+  "name": {
+    "en": "Maizeglow Wooden Desk",
+    "zh": "暖黄木书桌",
+    "ja": "ポカポカ黄色のデスク",
+    "ru": "Письменный стол соломенного цвета",
+    "fr": "Bureau en bois éclat de maïs",
+    "th": "โต๊ะไม้แสงละไม",
+    "id": "Maizeglow Wooden Desk"
+  },
+  "icon": "furniture-maizeglow-wooden-desk",
+  "width": 2,
+  "height": 1,
+  "loadValue": 170.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.68
+    }
+  ],
+  "furnishing": {
+    "part": "desk",
+    "series": "maizeglow"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "书桌",
+    "桌子",
+    "Tables",
+    "Desks"
+  ]
+}

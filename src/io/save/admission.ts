@@ -1,21 +1,14 @@
 /** Structural admission shared by map decoding and history restoration. */
-import { CORNER_TRIMS, ROTATIONS, TerrainType, type CatalogItem, type Corners, type Rotation } from '../../core/model/types';
-import { onItemGrid } from '../../state/object-geometry';
-import { ELEVATION_MAX } from '../../core/game/profile';
+import { CORNER_TRIMS, ROTATIONS, type CatalogItem, type Corners, type MacroCoord, type Rotation } from '../../core/model/types';
+import { isValidElevation } from '../../core/model/terrain-text';
+import { onItemGrid, resizedPosition } from '../../state/object-geometry';
 import { isFiniteNumber } from '../../core/base/guards';
 import { isLandmarkItem } from '../../core/model/landmarks';
 import { getCatalogItem } from '../../state/catalog';
 import { currentCatalogId } from '../../config/catalog/retired-ids';
+import type { WrittenFootprints } from './footprints';
 
-/** Terrain types a decoded/imported cell may legally carry (None/Mountain/Water). */
-const VALID_TERRAIN_TYPES: readonly number[] = [TerrainType.None, TerrainType.Mountain, TerrainType.Water];
-
-export const isValidTerrainType = (t: unknown): t is TerrainType => VALID_TERRAIN_TYPES.includes(t as number);
 export const isValidRotation = (r: unknown): r is Rotation => (ROTATIONS as readonly unknown[]).includes(r);
-
-/** An elevation-like field (elevation / patchBase): an integer within [0, ELEVATION_MAX]. */
-export const isValidElevation = (e: unknown): e is number =>
-  Number.isInteger(e) && (e as number) >= 0 && (e as number) <= ELEVATION_MAX;
 
 /** Four known corner trims. */
 export const isValidCorners = (v: unknown): v is Corners =>
@@ -41,16 +34,19 @@ function isValidObjectGeometry(item: CatalogItem, object: ObjectGeometryInput, b
     && (!bounds || spanLength <= Math.max(bounds.width, bounds.height)));
 }
 
-/** An object record a decoder may place: its current catalog id and item. */
-interface AdmittedObject { catalogId: string; item: CatalogItem }
+/** An object record a decoder may place: its current catalog id and item, and where it stands. */
+interface AdmittedObject { catalogId: string; item: CatalogItem; position: MacroCoord }
 
 /**
  * The one admission of an object record, in the save's wire shape (`x`, `y`, a corner suffix): a
  * record, a registered non-landmark catalog id (retired ids read as their replacement), a
  * non-landmark id, geometry on the item's grid within `bounds`, and well-typed flags. An absent
- * elevation stands on the ground. Null rejects the record; each decoder settles the id itself.
+ * elevation stands on the ground. `written` is the footprints the record's file was written at
+ * (`footprints.ts:writtenFootprints`, or `STANDING_FOOTPRINTS` for a record already read): an object
+ * it names another footprint for stands where it stood at that one, unless that leaves `bounds`.
+ * Null rejects the record; each decoder settles the id itself.
  */
-export function admitSaveObject(raw: unknown, bounds?: ImportBounds): AdmittedObject | null {
+export function admitSaveObject(raw: unknown, bounds: ImportBounds | undefined, written: WrittenFootprints): AdmittedObject | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
   if (typeof obj.catalogId !== 'string' || (typeof obj.id === 'string' && isLandmarkItem(obj.id))) return null;
@@ -61,5 +57,11 @@ export function admitSaveObject(raw: unknown, bounds?: ImportBounds): AdmittedOb
   if (obj.patchOnly !== undefined && typeof obj.patchOnly !== 'boolean') return null;
   if (obj.corners !== undefined && typeof obj.corners !== 'string') return null;
   const geometry = { x: obj.x, y: obj.y, rotation: obj.rotation, elevation: obj.elevation === undefined ? 0 : obj.elevation, spanLength: obj.spanLength };
-  return isValidObjectGeometry(item, geometry, bounds) ? { catalogId, item } : null;
+  if (!isValidObjectGeometry(item, geometry, bounds)) return null;
+  const at = { x: obj.x as number, y: obj.y as number };
+  const was = written(obj.catalogId);
+  if (!was) return { catalogId, item, position: at };
+  const spanLength = obj.spanLength as number | undefined;
+  const moved = resizedPosition({ catalogId, position: at, rotation: obj.rotation as Rotation, spanLength }, was, item);
+  return { catalogId, item, position: isValidObjectGeometry(item, { ...geometry, ...moved }, bounds) ? moved : at };
 }

@@ -1,0 +1,56 @@
+{
+  "id": "greenery-two-tone-potted-mooncycle-roses",
+  "category": "greenery",
+  "name": {
+    "en": "Two-Tone Potted Mooncycle Roses",
+    "zh": "双色月季盆栽",
+    "ja": "2色のバラの鉢植え  ",
+    "ru": "Двухцветная композиция из чайных роз",
+    "fr": "Pot de roses lunaires deux couleurs",
+    "th": "กระถางกุหลาบจันทราสองสี",
+    "id": "Two-Tone Potted Mooncycle Roses"
+  },
+  "icon": "greenery-two-tone-potted-mooncycle-roses",
+  "width": 1,
+  "height": 1,
+  "loadValue": 293.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "purple",
+    "brown"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

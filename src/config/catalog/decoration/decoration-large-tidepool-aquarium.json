@@ -1,0 +1,46 @@
+{
+  "id": "decoration-large-tidepool-aquarium",
+  "category": "decoration",
+  "name": {
+    "en": "Large Tidepool Aquarium",
+    "zh": "大型生态海岸缸",
+    "ja": "沿岸生物のエコテラリウム・大",
+    "ru": "Большой аквариум прибрежных существ",
+    "fr": "Aquarium de marée (L)",
+    "th": "ตู้ปลาเชิงนิเวศชายฝั่งขนาดใหญ่",
+    "id": "Large Tidepool Aquarium"
+  },
+  "icon": "decoration-large-tidepool-aquarium",
+  "width": 2,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件",
+    "生态缸"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "furniture-fresh-start-orange-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Orange Bed",
+    "zh": "新生活橘黄小床",
+    "ja": "新生活のオレンジベッド",
+    "ru": "Оранжевая кровать «Новая жизнь»",
+    "fr": "Lit orange nouveau départ",
+    "th": "เตียงสีส้มชีวิตใหม่",
+    "id": "Fresh Start Orange Bed"
+  },
+  "icon": "furniture-fresh-start-orange-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 105,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

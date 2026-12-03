@@ -4,18 +4,17 @@
   "name": {
     "en": "Green Sunflower",
     "zh": "绿向日葵",
-    "ja": "グリーンヒマワリ",
+    "ja": "緑のヒマワリ",
     "ru": "Зелёный подсолнух",
-    "th": "ทานตะวันเขียว",
-    "id": "Bunga Matahari Hijau",
+    "th": "ทานตะวันสีเขียว",
+    "id": "Green Sunflower",
     "fr": "Tournesol vert"
   },
   "icon": "flower-sunflower-green",
   "iconColor": "#8e9c53",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-sunflower",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ]
 }

@@ -8,6 +8,10 @@ import { getCatalogByCategory } from '../../../../state/catalog';
 import { TerrainType, type PlacedObject } from '../../../../core/model/types';
 import { makeState, setTerrain } from '../../../_support/map-state';
 import { ItemCategory } from '../../../../config/catalog/categories';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 function deckHeight(id: string, x: number, z: number): number {
   const mesh = new THREE.Mesh(modelGeometry(id)!, new THREE.MeshBasicMaterial());

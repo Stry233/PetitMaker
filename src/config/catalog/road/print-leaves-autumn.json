@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-leaves-autumn",
   "name": {
-    "en": "Autumn Leaves Print",
+    "en": "Autumn Leaf Decal",
     "zh": "随秋之叶印花",
-    "ja": "秋の葉模様",
-    "ru": "Узор осенних листьев",
-    "th": "ลายใบไม้ฤดูใบไม้ร่วง",
-    "id": "Motif Daun Musim Gugur",
-    "fr": "Motif de feuilles automnales"
+    "ja": "秋の葉のプリント",
+    "ru": "Принт «Осенние листья»",
+    "th": "ลายพิมพ์ใบไม้ฤดูใบไม้ร่วง",
+    "id": "Cap Daun Musim Gugur",
+    "fr": "Imprimé fleur d'automne"
   },
   "color": "#d9915f",
   "width": 1,

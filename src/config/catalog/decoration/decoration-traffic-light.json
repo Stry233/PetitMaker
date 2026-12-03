@@ -1,0 +1,43 @@
+{
+  "id": "decoration-traffic-light",
+  "category": "decoration",
+  "name": {
+    "en": "Traffic Light",
+    "zh": "行人信号灯",
+    "ja": "歩行者用信号機",
+    "ru": "Пешеходный светофор",
+    "fr": "Feu de signalisation",
+    "th": "ไฟจราจร",
+    "id": "Traffic Light"
+  },
+  "icon": "decoration-traffic-light",
+  "width": 1,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture"
+  },
+  "mainColors": [
+    "grey",
+    "black"
+  ]
+}

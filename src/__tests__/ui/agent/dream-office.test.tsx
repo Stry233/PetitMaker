@@ -135,12 +135,9 @@ describe('the two ways to connect', () => {
     await act(async () => { fireEvent.click(within$(container, 'dream-sign-in')!); });
     await waitFor(() => expect(opened.location.href).toContain('openrouter.ai/auth'));
     const answer = new BroadcastChannel('petit-sign-in');
-    await act(async () => {
-      answer.postMessage({ state: new URL(opened.location.href).searchParams.get('state'), code: 'the-code' });
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    answer.close();
+    answer.postMessage({ state: new URL(opened.location.href).searchParams.get('state'), code: 'the-code' });
     await waitFor(() => expect(connectionReady(useAgentConnection.getState())).toBe(true));
+    answer.close();
     expect(runnerSettings(useAgentConnection.getState()).apiKey).toBe('sk-or-v1-returned-key');
     expect(useAgentConnection.getState().providerPinned).toBe(false);
     expect(onConnect).not.toHaveBeenCalled();

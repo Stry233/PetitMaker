@@ -1,0 +1,53 @@
+{
+  "id": "furniture-grainharvesters-table",
+  "category": "furniture",
+  "name": {
+    "en": "Grainharvester's Table",
+    "zh": "拾穗方桌",
+    "ja": "ハーベストのテーブル",
+    "ru": "Квадратный стол «Сбор урожая»",
+    "fr": "Table du moissonneur",
+    "th": "โต๊ะทรงสี่เหลี่ยมเก็บเกี่ยวรวงข้าว",
+    "id": "Grainharvester's Table"
+  },
+  "icon": "furniture-grainharvesters-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 115.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.56
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "grainharvester"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "桌子",
+    "Tables",
+    "茶几",
+    "Coffee Tables"
+  ]
+}

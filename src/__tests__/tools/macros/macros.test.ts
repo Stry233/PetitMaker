@@ -116,7 +116,7 @@ describe('applyMacro', () => {
   it('lays a road network between what is already standing', () => {
     const { kit, state } = setup();
     expect(place(kit, 'building-myhouse', 4, 4)).toBe(true);
-    expect(place(kit, 'building-stall', 24, 24)).toBe(true);
+    expect(place(kit, 'other-medium-trading-rack', 24, 24)).toBe(true);
 
     const outcome = applyMacro(kit, 'roads', { seed: 5 });
     expect(outcome.changes).toBeGreaterThan(0);
@@ -129,7 +129,7 @@ describe('applyMacro', () => {
     const { kit, state } = setup(40, 40);
     applyMacro(kit, 'raise', { seed: 1, at: { x: 20, y: 20 }, radius: 7, stage: 3 });
     expect(place(kit, 'building-myhouse', 8, 8)).toBe(true);
-    expect(place(kit, 'building-stall', 8, 30)).toBe(true);
+    expect(place(kit, 'other-medium-trading-rack', 8, 30)).toBe(true);
     const [a, b] = [...state.objects.values()].map((o) => objectRect(o));
 
     const outcome = applyMacro(kit, 'roads', { seed: 23 });
@@ -143,7 +143,7 @@ describe('applyMacro', () => {
   it('a road network is one undo entry', () => {
     const { kit, exec, state } = setup();
     place(kit, 'building-myhouse', 4, 4);
-    place(kit, 'building-stall', 24, 24);
+    place(kit, 'other-medium-trading-rack', 24, 24);
 
     const before = gridSnapshot(state);
     const depth = exec.historyDepth();
@@ -276,7 +276,7 @@ describe('applyMacro', () => {
       seaBorder(state);
       applyMacro(kit, 'raise', { seed: 1, at: { x: 29, y: 11 }, radius: 7, stage: 3 });
       place(kit, 'building-myhouse', 8, 8);
-      place(kit, 'building-stall', 8, 30);
+      place(kit, 'other-medium-trading-rack', 8, 30);
       const { changes } = applyMacro(kit, id, { seed: 23, at: { x: 29, y: 11 }, radius: 8 });
       return { grid: shapeSnapshot(state), changes };
     };

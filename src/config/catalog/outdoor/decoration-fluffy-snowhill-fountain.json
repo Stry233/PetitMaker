@@ -1,0 +1,46 @@
+{
+  "id": "decoration-fluffy-snowhill-fountain",
+  "category": "outdoor",
+  "name": {
+    "en": "Fluffy Snowhill Fountain",
+    "zh": "绒绒雪丘喷泉",
+    "ja": "モフモフの雪の丘の噴水  ",
+    "ru": "Фонтан «Пушистый сугроб»",
+    "fr": "Fontaine colline de neige duveteuse",
+    "th": "น้ำพุเนินหิมะนุ่มฟู",
+    "id": "Fluffy Snowhill Fountain"
+  },
+  "icon": "decoration-fluffy-snowhill-fountain",
+  "width": 1,
+  "height": 1,
+  "loadValue": 224.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "fluffy-snow"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "喷泉"
+  ]
+}

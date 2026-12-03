@@ -5,7 +5,7 @@
  * map is legal and report what was retained. Model-facing text is English with the rule's hint.
  */
 import { sameTerrain } from '../../core/model/grid-model';
-import type { Command, MacroCoord, ValidationError } from '../../core/model/types';
+import type { Command, MacroCoord, PlacedObject, ValidationError } from '../../core/model/types';
 import type { CommandExecutor, Stroke } from '../../core/commands/command-executor';
 import type { HistoryEntry } from '../../core/commands/command-apply';
 import { getPlacedObjectSize } from '../../state/object-geometry';
@@ -74,22 +74,23 @@ function bboxSnapshot(deps: AgentToolDeps, terrain: readonly MacroCoord[]): stri
  * integer anchor the region guard's membership set holds.
  */
 function entryCells(entry: Pick<HistoryEntry, 'before' | 'objectOps'>): { ground: MacroCoord[]; objects: MacroCoord[] } {
-  const objects: MacroCoord[] = [];
-  for (const o of [...entry.objectOps?.added ?? [], ...entry.objectOps?.removed ?? []]) {
-    const size = getPlacedObjectSize(o);
-    objects.push(...footprintCells(o.position.x, o.position.y, size.w, size.h));
-  }
-  return { ground: entry.before.map((s) => s.coord), objects };
+  return { ground: entry.before.map((s) => s.coord), objects: [...entry.objectOps?.added ?? [], ...entry.objectOps?.removed ?? []].flatMap(coveredCells) };
 }
 
-type RegionGuard = { has(c: MacroCoord): boolean; hasGround(c: MacroCoord): boolean; bounds: string };
+/** The cells `o` covers, as the region rule counts them. */
+function coveredCells(o: PlacedObject): MacroCoord[] {
+  const size = getPlacedObjectSize(o);
+  return footprintCells(o.position.x, o.position.y, size.w, size.h);
+}
+
+export type RegionGuard = { has(c: MacroCoord): boolean; hasGround(c: MacroCoord): boolean; bounds: string };
 
 /**
  * The region the agent is confined to, as a membership test plus the bounds to quote back, or null
  * when the user has painted nothing and the whole map is fair game. The region is object cells; its
  * ground is the terrain those cells rest on, so terrain painted under the region's cells is inside it.
  */
-function regionGuard(deps: AgentToolDeps): RegionGuard | null {
+export function regionGuard(deps: AgentToolDeps): RegionGuard | null {
   const region = deps.getRegion();
   const b = regionBounds(region);
   if (!b) return null;
@@ -120,6 +121,19 @@ function firstStray(guard: RegionGuard, entries: readonly HistoryEntry[]): strin
   }
   return null;
 }
+
+/** The first cell any of `objects` would cover outside the region, in words, or null: the region
+ *  rule asked before the objects are placed. */
+export function strayObject(guard: RegionGuard, objects: readonly PlacedObject[]): string | null {
+  for (const o of objects) {
+    const out = coveredCells(o).find((c) => !guard.has(c));
+    if (out) return `(${out.x},${out.y})`;
+  }
+  return null;
+}
+
+/** Where a stray reached, against the region it left: the one wording of the region rule. */
+export const strayWords = (at: string, guard: RegionGuard): string => `${at}, outside the region the user selected (${guard.bounds})`;
 
 /** The terrain cells whose terrain differs across `entries`, read from the snapshots, which a
  *  collapsed group retains in full. */
@@ -156,13 +170,12 @@ function postStrokeDetail(stroke: Stroke, violations: ValidationError[]): ToolRe
   };
 }
 
-/** What a stray earns. One rule, so one wording, whichever runner caught it. */
-function outOfRegionResult(at: string, guard: RegionGuard): ToolOutcome {
+/** What a stray earns. One rule, so one wording, whichever runner or tool caught it. */
+export function outOfRegionResult(at: string, guard: RegionGuard): ToolOutcome {
   return {
     isError: true,
     detail: { regionBlocked: true },
-    content: `${BANNERS.outOfRegion} this edit reached ${at}, outside the region the user selected `
-      + `(${guard.bounds}). Nothing was applied. Every cell you write, and every object you place or `
+    content: `${BANNERS.outOfRegion} this edit reached ${strayWords(at, guard)}. Nothing was applied. Every cell you write, and every object you place or `
       + `remove, must lie inside that region — an object counts by its whole footprint, not its corner. `
       + `Re-plan within it, or ask the user to change the selection.`,
   };

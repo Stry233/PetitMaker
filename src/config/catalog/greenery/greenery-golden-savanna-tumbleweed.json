@@ -1,0 +1,50 @@
+{
+  "id": "greenery-golden-savanna-tumbleweed",
+  "category": "greenery",
+  "name": {
+    "en": "Golden Savanna Tumbleweed",
+    "zh": "落日原风滚草",
+    "ja": "夕焼け大地のタンブルウィード",
+    "ru": "Перекати-поле Золотой саванны",
+    "fr": "Virevoltant savane dorée",
+    "th": "ทัมเบิลวีดทุ่งตะวันรอน",
+    "id": "Golden Savanna Tumbleweed"
+  },
+  "icon": "greenery-golden-savanna-tumbleweed",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "topiary",
+    "series": "golden-savanna"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

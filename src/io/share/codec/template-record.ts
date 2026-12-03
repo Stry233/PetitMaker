@@ -8,7 +8,8 @@ import { clampName } from '../../save/planet-codec';
 import { type LandmarkConfig, type MapTemplate, type Rotation } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import { planetChunkGrid, planetTemplateId, PLANET_MAX_CELLS } from '../../../core/model/planet';
-import { loadableWater } from '../../../core/model/template';
+import { planetTerrain, shapedCells, terrainArrays, terrainFromArrays } from '../../../core/model/template';
+import { encodePlanetTerrain, parseTerrain } from '../../../core/model/terrain-text';
 import { hasLandmark, templateAnchor } from '../../../core/model/landmarks';
 import { isTrustedPlanet } from '../../../core/model/planet-validate';
 import { ANCHOR_LANDMARK, ELEVATION_MAX, LANDMARKS, ZONE_ID_BITS } from '../../../core/game/profile';
@@ -70,7 +71,7 @@ export function encodeTemplateRecord(t: MapTemplate): Uint8Array {
   w.u16(hasAnchor ? p.y * 2 : 0);
   w.u8(hasAnchor ? p.width : 0);
   w.u8(hasAnchor ? p.height : 0);
-  const water = t.water?.some((e) => e > 0) ? t.water : undefined;
+  const { terrain, water } = terrainArrays(t);
   w.u8((hasAnchor ? (p.rotation ?? 0) / 90 : 0) | (water ? WATER_FLAG : 0) | (others.length > 0 ? LANDMARKS_FLAG : 0));
   w.u8(0);
   w.u8(grid.columns);
@@ -96,7 +97,6 @@ export function encodeTemplateRecord(t: MapTemplate): Uint8Array {
   for (let y = 0; y < t.height; y++) for (let x = 0; x < t.width; x++) {
     encodeTree(enc, m.zone[zoneCtx(t.zones, x, y, t.width)]!, t.zones[y]![x]!);
   }
-  const terrain = t.terrain?.some((e) => e > 0) ? t.terrain : undefined;
   enc.encodeBit(m.hasTerrain, terrain ? 1 : 0);
   if (terrain) {
     for (let i = 0; i < terrain.length; i++) {
@@ -185,10 +185,32 @@ function readRecord(bytes: Uint8Array): MapTemplate {
   const landmarks: LandmarkConfig[] = pw > 0 && ph > 0 && ANCHOR_LANDMARK
     ? [{ id: ANCHOR_LANDMARK.id, x: px, y: py, width: pw, height: ph, ...(rot ? { rotation: (rot * 90) as Rotation } : {}) }, ...others]
     : others;
-  const loadable = water && loadableWater({ width, zones, water });
-  const body = {
-    width, height, zones, landmarks, chunkGrid: { origin: { x: ox, y: oy }, columns, rows }, ...(terrain ? { terrain } : {}),
-    ...(loadable ? { water: loadable } : {})
-  };
+  const cells = terrainFromArrays({ width, height, zones }, terrain, water);
+  const body = { width, height, zones, landmarks, chunkGrid: { origin: { x: ox, y: oy }, columns, rows }, ...(cells ? { cells } : {}) };
   return { id: planetTemplateId(body), name: { en: clampName(name) }, ...body };
+}
+
+/** The cells of `t`'s terrain the record's elevations and water cannot carry (a corner, a fillet), as
+ *  `index:token` entries joined by commas, row-major; empty when there are none. A frame-7 payload
+ *  carries it after the record. */
+export function planetTrimsText(t: MapTemplate): string {
+  return shapedCells(t).join(',');
+}
+
+/** `t`, as a record decodes it, with the cells `text` lists laid over its terrain, named by the id its
+ *  content then hashes to; an entry off the planet or one that is not a terrain cell is damage. */
+export function withPlanetTrims(t: MapTemplate, text: string): MapTemplate {
+  const plane = [...planetTerrain(t)];
+  for (const entry of text.split(',')) {
+    const at = entry.indexOf(':');
+    const i = Number(entry.slice(0, at));
+    const cell = at > 0 && entry[at + 1] === 't' ? parseTerrain(entry.slice(at + 1)) : null;
+    if (!Number.isInteger(i) || i < 0 || i >= plane.length || !cell) throw new ImportError('corrupt', 'Malformed planet cells.');
+    plane[i] = cell;
+  }
+  const { id: _id, name, ...body } = t;
+  const shaped = { ...body, cells: encodePlanetTerrain(plane) };
+  const out: MapTemplate = { id: planetTemplateId(shaped), name, ...shaped };
+  if (!isTrustedPlanet(out)) throw new ImportError('corrupt', 'Invalid planet cells.');
+  return out;
 }

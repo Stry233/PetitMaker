@@ -6,8 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { spec } from '../../_support/spec';
 import { HISTORY_BUTTONS, KIT_BUTTONS, MODES, TOP_RIGHT, TOP_RIGHT_H, TURN_BUTTONS, ZOOM_BUTTONS, blockCentre, cornerWidth, railStack } from '../../../ui/shell/frame';
 import { planFrame, railClearanceFor, type FrameLayout } from '../../../ui/shell/frame-plan';
-import { CHARACTER_SEAT, TOUCH_FRAME_REACH, frameZoomFor } from '../../../ui/shell/panel-frame';
-import { EDGE, EDGE_LEFT, EDGE_RIGHT, EDGE_TOP, LABEL_BOX_DEPTH, MODE, MODE_PLATE_W, MODE_SCALE, RAIL, UPRIGHT_TOUCH_EDGE } from '../../../ui/shell/units';
+import { CHARACTER_SEAT, TOUCH_FRAME_REACH, frameZoomFor, modeRowSpan } from '../../../ui/shell/panel-frame';
+import { EDGE, EDGE_LEFT, EDGE_RIGHT, EDGE_TOP, LABEL_BOX_DEPTH, MODE, MODE_PLATE_W, MODE_SCALE, RAIL, UPRIGHT_MODE_GAP, UPRIGHT_TOUCH_EDGE } from '../../../ui/shell/units';
 import { PLATE_MIN_WIDTH, plateDepth, plateMinDepth } from '../../../ui/shell/controls/layer-plate';
 import { TOUCH_TARGET } from '../../../ui/design/scale';
 
@@ -49,6 +49,24 @@ describe('the upright frame plan', () => {
       expect(blockCentre(MODES.length - 1, row) + plate, `${vw}x${vh}`).toBeLessThanOrEqual(p.width + 1e-9);
       expect(row.gap, `${vw}x${vh}`).toBeGreaterThan(0);
     }
+  });
+
+  spec('UI-86', 'upright tiles stand at least their least gap apart, and the row scrolls at that gap as soon as they do not fit', () => {
+    // Every frame width an upright phone or tablet draws in touch mode, from the least scale's to the narrowest.
+    for (let width = 320; width <= 640; width += 2) {
+      const row = planFrame(width, 760, { ...options, shape: 'portrait', inputMode: 'touch' }).modeRow;
+      const at = `${width}`;
+      expect(row.gap, at).toBeGreaterThanOrEqual(UPRIGHT_MODE_GAP);
+      if (row.scroll) {
+        expect(row.gap, at).toBe(UPRIGHT_MODE_GAP);
+        expect(modeRowSpan(MODES.length, UPRIGHT_MODE_GAP), `${at}: it scrolls only where they do not fit`).toBeGreaterThan(row.scroll.width);
+      } else {
+        expect(blockCentre(MODES.length - 1, row) + MODE.size / 2, `${at}: a row that does not scroll fits`).toBeLessThanOrEqual(width - EDGE + 1e-9);
+      }
+    }
+    // A width where the six fit abutting but not at the least gap scrolls.
+    const tight = planFrame(EDGE * 2 + modeRowSpan(MODES.length, UPRIGHT_MODE_GAP / 2), 760, { ...options, shape: 'portrait', inputMode: 'touch' }).modeRow;
+    expect(tight.scroll).toBeTruthy();
   });
 
   spec('UI-28', 'the right column runs layer control, undo and redo, then the view kit, top down above the bar', () => {

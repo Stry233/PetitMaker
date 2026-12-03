@@ -1,0 +1,43 @@
+{
+  "id": "decoration-street-vending-machine",
+  "category": "decoration",
+  "name": {
+    "en": "Street Vending Machine",
+    "zh": "街头贩卖机",
+    "ja": "街角の自動販売機  ",
+    "ru": "Уличный торговый автомат",
+    "fr": "Distributeur automatique de rue",
+    "th": "ตู้ขายของอัตโนมัติริมทาง",
+    "id": "Street Vending Machine"
+  },
+  "icon": "decoration-street-vending-machine",
+  "width": 1,
+  "height": 1,
+  "loadValue": 127.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "stall",
+    "series": "street"
+  },
+  "mainColors": [
+    "white"
+  ]
+}

@@ -1,10 +1,8 @@
 // The sculptor realizes the composition's plates as ground. Shape claims (tiers, flight landings,
 // water kinds and tiers) are read off the pure sculpt; legality claims off a committed map, which
 // must re-validate with no violations and no refused layer.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
-// Synchronous generation batch; tens of seconds on an idle machine.
-vi.setConfig({ testTimeout: 60_000 });
 import { MAP_TEMPLATES } from '../../../../../config/maps';
 import { flatIndex } from '../../../../../core/grid/rect';
 import { detectWaterfalls } from '../../../../../core/domain/terrain/waterfall-geometry';

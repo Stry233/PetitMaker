@@ -4,11 +4,11 @@
   "name": {
     "en": "Teak Garden Steps",
     "zh": "庭院柚木梯",
-    "ja": "チーク材の階段",
-    "ru": "Тиковая лестница",
-    "th": "บันไดไม้สัก",
-    "id": "Tangga Jati",
-    "fr": "Escalier en teck"
+    "ja": "庭園のチーク材の階段",
+    "ru": "Садовая лестница из тика",
+    "th": "บันไดไม้สักในสวน",
+    "id": "Teak Garden Steps",
+    "fr": "Marches de jardin en teck"
   },
   "width": 2,
   "height": 2,
@@ -25,5 +25,8 @@
     }
   ],
   "icon": "ramp-teak-stair",
-  "footprintColor": "#b68a5c"
+  "footprintColor": "#b68a5c",
+  "mainColors": [
+    "brown"
+  ]
 }

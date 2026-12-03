@@ -148,7 +148,7 @@ describe('the long-press menu', () => {
     up(house.position);
     expect(screen.queryByTestId('press-hold'), 'the ring goes once the menu opens').toBeNull();
     const menu = screen.getByRole('menu');
-    expect(menu.textContent).toContain('Charming Cottage');
+    expect(menu.textContent).toContain('Cozy Villa');
     expect(menuRows()).toEqual([
       translate('a11y.rotate'), translate('menu.move'), translate('shortcut.multi_select'), translate('context.delete'),
     ]);
@@ -238,7 +238,7 @@ describe('the long-press menu', () => {
     const { house } = scene();
     hold(house.position);
     const name = screen.getByTestId('context-menu-name');
-    expect(name.textContent).toBe('Charming Cottage');
+    expect(name.textContent).toBe('Cozy Villa');
     expect(name.style.whiteSpace).not.toBe('nowrap');
     expect(name.style.textOverflow).not.toBe('ellipsis');
   });
@@ -259,7 +259,7 @@ describe('the long-press menu', () => {
     hold(house.position);
     const touchRows = [translate('a11y.rotate'), translate('menu.move'), translate('shortcut.multi_select'), translate('context.delete')];
     expect(menuRows()).toEqual(touchRows);
-    expect(screen.getByRole('menu').textContent).toContain('Charming Cottage');
+    expect(screen.getByRole('menu').textContent).toContain('Cozy Villa');
   });
 
   it('publishes the text weights for the zoom a finger\'s menu is drawn at', () => {
@@ -294,7 +294,7 @@ describe('the long-press menu', () => {
       translate('context.rotate_0'), translate('context.rotate_90'), translate('context.rotate_180'), translate('context.rotate_270'),
       translate('context.delete'),
     ]);
-    expect(screen.getByRole('menu').textContent).not.toContain('Charming Cottage');
+    expect(screen.getByRole('menu').textContent).not.toContain('Cozy Villa');
   });
 });
 

@@ -1,0 +1,49 @@
+{
+  "id": "utility-firstlight-dual-door-fridge",
+  "category": "utility",
+  "name": {
+    "en": "Firstlight Dual Door Fridge",
+    "zh": "朝芒双门冰箱",
+    "ja": "陽の香の冷蔵庫",
+    "ru": "Двухдверный холодильник «Утренний свет»",
+    "fr": "Réfrigérateur double porte première lueur",
+    "th": "ตู้เย็นสองประตูแสงอรุณ",
+    "id": "Firstlight Dual Door Fridge"
+  },
+  "icon": "utility-firstlight-dual-door-fridge",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance",
+    "series": "firstlight"
+  },
+  "mainColors": [
+    "yellow"
+  ],
+  "gameWords": [
+    "冰箱",
+    "厨房用品",
+    "Kitchenware",
+    "Fridges"
+  ]
+}

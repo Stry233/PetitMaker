@@ -1,0 +1,46 @@
+{
+  "id": "fixture-nelumbra-screen",
+  "category": "fixture",
+  "name": {
+    "en": "Nelumbra Screen",
+    "zh": "裁荷屏风",
+    "ja": "ハスの葉の衝立",
+    "ru": "Ширма «Нелумбра»",
+    "fr": "Paravent nelumbra",
+    "th": "ฉากกั้นลายบัวตัด",
+    "id": "Nelumbra Screen"
+  },
+  "icon": "fixture-nelumbra-screen",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen",
+    "series": "nelumbra"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "屏风"
+  ]
+}

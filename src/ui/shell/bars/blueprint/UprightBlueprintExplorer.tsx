@@ -8,10 +8,12 @@ import { SPACE } from '../../../design/styles';
 import { useScrollRow } from '../../../primitives/use-scroll-row';
 import { useFrameZoom } from '../../use-frame-zoom';
 import { UPRIGHT_GRID } from '../objects/object-shelf';
-import { ExplorerView, headFamily, PickButton, VIEW_BLEED, ViewSwitch } from './BlueprintExplorer';
+import { BlueprintViewSwitch, ExplorerView, PickButton, VIEW_BLEED } from './BlueprintExplorer';
+import { headFamily } from '../explorer/ExplorerFrame';
 import { ExportButton } from './blueprint-asks';
 import { BLUEPRINT_CARD_ASPECT } from './BlueprintCard';
-import { usePieces, type BlueprintShelfModel } from './use-blueprint-shelf';
+import type { BlueprintShelfModel } from './use-blueprint-shelf';
+import { usePieces } from '../explorer/unfold-pieces';
 
 /** The view row's depth with a mouse and the gap between the explorer's rows, in css px. */
 const STATUS_H = SPACE[13];
@@ -42,7 +44,7 @@ export function UprightBlueprintExplorer({ model }: { model: BlueprintShelfModel
           <div style={{ display: 'flex', alignItems: 'center', gap, flex: 'none' }}>
             {touch ? <PickButton model={model} size={size} piece={piece} /> : null}
             <ExportButton model={model} size={size} piece={piece('export')} />
-            <ViewSwitch model={model} height={size} piece={piece} />
+            <BlueprintViewSwitch model={model} height={size} piece={piece} />
           </div>
         </div>
       </div>

@@ -13,7 +13,7 @@ import { GRIDS } from '../../../core/game/profile';
 import { isOpenSeaZone } from '../../../core/game/zones';
 import { TERRAIN_GRID_OFFSET } from '../../../core/grid/grid-convert';
 import { getPlacedObjectSize } from '../../../state/object-geometry';
-import { createGridState } from '../../../core/model/template';
+import { createGridState, type PlanetStart } from '../../../core/model/template';
 import { CHUNK_GRID_STYLE, chunkGridRects, chunkStrokeCells } from '../../shared/grid/reference-grid';
 import { mapPicture, mapPictureFrame } from './thumbnail';
 import { onMapRenderer } from '../scene/renderer-registry';
@@ -29,8 +29,10 @@ interface PlanetView {
 }
 
 export interface PlanetPaintInput {
-  /** The map to draw; absent draws the template as a fresh map would open on it. */
+  /** The map to draw; absent draws the template as a fresh map would open on it from `start`. */
   state?: GridState;
+  /** How the fresh map drawn without `state` starts; flat ground when absent. */
+  start?: PlanetStart;
   /** `state`'s edit revision, which keys its picture and land; absent takes them again. */
   revision?: string;
   template: MapTemplate;
@@ -55,7 +57,7 @@ const lands = new WeakMap<GridState, { revision: string | undefined; land: CellE
 const droppedRasters = new WeakMap<readonly GridCellRef[], Raster | null>();
 /** Raster pixels per cell for the dropped marks: every grid's cells start and end on half cells. */
 const MARK_RASTER = 2;
-const freshMaps = new WeakMap<MapTemplate, GridState>();
+const freshMaps: Record<PlanetStart, WeakMap<MapTemplate, GridState>> = { flat: new WeakMap(), original: new WeakMap() };
 /** The revision a fresh map is kept under: it is never edited. */
 const FRESH = 'fresh';
 
@@ -87,16 +89,21 @@ function landBounds(state: GridState): CellExtent | null {
   return all && extentOf(all);
 }
 
-/** The map a template opens as, its own terrain and plaza included. */
-function freshMap(template: MapTemplate): GridState {
-  let state = freshMaps.get(template);
-  if (!state) { state = createGridState(template); freshMaps.set(template, state); }
+/** The map a template opens as from `start`, its landmarks included. */
+function freshMap(template: MapTemplate, start: PlanetStart): GridState {
+  let state = freshMaps[start].get(template);
+  if (!state) { state = createGridState(template, start); freshMaps[start].set(template, state); }
   return state;
 }
 
 /** The map `input` pictures and the revision it is kept under. */
 function shownMap(input: PlanetPaintInput): { state: GridState; revision: string | undefined } {
-  return input.state ? { state: input.state, revision: input.revision } : { state: freshMap(input.template), revision: FRESH };
+  return input.state ? { state: input.state, revision: input.revision } : { state: freshMap(input.template, input.start ?? 'flat'), revision: FRESH };
+}
+
+/** The map `input` pictures, which keys its picture. */
+export function picturedMap(input: PlanetPaintInput): GridState {
+  return shownMap(input).state;
 }
 
 function landOf(input: PlanetPaintInput): CellExtent | null {

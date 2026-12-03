@@ -1,0 +1,48 @@
+{
+  "id": "furniture-blue-white-stripe-wooden-sofa",
+  "category": "furniture",
+  "name": {
+    "en": "Blue & White Stripe Wooden Sofa",
+    "zh": "青白条纹木沙发",
+    "ja": "青と白のストライプソファ",
+    "ru": "Полосатый диван",
+    "fr": "Canapé en bois à rayures bleues et blanches",
+    "th": "โซฟาไม้ลายทางสีฟ้าขาว",
+    "id": "Blue & White Stripe Wooden Sofa"
+  },
+  "icon": "furniture-blue-white-stripe-wooden-sofa",
+  "width": 2,
+  "height": 1,
+  "loadValue": 211.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "座椅",
+    "Seating",
+    "沙发",
+    "Sofas & Armchairs"
+  ]
+}

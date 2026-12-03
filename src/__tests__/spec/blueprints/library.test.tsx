@@ -158,7 +158,7 @@ spec('BLUE-10', 'in touch mode the one selected blueprint wears a menu button, o
 });
 
 spec('BLUE-13', 'the explorer names the examples and their folder in the interface language as it changes', async () => {
-  writePref('blueprintExamplesGiven', false);
+  writePref('blueprintExamplesGiven', null);
   await giveBlueprintExamples(lib());
   await loadLocale('zh');
   mount();
@@ -270,7 +270,7 @@ spec('BLUE-10', 'a folder\'s menu exports the folder and a card\'s the blueprint
 });
 
 spec('BLUE-10', 'a folder\'s menu offers only what the folder allows: nothing to rename or delete on My Blueprints, no Delete on Examples', async () => {
-  writePref('blueprintExamplesGiven', false);
+  writePref('blueprintExamplesGiven', null);
   await giveBlueprintExamples(lib());
   mount();
   const offered = (folder: string): string[] => {

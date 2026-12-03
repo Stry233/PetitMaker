@@ -1,5 +1,7 @@
 import * as PIXI from 'pixi.js-legacy';
+import type { IconArt } from '../../../assets/icon-urls';
 import { holdFailedImage } from '../../../platform/async/art-retry';
+import { frameCanvas, iconCut, loadIconPicture, type IconPicture } from '../../shared/icon/icon-picture';
 import { sampleIconRGB } from '../../shared/icon/icon-sampling';
 
 const _iconTexCache = new Map<string, PIXI.Texture>();
@@ -11,8 +13,8 @@ const _iconBaseByUrl = new Map<string, PIXI.Texture>();
  *  then draw at target with high-quality smoothing. One box-filter step per
  *  octave beats a single big GPU/canvas downscale (no shimmer, no mush) and
  *  works identically on WebGL1/Canvas2D where npot mipmaps are unavailable. */
-function steppedDownscale(img: HTMLImageElement | HTMLCanvasElement, target: number): HTMLCanvasElement {
-  let src: HTMLImageElement | HTMLCanvasElement = img;
+function steppedDownscale(img: IconPicture, target: number): HTMLCanvasElement {
+  let src: IconPicture = img;
   let w = src.width, h = src.height;
   const scale = target / Math.max(w, h);
   while (Math.max(w, h) > target * 2) {
@@ -50,6 +52,14 @@ function holdOnFailure(base: PIXI.BaseTexture): void {
 let _iconLodVersion = 0;
 export function iconLodVersion(): number { return _iconLodVersion; }
 
+/** Sets a texture up as every icon texture is drawn: mipmapped, anisotropic, linear. */
+function iconSampling(tex: PIXI.Texture): PIXI.Texture {
+  tex.baseTexture.mipmap = PIXI.MIPMAP_MODES.ON;
+  tex.baseTexture.anisotropicLevel = 8;
+  tex.baseTexture.scaleMode = PIXI.SCALE_MODES.LINEAR;
+  return tex;
+}
+
 /**
  * Icon texture at a display LOD. `targetPx` = the sprite's on-screen budget in
  * Device px (box size x renderer resolution x a zoom headroom); it is bucketed
@@ -57,19 +67,20 @@ export function iconLodVersion(): number { return _iconLodVersion; }
  * much larger than their map footprint — pre-downscaling with stepped halving
  * keeps 4K fit-to-map views crisp where raw `LINEAR` (or trilinear between far
  * mip levels) reads blurry. Falls back to the raw texture until the image
- * loads (the sprite re-fits on the baseTexture's 'loaded').
+ * loads (the sprite re-fits on the baseTexture's 'loaded'); a packed icon has
+ * its own texture from the start (`frameTexture`).
  */
-export function getIconTexture(url: string, targetPx = 256): PIXI.Texture {
+export function getIconTexture(art: IconArt, targetPx = 256): PIXI.Texture {
   const bucket = Math.min(1024, Math.max(64, 2 ** Math.ceil(Math.log2(targetPx))));
+  if (art.frame) return frameTexture(art, bucket);
+  const { url } = art;
   const key = `${url}@${bucket}`;
   let tex = _iconTexCache.get(key);
   if (!tex) {
     const raw = PIXI.Texture.from(url);
     holdOnFailure(raw.baseTexture);
     _iconBaseByUrl.set(url, raw);
-    raw.baseTexture.mipmap = PIXI.MIPMAP_MODES.ON;
-    raw.baseTexture.anisotropicLevel = 8;
-    raw.baseTexture.scaleMode = PIXI.SCALE_MODES.LINEAR;
+    iconSampling(raw);
     tex = raw;
     const swap = () => {
       const src = (raw.baseTexture.resource as { source?: CanvasImageSource }).source;
@@ -87,6 +98,48 @@ export function getIconTexture(url: string, targetPx = 256): PIXI.Texture {
   return tex;
 }
 
+/** The icon at its own size as one texture: the picture itself, or a packed icon's whole cut. */
+export function iconTexture(art: IconArt): PIXI.Texture {
+  return art.frame ? frameTexture(art, Math.max(art.frame.w, art.frame.h)) : PIXI.Texture.from(art.url);
+}
+
+/** A packed icon's texture on its cut, the one every bucket hands out until the atlas has decoded. */
+const _cutTexCache = new Map<IconArt, PIXI.Texture>();
+const _frameTexCache = new Map<IconArt, Map<number, PIXI.Texture>>();
+/**
+ * A packed icon's texture `bucket` px on its long side at most, drawn from the icon's own cut, never
+ * the atlas, so no mip level reaches a neighbour. Until the atlas has decoded every bucket hands out the
+ * texture on the cut's canvas, which turns valid in place ('loaded') as the raw picture does above, and
+ * the LOD pass then swaps in the bucket's. A cut whose atlas failed to decode stays empty and is never
+ * retried: the atlas is in the bundle, and decoding it again fails the same way.
+ */
+function frameTexture(art: IconArt, bucket: number): PIXI.Texture {
+  const cut = iconCut(art);
+  if (!cut) {
+    let tex = _cutTexCache.get(art);
+    if (!tex) {
+      tex = iconSampling(PIXI.Texture.from(frameCanvas(art)!));
+      const landed = tex;
+      void loadIconPicture(art).then((picture) => {
+        if (!picture || landed.baseTexture.destroyed) return;
+        (landed.baseTexture.resource as PIXI.CanvasResource).update();
+        _iconLodVersion++;
+      });
+      _cutTexCache.set(art, tex);
+    }
+    return tex;
+  }
+  if (Math.max(cut.width, cut.height) <= bucket * 1.25) return _cutTexCache.get(art) ?? iconSampling(PIXI.Texture.from(cut));
+  let byBucket = _frameTexCache.get(art);
+  if (!byBucket) { byBucket = new Map(); _frameTexCache.set(art, byBucket); }
+  let tex = byBucket.get(bucket);
+  if (!tex) {
+    tex = iconSampling(PIXI.Texture.from(steppedDownscale(cut, bucket)));
+    byBucket.set(bucket, tex);
+  }
+  return tex;
+}
+
 /**
  * Waits until each of these icons has decoded, so a caller that draws once gets sprites rather than
  * holes.
@@ -96,31 +149,32 @@ export function getIconTexture(url: string, targetPx = 256): PIXI.Texture {
  * pass over a map nobody is looking at — so the art has to be here before it starts. A texture that
  * fails to load resolves like any other: one missing sprite, never a caller left waiting.
  */
-export function decodeIcons(urls: Iterable<string>): Promise<void[]> {
-  return Promise.all([...urls].map((url) => new Promise<void>((resolve) => {
-    const base = PIXI.Texture.from(url).baseTexture;
+export function decodeIcons(arts: Iterable<IconArt>): Promise<void[]> {
+  return Promise.all([...arts].map((art) => (art.frame ? loadIconPicture(art).then(() => {}) : new Promise<void>((resolve) => {
+    const base = PIXI.Texture.from(art.url).baseTexture;
     if (base.valid) { resolve(); return; }
     base.once('loaded', () => resolve());
     base.once('error', () => resolve());
-  })));
+  }))));
 }
 
 /**
  * The representative body color of an icon, for tinting its place/delete puff so
  * the particles read as that object's hue. Averages mid-tone opaque pixels
  * (skipping the dark outline + white highlights these cartoon icons carry) from
- * the already-loaded texture image, drawn small onto a canvas. Cached per URL;
- * returns null until the texture image is ready (caller falls back to a default).
+ * the already-loaded texture image or a packed icon's cut, drawn small onto a
+ * canvas. Cached per icon; returns null until the picture is ready (caller falls
+ * back to a default).
  */
-const _iconColorCache = new Map<string, number | null>();
-export function iconColor(url: string): number | null {
-  const cached = _iconColorCache.get(url);
+const _iconColorCache = new Map<IconArt, number | null>();
+export function iconColor(art: IconArt): number | null {
+  const cached = _iconColorCache.get(art);
   if (cached !== undefined) return cached;
-  const tex = _iconBaseByUrl.get(url);
-  const src = tex?.baseTexture.valid ? (tex.baseTexture.resource as { source?: CanvasImageSource }).source : undefined;
+  const tex = art.frame ? undefined : _iconBaseByUrl.get(art.url);
+  const src = art.frame ? iconCut(art) : tex?.baseTexture.valid ? (tex.baseTexture.resource as { source?: CanvasImageSource }).source : undefined;
   if (!src) return null; // not loaded yet — don't cache; retry on the next emit
   const rgb = sampleIconRGB(src);
   const color = rgb ? ((rgb[0] << 16) | (rgb[1] << 8) | rgb[2]) : null;
-  _iconColorCache.set(url, color);
+  _iconColorCache.set(art, color);
   return color;
 }

@@ -53,7 +53,7 @@ const SESSION_WINDOWS: readonly ModalId[] = ['settings', 'help', 'about', 'keybo
 
 const OFFERS: Readonly<Record<Exclude<FramePose, 'map'>, SessionOffer>> = {
   // The planet editor: its two ground surfaces with the tools their rows offer, the shapes, the brush
-  // size, turning a landmark and the chunk bounds; no view switch, hide toggle or layer panel.
+  // size, turning a landmark, the chunk bounds and the layer panel; no view switch or hide toggle.
   planet: {
     keys: new Set<string>([
       ...SESSION_KEYS,
@@ -64,10 +64,10 @@ const OFFERS: Readonly<Record<Exclude<FramePose, 'map'>, SessionOffer>> = {
       'brush.bigger', 'brush.smaller',
       'selection.rotate_cw', 'selection.rotate_ccw',
     ] satisfies CommandId[]),
-    controls: new Set<string>(SESSION_CONTROLS),
+    controls: new Set<string>([...SESSION_CONTROLS, 'overlay.numbers']),
     withheld: new Set([
       ...SESSION_WITHHELD,
-      'view.interface_hidden', 'view.layer_visible', 'view.layer_locked', 'view.annotations', 'view.annotations_locked',
+      'view.interface_hidden', 'view.annotations', 'view.annotations_locked',
     ]),
     windows: new Set(SESSION_WINDOWS),
   },

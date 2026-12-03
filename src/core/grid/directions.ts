@@ -51,6 +51,11 @@ export const ROTATION_FACING: Readonly<Record<Rotation, Direction>> = {
   0: 'south', 90: 'west', 180: 'north', 270: 'east',
 };
 
+/** The rotation whose front faces each direction: `ROTATION_FACING` read backwards. */
+export const DOOR_ROTATION = Object.fromEntries(
+  (Object.entries(ROTATION_FACING) as [string, Direction][]).map(([rotation, dir]) => [dir, Number(rotation) as Rotation]),
+) as Readonly<Record<Direction, Rotation>>;
+
 export const PERP_DIRS: Record<Direction, [Direction, Direction]> = {
   north: ['west', 'east'],
   south: ['west', 'east'],

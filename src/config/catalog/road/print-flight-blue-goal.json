@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-blue-goal",
   "name": {
-    "en": "Deep Blue Goal Print",
+    "en": "Navy Goal Decal",
     "zh": "深蓝终点格印花",
-    "ja": "濃青のゴール模様",
-    "ru": "Синяя отметка финиша",
-    "th": "ลายจุดหมายสีน้ำเงินเข้ม",
-    "id": "Motif Tujuan Biru Tua",
-    "fr": "Motif d’arrivée bleu foncé"
+    "ja": "ゴールマス（藍）",
+    "ru": "Тёмно-синяя разметка «Финиш»",
+    "th": "ลายพิมพ์ช่องจุดหมายสีน้ำเงินเข้ม",
+    "id": "Deep Blue Goal Decal",
+    "fr": "Imprimé but bleu profond"
   },
   "color": "#548da2",
   "width": 1,

@@ -3,7 +3,7 @@
  * cell, keeps the network and the movement line's pavement in the same band as the unshifted plan,
  * on both templates.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { MAP_TEMPLATES } from '../../../../../config/maps';
 import { templateAnchor } from '../../../../../core/model/landmarks';
 import { flatIndex, type Rect } from '../../../../../core/grid/rect';
@@ -11,9 +11,7 @@ import { footprintTerrain } from '../../../../../core/grid/footprint';
 import { type MapTemplate } from '../../../../../core/model/types';
 import { anchorTier, hubRect } from '../../../../../tools/generation/designer/planet';
 import { planDesign } from '../../../../../tools/generation/designer/pipeline';
-
-// About a hundred whole street plans, a few seconds on an idle machine.
-vi.setConfig({ testTimeout: 120_000 });
+import { terrainArrays, terrainFromArrays } from '../../../../../core/model/template';
 
 const SEEDS = [12345, 777, 42, 2026];
 const SHIFTS = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [0, 2], [-2, -2], [-2, -4]] as const;
@@ -36,13 +34,14 @@ function shifted(template: MapTemplate, dx: number, dy: number): MapTemplate {
   const moved = { ...anchor, x: anchor.x + dx, y: anchor.y + dy };
   const W = template.width;
   const layer = anchorTier(template);
-  const terrain = Uint8Array.from(template.terrain ?? new Uint8Array(W * template.height));
+  const terrain = Uint8Array.from(terrainArrays(template).terrain ?? new Uint8Array(W * template.height));
   const lay = (r: Rect, e: number): void => {
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) terrain[flatIndex(x, y, W)] = e;
   };
   lay(footprintTerrain({ x: anchor.x, y: anchor.y, w: anchor.width, h: anchor.height }), 0);
   lay(footprintTerrain({ x: moved.x, y: moved.y, w: moved.width, h: moved.height }), layer);
-  return { ...template, terrain, landmarks: template.landmarks.map((l) => (l.id === anchor.id ? moved : l)) };
+  const cells = terrainFromArrays(template, terrain);
+  return { ...template, ...(cells ? { cells } : {}), landmarks: template.landmarks.map((l) => (l.id === anchor.id ? moved : l)) };
 }
 
 function reading(seed: number, template: MapTemplate): { cells: number; linePaved: number; facePaved: number } {

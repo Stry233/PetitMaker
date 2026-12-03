@@ -1,0 +1,43 @@
+{
+  "id": "decoration-no-boating-sign",
+  "category": "decoration",
+  "name": {
+    "en": "No Boating Sign",
+    "zh": "禁止行船路牌",
+    "ja": "船の通行禁止の標識  ",
+    "ru": "Дорожный знак «Движение судов запрещено»",
+    "fr": "Panneau « Interdit aux bateaux »",
+    "th": "ป้ายห้ามเดินเรือ",
+    "id": "No Boating Sign"
+  },
+  "icon": "decoration-no-boating-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "grey",
+    "red"
+  ]
+}

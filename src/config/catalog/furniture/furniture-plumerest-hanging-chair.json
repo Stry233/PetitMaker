@@ -1,0 +1,47 @@
+{
+  "id": "furniture-plumerest-hanging-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Plumerest Hanging Chair",
+    "zh": "羽栖吊椅",
+    "ja": "羽休めのハンギングチェア  ",
+    "ru": "Подвесное кресло «Гнёздышко»",
+    "fr": "Chaise suspendue Nid de plumes",
+    "th": "เก้าอี้แขวนขนนก",
+    "id": "Plumerest Hanging Chair"
+  },
+  "icon": "furniture-plumerest-hanging-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 230.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "swing"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "座椅",
+    "秋千"
+  ]
+}

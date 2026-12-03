@@ -2,7 +2,7 @@
  * canonical terrain/object map remains independent from this annotation carrier. */
 import { describe, it, expect } from 'vitest';
 import { serialize } from '../../../io/save/json-codec';
-import { deserialize } from '../../_support/save-file';
+import { deserialize, madeHere } from '../../_support/save-file';
 import { decodeAnnotations } from '../../../io/save/annotations-codec';
 import { canonicalize, toSaveFile } from '../../../io/save/canonical';
 import { autosaveWorthy } from '../../../io/storage/facts';
@@ -99,7 +99,7 @@ describe('annotations through serialize/deserialize', () => {
     state.annotations = notes();
     const canonical = canonicalize(state);
     expect(JSON.stringify(canonical)).not.toContain('"tag"');
-    expect(JSON.stringify(toSaveFile(canonical))).not.toContain('annotations');
+    expect(JSON.stringify(toSaveFile(canonical, undefined, madeHere(canonical)))).not.toContain('annotations');
   });
 
   it('an annotation-only map is autosave-worthy', () => {
@@ -143,7 +143,8 @@ describe('a zone with no text', () => {
     const state = makeState(8, 8);
     state.annotations = { items: [{ kind: 'zone', id: 'z', cells: [{ x: 1, y: 1 }], color: '#FF8A7A', tag: 'homes', num: 2, size: 'none' }], visible: true, locked: false };
     expect((deserialize(serialize(state), state.template).annotations!.items[0] as ZoneNote).size).toBe('none');
-    const shared = deserialize(JSON.stringify(toSaveFile(canonicalize(state), state.annotations)), state.template);
+    const c = canonicalize(state);
+    const shared = deserialize(JSON.stringify(toSaveFile(c, state.annotations, madeHere(c))), state.template);
     expect((shared.annotations!.items[0] as ZoneNote).size).toBe('none');
   });
 
@@ -171,7 +172,8 @@ describe('route width in saves', () => {
       { kind: 'route', id: 'a', points: [{ x: 1, y: 1 }, { x: 5, y: 2 }], color: '#FFB347', dashed: false, width: 4 },
       { kind: 'route', id: 'b', points: [{ x: 1, y: 3 }, { x: 5, y: 4 }], color: '#FFB347', dashed: true },
     ], visible: true, locked: false };
-    const shared = JSON.stringify(toSaveFile(canonicalize(state), state.annotations));
+    const c = canonicalize(state);
+    const shared = JSON.stringify(toSaveFile(c, state.annotations, madeHere(c)));
     for (const back of [deserialize(serialize(state), state.template), deserialize(shared, state.template)]) {
       expect(back.annotations!.items.map((n) => (n as RouteNote).width)).toEqual([4, undefined]);
     }
@@ -201,7 +203,8 @@ describe('half-cell notes in saves and share codes', () => {
   it('round-trips half-grid zones, half-cell measurements and routes losslessly through a save', () => {
     const state = makeState(12, 12);
     state.annotations = half();
-    for (const json of [serialize(state), JSON.stringify(toSaveFile(canonicalize(state), state.annotations))]) {
+    const c = canonicalize(state);
+    for (const json of [serialize(state), JSON.stringify(toSaveFile(c, state.annotations, madeHere(c)))]) {
       expect(deserialize(json, state.template).annotations).toEqual(state.annotations);
     }
   });

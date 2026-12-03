@@ -137,6 +137,7 @@ const DESCRIBERS: { [N in ToolName]?: Describer<N> } = {
     to: itemName(String(i.to ?? ''), t, names),
   }),
   mirror_area: (i, t) => shape(i, t),
+  place_set: (i, t) => shape(i, t),
   check_build: (i, t) => shape(i, t),
   copy_area: (i, t) => t('agent.dc_copy', {
     w: Math.abs(n(i.x2) - n(i.x1)) + 1,

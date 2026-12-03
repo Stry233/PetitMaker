@@ -60,7 +60,7 @@ let el: HTMLElement;
 function activate(selection: Array<{ kind: 'object'; id: string }> = []): void {
   const gs = makeState(20, 20);
   gs.objects.set(OBJ_ID, {
-    id: OBJ_ID, catalogId: 'building-stall', position: { x: 5, y: 5 },
+    id: OBJ_ID, catalogId: 'other-medium-trading-rack', position: { x: 5, y: 5 },
     rotation: 0, elevation: 0,
   } as PlacedObject);
   bumpObjectsVersion(gs, { added: [gs.objects.get(OBJ_ID)!] });

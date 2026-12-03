@@ -22,6 +22,10 @@ import { makeState, setTerrain, makeExecutor } from '../../../_support/map-state
 import { makeToolCtx, objectsByCatalog } from '../../../_support/tool-ctx';
 import { cell } from '../../../_support/grid';
 import { ItemCategory } from '../../../../config/catalog/categories';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 /** A large body with no flatness rule and no door, so it may stand across a step. */
 __setCatalogItem({

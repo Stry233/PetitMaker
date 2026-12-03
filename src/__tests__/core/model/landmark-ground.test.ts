@@ -10,6 +10,7 @@ import { TerrainType } from '../../../core/model/types';
 import { getMapTemplate } from '../../../config/maps';
 import { objectElevation } from '../../../state/object-geometry';
 import { landmarkAt, planetFixture } from '../../_support/planet';
+import { baseTerrain } from '../../../core/model/template';
 
 const cellsOf = (r: { x: number; y: number; w: number; h: number }) => {
   const out: string[] = [];
@@ -35,7 +36,7 @@ describe('the built-in planets', () => {
     expect(plaza).toMatchObject({ x: 79, y: 64, width: 20, height: 27 });
     const ground = new Set(cellsOf(footprintTerrain({ x: plaza.x, y: plaza.y, w: plaza.width, h: plaza.height })));
     for (let y = 0; y < t.height; y++) for (let x = 0; x < t.width; x++) {
-      const e = t.terrain?.[y * t.width + x] ?? 0;
+      const e = baseTerrain(t)[y * t.width + x]?.elevation ?? 0;
       expect(e, `${x},${y}`).toBe(ground.has(`${x},${y}`) ? 1 : 0);
     }
     const state = createGridState(t);

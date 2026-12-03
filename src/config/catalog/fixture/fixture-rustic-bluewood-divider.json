@@ -1,0 +1,42 @@
+{
+  "id": "fixture-rustic-bluewood-divider",
+  "category": "fixture",
+  "name": {
+    "en": "Rustic Bluewood Divider",
+    "zh": "田园蓝木隔板",
+    "ja": "カントリー風の青い間仕切り",
+    "ru": "Синяя панель по-деревенски",
+    "fr": "Cloison rustique en bois bleu",
+    "th": "ฉากกั้นไม้สีฟ้าแนวคันทรี",
+    "id": "Rustic Bluewood Divider"
+  },
+  "icon": "fixture-rustic-bluewood-divider",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

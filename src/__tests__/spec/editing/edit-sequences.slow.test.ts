@@ -6,6 +6,6 @@ import { declareSessionProperty, sessionProperties } from './_sequences';
 
 describe('random editing sessions, many seeds', () => {
   sessionProperties({ firstSeed: 1000, count: 240, length: 40, templates: MAP_LIST.map((m) => m.id) }, (property, failures) => {
-    declareSessionProperty(property, () => { expect(failures().join('\n\n')).toBe(''); }, 600_000);
+    declareSessionProperty(property, () => { expect(failures().join('\n\n')).toBe(''); });
   });
 });

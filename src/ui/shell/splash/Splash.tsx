@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useT } from '../../../i18n/context';
-import { z, radii } from '../../design/styles';
+import { SCREEN_BLEED_BOX, SCREEN_EDGES, z, radii } from '../../design/styles';
 import { DEVICE_FONT_FAMILY } from '../../../assets/fonts/family';
 import { FRAME_INK, HAIRLINE, MUTED, PLATE, SLIDER_YELLOW, inkTint } from '../../design/tokens';
 import { roleWeight, roleFont } from '../../design/text-weight';
@@ -140,7 +140,8 @@ export function Splash({ onHandoff, onDone }: SplashProps) {
       onAnimationComplete={() => { if (leaving) onDone(); }}
       style={{
         position: 'fixed',
-        inset: 0,
+        ...SCREEN_EDGES,
+        padding: SCREEN_BLEED_BOX,
         zIndex: z.splash,
         // A cold visit registers the shipped faces while the splash stands, so its words keep the
         // device's face throughout rather than swapping mid-screen.

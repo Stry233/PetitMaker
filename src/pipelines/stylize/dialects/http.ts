@@ -2,7 +2,12 @@
 // multipart body, and a non-2xx reply classified from its status and body.
 import { classify, keyRefusal, scrub } from './errors';
 import { isAbortError, withDeadline } from '../../../platform/async/abort';
+import { readBounded } from './fetch-image';
+import { MAX_IMAGE_BYTES } from './image-response';
 import { StylizeError, type DialectConfig } from './types';
+
+/** The largest reply read: one image at the byte cap as base64, and the JSON around it. */
+const MAX_REPLY_BYTES = Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 1024 * 1024;
 
 /** Where the key rides: an OpenAI-style bearer token, or Google's `x-goog-api-key` header. */
 type KeyHeader = 'bearer' | 'goog';
@@ -27,7 +32,15 @@ function send(cfg: DialectConfig, path: string, call: HttpCall): Promise<Respons
     : call.form !== undefined
       ? { method: 'POST', headers: auth, body: call.form }
       : { headers: auth };
-  return fetch(`${cfg.baseUrl}${path}`, { ...init, signal: call.signal });
+  // A redirect is refused, so a call carrying the key is answered only by the address it was sent to.
+  return fetch(`${cfg.baseUrl}${path}`, { ...init, signal: call.signal, redirect: 'error', referrerPolicy: 'no-referrer' });
+}
+
+/** A reply's body as JSON, or as text when it is not JSON (undefined when empty), read under
+ *  `MAX_REPLY_BYTES`; a longer one throws `bad_response`. */
+async function readReply(res: Response): Promise<unknown> {
+  const raw = new TextDecoder().decode(await readBounded(res, MAX_REPLY_BYTES));
+  try { return raw ? JSON.parse(raw) : undefined; } catch { return raw; }
 }
 
 /** The parsed reply of a 2xx call (a non-JSON body stays text; an empty one is undefined). Throws
@@ -41,9 +54,7 @@ export async function requestJson(cfg: DialectConfig, path: string, call: HttpCa
     if (isAbortError(err)) throw err;
     throw new StylizeError('network', scrub(String(err instanceof Error ? err.message : err)));
   }
-  const raw = await res.text();
-  let json: unknown;
-  try { json = raw ? JSON.parse(raw) : undefined; } catch { json = raw; }
+  const json = await readReply(res);
   if (!res.ok) throw classify(res.status, json);
   return json;
 }
@@ -84,10 +95,11 @@ export async function listModelIds(cfg: DialectConfig, path: string, listing: Mo
     } catch {
       return null;
     }
-    const refusal = await keyRefusal(res);
+    const json = await readReply(res).catch(() => null);
+    const refusal = keyRefusal(res.status, json);
     if (refusal) throw refusal;
     if (!res.ok) return null;
-    return readModelIds(await res.json().catch(() => null), listing.field, listing.idKey);
+    return readModelIds(json, listing.field, listing.idKey);
   } finally {
     bound.dispose();
   }

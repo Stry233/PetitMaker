@@ -8,6 +8,7 @@ import type { StrokePolicy } from '../../model/stroke-policy';
 import { reconcileCuts } from './cut-reconcile';
 import { reconcileRoads } from './road-reconcile';
 import { cellsCovering } from '../../grid/grid-convert';
+import { uniqueCells } from '../../grid/rect';
 import { TERRAIN_GRID } from '../../game/profile';
 
 /** The terrain policy, with the road lookup it answers paved cells by. */
@@ -38,8 +39,10 @@ export function terrainStrokePolicy(roadAt: RoadLookup): TerrainStrokePolicy {
     },
     pending: () => parked.size > 0,
     // Road re-places are validated, and revertable, with the stroke.
+    // A stroke's entries repeat cells (terrain raised a layer at a time, objects over shared terrain
+    // cells), and a repeat adds nothing to either pass, so each pass reads a cell once.
     beforeValidate(kernel, changed) {
-      reconcileRoads(cellsCovering(changed, TERRAIN_GRID), kernel, roadAt, { removedPool: parked });
+      reconcileRoads(uniqueCells(cellsCovering(changed, TERRAIN_GRID)), kernel, roadAt, { removedPool: parked });
     },
     endStroke() {
       parked.clear();
@@ -47,7 +50,7 @@ export function terrainStrokePolicy(roadAt: RoadLookup): TerrainStrokePolicy {
     // Cut repairs are legal by construction, so they run after the post-stroke rules, over what
     // the stroke still changed after any revert.
     afterValidate(kernel, changed) {
-      reconcileCuts(cellsCovering(changed, TERRAIN_GRID), kernel, roadAt);
+      reconcileCuts(uniqueCells(cellsCovering(changed, TERRAIN_GRID)), kernel, roadAt);
     },
   };
 }

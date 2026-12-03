@@ -5,11 +5,11 @@
   "name": {
     "en": "Herringbone Clay Brick Path",
     "zh": "波纹陶土砖路",
-    "ja": "ヘリンボーン土レンガの道",
-    "ru": "Кирпичная дорожка «ёлочка»",
-    "th": "ทางอิฐดินเผาลายก้างปลา",
-    "id": "Jalan Bata Tanah Liat Tulang Ikan",
-    "fr": "Chemin de briques en chevrons"
+    "ja": "ヘリンボーンレンガの道",
+    "ru": "Терракотовая дорога",
+    "th": "ทางเดินอิฐลายก้างปลา",
+    "id": "Herringbone Clay Brick Path",
+    "fr": "Chemin de briques d'argile en chevrons"
   },
   "color": "#c18674",
   "width": 1,

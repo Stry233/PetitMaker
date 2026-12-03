@@ -213,7 +213,7 @@ describe('ExportModal', () => {
       mountStateWith();
       const { baseElement: container } = render(<ShareWindow />, { wrapper: Wrapper });
       const message = 'This map may not import from a resized image. Share the original image or a map file.';
-      await waitFor(() => expect(screen.getByText(message)).toBeTruthy(), { timeout: 3000 });
+      await waitFor(() => expect(screen.getByText(message)).toBeTruthy());
       await waitFor(() => expect(container.querySelector('[data-export-preview]')).toBeTruthy());
       fireEvent.click(screen.getByRole('button', { name: 'Export image' }));
       await waitFor(() => expect(vi.mocked(downloadBlob)).toHaveBeenCalled());

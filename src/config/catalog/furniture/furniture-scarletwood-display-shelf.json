@@ -1,0 +1,48 @@
+{
+  "id": "furniture-scarletwood-display-shelf",
+  "category": "furniture",
+  "name": {
+    "en": "Scarletwood Display Shelf",
+    "zh": "古木绯花陈列架",
+    "ja": "古木と赤い花の飾り棚  ",
+    "ru": "Красный деревянный стеллаж",
+    "fr": "Présentoir en vieux bois aux fleurs écarlates",
+    "th": "ชั้นวางไม้แดงโบราณ",
+    "id": "Scarletwood Display Shelf"
+  },
+  "icon": "furniture-scarletwood-display-shelf",
+  "width": 2,
+  "height": 1,
+  "loadValue": 238.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "置物架",
+    "架子",
+    "Racks & Shelving",
+    "Shelves"
+  ]
+}

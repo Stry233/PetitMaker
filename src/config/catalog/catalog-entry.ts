@@ -1,6 +1,9 @@
 import type { CatalogItem } from '../../core/model/types';
 import type { RoadMaterialSpec, RoadVectorPattern, RoadImagePattern } from './road-material';
 
+/** The colours the shelf's search names an item by. */
+export type MainColor = 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'pink' | 'brown' | 'white' | 'black' | 'grey';
+
 /** A catalog item as the catalog ships it: the kernel's `CatalogItem` plus the fields only the
  *  renderers, the picture engines and the shelf search read. */
 export interface CatalogEntry extends CatalogItem {
@@ -26,4 +29,11 @@ export interface CatalogEntry extends CatalogItem {
    *  or colour words a person would actually type, mixed en/zh (or any locale) in one list, since
    *  search already crosses locales. Authored per item in its own JSON, not derived. */
   aliases?: string[];
+  /** The one or two colours covering most of the item's model, the larger first. Derived, written only
+   *  by `scripts/internal/catalog/write-search-facets.mts`. */
+  mainColors?: MainColor[];
+  /** The game's own words for the item, Chinese and English, each one a player sees in the game: its
+   *  kind tags that name a build-menu group or leaf or stand in an item's name, and its build-menu
+   *  group and leaf. Derived, written only by `scripts/internal/catalog/write-search-facets.mts`. */
+  gameWords?: string[];
 }

@@ -66,7 +66,7 @@ describe('regional load policy', () => {
   it('tracks unknown entries and removes decimal loads without residue', () => {
     const state = makeState();
     const a = makeObject('tree-bamboo', 2, 2);
-    const b = makeObject('shrub', 6, 6);
+    const b = makeObject('facility-station', 6, 6);
     state.objects.set(a.id, a);
     state.objects.set(b.id, b);
     const stats = getMapStats(state);

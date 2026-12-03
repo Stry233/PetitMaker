@@ -1,0 +1,50 @@
+{
+  "id": "decoration-leisurely-pause-skiff",
+  "category": "outdoor",
+  "name": {
+    "en": "Leisurely Pause Skiff",
+    "zh": "得闲扁舟",
+    "ja": "閑暇の小舟  ",
+    "ru": "Лодка «Блаженная нега»",
+    "fr": "Barque Loisirs paisibles",
+    "th": "เรือเล็กยามว่าง",
+    "id": "Leisurely Pause Skiff"
+  },
+  "icon": "decoration-leisurely-pause-skiff",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "water"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "on-water",
+    "series": "leisurely-pause"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

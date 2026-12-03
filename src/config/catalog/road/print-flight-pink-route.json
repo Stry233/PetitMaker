@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-pink-route",
   "name": {
-    "en": "Pink Flight Route Print",
+    "en": "Pink Flight Path Decal",
     "zh": "粉色航线印花",
-    "ja": "ピンクの航路模様",
-    "ru": "Розовая отметка маршрута",
-    "th": "ลายเส้นทางบินสีชมพู",
-    "id": "Motif Rute Penerbangan Merah Muda",
-    "fr": "Motif de parcours aérien rose"
+    "ja": "航空路（ピンク）",
+    "ru": "Розовая разметка «Направление»",
+    "th": "ลายพิมพ์เส้นทางการบินสีชมพู",
+    "id": "Pink Flight Path Decal",
+    "fr": "Imprimé trajectoire de vol rose"
   },
   "color": "#da8eaa",
   "width": 1,

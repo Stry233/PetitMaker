@@ -4,7 +4,12 @@ import { BLUEPRINT_MAX_SIDE, type BlueprintBody, type BlueprintCell, type Bluepr
 import { MAX_IMPORT_BYTES, MAX_OBJECTS_PER_CELL } from '../save/limits';
 import { clampText } from '../../core/base/text';
 import { ID_MAX_LENGTH, isRecord, isValidId } from '../../core/base/guards';
-import { isValidCorners, isValidElevation, isValidRotation } from '../save/admission';
+import { isValidCorners, isValidRotation } from '../save/admission';
+import { isValidElevation } from '../../core/model/terrain-text';
+import { currentCatalogId } from '../../config/catalog/retired-ids';
+import { getCatalogItem } from '../../state/catalog';
+import { resizedPosition } from '../../state/object-geometry';
+import { recordFootprints, writtenFootprints, type WrittenFootprints } from '../save/footprints';
 import {
   BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_MAX_RECORDS, BLUEPRINT_FILE_VERSION, BLUEPRINT_NAME_MAX,
   BLUEPRINT_THUMB_MAX_CHARS, builtInFolderOf, type BlueprintFileError, type BlueprintRecord, type BlueprintTextPart,
@@ -38,11 +43,15 @@ function admitCell(v: unknown): BlueprintCell | null {
   return cell;
 }
 
-function admitObject(v: unknown, w: number, h: number): BlueprintObject {
+const inFrame = (v: number, side: number): boolean => v >= -1 && v <= side;
+
+/** One body object; a retired catalog id reads as its replacement, and an item `written` names
+ *  another footprint for stands where it stood at that one while that stays in the frame. */
+function admitObject(v: unknown, w: number, h: number, written: WrittenFootprints): BlueprintObject {
   if (!isRecord(v) || typeof v.catalogId !== 'string' || v.catalogId.length === 0 || v.catalogId.length > ID_MAX_LENGTH) return bad();
   if (!isValidRotation(v.rotation)) return bad();
   const out: { -readonly [K in keyof BlueprintObject]: BlueprintObject[K] } = {
-    catalogId: v.catalogId,
+    catalogId: currentCatalogId(v.catalogId),
     x: halfStepIn(v.x, -1, w),
     y: halfStepIn(v.y, -1, h),
     rotation: v.rotation,
@@ -50,6 +59,11 @@ function admitObject(v: unknown, w: number, h: number): BlueprintObject {
   };
   if (v.spanLength !== undefined) out.spanLength = intIn(v.spanLength, 1, 2 * BLUEPRINT_MAX_SIDE);
   if (v.corners !== undefined) out.corners = admitCorners(v.corners);
+  const was = written(v.catalogId);
+  if (was) {
+    const at = resizedPosition({ ...out, position: { x: out.x, y: out.y } }, was, getCatalogItem(out.catalogId));
+    if (inFrame(at.x, w) && inFrame(at.y, h)) { out.x = at.x; out.y = at.y; }
+  }
   return out;
 }
 
@@ -60,7 +74,15 @@ function admitBody(v: unknown): BlueprintBody {
   // The frame rests on (w + 1) * (h + 1) terrain cells.
   if (!Array.isArray(v.cells) || v.cells.length !== (w + 1) * (h + 1)) return bad();
   if (!Array.isArray(v.objects) || v.objects.length > w * h * MAX_OBJECTS_PER_CELL) return bad();
-  return { w, h, cells: v.cells.map(admitCell), objects: v.objects.map((o) => admitObject(o, w, h)) };
+  const written = writtenFootprints(v.footprints);
+  return { w, h, cells: v.cells.map(admitCell), objects: v.objects.map((o) => admitObject(o, w, h, written)) };
+}
+
+/** A body as files and stores write it: the body, and the footprints its items were written at
+ *  (`save/footprints.ts`) when any differs from the baseline. */
+export function blueprintBodyJson(body: BlueprintBody): Json {
+  const footprints = recordFootprints(body.objects.map((o) => o.catalogId));
+  return footprints ? { ...body, footprints } : { ...body };
 }
 
 /** A body as a blueprint file holds it, admitted by the file's rules, or null when it fails them. */
@@ -119,8 +141,14 @@ export function admitBlueprintRecord(v: unknown): BlueprintRecord | null {
 function recordJson(r: BlueprintRecord): Json {
   return {
     id: r.id, name: r.name, folder: r.folder, author: r.author, origin: r.origin, savedAt: r.savedAt,
-    appVersion: r.appVersion, body: r.body, thumbs: r.thumbs,
+    appVersion: r.appVersion, body: blueprintBodyJson(r.body), thumbs: r.thumbs,
   };
+}
+
+/** A record as the library stores it: every field, the library's own marks included, with its body
+ *  as a file writes one. */
+export function storedBlueprintRecord(r: BlueprintRecord): Json {
+  return { ...r, body: blueprintBodyJson(r.body) };
 }
 
 /** A file of `records`, each naming the folder it lands in. */

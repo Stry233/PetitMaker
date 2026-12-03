@@ -8,7 +8,7 @@ import { cellKey } from '../../../core/grid/rect';
 import { groundCommand } from '../../placement/ground-command';
 import { surfaceAt } from '../../macros/terrain/terrain';
 import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
-import { PLANET_PROFILE, ELEVATION_MAX } from '../../../core/game/profile';
+import { ELEVATION_MAX } from '../../../core/game/profile';
 import type { ContentType } from '../../../state/editing/edit-mode';
 import { getCatalogItem } from '../../../state/catalog';
 import { generateObjectId } from '../../../core/model/object-id';
@@ -34,22 +34,16 @@ interface PaintPlan {
   clipped?: boolean;
 }
 
-/** The highest layer a mountain stroke may raise a cell to: the planet profile's `maxLayer` while a
- *  planet's ground is shaped, the map's top layer otherwise. */
-function mountainCeiling(ctx: ToolContext): number {
-  return ctx.arming.groundEditable ? PLANET_PROFILE.maxLayer : ELEVATION_MAX;
-}
-
 /** How many layers one mountain stroke builds or takes: the armed thickness, and one in the planet
- *  session, whose ground is one layer and which offers no thickness. */
+ *  session, which offers no thickness. */
 export function strokeThickness(ctx: ToolContext): number {
   return ctx.arming.groundEditable ? 1 : ctx.arming.terrainThickness;
 }
 
 /** The layer a mountain stroke starting on `start` raises its cells to: `start` plus the stroke's
- *  thickness, never past the ceiling. */
+ *  thickness, never past the top layer. */
 function mountainTop(start: number, ctx: ToolContext): number {
-  return Math.min(start + strokeThickness(ctx), mountainCeiling(ctx));
+  return Math.min(start + strokeThickness(ctx), ELEVATION_MAX);
 }
 
 /**
@@ -112,14 +106,12 @@ export function surfaceLayerAt(coord: MacroCoord, ctx: ToolContext): number {
 /**
  * The surface a stroke pressed at `coord` starts on, which fixes what the whole stroke does, for the
  * plan, its ghost and the layer panel alike: the mountain brush raises the cells standing from it up
- * to `mountainTop`, and the water brush lies at it. The planet editor's ground is its one layer up to
- * the profile's ceiling, so a stroke there always starts below it.
+ * to `mountainTop`, and the water brush lies at it.
  */
 export function strokeStartAt(coord: MacroCoord, ctx: ToolContext, contentType: ContentType = ctx.arming.contentType): number {
   if (contentType !== 'mountain') return surfaceLayerAt(coord, ctx);
   const cell = getCell(ctx.state.cells, coord.x, coord.y);
-  const start = cell ? mountainBase(cell, ctx) : 0;
-  return ctx.arming.groundEditable ? Math.min(start, mountainCeiling(ctx) - 1) : start;
+  return cell ? mountainBase(cell, ctx) : 0;
 }
 
 /** The layer the layer panel shows for a stroke started on `start`: the top a mountain stroke builds,
@@ -160,10 +152,11 @@ const planSand = (cells: readonly MacroCoord[], ctx: ToolContext, alreadyPainted
 /** Water lies at the stroke's `layer` on the cells whose surface stands at it, one command for the
  *  footprint; every other cell is left as it is, never refused. Off-grid cells are dropped first:
  *  `getCell` returns null for them and V-WTR-01 would refuse the whole command for them. In the
- *  planet session water is a ground pond, and cells it cannot take (`pondCells`) are left out. */
+ *  planet session water on the ground layer is a pond, and cells it cannot take (`pondCells`) are left
+ *  out; water on raised ground plans as on a map. */
 function planWater(cells: readonly MacroCoord[], ctx: ToolContext, layer: number): PaintPlan {
   const level = cells.filter((c) => getCell(ctx.state.cells, c.x, c.y) !== null && surfaceLayerAt(c, ctx) === layer);
-  const group = ctx.arming.groundEditable ? pondCells(level, ctx, layer) : level;
+  const group = ctx.arming.groundEditable && layer === 0 ? pondCells(level, ctx, layer) : level;
   return { commands: group.length ? [paintTerrainCommand(group, TerrainType.Water, layer)] : [], refused: false };
 }
 

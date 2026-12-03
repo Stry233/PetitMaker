@@ -1,0 +1,48 @@
+{
+  "id": "furniture-meadow-bloom-sofa",
+  "category": "furniture",
+  "name": {
+    "en": "Meadow Bloom Sofa",
+    "zh": "草野小花沙发",
+    "ja": "草原の小花ソファ  ",
+    "ru": "Диван «Полевые цветы»",
+    "fr": "Canapé fleuraison des prairies",
+    "th": "โซฟาดอกไม้ในทุ่งหญ้า",
+    "id": "Meadow Bloom Sofa"
+  },
+  "icon": "furniture-meadow-bloom-sofa",
+  "width": 2,
+  "height": 1,
+  "loadValue": 186.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "座椅",
+    "Seating",
+    "沙发",
+    "Sofas & Armchairs"
+  ]
+}

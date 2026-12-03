@@ -1,0 +1,56 @@
+{
+  "id": "decoration-icy-fluorite-crystal-set",
+  "category": "decoration",
+  "name": {
+    "en": "Icy Fluorite Crystal Set",
+    "zh": "萤雪岩原矿组",
+    "ja": "スノーライトの原石セット",
+    "ru": "Набор минералов «Снежное свечение»",
+    "fr": "Ensemble de fluorite glacée",
+    "th": "ชุดแร่ดิบหินหิมะเรืองแสง",
+    "id": "Icy Fluorite Crystal Cluster"
+  },
+  "icon": "decoration-icy-fluorite-crystal-set",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "icy-fluorite"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "其他小摆件",
+    "Other Small Decorations"
+  ]
+}

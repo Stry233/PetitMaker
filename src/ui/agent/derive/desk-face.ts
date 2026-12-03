@@ -391,7 +391,7 @@ function phaseFace(
   const step = plan
     ? phase === 'paused'
       ? t('agent.dock_stage_of', { n: plan.doneCount, m: plan.stages.length })
-      : t('agent.dock_step_of', { n: plan.doneCount + 1, m: plan.stages.length })
+      : t('agent.dock_step_of', { n: plan.currentIndex + 1, m: plan.stages.length })
     : undefined;
   const aborted = phase === 'aborted' ? settledKind(view, ctx).job : undefined;
   const onMap = ctx.mapName ? t('agent.dock_on_map', { name: ctx.mapName }) : undefined;

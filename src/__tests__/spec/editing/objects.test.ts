@@ -184,11 +184,14 @@ describe('rotating objects', () => {
     const w = world();
     const at = w.openGround(12, 12);
     const house = place(w, 'building-myhouse', shift(at, 2, 2));
-    const { w: width, h: height } = { w: 7, h: 4 };
-    expect(groupBounds([house])).toEqual({ minX: at.x + 2, minY: at.y + 2, maxX: at.x + 2 + width, maxY: at.y + 2 + height });
+    const flat = groupBounds([house]);
     expect(w.sandbox.rotateObject(w.object(house.id)!, 90, { from: 0, to: 90 }).ok, 'on open ground it turns').toBe(true);
+    const turned = groupBounds([w.object(house.id)!]);
     w.undo();
-    place(w, TREE, shift(at, 3, 2 + height + 2));
+    // Turned, the house reaches a row further: a tree just past that row keeps its spacing from the
+    // house as it stands and is too close to it turned.
+    expect(turned.maxY).toBeGreaterThan(flat.maxY);
+    place(w, TREE, { x: turned.minX, y: turned.maxY });
     const before = picture(w);
     const res = w.sandbox.rotateObject(w.object(house.id)!, 90, { from: 0, to: 90 });
     expect(res.ok, 'with a tree where the turned house would reach').toBe(false);

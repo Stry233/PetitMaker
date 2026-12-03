@@ -3,6 +3,7 @@
  * Values go in by structured clone. A database slow on a slow device or a busy page is still working:
  * an operation past the deadline has not answered yet. Only IndexedDB missing, an open that errors or
  * stays blocked past the deadline, or the work's own error or abort (a full disk among them) fails one.
+ * No failed open or closed connection is kept: the next operation opens afresh, under its own deadline.
  */
 
 /** An operation's part on the open database: it passes its result to `done`, or calls `fail`. */
@@ -19,15 +20,21 @@ interface IdbStore {
   remove(): Promise<void>;
 }
 
+/** An open connection, and `drop`, which stops sharing it so the next operation opens afresh. */
+interface Connection {
+  readonly db: IDBDatabase;
+  readonly drop: () => void;
+}
+
 const idb = (): IDBFactory | null => (typeof indexedDB !== 'undefined' ? indexedDB : null);
 
 /** The database `name` with its one object store `store`; `deadlineMs` bounds a blocked open and `settle`'s wait. */
 export function idbStore(name: string, store: string, deadlineMs: number): IdbStore {
-  let opening: Promise<IDBDatabase | null> | null = null;
+  let opening: Promise<Connection | null> | null = null;
 
-  const open = (): Promise<IDBDatabase | null> => {
+  const open = (): Promise<Connection | null> => {
     if (opening) return opening;
-    const mine = new Promise<IDBDatabase | null>((resolve) => {
+    const mine = new Promise<Connection | null>((resolve) => {
       const f = idb();
       if (!f) { resolve(null); return; }
       let blocked: ReturnType<typeof setTimeout> | undefined;
@@ -40,10 +47,13 @@ export function idbStore(name: string, store: string, deadlineMs: number): IdbSt
           const db = req.result;
           // An open answering after the store gave up on it holds a connection nothing will use.
           if (gaveUp) { db.close(); return; }
+          const drop = (): void => { if (opening === mine) opening = null; };
           // Another tab deleting or upgrading the database (its Local data reset) waits on every open
           // connection, so this one closes and the next operation opens afresh.
-          db.onversionchange = () => { db.close(); if (opening === mine) opening = null; };
-          resolve(db);
+          db.onversionchange = () => { db.close(); drop(); };
+          // The browser closes a connection itself when the user clears site data or its store fails.
+          db.onclose = drop;
+          resolve({ db, drop });
         };
         req.onerror = () => { clearTimeout(blocked); resolve(null); };
         // A blocked open still succeeds once the other tab lets go, unless that tab never does.
@@ -51,29 +61,34 @@ export function idbStore(name: string, store: string, deadlineMs: number): IdbSt
       } catch { resolve(null); }
     });
     opening = mine;
+    void mine.then((conn) => { if (!conn && opening === mine) opening = null; });
     return mine;
   };
 
-  const exec = <T,>(db: IDBDatabase | null, work: IdbWork<T>): Promise<T> => new Promise<T>((resolve, reject) => {
+  const exec = <T,>(conn: Connection | null, work: IdbWork<T>): Promise<T> => new Promise<T>((resolve, reject) => {
     const fail = (): void => reject(new Error(`IndexedDB database ${name} unavailable`));
-    if (!db) { fail(); return; }
-    try { work(db, resolve, fail); } catch { fail(); }
+    if (!conn) { fail(); return; }
+    try { work(conn.db, resolve, fail); } catch (err) {
+      // A connection closed without its close event refuses every transaction this way.
+      if ((err as { name?: unknown } | null)?.name === 'InvalidStateError') conn.drop();
+      fail();
+    }
   });
 
   return {
-    run: (work) => open().then((db) => exec(db, work)),
-    settle: (work, fallback) => open().then((db) => new Promise((resolve) => {
-      const timer = db ? setTimeout(() => resolve(fallback), deadlineMs) : undefined;
+    run: (work) => open().then((conn) => exec(conn, work)),
+    settle: (work, fallback) => open().then((conn) => new Promise((resolve) => {
+      const timer = conn ? setTimeout(() => resolve(fallback), deadlineMs) : undefined;
       const give = (value: typeof fallback): void => { clearTimeout(timer); resolve(value); };
-      exec(db, work).then(give, () => give(fallback));
+      exec(conn, work).then(give, () => give(fallback));
     })),
     remove() {
       const f = idb();
       const was = opening;
       opening = null;
       if (!f) return Promise.resolve();
-      return (was ?? Promise.resolve(null)).then((db) => {
-        db?.close();
+      return (was ?? Promise.resolve(null)).then((conn) => {
+        conn?.db.close();
         return new Promise<void>((resolve) => {
           const timer = setTimeout(resolve, deadlineMs);
           const req = f.deleteDatabase(name);

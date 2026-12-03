@@ -5,10 +5,10 @@
   "name": {
     "en": "Rustic Dirt Path",
     "zh": "原始沙土路",
-    "ja": "素朴な土の道",
-    "ru": "Деревенская грунтовая дорожка",
-    "th": "ทางดินชนบท",
-    "id": "Jalan Tanah Pedesaan",
+    "ja": "砂の道",
+    "ru": "Простая земляная дорожка",
+    "th": "ทางเดินดินทรายธรมชาติ",
+    "id": "Rustic Dirt Path",
     "fr": "Chemin de terre rustique"
   },
   "color": "#eaa36b",

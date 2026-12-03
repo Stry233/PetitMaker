@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Setup validates credentials; management owns every model choice and completion. */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, fireEvent, act, screen } from '@testing-library/react';
+import { render, fireEvent, act, screen, waitFor } from '@testing-library/react';
 import { useEditorStore } from '../../../../state/store';
 import { translations } from '../../../../i18n/translations';
 import { SetupScreen } from '../../../../ui/agent/connection/SetupScreen';
@@ -80,12 +80,6 @@ afterEach(() => {
 });
 
 /** Lets an adapter request land: the module is imported dynamically, so the answer takes macrotasks. */
-const settle = async () => {
-  for (let i = 0; i < 8; i += 1) {
-    await act(async () => { await new Promise((resolve) => { setTimeout(resolve, 20); }); });
-  }
-};
-
 
 /** The panel at rest. */
 const IDLE_VIEW: PanelView = {
@@ -578,8 +572,7 @@ describe('the exits', () => {
     // The form checks the endpoint by itself; an empty catalogue leaves the model owed and routes to
     // the card.
     expect(screen.getByTestId('setup-screen').getAttribute('data-phase')).toBe('checking');
-    await settle();
-    expect(screen.queryByTestId('setup-screen'), 'the card has the zone now').toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('setup-screen'), 'the card has the zone now').toBeNull());
     expect(screen.getByTestId('manage-screen')).toBeTruthy();
 
     press('manage-model-dd');
@@ -759,5 +752,5 @@ describe('a sweep over event sequences', () => {
       'setup-act-address', 'setup-row-cross', 'setup-leave', 'left']) {
       expect([...visited], `the sweep never reached ${face}`).toContain(face);
     }
-  }, 60_000);
+  });
 });

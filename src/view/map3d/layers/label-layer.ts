@@ -5,8 +5,8 @@
  */
 import * as THREE from 'three';
 import { FontLoader, type Font } from 'three/examples/jsm/loaders/FontLoader.js';
-// MgOpen Helvetiker bold, vendored unmodified from three.js r169 (the package stopped shipping example fonts); matches the 2D legend's bold sans-serif weight.
-import helvetikerBold from '../../../assets/fonts/helvetiker_bold.typeface.json';
+// Three.js r169's Helvetiker Bold cut to the glyphs the legend draws, written by `scripts/internal/fonts/legend-font.mts`; matches the 2D legend's bold sans-serif weight.
+import legendBold from '../../../assets/fonts/legend-bold.typeface.json';
 import type { MapTemplate } from '../../../core/model/types';
 import { chunkColumnLabel, chunkRowLabel, mapChunkAxes, mapFrame } from '../../../core/grid/map-chunks';
 import { CHUNK_SIZE } from '../../../core/game/profile';
@@ -16,7 +16,7 @@ import { mapCenterOffset } from '../geometry/coords';
  *  are built as flat filled ShapeGeometry (crisp at any zoom, never a magnified raster). */
 let _legendFont: Font | null = null;
 function legendFont(): Font {
-  if (!_legendFont) _legendFont = new FontLoader().parse(helvetikerBold as unknown as Parameters<FontLoader['parse']>[0]);
+  if (!_legendFont) _legendFont = new FontLoader().parse(legendBold as unknown as Parameters<FontLoader['parse']>[0]);
   return _legendFont;
 }
 

@@ -6,10 +6,11 @@
 // render after every worker has been bundled, and writes the record over `WORKER_FILES_TOKEN` (the
 // value `define` gives `__PETIT_WORKER_FILES__`) as base64 JSON, which survives any string quoting.
 //
-// The map check's folder: `public/moderation/` keeps stable source names, and the build moves the
-// copy Vite writes to `dist/moderation/` into `dist/moderation/<content hash>/`. The folder name
-// changes exactly when a file in it does, so the host may cache every file under `/moderation/`
-// as immutable; `__PETIT_MODERATION_DIR__` carries the folder to the app.
+// The map check's folder: `public/moderation/` keeps stable source names, the build adds the OCR
+// engine's files from their packages under `ocr-core/`, and moves the copy Vite writes to
+// `dist/moderation/` into `dist/moderation/<content hash>/`. The folder name changes exactly when a
+// file in it does, so the host may cache every file under `/moderation/` as immutable;
+// `__PETIT_MODERATION_DIR__` carries the folder to the app.
 //
 // The size manifest: the splash weighs its progress by bytes, so the build lists every file it may
 // warm with its size once the output is final, and the development server answers the same path
@@ -19,6 +20,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync,
 import { join, relative, resolve } from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
 import { ASSET_SIZES_FILE, type AssetSizes } from '../src/platform/build/asset-sizes.ts';
+import { OCR_CORE_DIR, OCR_CORE_SOURCES } from '../src/pipelines/moderation/map/ocr-core.ts';
 
 export const WORKER_FILES_TOKEN = '__PETIT_WORKER_FILES_TOKEN__';
 
@@ -64,17 +66,51 @@ function filesUnder(dir: string): string[] {
   });
 }
 
-/** `moderation/<first 12 hex of a SHA-256 over every file's path and bytes>/`. */
-export function moderationDir(publicDir = resolve('public')): string {
+/** Each OCR engine file's path in the moderation folder, with the package file it is copied from. */
+function ocrCoreFilesUnder(modules: string): [string, string][] {
+  return Object.entries(OCR_CORE_SOURCES).map(([name, source]) => [`${OCR_CORE_DIR}${name}`, join(modules, source)]);
+}
+
+/** `moderation/<first 12 hex of a SHA-256 over every file's path and bytes>/`, the OCR engine's
+ *  copied files included. */
+export function moderationDir(publicDir = resolve('public'), modules = resolve('node_modules')): string {
   const root = join(publicDir, 'moderation');
   if (!existsSync(root)) return 'moderation/';
+  const files: [string, string][] = [
+    ...filesUnder(root).map((file): [string, string] => [relative(root, file).replace(/\\/g, '/'), file]),
+    ...ocrCoreFilesUnder(modules),
+  ];
   const hash = createHash('sha256');
-  for (const file of filesUnder(root).sort()) {
-    hash.update(relative(root, file).replace(/\\/g, '/'));
+  for (const [path, file] of files.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    hash.update(path);
     hash.update('\0');
     hash.update(readFileSync(file));
   }
   return `moderation/${hash.digest('hex').slice(0, 12)}/`;
+}
+
+const OCR_CORE_TYPES: Readonly<Record<string, string>> = { js: 'text/javascript', wasm: 'application/wasm' };
+
+/** The OCR engine's files in the moderation folder: emitted into the build's copy, which
+ *  `moderationFingerprint` then moves under its hash, and answered by the development server. */
+export function ocrCoreFiles(modules = resolve('node_modules')): Plugin {
+  const files = ocrCoreFilesUnder(modules);
+  return {
+    name: 'petit:ocr-core-files',
+    configureServer(server) {
+      const base = server.config.base.replace(/\/?$/, '/');
+      const served = new Map(files.map(([path, file]) => [`${base}moderation/${path}`, file]));
+      server.middlewares.use((req, res, next) => {
+        const file = served.get(req.url?.split('?')[0] ?? '');
+        if (!file) { next(); return; }
+        res.setHeader('Content-Type', OCR_CORE_TYPES[file.split('.').pop()!] ?? 'application/octet-stream');
+        res.end(readFileSync(file));
+      });
+    },
+    generateBundle() {
+      for (const [path, file] of files) this.emitFile({ type: 'asset', fileName: `moderation/${path}`, source: readFileSync(file) });
+    },
+  };
 }
 
 export function moderationFingerprint(dir: string): Plugin {

@@ -4,11 +4,11 @@
   "name": {
     "en": "Blue Mooncycle Rose",
     "zh": "蓝月季",
-    "ja": "ブルーバラ",
-    "ru": "Синяя роза",
-    "th": "กุหลาบน้ำเงิน",
-    "id": "Mawar Biru",
-    "fr": "Rose bleue"
+    "ja": "青いコウシンバラ",
+    "ru": "Синяя чайная роза",
+    "th": "กุหลาบจันทราสีน้ำเงิน",
+    "id": "Blue Mooncycle Rose",
+    "fr": "Rose lunaire bleue"
   },
   "aliases": [
     "玫瑰"
@@ -17,8 +17,7 @@
   "iconColor": "#9d9ede",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -32,5 +31,9 @@
   "plant": {
     "species": "flower-rose",
     "colorFamily": "blue"
-  }
+  },
+  "mainColors": [
+    "blue",
+    "white"
+  ]
 }

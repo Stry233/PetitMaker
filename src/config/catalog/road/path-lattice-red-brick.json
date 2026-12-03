@@ -5,11 +5,11 @@
   "name": {
     "en": "Lattice Red Brick Path",
     "zh": "井格红砖路",
-    "ja": "格子赤レンガの道",
-    "ru": "Красная кирпичная дорожка «решётка»",
+    "ja": "格子風赤タイルの道",
+    "ru": "Красная кирпичная дорога ёлочкой",
     "th": "ทางอิฐแดงลายตาราง",
-    "id": "Jalan Bata Merah Kisi",
-    "fr": "Chemin de briques rouges en treillis"
+    "id": "Lattice Red Brick Path",
+    "fr": "Chemin de briques rouges quadrillées"
   },
   "color": "#a85e3f",
   "width": 1,

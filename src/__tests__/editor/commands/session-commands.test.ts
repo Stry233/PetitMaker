@@ -83,15 +83,15 @@ afterEach(() => {
 
 describe('a session that holds the map, at the command door', () => {
   it('[UI-74] a planet being edited refuses what it does not offer and runs it again once it ends', async () => {
+    const mapShown = { ...s().layerVisibility };
     expect(startPlanetEditing(null, false)).toBe(true);
-    const shown = { ...s().layerVisibility };
     for (const [id, args] of NEVER_IN_SESSION) expect(await ran(id, args), id).toBe(false);
-    // The planet editor has no view switch, no hide toggle and no layer panel.
+    // The planet editor has no view switch and no hide toggle; its layer panel shows the canvas's layers.
     expect(await ran('view.toggle', { value: '3d' })).toBe(false);
-    expect(await ran('view.layer_visible', { layer: 2, visible: false })).toBe(false);
     expect(await ran('view.interface_hidden', { on: true })).toBe(false);
     expect(s().viewMode).toBe('2d');
-    expect(s().layerVisibility).toEqual(shown);
+    expect(await ran('view.layer_visible', { layer: 2, visible: false })).toBe(true);
+    expect(s().layerVisibility[1]).toBe(false);
     expect(MODAL_IDS.filter((id) => s().modals[id])).toEqual([]);
 
     // Its own controls: a ground mode, the menu's windows, the settings and undo.
@@ -103,6 +103,7 @@ describe('a session that holds the map, at the command door', () => {
     expect(await ran('selection.all')).toBe(true);
 
     stopPlanetEditing({ discard: true });
+    expect(s().layerVisibility).toEqual(mapShown);
     closeWindows();
     expect(await ran('window.open', { window: 'share' })).toBe(true);
     expect(s().modals.share).toBe(true);

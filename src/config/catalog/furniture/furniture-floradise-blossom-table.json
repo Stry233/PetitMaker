@@ -1,0 +1,50 @@
+{
+  "id": "furniture-floradise-blossom-table",
+  "category": "furniture",
+  "name": {
+    "en": "Floradise Blossom Table",
+    "zh": "花野栖居花桌",
+    "ja": "花薫る里のテーブル",
+    "ru": "Стол «Цветочная обитель»",
+    "fr": "Table florale floradis",
+    "th": "โต๊ะบุปผาที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Blossom Table"
+  },
+  "icon": "furniture-floradise-blossom-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.58
+    }
+  ],
+  "furnishing": {
+    "part": "low-table",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "茶几"
+  ]
+}

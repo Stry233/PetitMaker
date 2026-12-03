@@ -12,7 +12,8 @@ async function dimensions(layerHeight: number) {
     ...await importOriginal<typeof import('../../../../view/map3d/geometry/coords')>(),
     LAYER_HEIGHT: layerHeight,
   }));
-  const { modeledIds, getSpec } = await import('../../../../view/map3d/models/registry');
+  const { modeledIds, getSpec, loadModels } = await import('../../../../view/map3d/models/registry');
+  await loadModels(modeledIds());
   const { modelGeometry, disposeModels } = await import('../../../../view/map3d/models/build-model');
   const { archetypeGeometry, disposeArchetypes } = await import('../../../../view/map3d/models/object-archetypes');
   const { CATEGORIES } = await import('../../../../config/catalog/categories');

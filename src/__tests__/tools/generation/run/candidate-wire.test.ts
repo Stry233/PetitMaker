@@ -56,5 +56,5 @@ describe('a candidate on the wire', () => {
     expect(run.state.cellsVersion).toBe(state.cellsVersion ?? 0);
     expect(run.bare).toBe('ground');
     expect(run.outcome.placed).toBe(7);
-  }, 120_000);
+  });
 });

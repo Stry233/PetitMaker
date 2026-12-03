@@ -23,7 +23,7 @@ it('serves the first inference worker without changing the dependency graph or r
       for (const runtime of ['onnxruntime-web/webgpu', 'onnxruntime-web']) {
         expect(optimizer.metadata.optimized[runtime], `${runtime} is ready before Generate`).toBeDefined();
       }
-    }, { timeout: 15000 });
+    });
     const hash = optimizer.metadata.browserHash;
     const send = vi.spyOn(server.ws, 'send');
     const response = await fetch(`${origin}/src/pipelines/stylize/neural/neural.worker.ts?worker_file&type=module`);
@@ -40,4 +40,4 @@ it('serves the first inference worker without changing the dependency graph or r
     await server.close();
     rmSync(cache, { recursive: true, force: true });
   }
-}, 30000);
+});

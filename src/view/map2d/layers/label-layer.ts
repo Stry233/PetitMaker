@@ -1,5 +1,6 @@
 import * as PIXI from 'pixi.js-legacy';
 import { APP_FONT_FAMILY } from '../../../assets/fonts/family';
+import { onFontsSettled } from '../../../assets/fonts/settled';
 import { chunkColumnLabel, chunkRowLabel, mapChunkAxes, mapFrame } from '../../../core/grid/map-chunks';
 import type { MapTemplate } from '../../../core/model/types';
 import { TILE_SIZE } from '../geometry/world';
@@ -14,13 +15,19 @@ export class LabelLayer {
   readonly container = new PIXI.Container();
 
   /** Opens the owning renderer's render window. */
-  constructor(readonly requestRender: () => void) {}
+  constructor(readonly requestRender: () => void) {
+    // Each label is rasterized once in the face the browser has at that moment, so a build that ran before the web fonts loaded is redone.
+    this.stopFonts = onFontsSettled(() => { if (this.last) this.build(this.last.template, this.last.current); });
+  }
   private raf = 0;
+  private readonly stopFonts: () => void;
+  private last: { template: MapTemplate; current: () => boolean } | null = null;
 
   /** Rebuilds the legend for `template` over the next frames; `current` turning false stops it. */
   build(template: MapTemplate, current: () => boolean): void {
     cancelAnimationFrame(this.raf);
     this.clear();
+    this.last = { template, current };
 
     const frame = mapFrame(template);
     const { columns, rows } = mapChunkAxes(template);
@@ -60,8 +67,10 @@ export class LabelLayer {
     step();
   }
 
-  /** Stops a build in progress and frees the labels. */
+  /** Stops a build in progress, stops listening for fonts and frees the labels. */
   dispose(): void {
+    this.stopFonts();
+    this.last = null;
     cancelAnimationFrame(this.raf);
     this.clear();
   }

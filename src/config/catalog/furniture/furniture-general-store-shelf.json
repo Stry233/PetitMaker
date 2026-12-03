@@ -1,0 +1,46 @@
+{
+  "id": "furniture-general-store-shelf",
+  "category": "furniture",
+  "name": {
+    "en": "General Store Shelf",
+    "zh": "小卖部货架",
+    "ja": "売店の収納棚",
+    "ru": "Полка для магазина",
+    "fr": "Étagère Épicerie de quartier",
+    "th": "ชั้นวางของร้านของชำ",
+    "id": "General Store Shelf"
+  },
+  "icon": "furniture-general-store-shelf",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "general-store"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "furniture-floral-patchwork-kitty-pouf",
+  "category": "furniture",
+  "name": {
+    "en": "Floral Patchwork Kitty Pouf",
+    "zh": "花叶拼布猫猫凳",
+    "ja": "フラワーパッチワークの猫スツール",
+    "ru": "Котик-пуф «Цветные лоскутки»",
+    "fr": "Pouf chaton patchwork floral",
+    "th": "เก้าอี้ผ้าต่อลายดอกไม้แมวเหมียว",
+    "id": "Floral Patchwork Kitty Pouf"
+  },
+  "icon": "furniture-floral-patchwork-kitty-pouf",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "floral-patchwork"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

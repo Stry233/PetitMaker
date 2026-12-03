@@ -1,0 +1,46 @@
+{
+  "id": "furniture-supermarket-basket-stand",
+  "category": "furniture",
+  "name": {
+    "en": "Supermarket Basket Stand",
+    "zh": "超市购物篮架",
+    "ja": "スーパーの買い物かごラック  ",
+    "ru": "Стойка для корзин из супермаркета",
+    "fr": "Support de paniers de supermarché",
+    "th": "แท่นเก็บตะกร้าซูเปอร์มาร์เก็ต",
+    "id": "Supermarket Basket Stand"
+  },
+  "icon": "furniture-supermarket-basket-stand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 116.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "crate",
+    "series": "supermarket"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "储物箱"
+  ]
+}

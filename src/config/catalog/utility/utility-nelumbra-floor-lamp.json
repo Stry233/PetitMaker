@@ -1,0 +1,46 @@
+{
+  "id": "utility-nelumbra-floor-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Nelumbra Floor Lamp",
+    "zh": "裁荷地灯",
+    "ja": "ハスの葉のフロアライト",
+    "ru": "Торшер «Нелумбра»",
+    "fr": "Lampe nelumbra",
+    "th": "โคมไฟตั้งพื้นลายบัวตัด",
+    "id": "Nelumbra Floor Lamp"
+  },
+  "icon": "utility-nelumbra-floor-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp",
+    "series": "nelumbra"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "落地灯"
+  ]
+}

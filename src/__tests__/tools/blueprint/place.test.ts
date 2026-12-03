@@ -16,7 +16,7 @@ import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
 import type { PasteDoor } from '../../../tools/objects';
 
 const ROAD = 'path-blue-board';
-const STALL = 'building-stall';
+const STALL = 'other-medium-trading-rack';
 const RAMP = 'ramp-grassy';
 const TREE = 'tree-apple';
 const CABIN = 'building-bamboo-cabin';

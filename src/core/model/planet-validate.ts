@@ -1,7 +1,8 @@
 import { hasLandmark, landmarkGroundHolds, zonesReader } from './landmarks';
 import { onHalfGrid } from '../grid/rect';
 import { isCellZone } from '../game/zones';
-import { PLANET_PROFILE, ELEVATION_MAX, landmarkSpec } from '../game/profile';
+import { PLANET_PROFILE, landmarkSpec } from '../game/profile';
+import { decodePlanetTerrain } from './terrain-text';
 import type { MapTemplate } from './types';
 import { isCustomTemplate, planetTemplateId, PLANET_MAX_CELLS } from './planet';
 
@@ -31,8 +32,14 @@ export function validatePlanetTemplate(t: MapTemplate): 'id' | 'size' | 'zones' 
     if (!hasLandmark(p) || p.x < 0 || p.y < 0 || p.x + p.width > w || p.y + p.height > h) return 'landmark';
     if (!landmarkGroundHolds(spec, p, p.rotation ?? 0, zoneAt)) return 'landmark';
   }
-  if (t.terrain !== undefined && (!(t.terrain instanceof Uint8Array) || t.terrain.length !== w * h || t.terrain.some((e) => e > ELEVATION_MAX))) return 'terrain';
-  if (t.water !== undefined && (!(t.water instanceof Uint8Array) || t.water.length !== w * h || t.water.some((e) => e > 1))) return 'terrain';
+  if (t.cells !== undefined) {
+    if (typeof t.cells !== 'string') return 'terrain';
+    try {
+      decodePlanetTerrain(t.cells, w * h);
+    } catch {
+      return 'terrain';
+    }
+  }
   return null;
 }
 

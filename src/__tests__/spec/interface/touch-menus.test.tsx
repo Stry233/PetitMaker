@@ -9,7 +9,6 @@ import { MotionConfig } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { spec } from '../../_support/spec';
 import { JSDOM_WINDOW, atScale, sizeWindow } from '../../_support/viewport';
-import { TOUCH_UI_ZOOM_DEFAULT } from '../../../platform/storage/prefs';
 import { I18nProvider } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import { versionStore } from '../../../state/stylize-versions';
@@ -42,7 +41,8 @@ function menuZoom(card: HTMLElement): number {
 describe('menus in a window in touch mode', () => {
   spec('UI-27', 'the stylize provider and model menus draw at the lifted window size, not the bare chrome size', async () => {
     sizeWindow(844, 390);
-    atScale(TOUCH_UI_ZOOM_DEFAULT);
+    // A scale at which the window's own controls draw smaller than a fingertip, so it is lifted.
+    atScale(1.25);
     render(<StylizeWindow onClose={() => {}} listModels={async () => ['gemini-2.5-flash-image', 'gemini-2.5-pro-image']} />, { wrapper: Touch });
     await settle();
     const dialog = screen.getByRole('dialog', { name: 'Map illustration' });

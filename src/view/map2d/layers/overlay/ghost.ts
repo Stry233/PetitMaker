@@ -4,6 +4,7 @@ import { getCatalogItem } from '../../../../state/catalog';
 import { objectSpritePose } from '../../draw/object-sprite';
 import { poseSprite } from '../../draw/sprite-fit';
 import { materialTexture } from '../../draw/road-surface';
+import { iconTexture } from '../../draw/icon-texture';
 import { drawRoadShape, drawTrimmedBlock } from '../../draw/trim-shapes';
 import { cellsBounds, cellKey } from '../../../../core/grid/rect';
 import { TerrainType, type Corners, type GridState, type PlacedObject, type Rotation } from '../../../../core/model/types';
@@ -66,7 +67,7 @@ export function ghostObject({ catalogId, x, y, rotation, elevation, spanLength }
 export function paintItemSprite(g: PIXI.Sprite, obj: PlacedObject, valid: boolean, repaint: () => void): boolean {
   const pose = objectSpritePose(obj, getCatalogItem(obj.catalogId));
   if (!pose) { g.visible = false; return false; }
-  const tex = pose.art.kind === 'icon' ? PIXI.Texture.from(pose.art.url) : materialTexture(pose.art.pattern, repaint);
+  const tex = pose.art.kind === 'icon' ? iconTexture(pose.art.icon) : materialTexture(pose.art.pattern, repaint);
   poseSprite(g, pose, tex, { x: obj.position.x * TILE_SIZE, y: obj.position.y * TILE_SIZE }, repaint);
   g.tint = ghostTint(valid);
   return true;
@@ -100,9 +101,8 @@ export class OverlayGhosts {
   /** The lookup the road ghost's surface reads. */
   private roadLookup: RoadLookup | null = null;
 
-  /** The latest ghost request; rebuilt at most once per frame. */
+  /** The latest ghost request, built by the next frame's `flush`. */
   private pendingGhost: GhostRequest | null = null;
-  private ghostRaf = 0;
 
   /**
    * Show a placement or the preview card over `cells`.
@@ -112,7 +112,7 @@ export class OverlayGhosts {
    */
   showGhost({ grid, cells }: MixedCellSet, paint: GhostPaint, trim?: readonly TrimmedCell[], losses?: readonly GhostCell[]): void {
     this.pendingGhost = { kind: 'cells', cells, paint, grid, trim, losses };
-    this.scheduleGhostBuild();
+    this.host.requestRender();
   }
 
   /**
@@ -123,7 +123,7 @@ export class OverlayGhosts {
    */
   showGhostSpans(spans: RowSpan[], paint: GhostPaint, grid: GridId, trim?: readonly TrimmedCell[]): void {
     this.pendingGhost = { kind: 'spans', spans, paint, grid, trim };
-    this.scheduleGhostBuild();
+    this.host.requestRender();
   }
 
   private placementGhost: PIXI.Sprite | null = null;
@@ -180,38 +180,34 @@ export class OverlayGhosts {
     this.dropPlacementGhost();
     this.clearGroupPlacementGhost();
     this.pendingGhost = { kind: 'clear' };
-    this.scheduleGhostBuild();
+    this.host.requestRender();
   }
 
-  private scheduleGhostBuild(): void {
-    if (this.host.disposed || this.ghostRaf) return;
-    this.ghostRaf = requestAnimationFrame(() => {
-      this.ghostRaf = 0;
-      const p = this.pendingGhost;
-      this.pendingGhost = null;
-      if (!p) return;
-      this.host.requestRender();
-      this.ghostGraphics.clear();
-      this.blockGraphics.clear();
-      this.roadLayers.own.slot.visible = false;
-      this.roadLayers.beside.slot.visible = false;
-      this.previewIcon.visible = false;
-      if (p.kind === 'clear') return;
-      // A gain-less ghost with something to lose still has something to draw (a run that only
-      // strips a coating and lays nothing back).
-      const empty = p.kind === 'cells' ? p.cells.length === 0 && !(p.losses && p.losses.length > 0) : p.spans.length === 0;
-      if (empty) return;
-      // 0) the loss wash, under the gain: what this shape would replace, drawn first so a cell
-      //    that both loses and gains reads as a gain over a loss rather than the reverse.
-      if (p.kind === 'cells' && p.losses && p.losses.length > 0) {
-        const lossSpans = mergeCellSpans(p.losses.map((c) => ({ x: c.x, y: c.y, grid: cellGrid(c, p.grid) })));
-        this.ghostGraphics.beginFill(GHOST_LOSS, GHOST_WASH_ALPHA.map2d);
-        for (const sp of lossSpans) spanRect(this.ghostGraphics, sp);
-        this.ghostGraphics.endFill();
-      }
-      if (isPreviewCell(p.paint)) this.buildCard(p, p.paint);
-      else this.buildPlacement(p, p.paint);
-    });
+  /** Builds the latest ghost request; the renderer calls it in every frame it draws, before drawing. */
+  flush(): void {
+    const p = this.pendingGhost;
+    this.pendingGhost = null;
+    if (!p || this.host.disposed) return;
+    this.ghostGraphics.clear();
+    this.blockGraphics.clear();
+    this.roadLayers.own.slot.visible = false;
+    this.roadLayers.beside.slot.visible = false;
+    this.previewIcon.visible = false;
+    if (p.kind === 'clear') return;
+    // A gain-less ghost with something to lose still has something to draw (a run that only
+    // strips a coating and lays nothing back).
+    const empty = p.kind === 'cells' ? p.cells.length === 0 && !(p.losses && p.losses.length > 0) : p.spans.length === 0;
+    if (empty) return;
+    // 0) the loss wash, under the gain: what this shape would replace, drawn first so a cell
+    //    that both loses and gains reads as a gain over a loss rather than the reverse.
+    if (p.kind === 'cells' && p.losses && p.losses.length > 0) {
+      const lossSpans = mergeCellSpans(p.losses.map((c) => ({ x: c.x, y: c.y, grid: cellGrid(c, p.grid) })));
+      this.ghostGraphics.beginFill(GHOST_LOSS, GHOST_WASH_ALPHA.map2d);
+      for (const sp of lossSpans) spanRect(this.ghostGraphics, sp);
+      this.ghostGraphics.endFill();
+    }
+    if (isPreviewCell(p.paint)) this.buildCard(p, p.paint);
+    else this.buildPlacement(p, p.paint);
   }
 
   /** The cells on the ghost's own grid, merged into row spans, with the trimmed ones left out to be
@@ -573,8 +569,7 @@ export class OverlayGhosts {
   }
 
   dispose(): void {
-    if (this.ghostRaf) cancelAnimationFrame(this.ghostRaf);
-    this.ghostRaf = 0;
+    this.pendingGhost = null;
     this.stopTurn?.();
     this.stopTurn = null;
   }

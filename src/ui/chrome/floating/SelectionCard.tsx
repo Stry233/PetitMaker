@@ -28,7 +28,8 @@ import { useEditorStore } from '../../../state/store';
 import { getCatalogItem } from '../../../state/catalog';
 import { formatLoad } from '../../../i18n/load';
 import { localizedName, useLocale, useT } from '../../../i18n/context';
-import { iconUrl } from '../../../assets/icon-urls';
+import { iconArt, type IconArt } from '../../../assets/icon-urls';
+import { IconImage } from '../../primitives/IconImage';
 import { pressCommand } from '../../../editor/commands/run';
 import { selectedGroup } from '../../../state/placed-groups';
 import { selectedGroupName } from '../../../editor/editing/blueprint';
@@ -103,10 +104,10 @@ function CardTool({ name, side, onPress, danger = false, attrs, toolRef, childre
 }
 
 /** The round picture a selection is named by: its item's icon or colour, a count for a group. */
-export function Thumb({ src, color, count, glyph }: { src?: string; color?: string; count?: number; glyph?: ReactNode }) {
+export function Thumb({ art, color, count, glyph }: { art?: IconArt; color?: string; count?: number; glyph?: ReactNode }) {
   return (
     <span data-testid="selection-thumb" style={{ position: 'relative', width: THUMB, height: THUMB, flex: 'none', borderRadius: '50%', background: INSET, color: INK, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      {glyph ?? (src ? <img src={src} alt="" draggable={false} style={{ width: '80%', height: '80%', objectFit: 'contain', pointerEvents: 'none' }} />
+      {glyph ?? (art ? <IconImage art={art} width={THUMB * 0.8} height={THUMB * 0.8} style={{ pointerEvents: 'none' }} />
         : color ? <span style={{ width: '56%', height: '56%', borderRadius: radii.sm, background: color }} /> : null)}
       {count !== undefined && (
         <span style={{ position: 'absolute', right: -3, bottom: -3, minWidth: 18, height: 18, padding: '0 4px', borderRadius: radii.pill, background: INK, color: PLATE, ...roleFont('small'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{count}</span>
@@ -271,14 +272,14 @@ function CardBody({ target, selection, gs, t, locale, source }: {
   let title = '';
   let thumb: ReactNode = null;
   const facts: [string, string][] = [];
-  let kinds: { catalogId: string; name: string; icon?: string; n: number }[] = [];
+  let kinds: { catalogId: string; name: string; icon?: IconArt; n: number }[] = [];
   /** A placed blueprint's terrain by kind, each with its swatch, only where it laid some. */
   const terrains: { id: 'mountain' | 'water'; label: string; color: string }[] = [];
   if (target.plural) {
     const group = groupSummary(gs, selectedObjectIds(source ? source.read().selection : useEditorStore.getState().selection));
     kinds = group.kinds.map(({ catalogId, n }) => {
       const item = getCatalogItem(catalogId);
-      return { catalogId, n, name: item ? localizedName(item.name, locale) : catalogId, icon: item?.icon ? iconUrl(item.icon) : undefined };
+      return { catalogId, n, name: item ? localizedName(item.name, locale) : catalogId, icon: item?.icon ? iconArt(item.icon) : undefined };
     });
     if (placed) {
       // A placed blueprint is one thing, named by the map: its frame, its load and the layer it stands
@@ -294,7 +295,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
       facts.push([t('selection.layer'), layerName(t, placed.base)]);
     } else {
       title = t('units.objects', { n: group.count });
-      thumb = <Thumb src={kinds[0]?.icon} count={group.count} />;
+      thumb = <Thumb art={kinds[0]?.icon} count={group.count} />;
       facts.push([t('selection.kinds'), String(kinds.length)]);
       facts.push([t('selection.load'), formatLoad(locale, group.load, group.loadUnknown)]);
       facts.push([t('selection.count'), String(group.count)]);
@@ -304,7 +305,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
     const item = getCatalogItem(obj.catalogId);
     const one = objectSummary(gs, obj);
     title = item ? localizedName(item.name, locale) : obj.catalogId;
-    thumb = <Thumb src={item?.icon ? iconUrl(item.icon) : undefined} color={item?.color} />;
+    thumb = <Thumb art={item?.icon ? iconArt(item.icon) : undefined} color={item?.color} />;
     facts.push([t('selection.size'), `${one.size.w}×${one.size.h}`]);
     facts.push([t('selection.load'), formatLoad(locale, one.load, one.loadUnknown)]);
     facts.push([t('selection.placed'), one.maxCount ? `${one.placed}/${one.maxCount}` : String(one.placed)]);
@@ -313,7 +314,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
     const terrain = getCell(gs.cells, target.block.x, target.block.y)?.terrain;
     const mountain = terrain?.type === TerrainType.Mountain;
     title = t(mountain ? 'mode.mountain' : 'mode.water');
-    thumb = <Thumb src={MODE_ICONS[mountain ? 'mountain' : 'water'].rest} />;
+    thumb = <Thumb art={{ url: MODE_ICONS[mountain ? 'mountain' : 'water'].rest }} />;
     if (terrain) facts.push([t('selection.layer'), layerName(t, mountain ? surfaceElevation(terrain) : terrain.elevation)]);
   }
   const facing = target.object && target.faceable ? String(target.object.rotation) as Facing : null;
@@ -430,7 +431,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
                       <motion.button key={k.catalogId} type="button" data-testid="selection-kind" {...profiles.row} onClick={() => narrow(k.catalogId)}
                         aria-label={t('selection.only_kind', { name: k.name })}
                         style={{ ...btnReset, ...KIND_ROW }}>
-                        <Thumb src={k.icon} />
+                        <Thumb art={k.icon} />
                         <span style={ROW_NAME}>{k.name}</span>
                         <span style={{ color: skin.muted }}>×{k.n}</span>
                       </motion.button>

@@ -24,7 +24,6 @@ import {
   editorBlueprintLibrary, giveBlueprintExamples, watchArmedBlueprint, watchBlankThumbs, watchUnreviewedBlueprints,
 } from '../editing/blueprint';
 import { BlueprintLibraryWiped } from '../../io/storage/blueprint-library';
-import { newMap } from '../operations/map';
 import { reviewBlueprintText, reviewCustomTags, reviewGroupText, reviewPlanetNames } from '../review/edition-review';
 import { autosave } from './autosave';
 import { installDeviceWiring } from './device-wiring';
@@ -34,10 +33,13 @@ import { watchCurveSession } from './tool-wiring';
 import { installPlanetOverlays } from './planet-overlays';
 import { installRepairWatch } from './landmark-repair';
 import { onSessionLibraryChange, sessionLibraryPlace, whenAssistantJobRuns } from './planet-editing';
-import { whenRestoreDeclined } from './restore';
+import { restoreOffer, whenRestoreDeclined } from './restore';
 import { announceArrival } from './arrival';
 import { watchUncheckedPlanetNames } from './planet-library';
 import { offerTourAtStart } from './tour';
+import { openFresh } from './planet-switch';
+import { watchStartChoice } from './start-choice';
+import { hasOriginalTerrain } from '../../core/model/template';
 
 /** Resolves the motion preference against the device's own setting and publishes the effective
  *  value to the gates that cannot read the store: the canvas loops and Framer's reading
@@ -61,8 +63,8 @@ export function watchReducedMotion(): () => void {
 /** Readies the page before the first render: the DOM stencil browser every shelf draws stencils
  *  with, the device detectors' store mirror (page-wide, never stopped), the reduced-motion gates'
  *  first value, so no frame is drawn before it, the blueprint library's
- *  first read, its examples on a first visit and the text review of what it holds, and the first map when none is live, so the views mount over a map rather than
- *  installing one themselves. */
+ *  first read, its examples on a first visit and the text review of what it holds, and the first map when none is live, started as Settings'
+ *  start for new maps says, so the views mount over a map rather than installing one themselves. */
 export function prepareEditor(): void {
   installStencilBrowser(DOM_STENCIL_BROWSER);
   installDeviceWiring();
@@ -73,7 +75,7 @@ export function prepareEditor(): void {
   void library.load()
     .then(() => giveBlueprintExamples(library).catch(failed('examples')))
     .then(reviewBlueprintText).catch(failed('load'));
-  if (!editorPort.live()) newMap(editorPort, DEFAULT_MAP);
+  if (!editorPort.live()) openFresh(DEFAULT_MAP, hasOriginalTerrain(DEFAULT_MAP) ? useEditorStore.getState().newMapStart : 'flat');
 }
 
 /** What the session reads from the presentation layer and the edition. */
@@ -136,7 +138,8 @@ function watchSessionPlanetName(): () => void {
  * Schedules an autosave after every map edit and every change of the map, its notes or its
  * annotations, never while a planet session holds the scratch canvas or a landmark repair is under
  * way, and not for the map a cancelled repair brings back, which the autosave already holds. The map
- * live at install, or the first one installed after none, is saved as `initialize`. The autosave is
+ * live at install, the first one installed after none and one opened while the saved session is on
+ * offer are saved as `initialize`, which writes only a map holding something. The autosave is
  * held while a Show me has the map on loan (`tourBorrow`), so a try is never saved, and let go as
  * the Show me gives the map back.
  */
@@ -161,7 +164,10 @@ function installAutosaveTriggers(): () => void {
     const was = previous.repairSession;
     if (was?.phase === 'hand' && next.gridState === was.cancelTo?.gridState) return;
     if (next.gridState !== previous.gridState || next.annotationsEpoch !== previous.annotationsEpoch || notesChanged) {
-      if (previous.gridState) autosave.schedule(next.gridState);
+      // A map opened while the saved session is still on offer, as the start question's answer
+      // opens one, is written only where it holds something, so a fresh map never replaces the save.
+      const opened = next.gridState !== previous.gridState;
+      if (previous.gridState && !(opened && restoreOffer())) autosave.schedule(next.gridState);
       else autosave.schedule(next.gridState, 'initialize');
     }
   });
@@ -216,12 +222,14 @@ function watchRegionBrush(): () => void {
  * the planet session's overlays, the retirement of illustration takes a map edit made stale, open
  * window or not, and the back stack's reading of the editor's states from the start, so it holds
  * them in the order they were entered, with Android's back answering it. The visit's offer of the
- * welcome tips is made first, before anything here writes the autosave it reads. Returns the stop,
+ * welcome tips is made first, before anything here writes the autosave it reads, and the start
+ * question follows the tips (`start-choice.ts`). Returns the stop,
  * which removes them in reverse order.
  */
 export function installEditorSession({ frameFlashMs, onRestoreDeclined, assistantJobRunning }: EditorSessionOptions): () => void {
   offerTourAtStart();
   const stops = [
+    watchStartChoice(),
     announceBootArrival(),
     watchReducedMotion(),
     onRestoreDeclined ? whenRestoreDeclined(onRestoreDeclined) : () => {},

@@ -1,0 +1,51 @@
+{
+  "id": "decoration-leisurely-pause-tea-stove",
+  "category": "decoration",
+  "name": {
+    "en": "Leisurely Pause Tea Stove",
+    "zh": "得闲茶炉",
+    "ja": "閑暇のやかん  ",
+    "ru": "Жаровня для чаепития «Блаженная нега»",
+    "fr": "Réchaud à thé Loisirs paisibles",
+    "th": "เตาอุ่นชายามว่าง",
+    "id": "Leisurely Pause Tea Stove"
+  },
+  "icon": "decoration-leisurely-pause-tea-stove",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "hearth",
+    "series": "leisurely-pause"
+  },
+  "mainColors": [
+    "grey",
+    "brown"
+  ]
+}

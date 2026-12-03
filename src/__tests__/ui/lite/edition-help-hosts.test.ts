@@ -37,5 +37,5 @@ describe('[UI-25] generation in each Lite host', () => {
     }
     expect(build.HELP_PAGES.generate!.ledeKey).toBe('lite.help_generate');
     expect(build.tour).toEqual({ body: 'tour.generate_body', kinds: 'tour.show.generate_kinds' });
-  }, 60_000);
+  });
 });

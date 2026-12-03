@@ -1,0 +1,49 @@
+{
+  "id": "furniture-daisy-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Daisy Stool",
+    "zh": "印花小圆凳",
+    "ja": "デイジーの丸イス",
+    "ru": "Табурет «Ромашка»",
+    "fr": "Tabouret marguerite",
+    "th": "เก้าอี้สตูลพิมพ์ลายดอก",
+    "id": "Daisy Stool"
+  },
+  "icon": "furniture-daisy-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "小凳",
+    "Stools"
+  ]
+}

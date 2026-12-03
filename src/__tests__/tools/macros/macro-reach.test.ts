@@ -32,7 +32,7 @@ function reach(seed: number, maxElevation: number): Record<MacroId, number> {
     for (let x = 8; x < SIZE - 8 && stalls.length < 8; x += 11) {
       const cell = state.cells[y]![x]!;
       if (cell.zone !== CellZone.Grass || cell.terrain) continue;
-      const obj = { id: generateObjectId(), catalogId: 'building-stall', position: { x, y }, rotation: 0 as const, elevation: 0 };
+      const obj = { id: generateObjectId(), catalogId: 'other-medium-trading-rack', position: { x, y }, rotation: 0 as const, elevation: 0 };
       if (exec.execute({ type: CommandType.PlaceObject, object: obj }).success) stalls.push({ x, y });
     }
   }
@@ -69,4 +69,4 @@ describe('a macro reaches the map a person has', () => {
   it.each(['raise', 'roads', 'patch-tree', 'patch-flora'] as const)('%s builds nearly everywhere it is aimed', (id) => {
     expect(rates[id]).toBeGreaterThan(0.8);
   });
-}, 300_000);
+});

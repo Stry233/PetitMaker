@@ -1,0 +1,42 @@
+{
+  "id": "decoration-amberfall-blue-gems",
+  "category": "decoration",
+  "name": {
+    "en": "Amberfall Blue Gems",
+    "zh": "千珀晶矿蓝",
+    "ja": "アンバーフォールの水晶・ブルー",
+    "ru": "Синий переливчатый кристалл",
+    "fr": "Gemmes bleues brutes Ambre millénaire",
+    "th": "ผลึกแร่แอมเบอร์ฟอลล์สีน้ำเงิน",
+    "id": "Amberfall Rough Blue Gemstones"
+  },
+  "icon": "decoration-amberfall-blue-gems",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

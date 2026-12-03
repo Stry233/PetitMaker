@@ -1,0 +1,53 @@
+{
+  "id": "decoration-bazaar-magic-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Bazaar Magic Plushie",
+    "zh": "星空街魔术玩偶",
+    "ja": "マーケットのマジカルぬいぐるみ",
+    "ru": "Волшебная игрушка с Галактического базара",
+    "fr": "Poupée magique bazar",
+    "th": "ตุ๊กตามายากลห้วงดารา",
+    "id": "Bazaar Magic Plushie"
+  },
+  "icon": "decoration-bazaar-magic-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 222,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "plush",
+    "series": "bazaar"
+  },
+  "mainColors": [
+    "red"
+  ],
+  "gameWords": [
+    "玩偶"
+  ]
+}

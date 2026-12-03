@@ -2,7 +2,9 @@
  * Registry of every persisted key. Each preference defines its parser and fallback. New keys use
  * the `petit-planet-` prefix; existing non-prefixed keys remain stable for saved preferences.
  */
-import { LOCALES, type Locale } from '../../core/model/locale';
+import type { Locale } from '../../core/model/locale';
+import type { PlanetStart } from '../../core/model/template';
+import { EDITION_LOCALES } from '../build/edition';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../../core/game/profile';
 import { stepIn } from '../../core/base/cycle';
 import type { InputMode } from '../device/input-mode';
@@ -18,6 +20,8 @@ export type ViewMode = typeof VIEW_MODES[number];
 /** Animation preference: 'system' follows the OS prefers-reduced-motion, the others override it. */
 export const MOTION_PREFS = ['system', 'reduced', 'full'] as const;
 export type MotionPref = typeof MOTION_PREFS[number];
+/** How a new map starts on a planet with terrain of its own, in Settings' order. */
+export const NEW_MAP_STARTS = ['original', 'flat'] as const satisfies readonly PlanetStart[];
 /** Whether motion is reduced under `pref` on a device whose own setting asks for it (`os`) or not:
  *  the one resolution every reduced-motion gate is published from. */
 export function resolveReducedMotion(pref: MotionPref, os: boolean): boolean {
@@ -36,11 +40,12 @@ export function nextGridMode(mode: GridMode): GridMode {
 export const DOCK_SIDES = ['left', 'right'] as const;
 export type DockSide = typeof DOCK_SIDES[number];
 
-/** Browser language by prefix (`fr-CA` to `fr`, `zh-Hant` to `zh`), else English. */
+/** Browser language by prefix (`fr-CA` to `fr`, `zh-Hant` to `zh`) among the languages this build
+ *  offers, else English. */
 function browserLocale(): Locale {
   if (typeof navigator === 'undefined' || !navigator.language) return 'en';
   const tag = navigator.language.toLowerCase();
-  return LOCALES.find((locale) => tag.startsWith(locale)) ?? 'en';
+  return EDITION_LOCALES.find((locale) => tag.startsWith(locale)) ?? 'en';
 }
 
 interface PrefDef<T> {
@@ -77,6 +82,20 @@ const parseNames = (raw: string): string[] | null => {
 const asBool = (raw: string): boolean | null => (raw === '1' ? true : raw === '0' ? false : null);
 const fromBool = (v: boolean): string => (v ? '1' : '0');
 
+/** What this browser's library was given of the example blueprints: their edition, and when the latest
+ *  example it was given joined (its `savedAt`), null in a mark written before that was kept. */
+interface ExamplesGiven { readonly edition: string; readonly joined: number | null }
+
+// '' and '0' are none; any other text is a mark from before the time was kept: '1' or an edition.
+const parseExamplesGiven = (raw: string): ExamplesGiven | null => {
+  if (raw === '' || raw === '0') return null;
+  if (!raw.startsWith('{')) return { edition: raw, joined: null };
+  try {
+    const v = JSON.parse(raw) as Record<string, unknown>;
+    return typeof v.edition === 'string' && typeof v.joined === 'number' && Number.isFinite(v.joined) ? { edition: v.edition, joined: v.joined } : null;
+  } catch { return null; }
+};
+
 /** For blobs another module parses: store and return the string untouched. */
 const raw = (r: string): string => r;
 const none = (): string => '';
@@ -86,7 +105,7 @@ export const UI_ZOOM_MIN = 0.6;
 export const UI_ZOOM_MAX = 1.8;
 export const UI_ZOOM_DEFAULT = 1;
 /** Touch mode's default UI scale on an upright screen: a fingertip reads and reaches a larger interface. */
-export const TOUCH_UI_ZOOM_DEFAULT = 1.25;
+export const TOUCH_UI_ZOOM_DEFAULT = 1.1;
 /** Touch mode's default UI scale on a wide screen, whose short height crowds the upright size. */
 export const TOUCH_WIDE_UI_ZOOM_DEFAULT = 1.05;
 
@@ -136,7 +155,7 @@ export function clampUiZoom(z: number): number {
 }
 
 export const PREFS = {
-  locale:         pref<Locale>({    key: 'petit-planet-locale',          parse: oneOf(LOCALES), fallback: browserLocale }),
+  locale:         pref<Locale>({    key: 'petit-planet-locale',          parse: oneOf(EDITION_LOCALES), fallback: browserLocale }),
   uiZoom:         pref<number>({    key: 'petit-planet-ui-zoom',         parse: inRange(UI_ZOOM_MIN, UI_ZOOM_MAX), fallback: () => UI_ZOOM_DEFAULT }),
   touchUiZoom:    pref<number>({    key: 'petit-planet-touch-ui-zoom',   parse: inRange(UI_ZOOM_MIN, UI_ZOOM_MAX), fallback: () => TOUCH_UI_ZOOM_DEFAULT }),
   touchWideUiZoom: pref<number>({   key: 'petit-planet-touch-wide-ui-zoom', parse: inRange(UI_ZOOM_MIN, UI_ZOOM_MAX), fallback: () => TOUCH_WIDE_UI_ZOOM_DEFAULT }),
@@ -147,6 +166,9 @@ export const PREFS = {
   splashDone:     pref<string>({    key: 'petit-planet-splash-done',     parse: raw, fallback: none }),
   // Wayland Chromium can mis-size custom cursor bitmaps under fractional display scaling.
   systemCursors:  pref<boolean>({   key: 'petit-planet-system-cursors',  parse: asBool, fallback: () => false, write: fromBool }),
+  // How every new map starts, set in Settings and by the start question's answer; unset until either
+  // set it, which the start question reads as never asked (`editor/session/start-choice.ts`).
+  newMapStart:    pref<PlanetStart>({ key: 'petit-planet-map-start', parse: oneOf(NEW_MAP_STARTS), fallback: () => 'original' }),
   // Whether an installed app enters immersive mode at its first tap; the Settings button sets it.
   installedImmersive: pref<boolean>({ key: 'petit-planet-installed-immersive', parse: asBool, fallback: () => true, write: fromBool }),
   motionPref:     pref<MotionPref>({ key: 'petit-planet-motion',         parse: oneOf(MOTION_PREFS), fallback: () => 'system' }),
@@ -167,8 +189,11 @@ export const PREFS = {
   inAppBrowserSeen:pref<boolean>({ key: 'petit.inAppBrowserNoticeSeen',   parse: asBool, fallback: () => false, write: fromBool }),
   // The object shelf's brush button has been pointed out once, or pressed before it was.
   brushHintSeen:   pref<boolean>({ key: 'petit-planet-brush-hint-seen',  parse: asBool, fallback: () => false, write: fromBool }),
-  // The blueprint library has been given its examples once, so a deleted one never comes back.
-  blueprintExamplesGiven: pref<boolean>({ key: 'petit-planet-blueprint-examples-given', parse: asBool, fallback: () => false, write: fromBool }),
+  // What the example blueprints this browser's library was given, null for none, so a deleted one never
+  // comes back; releases before editions stored '1' for given and '0' for not.
+  blueprintExamplesGiven: pref<ExamplesGiven | null>({
+    key: 'petit-planet-blueprint-examples-given', parse: parseExamplesGiven, fallback: () => null, write: (v) => (v === null ? null : JSON.stringify(v)),
+  }),
   // The app version this browser last opened; empty until a first visit records one.
   lastSeenVersion: pref<string>({  key: 'petit-planet-last-seen-version', parse: raw, fallback: none }),
 

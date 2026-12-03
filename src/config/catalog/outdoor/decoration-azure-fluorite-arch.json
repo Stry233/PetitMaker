@@ -1,0 +1,45 @@
+{
+  "id": "decoration-azure-fluorite-arch",
+  "category": "outdoor",
+  "name": {
+    "en": "Azure Fluorite Arch",
+    "zh": "苍蓝萤石拱门",
+    "ja": "ブルーフローライトのガーデンアーバー  ",
+    "ru": "Арка «Лазурный флюорит»",
+    "fr": "Arche en fluorite turquoise",
+    "th": "ซุ้มประตูหินฟลูออไรต์สีคราม",
+    "id": "Azure Fluorite Arch"
+  },
+  "icon": "decoration-azure-fluorite-arch",
+  "width": 3,
+  "height": 1,
+  "loadValue": 195.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "arch"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "拱门"
+  ]
+}

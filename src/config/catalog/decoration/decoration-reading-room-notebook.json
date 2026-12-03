@@ -1,0 +1,53 @@
+{
+  "id": "decoration-reading-room-notebook",
+  "category": "decoration",
+  "name": {
+    "en": "Reading Room Notebook",
+    "zh": "阅读室笔记本",
+    "ja": "閲覧室のノート  ",
+    "ru": "Тетрадь «Читальный зал»",
+    "fr": "Carnet salle de lecture",
+    "th": "สมุดบันทึกในห้องอ่านหนังสือ",
+    "id": "Reading Room Notebook"
+  },
+  "icon": "decoration-reading-room-notebook",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "reading-room"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

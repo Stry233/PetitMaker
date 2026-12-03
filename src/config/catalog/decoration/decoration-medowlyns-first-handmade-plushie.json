@@ -1,0 +1,52 @@
+{
+  "id": "decoration-medowlyns-first-handmade-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Medowlyn's First Handmade Plushie",
+    "zh": "绵朵莉初咩玩偶",
+    "ja": "メードリンが初めて作ったぬいぐるみ",
+    "ru": "Первая игрушка Мэдоулин",
+    "fr": "Première peluche faite main par Medowlyn",
+    "th": "ตุ๊กตาเมโดว์ลินรุ่นแรก",
+    "id": "Medowlyn's First Handmade Plushie"
+  },
+  "icon": "decoration-medowlyns-first-handmade-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 170.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "玩偶"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "furniture-food-stall",
+  "category": "furniture",
+  "name": {
+    "en": "Food Stall",
+    "zh": "美食展台",
+    "ja": "フードフェアの屋台",
+    "ru": "Стойка с едой",
+    "fr": "Stand foire gourmande",
+    "th": "ซุ้มขายอาหาร",
+    "id": "Food Stall"
+  },
+  "icon": "furniture-food-stall",
+  "width": 2,
+  "height": 1,
+  "loadValue": 125.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "food-fair"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

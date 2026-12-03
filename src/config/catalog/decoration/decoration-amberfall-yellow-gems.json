@@ -1,0 +1,42 @@
+{
+  "id": "decoration-amberfall-yellow-gems",
+  "category": "decoration",
+  "name": {
+    "en": "Amberfall Yellow Gems",
+    "zh": "千珀晶矿黄",
+    "ja": "アンバーフォールの水晶・イエロー",
+    "ru": "Жёлтый переливчатый кристалл",
+    "fr": "Gemmes jaunes brutes Ambre millénaire",
+    "th": "ผลึกแร่แอมเบอร์ฟอลล์สีเหลือง",
+    "id": "Amberfall Rough Yellow Gemstones"
+  },
+  "icon": "decoration-amberfall-yellow-gems",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

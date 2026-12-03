@@ -1,0 +1,50 @@
+{
+  "id": "furniture-glowspire-round-seat",
+  "category": "furniture",
+  "name": {
+    "en": "Glowspire Round Seat",
+    "zh": "映央小圆椅",
+    "ja": "陽光のイス",
+    "ru": "Стул «Центр сияния»",
+    "fr": "Chaise ronde halo d'espoir",
+    "th": "เก้าอี้กลมเล็กสะท้อนที่ใจกลาง",
+    "id": "Glowspire Round Seat"
+  },
+  "icon": "furniture-glowspire-round-seat",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "glowspire"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

@@ -20,7 +20,8 @@ const BASE: Layer = { ctrl: false, alt: false, shift: false };
 // board uses, which is what makes every row total the same width and the right edge align.
 const U = 20;
 const G = 3;
-const KEY_H = 18;
+// Keys shorter than wide, so the Settings window stands whole on a 900 px screen in every language.
+const KEY_H = 11;
 const ROW_G = 3;
 const STROKE = 1.2;
 // An SVG stroke is centred on the shape's edge, so the outer half of every border key's stroke

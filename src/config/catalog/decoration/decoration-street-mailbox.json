@@ -1,0 +1,43 @@
+{
+  "id": "decoration-street-mailbox",
+  "category": "decoration",
+  "name": {
+    "en": "Street Mailbox",
+    "zh": "街头邮箱",
+    "ja": "街角のポスト  ",
+    "ru": "Уличный почтовый ящик",
+    "fr": "Boîte aux lettres de rue",
+    "th": "ตู้ไปรษณีย์ริมทาง",
+    "id": "Street Mailbox"
+  },
+  "icon": "decoration-street-mailbox",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture",
+    "series": "street"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

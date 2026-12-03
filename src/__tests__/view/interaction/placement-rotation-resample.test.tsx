@@ -27,7 +27,7 @@ import { setStoreState, armedEditMode } from '../../_support/store';
 import { createExecutor } from '../../../state/executor';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 
-const ARMED = 'building-stall'; // a rotatable, flat 1x1 catalog item
+const ARMED = 'other-medium-trading-rack'; // a rotatable, flat 1x1 catalog item
 
 function makeView() {
   const overlay = {

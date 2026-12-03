@@ -9,9 +9,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { defaultConfig } from '../../tools/generation/recipe';
 
-// The first test imports the whole engine under the mocked profile.
-vi.setConfig({ testTimeout: 60_000 });
-
 const { ELEVATION_MAX } = vi.hoisted(() => ({ ELEVATION_MAX: 6 }));
 
 vi.mock('../../core/game/profile', async (importOriginal) => {
@@ -49,7 +46,7 @@ describe('another game profile', () => {
   });
 
   it('reads cells under a body and under a point from the object grid\'s offset', async () => {
-    const { bodyEvidence, coveredCells, footprintCells, wholeCellsOf } = await import('../../core/grid/footprint');
+    const { bodyEvidence, footprintCells, wholeCellsOf } = await import('../../core/grid/footprint');
     const { zoneCellAt } = await import('../../core/model/annotations');
     const { cellAtPoint } = await import('../../core/grid/pointer');
     const { mapPoint } = await import('../../core/grid/grids');
@@ -57,7 +54,7 @@ describe('another game profile', () => {
     const square = [{ x: -1, y: -1 }, { x: 0, y: -1 }, { x: -1, y: 0 }, { x: 0, y: 0 }];
     expect(footprintCells(0, 0, 1, 1)).toEqual(square);
     expect(bodyEvidence([{ x: 0, y: 0, w: 1, h: 1 }]).cells).toEqual(square);
-    expect(coveredCells(0.5, 2, 'x')).toEqual([0, 1]);
+    expect(footprintCells(0.5, 0.5, 2, 1)).toEqual([{ x: 0, y: 0 }, { x: 1, y: 0 }]);
     expect(wholeCellsOf({ x: 1, y: 1, w: 3, h: 3 })).toEqual({ x: 1, y: 1, w: 2, h: 2 });
     expect(zoneCellAt({ x: 0.2, y: 0.7 })).toEqual({ x: -1, y: 0 });
     expect(cellAtPoint(mapPoint({ x: 0.2, y: 0.7 }), PLACEMENT_GRID)).toEqual({ x: -1, y: 0 });

@@ -16,7 +16,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { PERF, perfSuite } from './_harness';
 import { parseSave } from '../../io/save/parse';
 import { decodeSave } from '../../io/save/json-codec';
@@ -144,7 +144,6 @@ afterEach(() => {
 });
 
 describe.runIf(PERF)('perf: object drag', () => {
-  vi.setConfig({ testTimeout: 120_000 });
   const p50 = new Map<string, number>();
   for (const n of [1, 10, 100, 500]) {
     it(`one pointer move of a ${n}-object selection`, async () => {

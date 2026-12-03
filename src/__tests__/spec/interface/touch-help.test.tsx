@@ -5,7 +5,7 @@
  * places the modes at the top left reads as the bottom bar on an upright screen.
  */
 import { MotionConfig } from 'framer-motion';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
 import { I18nProvider, translateFor } from '../../../i18n/context';
@@ -17,7 +17,6 @@ import type { InputMode } from '../../../platform/device/input-mode';
 import type { LayoutShape } from '../../../platform/device/layout-shape';
 import type { HelpPageId } from '../../../editor/help/page-schema';
 import type { TextKey } from '../../../i18n/keys';
-import { GESTURE_TIMING } from '../../../platform/input/gesture-timing';
 
 beforeEach(() => {
   setStoreState({ gridState: makeState(20, 20), locale: 'en' });
@@ -82,13 +81,13 @@ describe('Help in touch mode', () => {
 
   spec('UI-34', 'Help says the scale slider restores the default of the reader\'s mode, upright and sideways in touch mode', async () => {
     const touch = await helpAt('settings', 'touch');
-    await waitFor(() => expect(touch.textContent).toContain('Upright and sideways each keep their own scale, 125% and 105% by default'));
-    expect(touch.textContent).toContain('Double tap the track to jump back to the default: 125% upright, 105% sideways');
+    await waitFor(() => expect(touch.textContent).toContain('Upright and sideways each keep their own scale, 110% and 105% by default'));
+    expect(touch.textContent).toContain('Double tap the track to jump back to the default: 110% upright, 105% sideways');
     expect(touch.textContent).not.toContain('100%');
     cleanup();
     const mouse = await helpAt('settings', 'pc');
     await waitFor(() => expect(mouse.textContent).toContain('Double-click the track to restore 100%'));
-    expect(mouse.textContent).not.toContain('125%');
+    expect(mouse.textContent).not.toContain('110%');
   });
 
   spec('UI-33', 'Help search finds the words the reader\'s mode shows', async () => {
@@ -138,7 +137,6 @@ describe('Help in touch mode', () => {
     const help = await helpAt('camera', 'touch');
     const close = screen.getByRole('button', { name: en('hint.close') });
     fireEvent.pointerDown(close, { pointerType: 'touch' });
-    await act(() => new Promise((done) => setTimeout(done, GESTURE_TIMING.touch.holdMs + 50)));
     const name = await screen.findByText(en('hint.close'));
     expect(rungIn(help, name), 'the name stands over the window that holds the control').toBeGreaterThan(rungIn(help, close));
   });
@@ -147,7 +145,6 @@ describe('Help in touch mode', () => {
     await helpAt('welcome', 'touch');
     const ask = screen.getByRole('button', { name: en('help.whats_this') });
     fireEvent.pointerDown(ask, { pointerType: 'touch' });
-    await act(() => new Promise((done) => setTimeout(done, GESTURE_TIMING.touch.holdMs + 50)));
     expect(await screen.findByText(en('help.whats_this_tip_touch'))).toBeTruthy();
     expect(screen.queryByText(en('help.whats_this_tip'))).toBeNull();
   });

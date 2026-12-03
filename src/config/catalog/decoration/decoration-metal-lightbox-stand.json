@@ -1,0 +1,48 @@
+{
+  "id": "decoration-metal-lightbox-stand",
+  "category": "decoration",
+  "name": {
+    "en": "Metal Lightbox Stand",
+    "zh": "金属灯箱立牌",
+    "ja": "金属製のライトボックス",
+    "ru": "Металлический лайтбокс",
+    "fr": "Enseigne lumineuse",
+    "th": "ตู้ป้ายไฟตั้งพื้นโลหะ",
+    "id": "Metal Lightbox Stand"
+  },
+  "icon": "decoration-metal-lightbox-stand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "市政建设",
+    "Urban Construction",
+    "道路摆件",
+    "Street Decorations"
+  ]
+}

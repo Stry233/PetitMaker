@@ -1,0 +1,55 @@
+{
+  "id": "greenery-two-tone-potted-lilies",
+  "category": "greenery",
+  "name": {
+    "en": "Two-Tone Potted Lilies",
+    "zh": "双色百合盆栽",
+    "ja": "2色のユリの鉢植え  ",
+    "ru": "Двухцветная композиция из лилий",
+    "fr": "Pot de lys deux couleurs",
+    "th": "กระถางลิลลี่สองสี",
+    "id": "Two-Tone Potted Lilies"
+  },
+  "icon": "greenery-two-tone-potted-lilies",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "furniture-maizeglow-round-table",
+  "category": "furniture",
+  "name": {
+    "en": "Maizeglow Round Table",
+    "zh": "暖黄大圆桌",
+    "ja": "ポカポカ黄色の丸テーブル",
+    "ru": "Круглый стол соломенного цвета",
+    "fr": "Table ronde éclat de maïs",
+    "th": "โต๊ะกลมแสงละไม",
+    "id": "Maizeglow Round Table"
+  },
+  "icon": "furniture-maizeglow-round-table",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "maizeglow"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "餐桌",
+    "桌子",
+    "Tables",
+    "Dining Tables"
+  ]
+}

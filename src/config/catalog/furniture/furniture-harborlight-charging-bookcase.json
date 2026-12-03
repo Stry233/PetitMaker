@@ -1,0 +1,46 @@
+{
+  "id": "furniture-harborlight-charging-bookcase",
+  "category": "furniture",
+  "name": {
+    "en": "Harborlight Charging Bookcase",
+    "zh": "泊光充能书柜",
+    "ja": "泊光のリチャージ本棚",
+    "ru": "Книжный шкаф с зарядкой «Гавань света»",
+    "fr": "Bibliothèque de recharge Portluisant",
+    "th": "ตู้หนังสือชาร์จพลังจรัสแสง",
+    "id": "Harborlight Charging Bookcase"
+  },
+  "icon": "furniture-harborlight-charging-bookcase",
+  "width": 1,
+  "height": 1,
+  "loadValue": 111.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "harborlight"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "书柜"
+  ]
+}

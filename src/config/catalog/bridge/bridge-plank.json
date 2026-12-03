@@ -4,11 +4,11 @@
   "name": {
     "en": "Simple Wooden Bridge",
     "zh": "简木板桥",
-    "ja": "板の橋",
-    "ru": "Дощатый мост",
-    "th": "สะพานไม้กระดาน",
-    "id": "Jembatan Papan",
-    "fr": "Pont en planches"
+    "ja": "木製の橋",
+    "ru": "Простой деревянный мост",
+    "th": "สะพานไม้เรียบง่าย",
+    "id": "Simple Wooden Bridge",
+    "fr": "Pont en bois simple"
   },
   "aliases": [
     "wood",
@@ -31,5 +31,8 @@
     {
       "type": "halfStep"
     }
+  ],
+  "mainColors": [
+    "brown"
   ]
 }

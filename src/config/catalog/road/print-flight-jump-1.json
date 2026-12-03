@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-jump-1",
   "name": {
-    "en": "Jump Tile Print 1",
+    "en": "Jump Tile Decal 1",
     "zh": "飞跃格印花1号",
-    "ja": "ジャンプマス模様1",
-    "ru": "Узор клетки прыжка 1",
-    "th": "ลายช่องกระโดด 1",
-    "id": "Motif Petak Lompatan 1",
-    "fr": "Motif de case de saut 1"
+    "ja": "フライトマス・1",
+    "ru": "Паттерн «Прыжковая плитка» 1",
+    "th": "ลายพิมพ์ช่องกระโดด 1",
+    "id": "Jump Tile Decal 1",
+    "fr": "Imprimé tuile de saut 1"
   },
   "color": "#8bc6c5",
   "width": 1,

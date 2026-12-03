@@ -1,10 +1,20 @@
+/** A distance in from each edge of a box, in css px. */
+export interface Insets { top: number; right: number; bottom: number; left: number }
+
 /** Optional inset for the page. Editor coordinates are measured from the inset box's top left. */
 interface ViewportSpace {
   width: number;
   height: number;
   left: number;
   top: number;
+  /** How far past the box a surface that fills the screen reaches; none reaches past it unless given. */
+  bleed?: Insets;
 }
+
+const NO_BLEED: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+/** The root variables that carry the bleed to CSS, a length on each side while the page has one. */
+export const BLEED_VARS = { top: '--bleed-top', right: '--bleed-right', bottom: '--bleed-bottom', left: '--bleed-left' } as const satisfies Record<keyof Insets, string>;
 interface ViewportRect { x: number; y: number; left: number; top: number; right: number; bottom: number; width: number; height: number }
 let space: ViewportSpace | null = null;
 /** The window size every reader shares: one snapshot, replaced only when an axis moves, behind one
@@ -15,7 +25,18 @@ const sizeListeners = new Set<() => void>();
 
 export function setViewportSpace(next: ViewportSpace | null): void {
   space = next;
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement.style;
+    for (const side of ['top', 'right', 'bottom', 'left'] as const) {
+      if (next?.bleed) root.setProperty(BLEED_VARS[side], `${next.bleed[side]}px`);
+      else root.removeProperty(BLEED_VARS[side]);
+    }
+  }
   if (sizeListeners.size > 0) onWindowResize();
+}
+/** How far past the page's box the screen reaches on each side, for a surface drawn to the screen's edges. */
+export function viewportBleed(): Insets {
+  return space?.bleed ?? NO_BLEED;
 }
 export function viewportSize(): { width: number; height: number } {
   return space ? { width: space.width, height: space.height } : { width: window.innerWidth, height: window.innerHeight };

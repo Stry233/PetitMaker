@@ -1,0 +1,42 @@
+{
+  "id": "decoration-amberfall-pink-gems",
+  "category": "decoration",
+  "name": {
+    "en": "Amberfall Pink Gems",
+    "zh": "千珀晶矿粉",
+    "ja": "アンバーフォールの水晶・ピンク",
+    "ru": "Розовый переливчатый кристалл",
+    "fr": "Gemmes roses brutes Ambre millénaire",
+    "th": "ผลึกแร่แอมเบอร์ฟอลล์สีชมพู",
+    "id": "Amberfall Rough Pink Gemstones"
+  },
+  "icon": "decoration-amberfall-pink-gems",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

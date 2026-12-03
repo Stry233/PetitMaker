@@ -1,0 +1,52 @@
+{
+  "id": "furniture-woodland-desk",
+  "category": "furniture",
+  "name": {
+    "en": "Woodland Desk",
+    "zh": "森野书桌",
+    "ja": "森のデスク  ",
+    "ru": "Письменный стол «Дикий лес»",
+    "fr": "Bureau de la forêt",
+    "th": "โต๊ะหนังสือแดนแมกไม้",
+    "id": "Woodland Desk"
+  },
+  "icon": "furniture-woodland-desk",
+  "width": 2,
+  "height": 1,
+  "loadValue": 118.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "desk"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "书桌",
+    "桌子",
+    "Tables",
+    "Desks"
+  ]
+}

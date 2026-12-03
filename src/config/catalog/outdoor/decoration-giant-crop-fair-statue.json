@@ -1,0 +1,42 @@
+{
+  "id": "decoration-giant-crop-fair-statue",
+  "category": "outdoor",
+  "name": {
+    "en": "Giant Crop Fair Statue",
+    "zh": "巨型作物展雕像",
+    "ja": "大きな作物のオブジェ",
+    "ru": "Статуя с выставки растений-гигантов",
+    "fr": "Statue de la foire aux cultures géantes",
+    "th": "รูปปั้นงานแสดงพืชผลยักษ์",
+    "id": "Giant Crop Fair Statue"
+  },
+  "icon": "decoration-giant-crop-fair-statue",
+  "width": 1,
+  "height": 1,
+  "loadValue": 239.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "statue"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

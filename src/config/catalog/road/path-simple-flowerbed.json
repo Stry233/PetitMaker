@@ -5,11 +5,11 @@
   "name": {
     "en": "Simple Flowerbed Path",
     "zh": "简易花坛路",
-    "ja": "シンプル花壇の道",
-    "ru": "Простая дорожка с клумбами",
-    "th": "ทางแปลงดอกไม้เรียบง่าย",
-    "id": "Jalan Petak Bunga Sederhana",
-    "fr": "Chemin de parterre simple"
+    "ja": "簡易花壇の道",
+    "ru": "Простая садовая дорожка",
+    "th": "ทางเดินแปลงดอกไม้เรียบง่าย",
+    "id": "Simple Flowerbed Path",
+    "fr": "Chemin simple aux parterres de fleurs"
   },
   "color": "#7c4639",
   "width": 1,

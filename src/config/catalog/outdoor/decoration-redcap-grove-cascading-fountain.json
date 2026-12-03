@@ -1,0 +1,47 @@
+{
+  "id": "decoration-redcap-grove-cascading-fountain",
+  "category": "outdoor",
+  "name": {
+    "en": "Redcap Grove Cascading Fountain",
+    "zh": "红伞之森流水池",
+    "ja": "赤キノコの森の室内噴水",
+    "ru": "Водопад «Алая сень»",
+    "fr": "Fontaine en cascade bosquet des chapeaux rouges",
+    "th": "น้ำพุผืนป่าในร่มแดง",
+    "id": "Redcap Grove Cascading Fountain"
+  },
+  "icon": "decoration-redcap-grove-cascading-fountain",
+  "width": 1,
+  "height": 1,
+  "loadValue": 124.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "redcap-grove"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "喷泉"
+  ]
+}

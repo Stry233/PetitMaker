@@ -1,0 +1,56 @@
+{
+  "id": "utility-yellow-white-pc-tower",
+  "category": "utility",
+  "name": {
+    "en": "Yellow & White PC Tower",
+    "zh": "黄白电脑主机",
+    "ja": "白と黄色のパソコン",
+    "ru": "Кремовый системный блок",
+    "fr": "Tour de PC jaune et blanche",
+    "th": "เคสคอมพิวเตอร์สีขาวเหลือง",
+    "id": "Yellow & White PC Tower"
+  },
+  "icon": "utility-yellow-white-pc-tower",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "white",
+    "grey"
+  ],
+  "gameWords": [
+    "电脑",
+    "生活电器",
+    "Home Appliances",
+    "Computers"
+  ]
+}

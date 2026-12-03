@@ -1,0 +1,51 @@
+{
+  "id": "decoration-holiday-fishing-boat",
+  "category": "outdoor",
+  "name": {
+    "en": "Holiday Fishing Boat",
+    "zh": "假日渔船",
+    "ja": "ホリデーの漁船  ",
+    "ru": "Рыболовная лодка «Каникулы»",
+    "fr": "Bateau de pêche Vacances",
+    "th": "เรือหาปลาวันหยุด",
+    "id": "Holiday Fishing Boat"
+  },
+  "icon": "decoration-holiday-fishing-boat",
+  "width": 2,
+  "height": 1,
+  "loadValue": 260.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "water"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "on-water",
+    "series": "holiday"
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ]
+}

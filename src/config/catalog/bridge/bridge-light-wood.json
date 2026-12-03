@@ -4,17 +4,16 @@
   "name": {
     "en": "Lightwood Garden Bridge",
     "zh": "庭院浅木桥",
-    "ja": "明るい木の橋",
-    "ru": "Светлый деревянный мост",
-    "th": "สะพานไม้สีอ่อน",
-    "id": "Jembatan Kayu Terang",
-    "fr": "Pont en bois clair"
+    "ja": "庭園のライトウッドの橋",
+    "ru": "Садовый мостик из светлого дерева",
+    "th": "สะพานไม้สีอ่อนในสวน",
+    "id": "Lightwood Garden Bridge",
+    "fr": "Pont de jardin en bois clair"
   },
   "icon": "bridge-light-wood",
   "width": 2,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -26,5 +25,8 @@
     {
       "type": "halfStep"
     }
+  ],
+  "mainColors": [
+    "brown"
   ]
 }

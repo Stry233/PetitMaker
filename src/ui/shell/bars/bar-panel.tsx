@@ -165,7 +165,7 @@ function barPanelRoot(bar: FrameLayout['bar'], { padding, scroll = true, least =
 
 /** A wide window's root for a surface in the bar's place: a band across the window's foot standing on
  *  the bar, open to the map around what it draws. */
-export function wideBarRoot(bar: FrameLayout['bar']): CSSProperties {
+function wideBarRoot(bar: FrameLayout['bar']): CSSProperties {
   return { position: 'fixed', left: 0, right: 0, bottom: bar.bottom, zIndex: z.panel, pointerEvents: 'none' };
 }
 

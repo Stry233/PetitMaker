@@ -1,6 +1,10 @@
 import { Box3, Triangle, Vector3 } from 'three';
 import { expect, it } from 'vitest';
 import { getSpec } from '../../../../view/map3d/models/registry';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 it.each(['ramp-park-steps', 'ramp-retro-steps'])('%s keeps exposed masonry clear of the tread and support surfaces', (id) => {
   const parts = getSpec(id)!.parts;

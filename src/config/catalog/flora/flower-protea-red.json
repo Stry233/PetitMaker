@@ -4,11 +4,11 @@
   "name": {
     "en": "Red King Protea",
     "zh": "红帝王花",
-    "ja": "レッドプロテア",
+    "ja": "赤いキングプロテア",
     "ru": "Красная протея",
-    "th": "โปรเทียแดง",
-    "id": "Protea Merah",
-    "fr": "Protéa rouge"
+    "th": "คิงโพรเทียสีแดง",
+    "id": "Red King Protea",
+    "fr": "Protée royale rouge"
   },
   "icon": "flower-protea-red",
   "iconColor": "#ca7a91",
@@ -28,5 +28,8 @@
   "plant": {
     "species": "flower-protea",
     "colorFamily": "pink"
-  }
+  },
+  "mainColors": [
+    "pink"
+  ]
 }

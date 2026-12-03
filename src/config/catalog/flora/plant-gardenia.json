@@ -4,11 +4,11 @@
   "name": {
     "en": "Gardenia Bush",
     "zh": "栀子花丛",
-    "ja": "クチナシ",
-    "ru": "Гардения",
-    "th": "พุดซ้อน",
-    "id": "Kacapiring",
-    "fr": "Gardénia"
+    "ja": "クチナシの低木",
+    "ru": "Куст гардении",
+    "th": "พุ่มดอกพุด",
+    "id": "Cape Jasmine Shrub",
+    "fr": "Buisson de gardénias"
   },
   "aliases": [
     "白",
@@ -32,5 +32,11 @@
   "plant": {
     "species": "plant-gardenia",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "灌木"
+  ]
 }

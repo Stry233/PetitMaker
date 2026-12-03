@@ -1,0 +1,48 @@
+{
+  "id": "decoration-cherrywood-floor-mirror",
+  "category": "decoration",
+  "name": {
+    "en": "Cherrywood Floor Mirror",
+    "zh": "樱桃木落地镜",
+    "ja": "チェリー材のフロアミラー",
+    "ru": "Напольное зеркало в раме из вишни",
+    "fr": "Psyché en cerisier",
+    "th": "กระจกตั้งพื้นไม้เชอร์รี่",
+    "id": "Cherrywood Standing Mirror"
+  },
+  "icon": "decoration-cherrywood-floor-mirror",
+  "width": 1,
+  "height": 1,
+  "loadValue": 120,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "大摆件",
+    "Large Decorations",
+    "落地镜",
+    "Standing Mirrors"
+  ]
+}

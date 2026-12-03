@@ -1,0 +1,47 @@
+{
+  "id": "furniture-nelumbra-bench",
+  "category": "furniture",
+  "name": {
+    "en": "Nelumbra Bench",
+    "zh": "裁荷长凳",
+    "ja": "ハスの葉のベンチ",
+    "ru": "Скамья «Нелумбра»",
+    "fr": "Banc nelumbra",
+    "th": "ม้านั่งยาวลายบัวตัด",
+    "id": "Nelumbra Bench"
+  },
+  "icon": "furniture-nelumbra-bench",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench",
+    "series": "nelumbra"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ],
+  "gameWords": [
+    "座椅"
+  ]
+}

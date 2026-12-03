@@ -1,0 +1,57 @@
+{
+  "id": "decoration-shimmering-porcelain-tea-cup",
+  "category": "decoration",
+  "name": {
+    "en": "Shimmering Porcelain Tea Cup",
+    "zh": "琉璃陶瓷杯",
+    "ja": "きらめく陶器のティーカップ",
+    "ru": "Глазурованная чашка",
+    "fr": "Tasse à thé porcelaine scintillante",
+    "th": "ถ้วยชาเซรามิกเปล่งประกาย",
+    "id": "Shimmering Porcelain Tea Cup"
+  },
+  "icon": "decoration-shimmering-porcelain-tea-cup",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "white",
+    "orange"
+  ],
+  "gameWords": [
+    "摆件",
+    "厨房用品",
+    "Kitchenware",
+    "餐具",
+    "Tableware"
+  ]
+}

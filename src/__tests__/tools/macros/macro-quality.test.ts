@@ -105,7 +105,7 @@ function populatedKit(): { kit: Kit; mine: string[] } {
   const kit = makeKit();
   const mine = [
     place(kit, 'building-myhouse', 10, 30),
-    place(kit, 'building-stall', 28, 30),
+    place(kit, 'other-medium-trading-rack', 28, 30),
     place(kit, 'tree-appletree', 22, 18),
     place(kit, 'tree-appletree', 26, 22),
   ].filter((id): id is string => id !== null);

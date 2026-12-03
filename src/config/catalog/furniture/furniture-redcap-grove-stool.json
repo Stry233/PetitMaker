@@ -1,0 +1,48 @@
+{
+  "id": "furniture-redcap-grove-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Redcap Grove Stool",
+    "zh": "红伞之森圆凳",
+    "ja": "赤キノコの森の丸イス",
+    "ru": "Табурет «Алая сень»",
+    "fr": "Tabouret bosquet des chapeaux rouges",
+    "th": "เก้าอี้สตูลผืนป่าในร่มแดง",
+    "id": "Redcap Grove Stool"
+  },
+  "icon": "furniture-redcap-grove-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "redcap-grove"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

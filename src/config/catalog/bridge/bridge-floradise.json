@@ -4,11 +4,11 @@
   "name": {
     "en": "Floradise Petal Bridge",
     "zh": "花野栖居花桥",
-    "ja": "フローラダイスの花びら橋",
-    "ru": "Мост из лепестков «Флорадайз»",
-    "th": "สะพานกลีบดอกไม้ฟลอราไดซ์",
-    "id": "Jembatan Kelopak Floradise",
-    "fr": "Pont Fleuri Floradis"
+    "ja": "花薫る里の橋",
+    "ru": "Мост «Цветочная обитель»",
+    "th": "สะพานบุปผาที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Petal Bridge",
+    "fr": "Pont fleuri floradis"
   },
   "aliases": [
     "粉",
@@ -31,5 +31,8 @@
     {
       "type": "halfStep"
     }
+  ],
+  "mainColors": [
+    "pink"
   ]
 }

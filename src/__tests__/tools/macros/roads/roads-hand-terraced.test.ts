@@ -151,7 +151,7 @@ describe('one whole-map roads press on a hand-terraced map', () => {
     expect(orphans).toEqual([]);
 
     for (const id of standing) expect(kit.state.objects.has(id), `${id} survived the press`).toBe(true);
-  }, 60000);
+  });
 
   it('says the plan is already the plan when pressed again, rather than claiming no ground', () => {
     const kit = loadMap();
@@ -160,7 +160,7 @@ describe('one whole-map roads press on a hand-terraced map', () => {
     const again = applyMacro(kit, 'roads', { seed: 2 });
     expect(again.changes).toBe(0);
     expect(again.code, again.reason ?? '').toBe('already-connected');
-  }, 60000);
+  });
 });
 
 describe('a house the network cannot reach is named, not skipped', () => {
@@ -176,7 +176,7 @@ describe('a house the network cannot reach is named, not skipped', () => {
     }
     const executor = makeExecutor(state);
     const kit: Kit = { state, executor, registry: executor.getRegistry() };
-    for (const [id, x, y] of [['building-myhouse', 10, 12], ['building-stall', 18, 34], ['building-wave-cabin', 50, 30]] as const) {
+    for (const [id, x, y] of [['building-myhouse', 10, 12], ['other-medium-trading-rack', 18, 34], ['building-wave-cabin', 50, 30]] as const) {
       const obj: PlacedObject = { id: `hand-${x}-${y}`, catalogId: id, position: { x, y }, rotation: 0, elevation: 0 };
       expect(executor.execute(placeObjectCommand(obj)).success, `${id}@${x},${y}`).toBe(true);
     }
@@ -191,5 +191,5 @@ describe('a house the network cannot reach is named, not skipped', () => {
     expect(outcome.code, outcome.reason ?? '').toBe('stranded');
     expect(outcome.at, 'the report stands at the house it is about').toBeDefined();
     expect(Math.abs(outcome.at!.x - 50) + Math.abs(outcome.at!.y - 30)).toBeLessThanOrEqual(6);
-  }, 60000);
+  });
 });

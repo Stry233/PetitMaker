@@ -1,0 +1,54 @@
+{
+  "id": "decoration-fluffy-snow-duckie",
+  "category": "decoration",
+  "name": {
+    "en": "Fluffy Snow Duckie",
+    "zh": "绒绒雪嘎嘎",
+    "ja": "モフモフ雪アヒル  ",
+    "ru": "Пушистая снежная уточка",
+    "fr": "Canard neige duveteuse",
+    "th": "ก้าบก้าบหิมะนุ่มฟู",
+    "id": "Fluffy Snow Duckie"
+  },
+  "icon": "decoration-fluffy-snow-duckie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop",
+    "series": "fluffy-snow"
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

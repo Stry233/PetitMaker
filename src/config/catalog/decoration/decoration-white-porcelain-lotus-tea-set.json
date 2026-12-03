@@ -1,0 +1,56 @@
+{
+  "id": "decoration-white-porcelain-lotus-tea-set",
+  "category": "decoration",
+  "name": {
+    "en": "White Porcelain Lotus Tea Set",
+    "zh": "白瓷莲花茶具组",
+    "ja": "白いハスのティーセット",
+    "ru": "Сервиз «Белый лотос»",
+    "fr": "Service à thé lotus en porcelaine blanche",
+    "th": "ชุดน้ำชาดอกบัวพอร์ซเลนสีขาว",
+    "id": "White Porcelain Lotus Tea Set"
+  },
+  "icon": "decoration-white-porcelain-lotus-tea-set",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件",
+    "厨房用品",
+    "Kitchenware",
+    "餐具",
+    "Tableware"
+  ]
+}

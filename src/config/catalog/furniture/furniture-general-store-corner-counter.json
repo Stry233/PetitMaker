@@ -1,0 +1,47 @@
+{
+  "id": "furniture-general-store-corner-counter",
+  "category": "furniture",
+  "name": {
+    "en": "General Store Corner Counter",
+    "zh": "小卖部转角柜台",
+    "ja": "売店のコーナーカウンター",
+    "ru": "Угловой прилавок для магазина",
+    "fr": "Comptoir d'angle Épicerie de quartier",
+    "th": "เคาน์เตอร์เข้ามุมร้านของชำ",
+    "id": "General Store Corner Counter"
+  },
+  "icon": "furniture-general-store-corner-counter",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.7
+    }
+  ],
+  "furnishing": {
+    "part": "counter",
+    "series": "general-store"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

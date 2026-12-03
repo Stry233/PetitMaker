@@ -147,25 +147,26 @@ describe('the upright bar raises the open mode panel', () => {
   it('the Smart Build key puts down the planting the folded panel shows, as it does over the wide shelf', async () => {
     mount();
     fireEvent.click(tile('mode.object'));
-    const planted = OBJECT_SHELF_TABS.find((tab) => macroForShelfCategory(tab.category) !== null)!;
+    const planted = OBJECT_SHELF_TABS.find((tab) => tab.categories.length === 1 && macroForShelfCategory(tab.categories[0]!) !== null)!;
     fireEvent.click(screen.getByRole('tab', { name: translate(planted.labelKey) }));
     fireEvent.click(within(grid()!).getByRole('button', { name: translate('smart.patch') }));
-    expect(armedMacroOf(useEditorStore.getState())).toBe(macroForShelfCategory(planted.category));
+    expect(armedMacroOf(useEditorStore.getState())).toBe(macroForShelfCategory(planted.categories[0]!));
     expect(grid()).toBeNull();
     await act(() => runCommand('tool.smart'));
     expect(armedMacroOf(useEditorStore.getState())).toBeNull();
     expect(grid()).not.toBeNull();
   });
 
-  spec('UI-29', 'the selected card shows its name and the others show none', () => {
+  spec('UI-29', 'in touch mode every card shows its name under its own card, the selected one too', () => {
     mount();
     fireEvent.click(tile('mode.object'));
     const card = grid()!.querySelectorAll<HTMLElement>('[data-catalog-id]')[1]!;
     fireEvent.click(card);
     fireEvent.click(screen.getByTestId('shell-shelf-folded').querySelector<HTMLElement>('[data-catalog-id]')!);
-    const names = screen.getAllByTestId('shell-card-name').filter((el) => el.textContent);
-    expect(names.map((el) => el.textContent)).toEqual([card.getAttribute('aria-label')]);
-    expect(names[0]!.parentElement!.contains(grid()!.querySelector(`[data-catalog-id="${card.dataset.catalogId}"]`))).toBe(true);
+    const cards = [...grid()!.querySelectorAll<HTMLElement>('[data-catalog-id]')];
+    const names = screen.getAllByTestId('shell-card-name');
+    expect(names.map((el) => el.textContent)).toEqual(cards.map((el) => el.getAttribute('aria-label')));
+    names.forEach((name, i) => expect(name.parentElement!.contains(cards[i]!)).toBe(true));
   });
 
   spec('UI-28', 'a road surface or the surface switch reached in the cream panel shows its name outside the panel, which clips', async () => {

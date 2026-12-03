@@ -68,19 +68,19 @@ describe('versionStore', () => {
     expect(v.prompt).toBe('a hand-drawn map');
   });
 
-  it('setRunning flips the running flag', () => {
-    expect(versionStore.getState().running).toBe(false);
-    versionStore.setRunning(true);
-    expect(versionStore.getState().running).toBe(true);
-    versionStore.setRunning(false);
-    expect(versionStore.getState().running).toBe(false);
+  it('a running job holds the direction it started with until it ends', () => {
+    expect(versionStore.getState().running).toBeNull();
+    versionStore.setRunning('coastal');
+    expect(versionStore.getState().running).toBe('coastal');
+    versionStore.setRunning(null);
+    expect(versionStore.getState().running).toBeNull();
   });
 
   it('reset empties the shelf and the mint counter', () => {
     mint({ kind: 'model', direction: 'watercolor', image, mapEdit: 0 });
     mint({ kind: 'model', direction: 'coastal', image, mapEdit: 0 });
     versionStore.reset();
-    expect(versionStore.getState()).toEqual({ versions: [], selectedId: null, running: false });
+    expect(versionStore.getState()).toEqual({ versions: [], selectedId: null, running: null });
     const v = mint({ kind: 'model', direction: 'watercolor', image, mapEdit: 0 });
     expect(v.id).toBe('v1'); // the counter reset too, not just the list
   });

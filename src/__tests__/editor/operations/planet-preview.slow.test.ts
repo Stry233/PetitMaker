@@ -15,7 +15,7 @@ import { landmarkObjects } from '../../../core/model/landmarks';
 import { terrainCellsUnder } from '../../../core/grid/footprint';
 import { mapFingerprint } from '../../../core/model/fingerprint';
 import { useEditorStore } from '../../../state/store';
-import { createGridState } from '../../../core/model/template';
+import { createGridState, hasOriginalTerrain, terrainFromArrays } from '../../../core/model/template';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import type { GridState, MacroCoord, MapTemplate } from '../../../core/model/types';
@@ -34,15 +34,12 @@ function customPlanet(id: string, size: number, terrain?: (x: number, y: number)
     zones.push(row);
   }
   const plazaAt = size / 2 - 1.5;
-  let seeded: Uint8Array | undefined;
-  if (terrain) {
-    seeded = new Uint8Array(size * size);
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) seeded[y * size + x] = zones[y]![x] === CellZone.Grass ? terrain(x, y) : 0;
-  }
+  const heights = terrain && Array.from({ length: size * size }, (_, i) => terrain(i % size, Math.floor(i / size)));
+  const cells = heights && terrainFromArrays({ width: size, height: size, zones }, heights);
   return {
     id: `custom-${id}`, name: { en: id }, width: size, height: size, zones,
     landmarks: [{ id: ANCHOR_LANDMARK.id, x: plazaAt, y: plazaAt, width: 3, height: 3 }],
-    ...(seeded ? { terrain: seeded } : {}),
+    ...(cells ? { cells } : {}),
   };
 }
 
@@ -171,7 +168,7 @@ describe('the preview reports what the transfer drops', () => {
     expect(mapFingerprint(preview.state)).toBe(mapFingerprint(currentEditor()!.state));
     expect(preview.moved).toEqual(outcome.moved);
     expect(preview.droppedCounts).toEqual(outcome.dropped);
-  }, 60_000);
+  });
 
   it('leaves the live editor untouched', async () => {
     const config: GenerateConfig = defaultConfig('designed', { maxElevation: 4, seed: 8, richness: 1 });
@@ -188,37 +185,18 @@ describe('the preview reports what the transfer drops', () => {
     expect(mapFingerprint(after.gridState!)).toBe(print);
     expect(after.commandExecutor!.historyDepth()).toBe(undo);
     expect(after.gridState!.template.id).toBe('hexia');
-  }, 60_000);
+  });
 });
 
 describe('a planet with its own terrain', () => {
-  it('[PLAN-24] arrives with its mountains where the build laid nothing', () => {
+  it('[PLAN-24] takes a carried build on its flat start, without its original terrain', () => {
     const target = customPlanet('hills', 40, (x, y) => (x === 8 && y === 30 ? 2 : 0));
+    expect(hasOriginalTerrain(target)).toBe(true);
     transferMap(editorPort, currentEditor()!, { target });
-    expect(getCell(currentEditor()!.state.cells, 8, 30)?.terrain).toEqual({ type: TerrainType.Mountain, elevation: 2 });
+    expect(getCell(currentEditor()!.state.cells, 8, 30)?.terrain ?? null).toBeNull();
   });
 
-  it('[PLAN-24] gives way to the build where the two overlap, higher or lower', () => {
-    const source = currentEditor()!.state;
-    const planet = (x: number, y: number) => (y >= 3 && y <= 6 && x >= 4 && x <= 16 ? 2 : 0);
-    const target = customPlanet('ridge', 40, planet);
-    const offset = anchorOffset(source.template, target);
-    const low = sourceCellLanding(source, offset, (d) => d.y === 4 && d.x >= 5 && d.x <= 8);
-    const high = sourceCellLanding(source, offset, (d) => d.y === 4 && d.x >= 11 && d.x <= 15);
-    paint([low], 1);
-    paint([high], 3);
-
-    const preview = transferPreviewOf(currentEditor()!.state, target);
-    expect(preview.dropped).toEqual([]);
-    expect(getCell(preview.state.cells, low.x + offset.x, low.y + offset.y)?.terrain?.elevation).toBe(1);
-    expect(getCell(preview.state.cells, high.x + offset.x, high.y + offset.y)?.terrain?.elevation).toBe(3);
-    // The rest of the ridge stands as the planet laid it.
-    expect(getCell(preview.state.cells, 10, 5)?.terrain?.elevation).toBe(2);
-  });
-});
-
-describe('a build laid over the planet\'s own mountains', () => {
-  it('arrives exactly as it would on the bare planet', async () => {
+  it('[PLAN-24] lays a build exactly as it would on the bare planet', async () => {
     const config: GenerateConfig = defaultConfig('designed', { maxElevation: 4, seed: 4242, richness: 1 });
     await generateMap(currentEditor()!, { config, region: null });
     const source = currentEditor()!.state;
@@ -229,139 +207,15 @@ describe('a build laid over the planet\'s own mountains', () => {
     const carried = (x: number, y: number) => !!source.cells[y]?.[x]?.terrain && !behind.has(key({ x, y }));
     const hills = customPlanet('wide-hills', 200, (x, y) => (carried(x - offset.x, y - offset.y) ? 1 : 0));
     expect(source.cells.flat().some((c) => c.terrain?.type === TerrainType.Water)).toBe(true);
+    expect(hasOriginalTerrain(hills)).toBe(true);
 
     const onBare = transferPreviewOf(currentEditor()!.state, bare);
     const onHills = transferPreviewOf(currentEditor()!.state, hills);
 
     expect(onHills.moved).toEqual(onBare.moved);
     expect(onHills.droppedCounts).toEqual(onBare.droppedCounts);
-    for (let y = 0; y < source.template.height; y++) {
-      for (let x = 0; x < source.template.width; x++) {
-        if (!carried(x, y)) continue;
-        const dx = x + offset.x, dy = y + offset.y;
-        expect(getCell(onHills.state.cells, dx, dy)?.terrain, `${dx},${dy}`).toEqual(getCell(onBare.state.cells, dx, dy)?.terrain);
-      }
-    }
-  }, 60_000);
-
-  it('lays a fillet from empty ground where the planet had a mountain', () => {
-    const kit = currentEditor()!;
-    const offset = anchorOffset(kit.state.template, customPlanet('knoll', 40));
-    // An L of blocks wrapping the empty cell (x, y + 1) at its top-right corner.
-    const at = sourceCellLanding(kit.state, offset, (d) => d.x >= 6 && d.x <= 12 && d.y >= 4 && d.y <= 6);
-    const notch = { x: at.x, y: at.y + 1 };
-    const block = [at, notch, { x: at.x + 1, y: at.y }, { x: at.x + 1, y: at.y + 1 }];
-    for (const c of block) expect(takesTerrain(kit.state, c.x, c.y), `${c.x},${c.y} takes terrain`).toBe(true);
-    // The planet's own mountain fills the whole two-by-two the build's notch sits in.
-    const under = new Set(block.map((c) => key({ x: c.x + offset.x, y: c.y + offset.y })));
-    const target = customPlanet('knoll', 40, (x, y) => (under.has(key({ x, y })) ? 1 : 0));
-    paint([at, { x: at.x + 1, y: at.y }, { x: at.x + 1, y: at.y + 1 }], 1);
-    const watermark = kit.executor.beginStroke();
-    expect(kit.executor.execute({
-      type: CommandType.TrimCorners, x: notch.x, y: notch.y, layer: 'terrain',
-      afterCorners: ['empty', 'fan', 'empty', 'empty'],
-      patchOnly: true, terrainType: TerrainType.Mountain, elevation: 1, patchBase: 0,
-    }).success).toBe(true);
-    watermark.commit();
-    const fillet = getCell(kit.state.cells, notch.x, notch.y)?.terrain;
-    expect(fillet?.patchOnly).toBe(true);
-
-    const preview = transferPreviewOf(kit.state, target);
-    expect(getCell(preview.state.cells, notch.x + offset.x, notch.y + offset.y)?.terrain).toEqual(fillet);
-    expect(preview.dropped).toEqual([]);
-  });
-
-  it('keeps a ground islet cut where the planet had a mountain', () => {
-    const kit = currentEditor()!;
-    const offset = anchorOffset(kit.state.template, customPlanet('islet', 40));
-    // The islet cell's top-left corner is wrapped by ground-level water on all three sides.
-    const islet = sourceCellLanding(kit.state, offset, (d) => d.x >= 8 && d.x <= 12 && d.y >= 6 && d.y <= 9);
-    const water = [{ x: islet.x - 1, y: islet.y }, { x: islet.x, y: islet.y - 1 }, { x: islet.x - 1, y: islet.y - 1 }];
-    for (const c of water) expect(takesTerrain(kit.state, c.x, c.y), `${c.x},${c.y} takes terrain`).toBe(true);
-    const watermark = kit.executor.beginStroke();
-    expect(kit.executor.execute({
-      type: CommandType.PaintTerrain, cells: water, terrainType: TerrainType.Water, elevation: 0,
-    }).success).toBe(true);
-    expect(kit.executor.execute({
-      type: CommandType.TrimCorners, x: islet.x, y: islet.y, layer: 'terrain',
-      afterCorners: ['fan', 'square', 'square', 'square'],
-    }).success).toBe(true);
-    watermark.commit();
-    const cut = getCell(kit.state.cells, islet.x, islet.y)?.terrain;
-    expect(cut?.type).toBe(TerrainType.None);
-
-    const at = { x: islet.x + offset.x, y: islet.y + offset.y };
-    const target = customPlanet('islet-hill', 40, (x, y) => (x === at.x && y === at.y ? 1 : 0));
-    const preview = transferPreviewOf(kit.state, target);
-    expect(getCell(preview.state.cells, at.x, at.y)?.terrain).toEqual(cut);
-    expect(preview.dropped).toEqual([]);
-    expect(preview.droppedCounts).toEqual({ cells: 0, objects: 0 });
-  });
-
-  it('stands a carried object on the ground it stood on, clearing the planet under it', () => {
-    const kit = currentEditor()!;
-    const target = customPlanet('tree-ridge', 40, (x, y) => (y >= 3 && y <= 6 && x >= 4 && x <= 16 ? 2 : 0));
-    const offset = anchorOffset(kit.state.template, target);
-    const spot = sourceCellLanding(kit.state, offset, (d) => d.y === 4 && d.x >= 8 && d.x <= 12);
-    const watermark = kit.executor.beginStroke();
-    expect(kit.executor.execute({
-      type: CommandType.PlaceObject,       object: { id: 'tree-on-ridge', catalogId: 'tree-apple', position: { ...spot }, rotation: 0, elevation: 0 },
-    }).success).toBe(true);
-    watermark.commit();
-
-    const preview = transferPreviewOf(kit.state, target);
-    const tree = preview.state.objects.get('tree-on-ridge');
-    const at = { x: spot.x + offset.x, y: spot.y + offset.y };
-    expect(tree?.position).toEqual(at);
-    expect(tree?.elevation).toBe(0);
-    // A whole-cell footprint rests on the two-by-two of terrain cells from its own cell down-right.
-    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
-      expect(getCell(preview.state.cells, at.x + dx, at.y + dy)?.terrain ?? null).toBeNull();
-    }
-    expect(preview.droppedCounts).toEqual({ cells: 0, objects: 0 });
-    // The ridge stands everywhere else.
-    expect(getCell(preview.state.cells, at.x + 2, at.y)?.terrain?.elevation).toBe(2);
-    expect(getCell(preview.state.cells, at.x - 1, at.y)?.terrain?.elevation).toBe(2);
-  });
-
-  it('clears the planet under the terrain cells a half-step footprint rests on', () => {
-    const kit = currentEditor()!;
-    const target = customPlanet('deck-ridge', 40, (x, y) => (y >= 3 && y <= 8 && x >= 4 && x <= 16 ? 1 : 0));
-    const offset = anchorOffset(kit.state.template, target);
-    const spot = sourceCellLanding(kit.state, offset, (d) => d.y === 5 && d.x === 8);
-    // Set directly, bypassing placement: a bridge needs water to stand and only its footprint matters.
-    kit.state.objects.set('deck', {
-      id: 'deck', catalogId: 'bridge-plank', position: { x: spot.x + 0.5, y: spot.y + 0.5 },
-      rotation: 0, spanLength: 3, elevation: 0,
-    });
-
-    const preview = transferPreviewOf(kit.state, target);
-    // The deck spans x 8.5 to 11.5 and y 5.5 to 6.5, which rests on terrain columns 9 to 11 of row 6.
-    for (let x = 9; x <= 11; x++) expect(getCell(preview.state.cells, x, 6)?.terrain ?? null, `${x},6`).toBeNull();
-    for (const [x, y] of [[8, 6], [12, 6], [10, 5], [10, 7]] as const) {
-      expect(getCell(preview.state.cells, x, y)?.terrain?.elevation, `${x},${y}`).toBe(1);
-    }
-    kit.state.objects.delete('deck');
-  });
-
-  it('keeps carried low ground beside a tall planet ridge', () => {
-    const kit = currentEditor()!;
-    // A supported ridge: a core at 4 on a ring at 1.
-    const planet = (x: number, y: number): number => {
-      if (x < 4 || x > 18 || y < 3 || y > 12) return 0;
-      return x >= 5 && x <= 17 && y >= 4 && y <= 11 ? 4 : 1;
-    };
-    const target = customPlanet('tall-ridge', 40, planet);
-    const offset = anchorOffset(kit.state.template, target);
-    const first = sourceCellLanding(kit.state, offset, (d) => d.y === 4 && d.x === 6);
-    const run = [0, 1, 2, 3].map((i) => ({ x: first.x + i, y: first.y }));
-    for (const c of run) expect(takesTerrain(kit.state, c.x, c.y), `${c.x},${c.y} takes terrain`).toBe(true);
-    paint(run, 1);
-    expect(rules.validatePostStroke(makeFresh(target))).toEqual([]);
-
-    const preview = transferPreviewOf(kit.state, target);
-    expect(preview.droppedCounts.cells).toBe(0);
-    for (const c of run) expect(getCell(preview.state.cells, c.x + offset.x, c.y + offset.y)?.terrain?.elevation).toBe(1);
+    const terrainOf = (state: GridState) => state.cells.map((row) => row.map((c) => c.terrain));
+    expect(terrainOf(onHills.state)).toEqual(terrainOf(onBare.state));
   });
 });
 

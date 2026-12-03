@@ -3,7 +3,7 @@
  * it lays it out (`state/blueprint-library-view.ts`), the query typed, which picture each card shows,
  * and the verbs a press runs.
  */
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import { pressCommand, runCommand } from '../../../../editor/commands/run';
 import {
@@ -18,7 +18,7 @@ import { useEditorStore } from '../../../../state/store';
 import { localeTag } from '../../../../i18n/locale-info';
 import { useLocale, useT } from '../../../../i18n/context';
 import { useVersioned } from '../../../primitives/use-versioned';
-import { MORPH_GUIDE_ATTR, MORPH_PIECE_ATTR, MORPH_SHAPE_ATTR, rideAttrs, type MorphShape, type Ride } from '../../../primitives/morph';
+import type { Ride } from '../../../primitives/morph';
 import { useEffectEvent } from '../../../primitives/use-effect-event';
 import { useTouchMode } from '../../../design/input-mode';
 import { useUiPreview, useUiPreviewPose } from '../../../design/preview';
@@ -30,6 +30,7 @@ import { useFrameZoom } from '../../use-frame-zoom';
 import { useRunCommand } from '../../use-shell-commands';
 import { stripCard } from './BlueprintCard';
 import { useBlueprintCarry, type BlueprintCarry } from './use-blueprint-carry';
+import type { ShelfChange } from '../explorer/UnfoldingShelf';
 
 export interface BlueprintShelfModel {
   folders: readonly string[];
@@ -223,11 +224,6 @@ export function useBlueprintShelf(): BlueprintShelfModel {
   };
 }
 
-/** Which of the shelf's re-arrangements a commit makes: the strip unfolding into the explorer or
- *  folding back (`blueprint.library.unfold`), or the open explorer switching its view, folder or
- *  search (`blueprint.library.arrange`). */
-export type ShelfChange = 'unfold' | 'arrange';
-
 /** What a shelf's morph watches: `change`, which every re-arrangement changes, and, read as a commit
  *  is measured, which re-arrangement that commit makes. */
 export function useShelfChange(model: BlueprintShelfModel): { change: string; changing: () => ShelfChange } {
@@ -237,39 +233,6 @@ export function useShelfChange(model: BlueprintShelfModel): { change: string; ch
   const shown = model.unfolded ? `${model.view}|${model.searching ? `?${model.query.trim()}` : `/${model.folder ?? ''}`}` : '';
   return { change: `${model.unfolded}|${shown}`, changing: () => (was.current !== model.unfolded ? 'unfold' : 'arrange') };
 }
-
-/** What a piece wears, by its id, the shape it travels in where it has one, and what it rides where it
- *  travels with another (`usePieces`). */
-export type Pieces = (id: string, shape?: MorphShape, ride?: Ride) => Record<string, string>;
-
-/** What a piece of the strip or the explorer wears so the unfolding carries it from one to the other
- *  (`primitives/morph.ts:morphScope`), by an id both arrangements give it, the shape it travels in
- *  where it has one, and what it rides; a pictured subtree marks nothing. */
-export function usePieces(): Pieces {
-  const preview = useUiPreview();
-  const kept = useContext(PiecesKept);
-  const off = preview || kept;
-  return (id, shape, ride): Record<string, string> => (off ? {} : {
-    [MORPH_PIECE_ATTR]: id, ...(shape ? { [MORPH_SHAPE_ATTR]: shape } : {}), ...rideAttrs(ride),
-  });
-}
-
-/** The band the wide strip and explorer stand on, as the box the unfold square rides; its owner glides
- *  its edges itself (`BlueprintShelf.tsx`). */
-const BAND_GUIDE = 'band';
-
-/** What the band wears as the box pieces ride; a pictured subtree marks nothing. */
-export function useBandGuide(): Record<string, string> {
-  return useUiPreview() ? {} : { [MORPH_GUIDE_ATTR]: BAND_GUIDE };
-}
-
-/** The unfold square, and the delete target standing in its place: pinned to the band's top right
- *  corner, it moves only as that corner does. */
-export const SQUARE_RIDE: Ride = { on: BAND_GUIDE, at: ['top', 'right'] };
-
-/** Whether the pieces below stand mounted out of sight (`BlueprintExplorer.tsx:ExplorerKept`): they wear
- *  no id then, so a morph measures the shown strip's pieces of the same ids, not these. */
-export const PiecesKept = createContext(false);
 
 /** A folder's piece id, All's for null, the same for its tab on the strip and its entry in the explorer. */
 export const folderPiece = (folder: string | null): string => (folder === null ? ALL_PIECE : `folder:${folder}`);

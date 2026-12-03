@@ -216,7 +216,8 @@ export function HelpDemo({ scene }: { scene: HelpScene }) {
                   ? <TerrainToolsStrip
                     active={furniture.toolsActive ?? strip.active} surface={strip.surface} size={furniture.stripSize ?? undefined} fill={W / frameZoom} />
                   : <ShelfStrip
-                    items={strip.items} smart={strip.smart} selected={furniture.stripSelected} counts={furniture.shelfCounts} fill={W / frameZoom} />}
+                    items={strip.items} smart={strip.smart} selected={furniture.stripSelected} counts={furniture.shelfCounts} fill={W / frameZoom}
+                    named={touch} />}
               </div>
             </div>
           </div>

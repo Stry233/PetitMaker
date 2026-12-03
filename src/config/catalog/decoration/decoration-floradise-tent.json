@@ -1,0 +1,44 @@
+{
+  "id": "decoration-floradise-tent",
+  "category": "decoration",
+  "name": {
+    "en": "Floradise Tent",
+    "zh": "花野栖居帐篷",
+    "ja": "花薫る里のテント",
+    "ru": "Шатёр «Цветочная обитель»",
+    "fr": "Tente floradis",
+    "th": "เต็นท์ที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Tent"
+  },
+  "icon": "decoration-floradise-tent",
+  "width": 2,
+  "height": 2,
+  "loadValue": 204.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "tent",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "pink",
+    "green"
+  ]
+}

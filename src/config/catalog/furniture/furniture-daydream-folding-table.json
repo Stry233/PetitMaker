@@ -1,0 +1,53 @@
+{
+  "id": "furniture-daydream-folding-table",
+  "category": "furniture",
+  "name": {
+    "en": "Daydream Folding Table",
+    "zh": "随想折叠桌",
+    "ja": "気まぐれ折りたたみテーブル  ",
+    "ru": "Складной столик «Размышления»",
+    "fr": "Table pliante pensées vagabondes",
+    "th": "โต๊ะพับห้วงคำนึง",
+    "id": "Daydream Folding Table"
+  },
+  "icon": "furniture-daydream-folding-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.43
+    }
+  ],
+  "furnishing": {
+    "part": "low-table"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "茶几",
+    "桌子",
+    "Tables",
+    "Coffee Tables"
+  ]
+}

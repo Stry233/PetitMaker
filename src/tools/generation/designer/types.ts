@@ -12,9 +12,9 @@
  * and `districts.ts` where. Geometry is macro-grid and axis-aligned; `RegionPlan.lot` is a list of
  * rects, always one today.
  */
-import { ROTATIONS, type MapTemplate, type Rotation } from '../../../core/model/types';
+import type { MapTemplate } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
-import { ROTATION_FACING, type Direction } from '../../../core/grid/directions';
+import type { Direction } from '../../../core/grid/directions';
 import type { AnchorKind } from '../../../config/generation-style';
 
 export type { AnchorKind, Direction };
@@ -142,11 +142,6 @@ export const BRANCH_W = 2;
 
 // --- orientation helpers -----------------------------------------------------------------------
 
-/** The object rotation that makes a building's door face `dir`: `ROTATION_FACING` read backwards.
- *  The anchor placement turns buildings with this. */
-export const DOOR_ROTATION = Object.fromEntries(
-  ROTATIONS.map((rotation) => [ROTATION_FACING[rotation], rotation]),
-) as Readonly<Record<Direction, Rotation>>;
 
 /** The cardinal an offset points at, or null when it is shorter than `deadband` on both axes — the
  *  offset says nothing then, and a caller that names a direction anyway is inventing one. The

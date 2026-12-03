@@ -129,7 +129,26 @@ async function picture({ state, body, template, at }: Staged, which: 'flat' | 'l
     return smallestFitting((side) => renderThumbnail(state, side, { aspect: THUMB_ASPECT, frame, turn }), sides);
   }
   const angle = view?.lifted ?? defaultAim(body, template, at);
-  return smallestFitting(async (side) => (await captureMapStills(state, [angle], { maxPx: side, aspect: THUMB_ASPECT }))[0], sides);
+  // One scene draws the largest side and a smaller side shrinks its picture: each scene holds a WebGL
+  // context of its own, and WebKit drops the page's oldest, often the map's, past sixteen.
+  const largest = sides[0]!;
+  const drawn = (await captureMapStills(state, [angle], { maxPx: largest, aspect: THUMB_ASPECT }))[0] ?? '';
+  return smallestFitting((side) => (side === largest ? Promise.resolve(drawn) : shrunk(drawn, side / largest)), sides);
+}
+
+/** `url`, a picture, drawn again at `scale` of its size; null where it cannot be. */
+async function shrunk(url: string, scale: number): Promise<string | null> {
+  const image = new Image();
+  image.src = url;
+  try { await image.decode(); } catch { return null; }
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
 }
 
 /**

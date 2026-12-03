@@ -60,8 +60,6 @@ describe('agent tools', () => {
     const allowed = await executeToolCall(call('place_object', { catalogId, x: 12, y: 12 }), deps);
     expect(allowed.isError).toBe(false);
     expect(getMapStats(state).chunks.get('0,0')!.load).toBeGreaterThan(CHUNK_LOAD_LIMIT);
-    const unknown = await executeToolCall(call('get_catalog_item', { id: 'shrub' }), deps);
-    expect(unknown.content).toContain('unknown (counted as 0)');
   });
 
   it('reports the legal mountain tiers retained after partial rollback, with one undo step', async () => {
@@ -241,7 +239,7 @@ describe('agent tools', () => {
     expect(fillet.c.terrain!.elevation).toBe(1);
     const surface = surfaceElevationAt(state, fillet.x, fillet.y);
     expect(surface).toBe(0);
-    const r = await executeToolCall(call('place_object', { catalogId: 'building-stall', x: fillet.x, y: fillet.y }), deps);
+    const r = await executeToolCall(call('place_object', { catalogId: 'other-medium-trading-rack', x: fillet.x, y: fillet.y }), deps);
     expect(r.isError).toBe(false);
     const placed = [...state.objects.values()][0]!;
     expect(placed.elevation).toBe(surface);
@@ -705,10 +703,10 @@ describe('clear_area, skills, delegation stub', () => {
     expect(list.content).not.toContain('STYLE set pieces');
   });
 
-  it('list_skills contains every registered skill name, and the set is the nine', async () => {
+  it('list_skills contains every registered skill name, and the set is the ten', async () => {
     const s = setup();
     const list = await executeToolCall(call('list_skills', {}), s.deps);
-    const allNames = ['layout-patterns', 'plan-island', 'region-kinds', 'neighbors', 'plan-on-map', 'build-from-plan', 'terrain-shaping', 'pro-terraforming', 'figure-landscape'];
+    const allNames = ['layout-patterns', 'furnishing', 'plan-island', 'region-kinds', 'neighbors', 'plan-on-map', 'build-from-plan', 'terrain-shaping', 'pro-terraforming', 'figure-landscape'];
     expect(Object.keys(SKILLS).sort()).toEqual([...allNames].sort());
     for (const name of allNames) {
       expect(list.content).toContain(name);
@@ -770,7 +768,7 @@ describe('rejection diagnostics', () => {
     const inRotated = { x: 10 + pavilion.height - 2, y: 10 + pavilion.width - 1 };
     const inUnrotatedOnly = { x: 10 + pavilion.width - 1, y: 10 };
     for (const at of [inRotated, inUnrotatedOnly]) {
-      const r = await executeToolCall(call('place_object', { catalogId: 'building-stall', ...at }), s.deps);
+      const r = await executeToolCall(call('place_object', { catalogId: 'other-medium-trading-rack', ...at }), s.deps);
       expect(r.isError).toBe(false);
     }
     const [inside, outside] = [...s.state.objects.values()];
@@ -941,7 +939,7 @@ describe('pro terraforming tools', () => {
 
   it('carve_river beside an object routes around it', async () => {
     const s = setup(40, 40);
-    await executeToolCall(call('place_object', { catalogId: 'building-stall', x: 20, y: 20 }), s.deps);
+    await executeToolCall(call('place_object', { catalogId: 'other-medium-trading-rack', x: 20, y: 20 }), s.deps);
     const r = await executeToolCall(call('carve_river', { points: [{ x: 5, y: 20 }, { x: 35, y: 20 }], width: 3 }), s.deps);
     expect(r.isError, r.content).toBe(false);
     expect(r.content).not.toContain('selected region');
@@ -1073,20 +1071,18 @@ describe('resolveCells bounds (freeze guard)', () => {
     const { resolveCells } = await import('../../../agent/tools/cells');
     const { makeState: mk } = await import('../../_support/map-state');
     const state = mk(20, 20);
-    const t0 = Date.now();
+    // A walk of the raw extent (10^12 cells) never returns.
     const cells = resolveCells({ rect: { x1: 0, y1: 0, x2: 1_000_000, y2: 1_000_000 } }, state);
-    expect(cells.length).toBe(400);            // exactly the 20x20 map, nothing more
-    expect(Date.now() - t0).toBeLessThan(200); // did not walk the raw extent
+    expect(cells.length).toBe(400); // exactly the 20x20 map, nothing more
   });
 
-  it('an absurd circle radius yields only the in-bounds disc, fast', async () => {
+  it('an absurd circle radius yields only the in-bounds disc, without walking the raw extent', async () => {
     const { resolveCells } = await import('../../../agent/tools/cells');
     const { makeState: mk } = await import('../../_support/map-state');
     const state = mk(20, 20);
-    const t0 = Date.now();
+    // A disc of the raw radius (about 10^14 cells) never returns.
     const cells = resolveCells({ circle: { cx: 10, cy: 10, r: 5_000_000 } }, state);
     expect(cells.length).toBe(400);
-    expect(Date.now() - t0).toBeLessThan(200);
   });
 
   it('a wildly off-map line is rejected rather than walked; NaN yields nothing', async () => {

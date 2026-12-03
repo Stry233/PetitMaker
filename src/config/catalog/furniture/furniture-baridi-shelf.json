@@ -1,0 +1,47 @@
+{
+  "id": "furniture-baridi-shelf",
+  "category": "furniture",
+  "name": {
+    "en": "Baridi Shelf",
+    "zh": "凉草置物架",
+    "ja": "バリディのラック",
+    "ru": "Стеллаж «Бариди»",
+    "fr": "Étagère baridi",
+    "th": "ชั้นวางของจากหญ้าบาริดิ",
+    "id": "Baridi Shelf"
+  },
+  "icon": "furniture-baridi-shelf",
+  "width": 2,
+  "height": 1,
+  "loadValue": 374.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "baridi"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

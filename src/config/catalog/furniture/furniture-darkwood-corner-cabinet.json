@@ -1,0 +1,48 @@
+{
+  "id": "furniture-darkwood-corner-cabinet",
+  "category": "furniture",
+  "name": {
+    "en": "Darkwood Corner Cabinet",
+    "zh": "深木三角边柜",
+    "ja": "蓮陽のコーナーキャビネット",
+    "ru": "Тёмный угловой шкаф",
+    "fr": "Meuble d'angle bois sombre",
+    "th": "ตู้เข้ามุมไม้สีเข้ม",
+    "id": "Darkwood Corner Cabinet"
+  },
+  "icon": "furniture-darkwood-corner-cabinet",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "柜台",
+    "Cabinets",
+    "储物柜",
+    "Storage Cabinets"
+  ]
+}

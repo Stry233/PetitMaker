@@ -1,0 +1,43 @@
+{
+  "id": "decoration-no-howling-sign",
+  "category": "decoration",
+  "name": {
+    "en": "No Howling Sign",
+    "zh": "禁止嚎叫路牌",
+    "ja": "遠吠え禁止の標識  ",
+    "ru": "Табличка «Выть запрещено!»",
+    "fr": "Panneau « Interdit de crier »",
+    "th": "ป้ายห้ามตะโกนร้อง",
+    "id": "No Howling Sign"
+  },
+  "icon": "decoration-no-howling-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "grey",
+    "red"
+  ]
+}

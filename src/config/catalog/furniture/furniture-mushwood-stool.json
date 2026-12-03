@@ -1,0 +1,49 @@
+{
+  "id": "furniture-mushwood-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Mushwood Stool",
+    "zh": "菇木小圆凳",
+    "ja": "キノコ型の丸イス",
+    "ru": "Табурет-грибочек",
+    "fr": "Tabouret en champibois",
+    "th": "เก้าอี้สตูลไม้เห็ด",
+    "id": "Mushwood Stool"
+  },
+  "icon": "furniture-mushwood-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "小凳",
+    "Stools"
+  ]
+}

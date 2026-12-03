@@ -4,15 +4,15 @@
   "name": {
     "en": "Green Iron Steps",
     "zh": "绿意台阶",
-    "ja": "グリーンの階段",
-    "ru": "Зелёные ступени",
+    "ja": "新緑の階段",
+    "ru": "Зелёная лестница",
     "th": "บันไดสีเขียว",
-    "id": "Tangga Hijau",
-    "fr": "Marches vertes"
+    "id": "Green Iron Steps",
+    "fr": "Marches verdoyantes"
   },
   "width": 2,
   "height": 2,
-  "loadValue": 100,
+  "loadValue": 148.2,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -25,5 +25,9 @@
     }
   ],
   "icon": "ramp-green-steps",
-  "footprintColor": "#95c58e"
+  "footprintColor": "#95c58e",
+  "mainColors": [
+    "green",
+    "brown"
+  ]
 }

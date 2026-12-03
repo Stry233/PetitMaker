@@ -1,0 +1,51 @@
+{
+  "id": "furniture-maizeglow-wooden-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Maizeglow Wooden Chair",
+    "zh": "暖黄木方椅",
+    "ja": "ポカポカ黄色のイス",
+    "ru": "Стул соломенного цвета",
+    "fr": "Chaise en bois éclat de maïs",
+    "th": "เก้าอี้ไม้สี่เหลี่ยมแสงละไม",
+    "id": "Maizeglow Wooden Chair"
+  },
+  "icon": "furniture-maizeglow-wooden-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "maizeglow"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

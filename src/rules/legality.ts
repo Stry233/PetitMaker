@@ -9,7 +9,7 @@ import { structuralTop } from '../core/domain/terrain/terrain-surface';
 import { isLaidLandmark } from '../core/model/landmarks';
 import type { RuleDispatcher } from '../core/model/rule-dispatcher';
 import { isCoating } from '../core/model/traits';
-import { holdsTemplateTerrain } from '../core/model/template';
+import { holdsBase, holdsPlanetTerrain } from '../core/model/template';
 import { TerrainType, type GridState, type MacroCoord, type PlacedObject, type ValidationError } from '../core/model/types';
 import { cellKey, rectsOverlap, type Rect } from '../core/grid/rect';
 import { GRIDS } from '../core/game/profile';
@@ -43,14 +43,14 @@ const unlockedIds = (state: GridState): string[] => [...state.objects.values()].
  * The cells whose own terrain the rules refuse where it stands: each is judged as a paint of its
  * column (its structural top, its cuts aside) onto a view of `state` where it already holds that
  * column, with no object on it and no layer locked, so what the terrain is decides and not how it
- * was laid or who may edit it now. A cell that holds its template's terrain is the planet's own and
+ * was laid or who may edit it now. A cell that holds its planet's base or own terrain is the planet's and
  * never among them.
  */
 export function illegalTerrain(state: GridState, rules: RuleDispatcher): MacroCoord[] {
   const byKind = new Map<string, { type: TerrainType; elevation: number; cells: MacroCoord[] }>();
   const cells = state.cells.map((row, y) => row.map((cell, x) => {
     const t = cell.terrain;
-    if (!t || holdsTemplateTerrain(state.template, x, y, cell)) return cell;
+    if (!t || holdsBase(state.template, x, y, cell) || holdsPlanetTerrain(state.template, x, y, cell)) return cell;
     const elevation = structuralTop(t);
     if (t.type === TerrainType.Mountain && elevation <= CLEARING_ELEVATION) return cell;
     const key = `${t.type}|${elevation}`;

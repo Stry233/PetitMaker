@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Every warm item the run starts, by name, in the order it started, and how many ran at once. */
 const started = vi.hoisted(() => ({ log: [] as string[], running: 0, peak: 0, fail: new Set<string>() }));
+/** How long each item's load takes on the test's clock, in ms. */
+const LOAD_MS = vi.hoisted(() => 5);
 const item = vi.hoisted(() => (name: string) => vi.fn(async () => {
   started.log.push(name); started.running++; started.peak = Math.max(started.peak, started.running);
-  await new Promise((r) => setTimeout(r, 5));
+  await new Promise((r) => setTimeout(r, LOAD_MS));
   started.running--;
   if (started.fail.has(name)) throw new Error('chunk failed');
 }));
@@ -36,8 +38,9 @@ vi.mock('../../../../platform/async/http-cache', () => ({
 const device = vi.hoisted(() => ({ webgl2: true, tier: 'full' as 'full' | 'core' | 'minimal' | 'none' }));
 vi.mock('../../../../platform/device/device-quality', () => ({ hasWebGL2: () => device.webgl2, warmTier: () => device.tier }));
 
-import { startWarm, __resetWarm } from '../../../../ui/shell/warm/schedule';
-import { allIconUrls } from '../../../../assets/icon-urls';
+import { IDLE_TIMEOUT_MS, startWarm, __resetWarm } from '../../../../ui/shell/warm/schedule';
+import { iconUrl } from '../../../../assets/icon-urls';
+import { getAllItems, getCatalogByRole, itemRole } from '../../../../state/catalog';
 import { loadHelpModal, loadWhatsThisLayer } from '../../../../ui/shell/edition-surfaces';
 import * as windowLoaders from '../../../../ui/chrome/loaders';
 import * as frameLoaders from '../../../../ui/shell/warm/loaders';
@@ -54,15 +57,23 @@ const FULL = [
   'loadLegalDocView', 'loadNewTagCard',
 ];
 
+/** `run` once it has settled, every load and idle wait it set on the test's clock having run. */
+async function settled(run: ReturnType<typeof startWarm>): Promise<void> {
+  await vi.runAllTimersAsync();
+  await run.settled;
+}
+
 /** The code items a fresh run of `tier` starts, in order, once it has settled. */
 async function codeStarted(tier: typeof device.tier): Promise<string[]> {
   __resetWarm(); started.log.length = 0;
   device.tier = tier;
-  await startWarm().settled;
+  await settled(startWarm());
   return [...started.log];
 }
 
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   device.webgl2 = true; device.tier = 'full'; fetched.length = 0; stalled.clear(); decoded.clear(); __resetWarm();
   started.log.length = 0; started.running = 0; started.peak = 0; started.fail.clear();
@@ -89,7 +100,7 @@ describe('the warm schedule', () => {
   it('runs at most two at a time, in order, and survives a failing item', async () => {
     started.fail.add('roadMaterialSettled');
     const run = startWarm();
-    await run.settled;
+    await settled(run);
     expect(started.peak).toBe(2);
     expect(started.log).toEqual(FULL);
     expect(run.settledItems()).toHaveLength(run.items().length);
@@ -99,7 +110,7 @@ describe('the warm schedule', () => {
     const run = startWarm();
     await run.planned;
     expect(started.log).toEqual(['loadScene3D']);
-    await run.settled;
+    await settled(run);
     expect(started.log).toEqual(FULL);
   });
 
@@ -108,23 +119,30 @@ describe('the warm schedule', () => {
     expect(startWarm()).toBe(run);
     await run.planned;
     expect(run.items().map((item) => item.url)).toEqual([...FULL.map(() => undefined), ...files.counted]);
-    await run.settled;
+    await settled(run);
     expect(run.settledItems()).toHaveLength(run.items().length);
     await vi.waitFor(() => expect(fetched).toEqual([...files.counted, ...files.background]));
   });
 
-  it('decodes every catalog icon in the background, on a device that warms nothing else too', async () => {
+  it('decodes the icons of generated items and the interface in the background, on a device that warms nothing else too, and no decoration\'s', async () => {
     device.tier = 'none';
-    const icons = allIconUrls().filter((url) => !url.startsWith('data:'));
-    expect(icons.length).toBeGreaterThan(0);
-    await startWarm().settled;
-    await vi.waitFor(() => expect(decoded.size).toBe(new Set(icons).size), { timeout: 10_000 });
+    const shown = (items: readonly { icon?: string }[]) => items.flatMap(({ icon }) => {
+      const url = icon ? iconUrl(icon) : undefined;
+      return url && !url.startsWith('data:') ? [url] : [];
+    });
+    const generated = shown(getAllItems().filter((item) => itemRole(item) !== 'decor'));
+    const decorations = shown(getCatalogByRole('decor'));
+    expect(generated.length).toBeGreaterThan(0);
+    expect(decorations.length).toBeGreaterThan(0);
+    await settled(startWarm());
+    await vi.waitFor(() => { for (const url of generated) expect(decoded.has(url), url).toBe(true); });
+    for (const url of decorations) expect(decoded.has(url), url).toBe(false);
   });
 
   it('[UI-37] settles its counted items while a background file is still downloading', async () => {
     stalled.add(files.background[0]!);
     const run = startWarm();
-    await run.settled;
+    await settled(run);
     expect(run.items().map((item) => item.url)).not.toContain(files.background[0]);
     await vi.waitFor(() => expect(fetched).toContain(files.background[0]));
   });
@@ -133,7 +151,7 @@ describe('the warm schedule', () => {
     vi.stubGlobal('requestIdleCallback', () => 0);
     const run = startWarm();
     run.rush();
-    await run.settled;
+    await settled(run);
     expect(run.settledItems()).toHaveLength(run.items().length);
   });
 
@@ -142,7 +160,8 @@ describe('the warm schedule', () => {
     const run = startWarm();
     run.rush()();
     await run.planned;
-    await new Promise((r) => setTimeout(r, 50));
+    // Past the longest idle wait, an item started by it has loaded and settled too.
+    await vi.advanceTimersByTimeAsync(IDLE_TIMEOUT_MS + LOAD_MS);
     expect(run.settledItems()).toHaveLength(1);
   });
 });

@@ -1,0 +1,49 @@
+{
+  "id": "furniture-dusky-pink-geometric-sideboard",
+  "category": "furniture",
+  "name": {
+    "en": "Dusky Pink Geometric Sideboard",
+    "zh": "暮粉几何边柜",
+    "ja": "夕暮れピンクの幾何学サイドボード  ",
+    "ru": "Тумба «Закатная геометрия»",
+    "fr": "Console géométrique rose crépuscule",
+    "th": "ตู้ข้างทรงเรขาคณิตสีชมพูหม่น",
+    "id": "Dusky Pink Geometric Sideboard"
+  },
+  "icon": "furniture-dusky-pink-geometric-sideboard",
+  "width": 2,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter"
+  },
+  "mainColors": [
+    "orange",
+    "pink"
+  ],
+  "gameWords": [
+    "柜台",
+    "Cabinets",
+    "储物柜",
+    "Storage Cabinets"
+  ]
+}

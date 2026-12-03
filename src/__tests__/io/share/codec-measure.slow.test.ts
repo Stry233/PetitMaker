@@ -20,5 +20,5 @@ describe('codec corpus: exactness + measured sizes', () => {
       L.push(`  ${name.padEnd(24)} ${String(bytes.length).padStart(7)} B  ${plan.profile.name.padEnd(16)} ${active.padStart(6)}`);
     }
     console.error(L.join('\n'));
-  }, 600000);
+  });
 });

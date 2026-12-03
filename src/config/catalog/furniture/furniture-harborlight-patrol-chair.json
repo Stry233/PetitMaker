@@ -1,0 +1,48 @@
+{
+  "id": "furniture-harborlight-patrol-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Harborlight Patrol Chair",
+    "zh": "泊光巡查椅",
+    "ja": "泊光の巡査デスクチェア  ",
+    "ru": "Стул инспектора «Гавань света»",
+    "fr": "Chaise de patrouille Portluisant",
+    "th": "เก้าอี้ลาดตระเวนจรัสแสง",
+    "id": "Harborlight Patrol Chair"
+  },
+  "icon": "furniture-harborlight-patrol-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "harborlight"
+  },
+  "mainColors": [
+    "white",
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

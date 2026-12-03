@@ -1,0 +1,47 @@
+{
+  "id": "furniture-sprouting-star-bench",
+  "category": "furniture",
+  "name": {
+    "en": "Sprouting Star Bench",
+    "zh": "露芽星双人座椅",
+    "ja": "芽吹く星のベンチ",
+    "ru": "Скамья «Росток Луки»",
+    "fr": "Banc étoile germée",
+    "th": "เก้าอี้สองที่ดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Bench"
+  },
+  "icon": "furniture-sprouting-star-bench",
+  "width": 3,
+  "height": 1,
+  "loadValue": 224.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "green",
+    "yellow"
+  ],
+  "gameWords": [
+    "座椅"
+  ]
+}

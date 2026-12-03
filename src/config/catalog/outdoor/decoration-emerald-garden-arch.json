@@ -1,0 +1,46 @@
+{
+  "id": "decoration-emerald-garden-arch",
+  "category": "outdoor",
+  "name": {
+    "en": "Emerald Garden Arch",
+    "zh": "绿野花园拱门",
+    "ja": "緑葉のガーデンアーバー",
+    "ru": "Арка изумрудного сада",
+    "fr": "Arche jardin émeraude",
+    "th": "ซุ้มประตูสวนมรกต",
+    "id": "Emerald Garden Arch"
+  },
+  "icon": "decoration-emerald-garden-arch",
+  "width": 2,
+  "height": 1,
+  "loadValue": 119.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "arch",
+    "series": "emerald-garden"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "拱门"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "furniture-afternoon-garden-table",
+  "category": "furniture",
+  "name": {
+    "en": "Afternoon Garden Table",
+    "zh": "午后花园餐桌",
+    "ja": "午後の庭園のテーブル",
+    "ru": "Садовый стол «Полдень»",
+    "fr": "Table de jardin d'après-midi",
+    "th": "โต๊ะอาหารในสวนยามบ่าย",
+    "id": "Afternoon Garden Table"
+  },
+  "icon": "furniture-afternoon-garden-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 245.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "table"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "餐桌",
+    "桌子",
+    "Tables",
+    "Dining Tables"
+  ]
+}

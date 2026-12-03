@@ -1,0 +1,43 @@
+{
+  "id": "decoration-music-tile-do-high",
+  "category": "decoration",
+  "name": {
+    "en": "Music Tile: Do (High)",
+    "zh": "音乐地砖高音哆",
+    "ja": "音楽タイル・高いド",
+    "ru": "Музыкальная плитка «Верхнее До»",
+    "fr": "Dalle musicale : Do aigu",
+    "th": "กระเบื้องดนตรี โดเสียงสูง",
+    "id": "Music Tile: High Do"
+  },
+  "icon": "decoration-music-tile-do-high",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "music-tiles"
+  },
+  "mainColors": [
+    "pink"
+  ]
+}

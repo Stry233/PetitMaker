@@ -4,18 +4,17 @@
   "name": {
     "en": "White Amaryllis",
     "zh": "白朱顶红",
-    "ja": "ホワイトアマリリス",
+    "ja": "白いアマリリス",
     "ru": "Белый амариллис",
-    "th": "ว่านสี่ทิศขาว",
-    "id": "Amarilis Putih",
+    "th": "ว่านสี่ทิศสีขาว",
+    "id": "White Amaryllis",
     "fr": "Amaryllis blanche"
   },
   "icon": "flower-amaryllis-white",
   "iconColor": "#8d7f70",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-amaryllis",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "white"
+  ]
 }

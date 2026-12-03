@@ -1,0 +1,43 @@
+{
+  "id": "decoration-bazaar-castle-decoration",
+  "category": "outdoor",
+  "name": {
+    "en": "Bazaar Castle Decoration",
+    "zh": "星空街城堡装饰",
+    "ja": "マーケットの塔のオブジェ",
+    "ru": "Украшение замка с Галактического базара",
+    "fr": "Décoration de château boulevard des étoiles",
+    "th": "ของตกแต่งปราสาทห้วงดารา",
+    "id": "Bazaar Castle Decoration"
+  },
+  "icon": "decoration-bazaar-castle-decoration",
+  "width": 1,
+  "height": 1,
+  "loadValue": 235.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "pavilion",
+    "series": "bazaar"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

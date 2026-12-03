@@ -1,0 +1,50 @@
+{
+  "id": "decoration-handmade-siamese-cat-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Handmade Siamese Cat Plushie",
+    "zh": "手作黑罗猫玩偶",
+    "ja": "シャム猫のぬいぐるみ",
+    "ru": "Самодельный плюшевый сиамский котик",
+    "fr": "Peluche de chat siamois faite main",
+    "th": "ตุ๊กตาแมววิเชียรมาศแฮนเมด",
+    "id": "Handmade Siamese Cat Plushie"
+  },
+  "icon": "decoration-handmade-siamese-cat-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 171,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "white",
+    "grey"
+  ],
+  "gameWords": [
+    "玩偶",
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

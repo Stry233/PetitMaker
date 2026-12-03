@@ -6,8 +6,8 @@
     "zh": "迎客松",
     "ja": "迎客松",
     "ru": "Гостеприимная сосна",
-    "th": "สนต้อนรับแขก",
-    "id": "Pinus Penyambut Tamu",
+    "th": "ต้นสนรับแขก",
+    "id": "Welcoming Pine",
     "fr": "Pin de bienvenue"
   },
   "aliases": [
@@ -36,5 +36,8 @@
   "plant": {
     "species": "tree-welcoming-pine",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ]
 }

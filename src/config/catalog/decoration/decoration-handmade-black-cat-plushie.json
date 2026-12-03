@@ -1,0 +1,49 @@
+{
+  "id": "decoration-handmade-black-cat-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Handmade Black Cat Plushie",
+    "zh": "手作乌黑猫玩偶",
+    "ja": "黒猫のぬいぐるみ",
+    "ru": "Самодельный плюшевый чёрный котик",
+    "fr": "Peluche de chat noir faite main",
+    "th": "ตุ๊กตาแมวดำแฮนเมด",
+    "id": "Handmade Black Cat Plushie"
+  },
+  "icon": "decoration-handmade-black-cat-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 171,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "black"
+  ],
+  "gameWords": [
+    "玩偶",
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

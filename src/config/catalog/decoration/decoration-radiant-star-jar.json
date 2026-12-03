@@ -1,0 +1,53 @@
+{
+  "id": "decoration-radiant-star-jar",
+  "category": "decoration",
+  "name": {
+    "en": "Radiant Star Jar",
+    "zh": "灿烂星灯瓶",
+    "ja": "輝く星のライトボトル",
+    "ru": "Звёздная лампа-бутылка",
+    "fr": "Bocal étoile radieuse",
+    "th": "ขวดโคมไฟประกายดาว",
+    "id": "Radiant Star Jar"
+  },
+  "icon": "decoration-radiant-star-jar",
+  "width": 1,
+  "height": 1,
+  "loadValue": 150.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop",
+    "series": "radiant-star"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

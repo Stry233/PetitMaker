@@ -4,6 +4,68 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1053] - 2026-12-03
+
+### Added
+
+- Added the game's 681 outdoor furniture items to Objects, from beds, tables and lamps to fences, fountains and boats, under new tabs in the order of the game's build menu. As in the game, small items can stand on tables and some counters, and other items on rugs.
+- Added furniture to the planets made with Planet in Generate: each cafe, lookout, park and field has a furnished place of the game's furniture facing its street and framed by planting, each house with room beside it has a seating corner, benches between lamps line the main roads and the edge of the plaza, and lamps line the other streets.
+- Added laying a whole set of the game's furniture in one step to the assistant, such as a table with its chairs or benches facing a fountain. It asks your approval as for any other edit, undoes the set in one step, and leaves each piece as an ordinary object.
+- Added a larger view of Objects on wide screens: Expand at the end of the card row unfolds the shelf in place, with the categories down its side and the cards in a larger grid or a list showing each object's size, load and how many are placed, and picking an object folds it back.
+- Added 30 example blueprints to the Examples folder in Blueprint, from small garden corners to whole plazas. A new library lists its examples from smallest to largest. A library that already has examples gets the new ones too, in the folder its examples are in and after everything it holds, and an example you deleted stays deleted.
+- Added a choice of how a new map starts in Change a planet. Start from original terrain opens the planet with its hills and water, as a new planet looks in the game or as you drew it, and Start from flat ground opens it without them. Each way to start, Bring your build along included, shows a picture of the map it opens.
+- Added a question about how your maps start, from the planet's original terrain or from flat ground, asked once after the welcome tips. Settings has the same choice: every new map opens the way it says, and Change a planet chooses it first for a fresh start.
+- Added Immersive mode and Install as app to the first card of the welcome tips on touch devices. Install as app is also in the menu, above About, on any device that can install PetitMaker. It opens the browser's install dialog on supported browsers, and on iPhone and iPad it shows how to add PetitMaker to the Home Screen.
+- Added a full-screen view when you open PetitMaker from the Home Screen on iPhone: the map reaches under the status bar and the home indicator, and the buttons, windows and welcome tips stay clear of them.
+
+### Changed
+
+- The planet editor shapes a planet's terrain as the map editor does: you can raise mountains layer by layer, put water on raised ground and trim corners with Edge Cut. The planet keeps this terrain when you save it. Before, the planet editor painted only flat ground and ponds.
+- Objects has a new All tab that lists every item, and the houses are under Facilities. Before, the houses had a Buildings tab of their own.
+- Search in Objects now also finds items by kind and colour, such as "street lamp", "bench" or "red", in every interface language. Before, search matched only names and some nicknames.
+- The 3D view is brighter and more colourful, closer to the game, with softer shadows.
+- On a touch screen held upright, the UI scale in Settings starts at 110% instead of 125%, unless you have chosen a scale yourself.
+- On a touch screen held upright, the mode tiles at the foot of the screen stand further apart, and the row scrolls sideways as soon as they no longer fit at that spacing. Before, the tiles could stand edge to edge.
+- Bring your build along in Change a planet places your build on the new planet's flat ground. Before, the new planet's own terrain stayed wherever your build left room.
+- Removed the Small Trading Rack, which the game no longer has. Maps and blueprints made before open with a Medium Trading Rack in its place.
+- Item pictures in Objects share one size, colour strength and dark brown outline across every tab.
+- In touch mode, every card in Objects shows its name. Before, only the selected card did.
+- The blueprints in Examples hold fewer flowers, so each fits under the regional load limit. Examples already in your library are updated and keep the names and folders you gave them.
+- In Map illustration, a picture being drawn shows as a card with a faint sample of its style. For a style marked AI under Built-in styles, a ring on the card shows its progress. Before, the card was empty, with a thin bar along its foot.
+- The demonstrations in the welcome tips and in Help are sharper.
+- On a short screen, such as a phone held sideways, a window's buttons move to the end of its scrolling content once they would leave the content less than twice their own height. Before, they stayed at the window's foot until the content showed only about two rows.
+
+### Fixed
+
+- Fixed item loads that differed from the game's or were missing, which made the regional load limit count differently from the game.
+- Fixed item names that differed from the game's, in all seven languages.
+- Fixed the footprints of Cozy Villa, Timeless Pine House (Heyu) and Peach Tassel House (Manna) differing from the game. Maps and blueprints made before open with each of these houses moved so its door stays where it was.
+- Fixed bridges, flowers, bushes and several houses in the 3D view being out of proportion with the other items, unlike in the game.
+- Fixed flickering streaks on the sides of mountains beside water on raised ground in the 3D view as the camera moved.
+- Fixed some cells along the coasts of Taffeh and Hexia differing from the game. A map with anything built on those cells opens with the choice to repair it.
+- Fixed Blueprint failing to save any change until the page was reloaded once one save had failed.
+- Fixed a tap on a touch screen no longer switching to touch mode after a blueprint was dragged out of the open library with a mouse.
+- Fixed the yellow mark behind the open mode being drawn below its tile when the mode row scrolled sideways on a touch screen held upright.
+- Fixed the shortcuts for Mountains, Water and Roads always opening Brush set to Freehand. They return to the tool you last used in that mode, as clicking its mode tile does.
+- Fixed a two-finger pan on a touch screen changing the layer shown while Mountains, Water or the Eraser was picked.
+- Fixed the placement preview disappearing on some browsers when the mouse stopped moving over the map.
+- Fixed the 2D map zooming in or out by itself when you moved its window to a screen with a different scale.
+- Fixed the previews under the pointer and the layer numbers in the 2D view lagging a moment behind.
+- Fixed notices on a wide window covering the mode tiles.
+- Fixed the notice suggesting another browser not appearing in an app's built-in browser on iPad when the app asks for desktop websites.
+- Fixed the assistant's sign-in and API key choices, and How it was built for a finished task, being out of reach when the assistant is docked below the map on a short upright window.
+- Fixed the assistant's status counting one step past its plan while it wrote its closing summary.
+- Fixed the name, tag and text checks sometimes failing on every retry after a dropped connection interrupted one of them.
+- Fixed the Thinking effort slider in the assistant's Connection card cutting off its knob and value at the lowest and highest settings.
+- Fixed the row letters and column numbers around the 2D map sometimes showing in the wrong typeface.
+- Fixed the Connection settings button in Map illustration showing an icon that looked like a sun. It shows the gear the assistant uses.
+- Fixed several small icons in the Blueprint library, Annotations and About being hard to read.
+- Fixed the demonstrations in the welcome tips, Help and the recording guide of Import planet loading forever on an iPhone in Low Power Mode. They show their picture with a play button, as when Motion is set to Reduced.
+- Fixed the welcome tips on an upright iPhone screen, where several cards shook and the demonstration changed size from card to card. Every card now shows it at one size.
+- Fixed the page zooming in on iPhone and iPad when you tap a text field, and staying zoomed after you leave it.
+- Fixed the object panel on an upright touch screen jumping back to its earlier height for a moment when you let go of its handle. It now stays where you let it go.
+- Fixed the cream plate behind an enlarged demonstration in the welcome tips on an upright touch screen growing out of most of the card. It now grows from the demonstration's frame and shrinks back to it.
+
 ## [2.1.1185] - 2026-11-26
 
 _No user-facing changes._

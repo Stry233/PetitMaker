@@ -4,18 +4,17 @@
   "name": {
     "en": "Orange Amaryllis",
     "zh": "橘朱顶红",
-    "ja": "オレンジアマリリス",
+    "ja": "オレンジのアマリリス",
     "ru": "Оранжевый амариллис",
-    "th": "ว่านสี่ทิศส้ม",
-    "id": "Amarilis Oranye",
+    "th": "ว่านสี่ทิศสีส้ม",
+    "id": "Orange Amaryllis",
     "fr": "Amaryllis orange"
   },
   "icon": "flower-amaryllis-orange",
   "iconColor": "#df6b3f",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-amaryllis",
     "colorFamily": "orange"
-  }
+  },
+  "mainColors": [
+    "orange"
+  ]
 }

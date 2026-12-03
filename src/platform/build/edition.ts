@@ -6,6 +6,7 @@
  * or the Lite host by id. `IS_LITE` itself is read by the version identity, the brand name and the
  * renderer's quality tuning.
  */
+import { LOCALES, type Locale } from '../../core/model/locale.ts';
 import { activeLiteHost } from './lite-hosts';
 
 /** The offline edition is selected at build time. Defined here, beside the constants derived from
@@ -21,6 +22,8 @@ export const SUPPORTS_CLIPBOARD = !IS_LITE;
 export const SUPPORTS_EXTERNAL_LINKS = !IS_LITE;
 export const SUPPORTS_WORKERS = !IS_LITE;
 export const SUPPORTS_FULLSCREEN = !IS_LITE;
+/** Installing the page as an app; the offline package runs inside its host's container. */
+export const SUPPORTS_APP_INSTALL = !IS_LITE;
 export const SUPPORTS_DOWNLOADS = !IS_LITE;
 /** The welcome tips' reels: the offline package cannot hold them, and its container has no fetch. */
 export const SUPPORTS_TOUR_REELS = !IS_LITE;
@@ -38,6 +41,13 @@ export const SUPPORTS_TYPED_AUTHOR = LITE_HOST ? LITE_HOST.typedAuthor : true;
 export const SUPPORTS_PICTURE_DOWNLOAD = LITE_HOST ? LITE_HOST.pictureDownload : SUPPORTS_DOWNLOADS;
 /** Picture generation from the package's own character portraits. */
 export const SUPPORTS_PICTURE_GENERATION = LITE_HOST ? LITE_HOST.pictureGeneration : true;
+/** The interface and Help languages this build offers, in the picker's order: the ones its Lite host's
+ *  package carries (`LiteHost.locales`), every one in the web edition. */
+export const EDITION_LOCALES: readonly Locale[] = LITE_HOST ? LOCALES.filter((locale) => LITE_HOST.locales.includes(locale)) : LOCALES;
+/** Whether `value` is a language this build offers. */
+export function offersLocale(value: unknown): value is Locale {
+  return (EDITION_LOCALES as readonly unknown[]).includes(value);
+}
 /** CSS `min()` in inline sizes; the offline container's WebView may predate it. */
 export const SUPPORTS_CSS_MIN = !IS_LITE;
 /** The export window's segmented options wrap their labels, which run longer in the offline copy. */

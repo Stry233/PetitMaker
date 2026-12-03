@@ -5,11 +5,11 @@
   "name": {
     "en": "Urban Asphalt Path",
     "zh": "城市柏油路",
-    "ja": "都会のアスファルトの道",
-    "ru": "Городская асфальтовая дорожка",
-    "th": "ทางยางมะตอยในเมือง",
-    "id": "Jalan Aspal Kota",
-    "fr": "Chemin d'asphalte urbain"
+    "ja": "アスファルトの道",
+    "ru": "Асфальтовая дорога",
+    "th": "ทางราดยางในเมือง",
+    "id": "Urban Asphalt Path",
+    "fr": "Chemin urbain en asphalte"
   },
   "color": "#797a7b",
   "width": 1,

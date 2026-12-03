@@ -17,9 +17,9 @@ import { useReadingT } from '../../design/reading';
 import { useInteractionProfiles, useTouchMode } from '../../design/input-mode';
 import { TOUCH_TARGET } from '../../design/scale-model';
 import { useViewportSize } from '../../design/scale';
-import { cursors, font, radii, z } from '../../design/styles';
+import { SCREEN_EDGES, cursors, font, radii, z } from '../../design/styles';
 import { OVERLAY_DIM } from '../../design/tokens';
-import { TEXT_ROLES, roleSize } from '../../design/text-weight';
+import { TEXT_ROLES, scaledRoleSize } from '../../design/text-weight';
 import { visualRect } from '../../design/visual-rect';
 import { skin, WINDOW_ICON_BUTTON } from '../../design/window-skin';
 import { ActionButton } from '../../primitives/ActionButton';
@@ -36,6 +36,7 @@ import { useHandoffCovered } from '../../session/splash-handoff';
 import { helpTargetAttr } from '../../session/help-targets';
 import { REEL_TYPES, type ReelTiming } from '../../../assets/tour/reel-set';
 import { REEL_CAPTIONS, reelTiming, type ReelFiles } from './reels';
+import type { TourKind } from './deck';
 import { SWIPE_VAR } from './use-swipe-turn';
 
 const BAR_H = 4;
@@ -161,7 +162,7 @@ type Enlarged = { files: ReelFiles; phase: 'lift' | 'out' | 'back'; at: Slot; fo
 
 /** The caption's look at a foot grown `foot` times. */
 const captionText = (foot: number, centred: boolean): CSSProperties => ({
-  fontSize: roleSize('body') * foot, fontWeight: CAPTION.weight, color: skin.plateInk, minHeight: '1.35em', lineHeight: 1.35, textAlign: centred ? 'center' : 'start',
+  fontSize: scaledRoleSize('body', foot), fontWeight: CAPTION.weight, color: skin.plateInk, minHeight: '1.35em', lineHeight: 1.35, textAlign: centred ? 'center' : 'start',
   // Narrower than the column on a plate, it keeps to the clip's leading edge unless it centres.
   alignSelf: centred ? 'center' : 'flex-start',
 });
@@ -172,20 +173,20 @@ const captionText = (foot: number, centred: boolean): CSSProperties => ({
 const enlargedSpan = (span: number, foot: number, w: number): number => Math.min(span * foot, w);
 
 /**
- * How far the enlarged plate shrinks to stand over a reel in its card (lifting off, or landing back):
- * at its own proportions, so the morph scales it evenly, the least that still holds, inside its
- * shrunk padding, the card's `frame`, the `foot` under it and the `span` its bars and caption take,
- * for a clip enlarged to `enlarged` on a plate `plate` padded by `ENLARGED_PAD`, all in card px.
- * Holding every part at both ends of the glide, it holds them all through it.
+ * How far the enlarged plate shrinks to stand round a reel in its card (lifting off, or landing back):
+ * as far as the clip, from its enlarged width `enlargedW` to the card's frame width `frameW`, so it stands round the frame alone inside
+ * its shrunk padding, at its own proportions, and the morph scales it evenly with the clip. The bars and
+ * caption under the frame, wider than an upright sheet's narrow clip, never size it: a plate holding
+ * them at its proportions would stand over most of the card. Card px.
  */
-function liftedPlateShrink(frame: Size, foot: number, span: number, enlarged: Size, plate: Size): number {
-  return Math.max(frame.w / enlarged.w, span / enlarged.w, (frame.h + foot) / (plate.h - 2 * ENLARGED_PAD));
+function liftedPlateShrink(frameW: number, enlargedW: number): number {
+  return frameW / enlargedW;
 }
 
 /** What a part the enlargement carries wears (`morphScope`), with its `MorphShape`. */
 const piece = (id: string, shape?: MorphShape) => ({ [MORPH_PIECE_ATTR]: id, ...(shape ? { [MORPH_SHAPE_ATTR]: shape } : {}) });
 
-export function TourReel({ files, width, height, centred, enlarge = null, onPlaying }: {
+export function TourReel({ files, width, height, centred, enlarge = null, captionKinds, onPlaying }: {
   files: ReelFiles | null;
   /** The clip's frame, in the card's px. */
   width: number;
@@ -194,6 +195,9 @@ export function TourReel({ files, width, height, centred, enlarge = null, onPlay
   centred: boolean;
   /** The clip's enlarged size in card px (`reelEnlargement`), where a press on it enlarges it. */
   enlarge?: { w: number; h: number } | null;
+  /** The reels whose captions the caption's box holds room for, so each of them takes one height under
+   *  its clip; the reel's own alone where not given. */
+  captionKinds?: readonly TourKind[];
   onPlaying?: () => void;
 }) {
   const t = useReadingT();
@@ -373,7 +377,8 @@ export function TourReel({ files, width, height, centred, enlarge = null, onPlay
   const captionOf = (seg: string): string => { const key = captions[seg]; return key ? t(key) : ''; };
   const segs = timing?.segs ?? [];
   const caption = segs[at] ? captionOf(segs[at]![0]) : '';
-  const said = [...new Set(segs.map(([id]) => captionOf(id)))];
+  // Read off the table rather than the timing, which arrives after the clip, so the box never grows under it.
+  const said = [...new Set((captionKinds ?? [files.kind]).flatMap((kind) => Object.values(REEL_CAPTIONS[kind]).map((key) => t(key))))];
   const w = big ? big.w : width;
   const h = big ? big.h : height;
   // Enlarged, the frame grows `k` times and its tab, bars and caption with it (`enlargedScales`).
@@ -478,10 +483,8 @@ export function TourReel({ files, width, height, centred, enlarge = null, onPlay
   // The enlarged plate, centred on the window at the card's zoom, its foot as measured or else as the
   // card's grown, and where the reel's column stands: inside the plate, or over its place in the card as
   // it lifts off and as it shrinks back. There the plate stands at the enlarged plate's proportions,
-  // centred on the frame and shrunk as far as still holds the column as the card lays it out (its bars
-  // and caption grow less than the frame, and an upright sheet's are wider than it), so the one morph
-  // scales it evenly with the reel, its corners too, and every part stands inside it at both ends of
-  // the glide and so all through it.
+  // round the frame and shrunk as far as the clip (`liftedPlateShrink`), so the one morph scales it
+  // evenly with the reel, its corners too, and the bars and caption ride into it.
   const grownFoot = live ? live.grown ?? live.foot * scales.foot : 0;
   const plate = enlarge ? { w: enlarge.w + 2 * ENLARGED_PAD, h: enlarge.h + grownFoot + 2 * ENLARGED_PAD } : null;
   // Its top corners round about the frame's; its foot's no more than a window's, which keeps the
@@ -491,7 +494,7 @@ export function TourReel({ files, width, height, centred, enlarge = null, onPlay
   const left = plate ? (view.w - plate.w * zoom) / 2 : 0;
   const top = plate ? (view.h - plate.h * zoom) / 2 : 0;
   const slot: Slot | null = big ? { left: left + ENLARGED_PAD * zoom, top: top + ENLARGED_PAD * zoom, width: big.w } : live ? live.at : null;
-  const shrink = live && enlarge && plate ? liftedPlateShrink({ w: width, h: height }, live.foot, live.span, enlarge, plate) : 1;
+  const shrink = live && enlarge ? liftedPlateShrink(width, enlarge.w) : 1;
   const plateAt = big || !live || !plate ? { left, top, shrink: 1 } : {
     left: live.at.left + ((centred ? (live.at.width - width) / 2 : 0) + width / 2) * zoom - (plate.w * shrink * zoom) / 2,
     top: live.at.top - ENLARGED_PAD * shrink * zoom,
@@ -501,7 +504,7 @@ export function TourReel({ files, width, height, centred, enlarge = null, onPlay
     <div ref={layerRef} role="dialog" aria-modal="true" aria-label={t('tour.reel_label')} style={{ position: 'fixed', inset: 0, zIndex: z.takeover, fontFamily: font.family }}>
       <MorphOnChange<MorphFirst> change={live.phase} measure={measureGlide} play={playGlide} stop={() => morph.stop()}>
         <motion.div aria-hidden initial={{ opacity: 0 }} animate={{ opacity: live.phase === 'back' ? 0 : 1 }} transition={fade}
-          onClick={restore} style={{ position: 'absolute', inset: 0, background: OVERLAY_DIM }} />
+          onClick={restore} style={{ position: 'absolute', ...SCREEN_EDGES, background: OVERLAY_DIM }} />
         <div style={{ position: 'absolute', left: plateAt.left, top: plateAt.top }}>
           <div onClick={restore} data-testid="tour-reel-plate" {...piece('tour-reel-plate', 'fill')} style={{
             zoom, width: plate.w * plateAt.shrink, height: plate.h * plateAt.shrink, borderRadius: `${plateRadius * plateAt.shrink}px ${plateRadius * plateAt.shrink}px ${footRadius * plateAt.shrink}px ${footRadius * plateAt.shrink}px`, background: skin.plate,

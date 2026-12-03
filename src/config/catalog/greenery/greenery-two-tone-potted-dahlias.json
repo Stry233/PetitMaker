@@ -1,0 +1,55 @@
+{
+  "id": "greenery-two-tone-potted-dahlias",
+  "category": "greenery",
+  "name": {
+    "en": "Two-Tone Potted Dahlias",
+    "zh": "双色小丽花盆栽",
+    "ja": "2色のダリアの鉢植え",
+    "ru": "Двухцветная композиция из георгинов",
+    "fr": "Pot de dahlias deux couleurs",
+    "th": "กระถางดาเลียแคระสองสี",
+    "id": "Two-Tone Potted Dahlia"
+  },
+  "icon": "greenery-two-tone-potted-dahlias",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

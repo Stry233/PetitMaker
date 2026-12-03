@@ -6,7 +6,7 @@
  * stand-in that refuses one marked word.
  */
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { createRef } from 'react';
 import { spec } from '../../_support/spec';
@@ -17,6 +17,8 @@ import NewTagCard from '../../../ui/shell/bars/annotation/NewTagCard';
 import { useStencilReview } from '../../../ui/shell/bars/generate/use-stencil-review';
 import { useTextReview } from '../../../ui/chrome/modals/export/review/use-text-review';
 import { reviewCustomTags } from '../../../editor/review/edition-review';
+import { SETTLE_MS } from '../../../editor/review/text-session';
+import { passTime } from '../../_support/test-clock';
 
 const REFUSED = 'Refused word';
 const run = vi.hoisted(() => ({ runReview: vi.fn() }));
@@ -41,7 +43,8 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
-const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 450)); });
+/** Makes `change`, then lets the text stand still past a typed text's settle time. */
+const settle = <T,>(change: () => T) => passTime(SETTLE_MS, change);
 /** The texts the review on the page heard, part by part. */
 const reviewed = () => run.runReview.mock.calls.flatMap(([parts]) => parts as { field: string; text: string }[]);
 const disabled = (el: HTMLElement) => el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
@@ -63,15 +66,13 @@ function tagCard() {
 describe('the Xiaohongshu text check', () => {
   spec('UI-25', 'a typed tag passes the review on the page before it is added, and a refused one never is', async () => {
     const card = tagCard();
-    fireEvent.change(card.field, { target: { value: 'Pond' } });
-    await settle();
+    await settle(() => fireEvent.change(card.field, { target: { value: 'Pond' } }));
     await waitFor(() => expect(disabled(card.add)).toBe(false));
     fireEvent.click(card.add);
     await waitFor(() => expect(edit.addOrArmTag).toHaveBeenCalledWith('Pond', expect.any(Function), []));
     expect(reviewed()).toContainEqual({ field: 'tag', text: 'Pond' });
 
-    fireEvent.change(card.field, { target: { value: REFUSED } });
-    await settle();
+    await settle(() => fireEvent.change(card.field, { target: { value: REFUSED } }));
     expect(await screen.findByText('This tag contains inappropriate words. Please choose another name.')).toBeTruthy();
     expect(disabled(card.add)).toBe(true);
     expect(edit.addOrArmTag).toHaveBeenCalledTimes(1);
@@ -95,11 +96,10 @@ describe('the Xiaohongshu text check', () => {
   });
 
   spec('UI-25', 'Letter\'s own words pass the review on the page once committed, and a refused word never builds', async () => {
-    const { result, rerender } = renderHook(({ text, editing }) => useStencilReview(true, text, editing), {
+    const { result, rerender } = await settle(() => renderHook(({ text, editing }) => useStencilReview(true, text, editing), {
       initialProps: { text: 'Hi' as string | null, editing: true },
       wrapper: ({ children }) => <I18nProvider>{children}</I18nProvider>,
-    });
-    await settle();
+    }));
     expect(run.runReview).not.toHaveBeenCalled();
     expect(result.current.allowed).toBe(false);
 

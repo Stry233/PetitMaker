@@ -1,0 +1,45 @@
+{
+  "id": "decoration-wildgrass",
+  "category": "greenery",
+  "name": {
+    "en": "Wildgrass",
+    "zh": "杂草",
+    "ja": "雑草",
+    "ru": "Дикая трава",
+    "fr": "Herbe sauvage",
+    "th": "ต้นหญ้า",
+    "id": "Wildgrass"
+  },
+  "icon": "decoration-wildgrass",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "topiary"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "草"
+  ]
+}

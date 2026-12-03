@@ -1,0 +1,48 @@
+{
+  "id": "fixture-golden-bamboo-screen",
+  "category": "fixture",
+  "name": {
+    "en": "Golden Bamboo Screen",
+    "zh": "金竹翠影屏风",
+    "ja": "金竹翠影の屏風  ",
+    "ru": "Ширма «Золотой бамбук»",
+    "fr": "Paravent bambous dorés",
+    "th": "ฉากกั้นไผ่ทองเงามรกต",
+    "id": "Golden Bamboo Screen"
+  },
+  "icon": "fixture-golden-bamboo-screen",
+  "width": 2,
+  "height": 1,
+  "loadValue": 117.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "屏风",
+    "大摆件",
+    "Large Decorations",
+    "Screens"
+  ]
+}

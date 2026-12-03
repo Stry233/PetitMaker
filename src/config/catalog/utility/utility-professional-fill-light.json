@@ -1,0 +1,45 @@
+{
+  "id": "utility-professional-fill-light",
+  "category": "utility",
+  "name": {
+    "en": "Professional Fill Light",
+    "zh": "专业拍摄补光灯",
+    "ja": "プロ用撮影ライト  ",
+    "ru": "Профессиональная лампа для съемки",
+    "fr": "Panneau d'éclairage d'appoint professionnel",
+    "th": "ไฟสปอตไลท์มืออาชีพ",
+    "id": "Professional Fill Light"
+  },
+  "icon": "utility-professional-fill-light",
+  "width": 1,
+  "height": 1,
+  "loadValue": 247.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "落地灯"
+  ]
+}

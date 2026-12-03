@@ -1,0 +1,49 @@
+{
+  "id": "decoration-wheatfield-windmill",
+  "category": "decoration",
+  "name": {
+    "en": "Wheatfield Windmill",
+    "zh": "麦田大风车",
+    "ja": "ムギ畑の大きな風車",
+    "ru": "Мельница с пшеничного поля",
+    "fr": "Moulin du champ de blé",
+    "th": "กังหันลมทุ่งข้าวสาลี",
+    "id": "Wheatfield Windmill"
+  },
+  "icon": "decoration-wheatfield-windmill",
+  "width": 2,
+  "height": 2,
+  "loadValue": 383.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "市政建设",
+    "Urban Construction",
+    "公共设施",
+    "Public Facilities"
+  ]
+}

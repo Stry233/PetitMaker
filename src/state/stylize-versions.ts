@@ -4,7 +4,7 @@
 import type { EventBus } from '../core/commands/event-bus';
 import type { EditorEvents } from './editing/events';
 import { onMapEdited } from '../core/commands/map-edits';
-import type { StylizeDirection } from '../pipelines/stylize';
+import type { NeuralWait, StylizeDirection } from '../pipelines/stylize';
 import { createSignal } from '../core/base/signal';
 
 /** What produced a version's pixels. `model` covers provider and on-device neural output and
@@ -28,11 +28,12 @@ export interface StylizeVersion {
 export interface VersionState {
   versions: StylizeVersion[];
   selectedId: string | null;
-  running: boolean;
+  /** The direction of the take being made, as its job started; null while none is. */
+  running: StylizeDirection | null;
 }
 
 function emptyState(): VersionState {
-  return { versions: [], selectedId: null, running: false };
+  return { versions: [], selectedId: null, running: null };
 }
 
 // The one page-wide shelf: the takes, the mint count their ids and numbers come from, and the
@@ -46,6 +47,27 @@ function setState(next: VersionState): void {
   state = next;
   changed.emit();
 }
+
+// What the card for an on-device take being made shows, apart from the shelf's state so a reading
+// redraws the card alone.
+let wait: NeuralWait | null = null;
+const waitChanged = createSignal();
+
+/** The running take's step and time, for an on-device take; null for any other, and while none is
+ *  being made. */
+export const takeWait = {
+  get(): NeuralWait | null {
+    return wait;
+  },
+  subscribe(fn: () => void): () => void {
+    return waitChanged.subscribe(fn);
+  },
+  set(next: NeuralWait | null): void {
+    if (next === wait) return;
+    wait = next;
+    waitChanged.emit();
+  },
+};
 
 /** Remove takes captured from an older map state and clear a stale selection. */
 function invalidateStale(): void {
@@ -93,12 +115,15 @@ export const versionStore = {
     const selectedId = state.selectedId === id ? null : state.selectedId;
     setState({ ...state, versions, selectedId });
   },
-  setRunning(running: boolean): void {
+  /** A take starting or ending; either way its card starts with no step. */
+  setRunning(running: StylizeDirection | null): void {
+    takeWait.set(null);
     setState({ ...state, running });
   },
   reset(): void {
     mintCounter = 0;
     mapEdit = 0;
+    takeWait.set(null);
     setState(emptyState());
   },
   currentMapEdit(): number {

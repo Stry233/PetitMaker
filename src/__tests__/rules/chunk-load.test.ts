@@ -60,7 +60,7 @@ describe('chunkLoadViolations (footprint-aware enforcement logic)', () => {
     expect(chunkLoadRule.validate(cmd, state)).toHaveLength(0);
     state.ignoreChunkLoad = false;
     expect(chunkLoadRule.validate(cmd, state)).toHaveLength(1);
-    expect(chunkLoadRule.validate({ ...cmd, object: obj('unknown', 12, 12, 'shrub') }, state)).toHaveLength(0);
+    expect(chunkLoadRule.validate({ ...cmd, object: obj('unknown', 12, 12, 'facility-station') }, state)).toHaveLength(0);
   });
 
   it('permits a neutral replacement on an overloaded imported map', () => {

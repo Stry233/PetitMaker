@@ -17,6 +17,7 @@ import { Shell } from '../../../../ui/shell/Shell';
 import { MODE_ROW_TOP, blockCentre, cornerArt, sessionModes, topRightHeight } from '../../../../ui/shell/frame';
 import { planFrame } from '../../../../ui/shell/frame-plan';
 import { NO_DOCK, TOUCH_TARGET, fittedUiScale, uiScaleOf } from '../../../../ui/design/scale';
+import { FINGERTIP_SCALE, TOUCH_LINE } from '../../../../ui/design/scale-model';
 import { ARRANGEMENT_ROOM } from '../../../../ui/shell/panel-frame';
 import { InputModeProvider } from '../../../../ui/design/input-mode';
 import { PLATE_MIN_WIDTH, plateDepth, plateMinDepth } from '../../../../ui/shell/controls/layer-plate';
@@ -27,7 +28,6 @@ import { MenuSheet } from '../../../../ui/shell/controls/MenuSheet';
 import { startPlanetEditing, stopPlanetEditing } from '../../../../editor/session/planet-editing';
 import { setStoreState } from '../../../_support/store';
 import { JSDOM_WINDOW, atScale, sizeWindow } from '../../../_support/viewport';
-import { TOUCH_UI_ZOOM_DEFAULT } from '../../../../platform/storage/prefs';
 import type { PlanetSession } from '../../../../state/slices/planet-session';
 import type { TextKey } from '../../../../i18n/keys';
 
@@ -84,9 +84,9 @@ afterEach(() => {
 
 describe('placement', () => {
 
-  it('[UI-27] draws Back, the name and Done a fingertip tall on a phone at touch mode\'s default', () => {
+  it('[UI-27] draws Back, the name and Done a fingertip tall on a phone at the scale that makes a touch control a fingertip across', () => {
     sizeWindow(390, 844);
-    atScale(TOUCH_UI_ZOOM_DEFAULT);
+    atScale(FINGERTIP_SCALE / TOUCH_LINE);
     render(
       <InputModeProvider inputMode="touch"><Shell><div /></Shell></InputModeProvider>,
       { wrapper: ({ children }) => <I18nProvider>{children}</I18nProvider> },

@@ -4,11 +4,11 @@
   "name": {
     "en": "Lightwood Garden Steps",
     "zh": "庭院浅木梯",
-    "ja": "明るい木の階段",
-    "ru": "Светлая лестница",
-    "th": "บันไดไม้สีอ่อน",
-    "id": "Tangga Kayu Terang",
-    "fr": "Escalier en bois clair"
+    "ja": "庭園のライトウッドの階段",
+    "ru": "Садовая лестница из светлого дерева",
+    "th": "บันไดไม้สีอ่อนในสวน",
+    "id": "Lightwood Garden Steps",
+    "fr": "Marches de jardin en bois clair"
   },
   "width": 2,
   "height": 2,
@@ -25,5 +25,8 @@
     }
   ],
   "icon": "ramp-light-stair",
-  "footprintColor": "#ddbe8e"
+  "footprintColor": "#ddbe8e",
+  "mainColors": [
+    "brown"
+  ]
 }

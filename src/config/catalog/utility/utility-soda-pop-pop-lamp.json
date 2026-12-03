@@ -1,0 +1,45 @@
+{
+  "id": "utility-soda-pop-pop-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Soda Pop-Pop Lamp",
+    "zh": "汽水啵啵灯",
+    "ja": "ソーダポップライト",
+    "ru": "Лампа «Весёлые пузырьки»",
+    "fr": "Lampe soda pop-pop",
+    "th": "โคมไฟโซดาซ่า",
+    "id": "Soda Pop-Pop Lamp"
+  },
+  "icon": "utility-soda-pop-pop-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 102.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "落地灯"
+  ]
+}

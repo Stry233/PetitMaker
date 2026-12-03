@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useState } from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
-import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { AnimatePresence, MotionConfig, frame as nextFrame } from 'framer-motion';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { spec } from '../../_support/spec';
 import { Disclosure } from '../../../ui/primitives/Disclosure';
@@ -67,9 +67,9 @@ spec('UI-43', 'an arrived disclosure holds no fixed height, so content that grow
       </MotionConfig>,
     );
     const frame = view.getByTestId('fold');
-    await waitFor(() => expect(frame.style.overflow).toBe('visible'), { timeout: 2000 });
-    // Any frame the glide still owes paints before the resting style is read.
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await waitFor(() => expect(frame.style.overflow).toBe('visible'));
+    // Any frame the glide still owes, the one after it lands included, paints before the resting style is read.
+    for (let n = 0; n < 2; n++) await new Promise<void>((resolve) => { nextFrame.postRender(() => resolve()); });
     expect(frame.style.height).toBe('');
   } finally {
     height.mockRestore();

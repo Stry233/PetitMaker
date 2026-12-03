@@ -2,13 +2,13 @@
   "id": "building-myhouse",
   "category": "building",
   "name": {
-    "en": "Charming Cottage",
-    "zh": "标致小房屋（自己）",
-    "ja": "自宅",
-    "ru": "Мой дом",
-    "th": "บ้านของฉัน",
-    "id": "Rumah Saya",
-    "fr": "Ma maison"
+    "en": "Cozy Villa",
+    "zh": "温馨小别墅（自己）",
+    "ja": "温かみのある小さな別荘",
+    "ru": "Уютная вилла",
+    "th": "วิลล่าหลังเล็กแสนอบอุ่น",
+    "id": "Cozy Villa",
+    "fr": "Villa chaleureuse"
   },
   "aliases": [
     "home",
@@ -17,9 +17,9 @@
     "green"
   ],
   "icon": "building-myhouse",
-  "width": 7,
+  "width": 5,
   "height": 4,
-  "loadValue": 1072.3,
+  "loadValue": 972.3,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -40,5 +40,8 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "green"
   ]
 }

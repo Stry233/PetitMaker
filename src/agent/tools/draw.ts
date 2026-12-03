@@ -13,7 +13,7 @@ import { isBridge, isCoatingItem, isRamp, standsOnCoating } from '../../core/mod
 import { getCatalogItem, getOfferedItem } from '../../state/catalog';
 import { roadLookup } from '../../state/object-index';
 import { objectRect, placedFootprint } from '../../state/object-geometry';
-import { orientedFacing } from '../../tools/blueprint';
+import { orientedFacing } from '../../core/domain/terrain/facing';
 import { layDrawnGround, type GroundAsk } from '../../tools/macros';
 import { argError, dedupe, formatErrors } from './feedback';
 import { drawnRow, raggedRows } from './geometry';

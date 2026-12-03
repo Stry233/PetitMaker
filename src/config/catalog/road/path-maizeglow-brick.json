@@ -5,11 +5,11 @@
   "name": {
     "en": "Maizeglow Brick Path",
     "zh": "暖黄石砖路",
-    "ja": "メイズグロウレンガの道",
-    "ru": "Кукурузная кирпичная дорожка",
-    "th": "ทางอิฐสีข้าวโพด",
-    "id": "Jalan Bata Kuning Jagung",
-    "fr": "Chemin de briques jaune maïs"
+    "ja": "ポカポカ黄色の石畳の道",
+    "ru": "Жёлтая кирпичная дорога",
+    "th": "ทางปูหินเหลืองนวล",
+    "id": "Maizeglow Brick Path",
+    "fr": "Chemin de briques éclat de maïs"
   },
   "color": "#c8bd95",
   "width": 1,

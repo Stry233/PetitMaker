@@ -1,0 +1,43 @@
+{
+  "id": "decoration-right-turn-sign",
+  "category": "decoration",
+  "name": {
+    "en": "Right Turn Sign",
+    "zh": "右转路牌",
+    "ja": "右折の標識  ",
+    "ru": "Дорожный знак «Поворот направо»",
+    "fr": "Panneau « Tourner à droite »",
+    "th": "ป้ายบอกทางเลี้ยวขวา",
+    "id": "Right Turn Sign"
+  },
+  "icon": "decoration-right-turn-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 114,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ]
+}

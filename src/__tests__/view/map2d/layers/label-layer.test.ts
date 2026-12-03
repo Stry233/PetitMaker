@@ -55,4 +55,49 @@ describe('the 2D chunk legend', () => {
     layer.dispose();
     expect(cached()).toBe(before);
   });
+
+  describe('when the web fonts finish loading after the build', () => {
+    let loadingdone: (() => void)[];
+    let removed: number;
+    beforeEach(() => {
+      loadingdone = [];
+      removed = 0;
+      Object.defineProperty(document, 'fonts', {
+        configurable: true,
+        value: {
+          ready: new Promise(() => {}),
+          addEventListener: (_: string, fn: () => void) => { loadingdone.push(fn); },
+          removeEventListener: (_: string, fn: () => void) => { removed++; loadingdone = loadingdone.filter((f) => f !== fn); },
+        },
+      });
+    });
+    afterEach(() => { Reflect.deleteProperty(document, 'fonts'); });
+
+    it('rasterizes the labels again in the loaded face', () => {
+      const layer = new LabelLayer(() => {});
+      layer.build(makeState(100, 100).template, () => true);
+      while (pending.length) pending.shift()!(0);
+      const first = layer.container.children.slice();
+      const total = first.length;
+      loadingdone.forEach((fn) => fn());
+      while (pending.length) pending.shift()!(0);
+      expect(texts(layer)).toHaveLength(total);
+      expect(layer.container.children.some((c) => first.includes(c))).toBe(false);
+    });
+
+    it('does nothing before a map was built', () => {
+      const layer = new LabelLayer(() => {});
+      loadingdone.forEach((fn) => fn());
+      expect(texts(layer)).toHaveLength(0);
+    });
+
+    it('stops listening and redrawing once disposed', () => {
+      const layer = new LabelLayer(() => {});
+      layer.build(makeState(100, 100).template, () => true);
+      layer.dispose();
+      expect(loadingdone).toHaveLength(0);
+      expect(removed).toBe(1);
+      expect(texts(layer)).toHaveLength(0);
+    });
+  });
 });

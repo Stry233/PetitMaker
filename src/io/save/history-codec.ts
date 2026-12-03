@@ -17,10 +17,11 @@ import { isCellZone, isGroundZone, isSandZone } from '../../core/game/zones';
 import { clonePlacedObject, templateCellZone } from '../../core/model/grid-model';
 import { isLandmarkItem } from '../../core/model/landmarks';
 import { readTaintDelta } from '../../core/provenance/serialize';
-import { admitSaveObject, isValidCorners, isValidTerrainType, isValidElevation, isValidRotation } from './admission';
+import { admitSaveObject, isValidCorners, isValidRotation } from './admission';
+import { isValidElevation, isValidTerrainType } from '../../core/model/terrain-text';
 import { isValidId } from '../../core/base/guards';
-import { currentCatalogId } from '../../config/catalog/retired-ids';
 import { migrateV1RampHistory } from './format/migrations/001-v1-to-v2';
+import { STANDING_FOOTPRINTS, type WrittenFootprints } from './footprints';
 
 const HISTORY_SCHEMA_VERSION = 2;
 
@@ -62,23 +63,22 @@ const optional = <T>(v: unknown, test: (v: unknown) => v is T): boolean => v ===
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
 
 /** History restores objects atomically, so malformed geometry rejects the entire section. A
- *  landmark is laid from the template and never replayed, so no step may name one. */
-function validObject(o: unknown, t: HistoryTemplate): boolean {
+ *  landmark is laid from the template and never replayed, so no step may name one. An admitted
+ *  object is read as the map's own are, in place, since `decodeHistory` hands these very objects back
+ *  for the executor to replay: a retired catalog id (the four plain colour roads) as its replacement,
+ *  so a section written before the retirement replays instead of being dropped whole, and an item
+ *  `written` names another footprint for where it stands at today's. */
+function admitObject(o: unknown, t: HistoryTemplate, written: WrittenFootprints): boolean {
   if (!o || typeof o !== 'object') return false;
   const obj = o as Partial<PlacedObject>;
   if (!isValidId(obj.id) || obj.locked !== undefined || !obj.position || typeof obj.position !== 'object') return false;
   if (!optional(obj.corners, isValidCorners) || !isValidElevation(obj.elevation)) return false;
   // History carries corners as an array, which the wire-shaped admission reads as a suffix.
-  return admitSaveObject({ ...obj, corners: undefined, x: obj.position.x, y: obj.position.y }, t) !== null;
-}
-
-/** Read a retired catalog id (the four plain colour roads) as its replacement, so a section written
- *  before the retirement replays instead of being dropped whole for naming an unknown item. In
- *  place, since `decodeHistory` hands these very objects back for the executor to replay. */
-function adoptRetiredId(o: unknown): void {
-  if (!o || typeof o !== 'object') return;
-  const obj = o as { catalogId?: unknown };
-  if (typeof obj.catalogId === 'string') obj.catalogId = currentCatalogId(obj.catalogId);
+  const admitted = admitSaveObject({ ...obj, corners: undefined, x: obj.position.x, y: obj.position.y }, t, written);
+  if (!admitted) return false;
+  obj.catalogId = admitted.catalogId;
+  obj.position = admitted.position;
+  return true;
 }
 
 function validSnapshot(s: unknown, t: HistoryTemplate): boolean {
@@ -106,11 +106,11 @@ function validCommand(cmd: unknown, t: HistoryTemplate): boolean {
     case CommandType.EraseTerrain:
       return Array.isArray(c.cells) && c.cells.every((p) => isCoord(p, t)) && (c.ground === undefined || isGroundZone(c.ground));
     case CommandType.PlaceObject:
-      return validObject(c.object, t);
+      return admitObject(c.object, t, STANDING_FOOTPRINTS);
     case CommandType.RemoveObject: {
       const removed = (c as LegacyCommandFields).removedObject;
       return isValidId(c.objectId) && !isLandmarkItem(c.objectId)
-        && (removed === undefined || (validObject(removed, t) && c.objectId === removed.id));
+        && (removed === undefined || (admitObject(removed, t, STANDING_FOOTPRINTS) && c.objectId === removed.id));
     }
     case CommandType.TrimCorners: {
       const legacy = c as LegacyCommandFields;
@@ -176,8 +176,11 @@ function recordLegacyObjectOps(entries: HistoryEntry[], objects: ReadonlyMap<str
 /** The saved undo steps for a map on `template` whose objects are `objects`, or null when any value
  *  in them fails its check. Undo replays this data verbatim, bypassing every rule, so it gets the
  *  same trust bar as the map decoder: one bad value drops the section. Taint deltas are replaced by
- *  their sanitized reading. */
-export function decodeHistory(raw: unknown, template: HistoryTemplate, objects: ReadonlyMap<string, PlacedObject> = new Map()): HistoryEntry[] | null {
+ *  their sanitized reading. `written` is the footprints of the file the steps came in, which its map
+ *  was read with (`footprints.ts:writtenFootprints`). */
+export function decodeHistory(
+  raw: unknown, template: HistoryTemplate, written: WrittenFootprints, objects: ReadonlyMap<string, PlacedObject> = new Map(),
+): HistoryEntry[] | null {
   if (!raw || typeof raw !== 'object') return null;
   const s = migrateV1RampHistory(raw) as Partial<HistorySection>;
   if (s.v !== HISTORY_SCHEMA_VERSION || !Array.isArray(s.entries)) return null;
@@ -198,8 +201,9 @@ export function decodeHistory(raw: unknown, template: HistoryTemplate, objects: 
       if (!validSnapshot(snap, template)) return null;
     }
     const ops = entry.objectOps ? [...entry.objectOps.removed, ...entry.objectOps.added] : [];
-    for (const obj of [...ops, ...commandObjects(entry.cmd)]) adoptRetiredId(obj);
-    if (!ops.every((obj) => validObject(obj, template)) || !validCommand(entry.cmd, template)) return null;
+    // Each object is admitted once, so the command's check below reads it as already standing.
+    if (![...new Set([...ops, ...commandObjects(entry.cmd)])].every((obj) => admitObject(obj, template, written))) return null;
+    if (!validCommand(entry.cmd, template)) return null;
     if (entry.taint !== undefined) {
       const taint = readTaintDelta(entry.taint, template.width, template.height);
       if (!taint) return null;

@@ -11,9 +11,6 @@ import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-libra
 import { MotionGlobalConfig } from 'framer-motion';
 import type { ModalId } from '../../../../state/store';
 
-// The first mount transforms the whole shell graph, which a loaded machine cannot fit in 5 s.
-vi.setConfig({ testTimeout: 20_000 });
-
 /** Mount the shell from a reset graph, and hand back that graph's own store. */
 async function mountShell() {
   vi.resetModules();
@@ -37,7 +34,7 @@ async function loadLazyWindows(): Promise<void> {
 }
 
 // Transforms the shell graph once, outside any test's timeout, so the first mount is not the one to pay for it.
-beforeAll(async () => { await import('../../../../ui/shell/Shell'); }, 120_000);
+beforeAll(async () => { await import('../../../../ui/shell/Shell'); });
 
 afterEach(() => {
   cleanup();
@@ -84,7 +81,7 @@ describe('the menu', () => {
     // Choosing from the sheet puts it away.
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
     // Help mounts its whole page tree on open, which a loaded machine takes more than a second to do.
-    expect((await screen.findAllByRole('dialog', { name: label }, { timeout: 5000 })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole('dialog', { name: label })).length).toBeGreaterThan(0);
   });
 
   it('closes on Escape without opening anything', async () => {

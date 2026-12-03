@@ -1,0 +1,52 @@
+{
+  "id": "utility-handcrafted-bug-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Handcrafted Bug Lamp",
+    "zh": "手作虫灯",
+    "ja": "手作り虫集めライト",
+    "ru": "Самодельный жучиный фонарик",
+    "fr": "Lampe à insectes artisanale",
+    "th": "โคมแมลงทำมือ",
+    "id": "Handcrafted Bug Lamp"
+  },
+  "icon": "utility-handcrafted-bug-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "落地灯"
+  ]
+}

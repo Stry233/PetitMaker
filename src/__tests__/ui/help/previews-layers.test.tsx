@@ -10,9 +10,6 @@ import { I18nProvider } from '../../../i18n/context';
 import { setStoreState } from '../../_support/store';
 import { LayersTour } from '../../../ui/help/figures/previews/frame-tours';
 
-// The mount transforms the whole shell graph.
-vi.setConfig({ testTimeout: 20_000 });
-
 beforeEach(() => {
   // Real timers would make each beat of the walk a real 2.8s wait.
   vi.useFakeTimers();

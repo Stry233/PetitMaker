@@ -64,13 +64,15 @@ export function takesThickness(surface: ContentType, tool: BuildTool, planetSess
 export type SurfaceTool = Exclude<BuildTool, 'shape' | 'none'>;
 
 const SURFACE_TOOLS: readonly SurfaceTool[] = ['brush', 'erase', 'trim', 'smart'];
+const PLANET_TOOLS: readonly SurfaceTool[] = ['brush', 'erase', 'trim'];
 const PAINT_TOOLS: readonly SurfaceTool[] = ['brush', 'erase'];
 
-/** The tools `surface`'s row offers, in row order: all four, or the brush and the eraser alone in the
- *  planet editor and while the road brush lays a transparent print, where no edge is cut (by the
- *  tool or by the auto edge cut that goes with it) and nothing is smart-built. */
+/** The tools `surface`'s row offers, in row order: all four; in the planet editor all but Smart Build,
+ *  whose macros may place objects; and the brush and the eraser alone while the road brush lays a
+ *  transparent print, where no edge is cut (by the tool or by the auto edge cut that goes with it). */
 export function surfaceTools(surface: ContentType, { planetSession, printArmed }: { planetSession: boolean; printArmed: boolean }): readonly SurfaceTool[] {
-  return planetSession || (surface === 'road' && printArmed) ? PAINT_TOOLS : SURFACE_TOOLS;
+  if (surface === 'road' && printArmed) return PAINT_TOOLS;
+  return planetSession ? PLANET_TOOLS : SURFACE_TOOLS;
 }
 
 /** Whether a brush drawing `shape` takes a size: a rectangle and a circle are sized by their drag. */

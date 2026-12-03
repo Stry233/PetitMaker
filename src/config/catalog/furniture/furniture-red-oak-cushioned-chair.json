@@ -1,0 +1,49 @@
+{
+  "id": "furniture-red-oak-cushioned-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Red Oak Cushioned Chair",
+    "zh": "红橡木软垫单人椅",
+    "ja": "レッドオークのクッション付きイス  ",
+    "ru": "Красное кресло из дуба",
+    "fr": "Chaise rembourrée en chêne rouge",
+    "th": "เก้าอี้ไม้โอ๊กแดงบุนวม",
+    "id": "Red Oak Cushioned Chair"
+  },
+  "icon": "furniture-red-oak-cushioned-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

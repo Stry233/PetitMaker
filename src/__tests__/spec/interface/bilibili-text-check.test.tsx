@@ -15,6 +15,8 @@ import NewTagCard from '../../../ui/shell/bars/annotation/NewTagCard';
 import { useStencilReview } from '../../../ui/shell/bars/generate/use-stencil-review';
 import { useTextReview } from '../../../ui/chrome/modals/export/review/use-text-review';
 import { checkHostText } from '../../../platform/host/host-bridge';
+import { SETTLE_MS } from '../../../editor/review/text-session';
+import { passTime } from '../../_support/test-clock';
 
 vi.mock('../../../pipelines/moderation/text/reviewer', () => import('../../../pipelines/moderation/text/reviewer-lite'));
 vi.mock('../../../platform/host/host-bridge', () => import('../../../platform/host/host-bridge-bilibili'));
@@ -56,11 +58,10 @@ function tagCard() {
   );
   const field = screen.getByRole('textbox', { name: 'Tag name' });
   const add = screen.getByRole('button', { name: 'Add' });
-  /** Types `text` a letter at a time, letting the field stand still after each. */
+  /** Types `text` a letter at a time, letting the field stand still past a typed text's settle time after each. */
   const type = async (text: string) => {
     for (let n = 1; n <= text.length; n++) {
-      fireEvent.change(field, { target: { value: text.slice(0, n) } });
-      await act(async () => { await new Promise((done) => setTimeout(done, 450)); });
+      await passTime(SETTLE_MS, () => fireEvent.change(field, { target: { value: text.slice(0, n) } }));
     }
   };
   return { field, add, type, onClose };
@@ -76,7 +77,7 @@ describe('the Bilibili text check', () => {
     await waitFor(() => expect(edit.addOrArmTag).toHaveBeenCalledWith('Pond', expect.any(Function), []));
     expect(toy.checkInputSafety.mock.calls.map(([req]) => req)).toEqual([{ text: 'Pond', scene: 'tag' }]);
     expect(card.onClose).toHaveBeenCalled();
-  }, 15_000);
+  });
 
   spec('UI-25', 'a text the Toy check rejects is refused and never added', async () => {
     toy.answer('rejected');
@@ -111,8 +112,7 @@ describe('the Bilibili text check', () => {
       initialProps: { text: null as string | null, editing: true },
       wrapper: ({ children }) => <I18nProvider>{children}</I18nProvider>,
     });
-    rerender({ text: 'Hi', editing: true });
-    await act(async () => { await new Promise((done) => setTimeout(done, 450)); });
+    await passTime(SETTLE_MS, () => rerender({ text: 'Hi', editing: true }));
     expect(toy.checkInputSafety).not.toHaveBeenCalled();
     rerender({ text: 'Hi', editing: false });
     await waitFor(() => expect(result.current.allowed).toBe(true));
@@ -129,8 +129,7 @@ describe('the Bilibili text check', () => {
 
   spec('UI-25', 'a picture\'s title and description wait for the export, then each is checked once under its own scene', async () => {
     const parts = [{ field: 'title', text: 'My planet' }, { field: 'description', text: 'Built by the river' }] as const;
-    const { result } = renderHook(() => useTextReview(true, [...parts], false));
-    await act(async () => { await new Promise((done) => setTimeout(done, 450)); });
+    const { result } = await passTime(SETTLE_MS, () => renderHook(() => useTextReview(true, [...parts], false)));
     expect(toy.checkInputSafety).not.toHaveBeenCalled();
     expect(result.current.allowed).toBe(false);
     expect(result.current.ready).toBe(true);

@@ -12,6 +12,8 @@ import { CHUNK_SIZE } from '../../../core/game/profile';
 import { planPaint } from '../../../tools/pointer/paint/paint-plan';
 import { makeToolCtx } from '../../_support/tool-ctx';
 import { planetFixture } from '../../_support/planet';
+import { planetTerrain } from '../../../core/model/template';
+import { TerrainType } from '../../../core/model/types';
 
 const store = () => useEditorStore.getState();
 
@@ -54,7 +56,7 @@ describe('a planet session opened from a draft', () => {
     expect(done.ok).toBe(true);
   });
 
-  it('edits only the ground, as a drawn planet does, and takes ponds on its grass', () => {
+  it('edits the ground and its layers, as a drawn planet does, and takes ponds on its grass', () => {
     const template = planetFixture();
     enterPlanetSession(editorPort, { template, review: { cells: [], landmark: false } });
     const exec = store().commandExecutor!;
@@ -70,10 +72,10 @@ describe('a planet session opened from a draft', () => {
     }
     expect(at).not.toBeNull();
     const { x, y } = at!;
-    // The tools plan against the session as against any planet session: the ground stays flat.
+    // The tools plan against the session as against any planet session: a stroke raises grass a layer.
     const ctx = makeToolCtx(grid, exec, 1, { groundEditable: store().planetSession !== null, planetMaterial: 'mountain' });
     expect(ctx.arming.groundEditable).toBe(true);
-    expect(planPaint([{ x, y }], ctx, 'mountain', new Set()).commands).toEqual([]);
+    expect(planPaint([{ x, y }], ctx, 'mountain', new Set()).commands.map((c) => (c as { elevation: number }).elevation)).toEqual([1]);
     const before = sessionCut()!.template;
     const pond = planPaint([{ x: x + 1, y }, { x: x + 2, y }], ctx, 'water', new Set());
     const start = exec.beginStroke();
@@ -81,6 +83,6 @@ describe('a planet session opened from a draft', () => {
     expect(start.commit()).toEqual([]);
     const after = sessionCut()!.template;
     expect(after.zones).toEqual(before.zones);
-    expect(after.water?.reduce((n, v) => n + v, 0)).toBe(2);
+    expect(planetTerrain(after).filter((c) => c?.type === TerrainType.Water)).toHaveLength(2);
   });
 });

@@ -9,6 +9,7 @@ import { giveBlueprintExamples } from '../../../editor/editing/blueprint/example
 import { decodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { EXAMPLE_BLUEPRINTS_FILE } from '../../../config/blueprints';
 import { readPref, writePref } from '../../../platform/storage/prefs';
+import { edition as EXAMPLES_EDITION } from '../../../config/blueprints/edition.json';
 
 const mem = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -73,11 +74,13 @@ function slowIndexedDb(opening: Opening = 'answers') {
   return { factory, held };
 }
 
-/** `work`'s outcome, the page's clock running meanwhile a slice at a time so each late answer lands in turn. */
+/** `work`'s outcome, the page's clock running meanwhile a slice at a time so each late answer lands in
+ *  turn, for as long as the slowest work takes: the open, the read and every example written one after another. */
 async function settled<T>(work: Promise<T>): Promise<T> {
   let done = false;
   void work.then(() => { done = true; }, () => { done = true; });
-  for (let ms = 0; !done && ms < 120_000; ms += 250) {
+  const room = (examples().length + 4) * LAG_MS * 2;
+  for (let ms = 0; !done && ms < room; ms += 250) {
     await vi.advanceTimersByTimeAsync(250);
     await new Promise((resolve) => setImmediate(resolve));
   }
@@ -109,7 +112,7 @@ spec('BLUE-13', 'a first visit on a browser slow to open the library gets the ex
   await settled(blueprintLibrary.load().then(() => giveBlueprintExamples(blueprintLibrary)));
   expect(blueprintLibrary.records().map((r) => r.id).sort()).toEqual(examples().map((r) => r.id).sort());
   expect(held.size).toBe(examples().length);
-  expect(readPref('blueprintExamplesGiven')).toBe(true);
+  expect(readPref('blueprintExamplesGiven')).toEqual({ edition: EXAMPLES_EDITION, joined: Math.max(...examples().map((r) => r.savedAt)) });
   expect(errors).not.toHaveBeenCalled();
 });
 
@@ -119,7 +122,7 @@ spec('BLUE-10', 'a library a slow browser opens shows its blueprints in their ow
   held.set(first!.id, first);
   held.set(second!.id, second);
   writePref('blueprintOrder', [first!.id, second!.id]);
-  writePref('blueprintExamplesGiven', true);
+  writePref('blueprintExamplesGiven', { edition: EXAMPLES_EDITION, joined: Date.now() });
   vi.stubGlobal('indexedDB', factory);
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const newest = { ...third!, savedAt: Math.max(first!.savedAt, second!.savedAt) + 1 };
@@ -140,6 +143,6 @@ for (const opening of ['errors', 'stays blocked'] as const) {
     expect(save).toBeInstanceOf(Error);
     expect(save).not.toBeInstanceOf(BlueprintLibraryWiped);
     await expect(settled(giveBlueprintExamples(blueprintLibrary))).rejects.toThrow();
-    expect(readPref('blueprintExamplesGiven')).toBe(false);
+    expect(readPref('blueprintExamplesGiven')).toBeNull();
   });
 }

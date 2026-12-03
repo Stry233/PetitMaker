@@ -4,10 +4,10 @@
   "name": {
     "en": "Teal Violet",
     "zh": "青紫罗兰",
-    "ja": "シアンスミレ",
+    "ja": "青いスミレ",
     "ru": "Бирюзовая фиалка",
-    "th": "ไวโอเล็ตฟ้า",
-    "id": "Violet Toska",
+    "th": "ไวโอเล็ตสีเขียวอมฟ้า",
+    "id": "Teal Violet",
     "fr": "Violette turquoise"
   },
   "aliases": [
@@ -18,8 +18,7 @@
   "iconColor": "#86b4d8",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -33,5 +32,9 @@
   "plant": {
     "species": "flower-violet",
     "colorFamily": "cyan"
-  }
+  },
+  "mainColors": [
+    "blue",
+    "white"
+  ]
 }

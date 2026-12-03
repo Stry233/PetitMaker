@@ -283,6 +283,8 @@ export const MOTIONS = {
   'curve.fade': { tier: 'inform', curve: 'punchy', duration: DURATIONS.short, stagger: STAGGERS.row, says: 'the curve controls changed' },
   'notice.leave': { tier: 'inform', curve: 'punchy', duration: DURATIONS.quick, says: 'the notice is dismissed' },
   'notice.crossfade': { tier: 'inform', curve: 'punchy', duration: DURATIONS.short, says: 'the arrival detail changed' },
+  /** An upright notice under the toasts steps down to stand clear of more toasts than their row holds, and back up as they go. */
+  'notice.make_room': { tier: 'inform', curve: 'punchy', duration: DURATIONS.base, says: 'the notice made room for the toasts above it' },
   /** The arrival notice's row eases to the width of its new line. */
   'notice.resize': { tier: 'inform', curve: 'punchy', duration: DURATIONS.base, says: 'the notice fits its new line' },
   /** A 3D shot in the export strip opens or closes its slot. */
@@ -542,6 +544,23 @@ export const MOTIONS = {
   'blueprint.library.unfold': {
     tier: 'inform', ...CHOREOGRAPHY,
     says: 'this is the strip, unfolded into the whole library',
+  },
+  /** The wide object shelf unfolds into its explorer by its square and folds back, as the Blueprint
+   *  strip does (`blueprint.library.unfold`, `bars/explorer/UnfoldingShelf.tsx`): the band and every
+   *  piece both show travelling on one curve and duration (`CHOREOGRAPHY`), the category names and
+   *  the cards box to box, the square riding the band's top right corner into the fold button, and
+   *  what only one shows fading where it stands. */
+  'objects.explorer.unfold': {
+    tier: 'inform', ...CHOREOGRAPHY,
+    says: 'this is the shelf, unfolded to show more of its objects at once',
+  },
+  /** The open object explorer switches between its grid and its details list, as the Blueprint
+   *  explorer does (`blueprint.library.arrange`): each card's picture travels between its place in
+   *  the grid and its row's picture on the library's re-arrangement clock and curve (`CHOREOGRAPHY`),
+   *  and what only one shows fades where it stands. */
+  'objects.explorer.arrange': {
+    tier: 'inform', ...CHOREOGRAPHY,
+    says: 'these are the same objects, shown the way you chose',
   },
   /** The open Blueprint explorer switches between its grid and details list, or to another folder or
    *  search, on the library's re-arrangement clock and curve (`CHOREOGRAPHY`): each card both show
@@ -878,14 +897,26 @@ export const MOTIONS = {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base, amplitude: 0.04, amplitudeUnit: 'scale',
     says: 'the picture you were looking at and the one in the corner have changed places',
   },
-  /** A finished picture arriving on the shelf, out of the skeleton that was standing for it. */
+  /** A finished picture arriving on the shelf, where the card for it being made stood. */
   'stylize.card.enter': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.long, amplitude: 0.14, amplitudeUnit: 'scale',
     says: 'this take has just been drawn',
   },
-  /** Indeterminate image progress slows across 90% of its track and never claims completion. */
-  'stylize.progress.creep': {
-    tier: 'ambient', curve: 'punchy', duration: 28, lengthFrom: 'about as long as a picture takes to draw, so the creep never claims completion', amplitude: 0.9, amplitudeUnit: 'scale',
+  /** The card for a take being made arriving in its shelf slot, a little short of its size. */
+  'stylize.painting.enter': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.06, amplitudeUnit: 'scale',
+    says: 'a take in this style is being made',
+  },
+  /** The ring on the card for an on-device take follows its reading: the bytes fetched, or the time
+   *  drawn against the time measured. */
+  'stylize.wait.ring': {
+    tier: 'inform', follow: FOLLOW_S,
+    says: 'the take is this far along',
+  },
+  /** The card's ring and spinner trade places, crossfading where they stand. */
+  'stylize.wait.swap': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
+    says: 'how far along the take is can be told now, or no longer can',
   },
   /** A retired picture leaves the shelf. */
   'stylize.shelf.retire': {

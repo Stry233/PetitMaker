@@ -10,6 +10,10 @@ import { modelGeometry } from '../../../../view/map3d/models/build-model';
 import { ObjectLayer3D } from '../../../../view/map3d/layers/object-layer';
 import { makeState } from '../../../_support/map-state';
 import { PLACEMENT_GRID } from '../../../../core/game/profile';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 function fixture(catalogId: string, rotation: Rotation) {
   const state = makeState(24, 24);

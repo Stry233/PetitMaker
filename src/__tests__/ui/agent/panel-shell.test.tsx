@@ -11,6 +11,7 @@ import { useEditorStore } from '../../../state/store';
 import { translations } from '../../_support/locale-tables';
 import { PanelShell } from '../../../ui/agent/PanelShell';
 import { DREAMS } from '../../../ui/agent/desk/DreamOffice';
+import { JOB_ZONE_FLOOR, jobZoneFloor } from '../../../ui/agent/desk/plate';
 import { useAgentConnection } from '../../../agent/connection/store';
 import { PROVIDER_IDS, type ProviderId } from '../../../agent/providers/defaults';
 import { POSES } from '../../../ui/agent/character/poses';
@@ -147,6 +148,41 @@ describe('PanelShell: what the job zone shows', () => {
     // No message box: with nowhere to send, the screen's own verb is the bottom of the panel.
     expect(queryByTestId('composer')).toBeNull();
     expect(getByTestId('dream-connect')).toBeTruthy();
+  });
+
+  /** A dock at the foot can be shallower than the desk alone (an upright window whose frame takes the
+   *  rest): the plate then scrolls as a whole. The keyless rest carries its choices inside the job
+   *  zone, which keeps its floor so they can be scrolled to; a session's record shrinks before its
+   *  composer does. jsdom lays nothing out, so whether a button can be scrolled into view cannot be
+   *  measured here: this reads the two facts the layout rests on, and the 360x480 capture
+   *  (`layout-harness/views.ts`, `assistant-welcome-touch`) shows the result. */
+  it('scrolls a plate docked at the foot, keeping the floor of a zone that carries its own choices', () => {
+    const shallow = 'calc(480px * 0.2)';
+    const dock = { pinned: true, edge: 'bottom' as const, maxHeight: shallow };
+    const welcome = renderWithI18n(<PanelShell {...panelProps({ view: makeView(), connected: false, now: 0, ...VERBS, ...dock })} />);
+    expect(welcome.getByTestId('panel-shell').style.overflowY).toBe('auto');
+    expect(welcome.getByTestId('panel-job-frame').style.minHeight).toBe(`${JOB_ZONE_FLOOR}px`);
+    expect(welcome.getByTestId('panel-job-frame').contains(welcome.getByTestId('dream-connect'))).toBe(true);
+    welcome.unmount();
+
+    const session = renderWithI18n(<PanelShell {...panelProps({ view: makeView(), connected: true, now: 0, ...VERBS, pinned: true, edge: 'right', maxHeight: shallow })} />);
+    expect(session.getByTestId('composer')).toBeTruthy();
+    expect(session.getByTestId('panel-job-frame').style.minHeight, 'a plate that does not scroll yields its record before its composer').toBe(jobZoneFloor(shallow, false));
+  });
+
+  /** At 360x480 the frame leaves a dock at the foot about 96 px, less than the desk and composer alone,
+   *  so a record allowed to yield stood 0 px tall and a finished job's How it was built could not be
+   *  scrolled to. In a plate that scrolls as a whole the record keeps its floor and scrolls inside it;
+   *  the 360x480 capture (`layout-harness/views.ts`, `assistant-done-touch`) shows the result. */
+  it('keeps a finished record reachable in a shallow plate docked at the foot', () => {
+    const shallow = 'calc(480px * 0.2)';
+    const done = makeJob({ outcome: 'done', checkpoints: [{ undoIndex: 0, label: 'job' }] });
+    const { getByTestId } = renderWithI18n(
+      <PanelShell {...panelProps({ view: makeView({ jobs: [done] }), connected: true, now: 0, ...VERBS, pinned: true, edge: 'bottom', maxHeight: shallow })} />,
+    );
+    expect(getByTestId('panel-shell').style.overflowY).toBe('auto');
+    expect(getByTestId('panel-job-frame').contains(getByTestId('flip-button'))).toBe(true);
+    expect(getByTestId('panel-job-frame').style.minHeight).toBe(`${JOB_ZONE_FLOOR}px`);
   });
 
   /** Connect acknowledges and wakes the mounted character before opening credential entry. */

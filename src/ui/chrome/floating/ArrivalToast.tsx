@@ -1,4 +1,4 @@
-import { framerMotion } from '../../design/motion';
+import { cssMotion, framerMotion } from '../../design/motion';
 /**
  * Non-blocking arrival notice with map art, name, and actions. Additional arrival facts rotate one
  * line at a time; reduced motion keeps the information changes but removes cross-fades. The card
@@ -27,7 +27,7 @@ import { useObservedSize } from '../../primitives/use-observed-size';
 import { useRootCssVars } from '../../primitives/use-root-css-vars';
 import { tourSettled } from '../../../state/tour-offer';
 import { usePlanetName } from '../modals/planet/use-planet-library';
-import { ARRIVAL_AIR, ARRIVAL_ROW, ARRIVAL_ROW_VAR, arrivalTop, bandCentre, bandMaxWidth, fromChromePx, toastRow, uprightArrivalTop } from './toast-band';
+import { ARRIVAL_AIR, ARRIVAL_FOOT_VAR, ARRIVAL_ROW, ARRIVAL_ROW_VAR, ARRIVAL_TOAST_ROOM, arrivalTop, bandCentre, bandMaxWidth, fromChromePx, toastClearance, toastRow } from './toast-band';
 import { ARRIVAL_LEAD_KEY, arrivalLines } from './arrival-lines';
 import { greetingGate } from '../../../state/greetings';
 import { PANEL_EDGE, PLATE, FRAME_INK, MUTED, SURFACE_SECONDARY } from '../../design/tokens';
@@ -63,11 +63,13 @@ const NO_LINES: readonly ArrivalLine[] = [];
 
 
 /** Where the notice stands, its band places written in chrome px and converted to its own by `ratio`
- *  (`toast-band.ts:fromChromePx`). */
-function containerStyle(ratio: number, maxWidth: string, upright: boolean): CSSProperties {
+ *  (`toast-band.ts:fromChromePx`); upright, more toasts than their row holds push it down, in its own
+ *  px, which no scale glide changes. */
+function containerStyle(ratio: number, maxWidth: string, upright: boolean, reduced: boolean | null): CSSProperties {
   return {
     position: 'fixed',
-    top: fromChromePx(arrivalTop(toastRow(ratio)), ratio),
+    top: fromChromePx(arrivalTop(toastRow(ratio), upright), ratio),
+    ...(upright ? { marginTop: toastClearance(ARRIVAL_TOAST_ROOM), transition: cssMotion('notice.make_room', ['margin-top'], reduced) } : null),
     // The toast band's own centring (`Toast.tsx`): over the work, clear of a docked panel's strip.
     left: bandCentre(ratio, upright),
     transform: 'translateX(-50%)',
@@ -83,14 +85,6 @@ function containerStyle(ratio: number, maxWidth: string, upright: boolean): CSSP
   };
 }
 
-/** Upright, the notice stands under the top row at its words' width, centred like the band and
- *  never past the frame's side margins or into a docked panel's strip (`bandMaxWidth`). */
-function uprightContainerStyle(ratio: number, maxWidth: string): CSSProperties {
-  return {
-    ...containerStyle(ratio, maxWidth, true),
-    top: fromChromePx(uprightArrivalTop(toastRow(ratio)), ratio),
-  };
-}
 
 /** While the box is gliding it is narrower or wider than what stands in it, and the content must
  *  not re-lay itself out over those few hundred ms. The words keep their settled size (`flexShrink: 0`
@@ -364,6 +358,7 @@ export function ArrivalToast({ splashActive }: ArrivalToastProps) {
   // store live, because the check is deferred past the commit these are read in.
   const tourRunning = useEditorStore((s) => s.tourRunning);
   const whatsNewOpen = useEditorStore((s) => s.modals.whatsNew);
+  const startChoiceOpen = useEditorStore((s) => s.modals.startChoice);
   const repairOpen = useEditorStore((s) => s.repairSession !== null);
   const gridState = useEditorStore((s) => s.gridState);
   const visitorBusy = useShellEngaged();
@@ -372,6 +367,7 @@ export function ArrivalToast({ splashActive }: ArrivalToastProps) {
   const ratio = useGlidingChromeScale() / zoom;
   // A docked panel's strip is not the notice's to stand in: it centres on the rest of the window.
   const upright = useLayoutShape() === 'portrait';
+  const reduced = useReducedMotionConfig();
   const maxWidth = bandMaxWidth(useViewportSize().w, zoom, ratio, upright);
   // The row the notice takes in the band, in chrome px, for the dev notice stacked under it.
   const band = useRef<HTMLDivElement>(null);
@@ -381,6 +377,10 @@ export function ArrivalToast({ splashActive }: ArrivalToastProps) {
 
   const [pending, setPending] = useState<Arrival | null>(null);
   const [shown, setShown] = useState<Shown | null>(null);
+  // From the moment it shows until its exit has played, a wide window's refusals stand under it.
+  const [inBand, setInBand] = useState(false);
+  if (shown && !inBand) setInBand(true);
+  useRootCssVars(inBand && !upright ? { [ARRIVAL_FOOT_VAR]: `calc(${arrivalTop(toastRow(ratio), false)} + ${row / ratio}px)` } : {});
   /** Which line the eyebrow is on: 0 is the arrival phrase, 1..n the arrival's own lines. */
   const [step, setStep] = useState(0);
   const seq = useRef(0);
@@ -414,7 +414,7 @@ export function ArrivalToast({ splashActive }: ArrivalToastProps) {
       setPending(null);
     }, 0);
     return () => clearTimeout(timer);
-  }, [pending, splashActive, tourRunning, whatsNewOpen, repairOpen, visitorBusy, gridState]);
+  }, [pending, splashActive, tourRunning, whatsNewOpen, startChoiceOpen, repairOpen, visitorBusy, gridState]);
 
   // A greeting gives way once the visitor sets to work, as the welcome-back offer does.
   const engaged = useVisitorEngaged(shown !== null);
@@ -464,8 +464,8 @@ export function ArrivalToast({ splashActive }: ArrivalToastProps) {
   return (
     // The live region is the container, which is mounted for the app's life: a region announces
     // what appears inside it, so one that arrives already holding its message announces nothing.
-    <div ref={band} role="status" {...morph} style={{ ...layer, ...(upright ? uprightContainerStyle(ratio, maxWidth) : containerStyle(ratio, maxWidth, false)) }}>
-      <AnimatePresence>
+    <div ref={band} role="status" {...morph} style={{ ...layer, ...containerStyle(ratio, maxWidth, upright, reduced) }}>
+      <AnimatePresence onExitComplete={() => setInBand(false)}>
         {shown && (
           <ArrivalCard
             art={art}

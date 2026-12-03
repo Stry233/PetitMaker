@@ -6,7 +6,7 @@
  * room above itself hangs the name from its tile on the floating layer instead.
  */
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
-import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { FloatingControlBubble } from '../../primitives/ControlBubble';
 import { usePanelTone } from './bar-panel';
 import { useReveal, type RevealBind } from '../../primitives/use-reveal';
@@ -17,6 +17,18 @@ import { useFrameReadableWeight } from '../use-frame-zoom';
 import { MOTIONS } from '../../design/motion/registry';
 import { useTransition, useMotionAllowed } from '../../design/motion/use-motion';
 import { NO_MOTION, presence } from '../../design/motion';
+
+/** A tile name's line height, a share of its type size. */
+const TILE_NAME_LINE = 1.15;
+
+/** How tall one line of a tile's name stands, in css px. */
+export const TILE_NAME_H = Math.ceil(roleSize('label') * TILE_NAME_LINE);
+
+/** A tile's name over the map at the frame's readable weight: the bubble's type, which the object
+ *  shelf's standing names take in touch mode. */
+export function tileNameType(weightAt: (nominal: number, cssPx: number) => number): CSSProperties {
+  return { fontSize: roleSize('label'), fontWeight: weightAt(800, roleSize('label')), lineHeight: TILE_NAME_LINE, ...MAP_LABEL };
+}
 
 /** How wide the bubble may grow, in ems of its type, so it stays near the tile it names. */
 const MAX_EM = 13;
@@ -115,8 +127,8 @@ export function CardNameBubble({ reached, lift = 0 }: { reached: CardNameReach |
             position: 'absolute', display: 'block', width: 'max-content',
             bottom: lift ? `calc(100% + ${lift}px)` : '100%', left: reached.centre,
             maxWidth: `${MAX_EM}em`,
-            fontSize: roleSize('label'), fontWeight: weightAt(800, roleSize('label')), lineHeight: 1.15,
-            pointerEvents: 'none', ...MAP_LABEL,
+            ...tileNameType(weightAt),
+            pointerEvents: 'none',
           }}
         >
           <NameText name={reached.name} />

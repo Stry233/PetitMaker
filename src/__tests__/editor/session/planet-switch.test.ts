@@ -60,7 +60,7 @@ describe('Export first on a carried build', () => {
   it('downloads the build as it arrived, the trees under the plaza where they stood', async () => {
     const open = store().gridState;
     const expected = ['under-0', 'under-4', 'under-8'].map((id) => [id, { ...arrival.current!.objects.get(id)!.position }]);
-    switchPlanet('hexia', true);
+    switchPlanet('hexia', 'carry');
     const session = store().repairSession;
     if (session?.phase !== 'choose') throw new Error(`no choice: ${session?.phase}`);
     expect(session.pending.objects.has('under-0')).toBe(false);

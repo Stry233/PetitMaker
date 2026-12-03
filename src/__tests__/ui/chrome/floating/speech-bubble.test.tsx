@@ -6,7 +6,7 @@ import { I18nProvider } from '../../../../i18n/context';
 import { SpeechBubble } from '../../../../ui/chrome/floating/SpeechBubble';
 import { fittedUiScale } from '../../../../ui/design/scale';
 import { JSDOM_WINDOW, atScale, sizeWindow } from '../../../_support/viewport';
-import { TOUCH_UI_ZOOM_DEFAULT } from '../../../../platform/storage/prefs';
+import { FINGERTIP_SCALE, TOUCH_LINE } from '../../../../ui/design/scale-model';
 import { InputModeProvider } from '../../../../ui/design/input-mode';
 import { GESTURE_TIMING } from '../../../../platform/input/gesture-timing';
 
@@ -42,9 +42,9 @@ describe('SpeechBubble', () => {
     expect(screen.getByTestId('speech-bubble').style.visibility).toBe('hidden');
   });
 
-  it('[UI-27] draws at its own size on a phone at touch mode\'s default, and at the chrome zoom in PC mode', () => {
+  it('[UI-27] draws at its own size on a phone at the scale that makes a touch control a fingertip across, and at the chrome zoom in PC mode', () => {
     sizeWindow(390, 844);
-    atScale(TOUCH_UI_ZOOM_DEFAULT);
+    atScale(FINGERTIP_SCALE / TOUCH_LINE);
     renderBubble({}, 'touch');
     expect(Number(screen.getByTestId('speech-bubble').style.zoom)).toBeCloseTo(1, 6);
     cleanup();

@@ -1,0 +1,50 @@
+{
+  "id": "decoration-stone-garden-go-board-set",
+  "category": "decoration",
+  "name": {
+    "en": "Stone Garden Go Board Set",
+    "zh": "石园棋盘组",
+    "ja": "石庭の囲碁セット",
+    "ru": "Доска для го «Сад камней»",
+    "fr": "Jeu d'échiquier jardin de pierre",
+    "th": "ชุดกระดานหมากรุกสวนหิน",
+    "id": "Stone Garden Go Board Set"
+  },
+  "icon": "decoration-stone-garden-go-board-set",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "stone-garden"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

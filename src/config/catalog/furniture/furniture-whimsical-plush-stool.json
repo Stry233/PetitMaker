@@ -1,0 +1,47 @@
+{
+  "id": "furniture-whimsical-plush-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Whimsical Plush Stool",
+    "zh": "童真玩偶凳",
+    "ja": "童心のぬいぐるみスツール  ",
+    "ru": "Стул-игрушка «Детство»",
+    "fr": "Tabouret peluche enfantine",
+    "th": "เก้าอี้ตุ๊กตาไร้เดียงสา",
+    "id": "Whimsical Plush Stool"
+  },
+  "icon": "furniture-whimsical-plush-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "blue",
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

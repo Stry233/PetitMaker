@@ -7,8 +7,9 @@
  * the other joins. Code is loaded through the same memoized loaders its surfaces use; files only
  * reach the HTTP cache. `warmTier()` decides how much a device takes on, and the background files (the
  * content check's, then the illustration runtime's on the full tier) follow the counted items without
- * holding the splash, beside the catalog icons' decodes on every tier (`decodeImage` decodes each
- * once per page, so the icons a splash already decoded cost nothing again).
+ * holding the splash, beside the decodes of the icons the first screens show (`editor/session/boot-icons.ts`)
+ * on every tier (`decodeImage` decodes each once per page, so the icons a splash already decoded cost
+ * nothing again).
  */
 import { hasWebGL2, warmTier, type WarmTier } from '../../../platform/device/device-quality';
 import { SUPPORTS_VIDEO_IMPORT } from '../../../platform/build/edition';
@@ -20,14 +21,14 @@ import { loadLegalDocView, loadMapRenderer, loadPlanetImportWindow, loadPreview3
 import { loadNewTagCard } from './loaders';
 import { warmFiles } from './files';
 import { decodeImage, prefetchIntoCache } from '../../../platform/async/http-cache';
-import { allIconUrls } from '../../../assets/icon-urls';
+import { bootIconUrls } from '../../../editor/session/boot-icons';
 import type { WarmItem, WarmRun } from '../../../editor/session/boot-assets';
 
 const CONCURRENCY = 2;
-/** How many catalog icons decode at once in the background. */
+/** How many icons decode at once in the background. */
 const DECODE_CONCURRENCY = 3;
-/** The longest an item waits for an idle moment before it starts anyway. */
-const IDLE_TIMEOUT_MS = 2000;
+/** The longest an item waits for an idle moment before it starts anyway, in ms. */
+export const IDLE_TIMEOUT_MS = 2000;
 
 type Task = () => Promise<unknown>;
 
@@ -108,7 +109,7 @@ function createRun(tier: WarmTier): WarmRun {
     plan();
     await runLimited(jobs, CONCURRENCY, tick, gate);
     void runLimited(files.background.map(fetchJob), 1, () => {});
-    const decodes = allIconUrls().filter((url) => !url.startsWith('data:')).map((url) => ({ run: () => decodeImage(url) }));
+    const decodes = bootIconUrls().filter((url) => !url.startsWith('data:')).map((url) => ({ run: () => decodeImage(url) }));
     void runLimited(decodes, DECODE_CONCURRENCY, () => {});
   })();
   return {

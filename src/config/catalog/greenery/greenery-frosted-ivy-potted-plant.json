@@ -1,0 +1,48 @@
+{
+  "id": "greenery-frosted-ivy-potted-plant",
+  "category": "greenery",
+  "name": {
+    "en": "Frosted Ivy Potted Plant",
+    "zh": "雪漫绿萝盆栽",
+    "ja": "雪化粧のポトスの鉢植え",
+    "ru": "Снежный эпипремнум в горшке",
+    "fr": "Pot de lierre givré",
+    "th": "กระถางพลูด่างหินอ่อน",
+    "id": "Frosted Ivy Potted Plant"
+  },
+  "icon": "greenery-frosted-ivy-potted-plant",
+  "width": 1,
+  "height": 1,
+  "loadValue": 108,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "大摆件",
+    "Large Decorations",
+    "落地盆栽",
+    "Floor Plants"
+  ]
+}

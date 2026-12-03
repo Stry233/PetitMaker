@@ -5,11 +5,11 @@
   "name": {
     "en": "Garden Stone Path",
     "zh": "庭院碎石路",
-    "ja": "庭石の道",
-    "ru": "Садовая каменная дорожка",
-    "th": "ทางหินสวน",
-    "id": "Jalan Batu Kebun",
-    "fr": "Chemin de pierres de jardin"
+    "ja": "庭の敷石の道",
+    "ru": "Садовая дорожка из камня",
+    "th": "ทางเดินหินในสวน",
+    "id": "Garden Stone Path",
+    "fr": "Chemin de gravier du jardin"
   },
   "color": "#bd8f78",
   "width": 1,

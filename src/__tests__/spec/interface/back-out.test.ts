@@ -22,7 +22,9 @@ import type { BlockRef } from '../../../state/selection';
 import type { PlacedObject } from '../../../core/model/types';
 
 const TREE = 'tree-apple';
-const STALL = 'building-stall';
+const STALL = 'other-medium-trading-rack';
+/** A card the brush bar takes: one laid many at a time (EDIT-69). */
+const FLOWER = 'flower-rose';
 const s = (): EditorStore => useEditorStore.getState();
 const key = (id: string): void => COMMAND_BY_ID.get(id)!.run({ toggleMenu: () => {} } as unknown as CommandContext);
 const escape = (): void => key('selection.deselect');
@@ -203,9 +205,9 @@ describe('backing out', () => {
     open();
     for (const armFirst of [true, false]) {
       s().setEditMode({ mode: 'object', arm: { kind: 'none' } });
-      if (armFirst) s().setEditMode({ arm: { kind: 'item', itemId: STALL } });
+      if (armFirst) s().setEditMode({ arm: { kind: 'item', itemId: FLOWER } });
       s().setObjectBrushBar(true);
-      if (!armFirst) s().setEditMode({ arm: { kind: 'item', itemId: STALL } });
+      if (!armFirst) s().setEditMode({ arm: { kind: 'item', itemId: FLOWER } });
       expect(s().objectBrushBar).toBe(true);
       escape();
       expect([s().objectBrushBar, s().editMode.arming.kind]).toEqual([false, 'none']);
@@ -214,8 +216,9 @@ describe('backing out', () => {
 
   spec('EDIT-64', 'the brush bar\'s Done puts the bar away and keeps the card armed, where a back-out puts both down', () => {
     open();
-    s().setEditMode({ mode: 'object', arm: { kind: 'item', itemId: STALL } });
+    s().setEditMode({ mode: 'object', arm: { kind: 'item', itemId: FLOWER } });
     s().setObjectBrushBar(true);
+    expect(s().objectBrushBar).toBe(true);
     closeBrushBar('keep');
     expect([s().objectBrushBar, s().editMode.arming.kind]).toEqual([false, 'item']);
     s().setObjectBrushBar(true);

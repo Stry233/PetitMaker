@@ -1,0 +1,43 @@
+{
+  "id": "decoration-music-tile-fa",
+  "category": "decoration",
+  "name": {
+    "en": "Music Tile: Fa",
+    "zh": "音乐地砖发",
+    "ja": "音楽タイル・ファ",
+    "ru": "Музыкальная плитка «Фа»",
+    "fr": "Dalle musicale : Fa",
+    "th": "กระเบื้องดนตรี ฟา",
+    "id": "Music Tile: Fa"
+  },
+  "icon": "decoration-music-tile-fa",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "music-tiles"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

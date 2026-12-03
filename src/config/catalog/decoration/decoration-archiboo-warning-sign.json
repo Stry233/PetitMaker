@@ -1,0 +1,42 @@
+{
+  "id": "decoration-archiboo-warning-sign",
+  "category": "decoration",
+  "name": {
+    "en": "Archiboo Warning Sign",
+    "zh": "小心阿奇宝路牌",
+    "ja": "アーキボ注意の標識  ",
+    "ru": "Табличка «Внимание, арчибу!»",
+    "fr": "Panneau « Attention aux archibous »",
+    "th": "ป้ายให้ระวังอาชิบู",
+    "id": "Archiboo Warning Sign"
+  },
+  "icon": "decoration-archiboo-warning-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

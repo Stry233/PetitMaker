@@ -1,0 +1,49 @@
+{
+  "id": "utility-chestnut-ceramic-toilet",
+  "category": "utility",
+  "name": {
+    "en": "Chestnut Ceramic Toilet",
+    "zh": "板栗木陶瓷马桶",
+    "ja": "クリ材の陶器製トイレ",
+    "ru": "Унитаз с каштановой крышкой",
+    "fr": "WC en céramique châtaigne",
+    "th": "ชักโครกเซรามิกฝาไม้วอลนัต",
+    "id": "Chestnut Ceramic Toilet"
+  },
+  "icon": "utility-chestnut-ceramic-toilet",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "white",
+    "brown"
+  ],
+  "gameWords": [
+    "马桶",
+    "洗浴用品",
+    "Bathing Essentials",
+    "Toilets"
+  ]
+}

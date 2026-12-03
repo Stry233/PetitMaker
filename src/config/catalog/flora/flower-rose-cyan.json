@@ -4,11 +4,11 @@
   "name": {
     "en": "Teal Mooncycle Rose",
     "zh": "青月季",
-    "ja": "シアンバラ",
-    "ru": "Бирюзовая роза",
-    "th": "กุหลาบฟ้า",
-    "id": "Mawar Toska",
-    "fr": "Rose turquoise"
+    "ja": "水色のコウシンバラ",
+    "ru": "Бирюзовая чайная роза",
+    "th": "กุหลาบจันทราสีเขียวอมฟ้า",
+    "id": "Teal Mooncycle Rose",
+    "fr": "Rose lunaire turquoise"
   },
   "aliases": [
     "blue",
@@ -19,8 +19,7 @@
   "iconColor": "#73bcc5",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -34,5 +33,8 @@
   "plant": {
     "species": "flower-rose",
     "colorFamily": "cyan"
-  }
+  },
+  "mainColors": [
+    "blue"
+  ]
 }

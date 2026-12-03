@@ -1,0 +1,47 @@
+{
+  "id": "furniture-street-public-seating",
+  "category": "furniture",
+  "name": {
+    "en": "Street Public Seating",
+    "zh": "街头公共座椅",
+    "ja": "街角の公共チェア  ",
+    "ru": "Уличная скамейка",
+    "fr": "Banc public de rue",
+    "th": "เก้าอี้สาธารณะริมทาง",
+    "id": "Street Public Seating"
+  },
+  "icon": "furniture-street-public-seating",
+  "width": 3,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench",
+    "series": "street"
+  },
+  "mainColors": [
+    "white",
+    "grey"
+  ],
+  "gameWords": [
+    "座椅"
+  ]
+}

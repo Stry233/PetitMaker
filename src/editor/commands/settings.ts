@@ -1,15 +1,19 @@
 /**
  * The commands behind the settings and switches no key runs: the Settings window's choices, the
  * regional load switch, a planet session's review switch, the assistant panel's place, the view's
- * turn buttons, immersive mode, the welcome tips and the Keyboard window's style and reset. Each
- * calls the setter or verb its control calls. A `destroy` command stands here so its control and
- * any other caller run one body; which callers may run it is each caller's policy.
+ * turn buttons, immersive mode, installing the app, the welcome tips and the Keyboard window's style
+ * and reset. Each calls the setter or verb its control calls. A `destroy` command stands here so its
+ * control and any other caller run one body; which callers may run it is each caller's policy.
  */
 import { isChunkLoadEnforced } from '../../core/model/load';
+import { translate } from '../../i18n/context';
 import type { I18nKey } from '../../i18n/keys';
 import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
-import { fullscreenAvailable, isFullscreen, setImmersive } from '../../platform/device/fullscreen';
-import { DOCK_SIDES, QUALITIES_3D, type DockSide, type Quality3d } from '../../platform/storage/prefs';
+import { installMayArrive, installWay, onInstallWayChange, openInstallDialog } from '../../platform/device/app-install';
+import { fullscreenAvailable, isFullscreen, isInstalledApp, setImmersive } from '../../platform/device/fullscreen';
+import { showToast } from '../../platform/channels/toast-bus';
+import { DOCK_SIDES, NEW_MAP_STARTS, QUALITIES_3D, type DockSide, type Quality3d } from '../../platform/storage/prefs';
+import type { PlanetStart } from '../../core/model/template';
 import { mapHeld } from '../../state/frame-pose';
 import { PRESETS } from '../../state/keymap/registry';
 import { detectPreset } from '../../state/keymap/resolve';
@@ -40,6 +44,10 @@ const noAssistant = (): string | null => (SUPPORTS_ASSISTANT ? null : NO_ASSISTA
 const TURNS = { left: -1, right: 1 } as const;
 const TURN_DIRECTIONS = Object.keys(TURNS) as (keyof typeof TURNS)[];
 
+/** The steps through the browser's Share menu, where the page is installed without a dialog of the
+ *  browser's own (iPhone and iPad). */
+const showInstallSteps = (): void => showToast(translate('install.steps'), 'info');
+
 const PRESET_IDS: readonly string[] = PRESETS.map((preset) => preset.id);
 const PRESET_LABELS: Readonly<Partial<Record<string, I18nKey>>> = Object.fromEntries(PRESETS.map((preset) => [preset.id, preset.labelKey]));
 
@@ -48,6 +56,11 @@ export const SETTINGS_COMMANDS: readonly Command[] = [
     { id: 'settings.quality_3d', labelKey: 'modal.settings_quality3d', description: 'The graphics quality of the 3D view: auto follows the device, full and lite pin it.' },
     QUALITIES_3D, () => store().quality3d, (value) => store().setQuality3d(value),
     { auto: 'modal.settings_quality3d_auto', full: 'modal.settings_quality3d_full', lite: 'modal.settings_quality3d_lite' },
+  ),
+  choice<PlanetStart>(
+    { id: 'settings.new_map_start', labelKey: 'modal.settings_new_map_start', description: 'How every new map starts where its planet has terrain of its own: from that original terrain or from flat ground. The open map stays as it is.' },
+    NEW_MAP_STARTS, () => store().newMapStart, (value) => store().setNewMapStart(value),
+    { original: 'modal.settings_start_original', flat: 'modal.settings_start_flat' },
   ),
   toggle(
     { id: 'settings.system_cursors', labelKey: 'modal.settings_cursor', description: 'Whether the pointer is drawn with the system\'s cursors instead of the app\'s own.' },
@@ -107,12 +120,31 @@ export const SETTINGS_COMMANDS: readonly Command[] = [
     description: 'Immersive mode: the page fills the screen. The browser grants it only to a press of the user\'s own, so a caller without one is refused by the browser and the page stays as it is.',
     args: [{ name: 'on', kind: 'boolean', optional: true, description: 'The state to set; left out, the command switches it.' }],
     current: isFullscreen,
+    offered: { now: fullscreenAvailable },
     // No await before `setImmersive`: the browser's request needs the press's user activation.
     invoke({ on }) {
       if (!fullscreenAvailable()) return refuse('This browser or edition has no fullscreen.');
       const wanted = on === undefined ? !isFullscreen() : on === true;
       return setImmersive(wanted).then(() => (isFullscreen() === wanted
         ? `view.fullscreen is now ${wanted ? 'on' : 'off'}.` : refuse('The browser did not change fullscreen; it needs a press of the user\'s own.')));
+    },
+  },
+  {
+    id: 'app.install', effect: 'outward', target: 'app', labelKey: 'install.app',
+    description: 'Installs the app from the page: the browser\'s own install dialog where it offers one, else on iPhone and iPad the steps through the browser\'s Share menu. The browser opens its dialog only for a press of the user\'s own.',
+    args: [],
+    offered: { now: () => installWay() !== null, watch: onInstallWayChange, later: installMayArrive },
+    // No await before `openInstallDialog`: the browser's dialog needs the press's user activation.
+    invoke() {
+      const way = installWay();
+      if (way === 'steps') {
+        showInstallSteps();
+        return 'The steps to add the app to the Home Screen are shown.';
+      }
+      const asked = way === 'dialog' ? openInstallDialog() : null;
+      if (!asked) return refuse(isInstalledApp() ? 'The app already runs installed.' : 'This browser offers no way to install the app from the page.');
+      return asked.then((installed) => (installed ? 'The app is installed.'
+        : refuse('The app was not installed: the dialog was closed, or the browser asks for a press of the user\'s own.')));
     },
   },
   {

@@ -203,7 +203,7 @@ describe('objects and one another', () => {
     const w = world();
     const at = w.openGround(10, 6);
     placed(w, 'tree-apple', at.x, at.y);
-    placed(w, 'building-stall', at.x + 4, at.y);
+    placed(w, 'other-medium-trading-rack', at.x + 4, at.y);
     const before = w.fingerprint();
     expect(w.place('path-blue-board', at.x, at.y).refusedBy).toContain('V-PLACE-OVERLAP');
     expect(w.fingerprint()).toBe(before);
@@ -230,7 +230,7 @@ describe('objects and one another', () => {
     const under = placed(w, 'path-blue-board', at.x, at.y);
     const kept = placed(w, 'path-blue-board', at.x + 6, at.y);
     const tree = placed(w, 'tree-apple', at.x, at.y + 3);
-    const stall = placed(w, 'building-stall', at.x + 6, at.y + 3);
+    const stall = placed(w, 'other-medium-trading-rack', at.x + 6, at.y + 3);
     expect(move(w, tree, at.x, at.y).ok).toBe(true);
     expect(w.object(under.id)).toBeUndefined();
     expect(move(w, stall, at.x + 6, at.y).ok).toBe(true);
@@ -279,6 +279,6 @@ describe('objects and one another', () => {
     const w = world();
     const at = w.openGround(3, 3);
     placed(w, 'path-blue-board', at.x, at.y);
-    expect(inStroke(w, () => w.place('building-stall', at.x, at.y)).ok).toBe(true);
+    expect(inStroke(w, () => w.place('other-medium-trading-rack', at.x, at.y)).ok).toBe(true);
   });
 });

@@ -12,16 +12,19 @@ import type { KitSpec } from './types';
 export const VIEWPOINT_KITS: Record<ViewpointTheme, KitSpec> = {
   // A rim of trees around the standing ground.
   lookout: {
+    sets: { kinds: ['overlook'], themes: ['garden', 'seaside'] },
     tile: { w: 5, h: 5 }, appetite: 0.6, aisle: true,
     mix: [['border', 2], ['orchard', 3], ['open', 4]],
   },
   // The same, planted lower so nothing blocks the view.
   'panorama-deck': {
+    sets: { kinds: ['overlook'], themes: ['garden', 'seaside'] },
     tile: { w: 5, h: 5 }, appetite: 0.6, aisle: true,
     mix: [['border', 2], ['bed', 2], ['orchard', 1], ['open', 4]],
   },
   // The walk is the subject and the water beside it is what it is for.
   'waterside-deck': {
+    sets: { kinds: ['overlook', 'lounge'], themes: ['seaside', 'garden'] },
     tile: { w: 5, h: 5 }, appetite: 0.7, pools: (rng) => 1 + rng.int(2),
     mix: [['border', 3], ['bed', 2], ['orchard', 1], ['open', 3]],
   },

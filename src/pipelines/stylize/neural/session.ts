@@ -6,7 +6,8 @@
  * cropped back to the band, so the strokes land at the scale they were learned at whatever size the
  * caller's canvas is. A take's seed varies the framing (mirror, a few percent smaller, a nudge) and
  * the crop undoes it, which is where re-rolls get a different medium over the same layout.
- * Inference runs in one shared worker so the interface keeps breathing.
+ * Inference runs in one shared worker so the interface keeps breathing; a run reports the frame it
+ * draws and then the worker's steps to its listener.
  */
 import { StylizeError } from '../dialects/types';
 import { cropBackRect, planNormalize, type AspectOption } from '../normalize';
@@ -15,7 +16,8 @@ import { modelSize, rgbaToTensor, tensorToRgba } from './tensor';
 import { variationFor } from './variation';
 import { hasNeuralConsumers, observeNeuralConsumers } from './lifecycle';
 import { createWorkerClient, WORKER_IDLE_MS } from '../../../platform/async/worker-client';
-import type { NeuralBackend, NeuralReply, NeuralRequest } from './neural.worker';
+import type { NeuralAnswer, NeuralBackend, NeuralReply, NeuralRequest } from './neural.worker';
+import type { NeuralListener } from './eta';
 
 const NEURAL_MAX_EDGE = 1536;
 const NEURAL_ASPECTS: readonly AspectOption[] = [
@@ -23,10 +25,16 @@ const NEURAL_ASPECTS: readonly AspectOption[] = [
   { id: '9:16', ratio: 9 / 16 }, { id: '16:9', ratio: 16 / 9 },
 ];
 
+/** The model URLs whose session stands in the running worker: each answered there. */
+const standing = new Set<string>();
+
 // Kept warm for a short reopen, and for as long as a stylize surface is open, without retaining model
 // heaps for the rest of the editor session.
 const client = createWorkerClient<NeuralRequest, NeuralReply>({
-  spawn: () => new Worker(new URL('./neural.worker.ts', import.meta.url), { type: 'module' }),
+  spawn: () => {
+    standing.clear();
+    return new Worker(new URL('./neural.worker.ts', import.meta.url), { type: 'module' });
+  },
   idleMs: WORKER_IDLE_MS,
   keyed: true,
   holdOpen: hasNeuralConsumers,
@@ -37,10 +45,14 @@ observeNeuralConsumers(() => client.settle());
  *  answer anything, so the bound is generous; past it the run is lost either way. */
 const NEURAL_INFER_TIMEOUT_MS = 120_000;
 
-function infer(modelUrl: string, data: Float32Array, width: number, height: number): Promise<NeuralReply> {
-  return client.request({
-    message: { modelUrl, width, height, data },
+function infer(modelUrl: string, data: Float32Array, width: number, height: number, listener?: NeuralListener): Promise<NeuralAnswer> {
+  return client.request<NeuralAnswer>({
+    message: { modelUrl, width, height, data, calibrate: listener?.calibrate ?? false },
     transfer: [data.buffer],
+    read: (reply) => {
+      if ('step' in reply) { listener?.hear(reply); return undefined; }
+      return reply;
+    },
     // A worker stalled on its runtime fetch cannot be asked again, so a timeout discards it and the
     // next attempt loads a fresh one.
     timeoutMs: NEURAL_INFER_TIMEOUT_MS,
@@ -72,8 +84,10 @@ export let lastGpuError: string | undefined;
 
 /** Redraw a band with the named style. Resolves to a canvas the size of the model's frame crop,
  *  which the caller scales onto its own; rejects with a `StylizeError('device')` when this machine
- *  cannot run the model. */
-export async function stylizeNeural(source: CanvasImageSource, style: NeuralStyle, paper: string, seed = 0): Promise<HTMLCanvasElement> {
+ *  cannot run the model. `listener` hears the run's frame and steps. */
+export async function stylizeNeural(
+  source: CanvasImageSource, style: NeuralStyle, paper: string, seed = 0, listener?: NeuralListener,
+): Promise<HTMLCanvasElement> {
   const { w, h } = sourceSize(source);
   const v = variationFor(seed);
   const fit = planNormalize(w, h, NEURAL_MAX_EDGE, NEURAL_ASPECTS);
@@ -98,11 +112,14 @@ export async function stylizeNeural(source: CanvasImageSource, style: NeuralStyl
   fctx.restore();
 
   const size = modelSize(frame.width, frame.height);
+  const modelUrl = MODEL_URLS[style];
+  listener?.hear({ step: 'frame', aspectId: fit.aspectId, pixels: size.width * size.height, standing: standing.has(modelUrl) });
   const pixels = fctx.getImageData(0, 0, frame.width, frame.height).data;
   const tensor = rgbaToTensor(pixels, frame.width, size);
   frame.width = frame.height = 0;
-  const reply = await infer(MODEL_URLS[style], tensor, size.width, size.height);
+  const reply = await infer(modelUrl, tensor, size.width, size.height, listener);
   if (!reply.ok) throw new StylizeError('device', reply.error);
+  standing.add(modelUrl);
   lastBackend = reply.backend;
   lastGpuError = reply.gpuError;
   const outSize = { width: reply.width, height: reply.height };

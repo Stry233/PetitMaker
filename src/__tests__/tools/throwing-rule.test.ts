@@ -38,13 +38,13 @@ describe('a throwing rule', () => {
 
   it('brings back the road the placer stripped when the placement throws', () => {
     let placements = 0;
-    const { state, executor } = world((cmd) => cmd.type === CommandType.PlaceObject && cmd.object.catalogId === 'building-stall' && ++placements === 2);
+    const { state, executor } = world((cmd) => cmd.type === CommandType.PlaceObject && cmd.object.catalogId === 'other-medium-trading-rack' && ++placements === 2);
     state.objects.set('road', { id: 'road', catalogId: 'path-overgrown-dirt', position: { x: 5, y: 5 }, rotation: 0, elevation: 0 });
-    const ctx = makeToolCtx(state, executor, 1, { armedItem: 'building-stall' });
+    const ctx = makeToolCtx(state, executor, 1, { armedItem: 'other-medium-trading-rack' });
     expect(() => new ObjectPlacerTool().onPointerDown(cell({ x: 5, y: 5 }), point({ x: 5, y: 5 }), ctx)).toThrow('rule fault');
     expect(placements, 'the probe passed and the placement threw').toBe(2);
     expect(objectsByCatalog(state, 'path-overgrown-dirt')).toHaveLength(1);
-    expect(objectsByCatalog(state, 'building-stall')).toHaveLength(0);
+    expect(objectsByCatalog(state, 'other-medium-trading-rack')).toHaveLength(0);
     expect(executor.historyDepth()).toBe(0);
   });
 

@@ -11,6 +11,7 @@ import { Studio, type RunStylize } from '../../../../../../ui/chrome/modals/expo
 import { StylizeWindow } from '../../../../../../ui/chrome/modals/export/stylize/StylizeWindow';
 import { makeState } from '../../../../../_support/map-state';
 import { packSampleUrl } from '../../../../../../assets/style-sample-urls';
+import { translateFor } from '../../../../../../i18n/context';
 
 vi.mock('../../../../../../io/storage/stylize-settings', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../../../../io/storage/stylize-settings')>();
@@ -76,18 +77,18 @@ describe('the stylize studio', () => {
     await press(generateButton());
 
     expect(screen.getByText('Take 1')).toBeTruthy();
-    expect(versionStore.getState().running).toBe(false);
+    expect(versionStore.getState().running).toBeNull();
     expect(versionStore.getState().versions).toHaveLength(1);
   });
 
-  it('stands one progress bar while a take is painting and takes it down when the picture lands', async () => {
+  it('stands one loading card while a take is being made and takes it down when the picture lands', async () => {
     let release: (v: { image: HTMLImageElement }) => void = () => {};
     renderStudio(() => new Promise((resolve) => { release = resolve; }));
 
     await press(generateButton());
-    // Generation has one progress indicator in the shelf.
-    expect(document.querySelectorAll('[data-testid="stylize-progress"]')).toHaveLength(1);
-    expect(document.querySelectorAll('.pw-busy')).toHaveLength(0);
+    // Generation has one loading indicator, the card in the shelf.
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+    expect(document.querySelectorAll('.pw-busy')).toHaveLength(1);
 
     await act(async () => {
       release({ image: picture('data:image/png;base64,ONE') });
@@ -95,8 +96,26 @@ describe('the stylize studio', () => {
       await Promise.resolve();
     });
 
-    await waitFor(() => { expect(screen.queryByTestId('stylize-progress')).toBeNull(); });
+    await waitFor(() => { expect(screen.queryByRole('progressbar')).toBeNull(); });
     expect(screen.getByText('Take 1')).toBeTruthy();
+  });
+
+  it('keeps the card for a take being made on the style it started in when another is picked', async () => {
+    renderStudio(() => new Promise(() => {}));
+    const scroller = within(screen.getByTestId('stylize-direction-scroll'));
+    const painting = (key: 'stylize.dir_watercolor' | 'stylize.dir_coastal') =>
+      screen.queryByRole('progressbar', { name: translateFor('en', 'stylize.painting', { name: translateFor('en', key) }) });
+
+    await press(generateButton());
+    fireEvent.click(scroller.getByText(translateFor('en', 'stylize.dir_coastal')));
+
+    const card = painting('stylize.dir_watercolor');
+    expect(card).not.toBeNull();
+    expect(painting('stylize.dir_coastal')).toBeNull();
+    // The card shows the running style's own sample, not the one picked since.
+    const sample = card!.querySelector<HTMLElement>('[style*="background-image"]')?.style.backgroundImage ?? '';
+    expect(sample).toContain(packSampleUrl('watercolor')!);
+    expect(sample).not.toContain(packSampleUrl('coastal')!);
   });
 
   it('states a refusal in the status slot and re-arms the verb', async () => {
@@ -309,14 +328,15 @@ describe('the procedural path', () => {
     // The on-device runtime can stall on its first fetch; the studio must not be left with
     // Generate disabled for the rest of the session.
     useEditorStore.setState({ gridState: makeState() });
-    renderStudioProc(() => { throw new StylizeError('device'); });
+    const renderProc = vi.fn(() => { throw new StylizeError('device'); });
+    renderStudioProc(renderProc);
     fireEvent.click(screen.getByRole('button', { name: /Watercolor/ }));
     await act(async () => {
       fireEvent.click(generateButton());
-      await new Promise((r) => setTimeout(r, 60));
+      await vi.waitFor(() => { expect(renderProc).toHaveBeenCalled(); expect(versionStore.getState().running).toBeNull(); });
     });
     expect(versionStore.getState().versions).toHaveLength(0);
-    expect(versionStore.getState().running).toBe(false);
+    expect(versionStore.getState().running).toBeNull();
     expect(generateButton().disabled).toBe(false);
   });
 
@@ -327,23 +347,21 @@ describe('the procedural path', () => {
     useEditorStore.setState({ gridState: makeState() });
     renderStudioProc(() => { throw failure; });
     fireEvent.click(screen.getByRole('button', { name: /Watercolor/ }));
-    await act(async () => {
-      fireEvent.click(generateButton());
-      await new Promise((r) => setTimeout(r, 60));
-    });
-    expect(screen.getByText('This device could not run the style')).toBeTruthy();
+    fireEvent.click(generateButton());
+    expect(await screen.findByText('This device could not run the style')).toBeTruthy();
     expect(screen.queryByText('Network trouble')).toBeNull();
   });
 
   it('a refused draw states itself in the slot rather than minting', async () => {
     useEditorStore.setState({ gridState: makeState() });
-    renderStudioProc(() => null);
+    const renderProc = vi.fn(() => null);
+    renderStudioProc(renderProc);
     fireEvent.click(screen.getByRole('button', { name: /Watercolor/ }));
     await act(async () => {
       fireEvent.click(generateButton());
-      await new Promise((r) => setTimeout(r, 60));
+      await vi.waitFor(() => { expect(renderProc).toHaveBeenCalled(); expect(versionStore.getState().running).toBeNull(); });
     });
     expect(versionStore.getState().versions).toHaveLength(0);
-    expect(versionStore.getState().running).toBe(false);
+    expect(versionStore.getState().running).toBeNull();
   });
 });

@@ -1,0 +1,43 @@
+{
+  "id": "furniture-baridi-credenza",
+  "category": "furniture",
+  "name": {
+    "en": "Baridi Credenza",
+    "zh": "凉草长矮柜",
+    "ja": "バリディのローキャビネット",
+    "ru": "Комод «Бариди»",
+    "fr": "Buffet baridi",
+    "th": "ตู้เตี้ยหญ้าบาริดิ",
+    "id": "Baridi Credenza"
+  },
+  "icon": "furniture-baridi-credenza",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter",
+    "series": "baridi"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

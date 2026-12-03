@@ -1,0 +1,42 @@
+{
+  "id": "decoration-red-fire-hydrant",
+  "category": "decoration",
+  "name": {
+    "en": "Red Fire Hydrant",
+    "zh": "红色消火栓",
+    "ja": "赤い消火栓",
+    "ru": "Красный пожарный гидрант",
+    "fr": "Bouche d'incendie rouge",
+    "th": "หัวจ่ายน้ำดับเพลิงสีแดง",
+    "id": "Red Fire Hydrant"
+  },
+  "icon": "decoration-red-fire-hydrant",
+  "width": 1,
+  "height": 1,
+  "loadValue": 115.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture"
+  },
+  "mainColors": [
+    "red"
+  ]
+}

@@ -15,6 +15,7 @@ import { ArrivalToast } from '../../../ui/chrome/floating/ArrivalToast';
 import { __resetArrivals, announceArrival } from '../../../editor/session/arrival';
 import { TOUR_OFFERED, TOUR_SEEN_KEY } from '../../_support/tour';
 import { spec } from '../../_support/spec';
+import { passTime } from '../../_support/test-clock';
 import { ToastContainer } from '../../../ui/chrome/floating/Toast';
 import { showToast } from '../../../platform/channels/toast-bus';
 import { z } from '../../../ui/design/styles';
@@ -51,7 +52,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('the arrival notice', () => {
-  spec('UI-54', 'goes once the visitor opens a mode', async () => {
+  spec('UI-83', 'goes once the visitor opens a mode', async () => {
     mount();
     act(() => announceArrival({ kind: 'boot' }));
     await screen.findByTestId('arrival-toast');
@@ -59,11 +60,11 @@ describe('the arrival notice', () => {
     await waitFor(() => expect(notice()).toBeNull());
   });
 
-  spec('UI-54', 'said while a mode is open, waits until it closes', async () => {
+  spec('UI-83', 'said while a mode is open, waits until it closes', async () => {
     mount();
     act(() => { fireEvent.click(modeTile()); });
-    act(() => announceArrival({ kind: 'boot' }));
-    await new Promise((r) => setTimeout(r, 20));
+    // Every timer the arrival set has run, the deferred check that decides whether it shows among them.
+    await passTime('pending', () => act(() => announceArrival({ kind: 'boot' })));
     expect(notice()).toBeNull();
     act(() => { fireEvent.click(modeTile()); });
     await screen.findByTestId('arrival-toast');
@@ -73,7 +74,7 @@ describe('the arrival notice', () => {
 describe('the notices over the map', () => {
   const layer = (el: Element | null) => Number((el?.closest('[style*="z-index"]') as HTMLElement | null)?.style.zIndex);
 
-  spec('UI-54', 'stand under an open window, the arrival notice and a toast about the map alike', async () => {
+  spec('UI-84', 'stand under an open window, the arrival notice and a toast about the map alike', async () => {
     mount();
     render(<I18nProvider><ToastContainer /></I18nProvider>);
     act(() => announceArrival({ kind: 'boot' }));
@@ -83,7 +84,7 @@ describe('the notices over the map', () => {
     expect(layer(await screen.findByTestId('toast-band'))).toBeLessThan(z.overlay);
   });
 
-  spec('UI-54', 'let a toast posted while a window stands show over that window', async () => {
+  spec('UI-85', 'let a toast posted while a window stands show over that window', async () => {
     render(<I18nProvider><ToastContainer /></I18nProvider>);
     act(() => useEditorStore.getState().setModal('share', true));
     act(() => showToast('About the window'));

@@ -34,6 +34,7 @@ export const TOOL_NAMES = [
   'copy_area',
   'replace_objects',
   'mirror_area',
+  'place_set',
   'check_build',
   'carve_river',
   'clear_area',

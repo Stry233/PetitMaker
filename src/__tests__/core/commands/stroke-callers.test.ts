@@ -17,7 +17,7 @@ import type { AgentToolDeps } from '../../../agent/tools';
 import { clearGenerated, generateMap } from '../../../editor/operations/generate';
 import { runCandidateOn } from '../../../tools/generation/run/generation-run';
 import type { Candidate } from '../../../tools/generation/run/candidates';
-import { createGridState, holdsTemplateTerrain } from '../../../core/model/template';
+import { createGridState, holdsBase } from '../../../core/model/template';
 import { getMapTemplate } from '../../../config/maps';
 import { removeObject, rotateObject, peelTerrain } from '../../../tools/objects/actions';
 import { moveGroup } from '../../../tools/objects/group-actions';
@@ -392,7 +392,7 @@ describe('generation landing and clearing', () => {
 
 /** Whether any cell of `state` holds other terrain than its template lays there. */
 const edited = (state: GridState): boolean =>
-  state.cells.some((row, y) => row.some((c, x) => !holdsTemplateTerrain(state.template, x, y, c)));
+  state.cells.some((row, y) => row.some((c, x) => !holdsBase(state.template, x, y, c)));
 
 describe('generation on its copy', () => {
   const config = defaultConfig('designed', { mode: 'mixed' as const, maxElevation: 4, seed: 3, richness: 1 });

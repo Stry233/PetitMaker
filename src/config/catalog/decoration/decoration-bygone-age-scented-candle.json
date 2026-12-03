@@ -1,0 +1,50 @@
+{
+  "id": "decoration-bygone-age-scented-candle",
+  "category": "decoration",
+  "name": {
+    "en": "Bygone Age Scented Candle",
+    "zh": "遥远时空香薰",
+    "ja": "遥かな時空のアロマ  ",
+    "ru": "Ароматическая свеча «Ушедший век»",
+    "fr": "Encens des temps lointains",
+    "th": "เครื่องหอมมิติเวลาอันห่างไกล",
+    "id": "Bygone Age Scented Candle"
+  },
+  "icon": "decoration-bygone-age-scented-candle",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

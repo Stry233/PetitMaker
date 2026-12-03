@@ -16,7 +16,7 @@ import { useEditorStore } from '../../../../../state/store';
 import { FALLBACK_MAP_ASPECT, mapPictureAspect } from '../../../../../io/export/facts';
 import { useStylizeVersions } from './use-stylize-versions';
 import { GearGlyph, GhostVerb, IconVerb, PrimaryVerb, StatusSlot, WindowFoot, type SlotStatus } from './stylize-parts';
-import { DirectionBooklet, directionRow } from './DirectionBooklet';
+import { DirectionBooklet } from './DirectionBooklet';
 import { DirectionPane } from './DirectionPane';
 import { StudioCanvas, type Picture } from './StudioCanvas';
 import { VersionShelf } from './VersionShelf';
@@ -124,7 +124,7 @@ export function Studio({
   };
 
   const generate = async () => {
-    if (state.running) return;
+    if (state.running !== null) return;
     const dir = direction;
     if (isProcPackId(dir)) {
       setStatus(null);
@@ -159,7 +159,6 @@ export function Studio({
         versions={state.versions}
         selectedId={state.selectedId}
         running={state.running}
-        runningBand={directionRow(direction).band}
         originalSrc={originalSrc}
         onTry={setTried}
         onPick={pick}
@@ -195,7 +194,7 @@ export function Studio({
         <StatusSlot status={status} />
         <GhostVerb onClick={onDone}>{t('stylize.done_btn')}</GhostVerb>
         <PrimaryVerb
-          disabled={state.running || (!connected && !isProcPackId(direction))}
+          disabled={state.running !== null || (!connected && !isProcPackId(direction))}
           onClick={() => { void generate(); }}
         >
           {t('stylize.generate')}

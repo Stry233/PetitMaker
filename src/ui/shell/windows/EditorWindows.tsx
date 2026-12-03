@@ -5,6 +5,7 @@ import { useEditorStore } from '../../../state/store';
 import { AboutModal } from '../../chrome/modals/about/AboutModal';
 import { KeyboardModal } from '../../chrome/modals/keyboard/KeyboardModal';
 import { ChangePlanetModal } from '../../chrome/modals/planet/ChangePlanetModal';
+import { StartChoiceWindow } from '../../chrome/modals/planet/StartChoiceWindow';
 import { SettingsModal } from '../../chrome/modals/settings/SettingsModal';
 import { AnnotationDiscardModal } from '../../chrome/modals/AnnotationDiscardModal';
 import { ChunkLoadWindow } from '../../chrome/modals/load/ChunkLoadWindow';
@@ -35,6 +36,8 @@ export function EditorWindows() {
         takesHandedFiles
         {...(returnChosen ? { initialChosen: returnChosen } : {})}
       />
+
+      <StartChoiceWindow />
 
       <SettingsModal />
 

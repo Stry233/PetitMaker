@@ -14,6 +14,8 @@ import { splashAssetUrls } from '../../../editor/session/boot-asset-list';
 import { ASSET_SIZES_FILE } from '../../../platform/build/asset-sizes';
 import { FONT_FILES, __resetFontFaces } from '../../../assets/fonts/faces';
 import { INTERFACE_FACE } from '../../../assets/fonts/family';
+import { iconUrl } from '../../../assets/icon-urls';
+import { getAllItems, getCatalogByRole, itemRole } from '../../../state/catalog';
 
 /** The run the screen joins, over the page's own warm schedule. */
 const preloadAssets = (onProgress: (done: number, total: number) => void): Promise<boolean> => warmBootAssets(startWarm, onProgress);
@@ -95,6 +97,20 @@ describe('the loading screen', () => {
     net.release(large!);
     expect(await run).toBe(true);
     expect(seen.at(-1)![0] / seen.at(-1)![1]).toBe(1);
+  });
+
+  spec('UI-37', 'fetches the pictures of the items generated and built-in maps hold, and leaves the decorations\' for when they are shown', async () => {
+    const net = network({});
+    expect(await preloadAssets(() => {})).toBe(true);
+    const fetched = new Set(net.requested);
+    const pictureOf = (item: { icon?: string }): string | undefined => (item.icon ? iconUrl(item.icon) : undefined);
+    const decorations = getCatalogByRole('decor').map(pictureOf).filter((url): url is string => !!url && !url.startsWith('data:'));
+    const generated = getAllItems().filter((item) => itemRole(item) !== 'decor').map(pictureOf)
+      .filter((url): url is string => !!url && !url.startsWith('data:'));
+    expect(decorations.length).toBeGreaterThan(0);
+    expect(generated.length).toBeGreaterThan(0);
+    for (const url of generated) expect(fetched.has(url), url).toBe(true);
+    for (const url of decorations) expect(fetched.has(url), url).toBe(false);
   });
 
   spec('UI-37', 'fetches the interface art before any font, and loads only the first screen\'s fonts before the editor appears', async () => {

@@ -1,0 +1,44 @@
+{
+  "id": "decoration-radiant-star-campfire",
+  "category": "decoration",
+  "name": {
+    "en": "Radiant Star Campfire",
+    "zh": "灿烂星篝火",
+    "ja": "輝く星の焚き火",
+    "ru": "Звёздный костёр",
+    "fr": "Feu de joie étoile radieuse",
+    "th": "กองไฟประกายดาว",
+    "id": "Radiant Star Bonfire"
+  },
+  "icon": "decoration-radiant-star-campfire",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "hearth",
+    "series": "radiant-star"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ]
+}

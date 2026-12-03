@@ -1,0 +1,44 @@
+{
+  "id": "utility-green-pitch-soccer-ball",
+  "category": "utility",
+  "name": {
+    "en": "Green Pitch Soccer Ball",
+    "zh": "绿茵球场足球",
+    "ja": "グリーンフィールドのサッカーボール  ",
+    "ru": "Футбольный мяч «Зелёное поле»",
+    "fr": "Ballon de foot de terrain de football",
+    "th": "ลูกฟุตบอลสนามเขียวขจี",
+    "id": "Green Pitch Soccer Ball"
+  },
+  "icon": "utility-green-pitch-soccer-ball",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "green-pitch"
+  },
+  "mainColors": [
+    "white",
+    "black"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "id": "greenery-floradise-flower-basket",
+  "category": "greenery",
+  "name": {
+    "en": "Floradise Flower Basket",
+    "zh": "花野栖居花满篮",
+    "ja": "花薫る里のフラワーバスケット",
+    "ru": "Корзина с цветами «Цветочная обитель»",
+    "fr": "Panier fleuri floradis",
+    "th": "ตะกร้าบุปผาที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Flower Basket"
+  },
+  "icon": "greenery-floradise-flower-basket",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "orange",
+    "blue"
+  ]
+}

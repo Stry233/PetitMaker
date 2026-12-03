@@ -1,0 +1,43 @@
+{
+  "id": "decoration-holiday-pitcher",
+  "category": "outdoor",
+  "name": {
+    "en": "Holiday Pitcher",
+    "zh": "假日大嘴缸",
+    "ja": "ホリデーの開口水槽  ",
+    "ru": "Кувшин с широким горлышком «Каникулы»",
+    "fr": "Pichet Vacances",
+    "th": "โถปากกว้างวันหยุด",
+    "id": "Holiday Pitcher"
+  },
+  "icon": "decoration-holiday-pitcher",
+  "width": 1.5,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "holiday"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

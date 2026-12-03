@@ -7,6 +7,7 @@ import { getAnnotationsTool, removeAnnotationTool, setAnnotationTool } from './a
 import { listAppActionsTool, runAppActionTool } from './app-actions';
 import { argError } from './feedback';
 import { copyAreaTool, mirrorAreaTool, replaceObjectsTool } from './pattern';
+import { placeSetTool } from './furnish';
 import { checkBuildTool } from './check';
 import { raisePlatformTool } from './platform';
 import { layRouteTool } from './route';
@@ -59,6 +60,7 @@ export const TOOLS = {
   copy_area: copyAreaTool,
   replace_objects: replaceObjectsTool,
   mirror_area: mirrorAreaTool,
+  place_set: placeSetTool,
   check_build: checkBuildTool,
   carve_river: carveRiverTool,
   clear_area: clearAreaTool,
@@ -96,13 +98,13 @@ const TOOL_SCHEMAS: ToolSchema[] = TOOL_NAMES.map(schemaOf);
 
 /**
  * What a delegated helper is offered: a helper builds one place, so it reads its ground, draws the
- * place, stands and removes single things, joins paths and checks its work. The area-wide brushes,
+ * place, stands and removes single things and furniture sets, joins paths and checks its work. The area-wide brushes,
  * the macros, planning ink and the history stay with the lead.
  */
 const HELPER_TOOLS: readonly ToolName[] = [
   'inspect_region', 'get_objects', 'get_catalog_item', 'view_map', 'check_build',
   'find_flat_areas', 'find_bridge_sites', 'find_ramp_sites',
-  'draw_area', 'carve_river', 'place_object', 'remove_object', 'rotate_object', 'clear_area', 'lay_route',
+  'draw_area', 'carve_river', 'place_object', 'place_set', 'remove_object', 'rotate_object', 'clear_area', 'lay_route',
   'list_skills', 'load_skill',
 ];
 

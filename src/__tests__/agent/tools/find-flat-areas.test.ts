@@ -10,6 +10,8 @@ import { type EditorEvents } from '../../../state/editing/events';
 import { createExecutor } from '../../../state/executor';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 import { makeState, setTerrain, setZone } from '../../_support/map-state';
+import { __setCatalogItem } from '../../../state/catalog';
+import { ItemCategory } from '../../../config/catalog/categories';
 
 const HOUSE = 'building-forest-cabin';
 
@@ -54,5 +56,18 @@ describe('find_flat_areas for an item', () => {
     for (let y = 8; y < 32; y++) for (let x = 8; x < 32; x++) setTerrain(state, x, y, TerrainType.Mountain, 1);
     const bare = await anchors(state, { minWidth: 5, minHeight: 4, elevation: 1, nearX: 8, nearY: 31, limit: 10 });
     expect(bare.some((a) => doorGroundRule.validate(place(HOUSE, a, 0, 1), state).length > 0)).toBe(true);
+  });
+
+  it('fits a footprint with a half-cell side, and offers water to an item that stands on it', async () => {
+    __setCatalogItem({
+      id: 'test-flat-raft', category: ItemCategory.Facility, name: { en: 'Raft' }, width: 1.5, height: 1, loadValue: 0,
+      rotatable: false, placementMode: 'point', traits: [{ type: 'flat' }, { type: 'halfStep' }, { type: 'surfaces', on: ['water'] }],
+    });
+    const state = makeState(30, 30);
+    for (let y = 10; y < 16; y++) for (let x = 10; x < 16; x++) setTerrain(state, x, y, TerrainType.Water, 0);
+    const found = await anchors(state, { catalogId: 'test-flat-raft', nearX: 0, nearY: 0, limit: 5 });
+    expect(found.length).toBeGreaterThan(0);
+    const rules = createDefaultRegistry();
+    for (const a of found) expect(rules.validatePreCommand(place('test-flat-raft', a, 0, 0), state), `${a.x},${a.y}`).toEqual([]);
   });
 });

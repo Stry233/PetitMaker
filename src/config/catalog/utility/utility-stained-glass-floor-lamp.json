@@ -1,0 +1,49 @@
+{
+  "id": "utility-stained-glass-floor-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Stained Glass Floor Lamp",
+    "zh": "彩绘玻璃落地灯",
+    "ja": "ステンドグラスのフロアライト  ",
+    "ru": "Напольная лампа с витражом",
+    "fr": "Lampe en vitrail",
+    "th": "โคมไฟตั้งพื้นกระจกหลากสี",
+    "id": "Stained Glass Floor Lamp"
+  },
+  "icon": "utility-stained-glass-floor-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 145.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp"
+  },
+  "mainColors": [
+    "white",
+    "brown"
+  ],
+  "gameWords": [
+    "落地灯",
+    "照明",
+    "Lighting",
+    "Floor Lamps"
+  ]
+}

@@ -5,9 +5,9 @@
     "en": "Dragon Blood Tree",
     "zh": "龙血树",
     "ja": "リュウケツジュ",
-    "ru": "Драцена",
+    "ru": "Драконовое дерево",
     "th": "ต้นเลือดมังกร",
-    "id": "Pohon Darah Naga",
+    "id": "Dragon Blood Tree",
     "fr": "Dragonnier"
   },
   "aliases": [
@@ -17,8 +17,7 @@
   "iconColor": "#938961",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 304.8,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -36,5 +35,9 @@
   "plant": {
     "species": "tree-dragonblood",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
 }

@@ -17,7 +17,7 @@ import { CURRENT_VERSION } from '../../../io/save/format';
 import { firstInland, halfAnchored, inlandSquare, latticeMap } from '../../_support/legal-maps';
 import { DEFAULT_MAP } from '../../../config/maps';
 import { createGrid } from '../../../core/model/grid-model';
-import { createGridState } from '../../../core/model/template';
+import { baseTerrain, createGridState } from '../../../core/model/template';
 import { CommandType, TerrainType, type GridState } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import { host } from '../../../editor/host/host';
@@ -26,6 +26,7 @@ import { createDefaultRegistry } from '../../../rules/index';
 import { useEditorStore } from '../../../state/store';
 import { makeExecutor } from '../../_support/map-state';
 import { createExecutor } from '../../../state/executor';
+import { encodePlanetTerrain } from '../../../core/model/terrain-text';
 
 const STORAGE_KEY = 'petit-planet-autosave';
 
@@ -525,6 +526,16 @@ describe('autosave', () => {
 
     const empty: GridState = { ...state, cells: [[undefined as unknown as never]], objects: new Map() };
     expect(autosaveWorthy(empty)).toBe(false);
+  });
+
+  it('keeps nothing of a fresh map started from its planet\'s original terrain, until one cell is edited', () => {
+    const plane = [...baseTerrain(DEFAULT_MAP)];
+    plane[40 * DEFAULT_MAP.width + 40] = { type: TerrainType.Mountain, elevation: 2 };
+    plane[40 * DEFAULT_MAP.width + 44] = { type: TerrainType.Water, elevation: 0 };
+    const state = createGridState({ ...DEFAULT_MAP, cells: encodePlanetTerrain(plane) }, 'original');
+    expect(autosaveWorthy(state)).toBe(false);
+    state.cells[40]![44]!.terrain = null;
+    expect(autosaveWorthy(state)).toBe(true);
   });
 });
 

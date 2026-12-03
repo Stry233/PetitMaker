@@ -5,7 +5,7 @@
  * on that detached `GridState`.
  */
 import type { AffectedObject, CompatibilityIssue, CompatibilityReport, LandmarkFootprint, TerrainChange } from '../../core/model/compatibility';
-import { holdsTemplateTerrain, templateTerrainAt } from '../../core/model/template';
+import { baseTerrainAt, holdsBase } from '../../core/model/template';
 import { isLaidLandmark } from '../../core/model/landmarks';
 import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
 import { TerrainType, type GridState, type MacroCell, type MacroCoord, type PlacedObject } from '../../core/model/types';
@@ -20,10 +20,10 @@ import { backOffAt, type SettleActions } from './settle';
 import { idsNear, planRelocation } from './relocation-plan';
 
 /** What a load took off the map: `objects` taken, `cells` terrain cells changed (on a landmark
- *  other than its template's, or refused or flagged by the rules), `restored` cells given the terrain
- *  their template lays under a landmark, which saves from before that terrain was saved leave
+ *  other than its planet's base, or refused or flagged by the rules), `restored` cells given the base
+ *  their planet lays under a landmark, which saves from before that terrain was saved leave
  *  empty. `reset` is set when the rules still failed after the settle, so every cell went back to its
- *  template's terrain and every object was planned afresh. `report` is present when anything changed. */
+ *  planet's base and every object was planned afresh. `report` is present when anything changed. */
 export interface LandmarkClearance { objects: number; cells: number; restored: number; reset?: true; report?: CompatibilityReport }
 
 /** The issue a rule id names: standing on or over another object, or any other refusal. */
@@ -72,11 +72,11 @@ const centre = (r: LandmarkFootprint): MacroCoord => ({ x: r.x + r.width / 2, y:
  * Takes off `state` what its landmarks now stand over and whatever else the current rules refuse,
  * each object keeping its taint, and reports it with the planner's proposals; a map the rules built
  * comes back as it went in. `asSaved` is where the save's landmarks stood (`ParsedSave.landmarksAsSaved`).
- * A landmark's cells get exactly its template's terrain; a cell the rules refuse
- * (`rules/legality.ts:illegalTerrain`) goes back to its template's; what a post-stroke rule then
- * flags gives way (`settle.ts:backOffAt`) a layer at a time, then to its template's terrain and
+ * A landmark's cells get exactly its planet's base; a cell the rules refuse
+ * (`rules/legality.ts:illegalTerrain`) goes back to the base; what a post-stroke rule then
+ * flags gives way (`settle.ts:backOffAt`) a layer at a time, then to the base and
  * then to none, never into a landmark's ground; every object a placement where it stands refuses comes off. Should the
- * rules still fail, every cell returns to its template's terrain and every object is planned afresh,
+ * rules still fail, every cell returns to the base and every object is planned afresh,
  * so the map the plan lands on, and the one it leaves, pass `rules/legality.ts:isLegalMap`.
  */
 export function clearUnderLandmarks(state: GridState, rules: RuleDispatcher, asSaved: readonly LandmarkFootprint[] = []): LandmarkClearance {
@@ -100,21 +100,21 @@ export function clearUnderLandmarks(state: GridState, rules: RuleDispatcher, asS
     took.add(at);
     affected.push({ object: clonePlacedObject(o), issue: 'covered', landmark: laid[at]!.id });
   }
-  // Terrain a template lays under a landmark is fixed; the settle below repairs around it, never into it.
+  // The base a planet lays under a landmark is fixed; the settle below repairs around it, never into it.
   const held = new Set<string>();
-  // A cell gives way to its template's terrain, or to none where it holds that already.
+  // A cell gives way to the base, or to none where it holds that already.
   const giveBack = (cell: MacroCell, x: number, y: number) => {
-    const after = holdsTemplateTerrain(state.template, x, y, cell) ? null : templateTerrainAt(state.template, x, y, cell.zone);
+    const after = holdsBase(state.template, x, y, cell) ? null : baseTerrainAt(state.template, x, y);
     terrain.push({ x, y, before: cell.terrain, after });
     cell.terrain = after;
     bumpCellsVersion(state);
     cleared.cells++;
   };
-  // What a post-stroke rule flags gives way a layer at a time: a mountain above its template's and
+  // What a post-stroke rule flags gives way a layer at a time: a mountain above the base and
   // above layer 1 drops a layer, anything else gives way whole.
   const giveWay = (cell: MacroCell, x: number, y: number) => {
     const t = cell.terrain;
-    const laid = templateTerrainAt(state.template, x, y, cell.zone);
+    const laid = baseTerrainAt(state.template, x, y);
     const floor = Math.max(1, laid?.type === TerrainType.Mountain ? laid.elevation : 0);
     if (!t || t.type !== TerrainType.Mountain || t.patchOnly || t.elevation <= floor) { giveBack(cell, x, y); return; }
     const after = createDefaultTerrainCell(TerrainType.Mountain, t.elevation - 1);
@@ -130,9 +130,9 @@ export function clearUnderLandmarks(state: GridState, rules: RuleDispatcher, asS
       for (let x = Math.max(0, under.x); x < Math.min(state.template.width, under.x + under.w); x++) {
         const cell = state.cells[y]?.[x];
         if (!cell) continue;
-        const laidTerrain = templateTerrainAt(state.template, x, y, cell.zone);
+        const laidTerrain = baseTerrainAt(state.template, x, y);
         if (laidTerrain) held.add(cellKey(x, y));
-        if (holdsTemplateTerrain(state.template, x, y, cell)) continue;
+        if (holdsBase(state.template, x, y, cell)) continue;
         if (cell.terrain) { cleared.cells++; }
         else if (!laidTerrain) continue;
         if (laidTerrain) cleared.restored++;
@@ -158,7 +158,7 @@ export function clearUnderLandmarks(state: GridState, rules: RuleDispatcher, asS
     took.add(at);
     affected.push({ object: clonePlacedObject(o), issue: 'covered', landmark: laid[at]!.id, rule });
   }
-  // A cell the rules refuse as it stands goes back to the ground its template lays there.
+  // A cell the rules refuse as it stands goes back to the base.
   for (const c of illegalTerrain(state, rules)) {
     if (!held.has(cellKey(c.x, c.y))) giveBack(state.cells[c.y]![c.x]!, c.x, c.y);
   }
@@ -205,8 +205,8 @@ export function clearUnderLandmarks(state: GridState, rules: RuleDispatcher, asS
   if (rules.validatePostStroke(state, { firstOnly: true }).length > 0 || illegalTerrain(state, rules).length > 0) {
     cleared.reset = true;
     state.cells.forEach((row, y) => row.forEach((cell, x) => {
-      if (holdsTemplateTerrain(state.template, x, y, cell)) return;
-      const laidTerrain = templateTerrainAt(state.template, x, y, cell.zone);
+      if (holdsBase(state.template, x, y, cell)) return;
+      const laidTerrain = baseTerrainAt(state.template, x, y);
       terrain.push({ x, y, before: cell.terrain, after: laidTerrain });
       cell.terrain = laidTerrain;
       cleared.cells++;

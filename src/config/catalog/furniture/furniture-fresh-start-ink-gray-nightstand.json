@@ -1,0 +1,49 @@
+{
+  "id": "furniture-fresh-start-ink-gray-nightstand",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Ink-Gray Nightstand",
+    "zh": "新生活墨灰矮柜",
+    "ja": "新生活のグレーチェスト",
+    "ru": "Антрацитовая тумбочка «Новая жизнь»",
+    "fr": "Table de chevet gris encre nouveau départ",
+    "th": "ตู้ข้างเตียงสีเทาเข้มชีวิตใหม่",
+    "id": "Fresh Start Ink-Gray Nightstand"
+  },
+  "icon": "furniture-fresh-start-ink-gray-nightstand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "side-cabinet",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "床头柜",
+    "柜台",
+    "Cabinets",
+    "Nightstands"
+  ]
+}

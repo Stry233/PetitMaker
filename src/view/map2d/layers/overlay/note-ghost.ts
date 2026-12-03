@@ -21,9 +21,8 @@ export interface NoteGhostHost extends OverlayHost {
 export class OverlayNoteGhost {
   readonly noteSlot = new PIXI.Container();
   private readonly notes: AnnotationLayer;
-  /** The latest ask: a note and its label, or null to take the ghost down. */
+  /** The latest ask: a note and its label, or null to take the ghost down; the next frame's `flush` answers it. */
   private pending: { note: MapAnnotation; label: string } | null | undefined;
-  private raf = 0;
   private stopFade: () => void = () => {};
 
   constructor(private readonly host: NoteGhostHost) {
@@ -34,12 +33,12 @@ export class OverlayNoteGhost {
 
   show(note: MapAnnotation, label: string): void {
     this.pending = { note, label };
-    this.schedule();
+    this.host.requestRender();
   }
 
   clear(): void {
     this.pending = null;
-    this.schedule();
+    this.host.requestRender();
   }
 
   /** Follows the view's zoom, so the ghost's lines are the width the note's will be. */
@@ -48,31 +47,26 @@ export class OverlayNoteGhost {
   }
 
   dispose(): void {
-    if (this.raf) cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    this.pending = undefined;
     this.endFade();
     this.notes.destroy();
   }
 
-  private schedule(): void {
-    if (this.host.disposed || this.raf) return;
-    this.raf = requestAnimationFrame(() => {
-      this.raf = 0;
-      const ask = this.pending;
-      this.pending = undefined;
-      if (ask === undefined) return;
-      this.host.requestRender();
-      if (ask === null) {
-        this.endFade();
-        this.noteSlot.visible = false;
-        this.notes.draw(null, { draft: null, selectionIds: [], tagLabel: () => '', inkScale: this.host.noteInkScale });
-        return;
-      }
-      this.notes.draw(null, {
-        draft: ask.note, selectionIds: [], tagLabel: () => ask.label, inkScale: this.host.noteInkScale, zoneDimensions: false,
-      });
-      if (!this.noteSlot.visible) this.arrive();
+  /** Draws the latest ask; the renderer calls it in every frame it draws, before drawing. */
+  flush(): void {
+    const ask = this.pending;
+    this.pending = undefined;
+    if (ask === undefined || this.host.disposed) return;
+    if (ask === null) {
+      this.endFade();
+      this.noteSlot.visible = false;
+      this.notes.draw(null, { draft: null, selectionIds: [], tagLabel: () => '', inkScale: this.host.noteInkScale });
+      return;
+    }
+    this.notes.draw(null, {
+      draft: ask.note, selectionIds: [], tagLabel: () => ask.label, inkScale: this.host.noteInkScale, zoneDimensions: false,
     });
+    if (!this.noteSlot.visible) this.arrive();
   }
 
   private arrive(): void {

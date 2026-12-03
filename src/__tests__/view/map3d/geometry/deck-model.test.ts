@@ -15,6 +15,10 @@ import { PLACEMENT_GRID } from '../../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
 import { TerrainType, type GridState, type MapTemplate, type PlacedObject } from '../../../../core/model/types';
 import { CellZone } from '../../../../core/game/zones';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 /** The slot that stands `obj`'s deck parts, or undefined when it has none. */
 function deckSlot(state: GridState, obj: PlacedObject) {

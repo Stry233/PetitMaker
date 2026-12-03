@@ -195,7 +195,7 @@ describe.each(['2d', '3d'] as const)('the %s idle hover box', (view) => {
     }
     expect(checked).toBeGreaterThan(200);
     expect([...kinds].sort()).toEqual(['ground', 'half', 'terrain', 'whole']);
-  }, 120_000);
+  });
 
   it('slides in half-cell steps as the pointer sweeps over mountain and water', () => {
     const { gs, proj, hoverAt } = mount(view);
@@ -218,6 +218,6 @@ describe.each(['2d', '3d'] as const)('the %s idle hover box', (view) => {
       }
     }
     expect([...steps]).toEqual([0.5]);
-  }, 120_000);
+  });
 });
 

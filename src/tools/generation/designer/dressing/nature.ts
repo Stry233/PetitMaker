@@ -13,11 +13,13 @@ import type { KitSpec } from './types';
 export const NATURE_KITS: Record<NatureTheme, KitSpec> = {
   // Trees with glades between them, which reads as a stand rather than a field.
   park: {
+    sets: { kinds: ['overlook', 'centrepiece'], themes: ['garden'] },
     tile: { w: 7, h: 6 }, appetite: 1.0,
     mix: [['orchard', 4], ['grove', 3], ['bed', 2], ['open', 3]],
   },
   // Beds and the runs that edge them.
   garden: {
+    sets: { kinds: ['lounge', 'overlook'], themes: ['garden'] },
     tile: { w: 5, h: 6 }, appetite: 1.2,
     mix: [['bed', 4], ['border', 2], ['open', 2], ['orchard', 2]],
   },
@@ -28,11 +30,13 @@ export const NATURE_KITS: Record<NatureTheme, KitSpec> = {
   },
   // The court is cut a tier down and the bamboo stands round its rim.
   'bamboo-court': {
+    sets: { kinds: ['lounge'], themes: ['garden', 'study'] },
     tile: { w: 5, h: 5 }, appetite: 0.9, sunken: true,
     mix: [['orchard', 5], ['grove', 2], ['open', 3], ['border', 1]],
   },
   // The water is the subject; the planting frames the terrace it is cut into.
   'lake-fountain': {
+    sets: { kinds: ['centrepiece'], themes: ['garden'] },
     tile: { w: 5, h: 5 }, appetite: 0.9, pools: 2,
     mix: [['bed', 3], ['border', 2], ['open', 3], ['orchard', 2]],
   },

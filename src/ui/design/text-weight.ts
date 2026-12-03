@@ -68,7 +68,7 @@ type TypeSize = (typeof TYPE_SIZES)[keyof typeof TYPE_SIZES];
  * here as (size, weight) pairs; a surface publishes one resolved custom property per role and every
  * token inside it inherits by naming its role. Each `px` is a `TYPE_SIZES` rung; a site drawing a role
  * under a zoom of its own uses `useReadableWeight`. This is the whole inventory: a type size under
- * `ui/` names a role (`__tests__/ui/design/type-sizes.test.ts`). Roles sharing a size differ by
+ * `ui/` names a role (`__tests__/ui/design/type-sizes.contract.test.ts`). Roles sharing a size differ by
  * weight (`label`/`action`/`menu`/`body`/`field` at 14, `subhead`/`chip`/`note` at 13,
  * `small`/`caption` at 12).
  */
@@ -152,9 +152,15 @@ export function mapMarkSize(markPx: number): number {
   return markPx * 0.42;
 }
 
-/** A role's size in css px, for a site that sets the size alone or does arithmetic with it. */
+/** A role's size in css px, for a site that sets the size alone. */
 export function roleSize(role: TextRole): TypeSize {
   return TEXT_ROLES[role].px;
+}
+
+/** A role's size grown `scale` times, in css px, for type that grows with the content it sits under
+ *  (an enlarged tour reel's caption) rather than under its surface's `zoom`. */
+export function scaledRoleSize(role: TextRole, scale: number): number {
+  return TEXT_ROLES[role].px * scale;
 }
 
 /** A role's size and its adapting weight together, for a token that is that role. Taking both from

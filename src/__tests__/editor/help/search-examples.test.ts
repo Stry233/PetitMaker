@@ -7,7 +7,7 @@ import { SEARCH_EXAMPLE_IDS } from '../../../config/help-examples';
 import { searchExamples } from '../../../editor/help/search-examples';
 import { helpFacts } from '../../../editor/help/facts';
 import { shelfItems } from '../../../state/object-shelf-view';
-import { categorySearchTerms } from '../../../i18n/terms/category-terms';
+import { catalogSearchTerms } from '../../../i18n/terms/search-terms';
 
 
 describe('Help search examples', () => {
@@ -33,7 +33,7 @@ describe('Help search examples', () => {
         [e.aliasQuery, alias], [e.aliasLatin, alias], [e.wordsQuery, words],
       ];
       for (const [query, id] of cases) {
-        const found = shelfItems(query, ItemCategory.Tree, locale, categorySearchTerms(locale)).map((i) => i.id);
+        const found = shelfItems(query, ItemCategory.Tree, locale, catalogSearchTerms(locale)).map((i) => i.id);
         expect(found, `${locale} "${query}"`).toContain(id);
       }
     }

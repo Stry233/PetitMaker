@@ -2,13 +2,13 @@
   "id": "building-fluorite-cabin",
   "category": "building",
   "name": {
-    "en": "Rebella's Fluorite House",
+    "en": "Fluorite House (Rebella)",
     "zh": "萤石小屋（热贝尔）",
-    "ja": "リベーラの家",
-    "ru": "Дом Ребеллы",
-    "th": "บ้านของเรเบลล่า",
-    "id": "Rumah Rebella",
-    "fr": "Maison de Rebella"
+    "ja": "フローライトの家（リベーラ）",
+    "ru": "Флюоритовый домик (Ребелла)",
+    "th": "บ้านหินฟลูออไรต์ (เรเบลล่า)",
+    "id": "Fluorite House (Rebella)",
+    "fr": "Maison fluorite (Rebella)"
   },
   "aliases": [
     "蓝",
@@ -17,8 +17,7 @@
   "icon": "building-fluorite-cabin",
   "width": 5,
   "height": 4,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -39,5 +38,9 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "grey",
+    "white"
   ]
 }

@@ -1,0 +1,50 @@
+{
+  "id": "furniture-harvestsong-bamboo-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Harvestsong Bamboo Bed",
+    "zh": "听丰年竹果床",
+    "ja": "豊作のタケのベッド",
+    "ru": "Бамбуковая кровать «Песня урожая»",
+    "fr": "Lit en bambou chant des récoltes",
+    "th": "เตียงไม้ไผ่แว่วเสียงแสนอุดม",
+    "id": "Harvestsong Bamboo Bed"
+  },
+  "icon": "furniture-harvestsong-bamboo-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 264.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "harvestsong"
+  },
+  "mainColors": [
+    "yellow",
+    "green"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

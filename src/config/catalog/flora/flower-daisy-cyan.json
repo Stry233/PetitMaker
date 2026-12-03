@@ -4,10 +4,10 @@
   "name": {
     "en": "Teal Daisy",
     "zh": "青雏菊",
-    "ja": "シアンデイジー",
+    "ja": "青いデイジー",
     "ru": "Бирюзовая маргаритка",
-    "th": "เดซี่ฟ้า",
-    "id": "Aster Toska",
+    "th": "เดซี่สีเขียวอมฟ้า",
+    "id": "Teal Daisy",
     "fr": "Marguerite turquoise"
   },
   "aliases": [
@@ -18,8 +18,7 @@
   "iconColor": "#98c8d3",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -33,5 +32,9 @@
   "plant": {
     "species": "flower-daisy",
     "colorFamily": "cyan"
-  }
+  },
+  "mainColors": [
+    "blue",
+    "white"
+  ]
 }

@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "path-green-board",
   "name": {
-    "en": "Green Gameboard Path",
+    "en": "Green Board Path",
     "zh": "绿色棋格路",
-    "ja": "緑のボードゲームの道",
-    "ru": "Зелёная дорожка для настольной игры",
-    "th": "ทางกระดานเกมสีเขียว",
-    "id": "Jalan Papan Permainan Hijau",
-    "fr": "Chemin de plateau de jeu vert"
+    "ja": "緑ボードの道",
+    "ru": "Зелёная клетчатая дорога",
+    "th": "ทางเดินตารางหมากรุกสีเขียว",
+    "id": "Green Board Path",
+    "fr": "Chemin de cases vertes"
   },
   "color": "#81c4b6",
   "width": 1,

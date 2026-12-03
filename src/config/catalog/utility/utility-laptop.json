@@ -1,0 +1,56 @@
+{
+  "id": "utility-laptop",
+  "category": "utility",
+  "name": {
+    "en": "Laptop",
+    "zh": "笔记本电脑",
+    "ja": "ノートパソコン",
+    "ru": "Ноутбук",
+    "fr": "PC portable",
+    "th": "แล็ปท็อป",
+    "id": "Laptop"
+  },
+  "icon": "utility-laptop",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "white",
+    "orange"
+  ],
+  "gameWords": [
+    "电脑",
+    "生活电器",
+    "Home Appliances",
+    "Computers"
+  ]
+}

@@ -21,6 +21,7 @@ import planIsland from './plan-island.md?raw';
 import buildFromPlan from './build-from-plan.md?raw';
 import terrainShaping from './terrain-shaping.md?raw';
 import layoutPatterns from './layout-patterns.md?raw';
+import furnishing from './furnishing.md?raw';
 import regionKinds from './region-kinds.md?raw';
 import neighborsIntro from './neighbors.md?raw';
 import { NEIGHBORS } from '../../config/neighbors';
@@ -53,6 +54,12 @@ export const SKILLS: Record<string, AgentSkill> = {
     title: 'Layout Patterns',
     description: 'Design and build any place the request leaves open as a drawing: idea, parts, ground, paving, planting; mirror and repeat; composition devices.',
     body: layoutPatterns,
+  },
+  furnishing: {
+    kind: 'method',
+    title: 'Furnishing',
+    description: 'Furnish a place or a whole area: where places, house sets, benches and lamps go and how many, each a focal piece with seats facing it, laid with place_set.',
+    body: furnishing,
   },
   'plan-island': {
     kind: 'method',

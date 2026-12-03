@@ -1,0 +1,49 @@
+{
+  "id": "decoration-maizeglow-floor-mirror",
+  "category": "decoration",
+  "name": {
+    "en": "Maizeglow Floor Mirror",
+    "zh": "暖黄穿衣镜",
+    "ja": "ポカポカ黄色のフロアミラー",
+    "ru": "Зеркало в раме соломенного цвета",
+    "fr": "Miroir éclat de maïs",
+    "th": "กระจกแต่งตัวแสงละไม",
+    "id": "Maizeglow Standing Mirror"
+  },
+  "icon": "decoration-maizeglow-floor-mirror",
+  "width": 1,
+  "height": 1,
+  "loadValue": 120,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "maizeglow"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "大摆件",
+    "Large Decorations",
+    "落地镜",
+    "Standing Mirrors"
+  ]
+}

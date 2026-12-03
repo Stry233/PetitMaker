@@ -1,3 +1,4 @@
+import { getCatalogItem } from '../../../state/catalog';
 import { describe, it, expect } from 'vitest';
 import { TerrainType, type Corners } from '../../../core/model/types';
 import { makeState, setTerrain } from '../../_support/map-state';
@@ -110,7 +111,9 @@ describe('qualityReport: repetition tells', () => {
     };
     home(4, 4, 'a'); home(20, 4, 'b'); home(36, 4, 'c'); home(4, 24, 'd');
     expect(qualityReport(state).decoration.hints.join(' ')).not.toMatch(/packed/);
-    home(4, 40, 'e'); home(12, 40, 'f'); home(4, 46, 'g'); home(12, 46, 'h');
+    // Two rows of two, each pair a cell apart.
+    const next = 4 + getCatalogItem('building-myhouse')!.width + 1;
+    home(4, 40, 'e'); home(next, 40, 'f'); home(4, 46, 'g'); home(next, 46, 'h');
     expect(qualityReport(state).decoration.hints.join(' ')).toMatch(/4 homes stand packed/);
   });
 });

@@ -6,16 +6,19 @@
  * which never advance until finished here.
  */
 import { afterEach, describe, expect, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { spec } from '../../_support/spec';
 import { installWebAnimations } from '../../_support/web-animations';
 import { MORPH_ANIMATION } from '../../../ui/primitives/morph';
 import { outSeconds } from '../../../ui/design/motion';
 
-// The first mount transforms the whole editor graph, which a loaded machine cannot fit in 5 s.
-vi.setConfig({ testTimeout: 60_000 });
-
 const wait = (ms: number) => act(() => new Promise<void>((r) => { setTimeout(r, ms); }));
+
+/** The editor stands once its mode bar is drawn; the lazy panels and the tour reel's clip land in the first tasks after it. */
+async function mounted(): Promise<void> {
+  await screen.findByTestId('shell-mode-bar');
+  await waitFor(() => expect(document.querySelector('[data-testid="tour-reel-clip-video"]') === null || document.querySelector('[data-testid="tour-reel-clip-loading"]') !== null).toBe(true));
+}
 
 function sizeWindow(w: number, h: number): void {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
@@ -50,7 +53,7 @@ async function mountAt(w: number, h: number, mode: Mode, motion: 'full' | 'reduc
     s.setEditMode({ mode: 'object' });
   });
   render(<EditorRoot dockRef={NO_DOCK}><div /></EditorRoot>);
-  await wait(1500);
+  await mounted();
   return useEditorStore;
 }
 
@@ -60,8 +63,7 @@ const frameZoom = () => Number(screen.getByTestId('shell-frame-plane').style.zoo
 /** Opens Settings through the store and waits for its window. */
 async function openSettings(store: Awaited<ReturnType<typeof mountAt>>): Promise<HTMLElement> {
   act(() => { store.getState().setModal('settings', true); });
-  await wait(1500);
-  return screen.getByRole('dialog', { name: 'Settings' });
+  return screen.findByRole('dialog', { name: 'Settings' });
 }
 
 describe('the input-mode morph', () => {
@@ -85,9 +87,8 @@ describe('the input-mode morph', () => {
         expect(a.options.fill ?? 'none').toBe('none');
       }
       for (const a of morph) a.animation.finish();
-      await wait(50);
-      expect(document.documentElement.hasAttribute('data-morphing')).toBe(false);
-      expect(document.querySelectorAll('[inert][aria-hidden="true"][style*="fixed"]').length, 'no stand-in stays').toBe(0);
+      await waitFor(() => expect(document.documentElement.hasAttribute('data-morphing')).toBe(false));
+      await waitFor(() => expect(document.querySelectorAll('[inert][aria-hidden="true"][style*="fixed"]').length, 'no stand-in stays').toBe(0));
     });
   }
 
@@ -98,8 +99,7 @@ describe('the input-mode morph', () => {
     await openSettings(store);
     const keyboard = screen.getByRole('button', { name: 'Keyboard Shortcuts' });
     act(() => { store.getState().setInputMode('touch'); });
-    await wait(100);
-    expect(screen.queryByRole('button', { name: 'Keyboard Shortcuts' }), 'touch mode has no keyboard').toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Keyboard Shortcuts' }), 'touch mode has no keyboard').toBeNull());
     // The window's content re-flows, so it fades out where it stood, inside the window, with the
     // content it stood among, over the motion's first share.
     expect(keyboard.isConnected, 'the live control is gone').toBe(false);
@@ -112,12 +112,10 @@ describe('the input-mode morph', () => {
     const fades = morphOf().filter((a) => (a.target.contains(copy) || copy.contains(a.target)) && a.keyframes.some((k) => k.opacity !== undefined));
     expect(fades, 'faded once').toEqual([out]);
     for (const a of morphOf()) a.animation.finish();
-    await wait(50);
-    expect(copy.isConnected, 'gone once faded').toBe(false);
+    await waitFor(() => expect(copy.isConnected, 'gone once faded').toBe(false));
 
     act(() => { store.getState().setInputMode('pc'); });
-    await wait(100);
-    const back = screen.getByRole('button', { name: 'Keyboard Shortcuts' });
+    const back = await screen.findByRole('button', { name: 'Keyboard Shortcuts' });
     const fadeIn = morphOf().find((a) => a.target.contains(back) && a.keyframes[0]?.opacity === 0)!;
     expect(fadeIn.keyframes[0]).toMatchObject({ opacity: 0, offset: 0 });
     // Over the same stretch as what leaves, so no moment shows neither.
@@ -131,8 +129,7 @@ describe('the input-mode morph', () => {
     const before = frameZoom();
     await openSettings(store);
     act(() => { store.getState().setInputMode('touch'); });
-    await wait(100);
-    expect(frameZoom()).not.toBe(before);
+    await waitFor(() => expect(frameZoom()).not.toBe(before));
     expect(morphOf()).toEqual([]);
     // What only PC mode shows is gone at once, with nothing standing in for it.
     expect(screen.queryByRole('button', { name: 'Keyboard Shortcuts' })).toBeNull();

@@ -1,0 +1,53 @@
+{
+  "id": "decoration-art-studio-paint-jar-set",
+  "category": "decoration",
+  "name": {
+    "en": "Art Studio Paint Jar Set",
+    "zh": "画室颜料罐组",
+    "ja": "アトリエの絵の具缶セット  ",
+    "ru": "Набор красок «Арт-студия»",
+    "fr": "Ensemble de pots de peinture d'atelier",
+    "th": "ชุดกระปุกสีห้องวาดภาพ",
+    "id": "Art Studio Paint Jar Set"
+  },
+  "icon": "decoration-art-studio-paint-jar-set",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "art-studio"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

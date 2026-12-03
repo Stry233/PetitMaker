@@ -1,0 +1,42 @@
+{
+  "id": "decoration-mutated-crop-fair-statue",
+  "category": "outdoor",
+  "name": {
+    "en": "Mutated Crop Fair Statue",
+    "zh": "异形作物展雕像",
+    "ja": "変わった作物のオブジェ",
+    "ru": "Статуя с выставки причудливых растений",
+    "fr": "Statue de la foire aux cultures mutantes",
+    "th": "รูปปั้นงานแสดงพืชผลทรงประหลาด",
+    "id": "Mutated Crop Fair Statue"
+  },
+  "icon": "decoration-mutated-crop-fair-statue",
+  "width": 1,
+  "height": 1,
+  "loadValue": 237.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "statue"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

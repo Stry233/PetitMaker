@@ -17,7 +17,7 @@ import { clientPoint } from '../../platform/device/viewport-space';
 import type { ViewCamera } from '../../tools/pointer/runtime';
 import type { DragKind } from './cursor-controller';
 import { pinchWheelFactor, WheelClassifier, type PinchDelta } from './gestures';
-import { isNavButton } from './press/pointer-buttons';
+import { holdsNoButton, isNavButton } from './press/pointer-buttons';
 import { travelledPast, timingFor } from '../../platform/input/gesture-timing';
 import { navDragVerb, wheelVerb, type CameraCaps } from './press/camera-verbs';
 
@@ -86,6 +86,13 @@ export function createCameraGestures(host: CameraGestureHost): CameraGestures {
   let lastX = 0, lastY = 0;
 
   const drag = (kind: DragKind) => host.onDragChange?.(kind);
+  /** The nav drag's release went to something outside the page: report it and drop the drag. */
+  const dropTaken = (): void => {
+    host.onGestureLost?.();
+    navigating = false;
+    panning = false;
+    drag('none');
+  };
 
   /** Pan by a screen delta. The verb's sign contract is "the VIEW slides by (dx, dy)", so a drag
    *  that carries the map with the hand passes the inverse of the pointer's travel. */
@@ -113,6 +120,8 @@ export function createCameraGestures(host: CameraGestureHost): CameraGestures {
 
     navMove(e) {
       if (!navigating) return false;
+      // A move with no button down follows a release the page never heard: the drag was taken.
+      if (holdsNoButton(e.buttons)) { dropTaken(); return false; }
       const cam = host.camera();
       if (!cam) return true;
       if (travelledPast(clientPoint(e).x - downX, clientPoint(e).y - downY, timingFor(e).dragThreshold)) {
@@ -188,11 +197,7 @@ export function createCameraGestures(host: CameraGestureHost): CameraGestures {
     },
 
     windowBlurred() {
-      if (!navigating) return;
-      host.onGestureLost?.();
-      navigating = false;
-      panning = false;
-      drag('none');
+      if (navigating) dropTaken();
     },
 
     isPanning() {

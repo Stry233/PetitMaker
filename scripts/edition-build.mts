@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import type { LiteHostId } from '../src/platform/build/lite-hosts.ts';
+import { LOCALES, isLocale, type Locale } from '../src/core/model/locale.ts';
+import type { LiteHost, LiteHostId } from '../src/platform/build/lite-hosts.ts';
 
 /** Build-time adapters keep unavailable dependencies out of the offline graph. */
 export const liteAliases = [
@@ -31,6 +33,45 @@ export const LITE_HOST_ALIASES: Readonly<Record<LiteHostId, readonly { find: Reg
     { find: /^.*\/edition-review$/, replacement: resolve('src/editor/review/edition-review-bilibili.ts') },
   ],
 };
+
+/** What a locale table the package leaves out loads as: a module without its table, from which the i18n
+ *  registry registers nothing (`src/i18n/translations.ts`). */
+const ABSENT_TABLE = '\0petit-absent-locale';
+
+/** `value` with every name in it (an object of locale keys with an English one, `LocalizedName`) keeping
+ *  only the names in `locales`. */
+export function keepLocaleNames(value: unknown, locales: readonly Locale[]): unknown {
+  if (Array.isArray(value)) return value.map((item) => keepLocaleNames(item, locales));
+  if (!value || typeof value !== 'object') return value;
+  const entries = Object.entries(value);
+  const name = typeof (value as { en?: unknown }).en === 'string' && entries.every(([key]) => isLocale(key));
+  return Object.fromEntries(name
+    ? entries.filter(([key]) => locales.includes(key as Locale))
+    : entries.map(([key, item]) => [key, keepLocaleNames(item, locales)]));
+}
+
+/** Leaves the languages `host`'s package does not carry (`LiteHost.locales`) out of its build: each of
+ *  their interface and Help tables loads as an empty module, and the names in the app's data files keep
+ *  only the carried languages'. */
+export function liteLocalePlugin(host: LiteHost): Plugin {
+  const absent = LOCALES.filter((locale) => !host.locales.includes(locale));
+  const table = new RegExp(`/src/i18n/locales/(?:help/)?(?:${absent.join('|')})\\.ts$`);
+  const source = resolve('src') + '/';
+  return {
+    name: 'petit-lite-locales',
+    enforce: 'pre',
+    async resolveId(specifier, importer, options) {
+      if (!absent.length || !/\/locales\//.test(specifier)) return null;
+      const resolved = await this.resolve(specifier, importer, { ...options, skipSelf: true });
+      return resolved && table.test(resolved.id) ? ABSENT_TABLE : null;
+    },
+    load(id) {
+      if (id === ABSENT_TABLE) return 'export {};';
+      if (!absent.length || !id.startsWith(source) || !/^[^?]*\.json$/.test(id)) return null;
+      return JSON.stringify(keepLocaleNames(JSON.parse(readFileSync(id, 'utf8')), host.locales));
+    },
+  };
+}
 
 /** Modules only a Lite build loads: the Lite folders, the `-lite` adapters, and a container's deliveries and picture recovery. */
 const LITE_ONLY = /\/src\/(?:ui\/lite\/|lite\/|editor\/export\/host-deliveries|platform\/async\/art-recovery\.|.*-lite\.tsx?$)/;

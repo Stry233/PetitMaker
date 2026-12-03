@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../../../agent/skills';
 import { executeToolCall, wireSchemas, type AgentToolDeps } from '../../../agent/tools';
-import { getCatalogItem } from '../../../state/catalog';
+import { getAllItems, getCatalogItem } from '../../../state/catalog';
 
 const TOOL_NAMES = new Set(wireSchemas().map((t) => t.name));
 /** Non-tool snake_case wire names a body may legitimately use. */
@@ -73,9 +73,14 @@ describe('skill bodies name only real things', () => {
   });
 
   it('no body names set dressing the catalog cannot build', () => {
-    // These nouns have no catalog item or supported construction, so skill prose must not promise
-    // that the Agent can place them.
-    const ghost = /\b(jetty|jetties|pier|piers|fountain|lantern|fence|statue|gazebo|dock)\b/i;
+    // A noun no catalog item's name holds has no item to place, so skill prose must not promise
+    // that the Agent can place it.
+    const nouns = [['jetty', 'jetties'], ['pier', 'piers'], ['fountain', 'fountains'], ['lantern', 'lanterns'], ['fence', 'fences'], ['statue', 'statues'], ['gazebo', 'gazebos'], ['dock', 'docks']];
+    const named = (noun: string): boolean => getAllItems().some((i) => new RegExp(`\\b${noun}\\b`, 'i').test(i.name.en));
+    const ghosts = nouns.filter(([one]) => !named(one!)).flat();
+    // With every noun named by an item there is nothing to find, and an empty pattern matches anything.
+    if (ghosts.length === 0) return;
+    const ghost = new RegExp(`\\b(${ghosts.join('|')})\\b`, 'i');
     for (const [name, s] of Object.entries(SKILLS)) {
       const hit = `${s.description}\n${s.body}`.match(ghost);
       expect(hit, `${name} names "${hit?.[0]}"`).toBeNull();

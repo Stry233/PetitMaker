@@ -1,0 +1,49 @@
+{
+  "id": "decoration-stop-info-board",
+  "category": "decoration",
+  "name": {
+    "en": "Stop Info Board",
+    "zh": "框式车站信息牌",
+    "ja": "駅の案内板",
+    "ru": "Инфостенд станции",
+    "fr": "Panneau d'informations de la gare",
+    "th": "ป้ายข้อมูลสถานีแบบมีกรอบ",
+    "id": "Stop Info Board"
+  },
+  "icon": "decoration-stop-info-board",
+  "width": 1,
+  "height": 1,
+  "loadValue": 148.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "blue",
+    "brown"
+  ],
+  "gameWords": [
+    "市政建设",
+    "Urban Construction",
+    "公共设施",
+    "Public Facilities"
+  ]
+}

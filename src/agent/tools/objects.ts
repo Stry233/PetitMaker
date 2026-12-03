@@ -30,6 +30,8 @@ import { BUILDABLE_ZONES } from './game-terms';
 
 const firstTreeId = (): string => getCatalogByRole('canopy')[0]?.id ?? 'tree';
 
+type PlaceCommand = Extract<Command, { type: CommandType.PlaceObject }>;
+
 /** A placement command for one catalog item standing on the surface at (x,y), or the refusal. */
 export function buildPlaceCmd(
   deps: AgentToolDeps,
@@ -37,7 +39,7 @@ export function buildPlaceCmd(
   at: MacroCoord,
   rotation: Rotation,
   id?: string,
-): Extract<Command, { type: CommandType.PlaceObject }> | string {
+): PlaceCommand | string {
   const { x, y } = at;
   const item = getOfferedItem(catalogId);
   if (!item) return `Arguments: unknown catalogId "${catalogId}", use ids from the CATALOG section or get_catalog_item.`;
@@ -51,6 +53,16 @@ export function buildPlaceCmd(
   return placeObjectCommand(placed);
 }
 
+/** The commands that place `cmd` as the placer does: the coatings under it that it replaces taken up
+ *  first, by the placer's own plan and only once the placement itself is legal, then the placement;
+ *  and how many coatings those are. */
+export function placeCommands(deps: AgentToolDeps, cmd: PlaceCommand): { commands: Command[]; cleared: number } {
+  const state = deps.getState();
+  if (deps.getExecutor().getRegistry().validatePreCommand(cmd, state).length > 0) return { commands: [cmd], cleared: 0 };
+  const roads = coatingStripFor(state, cmd.object, getCatalogItem(cmd.object.catalogId));
+  return { commands: [...roads.map((o) => removeObjectCommand(o)), cmd], cleared: roads.length };
+}
+
 export const placeObjectTool = defineTool({
   description: 'Place a catalog item with its top-left anchor at (x,y). Ramps snap automatically — aim at a cliff-edge cell. BRIDGES: aim at a GAP cell (water/void, mid-channel) — use the anchors from find_bridge_sites. Returns the final (possibly snapped) placement.',
   input: obj({ catalogId: req(str()), x: req(int()), y: req(int()), rotation: oneOf([...ROTATIONS]) }),
@@ -61,20 +73,12 @@ export const placeObjectTool = defineTool({
     const rotation = input.rotation ?? 0;
     const cmd = buildPlaceCmd(deps, catalogId, { x: x, y: y }, rotation);
     if (typeof cmd === 'string') return { isError: true, content: cmd };
-    // The coatings it replaces are removed in the same transaction as the placement, by the placer's
-    // own plan, and only once the placement itself is legal.
     const item = getCatalogItem(catalogId);
-    const stripCmds: Command[] = [];
-    let cleared = '';
-    const state = deps.getState();
-    if (deps.getExecutor().getRegistry().validatePreCommand(cmd, state).length === 0) {
-      const roads = coatingStripFor(state, cmd.object, item);
-      for (const o of roads) stripCmds.push(removeObjectCommand(o));
-      if (roads.length) cleared = ` Cleared ${roads.length} road tile(s) it covered that cannot support this object.`;
-    }
+    const { commands, cleared: roads } = placeCommands(deps, cmd);
+    const cleared = roads > 0 ? ` Cleared ${roads} road tile(s) it covered that cannot support this object.` : '';
     // A bridge or ramp resolves its own footprint, so what landed is read off the map.
     const landed = (): PlacedObject => deps.getState().objects.get(cmd.object.id) ?? cmd.object;
-    const result = runStroke(deps, [...stripCmds, cmd], () => `Placed ${objectLine(landed())} (position/rotation may have snapped).${cleared}`);
+    const result = runStroke(deps, commands, () => `Placed ${objectLine(landed())} (position/rotation may have snapped).${cleared}`);
     if (!result.isError) {
       deps.onFlash?.([cellSet(PLACEMENT_GRID, placedFootprint(landed()))]);
       return result;

@@ -5,11 +5,11 @@
   "name": {
     "en": "Classic Mosaic Brick Path",
     "zh": "经典拼花砖路",
-    "ja": "クラシックモザイクレンガの道",
-    "ru": "Классическая мозаичная кирпичная дорожка",
-    "th": "ทางอิฐโมเสกคลาสสิก",
-    "id": "Jalan Bata Mosaik Klasik",
-    "fr": "Chemin de briques en mosaïque classique"
+    "ja": "クラシックなモザイクタイルの道",
+    "ru": "Классическая мощёная дорога",
+    "th": "ทางเดินอิฐคลาสสิก",
+    "id": "Classic Mosaic Brick Path",
+    "fr": "Chemin classique en mosaïque de briques"
   },
   "color": "#c7ab9b",
   "width": 1,

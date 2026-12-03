@@ -2,10 +2,8 @@ import { GENERATION_STYLE } from '../../../../../config/generation-style';
 // Stage B of the designer: streets as the partition. The plan is rasterized onto a GridState and
 // read with `_support/design-eval`, the scorers gen-eval grades a finished map with, not with the
 // planner's own arithmetic. Bounds marked "measured" are over both templates, ten seeds.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
-// Synchronous generation batch; several seconds per case on an idle machine.
-vi.setConfig({ testTimeout: 60_000 });
 import { objectRect } from '../../../../../state/object-geometry';
 import { type MapTemplate } from '../../../../../core/model/types';
 import { planComposition } from '../../../../../tools/generation/designer/composition/composition';

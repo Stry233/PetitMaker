@@ -1,0 +1,46 @@
+{
+  "id": "decoration-green-pitch-floodlight",
+  "category": "utility",
+  "name": {
+    "en": "Green Pitch Floodlight",
+    "zh": "绿茵球场照明灯",
+    "ja": "グリーンピッチの照明  ",
+    "ru": "Прожектор «Зелёное поле»",
+    "fr": "Projecteur de terrain de football",
+    "th": "ไฟแสงสว่างสนามเขียวขจี",
+    "id": "Green Pitch Floodlight"
+  },
+  "icon": "decoration-green-pitch-floodlight",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-lamp",
+    "series": "green-pitch"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "路灯"
+  ]
+}

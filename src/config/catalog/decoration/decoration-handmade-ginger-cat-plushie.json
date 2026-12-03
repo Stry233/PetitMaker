@@ -1,0 +1,49 @@
+{
+  "id": "decoration-handmade-ginger-cat-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Handmade Ginger Cat Plushie",
+    "zh": "手作小黄猫玩偶",
+    "ja": "黄色い猫のぬいぐるみ",
+    "ru": "Самодельный плюшевый рыжий котик",
+    "fr": "Peluche de chat roux faite main",
+    "th": "ตุ๊กตาแมวเหลืองแฮนเมด",
+    "id": "Handmade Ginger Cat Plushie"
+  },
+  "icon": "decoration-handmade-ginger-cat-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 171,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "玩偶",
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

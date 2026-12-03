@@ -1,0 +1,57 @@
+{
+  "id": "decoration-gray-coffee-cup",
+  "category": "decoration",
+  "name": {
+    "en": "Gray Coffee Cup",
+    "zh": "灰色咖啡杯",
+    "ja": "グレーのコーヒーカップ",
+    "ru": "Серая кофейная кружка",
+    "fr": "Tasse à café grise",
+    "th": "แก้วกาแฟสีเทา",
+    "id": "Gray Coffee Cup"
+  },
+  "icon": "decoration-gray-coffee-cup",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "grey",
+    "brown"
+  ],
+  "gameWords": [
+    "摆件",
+    "厨房用品",
+    "Kitchenware",
+    "餐具",
+    "Tableware"
+  ]
+}

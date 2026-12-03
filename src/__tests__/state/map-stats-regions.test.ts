@@ -23,8 +23,8 @@ describe('a region\'s name', () => {
 describe('what a region carries', () => {
   it('is the load of that region alone, never a total for the map', () => {
     const state = makeState(CHUNK_SIZE * 2, CHUNK_SIZE * 2);
-    const here = makeObject('building-stall', 1, 1);
-    const elsewhere = makeObject('building-stall2', CHUNK_SIZE + 1, CHUNK_SIZE + 1);
+    const here = makeObject('other-medium-trading-rack', 1, 1);
+    const elsewhere = makeObject('other-medium-trading-rack2', CHUNK_SIZE + 1, CHUNK_SIZE + 1);
     state.objects.set(here.id, here);
     state.objects.set(elsewhere.id, elsewhere);
     bumpObjectsVersion(state, { added: [here, elsewhere] });
@@ -47,7 +47,7 @@ describe('what a region carries', () => {
 
   it('carries each object at the load a placement is held to, and follows the map as objects leave', () => {
     const state = makeState(CHUNK_SIZE * 2, CHUNK_SIZE);
-    const stall = makeObject('building-stall', 1, 1);
+    const stall = makeObject('other-medium-trading-rack', 1, 1);
     const tree = makeObject('tree-apple', 4, 4);
     state.objects.set(stall.id, stall);
     state.objects.set(tree.id, tree);

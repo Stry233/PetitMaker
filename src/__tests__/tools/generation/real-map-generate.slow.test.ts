@@ -56,7 +56,7 @@ function generate(file: string, mode: PlanetKind, seed = 42) {
 
 describe('generate on the real shipped maps (default config)', () => {
   for (const file of ['hexia.json', 'tafa.json']) {
-    it(`${file}: every mode produces terrain + objects, rule-clean, plaza intact`, { timeout: 20_000 }, () => {
+    it(`${file}: every mode produces terrain + objects, rule-clean, plaza intact`, () => {
       const earth = generate(file, 'earth');
       expect(earth.postViol, 'earth rule-clean').toBe(0);
       expect(earth.mtn, 'earth has mountains').toBeGreaterThan(0);

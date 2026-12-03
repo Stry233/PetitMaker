@@ -1,0 +1,54 @@
+{
+  "id": "decoration-daisy-teapot-set",
+  "category": "decoration",
+  "name": {
+    "en": "Daisy Teapot Set",
+    "zh": "小雏菊茶壶组",
+    "ja": "デイジーのティーセット",
+    "ru": "Чайный сервиз «Маргаритка»",
+    "fr": "Set de théières marguerite",
+    "th": "ชุดน้ำชาเดซี่",
+    "id": "Daisy Teapot Set"
+  },
+  "icon": "decoration-daisy-teapot-set",
+  "width": 1,
+  "height": 1,
+  "loadValue": 105.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop",
+    "series": "daisy"
+  },
+  "mainColors": [
+    "green",
+    "orange"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "decoration-laneway-green-bird-bath",
+  "category": "outdoor",
+  "name": {
+    "en": "Laneway Green Bird Bath",
+    "zh": "街巷森绿水池",
+    "ja": "街頭の濃緑バードバス",
+    "ru": "Уличная зелёная ванночка для птиц",
+    "fr": "Bassin verdoyant rue urbaine",
+    "th": "บ่อน้ำป่าเขียวขจีรายทาง",
+    "id": "Laneway Green Bird Bath"
+  },
+  "icon": "decoration-laneway-green-bird-bath",
+  "width": 1,
+  "height": 1,
+  "loadValue": 105,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

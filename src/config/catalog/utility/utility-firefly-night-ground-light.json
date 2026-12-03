@@ -1,0 +1,49 @@
+{
+  "id": "utility-firefly-night-ground-light",
+  "category": "utility",
+  "name": {
+    "en": "Firefly Night Ground Light",
+    "zh": "萤火谧夜地灯",
+    "ja": "静夜の蛍火フロアランプ  ",
+    "ru": "Светильник «Ночь светлячков»",
+    "fr": "Lampe nuit des lucioles",
+    "th": "โคมไฟตั้งพื้นหิ่งห้อยสงัด",
+    "id": "Firefly Night Ground Light"
+  },
+  "icon": "utility-firefly-night-ground-light",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "落地灯",
+    "照明",
+    "Lighting",
+    "Floor Lamps"
+  ]
+}

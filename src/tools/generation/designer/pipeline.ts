@@ -147,7 +147,8 @@ export function generateDesigned(ctx: DesignedContext): DesignedOutcome {
   // The kits go in last, on the map as it finally stands: a region is composed on the ground the
   // terrain, the streets and the buildings actually left it, never on the lot it was planned as.
   const dressing = dressRegions({
-    place, plan, anchors, seed, richness, material: streets.materials.dominant,
+    place, plan, anchors, seed, richness, ground, material: streets.materials.dominant,
+    mainRoads: new Set(streets.cells.filter((c) => c.rank !== 'branch').map((c) => flatIndex(c.x, c.y, state.template.width))),
     ...(scope.bounded ? { within: (x: number, y: number) => scope.cell(x, y) } : {}),
     // A large fountain keeps a whole court and a small one sits in a garden, and the kits read the
     // distinction here: only the large court's ground is kept clear, so a garden fountain is planted

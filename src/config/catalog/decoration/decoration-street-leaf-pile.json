@@ -1,0 +1,43 @@
+{
+  "id": "decoration-street-leaf-pile",
+  "category": "decoration",
+  "name": {
+    "en": "Street Leaf Pile",
+    "zh": "街头落叶堆",
+    "ja": "街角の落ち葉の山  ",
+    "ru": "Уличная куча листьев",
+    "fr": "Tas de feuilles mortes de rue",
+    "th": "กองใบไม้ร่วงริมทาง",
+    "id": "Street Leaf Pile"
+  },
+  "icon": "decoration-street-leaf-pile",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture",
+    "series": "street"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

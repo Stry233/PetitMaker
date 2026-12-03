@@ -1,0 +1,44 @@
+{
+  "id": "decoration-sprouting-star-gazebo",
+  "category": "outdoor",
+  "name": {
+    "en": "Sprouting Star Gazebo",
+    "zh": "露芽星花园亭",
+    "ja": "芽吹く星のガゼボ",
+    "ru": "Садовый павильон «Росток Луки»",
+    "fr": "Belvédère étoile germée",
+    "th": "ศาลาในสวนดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Gazebo"
+  },
+  "icon": "decoration-sprouting-star-gazebo",
+  "width": 2,
+  "height": 2,
+  "loadValue": 244.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "pavilion",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ]
+}

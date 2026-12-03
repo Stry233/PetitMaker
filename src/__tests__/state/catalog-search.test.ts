@@ -3,10 +3,15 @@ import { __setCatalogItem, getAllItems, getCatalogByCategory } from '../../state
 import { searchCatalog } from '../../state/catalog-search';
 import { LOCALES, type Locale } from '../../core/model/locale';
 import { CATEGORIES, ItemCategory } from '../../config/catalog/categories';
-import { categorySearchTerms } from '../../i18n/terms/category-terms';
+import { catalogSearchTerms } from '../../i18n/terms/search-terms';
 import { ANCHOR_LANDMARK } from '../_support/anchor';
+import type { CatalogEntry, MainColor } from '../../config/catalog/catalog-entry';
 
-const search = (query: string, locale: Locale) => searchCatalog(query, locale, categorySearchTerms(locale));
+const search = (query: string, locale: Locale) => searchCatalog(query, locale, catalogSearchTerms(locale));
+
+/** Whether an item is `color` by its main colours, its English name or its aliases. */
+const isColoured = (item: CatalogEntry, color: MainColor) => !!item.mainColors?.includes(color)
+  || item.name.en.toLowerCase().includes(color) || !!item.aliases?.includes(color);
 
 describe('searchCatalog', () => {
   it('matches on the item name in the active locale', () => {
@@ -21,7 +26,7 @@ describe('searchCatalog', () => {
 
   it.each([
     ['bridge-suspension', 'Simple Wooden Suspension Bridge'],
-    ['building-bamboo-cabin', "Yunguo's Bamboo Harvest House"],
+    ['building-bamboo-cabin', 'Bamboo Harvest House (Yunguo)'],
     ['flower-rose-cyan', 'Teal Mooncycle Rose'],
   ])('finds %s by its English name across locales', (id, name) => {
     for (const locale of ['en', 'zh'] as const) {
@@ -121,23 +126,24 @@ describe('searchCatalog', () => {
 });
 
 describe('searchCatalog multi-term', () => {
-  it('"red tree" ANDs a colour term with the new category facet: every result is a Tree', () => {
+  it('"red tree" ANDs a colour term with the category facet: the red trees, and they lead', () => {
     const results = search('red tree', 'en');
-    expect(results.length).toBeGreaterThan(0);
-    expect(results.every((i) => i.category === ItemCategory.Tree)).toBe(true);
     const ids = results.map((i) => i.id);
     expect(ids).toContain('tree-plum'); // colour alias match
     expect(ids).toContain('tree-apple'); // colour alias match
+    const trees = results.map((i) => i.category === ItemCategory.Tree);
+    expect(trees.lastIndexOf(true)).toBeLessThan(trees.indexOf(false) === -1 ? Infinity : trees.indexOf(false));
+    expect(results.filter((i) => i.category === ItemCategory.Tree).every((i) => isColoured(i, 'red'))).toBe(true);
   });
 
-  it('a colour + category query finds only the matching-category, matching-colour item(s)', () => {
+  it('a colour + category query finds only the matching-colour items of that category', () => {
     // The catalog carries no yellow building (forcing one would violate the colour pass's own
     // "only a real colour identity" bar), so this exercises the same and mechanism on a colour
     // the catalog actually has on a building: orange.
     const results = search('orange house', 'en');
     const ids = results.map((i) => i.id);
     expect(ids).toEqual(expect.arrayContaining(['building-starbay-cabin', 'building-sunset-cabin']));
-    expect(results.every((i) => i.category === ItemCategory.Building)).toBe(true);
+    expect(results.filter((i) => i.category === ItemCategory.Building).every((i) => isColoured(i, 'orange'))).toBe(true);
   });
 
   it('spaced and unspaced red-flower queries both find red flora', () => {
@@ -211,15 +217,15 @@ describe('category search terms', () => {
 
   it('give every category the words of every locale, the active locale first, then English', () => {
     for (const locale of locales) {
-      const terms = categorySearchTerms(locale);
+      const terms = catalogSearchTerms(locale).category;
       for (const { id } of CATEGORIES) {
-        const all = new Set(locales.flatMap((l) => categorySearchTerms(l)(id)));
+        const all = new Set(locales.flatMap((l) => catalogSearchTerms(l).category(id)));
         expect(new Set(terms(id))).toEqual(all);
-        expect(terms(id)[0]).toBe(categorySearchTerms(locale)(id)[0]);
+        expect(terms(id)[0]).toBe(catalogSearchTerms(locale).category(id)[0]);
       }
     }
-    expect(categorySearchTerms('fr')(ItemCategory.Tree).indexOf('tree'))
-      .toBeLessThan(categorySearchTerms('fr')(ItemCategory.Tree).indexOf('木'));
+    expect(catalogSearchTerms('fr').category(ItemCategory.Tree).indexOf('tree'))
+      .toBeLessThan(catalogSearchTerms('fr').category(ItemCategory.Tree).indexOf('木'));
   });
 
   // English and Chinese category words that every locale's terms contain.
@@ -234,7 +240,7 @@ describe('category search terms', () => {
 
   it.each(locales)('keep every earlier category word in %s', (locale) => {
     for (const [category, words] of earlierTerms) {
-      expect(categorySearchTerms(locale)(category)).toEqual(expect.arrayContaining([...words]));
+      expect(catalogSearchTerms(locale).category(category)).toEqual(expect.arrayContaining([...words]));
     }
   });
 

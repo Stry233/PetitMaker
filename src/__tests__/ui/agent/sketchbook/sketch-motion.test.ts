@@ -62,9 +62,8 @@ describe('the sleeper resettling', () => {
     expect(frames[frames.length - 1]).toEqual({ transform: 'none' });
   });
 
-  it('is spaced inside the cycle, after the dream has landed and before it goes', () => {
-    expect(DREAM.resettle).toBeGreaterThan(DREAM.glyphIn);
-    expect(DREAM.resettle).toBeLessThan(DREAM.glyphOut);
+  it('is spaced inside the cycle, after the twitch', () => {
+    expect(DREAM.resettle).toBeGreaterThan(DREAM.twitch);
     expect(DREAM.resettle + DREAM.resettleFrames.dur).toBeLessThan(DREAM.cycle);
   });
 

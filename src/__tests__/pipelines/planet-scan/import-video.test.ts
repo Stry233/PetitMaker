@@ -317,12 +317,16 @@ describe('the video import loop', () => {
     const worker = new FakeWorker([0]);
     let spawned = 0;
     let release: (v: VideoFrames) => void = () => {};
+    let opening = false;
     const controller = new AbortController();
     const scan = createScanVideo(
-      { spawn: () => { spawned++; return worker as unknown as Worker; }, open: () => new Promise<VideoFrames>((resolve) => { release = resolve; }) },
+      {
+        spawn: () => { spawned++; return worker as unknown as Worker; },
+        open: () => new Promise<VideoFrames>((resolve) => { opening = true; release = resolve; }),
+      },
     );
     const running = scan(new Blob(), { signal: controller.signal });
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await vi.waitFor(() => expect(opening).toBe(true));
     controller.abort();
     const { video } = fakeVideo(600);
     const close = vi.spyOn(video, 'close');

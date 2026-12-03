@@ -257,8 +257,11 @@ export const FONT_ENTRIES: FontEntry[] = [
       'original: [MgOpen typefaces (archived)](https://web.archive.org/web/20050528114140/https://ellak.gr/fonts/mgopen/index.en)',
     subsettingFinding:
       'Permitted. The license grants reproduction, modification and distribution of the Font Software; ' +
-      'this project ships the unmodified helvetiker_bold.typeface.json from three.js r169, which later releases stopped bundling. ' +
+      'this project ships src/assets/fonts/legend-bold.typeface.json, the 37 glyphs of three.js r169\'s Helvetiker Bold typeface ' +
+      'the legend draws (A to Z, 0 to 9 and "?"), with outlines, advances, metrics, copyright and license text unchanged. ' +
       'A modified copy may not be distributed under the "MgOpen" name, and the font may not be sold by itself.',
+    rfnCompliance:
+      'The subset is a modified copy and is renamed "PW Legend" in its family and font names, none of which contains "MgOpen".',
   },
 ];
 

@@ -1,0 +1,50 @@
+{
+  "id": "furniture-maizeglow-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Maizeglow Bed",
+    "zh": "暖黄小床",
+    "ja": "ポカポカ黄色のベッド",
+    "ru": "Кровать соломенного цвета",
+    "fr": "Lit éclat de maïs",
+    "th": "เตียงแสงละไม",
+    "id": "Maizeglow Bed"
+  },
+  "icon": "furniture-maizeglow-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 105,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "maizeglow"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

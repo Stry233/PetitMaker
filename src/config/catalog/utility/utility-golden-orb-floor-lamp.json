@@ -1,0 +1,48 @@
+{
+  "id": "utility-golden-orb-floor-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Golden Orb Floor Lamp",
+    "zh": "辉光星落地灯",
+    "ja": "輝光星のフロアライト  ",
+    "ru": "Напольная лампа «Сияние звёзд»",
+    "fr": "Lampadaire orbe doré",
+    "th": "โคมไฟตั้งพื้นอาบแสงดาว",
+    "id": "Golden Orb Floor Lamp"
+  },
+  "icon": "utility-golden-orb-floor-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "落地灯",
+    "照明",
+    "Lighting",
+    "Floor Lamps"
+  ]
+}

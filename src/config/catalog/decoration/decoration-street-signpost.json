@@ -1,0 +1,44 @@
+{
+  "id": "decoration-street-signpost",
+  "category": "decoration",
+  "name": {
+    "en": "Street Signpost",
+    "zh": "街头路牌",
+    "ja": "街角の標識  ",
+    "ru": "Уличный указатель",
+    "fr": "Panneau de rue",
+    "th": "ป้ายบอกทางริมทาง",
+    "id": "Street Sign"
+  },
+  "icon": "decoration-street-signpost",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign",
+    "series": "street"
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ]
+}

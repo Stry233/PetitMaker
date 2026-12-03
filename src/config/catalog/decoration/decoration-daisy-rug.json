@@ -1,0 +1,49 @@
+{
+  "id": "decoration-daisy-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Daisy Rug",
+    "zh": "小雏菊地毯",
+    "ja": "デイジーのラグ",
+    "ru": "Коврик «Маргаритка»",
+    "fr": "Tapis marguerite",
+    "th": "พรมลายเดซี่",
+    "id": "Daisy Rug"
+  },
+  "icon": "decoration-daisy-rug",
+  "width": 3,
+  "height": 3,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug",
+    "series": "daisy"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

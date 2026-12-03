@@ -24,7 +24,7 @@ const upright = ({ children }: { children: ReactNode }) => (
 beforeEach(() => { resetStore(); setStoreState({ locale: 'en', inputMode: 'touch', layoutShape: 'portrait', uiZoom: 1.45 }); });
 afterEach(() => { cleanup(); resizeTo(1024, 768); });
 
-spec('BLUE-01', 'the upright mode row scrolls when six tiles do not fit and keeps the open mode in view', () => {
+spec('UI-86', 'the upright mode row scrolls when six tiles do not fit and keeps the open mode in view', () => {
   resizeTo(390, 844);
   render(<ModeRow modes={MODES} mode="blueprint" swap={{} as ChromeSwap} onPick={() => {}} />, { wrapper: upright });
   const row = screen.getByRole('group', { name: 'Modes' });

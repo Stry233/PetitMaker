@@ -1,0 +1,47 @@
+{
+  "id": "fixture-daisy-privacy-screen",
+  "category": "fixture",
+  "name": {
+    "en": "Daisy Privacy Screen",
+    "zh": "小雏菊屏风",
+    "ja": "デイジーのパーテーション",
+    "ru": "Ширма «Маргаритка»",
+    "fr": "Paravent marguerite",
+    "th": "ฉากกั้นเดซี่",
+    "id": "Daisy Privacy Screen"
+  },
+  "icon": "fixture-daisy-privacy-screen",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen",
+    "series": "daisy"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ],
+  "gameWords": [
+    "屏风"
+  ]
+}

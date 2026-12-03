@@ -1,0 +1,49 @@
+{
+  "id": "decoration-snowmelt-umbrella-stand",
+  "category": "decoration",
+  "name": {
+    "en": "Snowmelt Umbrella Stand",
+    "zh": "暖雪伞架",
+    "ja": "雪解けの傘立て",
+    "ru": "Стойка для зонтов «Пушистый снег»",
+    "fr": "Porte-parapluie fonte-neige",
+    "th": "ที่เก็บร่มหิมะละมุน",
+    "id": "Snowmelt Umbrella Stand"
+  },
+  "icon": "decoration-snowmelt-umbrella-stand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "snowmelt"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "其他小摆件",
+    "Other Small Decorations"
+  ]
+}

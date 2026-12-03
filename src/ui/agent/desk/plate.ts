@@ -91,7 +91,8 @@ const PANEL_STYLE: CSSProperties = {
 };
 
 /** Docked plates fill the available height, square their corners and retain only the sheet seam. A
- *  plate at the foot spans the window and leaves the seam's handle its strip over the desk band. */
+ *  plate at the foot spans the window, leaves the seam's handle its strip over the desk band and
+ *  scrolls as a whole, since the frame above may leave it shallower than the desk alone. */
 export function dockedStyle(cap: string | undefined, side: DockEdge): CSSProperties {
   if (side === 'bottom') {
     return {
@@ -105,6 +106,9 @@ export function dockedStyle(cap: string | undefined, side: DockEdge): CSSPropert
       borderBottom: '0',
       borderLeft: '0',
       paddingTop: PANEL_PAD + SEAM_HANDLE.h,
+      overflow: undefined,
+      overflowX: 'hidden',
+      overflowY: 'auto',
     };
   }
   const atSeam = side === 'left' ? 'right' : 'left';
@@ -141,12 +145,15 @@ const PLAN_GATE_ROOM = 419;
 export const GATE_BORROW = Math.max(0, PLAN_GATE_ROOM - JOB_ZONE_FLOOR);
 
 /**
- * Caps the record floor at the height left after the fixed desk and composer. Closed-history rest
- * states waive the floor, and uncapped standalone mounts use the full default.
+ * Caps the record floor at the height left after the fixed desk and composer, so a short plate shrinks
+ * the record before its composer. A plate that scrolls as a whole (`scrolls`: docked at the foot)
+ * keeps the whole floor, since what the zone holds, a screen's own buttons or a finished job's card,
+ * is reached by scrolling to it. Closed-history rest states waive the floor, and uncapped standalone
+ * mounts use the full default.
  */
-export function jobZoneFloor(cap: string | undefined, waived: boolean): string | number {
+export function jobZoneFloor(cap: string | undefined, waived: boolean, scrolls = false): string | number {
   if (waived) return 0;
-  if (cap === undefined) return JOB_ZONE_FLOOR;
+  if (cap === undefined || scrolls) return JOB_ZONE_FLOOR;
   return `min(${JOB_ZONE_FLOOR}px, max(0px, calc(${cap} - ${PINNED_HEIGHT}px)))`;
 }
 

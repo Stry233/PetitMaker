@@ -1,0 +1,8 @@
+{
+  "upward": {
+    "shell/edition-surfaces.tsx": "the edition seam, replaced per edition at build (scripts/edition-build.mts); the web edition's copy mounts the assistant panel, and both hand the frame the Help Center"
+  },
+  "cycles": {
+    "shell/edition-surfaces.tsx shell/planet/use-planet-session.ts shell/windows/EditorWindows.tsx shell/windows/Windows.tsx": "the edition seam re-exports the web windows, which read the seam's loaders and assistant state only inside closures and render"
+  }
+}

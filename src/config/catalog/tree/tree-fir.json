@@ -3,12 +3,12 @@
   "category": "tree",
   "name": {
     "en": "Fir",
-    "zh": "杉木",
-    "ja": "モミの木",
-    "ru": "Пихта",
-    "th": "ต้นเฟอร์",
-    "id": "Pohon Cemara",
-    "fr": "Sapin"
+    "zh": "杉树",
+    "ja": "スギの木",
+    "ru": "Ёлка",
+    "th": "เฟอร์",
+    "id": "Fir",
+    "fr": "Pin"
   },
   "icon": "tree-fir",
   "iconColor": "#5f6b4e",
@@ -32,5 +32,8 @@
   "plant": {
     "species": "tree-fir",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ]
 }

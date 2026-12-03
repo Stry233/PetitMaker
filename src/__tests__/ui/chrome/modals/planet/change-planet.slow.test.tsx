@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 /**
  * Change Planet: the list of built-in and saved planets, the chosen planet's preview with the tools
- * a saved planet offers, and the footer verb that names what the press does.
+ * a saved planet offers, the ways a map can start on it, and the footer verb that names what the
+ * press does.
  *
  * Two things it must never get wrong. Export first stands exactly while there are unexported edits
- * and the press would discard them. And the verb: it reports the carry choice exactly as the visitor
+ * and the press would replace them. And the verb: it reports the way to start exactly as the visitor
  * left it, and acts once.
  */
 import { afterPaint } from '../../../../../platform/async/after-paint';
@@ -50,9 +51,9 @@ function world(template: MapTemplate = HEXIA) {
   return { state, executor };
 }
 
-const paint = (executor: CommandExecutor, x: number) => act(() => {
+const paint = (executor: CommandExecutor, x: number, y = 60) => act(() => {
   executor.execute({
-    type: CommandType.PaintTerrain, cells: [{ x, y: 60 }],
+    type: CommandType.PaintTerrain, cells: [{ x, y }],
     terrainType: TerrainType.Mountain, elevation: 1,
   });
 });
@@ -62,6 +63,9 @@ function cutGround(state: GridState, x: number, y: number) {
   const cell = state.cells[y]?.[x];
   if (cell) cell.terrain = { type: TerrainType.None, elevation: 0, corners: ['fan', 'square', 'square', 'square'] as Corners };
 }
+
+/** A saved planet with no terrain of its own, where flat ground is the one fresh start. */
+const PLAIN = () => planetFixture({ terrain: null });
 
 function saved(name = 'Bay', template = planetFixture()): PlanetEntry {
   const r = savePlanet(name, template);
@@ -159,7 +163,7 @@ describe('the planet list', () => {
   });
 
   it('keeps a row for the current planet once its saved entry is deleted', async () => {
-    const bay = saved();
+    const bay = saved('Bay', PLAIN());
     world(bay.template);
     show();
     fireEvent.click(within(screen.getByTestId('planet-tools')).getByRole('button', { name: 'Delete' }));
@@ -178,7 +182,7 @@ describe('the planet list', () => {
   });
 
   it('starts over on the current planet a saved entry no longer holds, on that same planet', async () => {
-    const older = planetFixture({ plaza: NO_PLAZA });
+    const older = planetFixture({ plaza: NO_PLAZA, terrain: null });
     const w = world(older);
     const view = show({ onSwitch: (target) => { newMap(editorPort, target); } });
     // Nothing built: nothing to start over.
@@ -391,37 +395,55 @@ describe('the verb', () => {
     expect(verb().textContent).toBe('Next');
   });
 
-  it('switches outright when the map has nothing to carry', async () => {
+  it('asks for the next step on a planet with terrain of its own, and takes its original terrain by default', async () => {
     world();
     const onSwitch = vi.fn();
     show({ onSwitch });
     fireEvent.click(screen.getByTestId('planet-tafa'));
+    expect(verb().textContent).toBe('Next');
+    fireEvent.click(verb());
+    expect(onSwitch).not.toHaveBeenCalled();
     expect(verb().textContent).toBe(`Switch to ${TAFA.name.en}`);
     await press();
-    expect(onSwitch).toHaveBeenCalledWith(TAFA.id, false);
+    expect(onSwitch).toHaveBeenCalledWith(TAFA.id, 'original');
   });
 
-  it('passes a saved planet as its template', async () => {
+  it('switches outright to a planet with no terrain of its own when the map has nothing to carry, passing it as its template', async () => {
     world();
-    const bay = saved();
+    const bay = saved('Bay', PLAIN());
     const onSwitch = vi.fn();
     show({ onSwitch, initialChosen: bay.entryId });
+    expect(verb().textContent).toBe('Switch to Bay');
     await press();
-    expect(onSwitch).toHaveBeenCalledWith(bay.template, false);
+    expect(onSwitch).toHaveBeenCalledWith(bay.template, 'flat');
   });
 
-  it('on the current planet means starting over there, and needs a build to start over', async () => {
-    const w = world();
+  it('on the current planet means starting over there, from its original terrain or flat ground', async () => {
+    world();
+    const onSwitch = vi.fn();
+    show({ onSwitch });
+    expect(verb().textContent).toBe('Next');
+    fireEvent.click(verb());
+    const group = screen.getByRole('radiogroup', { name: `Start over on ${HEXIA.name.en}` });
+    expect(within(group).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Start from original terrain', 'Start from flat ground']);
+    expect(verb().textContent).toBe(`Start over on ${HEXIA.name.en}`);
+    await press();
+    expect(onSwitch).toHaveBeenCalledWith(HEXIA.id, 'original');
+  });
+
+  it('needs a build to start over a planet whose one start is flat ground', async () => {
+    const plain = PLAIN();
+    const w = world(plain);
     const onSwitch = vi.fn();
     const view = show({ onSwitch });
-    expect(verb().textContent).toBe(`Start over on ${HEXIA.name.en}`);
+    expect(verb().textContent).toBe('Start over on Bay');
     expect(verb().disabled).toBe(true);
     view.unmount();
-    paint(w.executor, 40);
+    paint(w.executor, 20, 15);
     show({ onSwitch });
     expect(verb().disabled).toBe(false);
     await press();
-    expect(onSwitch).toHaveBeenCalledWith(HEXIA.id, false);
+    expect(onSwitch).toHaveBeenCalledWith(plain, 'flat');
   });
 
   it('takes the build along by default from the next step', async () => {
@@ -434,15 +456,14 @@ describe('the verb', () => {
     expect(onSwitch).not.toHaveBeenCalled();
     expect(verb().textContent).toBe(`Switch to ${TAFA.name.en}`);
     await press();
-    expect(onSwitch).toHaveBeenCalledWith(TAFA.id, true);
+    expect(onSwitch).toHaveBeenCalledWith(TAFA.id, 'carry');
   });
 
   it('counts a map whose only work is ground-level cuts as a build', async () => {
     const w = world();
+    const bay = saved('Bay', PLAIN());
     cutGround(w.state, 40, 60);
-    const onSwitch = vi.fn();
-    show({ onSwitch });
-    fireEvent.click(screen.getByTestId('planet-tafa'));
+    show({ initialChosen: bay.entryId });
     expect(verb().textContent).toBe('Next');
   });
 
@@ -453,9 +474,12 @@ describe('the verb', () => {
     show({ onSwitch });
     fireEvent.click(screen.getByTestId('planet-tafa'));
     fireEvent.click(verb());
-    fireEvent.click(screen.getByRole('radio', { name: 'Start fresh' }));
+    fireEvent.click(screen.getByRole('radio', { name: /^Start from flat ground/ }));
     await press();
-    expect(onSwitch).toHaveBeenCalledWith(TAFA.id, false);
+    expect(onSwitch).toHaveBeenLastCalledWith(TAFA.id, 'flat');
+    fireEvent.click(screen.getByRole('radio', { name: /^Start from original terrain/ }));
+    await press();
+    expect(onSwitch).toHaveBeenLastCalledWith(TAFA.id, 'original');
   });
 
   it('goes back to the list from the next step', () => {
@@ -481,6 +505,7 @@ describe('the verb', () => {
     let maps = 0;
     const off = useEditorStore.subscribe((now, was) => { if (now.gridState !== was.gridState) maps += 1; });
     fireEvent.click(screen.getByTestId('planet-tafa'));
+    fireEvent.click(verb());
     await act(async () => {
       fireEvent.click(verb());
       fireEvent.click(verb());
@@ -497,6 +522,7 @@ describe('the verb', () => {
     showLive();
     fireEvent.click(screen.getByTestId('planet-tafa'));
     fireEvent.click(verb());
+    fireEvent.click(verb());
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(windowOpen()).toBe(true);
@@ -510,8 +536,9 @@ describe('the verb', () => {
     try {
       world();
       showLive();
-      vi.spyOn(editorPort, 'install').mockImplementation(() => { throw new Error('replay failed'); });
+      vi.spyOn(editorPort, 'installLoaded').mockImplementation(() => { throw new Error('replay failed'); });
       fireEvent.click(screen.getByTestId('planet-tafa'));
+      fireEvent.click(verb());
       fireEvent.click(verb());
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
       act(() => { vi.runAllTimers(); });
@@ -539,15 +566,16 @@ describe('the verb', () => {
   });
 });
 
-describe('the carry step', () => {
-  /** The carry step for `pick`, reached from a map with a build. */
-  const toCarry = (pick = 'planet-tafa') => {
+describe('the start step', () => {
+  /** The start step for `pick`. */
+  const toStart = (pick = 'planet-tafa') => {
     fireEvent.click(screen.getByTestId(pick));
     fireEvent.click(verb());
   };
-  const option = (name: string) => screen.getByRole('radio', { name });
+  const option = (name: string) => screen.getByRole('radio', { name: new RegExp(`^${name}`) });
+  const originalOption = () => option('Start from original terrain');
+  const flatOption = () => option('Start from flat ground');
   const carryOption = () => option('Bring your build along');
-  const freshOption = () => option('Start fresh');
   const preview = (el: HTMLElement) => within(el).getByTestId('planet-preview');
   const ready = () => waitFor(() => expect(preview(carryOption()).getAttribute('aria-busy')).toBeNull());
   const drag = (stage: HTMLElement, dx: number, dy: number) => {
@@ -560,29 +588,60 @@ describe('the carry step', () => {
   beforeEach(() => { vi.stubGlobal('PointerEvent', class extends MouseEvent { pointerId = 1; }); });
   afterEach(() => { vi.unstubAllGlobals(); });
 
-  it('is titled by the destination and holds the two ways to arrive, the build first', async () => {
+  it('is titled by the destination and holds the three ways to start, the build chosen', async () => {
     const w = world();
     paint(w.executor, 40);
     show();
-    toCarry();
+    toStart();
     const group = screen.getByRole('radiogroup', { name: `Switch to ${TAFA.name.en}` });
-    expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('aria-checked'))).toEqual(['true', 'false']);
+    expect(within(group).getAllByRole('radio').map((r) => r.dataset.testid)).toEqual(['planet-start-original', 'planet-start-flat', 'planet-start-carry']);
+    expect(within(group).getAllByRole('radio').map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true']);
     expect(carryOption().tabIndex).toBe(0);
-    expect(freshOption().tabIndex).toBe(-1);
+    expect(flatOption().tabIndex).toBe(-1);
     await ready();
   });
 
-  it('shows the loader on both pictures until the transfer is worked out, and again only for a changed map', async () => {
+  it('says on each fresh start that the build will not come along, and says nothing where the map holds none', async () => {
+    const w = world();
+    paint(w.executor, 40);
+    const view = show();
+    toStart();
+    expect(within(originalOption()).getByTestId('picture-note').textContent).toBe('Your build will not come along');
+    expect(within(flatOption()).getByTestId('picture-note').textContent).toBe('Your build will not come along');
+    expect(within(carryOption()).queryByTestId('picture-note')).toBeNull();
+    await ready();
+    view.unmount();
+    world();
+    show();
+    toStart();
+    expect(screen.queryAllByRole('radio')).toHaveLength(2);
+    expect(screen.queryByTestId('picture-note')).toBeNull();
+  });
+
+  it('offers flat ground, named Start fresh, and the build on a planet with no terrain of its own', async () => {
+    const w = world();
+    paint(w.executor, 40);
+    const bay = saved('Bay', PLAIN());
+    show();
+    toStart(`planet-${bay.entryId}`);
+    expect(screen.getAllByRole('radio').map((r) => r.dataset.testid)).toEqual(['planet-start-flat', 'planet-start-carry']);
+    expect(within(screen.getByTestId('planet-start-flat')).getByText('Start fresh')).toBeTruthy();
+    await ready();
+  });
+
+  it('shows the loader on every picture until the transfer is worked out, and again only for a changed map', async () => {
     const w = world();
     paint(w.executor, 40);
     show();
-    toCarry();
+    toStart();
     // The step paints first; the transfer is worked out after it.
     expect(preview(carryOption()).getAttribute('aria-busy')).toBe('true');
-    // The shared fit needs the dropped cells, so the fresh picture waits too rather than rescale.
-    expect(preview(freshOption()).getAttribute('aria-busy')).toBe('true');
+    // The shared fit needs the dropped cells, so the fresh pictures wait too rather than rescale.
+    expect(preview(flatOption()).getAttribute('aria-busy')).toBe('true');
+    expect(preview(originalOption()).getAttribute('aria-busy')).toBe('true');
     await ready();
-    expect(preview(freshOption()).getAttribute('aria-busy')).toBeNull();
+    expect(preview(flatOption()).getAttribute('aria-busy')).toBeNull();
+    expect(preview(originalOption()).getAttribute('aria-busy')).toBeNull();
     // Panning, going back and coming again reuse it.
     drag(preview(carryOption()), 50, 30);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
@@ -600,11 +659,11 @@ describe('the carry step', () => {
     const w = world();
     paint(w.executor, 40);
     show();
-    toCarry();
-    drag(preview(freshOption()), 60, 20);
-    expect(freshOption().getAttribute('aria-checked')).toBe('false');
-    drag(preview(freshOption()), 2, 1);
-    expect(freshOption().getAttribute('aria-checked')).toBe('true');
+    toStart();
+    drag(preview(flatOption()), 60, 20);
+    expect(flatOption().getAttribute('aria-checked')).toBe('false');
+    drag(preview(flatOption()), 2, 1);
+    expect(flatOption().getAttribute('aria-checked')).toBe('true');
     expect(carryOption().getAttribute('aria-checked')).toBe('false');
     await ready();
   });
@@ -613,31 +672,36 @@ describe('the carry step', () => {
     const w = world();
     paint(w.executor, 40);
     show();
-    toCarry();
-    fireEvent.keyDown(carryOption(), { key: 'ArrowRight' });
-    expect(freshOption().getAttribute('aria-checked')).toBe('true');
-    expect(document.activeElement).toBe(freshOption());
-    fireEvent.keyDown(freshOption(), { key: 'ArrowLeft' });
+    toStart();
+    fireEvent.keyDown(carryOption(), { key: 'ArrowLeft' });
+    expect(flatOption().getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(flatOption());
+    fireEvent.keyDown(flatOption(), { key: 'ArrowLeft' });
+    expect(originalOption().getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(originalOption(), { key: 'ArrowRight' });
+    expect(flatOption().getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(carryOption(), { key: ' ' });
     expect(carryOption().getAttribute('aria-checked')).toBe('true');
-    fireEvent.keyDown(freshOption(), { key: ' ' });
-    expect(freshOption().getAttribute('aria-checked')).toBe('true');
-    fireEvent.keyDown(carryOption(), { key: 'Enter' });
-    expect(carryOption().getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(originalOption(), { key: 'Enter' });
+    expect(originalOption().getAttribute('aria-checked')).toBe('true');
     await ready();
   });
 
-  it('switches with the build or without it as chosen', async () => {
+  it('switches as chosen: with the build, from flat ground or from the original terrain', async () => {
     const w = world();
     paint(w.executor, 40);
     const onSwitch = vi.fn();
     show({ onSwitch });
-    toCarry();
+    toStart();
     await ready();
     await press();
-    expect(onSwitch).toHaveBeenLastCalledWith(TAFA.id, true);
-    fireEvent.click(freshOption());
+    expect(onSwitch).toHaveBeenLastCalledWith(TAFA.id, 'carry');
+    fireEvent.click(flatOption());
     await press();
-    expect(onSwitch).toHaveBeenLastCalledWith(TAFA.id, false);
+    expect(onSwitch).toHaveBeenLastCalledWith(TAFA.id, 'flat');
+    fireEvent.click(originalOption());
+    await press();
+    expect(onSwitch).toHaveBeenLastCalledWith(TAFA.id, 'original');
   });
 
   it('keeps the keyboard in the window across the steps', async () => {
@@ -648,7 +712,7 @@ describe('the carry step', () => {
     verb().focus();
     fireEvent.click(verb());
     expect(document.activeElement).toBe(carryOption());
-    fireEvent.keyDown(carryOption(), { key: 'ArrowRight' });
+    fireEvent.keyDown(carryOption(), { key: 'ArrowLeft' });
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(document.activeElement).toBe(screen.getByTestId('planet-tafa'));
     fireEvent.click(verb());
@@ -663,7 +727,7 @@ describe('the carry step', () => {
     paint(w.executor, 40);
     const bay = saved();
     show();
-    toCarry(`planet-${bay.entryId}`);
+    toStart(`planet-${bay.entryId}`);
     expect(screen.getByRole('radiogroup', { name: 'Switch to Bay' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByTestId(`planet-${bay.entryId}`).getAttribute('aria-pressed')).toBe('true');
@@ -675,21 +739,21 @@ describe('the carry step', () => {
     for (let x = 20; x <= 110; x += 6) paint(w.executor, x);
     const bay = saved();
     show();
-    toCarry(`planet-${bay.entryId}`);
+    toStart(`planet-${bay.entryId}`);
     await ready();
     const lost = transferPreviewOf(currentEditor()!.state, bay.template).dropped.length;
     expect(lost).toBeGreaterThan(1);
-    const badge = within(carryOption()).getByTestId('planet-dropped');
-    expect(badge.textContent).toBe(`${lost} cells left behind`);
-    expect(carryOption().getAttribute('aria-describedby')).toBe(badge.id);
-    expect(within(freshOption()).queryByTestId('planet-dropped')).toBeNull();
+    const count = within(carryOption()).getByTestId('planet-dropped');
+    expect(count.textContent).toBe(`${lost} cells left behind`);
+    expect(carryOption().getAttribute('aria-describedby')).toBe(count.id);
+    expect(within(flatOption()).queryByTestId('planet-dropped')).toBeNull();
   });
 
   it('shows no count when the whole build fits', async () => {
     const w = world();
     paint(w.executor, 40);
     show();
-    toCarry();
+    toStart();
     await ready();
     expect(transferPreviewOf(currentEditor()!.state, TAFA).dropped.length).toBe(0);
     expect(screen.queryByTestId('planet-dropped')).toBeNull();
@@ -700,15 +764,29 @@ describe('the carry step', () => {
 describe('Export first', () => {
   const offered = () => !!screen.queryByTestId('planet-export-first');
 
-  it('stands while unexported edits would be discarded by starting over', () => {
+  it('stands on the step whose press would replace a build not yet exported, whichever way it starts', () => {
     const w = world();
     paint(w.executor, 40);
     show();
-    expect(offered()).toBe(true);
-    fireEvent.click(screen.getByTestId('planet-tafa'));
-    // Next discards nothing yet: the question comes with the next step.
+    // Next replaces nothing yet: the question comes with the next step.
     expect(offered()).toBe(false);
     fireEvent.click(verb());
+    expect(offered()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(screen.getByTestId('planet-tafa'));
+    expect(offered()).toBe(false);
+    fireEvent.click(verb());
+    expect(offered()).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: /^Start from flat ground/ }));
+    expect(offered()).toBe(true);
+  });
+
+  it('stands at once where the press starts a planet over with nothing to ask', () => {
+    const plain = PLAIN();
+    const w = world(plain);
+    paint(w.executor, 20, 15);
+    show();
+    expect(verb().textContent).toBe('Start over on Bay');
     expect(offered()).toBe(true);
   });
 
@@ -717,16 +795,20 @@ describe('Export first', () => {
     paint(w.executor, 40);
     act(() => { useEditorStore.getState().markExported(); });
     const view = show();
+    fireEvent.click(verb());
     expect(offered()).toBe(false);
     view.unmount();
     paint(w.executor, 42);
     show();
+    fireEvent.click(verb());
     expect(offered()).toBe(true);
   });
 
   it('stays away on a map nobody has touched', () => {
     world();
     show();
+    expect(offered()).toBe(false);
+    fireEvent.click(verb());
     expect(offered()).toBe(false);
   });
 
@@ -735,6 +817,7 @@ describe('Export first', () => {
     paint(w.executor, 40);
     const onClose = vi.fn();
     show({ onClose });
+    fireEvent.click(verb());
     fireEvent.click(screen.getByText('Export first'));
     expect(onClose).toHaveBeenCalled();
     expect(useEditorStore.getState().modals.share).toBe(true);

@@ -216,7 +216,7 @@ const CASES: readonly GameCase[] = [
   } },
   { rule: 'V-PLACE-OVERLAP', title: 'a stall placed on an ordinary road keeps the road', verdict: 'accepted', arrange: () => {
     const w = world(); const at = spot(w, 3, 3); const road = placed(w, ROAD, at.x, at.y);
-    return { w, act: () => w.place('building-stall', at.x, at.y), after: () => expect(w.object(road.id)).toBeDefined() };
+    return { w, act: () => w.place('other-medium-trading-rack', at.x, at.y), after: () => expect(w.object(road.id)).toBeDefined() };
   } },
   { rule: 'V-PLACE-OVERLAP', title: 'a pavilion placed over an ordinary road keeps the road', verdict: 'accepted', arrange: () => {
     const w = world(); const at = spot(w, 8, 8); const road = placed(w, ROAD, at.x + 2, at.y + 2);
@@ -245,7 +245,7 @@ const CASES: readonly GameCase[] = [
   } },
   { rule: 'V-PLACE-COATED', title: 'a stall on ordinary paving in a stroke', verdict: 'accepted', arrange: () => {
     const w = world(); const at = spot(w, 3, 3); placed(w, ROAD, at.x, at.y);
-    return { w, act: () => inStroke(w, () => w.place('building-stall', at.x, at.y)) };
+    return { w, act: () => inStroke(w, () => w.place('other-medium-trading-rack', at.x, at.y)) };
   } },
   { rule: 'V-PLACE-COATED', title: 'a pavilion over ordinary paving in a stroke', verdict: 'accepted', arrange: () => {
     const w = world(); const at = spot(w, 8, 8); placed(w, ROAD, at.x + 2, at.y + 2);

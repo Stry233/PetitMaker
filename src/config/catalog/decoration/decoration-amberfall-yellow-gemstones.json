@@ -1,0 +1,50 @@
+{
+  "id": "decoration-amberfall-yellow-gemstones",
+  "category": "decoration",
+  "name": {
+    "en": "Amberfall Yellow Gemstones",
+    "zh": "千珀彩宝黄",
+    "ja": "アンバーフォールの宝石・イエロー",
+    "ru": "Жёлтый переливчатый самоцвет",
+    "fr": "Gemmes jaunes Ambre millénaire",
+    "th": "อัญมณีแอมเบอร์ฟอลล์สีเหลือง",
+    "id": "Amberfall Yellow Gems"
+  },
+  "icon": "decoration-amberfall-yellow-gemstones",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown",
+    "yellow"
+  ]
+}

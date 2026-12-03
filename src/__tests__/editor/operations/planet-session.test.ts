@@ -27,6 +27,10 @@ import { cellSet, type CellSet } from '../../../core/grid/grids';
 import { cellsOn } from '../../../core/grid/grid-convert';
 import { TERRAIN_GRID } from '../../../core/game/profile';
 import { armedItemOf, armedMacroOf, designModeOf } from '../../../state/editing/edit-mode';
+import { planetTerrain } from '../../../core/model/template';
+import { encodePlanetTerrain } from '../../../core/model/terrain-text';
+import { trimTerrainCommand } from '../../../core/model/command-build';
+import { footprintTerrain } from '../../../core/grid/footprint';
 
 /** A second editor beside the store's, with its own bus and canvas. */
 function sideEditor(): SessionPort {
@@ -39,7 +43,7 @@ function sideEditor(): SessionPort {
     planetSession: () => session,
     park: () => ({}) as ParkedEditor,
     openPlanetCanvas: (template, registry, next) => {
-      const state = createGridState(template);
+      const state = createGridState(template, 'original');
       kit = { state, executor: createExecutor(state, registry, bus), registry };
       session = next;
     },
@@ -79,6 +83,65 @@ const entryOf = (template: MapTemplate): PlanetEntry => ({ entryId: 'e1', name: 
 describe('planet session', () => {
   beforeEach(() => { localStorage.clear(); newMap(editorPort, 'hexia'); });
   afterEach(() => { leavePlanetSession(editorPort); host.camera.takeQueued(); });
+
+  it('[PLAN-10] builds mountains in layers and cuts their corners, and saves both with the planet', () => {
+    enterPlanetSession(editorPort, null);
+    paintGround(rect(100, 100, 30, 20));
+    const ex = store().commandExecutor!;
+    const raise = (cells: MacroCoord[], elevation: number) =>
+      ex.execute({ type: CommandType.PaintTerrain, cells, terrainType: TerrainType.Mountain, elevation }).success;
+    expect(raise(rect(108, 104, 8, 8), 1) && raise(rect(110, 106, 4, 4), 2)).toBe(true);
+    expect(ex.execute(trimTerrainCommand(110, 106, ['fan', 'square', 'square', 'square'])).success).toBe(true);
+    const t = sessionCut()!.template;
+    expect(validatePlanetTemplate(t)).toBeNull();
+    const at = (x: number, y: number) => (y - 96) * t.width + x - 96;
+    expect(planetTerrain(t)[at(111, 107)]).toEqual({ type: TerrainType.Mountain, elevation: 2 });
+    expect(planetTerrain(t)[at(110, 106)]).toMatchObject({ type: TerrainType.Mountain, elevation: 2, corners: ['fan', 'square', 'square', 'square'] });
+  });
+
+  it('[PLAN-10] keeps a corner of bare grass cut into a pond when the planet is saved', () => {
+    enterPlanetSession(editorPort, null);
+    paintGround(rect(100, 100, 30, 20));
+    const ex = store().commandExecutor!;
+    // The pond wraps the grass cell's top-left corner on all three sides.
+    const pond = [{ x: 109, y: 106 }, { x: 110, y: 105 }, { x: 109, y: 105 }];
+    expect(ex.execute({ type: CommandType.PaintTerrain, cells: pond, terrainType: TerrainType.Water, elevation: 0 }).success).toBe(true);
+    expect(ex.execute({ type: CommandType.TrimCorners, x: 110, y: 106, layer: 'terrain', afterCorners: ['fan', 'square', 'square', 'square'] }).success).toBe(true);
+    const cut = cellAt(110, 106).terrain;
+    expect(cut?.type).toBe(TerrainType.None);
+    const t = sessionCut()!.template;
+    expect(planetTerrain(t)[(106 - 96) * t.width + 110 - 96]).toEqual(cut);
+  });
+
+  it('[PLAN-10] reopens a planet with cut corners and fillets as it was saved', () => {
+    const plain = shoredPlanet();
+    const plane = [...planetTerrain(plain)];
+    plane[10 * plain.width + 10] = { type: TerrainType.Mountain, elevation: 3, corners: ['square', 'fan', 'square', 'square'] };
+    plane[10 * plain.width + 11] = { type: TerrainType.Mountain, elevation: 3, patchOnly: true, patchBase: 0, corners: ['tri-NW', 'empty', 'empty', 'empty'] };
+    const { id: _id, name, ...body } = plain;
+    const shaped = { ...body, cells: encodePlanetTerrain(plane) };
+    const t: MapTemplate = { id: planetTemplateId(shaped), name, ...shaped };
+    enterPlanetSession(editorPort, entryOf(t));
+    const back = sessionCut()!.template;
+    expect(back.id).toBe(t.id);
+    expect(planetTerrain(back)).toEqual(planetTerrain(t));
+  });
+
+  it('stores only the real block of each cell under a landmark, so the base holds no cut', () => {
+    const plain = shoredPlanet();
+    const anchor = templateAnchor(plain)!;
+    const under = footprintTerrain({ x: anchor.x, y: anchor.y, w: anchor.width, h: anchor.height });
+    const plane = [...planetTerrain(plain)];
+    const i = under.y * plain.width + under.x;
+    plane[i] = { type: TerrainType.Mountain, elevation: 1, corners: ['fan', 'square', 'square', 'square'] };
+    plane[i + 1] = { type: TerrainType.Mountain, elevation: 1, patchOnly: true, patchBase: 0, corners: ['tri-NW', 'empty', 'empty', 'empty'] };
+    const { id: _id, name, ...body } = plain;
+    const shaped = { ...body, cells: encodePlanetTerrain(plane) };
+    enterPlanetSession(editorPort, entryOf({ id: planetTemplateId(shaped), name, ...shaped }));
+    const back = sessionCut()!.template;
+    expect([back.width, back.height]).toEqual([plain.width, plain.height]);
+    expect(planetTerrain(back).slice(i, i + 2)).toEqual([{ type: TerrainType.Mountain, elevation: 1 }, null]);
+  });
 
   it('[PLAN-09] leave restores the same executor and undo stack', () => {
     const s = store();
@@ -348,7 +411,7 @@ describe('planet session', () => {
     const t = sessionCut()!.template;
     expect(t.id).toBe(planet.id);
     expect(templateAnchor(t)!).toEqual(templateAnchor(planet)!);
-    expect(Array.from(t.terrain!)).toEqual(Array.from(planet.terrain!));
+    expect(planetTerrain(t)).toEqual(planetTerrain(planet));
     expect(t.zones).toEqual(planet.zones);
   });
 
@@ -363,11 +426,23 @@ describe('planet session', () => {
     expect(t.id).not.toBe(plain.id);
     expect(validatePlanetTemplate(t)).toBeNull();
     const at = (x: number, y: number) => (y - 96) * t.width + x - 96;
-    expect(t.water?.[at(111, 110)]).toBe(1);
-    expect(t.water?.reduce((n, v) => n + v, 0)).toBe(6);
+    expect(planetTerrain(t)[at(111, 110)]).toEqual({ type: TerrainType.Water, elevation: 0 });
+    expect(planetTerrain(t).filter((c) => c?.type === TerrainType.Water)).toHaveLength(6);
     leavePlanetSession(editorPort);
     enterPlanetSession(editorPort, entryOf(t));
     expect(sessionCut()!.template.id).toBe(t.id);
+  });
+
+  it('[PLAN-11] lays water on raised ground as on a map, and saves it with the planet', () => {
+    enterPlanetSession(editorPort, null);
+    paintGround(rect(100, 100, 30, 20));
+    const ex = store().commandExecutor!;
+    expect(ex.execute({ type: CommandType.PaintTerrain, cells: rect(108, 104, 8, 8), terrainType: TerrainType.Mountain, elevation: 1 }).success).toBe(true);
+    expect(ex.execute({ type: CommandType.PaintTerrain, cells: rect(110, 106, 4, 4), terrainType: TerrainType.Water, elevation: 1 }).success).toBe(true);
+    const t = sessionCut()!.template;
+    const at = (x: number, y: number) => (y - 96) * t.width + x - 96;
+    expect(planetTerrain(t)[at(111, 107)]).toEqual({ type: TerrainType.Water, elevation: 1 });
+    expect(t.zones[107 - 96]![111 - 96]).toBe(CellZone.Grass);
   });
 
   it('[PLAN-07] crops the drawn ground to whole chunks with a derived shore and no plaza', () => {

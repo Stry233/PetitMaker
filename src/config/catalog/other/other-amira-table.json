@@ -1,0 +1,43 @@
+{
+  "id": "other-amira-table",
+  "category": "other",
+  "name": {
+    "en": "Amira Table",
+    "zh": "阿咪啦~牌桌",
+    "ja": "アミラ〜カードテーブル  ",
+    "ru": "Карточный стол «Амира»",
+    "fr": "Table d'Amila",
+    "th": "โต๊ะการ์ดอะมีร่า~",
+    "id": "Amira Table"
+  },
+  "icon": "other-amira-table",
+  "width": 4,
+  "height": 4,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "workbench"
+  },
+  "mainColors": [
+    "blue",
+    "purple"
+  ]
+}

@@ -4,15 +4,15 @@
  * `stylize-connection.ts` drives. The studio keeps its drafts, timers and status slots. */
 import { packSampleUrl, packSwatchUrl } from '../../assets/style-sample-urls';
 import { useEditorStore } from '../../state/store';
-import { versionSrc, versionStore } from '../../state/stylize-versions';
+import { takeWait, versionSrc, versionStore } from '../../state/stylize-versions';
 import { isAbortError } from '../../platform/async/abort';
 import { loadImage } from '../../platform/async/load-image';
 import { sanitizeEndpointUrl } from '../../platform/remote/endpoint-url';
 import { reviewText, ReviewWorkerLease } from '../../pipelines/moderation';
 import {
-  CUSTOM_DIRECTION_ID, CUSTOM_PROMPT_MAX, DIALECTS, STYLE_PACKS, STYLIZE_PROVIDERS, StylizeError, loadProcRenderer,
-  neuralPacksUsableNow, procPackMeta, resolveRecipe, runEngine, toStylizeStatus,
-  type DialectConfig, type DirectionId, type EngineDeps, type Recipe, type StylizeDialect, type StylizeDirection,
+  CUSTOM_DIRECTION_ID, CUSTOM_PROMPT_MAX, DIALECTS, NeuralTake, STYLE_PACKS, STYLIZE_PROVIDERS, StylizeError, loadProcRenderer,
+  neuralPacksUsableNow, neuralTimes, procPackMeta, resolveRecipe, runEngine, toStylizeStatus,
+  type DialectConfig, type DirectionId, type EngineDeps, type NeuralListener, type Recipe, type StylizeDialect, type StylizeDirection,
   type StylizeProvider, type StylizeStatus,
 } from '../../pipelines/stylize';
 import { PROC_PACK_META } from '../../pipelines/stylize/facts';
@@ -85,7 +85,7 @@ export class StylizeStudioJobs {
       : packAnchor
         ? { url: packAnchor, kind: 'pack' as const }
         : null;
-    versionStore.setRunning(true);
+    versionStore.setRunning(dir);
     // Record the mapEdit before capture so concurrent map edits make the result stale.
     const mapEdit = versionStore.currentMapEdit();
     try {
@@ -121,16 +121,24 @@ export class StylizeStudioJobs {
     } catch (err: unknown) {
       return { status: 'failed', reason: toStylizeStatus(err) };
     } finally {
-      versionStore.setRunning(false);
+      versionStore.setRunning(null);
     }
   }
 
   /** A local procedural or neural pack take, needing no provider. Each take of a pack rolls the
    *  next seed from the shelf, so concurrent requests receive distinct seeds. `remembered` is the
-   *  direction the window stores as the next one. */
+   *  direction the window stores as the next one. An on-device take reports its steps to the shelf's
+   *  card (`takeWait`) and its time to the page's record. */
   async generateProc(packId: string, remembered: StylizeDirection, renderer: typeof loadProcRenderer = loadProcRenderer): Promise<TakeOutcome> {
-    versionStore.setRunning(true);
+    const direction = packId as StylizeDirection;
+    versionStore.setRunning(direction);
     const mapEdit = versionStore.currentMapEdit();
+    const style = procPackMeta(packId)?.neural;
+    const take = style ? new NeuralTake(neuralTimes, style, performance.now()) : null;
+    const listener: NeuralListener | null = take && {
+      get calibrate() { return take.calibrate; },
+      hear: (step) => takeWait.set(take.hear(step, performance.now())),
+    };
     try {
       const gridState = useEditorStore.getState().gridState;
       if (!gridState) throw new StylizeError('bad_response');
@@ -148,17 +156,19 @@ export class StylizeStudioJobs {
         state: gridState, packId, maxPx: PROC_RENDER_PX, seed: takeSeed(gridState, roll, (s) => canonicalBytes(canonicalize(s))),
         locale: useEditorStore.getState().locale,
         ...(sourceImage ? { sourceImage } : {}),
+        ...(listener ? { listener } : {}),
       });
       if (!canvas) throw new StylizeError('bad_response');
       const image = await loadDataUrl(canvas.toDataURL('image/png'));
+      take?.landed(performance.now());
       // Neural output carries the AI disclosure; non-neural procedural output does not.
-      const minted = versionStore.mint({ kind: procPackMeta(packId)?.neural ? 'model' : 'proc', direction: packId as StylizeDirection, image, mapEdit, roll });
+      const minted = versionStore.mint({ kind: procPackMeta(packId)?.neural ? 'model' : 'proc', direction, image, mapEdit, roll });
       saveStylizeSettings({ ...loadStylizeSettings(), direction: remembered });
       return minted ? { status: 'kept' } : { status: 'stale' };
     } catch (err: unknown) {
       return { status: 'failed', reason: toStylizeStatus(err, 'device') };
     } finally {
-      versionStore.setRunning(false);
+      versionStore.setRunning(null);
     }
   }
 }

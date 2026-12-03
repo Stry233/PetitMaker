@@ -10,6 +10,10 @@ import { setReducedMotion } from '../../../../../platform/channels/motion-state'
 import { FLAG_MARK, GHOST_LOSS } from '../../../../../view/shared/viewport/view-constants';
 import type { PlacedObject } from '../../../../../core/model/types';
 import { makeState } from '../../../../_support/map-state';
+import { loadEveryModel } from '../../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 const cabin: PlacedObject = { id: 'cabin', catalogId: 'building-fluorite-cabin', position: { x: 6, y: 8 }, rotation: 0, elevation: 0 };
 

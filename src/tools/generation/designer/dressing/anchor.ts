@@ -19,11 +19,13 @@ import { inCanvas, type KitCanvas, type KitSpec, type PlantMark } from './types'
 export const ANCHOR_KITS: Record<AnchorKind, KitSpec> = {
   // Homes with gardens between them: hedges, a bed or two, shade.
   residential: {
+    sets: { kinds: [], yard: 'picnic', themes: ['home', 'garden'] },
     tile: { w: 4, h: 4 }, appetite: 0.6,
     mix: [['border', 2], ['bed', 2], ['open', 4], ['grove', 3]],
   },
   // The player's own, and the one private garden on the map.
   'own-house': {
+    sets: { kinds: [], yard: 'dining', themes: ['home', 'garden'] },
     tile: { w: 4, h: 5 }, appetite: 0.7,
     mix: [['bed', 3], ['border', 1], ['open', 3], ['grove', 2]],
   },

@@ -18,6 +18,7 @@ import { generateObjectId } from '../../../core/model/object-id';
 import { ProvSource } from '../../../core/provenance/types';
 import type { Command, GridState, MacroCoord, MapTemplate, PlacedObject } from '../../../core/model/types';
 import { defaultConfig } from '../../../tools/generation/recipe';
+import { forEachFootprintCell } from '../../../tools/placement/object';
 import { makeExecutor } from '../../_support/map-state';
 
 function realState(): GridState {
@@ -90,7 +91,25 @@ describe('generating into a region', () => {
     const afterB = snapshot(state);
     const lost = [...afterA].filter(([id, what]) => !inB.has(what.slice(what.indexOf('@') + 1)) && afterB.get(id) !== what);
     expect(lost.map(([, what]) => what).slice(0, 5)).toEqual([]);
-  }, 120000);
+  });
+
+  it('lays every piece, half-step furniture included, on cells inside the region', async () => {
+    // The region is centred on a half-step piece a whole-planet run lays, so the scoped run has
+    // furniture at half-cell positions to lay or leave out.
+    const whole = realState();
+    await generate(whole, makeExecutor(whole), 42, null);
+    const half = (o: PlacedObject) => !o.locked && (!Number.isInteger(o.position.x) || !Number.isInteger(o.position.y));
+    const piece = [...whole.objects.values()].find(half);
+    expect(piece, 'a whole-planet run lays a half-step piece').toBeDefined();
+    const state = realState();
+    const region = square(state, Math.floor(piece!.position.x), Math.floor(piece!.position.y), 10);
+    const inside = new Set(region.map((c) => `${c.x},${c.y}`));
+    await generate(state, makeExecutor(state), 42, region);
+    const laid = [...state.objects.values()].filter((o) => !o.locked);
+    const outside: string[] = [];
+    for (const o of laid) forEachFootprintCell(o, (x, y) => { if (!inside.has(`${x},${y}`)) outside.push(`${o.catalogId} at ${o.position.x},${o.position.y} covers ${x},${y}`); });
+    expect(outside.slice(0, 5)).toEqual([]);
+  });
 
   it('never reissues an id a standing object already holds', async () => {
     const state = realState();
@@ -105,7 +124,7 @@ describe('generating into a region', () => {
       expect(stolen.slice(0, 5)).toEqual([]);
       for (const [id, what] of now) held.set(id, what);
     }
-  }, 120000);
+  });
 });
 
 describe('clearing after a generation', () => {
@@ -141,8 +160,9 @@ describe('clearing after a generation', () => {
 
     for (const o of mine) expect(state.objects.has(o.id), `the tree at ${o.position.x},${o.position.y} survived`).toBe(true);
     const left = [...state.objects.values()].filter((o) => !o.locked && !mine.some((m) => m.id === o.id));
-    expect(left.filter((o) => inRegion.has(`${o.position.x},${o.position.y}`))).toEqual([]);
-  }, 120000);
+    // A half-step piece is read by the cells it covers, since its half-cell position names none.
+    expect(left.filter((o) => { let hit = false; forEachFootprintCell(o, (x, y) => { hit ||= inRegion.has(`${x},${y}`); }); return hit; })).toEqual([]);
+  });
 
   it('scrubs a map that carries no authorship, as it always did', () => {
     // A map loaded from a save without provenance: nothing is anybody's, so nothing is spared.

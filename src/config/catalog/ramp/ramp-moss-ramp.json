@@ -4,11 +4,11 @@
   "name": {
     "en": "Mossy Stone Slope",
     "zh": "苔绿石坡",
-    "ja": "苔のスロープ",
-    "ru": "Замшелый пандус",
-    "th": "ทางลาดมอส",
-    "id": "Tanjakan Lumut",
-    "fr": "Rampe moussue"
+    "ja": "苔むした石の坂",
+    "ru": "Мшистый подъём",
+    "th": "เนินหินตะไคร่เขียว",
+    "id": "Mossy Stone Slope",
+    "fr": "Pente en pierre moussue"
   },
   "aliases": [
     "green"
@@ -28,5 +28,9 @@
     }
   ],
   "icon": "ramp-moss-ramp",
-  "footprintColor": "#afc57e"
+  "footprintColor": "#afc57e",
+  "mainColors": [
+    "brown",
+    "green"
+  ]
 }

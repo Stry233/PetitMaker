@@ -6,7 +6,7 @@ import { ANCHOR_LANDMARK } from '../core/game/profile';
 import { brandName, GLYPH_NAME } from './terms/brand';
 import type { Locale, LocalizedName } from '../core/model/locale';
 import type { ParamsFor, TextKey, Translate } from './keys';
-import { localeTag } from './locale-info';
+import { localeTag, pluralCategory } from './locale-info';
 
 /** Resolve a content name for the active locale, falling back to English. */
 export function localizedName(name: LocalizedName, locale: Locale): string {
@@ -48,15 +48,6 @@ export function quantityParams(locale: Locale, params?: Record<string, string | 
     const text = formatNumber(locale, v);
     return [k, text === String(v) ? v : text];
   }));
-}
-
-const pluralRules = new Map<Locale, Intl.PluralRules>();
-
-/** The CLDR plural category of `count` in `locale` (`one`, `few`, `many`, `other` and so on). */
-function pluralCategory(locale: Locale, count: number): Intl.LDMLPluralRule {
-  let rules = pluralRules.get(locale);
-  if (!rules) pluralRules.set(locale, (rules = new Intl.PluralRules(localeTag(locale))));
-  return rules.select(count);
 }
 
 /** The count a `{n}` param carries: a number, or a grouped integer `quantityParams` wrote out. */

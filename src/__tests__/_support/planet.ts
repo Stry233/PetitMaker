@@ -1,4 +1,4 @@
-import { type LandmarkConfig, type MapTemplate, type Rotation } from '../../core/model/types';
+import { TerrainType, type LandmarkConfig, type MapTemplate, type Rotation } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
 import { planetTemplateId, PLANET_MAX_CELLS } from '../../core/model/planet';
 import { deriveBoundary } from '../../core/model/shore';
@@ -7,6 +7,8 @@ import { ANCHOR_LANDMARK } from './anchor';
 import { templateAnchor } from '../../core/model/landmarks';
 import { validatePlanetTemplate } from '../../core/model/planet-validate';
 import { getMapTemplate } from '../../config/maps';
+import { planetTerrain, terrainFromArrays } from '../../core/model/template';
+import { encodePlanetTerrain } from '../../core/model/terrain-text';
 
 /** A fixture option for a planet without a plaza. */
 export const NO_PLAZA = null;
@@ -23,7 +25,8 @@ export function landmarkAt(x: number, y: number, rotation?: Rotation, spec: Land
 }
 
 /** A valid 48 x 32 custom planet with one terrain cell set and a plaza (`plaza: NO_PLAZA` for none);
- *  `landmarks` adds others; `water` adds a pond. */
+ *  `landmarks` adds others; `water` adds a pond. The terrain and water arrays are read as a version-2
+ *  planet file stores them (`terrainFromArrays`). */
 export function planetFixture(
   over: { plaza?: LandmarkConfig | null; landmarks?: LandmarkConfig[]; terrain?: Uint8Array | null; water?: Uint8Array } = {},
 ): MapTemplate {
@@ -34,10 +37,8 @@ export function planetFixture(
   const plaza = over.plaza === undefined ? landmarkAt(12.5, 3) : over.plaza;
   const landmarks = [...(plaza ? [plaza] : []), ...(over.landmarks ?? [])];
   const t = over.terrain === null ? undefined : over.terrain ?? terrain;
-  const body = {
-    width: 48, height: 32, zones, landmarks, ...(t ? { terrain: t } : {}), ...(over.water ? { water: over.water } : {}),
-    chunkGrid: { origin: { x: 0, y: 0 }, columns: 3, rows: 2 },
-  };
+  const cells = terrainFromArrays({ width: 48, height: 32, zones }, t, over.water);
+  const body = { width: 48, height: 32, zones, landmarks, ...(cells ? { cells } : {}), chunkGrid: { origin: { x: 0, y: 0 }, columns: 3, rows: 2 } };
   return { id: planetTemplateId(body), name: { en: 'Bay' }, ...body };
 }
 
@@ -78,4 +79,16 @@ export function worstCasePlanet(): MapTemplate {
   const t: MapTemplate = { id: planetTemplateId(body), name: { en: 'Archipelago' }, ...body };
   if (validatePlanetTemplate(t) !== null) throw new Error('worstCasePlanet: invalid fixture');
   return t;
+}
+
+/** The fixture planet with terrain the version-2 arrays cannot hold: its hill at (10, 10) with a
+ *  round corner, and a fillet beside it at (11, 10). */
+export function shapedPlanet(): MapTemplate {
+  const flat = planetFixture();
+  const plane = [...planetTerrain(flat)];
+  plane[10 * 48 + 10] = { type: TerrainType.Mountain, elevation: 3, corners: ['square', 'fan', 'square', 'square'] };
+  plane[10 * 48 + 11] = { type: TerrainType.Mountain, elevation: 3, patchOnly: true, patchBase: 0, corners: ['tri-NW', 'empty', 'empty', 'empty'] };
+  const { id: _id, name, ...body } = flat;
+  const shaped = { ...body, cells: encodePlanetTerrain(plane) };
+  return { id: planetTemplateId(shaped), name, ...shaped };
 }

@@ -77,9 +77,6 @@ function soleRect(rects: DrawnRect[], grid: GridId): Rect {
   return macro(rects[0]!, grid);
 }
 
-/** One rAF turn: the ghost build and the flash fade both run there. */
-const frame = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() => r()); });
-
 const err = (cells: { x: number; y: number }[], grid: GridId): ValidationError =>
   ({ ruleId: 'T', message: 'test', ...evidenceOn(grid, cells) });
 const bodyErr = (rects: Rect[], grid: GridId): ValidationError =>
@@ -230,35 +227,35 @@ describe('overlay shades: the commit flash', () => {
 });
 
 describe('overlay shades: the ghost', () => {
-  it('lays the cells it is given on the grid it is given, merged per row', async () => {
+  it('lays the cells it is given on the grid it is given, merged per row', () => {
     const overlay = new OverlayLayer(() => {});
     overlay.showGhost(mixedCellSet('terrain', [{ x: 3, y: 4 }, { x: 4, y: 4 }]), { placement: true, valid: false });
-    await frame();
+    overlay.flush();
     const fill = drawn(overlay, 'ghostGraphics')[0]!;
     expect(fill).toEqual({ x: 3 * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.x, y: 4 * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.y, w: 2 * TILE_SIZE, h: TILE_SIZE });
   });
 
-  it('a half-grid ghost draws its cells at half a cell each, a note brush\'s preview card included', async () => {
+  it('a half-grid ghost draws its cells at half a cell each, a note brush\'s preview card included', () => {
     const overlay = new OverlayLayer(() => {});
     // A size-1 note dab centred on the corner (5, 5): the whole cell [4.5, 5.5) as four half cells.
     overlay.showGhost(cellSet('half', [{ x: 9, y: 9 }, { x: 10, y: 9 }, { x: 9, y: 10 }, { x: 10, y: 10 }]), { icon: null, valid: true });
-    await frame();
+    overlay.flush();
     expect(drawn(overlay, 'ghostGraphics')[0]).toEqual({ x: 4.5 * TILE_SIZE, y: 4.5 * TILE_SIZE, w: TILE_SIZE, h: TILE_SIZE });
     overlay.showGhost(cellSet('half', [{ x: 9, y: 9 }, { x: 10, y: 9 }, { x: 9, y: 10 }]), { icon: null, valid: true });
-    await frame();
+    overlay.flush();
     expect(drawn(overlay, 'ghostGraphics').slice(0, 2)).toEqual([
       { x: 4.5 * TILE_SIZE, y: 4.5 * TILE_SIZE, w: TILE_SIZE, h: TILE_SIZE / 2 },
       { x: 4.5 * TILE_SIZE, y: 5 * TILE_SIZE, w: TILE_SIZE / 2, h: TILE_SIZE / 2 },
     ]);
   });
 
-  it('a halfStep item\'s footprint ghosts at its own half-cell anchor, not the whole cell', async () => {
+  it('a halfStep item\'s footprint ghosts at its own half-cell anchor, not the whole cell', () => {
     const overlay = new OverlayLayer(() => {});
     // What `planPlacementGhost` hands over for a 4x1 bridge anchored at (10.5, 12.5).
     overlay.showGhost(mixedCellSet('object', [
       { x: 10.5, y: 12.5 }, { x: 11.5, y: 12.5 }, { x: 12.5, y: 12.5 }, { x: 13.5, y: 12.5 },
     ]), { placement: true, valid: false });
-    await frame();
+    overlay.flush();
     const fill = drawn(overlay, 'ghostGraphics')[0]!;
     expect(fill).toEqual({ x: 10.5 * TILE_SIZE, y: 12.5 * TILE_SIZE, w: 4 * TILE_SIZE, h: TILE_SIZE });
   });

@@ -12,7 +12,8 @@
 // tidied, and an app's own name carries `appName`; the page shows both in the interface language, and
 // a rename or an import gives a plain text instead.
 import {
-  admitBlueprintRecord, BLUEPRINT_NAME_MAX, builtInFolderOf, blueprintPartText, folderReviewText, type BlueprintRecord, type BlueprintTextPart,
+  admitBlueprintRecord, storedBlueprintRecord, BLUEPRINT_NAME_MAX, builtInFolderOf, blueprintPartText, folderReviewText,
+  type BlueprintRecord, type BlueprintTextPart,
 } from '../blueprint';
 import { deleteBlueprintDb, readBlueprintDb, removeBlueprintDb, writeBlueprintDb } from '../../platform/storage/blueprint-db';
 import { readPref, writePref } from '../../platform/storage/prefs';
@@ -73,7 +74,9 @@ export interface BlueprintLibrary {
    *  and rejects with `BlueprintLibraryWiped`, and so does every write until the next `load`; in its turn, after the one in flight,
    *  the backend is cleared and memory emptied. The folder list and the order are left to the reset's own storage clear. */
   wipe(): Promise<void>;
-  save(r: BlueprintRecord): Promise<void>;
+  /** Stores `r`; one new to the order stands before every record saved before it, or after every
+   *  record when `at` is 'last'; one the order holds keeps its place. */
+  save(r: BlueprintRecord, at?: 'last'): Promise<void>;
   rename(id: string, name: string): Promise<void>;
   /** Stores `thumbs` as record `id`'s pictures, keeping every other field as held when the write runs. */
   setThumbs(id: string, thumbs: BlueprintRecord['thumbs']): Promise<void>;
@@ -126,8 +129,8 @@ const withoutPart = (r: BlueprintRecord, part: BlueprintTextPart): BlueprintReco
 const newestFirst = (a: BlueprintRecord, b: BlueprintRecord): number => b.savedAt - a.savedAt || (a.id < b.id ? -1 : 1);
 
 /** How records that landed join the order: a saved one keeps a place it holds, else stands before
- *  every record saved before it; an imported one goes first. */
-type Joining = 'saved' | 'first';
+ *  every record saved before it, or after every record when 'last'; an imported one goes first. */
+type Joining = 'saved' | 'last' | 'first';
 const sameBody = (a: BlueprintRecord, b: BlueprintRecord): boolean => JSON.stringify(a.body) === JSON.stringify(b.body);
 
 export function createBlueprintLibrary(backend: BlueprintBackend, lists: BlueprintLists = PREF_LISTS): BlueprintLibrary {
@@ -185,7 +188,7 @@ export function createBlueprintLibrary(backend: BlueprintBackend, lists: Bluepri
     else for (const id of ids) {
       const r = held.get(id);
       if (!r || next.includes(id)) continue;
-      const older = next.findIndex((o) => { const x = held.get(o); return x !== undefined && newestFirst(r, x) < 0; });
+      const older = how === 'last' ? -1 : next.findIndex((o) => { const x = held.get(o); return x !== undefined && newestFirst(r, x) < 0; });
       next.splice(older < 0 ? next.length : older, 0, id);
     }
     saveOrder(next);
@@ -252,12 +255,12 @@ export function createBlueprintLibrary(backend: BlueprintBackend, lists: Bluepri
     subscribe: (listener) => changed.subscribe(listener),
     version: () => version,
     onUnreviewed: (listener) => unreviewed.subscribe(listener),
-    save(r) {
+    save(r, at) {
       const folder = folderFor(r.folder);
       return run(async () => {
         const into = folder();
         ensureFolder(into);
-        await store([{ ...r, folder: into }], 'saved');
+        await store([{ ...r, folder: into }], at ?? 'saved');
       });
     },
     rename: (id, name) => run(async () => {
@@ -386,7 +389,7 @@ export function memoryBlueprintBackend(): BlueprintBackend {
 
 const idbBackend: BlueprintBackend = {
   all: async () => (await readBlueprintDb()).flatMap((v) => { const r = admitBlueprintRecord(v); return r ? [r] : []; }),
-  put: (r) => writeBlueprintDb(r.id, r),
+  put: (r) => writeBlueprintDb(r.id, storedBlueprintRecord(r)),
   remove: (ids) => removeBlueprintDb(ids),
   clear: () => deleteBlueprintDb().catch(() => {}),
 };

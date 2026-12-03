@@ -9,6 +9,10 @@ import { InstanceSlots } from '../../../../view/map3d/geometry/instance-slots';
 import { objectInstance } from '../../../../view/map3d/geometry/object-meshes';
 import type { PlacedObject } from '../../../../core/model/types';
 import { makeState } from '../../../_support/map-state';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 const original: PlacedObject = { id: 'cabin', catalogId: 'building-fluorite-cabin', position: { x: 6, y: 8 }, rotation: 0, elevation: 0 };
 const destination: PlacedObject = { ...original, position: { x: 10.5, y: 9 }, rotation: 90, elevation: 1 };

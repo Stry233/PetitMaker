@@ -1,0 +1,43 @@
+{
+  "id": "decoration-icy-fluorite-gemstone-set",
+  "category": "decoration",
+  "name": {
+    "en": "Icy Fluorite Gemstone Set",
+    "zh": "萤雪岩宝石组",
+    "ja": "スノーライトの宝石セット",
+    "ru": "Комплект камней «Снежное свечение»",
+    "fr": "Ensemble de gemmes fluorite glacée",
+    "th": "ชุดอัญมณีหินหิมะเรืองแสง",
+    "id": "Icy Fluorite Gem Set"
+  },
+  "icon": "decoration-icy-fluorite-gemstone-set",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "icy-fluorite"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

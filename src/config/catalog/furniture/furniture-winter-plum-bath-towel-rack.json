@@ -1,0 +1,46 @@
+{
+  "id": "furniture-winter-plum-bath-towel-rack",
+  "category": "furniture",
+  "name": {
+    "en": "Winter Plum Bath Towel Rack",
+    "zh": "不知寒梅浴巾架",
+    "ja": "雪中寒梅のタオルラック  ",
+    "ru": "Полотенцедержатель «Зимняя слива»",
+    "fr": "Porte-serviettes prune d'hiver",
+    "th": "ราวแขวนผ้าเช็ดตัวดอกเหมยท้าลมหนาว",
+    "id": "Winter Plum Bath Towel Rack"
+  },
+  "icon": "furniture-winter-plum-bath-towel-rack",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "winter-plum"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

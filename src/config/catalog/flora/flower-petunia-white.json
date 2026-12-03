@@ -4,10 +4,10 @@
   "name": {
     "en": "White Petunia",
     "zh": "白矮牵牛",
-    "ja": "ホワイトペチュニア",
+    "ja": "白いペチュニア",
     "ru": "Белая петуния",
-    "th": "พิทูเนียขาว",
-    "id": "Petunia Putih",
+    "th": "พิทูเนียสีขาว",
+    "id": "White Petunia",
     "fr": "Pétunia blanc"
   },
   "aliases": [
@@ -32,5 +32,9 @@
   "plant": {
     "species": "flower-petunia",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "yellow",
+    "white"
+  ]
 }

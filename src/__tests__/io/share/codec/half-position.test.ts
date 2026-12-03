@@ -2,9 +2,9 @@
 // while half-cell maps must round-trip exact coordinates through both the codec and image path.
 import { describe, it, expect } from 'vitest';
 import { encodeMapPayload, decodeMapPayload } from '../../../../io/share/codec/payload';
-import { createGridState, holdsTemplateTerrain } from '../../../../core/model/template';
+import { createGridState, holdsBase } from '../../../../core/model/template';
 import { canonicalize, canonicalBytes } from '../../../../io/save/canonical';
-import { encodeMap, decodeMap, MODEL_VARIANTS } from '../../../../io/share/codec/map-coder';
+import { encodeMap, decodeMap, MODEL_VARIANTS, modelCanRepresent } from '../../../../io/share/codec/map-coder';
 import { RangeEncoder, RangeDecoder } from '../../../../io/share/codec/bitio';
 import { tokensOf, parseToken } from '../../../../io/share/codec/grid-io';
 import { getMapTemplate } from '../../../../config/maps';
@@ -52,7 +52,7 @@ describe('share codec: half positions are additive', () => {
     const decoded = await decodeMapPayload(bytes);
     // The pinned frame predates the layer-1 mountain under the plaza, so that terrain is cleared before comparing.
     const then = wholeMap();
-    then.cells.forEach((row, y) => row.forEach((cell, x) => { if (cell.terrain && holdsTemplateTerrain(then.template, x, y, cell)) cell.terrain = null; }));
+    then.cells.forEach((row, y) => row.forEach((cell, x) => { if (cell.terrain && holdsBase(then.template, x, y, cell)) cell.terrain = null; }));
     expect(canonicalBytes(decoded.canonical)).toEqual(canonicalBytes({ ...canonicalize(then), version: 1 }));
   });
 
@@ -94,6 +94,8 @@ describe('share codec: half positions are additive', () => {
     const code = (objects: SaveObject[], variant: number) =>
       encodeMap(new RangeEncoder(), template, cells, objects, MODEL_VARIANTS[variant]!);
     // Whole-cell variants cannot store offsets; no variant supports quarter-cell positions.
+    expect(modelCanRepresent(template, cells, at(10.5, 10), MODEL_VARIANTS[0]!)).toBe(false);
+    expect(modelCanRepresent(template, cells, at(10.5, 10), MODEL_VARIANTS[2]!)).toBe(true);
     expect(() => code(at(10.5, 10), 0)).toThrow(/half/);
     expect(() => code(at(10.25, 10), 2)).toThrow(/half grid/);
   });
@@ -129,7 +131,7 @@ describe('share codec: half positions are additive', () => {
     const objects = [...(res as { state: GridState }).state.objects.values()];
     expect(objects.find((o) => o.catalogId === 'ramp-teak-stair')!.position).toEqual(ramp.position);
     expect(objects.find((o) => o.catalogId === 'bridge-teak')!.position).toEqual(bridge.position);
-  }, 60_000);
+  });
 
   it('carries a half anchor under both parities', () => {
     const template = getMapTemplate('hexia');

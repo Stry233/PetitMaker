@@ -1,0 +1,45 @@
+{
+  "id": "decoration-safety-barricade",
+  "category": "outdoor",
+  "name": {
+    "en": "Safety Barricade",
+    "zh": "安全护栏",
+    "ja": "安全バリケード",
+    "ru": "Защитное ограждение",
+    "fr": "Barrière de sécurité",
+    "th": "ราวกั้นนิรภัย",
+    "id": "Safety Barricade"
+  },
+  "icon": "decoration-safety-barricade",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

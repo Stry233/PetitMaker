@@ -1,0 +1,42 @@
+{
+  "id": "decoration-aquaponics-grow-bed",
+  "category": "decoration",
+  "name": {
+    "en": "Aquaponics Grow Bed",
+    "zh": "鱼菜共生种植架",
+    "ja": "アクアポニックス栽培ラック",
+    "ru": "Аквапонный стеллаж",
+    "fr": "Système de culture aquaponique",
+    "th": "ชั้นปลูกอควาโปนิกส์",
+    "id": "Aquaponics Grow Bed"
+  },
+  "icon": "decoration-aquaponics-grow-bed",
+  "width": 1,
+  "height": 1,
+  "loadValue": 135.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

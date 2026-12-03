@@ -85,6 +85,13 @@ export class OverlayLayer implements NoteGhostHost {
     );
   }
 
+  /** Builds the ghosts asked for since the last frame; the renderer calls it in every frame it draws,
+   *  before drawing, so a ghost lands in the frame that shows the pointer move asking for it. */
+  flush(): void {
+    this.ghosts.flush();
+    this.noteGhost.flush();
+  }
+
   /** Cancels every beat and frame the layer holds and turns later calls into no-ops. The renderer
    *  calls it before destroying its app, so no frame outlives the Graphics it draws into. */
   dispose(): void {

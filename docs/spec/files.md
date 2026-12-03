@@ -20,7 +20,8 @@ This area covers how a map leaves PetitMaker and comes back: JSON map files, the
 - **FILE-11** A map file or share code written by a newer version is refused with a message asking the user to update; opening a file in a release older than the one that wrote it is not a goal. Source: owner ruling 2026-10-14.
 - **FILE-12** A file that is not JSON, is malformed, is cut short anywhere, carries a format version no release wrote, does not fit the planet it names, or names a planet this version neither has nor finds in the file is refused with a message about the file (damaged or not a map file, or made for a planet this version lacks) that never speaks of an image; it never opens as a different map, and the open map stays as it was. Source: file format.
 - **FILE-13** An imported file larger than the import limit is refused without being read, with a message giving the limit.
-- **FILE-14** An object whose catalog item was retired opens as the item that replaced it, in map files, share codes, autosaves and imported undo history alike. Source: file format.
+- **FILE-14** An object whose catalog item was retired opens as the item that replaced it, in map files, share codes, autosaves, imported undo history, blueprints and copies alike, and the assistant's records name it as that item; the Small Trading Rack opens as the Medium Trading Rack, standing and turned as it was. Source: file format; owner ruling 2026-12-01.
+- **FILE-35** An object whose catalog item's footprint changed after the file holding it was written opens where it stood: a house keeps its door cell and the side its door faces, and anything else keeps its centre. This holds for map files, share codes, autosaves and their undo history, blueprints and copies, written by any earlier release and across any later change of footprint. Source: file format.
 - **FILE-15** An item withdrawn from the catalog's offers still opens and draws on every map that holds it.
 
 ## Autosave and restore

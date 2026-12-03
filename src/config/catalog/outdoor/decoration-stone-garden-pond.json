@@ -1,0 +1,44 @@
+{
+  "id": "decoration-stone-garden-pond",
+  "category": "outdoor",
+  "name": {
+    "en": "Stone Garden Pond",
+    "zh": "石园静水池",
+    "ja": "石庭の水鉢",
+    "ru": "Тихий пруд «Сад камней»",
+    "fr": "Bassin tranquille jardin de pierre",
+    "th": "สระน้ำนิ่งสวนหิน",
+    "id": "Stone Garden Pond"
+  },
+  "icon": "decoration-stone-garden-pond",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "stone-garden"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ]
+}

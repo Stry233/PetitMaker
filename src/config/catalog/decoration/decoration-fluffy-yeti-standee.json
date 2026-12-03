@@ -1,0 +1,43 @@
+{
+  "id": "decoration-fluffy-yeti-standee",
+  "category": "decoration",
+  "name": {
+    "en": "Fluffy Yeti Standee",
+    "zh": "绒绒雪怪合影板",
+    "ja": "もふもふ雪男の撮影パネル  ",
+    "ru": "Фоторамка с пушистым йети",
+    "fr": "Panneau photo du monstre des neiges pelucheux",
+    "th": "ป้ายคัตเอาต์ถ่ายรูปหิมะนุ่มฟู",
+    "id": "Fluffy Yeti Standee"
+  },
+  "icon": "decoration-fluffy-yeti-standee",
+  "width": 2,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "fluffy-snow"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

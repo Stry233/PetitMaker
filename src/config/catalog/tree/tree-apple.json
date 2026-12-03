@@ -7,7 +7,7 @@
     "ja": "リンゴの木",
     "ru": "Яблоня",
     "th": "ต้นแอปเปิล",
-    "id": "Pohon Apel",
+    "id": "Apple Tree",
     "fr": "Pommier"
   },
   "aliases": [
@@ -36,5 +36,8 @@
   "plant": {
     "species": "tree-apple",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ]
 }

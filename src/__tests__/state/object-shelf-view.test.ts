@@ -1,6 +1,6 @@
 /**
- * What the object shelf shows: the category it opens on, the planting card a row offers, its tabs
- * under a narrowing, and where the brush button stands and can paint.
+ * What the object shelf shows: the tab it opens on, the planting card a row offers, its tabs under a
+ * narrowing, and where the brush button stands and can paint.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { ItemCategory } from '../../config/catalog/categories';
@@ -8,34 +8,39 @@ import { getCatalogByCategory } from '../../state/catalog';
 import { placesOneAtATime } from '../../state/object-geometry';
 import { nextEditMode, REST_INPUTS, type Arming } from '../../state/editing/edit-mode';
 import {
-  OBJECT_SHELF_TABS, brushBarRefusal, objectShelfView, openingCategory, planetShelfItems, revealingCard,
+  OBJECT_SHELF_TABS, brushBarRefusal, objectShelfView, openingTab, planetShelfItems, revealingCard, tabItems,
 } from '../../state/object-shelf-view';
 import { useEditorStore } from '../../state/store';
 import { resetStore } from '../_support/store';
 import { macroForShelfCategory } from '../../tools/macros/facts';
 
 const patchOf = macroForShelfCategory;
-/** A category whose row offers a planting card, and one whose row offers none. */
-const PLANTED = OBJECT_SHELF_TABS.find((tab) => patchOf(tab.category) !== null)!.category;
-const UNPLANTED = OBJECT_SHELF_TABS.find((tab) => patchOf(tab.category) === null)!.category;
+/** A one-category tab whose row offers a planting card, and one whose row offers none. */
+const single = OBJECT_SHELF_TABS.filter((tab) => tab.categories.length === 1);
+const PLANTED = single.find((tab) => patchOf(tab.categories[0]!) !== null)!.id as ItemCategory;
+const UNPLANTED = single.find((tab) => patchOf(tab.categories[0]!) === null)!.id as ItemCategory;
 const view = (over: Partial<Parameters<typeof objectShelfView>[0]> = {}) => objectShelfView({
-  query: '', category: PLANTED, all: getCatalogByCategory(PLANTED), chooser: false, sourced: false, patchOf, ...over,
+  query: '', tab: PLANTED, all: getCatalogByCategory(PLANTED), chooser: false, sourced: false, patchOf, ...over,
 });
 
-describe('the category the shelf opens on', () => {
-  it("is the armed item's, else the planting card's, else the tab it was left on, else the first", () => {
+describe('the tab the shelf opens on', () => {
+  it("is the tab it was left on where that holds what is armed, else the armed item's or planting card's, else the first", () => {
     const item = getCatalogByCategory(ItemCategory.Bridge)[0]!;
-    expect(openingCategory({ itemId: item.id, macro: null }, patchOf)).toBe(ItemCategory.Bridge);
-    expect(openingCategory({ itemId: null, macro: patchOf(PLANTED) }, patchOf)).toBe(PLANTED);
-    expect(openingCategory({ itemId: null, macro: null }, patchOf, UNPLANTED)).toBe(UNPLANTED);
-    expect(openingCategory({ itemId: null, macro: null }, patchOf)).toBe(OBJECT_SHELF_TABS[0]!.category);
+    expect(openingTab({ itemId: item.id, macro: null }, patchOf)).toBe(ItemCategory.Bridge);
+    expect(openingTab({ itemId: item.id, macro: null }, patchOf, 'all'), 'All holds every item').toBe('all');
+    expect(openingTab({ itemId: item.id, macro: null }, patchOf, PLANTED)).toBe(ItemCategory.Bridge);
+    expect(openingTab({ itemId: null, macro: patchOf(PLANTED) }, patchOf)).toBe(PLANTED);
+    expect(openingTab({ itemId: null, macro: patchOf(PLANTED) }, patchOf, 'all'), 'All offers no planting card').toBe(PLANTED);
+    expect(openingTab({ itemId: null, macro: null }, patchOf, UNPLANTED)).toBe(UNPLANTED);
+    expect(openingTab({ itemId: null, macro: null }, patchOf)).toBe('all');
   });
 });
 
 describe("the shelf's row", () => {
-  it('offers the planting card first in the categories it plants, never in a search or a narrowed row', () => {
+  it('offers the planting card first on the tabs of the categories it plants, never on All, in a search or a narrowed row', () => {
     expect(view().patchId).toBe(patchOf(PLANTED));
-    expect(view({ category: UNPLANTED, all: getCatalogByCategory(UNPLANTED) }).patchId).toBeNull();
+    expect(view({ tab: UNPLANTED, all: getCatalogByCategory(UNPLANTED) }).patchId).toBeNull();
+    expect(view({ tab: 'all', all: tabItems('all') }).patchId).toBeNull();
     expect(view({ query: 'tree' }).patchId).toBeNull();
     expect(view({ only: () => true }).patchId).toBeNull();
   });
@@ -43,7 +48,7 @@ describe("the shelf's row", () => {
   it('shows only the tabs that still hold something under a narrowing', () => {
     const only = (item: { category: string }) => item.category === ItemCategory.Bridge;
     const narrowed = view({ only });
-    expect(narrowed.tabs.map((tab) => tab.category)).toEqual([ItemCategory.Bridge]);
+    expect(narrowed.tabs.map((tab) => tab.id)).toEqual(['all', ItemCategory.Bridge]);
     expect(narrowed.items.every(only)).toBe(true);
   });
 
@@ -51,8 +56,9 @@ describe("the shelf's row", () => {
     expect(view().brushes).toBe(true);
     expect(view({ chooser: true }).brushes).toBe(false);
     const oneAtATime = getCatalogByCategory(ItemCategory.Bridge).filter(placesOneAtATime);
-    expect(view({ category: ItemCategory.Bridge, all: oneAtATime }).paints).toBe(false);
+    expect(view({ tab: ItemCategory.Bridge, all: oneAtATime }).paints).toBe(false);
     expect(view().paints).toBe(true);
+    expect(view({ tab: 'all', all: tabItems('all') }).paints).toBe(true);
   });
 
   it("is a planet session's own landmarks, with no tabs, search or brush", () => {
@@ -63,9 +69,10 @@ describe("the shelf's row", () => {
     expect(planet.patchId).toBeNull();
   });
 
-  it('reveals an asked-for card once its own tab shows with no query', () => {
+  it('reveals an asked-for card once a tab holding it shows with no query', () => {
     const item = getCatalogByCategory(UNPLANTED)[0]!;
     expect(revealingCard(item.id, '', UNPLANTED)).toBe(item.id);
+    expect(revealingCard(item.id, '', 'all')).toBe(item.id);
     expect(revealingCard(item.id, 'x', UNPLANTED)).toBeNull();
     expect(revealingCard(item.id, '', PLANTED)).toBeNull();
   });

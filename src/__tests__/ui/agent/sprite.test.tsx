@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { Icon, IconSprite, type IconId, type SetMarkId } from '../../../ui/agent/parts/sprite';
-import { CheckIcon, ChevronIcon, CloseIcon, ExternalLinkIcon, QuestionIcon, WarningIcon } from '../../../ui/primitives/line-glyphs';
+import { CheckIcon, ChevronIcon, CloseIcon, ExternalLinkIcon, GearIcon, QuestionIcon, WarningIcon } from '../../../ui/primitives/line-glyphs';
 
 /** The panel's names for the set's marks, with the mark each must draw. */
 const SET_MARKS: Record<SetMarkId, () => JSX.Element> = {
@@ -14,6 +14,7 @@ const SET_MARKS: Record<SetMarkId, () => JSX.Element> = {
   'pw-question': () => <QuestionIcon size={15} />,
   'pw-warning': () => <WarningIcon size={15} />,
   'pw-link-out': () => <ExternalLinkIcon size={15} />,
+  'pw-settings': () => <GearIcon size={15} />,
 };
 
 /**
@@ -26,7 +27,7 @@ const ICON_IDS: Exclude<IconId, SetMarkId>[] = [
   'pw-ramp', 'pw-object-place', 'pw-object-remove', 'pw-rotate', 'pw-trim-corner', 'pw-clear',
   'pw-scatter', 'pw-forest', 'pw-decorate', 'pw-generator', 'pw-inspect', 'pw-evaluate',
   'pw-search-sites', 'pw-skill', 'pw-plan', 'pw-subagent', 'pw-export', 'pw-snapshot',
-  'pw-settings', 'pw-history', 'pw-region-frame', 'pw-key', 'pw-send', 'pw-stop',
+  'pw-history', 'pw-region-frame', 'pw-key', 'pw-send', 'pw-stop',
   'pw-pause', 'pw-resume', 'pw-skip-forward', 'pw-undo-arrow',
   'pw-rewind', 'pw-take-back', 'pw-drag-handle', 'pw-retry-clock',
   'pw-plug', 'pw-tick-ok', 'pw-tick-run', 'pw-tick-revert', 'pw-tick-error',

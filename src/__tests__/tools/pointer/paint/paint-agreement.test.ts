@@ -62,7 +62,7 @@ const SITUATIONS: Situation[] = [
   },
   {
     name: 'a cell occupied by a building',
-    setup: (_s, e) => placeFixture(e, 'building-stall', AT),
+    setup: (_s, e) => placeFixture(e, 'other-medium-trading-rack', AT),
   },
   {
     name: 'layer 1 locked',

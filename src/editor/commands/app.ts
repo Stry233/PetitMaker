@@ -4,7 +4,6 @@
  * setter or verb the interface calls and adds no state of its own.
  */
 import { ELEVATION_MAX, PLACEMENT_GRID, TERRAIN_GRID, layerNumber } from '../../core/game/profile';
-import { LOCALES, isLocale } from '../../core/model/locale';
 import type { I18nKey } from '../../i18n/keys';
 import type { JsonSections } from '../../io/export/json-sections';
 import { FOOTER_FILL, FOOTER_TEMPLATE_MAX, FOOTER_TOKENS, unknownFooterTokens } from '../../io/export/footer-template';
@@ -23,7 +22,7 @@ import { prepareFileExport, prepareImageExport } from '../export/prepared';
 import { exportShots, setExportShotCount } from '../export/shots';
 import { applyExportPreset } from '../review/edition-review';
 import { switchLocale } from '../session/locale';
-import { SUPPORTS_PICTURE_IMPORT } from '../../platform/build/edition';
+import { EDITION_LOCALES, SUPPORTS_PICTURE_IMPORT, offersLocale } from '../../platform/build/edition';
 import { hasWebGL2 } from '../../platform/device/device-quality';
 import type { RunCommandId } from '../../state/keymap/registry';
 import { PASTE_AT_CELL } from './selection';
@@ -94,8 +93,8 @@ const LAYER_ARG: CommandArg = {
 const elevationOf = (layer: CommandValue | undefined): number => Number(layer) - layerNumber(0);
 const layerList = (elevations: readonly number[]): string => [...elevations].sort((a, b) => a - b).map(layerNumber).join(', ');
 
-/** Windows that stand only inside another window's flow, so none is opened on its own. */
-const FLOW_WINDOWS: ReadonlySet<ModalId> = new Set<ModalId>(['landmarkRepair', 'planetImport']);
+/** Windows that stand only inside another window's flow or a visit's start, so none is opened on its own. */
+const FLOW_WINDOWS: ReadonlySet<ModalId> = new Set<ModalId>(['landmarkRepair', 'planetImport', 'startChoice']);
 const OPENABLE_WINDOWS: readonly ModalId[] = MODAL_IDS.filter((id) => !FLOW_WINDOWS.has(id));
 const WINDOW_LABELS: Readonly<Partial<Record<ModalId, I18nKey>>> = {
   help: 'modal.help_title', keyboard: 'modal.keyboard_title', settings: 'modal.settings_title', about: 'modal.about_title',
@@ -218,10 +217,10 @@ export const UNBOUND_COMMANDS: readonly Command[] = [
   {
     id: 'settings.language', effect: 'change', target: 'app', labelKey: 'modal.settings_language',
     description: 'The interface language.',
-    args: [{ name: 'value', kind: 'enum', values: LOCALES, description: 'The locale to switch to.' }],
+    args: [{ name: 'value', kind: 'enum', values: EDITION_LOCALES, description: 'The locale to switch to.' }],
     current: () => store().locale,
     invoke({ value }) {
-      if (!isLocale(value)) return refuse('Unknown locale.');
+      if (!offersLocale(value)) return refuse('Unknown locale.');
       switchLocale(value);
       return `The interface language switches to ${value} once its strings have loaded.`;
     },

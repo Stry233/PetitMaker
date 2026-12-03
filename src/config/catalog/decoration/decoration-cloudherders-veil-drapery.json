@@ -1,0 +1,50 @@
+{
+  "id": "decoration-cloudherders-veil-drapery",
+  "category": "decoration",
+  "name": {
+    "en": "Cloudherder's Veil Drapery",
+    "zh": "牧流云霞布帷幔",
+    "ja": "流れる雲の夕焼けベール",
+    "ru": "Ламбрекен «Парящее облако»",
+    "fr": "Draperie voilée berger-nuage",
+    "th": "ม่านโปร่งเมฆพริ้ว",
+    "id": "Cloudherder's Veil Drapery"
+  },
+  "icon": "decoration-cloudherders-veil-drapery",
+  "width": 3,
+  "height": 1,
+  "loadValue": 224.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "cloudherder"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "顶挂物",
+    "Ceiling Decor",
+    "天花板挂饰",
+    "Ceiling Hanging"
+  ]
+}

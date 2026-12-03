@@ -238,7 +238,7 @@ describe('reduced motion — the About-modal A<->B view transition is instant', 
   beforeAll(async () => {
     const { unmount } = renderModal();
     fireEvent.click(screen.getByTestId('legal-row-privacy'));
-    await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' }, { timeout: 5000 });
+    await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' });
     unmount();
   });
 
@@ -283,7 +283,7 @@ describe('accessible names — back button, language selector', () => {
     LEGAL.canonicalOrigin = 'https://petit-maker.example';
     renderModal();
     fireEvent.click(screen.getByTestId('legal-row-privacy'));
-    await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' }, { timeout: 5000 });
+    await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' });
 
     expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Document language' })).toBeTruthy();

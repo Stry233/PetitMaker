@@ -1,7 +1,9 @@
-/** Changing the open planet, carrying the build across or starting over: what Change Planet offers
- *  and what its main action does, and the switch itself (`changePlanet`), run once at a time, which
- *  closes the window and announces the arrival for every caller. */
+/** Changing the open planet, from its original terrain, from flat ground or with the build carried
+ *  across: what Change Planet offers and what its main action does, and the switch itself
+ *  (`changePlanet`), run once at a time, which closes the window and announces the arrival for every
+ *  caller. */
 import type { MapTemplate } from '../../core/model/types';
+import { hasOriginalTerrain, type PlanetStart } from '../../core/model/template';
 import type { Locale } from '../../core/model/locale';
 import { isCustomTemplate } from '../../core/model/planet';
 import { MAP_LIST } from '../../config/maps';
@@ -21,25 +23,56 @@ import { newMap, transferMap, type TransferOutcome } from '../operations';
 /** What carrying the build reported, or null where the planet started over. */
 type PlanetChange = TransferOutcome | null;
 
-/** The editor's port with a carried map opened as any loaded map is: through the load's repair and
- *  its gate (`landmark-repair.ts:openThroughRepair`). */
-const carryPort: EditorPort = {
+/** A way a map starts on the planet chosen: from its original terrain, from flat ground, or with the
+ *  current build carried across. */
+export type StartChoice = PlanetStart | 'carry';
+
+/** The editor's port with a map from elsewhere, carried or laid from a planet's own terrain, opened as
+ *  any loaded map is: through the load's repair and its gate (`landmark-repair.ts:openThroughRepair`). */
+const gatedPort: EditorPort = {
   ...editorPort,
   installLoaded: (state, registry) => {
-    // The carried map before the clearance, for Export first: its cells and objects copied, the rest shared.
+    // The map before the clearance, for Export first: its cells and objects copied, the rest shared.
     const asCarried = { ...state, ...cloneGridState(state) };
     const { report } = clearUnderLandmarks(state, registry);
     openThroughRepair(report, state, () => editorPort.installLoaded(state, registry), { kind: 'map', state: asCarried });
   },
 };
 
-/** Opens `target`, carrying the build when asked and possible, and puts the armed tool down. */
-export function switchPlanet(target: string | MapTemplate, carry: boolean): PlanetChange {
-  const kit = carry ? currentEditor() : null;
-  const outcome = kit ? transferMap(carryPort, kit, { target, carry: true }) : null;
-  if (!outcome) newMap(editorPort, target);
+/** Opens `target` afresh from its original terrain or from flat ground, as `start` asks: what a
+ *  fresh start of Change Planet opens and what the page opens first. */
+export function openFresh(target: string | MapTemplate, start: PlanetStart): void {
+  if (start === 'original') newMap(gatedPort, target, 'original');
+  else newMap(editorPort, target);
+}
+
+/** Opens `target` as `start` asks, carrying the build where it asks and there is one, and puts the
+ *  armed tool down. */
+export function switchPlanet(target: string | MapTemplate, start: StartChoice): PlanetChange {
+  const kit = start === 'carry' ? currentEditor() : null;
+  const outcome = kit ? transferMap(gatedPort, kit, { target, carry: true }) : null;
+  if (!outcome) openFresh(target, start === 'original' ? 'original' : 'flat');
   useEditorStore.getState().setEditMode({ mode: null });
   return outcome;
+}
+
+/** The ways a map can start on `target`, in the order the window shows them: its original terrain
+ *  where it has terrain beyond its base, flat ground always, and the build where the map holds one
+ *  and `target` is another planet. */
+export function startsOffered(f: { target: MapTemplate; startingOver: boolean; hasBuild: boolean }): StartChoice[] {
+  return [
+    ...(hasOriginalTerrain(f.target) ? ['original' as const] : []),
+    'flat',
+    ...(f.hasBuild && !f.startingOver ? ['carry' as const] : []),
+  ];
+}
+
+/** The way chosen when the start step opens: the build where it can come along, else `preferred`
+ *  (Settings' start for new maps) where offered, else the original terrain, else flat ground. */
+export function defaultStart(offered: readonly StartChoice[], preferred: PlanetStart): StartChoice {
+  if (offered.includes('carry')) return 'carry';
+  if (offered.includes(preferred)) return preferred;
+  return offered.includes('original') ? 'original' : 'flat';
 }
 
 /** One planet the window can choose: a built-in by its template id, a saved one by its entry id, and an
@@ -98,48 +131,43 @@ export function planetPick({ entries, locale, here, chosenKey }: PickInputs): Pl
   };
 }
 
-/** Where the window stands: choosing the planet, or asking whether the build comes along. */
-export type SwitchStep = 'pick' | 'carry';
+/** Where the window stands: choosing the planet, or choosing how the map starts on it. */
+export type SwitchStep = 'pick' | 'start';
 
 /** What the window's footer offers on `step`: the main action's verb (switch to the pick, start it
- *  over, or go on to the carry question), whether it is unavailable (starting over a map with
- *  nothing on it), and whether Export first stands beside it, which it does wherever the switch
- *  would leave edits not yet exported behind. */
-export function switchFooter(f: { step: SwitchStep; startingOver: boolean; hasBuild: boolean; unsaved: boolean }): {
+ *  over, or go on to the ways to start where `offered` holds more than one), whether it is
+ *  unavailable (starting over a map with nothing on it where flat ground is the planet's one start),
+ *  and whether Export first stands beside it, which it does wherever the press would replace a build
+ *  not yet exported. */
+export function switchFooter(f: { step: SwitchStep; offered: readonly StartChoice[]; startingOver: boolean; hasBuild: boolean; unsaved: boolean }): {
   verb: 'switch' | 'start-over' | 'next'; disabled: boolean; exportFirst: boolean;
 } {
-  const asks = f.step === 'carry' || !(f.startingOver || f.hasBuild);
+  const asks = f.step === 'pick' && f.offered.length > 1;
   return {
-    verb: asks ? 'switch' : f.startingOver ? 'start-over' : 'next',
-    disabled: f.step === 'pick' && f.startingOver && !f.hasBuild,
-    exportFirst: f.unsaved && (f.step === 'carry' || (f.startingOver && f.hasBuild)),
+    verb: asks ? 'next' : f.startingOver ? 'start-over' : 'switch',
+    disabled: !asks && f.step === 'pick' && f.startingOver && !f.hasBuild,
+    exportFirst: !asks && f.unsaved && f.hasBuild,
   };
-}
-
-/** What the main action does on the pick step: switch at once where it starts the planet over or
- *  there is nothing to carry, else ask about the carry. */
-export function pickStepGoes(startingOver: boolean, hasBuild: boolean): 'switch' | 'carry' {
-  return startingOver || !hasBuild ? 'switch' : 'carry';
 }
 
 /** How a switch ended: what its carry reported, null where the planet started over, or that it threw. */
 type PlanetSwitchEnd = PlanetChange | 'failed';
 
 /**
- * Moves the map to `target` as Change Planet's main action and `planets.switch` both do, one switch
- * at a time, after the busy state paints, since the replay takes the thread. A switch that ran
- * closes Change Planet and announces the arrival (`arrival.ts`) to whichever surface says it; one
- * that throws leaves the visitor where they were with the window working, and says so. `settled`
- * hears how it ended. False when a switch is already under way.
+ * Moves the map to `target`, started as `start` asks, as Change Planet's main action and
+ * `planets.switch` both do, one switch at a time, after the busy state paints, since the replay takes
+ * the thread. A switch that ran closes Change Planet and announces the arrival (`arrival.ts`) to
+ * whichever surface says it; one that throws leaves the visitor where they were with the window
+ * working, and says so. `settled` hears how it ended. False when a switch is already under way.
  */
-export function changePlanet(target: string | MapTemplate, carry: boolean, settled?: (end: PlanetSwitchEnd) => void): boolean {
+export function changePlanet(target: string | MapTemplate, start: StartChoice, settled?: (end: PlanetSwitchEnd) => void): boolean {
   const store = useEditorStore.getState();
   if (store.planetSwitching) return false;
   store.setPlanetSwitching(true);
   onAfterPaint(() => {
     let end: PlanetSwitchEnd = 'failed';
     try {
-      end = switchPlanet(target, carry);
+      end = switchPlanet(target, start);
     } catch (error) {
       console.error('[planet] switch failed', error);
       showToast(translate('planet.switch_failed'), 'error');

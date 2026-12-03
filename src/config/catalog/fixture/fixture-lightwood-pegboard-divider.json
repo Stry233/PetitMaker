@@ -1,0 +1,42 @@
+{
+  "id": "fixture-lightwood-pegboard-divider",
+  "category": "fixture",
+  "name": {
+    "en": "Lightwood Pegboard Divider",
+    "zh": "洞洞浅木隔板",
+    "ja": "白いペグボードの間仕切り",
+    "ru": "Перфорированная светлая панель",
+    "fr": "Cloison perforée en bois clair",
+    "th": "ฉากกั้นไม้ลายฉลุสีอ่อน",
+    "id": "Lightwood Pegboard Divider"
+  },
+  "icon": "fixture-lightwood-pegboard-divider",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

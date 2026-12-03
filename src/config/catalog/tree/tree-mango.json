@@ -7,7 +7,7 @@
     "ja": "マンゴーの木",
     "ru": "Манговое дерево",
     "th": "ต้นมะม่วง",
-    "id": "Pohon Mangga",
+    "id": "Mango Tree",
     "fr": "Manguier"
   },
   "aliases": [
@@ -36,5 +36,8 @@
   "plant": {
     "species": "tree-mango",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ]
 }

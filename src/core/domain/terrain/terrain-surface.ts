@@ -3,7 +3,7 @@
  * an object or a paint stands on. A Γ patch is a cosmetic fillet over its real base, so placement,
  * painting, support and bridges read these rather than the raw elevation.
  */
-import { TerrainType, type TerrainCell } from '../../model/types';
+import { TerrainType, type StandingSurface, type TerrainCell } from '../../model/types';
 
 /** The real structural top a cell contributes as mass. A Γ patch is a cosmetic fillet: it adds no mass of
  *  its own — its support is whatever the cell already was when the corner was cut (`patchBase`): 0 for a
@@ -49,6 +49,12 @@ export function solidTopOf(t: TerrainCell | null | undefined, type: TerrainType)
 export function realSurface(t: TerrainCell | null | undefined): { type: TerrainType; elevation: number } | null {
   const top = surfaceTop(t);
   return top < 0 ? null : { type: t!.type, elevation: top };
+}
+
+/** The surface an object on this cell stands on: water where its real surface is water, ground
+ *  (bare, or a mountain's top) everywhere else. */
+export function standingSurfaceOf(t: TerrainCell | null | undefined): StandingSurface {
+  return realSurface(t)?.type === TerrainType.Water ? 'water' : 'ground';
 }
 
 /** Placement elevation of a cell's real surface (ground = 0). Allocation-free equivalent of

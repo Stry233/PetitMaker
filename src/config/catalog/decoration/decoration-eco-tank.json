@@ -1,0 +1,52 @@
+{
+  "id": "decoration-eco-tank",
+  "category": "decoration",
+  "name": {
+    "en": "Eco-Tank",
+    "zh": "生态缸",
+    "ja": "エコテラリウム",
+    "ru": "Эко-резервуар",
+    "fr": "Éco-vivarium",
+    "th": "ตู้ระบบนิเวศ",
+    "id": "Eco-Tank"
+  },
+  "icon": "decoration-eco-tank",
+  "width": 1,
+  "height": 1,
+  "loadValue": 1400,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

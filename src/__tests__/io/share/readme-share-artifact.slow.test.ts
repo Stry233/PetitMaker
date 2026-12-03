@@ -69,5 +69,5 @@ describe('README share-map artifacts', () => {
     // the older code, so the two agree on the ground and on how many objects stand, not on where
     // each object stands.
     expect(terrainOf(states[1]!)).toBe(terrainOf(states[0]!));
-  }, 240_000);
+  });
 });

@@ -152,7 +152,7 @@ describe('one press, more than one way to pave it', () => {
         expect(j2, `seeds ${i + 1} and ${j + 1} lay the same network (jaccard ${j2.toFixed(3)})`).toBeLessThan(0.75);
       }
     }
-  }, 120000);
+  });
 
   it('the same seed lays the same network, every time', () => {
     const shot = (): string => {
@@ -163,7 +163,7 @@ describe('one press, more than one way to pave it', () => {
     const first = shot();
     expect(first.length, 'the fixture laid nothing to compare').toBeGreaterThan(0);
     for (let n = 0; n < 3; n++) expect(shot()).toBe(first);
-  }, 120000);
+  });
 });
 
 describe('a re-press replaces its own last answer', () => {
@@ -202,7 +202,7 @@ describe('a re-press replaces its own last answer', () => {
     expect(kit.executor.historyDepth()).toBe(depth);
     expect(networkCells(kit.state).size, 'undo left pavement standing').toBe(0);
     expect(new Set(kit.state.objects.keys())).toEqual(standing);
-  }, 180000);
+  });
 
   it('a road the user painted is not the press\'s to take back', () => {
     const kit = loadMap();
@@ -230,7 +230,7 @@ describe('a re-press replaces its own last answer', () => {
 
     expect(kit.state.objects.has(hand!.id), 'the hand-painted road was taken back with the press\'s own')
       .toBe(true);
-  }, 180000);
+  });
 
   it('with no memory of its own work, a press behaves exactly as a first press does', () => {
     // After a reload the roads stand and their ids are gone, as with no `replace`.
@@ -239,7 +239,7 @@ describe('a re-press replaces its own last answer', () => {
     const again = applyMacro(kit, 'roads', { seed: 2 });
     expect(again.changes).toBe(0);
     expect(again.code, again.reason ?? '').toBe('already-connected');
-  }, 120000);
+  });
 
   it('a press over a painted region takes back only what stands inside it', () => {
     const kit = loadMap();
@@ -260,5 +260,5 @@ describe('a re-press replaces its own last answer', () => {
     const after = networkCells(kit.state);
     const stripped = outside.filter((k) => !after.has(k));
     expect(stripped, 'a regioned press stripped pavement outside its own region').toEqual([]);
-  }, 180000);
+  });
 });

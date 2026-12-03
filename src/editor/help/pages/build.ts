@@ -68,7 +68,7 @@ export const BUILD_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.objects.lede',
     entryKey: 'help.objects.entry',
     sections: [
-      { kind: 'prose', anchor: 'objects-tabs', titleKey: 'help.objects.tabs_t', bodyKeys: ['help.objects.tabs_b1'] },
+      { kind: 'prose', anchor: 'objects-tabs', titleKey: 'help.objects.tabs_t', bodyKeys: ['help.objects.tabs_b1', 'help.objects.explorer_b1'] },
       { kind: 'prose', anchor: 'objects-pick', titleKey: 'help.select.pick_t', bodyKeys: ['help.objects.pick_b1'] },
       { kind: 'prose', anchor: 'objects-place', titleKey: 'help.objects.place_t', bodyKeys: ['help.objects.place_b1', 'help.objects.place_b2', 'help.objects.place_b3'] },
       { kind: 'prose', anchor: 'objects-limit', titleKey: 'help.objects.limit_t', bodyKeys: ['help.objects.limit_b1'] },

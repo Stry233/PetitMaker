@@ -1,0 +1,57 @@
+{
+  "id": "decoration-clementine-tea-set",
+  "category": "decoration",
+  "name": {
+    "en": "Clementine Tea Set",
+    "zh": "橘子茶壶组",
+    "ja": "オレンジのティーセット",
+    "ru": "Чайный сервиз «Мандарин»",
+    "fr": "Service à thé clémentine",
+    "th": "ชุดน้ำชาลายส้ม",
+    "id": "Clementine Tea Set"
+  },
+  "icon": "decoration-clementine-tea-set",
+  "width": 1,
+  "height": 1,
+  "loadValue": 138.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "white",
+    "orange"
+  ],
+  "gameWords": [
+    "摆件",
+    "厨房用品",
+    "Kitchenware",
+    "餐具",
+    "Tableware"
+  ]
+}

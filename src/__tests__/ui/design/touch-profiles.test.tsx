@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, waitFor } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { spec } from '../../_support/spec';
@@ -30,7 +30,8 @@ const under = (inputMode: InputMode) => ({ children }: { children: ReactNode }) 
   </MotionConfig>
 );
 
-const settle = () => act(() => new Promise((r) => setTimeout(r, 80)));
+/** One animation frame, which the motion library's frame batch has run by the time it returns. */
+const frame = () => act(() => new Promise<void>((r) => { requestAnimationFrame(() => { r(); }); }));
 
 function resizeTo(width: number, height: number): void {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
@@ -41,23 +42,25 @@ function resizeTo(width: number, height: number): void {
 afterEach(() => { cleanup(); resizeTo(1024, 768); delete document.documentElement.dataset.inputMode; });
 
 describe('interaction profiles by input mode', () => {
-  const button = async (inputMode: InputMode) => {
+  /** `hoverScale` is the hover pose the mode draws, or null where it draws none. */
+  const button = async (inputMode: InputMode, hoverScale: RegExp | null, pressScale: RegExp) => {
     const { getByRole } = render(<ActionButton interaction="tile" hoverFill="#EAE8CD" fill="#FFFEE3">Go</ActionButton>, { wrapper: under(inputMode) });
     const el = getByRole('button');
     fireEvent.pointerEnter(el, { pointerType: 'pen' });
-    await settle();
+    if (hoverScale) await waitFor(() => expect(el.style.transform).toMatch(hoverScale));
+    else await frame();
     const hovered = { transform: el.style.transform, fill: el.style.backgroundColor };
     fireEvent.pointerLeave(el, { pointerType: 'pen' });
     fireEvent.pointerDown(el, { pointerType: 'pen', isPrimary: true, button: 0 });
-    await settle();
+    await waitFor(() => expect(el.style.transform).toMatch(pressScale));
     return { hovered, pressed: el.style.transform };
   };
 
   spec('UI-29', 'an ActionButton in touch mode has no hover gesture and keeps its press gesture', async () => {
-    const pc = await button('pc');
+    const pc = await button('pc', /scale\(1\.08\)/, /scale\(0\./);
     expect(pc.hovered.transform).toMatch(/scale\(1\.08\)/);
     cleanup();
-    const touch = await button('touch');
+    const touch = await button('touch', null, /scale\(0\.9\)/);
     expect(touch.hovered.transform).not.toMatch(/scale/);
     expect(touch.hovered.fill).toMatch(/255, 254, 227/);
     expect(touch.pressed).toMatch(/scale\(0\.9\)/);

@@ -4,11 +4,11 @@
   "name": {
     "en": "Azalea Bush",
     "zh": "杜鹃花丛",
-    "ja": "ツツジ",
-    "ru": "Азалия",
-    "th": "กุหลาบพันปี",
-    "id": "Azalea",
-    "fr": "Azalée"
+    "ja": "ツツジの低木",
+    "ru": "Куст азалии",
+    "th": "พุ่มดอกอาซาเลีย",
+    "id": "Azalea Bush",
+    "fr": "Buisson d'azalées"
   },
   "aliases": [
     "映山红",
@@ -33,5 +33,11 @@
   "plant": {
     "species": "plant-azalea",
     "colorFamily": "pink"
-  }
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "灌木"
+  ]
 }

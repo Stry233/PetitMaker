@@ -5,11 +5,17 @@ import App from './ui/app/App';
 import { mountApp } from './ui/app/boot';
 import { printConsoleBanner } from './ui/app/console-banner';
 import { publishCursorPreference } from './ui/design/cursors/cursor-vars';
+import { PLATE } from './ui/design/tokens';
+import { settleViewport } from './platform/device/viewport-meta';
 import { showToast } from './platform/channels/toast-bus';
 import { translate } from './i18n/context';
 import { useEditorStore } from './state/store';
 import { preloadScene3D } from './view/map3d/scene/preload';
 import { registerFontsIfWarm } from './editor/session/boot-assets';
+import { watchInstallOffer } from './platform/device/app-install';
+
+// The browser's install offer can come before anything mounts, so it is held from the entry's first statement.
+watchInstallOffer();
 
 // A chunk whose preload fails never reaches the boundary around its lazy site, because nothing
 // rendered it: the module loader raises this instead. Same message, from the one place that hears it.
@@ -23,6 +29,8 @@ window.addEventListener('vite:preloadError', () => {
 // never sees a frame of our set either.
 publishCursorPreference();
 
+settleViewport(document);
+
 // A session that opens in 3D: start fetching the scene chunk now, in parallel with React's first
 // mount. `Editor3DCanvas` cannot start it before its own effect runs, and that effect is a later
 // sibling than `PixiCanvas`, whose mount effect builds the entire 2D renderer synchronously ahead
@@ -33,6 +41,8 @@ if (useEditorStore.getState().viewMode === '3d') preloadScene3D();
 printConsoleBanner();
 
 document.documentElement.style.fontFamily = APP_FONT_FAMILY;
+// The ground beyond the page's box: the safe areas an installed app draws under where no plane reaches.
+document.documentElement.style.background = PLATE;
 // A visit with this build's files cached registers the faces before the first render, decided while
 // the locale loads; a cold visit's asset run registers them once its art has arrived.
 mountApp(document.getElementById('root')!, <App />, registerFontsIfWarm());

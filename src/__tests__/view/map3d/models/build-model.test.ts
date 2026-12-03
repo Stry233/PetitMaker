@@ -4,6 +4,10 @@ import { modeledIds, getSpec } from '../../../../view/map3d/models/registry';
 import type { ModelSpec } from '../../../../config/catalog/model-spec';
 import { LAYER_HEIGHT } from '../../../../view/map3d/geometry/coords';
 import { getCatalogItem } from '../../../../state/catalog';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 describe('preview3d/models/build-model', () => {
   it('transforms authored surfaces and calibrates them through the same model path as primitives', () => {
@@ -194,7 +198,7 @@ describe('preview3d/models/build-model', () => {
   });
 
   it('preserves house proportions independently of placement exclusion dimensions', () => {
-    const houses = modeledIds().filter(id => id.startsWith('building-') && id !== 'building-stall');
+    const houses = modeledIds().filter(id => id.startsWith('building-'));
     for (const id of houses) {
       const spec = getSpec(id)!;
       const item = getCatalogItem(id)!;
@@ -216,11 +220,11 @@ describe('preview3d/models/build-model', () => {
     }
   });
 
-  it('leaves reserved space beside the stage-three player house while retaining its broad hipped roof', () => {
+  it('stands the stage-three player house inside its footprint while retaining its broad hipped roof', () => {
     const item = getCatalogItem('building-myhouse')!;
     const bounds = modelGeometry(item.id)!.boundingBox!;
-    expect(bounds.min.x + item.width / 2).toBeGreaterThan(1);
-    expect(item.width / 2 - bounds.max.x).toBeGreaterThan(1);
+    expect(bounds.min.x + item.width / 2).toBeGreaterThan(0);
+    expect(item.width / 2 - bounds.max.x).toBeGreaterThan(0);
     expect(bounds.min.z + item.height / 2).toBeGreaterThan(0);
     expect(item.height / 2 - bounds.max.z).toBeGreaterThan(0);
     const frontAspect = (bounds.max.x - bounds.min.x) / bounds.max.y;
@@ -244,9 +248,9 @@ describe('preview3d/models/build-model', () => {
   });
 
   it('resolves + caches the geometry for a catalog item that has a model', () => {
-    const a = modelGeometry('building-stall');
+    const a = modelGeometry('other-medium-trading-rack');
     expect(a).not.toBeNull();
-    expect(modelGeometry('building-stall')).toBe(a);        // cached identity
+    expect(modelGeometry('other-medium-trading-rack')).toBe(a);        // cached identity
     expect(modelGeometry('totally-unmodeled-id')).toBeNull();
   });
 

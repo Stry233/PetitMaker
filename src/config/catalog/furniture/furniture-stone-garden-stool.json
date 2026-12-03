@@ -1,0 +1,47 @@
+{
+  "id": "furniture-stone-garden-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Stone Garden Stool",
+    "zh": "石园普通石凳",
+    "ja": "石庭の腰掛け",
+    "ru": "Табурет «Сад камней»",
+    "fr": "Tabouret en pierre jardin de pierre",
+    "th": "ม้านั่งหินธรรมดาสวนหิน",
+    "id": "Stone Garden Stool"
+  },
+  "icon": "furniture-stone-garden-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "stone-garden"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

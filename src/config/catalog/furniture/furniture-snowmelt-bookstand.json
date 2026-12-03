@@ -1,0 +1,50 @@
+{
+  "id": "furniture-snowmelt-bookstand",
+  "category": "furniture",
+  "name": {
+    "en": "Snowmelt Bookstand",
+    "zh": "暖雪书箱",
+    "ja": "雪解けのマガジンラック",
+    "ru": "Книжный ящик «Пушистый снег»",
+    "fr": "Caisse à livres fonte-neige",
+    "th": "ที่วางหนังสือหิมะละมุน",
+    "id": "Snowmelt Bookstand"
+  },
+  "icon": "furniture-snowmelt-bookstand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 172.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "snowmelt"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "书柜",
+    "架子",
+    "Racks & Shelving",
+    "其他架子",
+    "Other Shelves"
+  ]
+}

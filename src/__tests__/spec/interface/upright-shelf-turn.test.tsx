@@ -2,8 +2,9 @@
 /**
  * The upright object panel turning its cards between the grid and the one sideways row (UI-28), on a
  * rendered shell. jsdom lays nothing out, so the cards stand on a declared geometry, three columns in
- * the grid and one line centred in the box in the row, that gives the morph a distance and the handle
- * a turning height; where the cards and the panel land is checked in a browser.
+ * the grid and one line at the top of the box in the row, as the browser lays them out, and the handle
+ * a turning height; where the cards and the panel land, the handle's reach and the band a release
+ * leaves are judged from the layout harness's shots.
  */
 import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
@@ -22,8 +23,6 @@ import { MORPH_ANIMATION, MORPH_PIECE_ATTR, MORPH_STAND_IN_ATTR, MORPHING_ATTR }
 import { UPRIGHT_GRID } from '../../../ui/shell/bars/objects/object-shelf';
 import { roleSize } from '../../../ui/design/text-weight';
 import { BAR_LINE_HEIGHT } from '../../../ui/shell/bars/bar-atoms';
-import { SEAM_HANDLE } from '../../../ui/primitives/SeamHandle';
-import { TOUCH_TARGET } from '../../../ui/design/scale';
 
 vi.mock('../../../view/map2d/capture/thumbnail', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../view/map2d/capture/thumbnail')>()),
@@ -51,7 +50,7 @@ function slot(cell: HTMLElement): { left: number; top: number } | null {
   if (!grid || !isGrid(grid) || !cell.hasAttribute(MORPH_PIECE_ATTR)) return null;
   const i = cellsOf(grid).indexOf(cell);
   return grid.dataset.arrangement === 'row'
-    ? { left: i * (CARD.w + CARD.gap), top: (heightOf(grid) - CARD.h) / 2 }
+    ? { left: i * (CARD.w + CARD.gap), top: 0 }
     : { left: (i % COLUMNS) * (CARD.w + CARD.gap), top: Math.floor(i / COLUMNS) * (CARD.h + CARD.gap) };
 }
 
@@ -144,6 +143,8 @@ function mount(reduced: boolean) {
     </Profiler>,
   );
   fireEvent.click(screen.getByRole('button', { name: translate('mode.object') }));
+  // Trees fill several rows; All holds every item, and its hundreds of cards only slow the stand-in layout.
+  fireEvent.click(screen.getByRole('tab', { name: translate('shelf.tab_tree') }));
 }
 
 /** Lets the frames pass that a paint and a morph's play wait for. */
@@ -235,14 +236,17 @@ describe('the upright object panel turning its cards', () => {
     expect(cellsOf(grid())).toEqual(cards);
   });
 
-  spec('UI-28', 'the cards travel between the arrangements, and with reduced motion they turn with no animation and the grid carries no data-morphing', async () => {
+  spec('UI-28', 'a turn keeps the first line of cards in place, draws no copies, and with reduced motion animates nothing', async () => {
     mount(false);
     await frames();
-    await step('ArrowDown', 'row');
-    // A card travels as itself or, lifted over the grid's scrolling edges, as a copy standing in for it.
+    // Unscrolled, the first line stands at the top of the box in both arrangements, so no card travels
+    // and none crosses or covers another; the cards of the next rows stand at their places at once.
     const travels = (el: Element) => morphsOn(el).some((a) => a.keyframes.some((k) => k.transform !== undefined));
-    const copies = [...document.querySelectorAll(`[${MORPH_STAND_IN_ATTR}]`)];
-    expect(cellsOf(grid()).some(travels) || copies.some(travels)).toBe(true);
+    await step('ArrowDown', 'row');
+    expect(cellsOf(grid()).filter(travels)).toHaveLength(0);
+    await step('ArrowUp', 'grid');
+    expect(cellsOf(grid()).filter(travels)).toHaveLength(0);
+    expect(document.querySelectorAll(`[${MORPH_STAND_IN_ATTR}]`)).toHaveLength(0);
     cleanup();
     __resetUprightGrid();
     env.animations.length = 0;
@@ -253,24 +257,6 @@ describe('the upright object panel turning its cards', () => {
     await step('ArrowUp', 'grid');
     expect(cellsOf(grid()).flatMap(morphsOn)).toHaveLength(0);
     expect(grid().hasAttribute(MORPHING_ATTR)).toBe(false);
-  });
-
-  spec('UI-28', 'in touch mode the handle takes a fingertip around its grip, reaching above the panel\'s edge and not over the names under it', async () => {
-    mount(false);
-    await frames();
-    const strip = handle();
-    const reach = Array.from(strip.querySelectorAll<HTMLElement>('[data-touch-reach]')).find((el) => el.parentElement !== strip);
-    expect(reach).toBeDefined();
-    const inset = (side: 'top' | 'bottom' | 'left' | 'right') => -(parseFloat(reach!.style[side]) || 0);
-    const own = { w: SEAM_HANDLE.grip.w + inset('left') + inset('right'), h: SEAM_HANDLE.grip.h + inset('top') + inset('bottom') };
-    const zoom = zoomOf(strip);
-    expect(own.w * zoom).toBeGreaterThanOrEqual(TOUCH_TARGET - 1e-9);
-    expect(own.h * zoom).toBeGreaterThanOrEqual(TOUCH_TARGET - 1e-9);
-    // It ends at the grip's foot, so the names row under the strip keeps its presses, and grows up past the panel's edge.
-    expect(inset('bottom')).toBeCloseTo(0, 9);
-    expect((SEAM_HANDLE.h - SEAM_HANDLE.grip.h) / 2 - inset('top')).toBeLessThan(0);
-    // The strip itself grows no area of its own under the names.
-    expect(Array.from(strip.children).some((el) => el.hasAttribute('data-touch-reach'))).toBe(false);
   });
 
   spec('UI-28', 'a drag commits React only as it begins, at each turn and as it ends, not on each move', async () => {

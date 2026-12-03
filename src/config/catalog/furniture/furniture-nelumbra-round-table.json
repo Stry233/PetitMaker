@@ -1,0 +1,50 @@
+{
+  "id": "furniture-nelumbra-round-table",
+  "category": "furniture",
+  "name": {
+    "en": "Nelumbra Round Table",
+    "zh": "裁荷圆桌",
+    "ja": "ハスの葉の丸テーブル",
+    "ru": "Круглый стол «Нелумбра»",
+    "fr": "Table ronde nelumbra",
+    "th": "โต๊ะกลมลายบัวตัด",
+    "id": "Nelumbra Round Table"
+  },
+  "icon": "furniture-nelumbra-round-table",
+  "width": 2,
+  "height": 2,
+  "loadValue": 152.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "nelumbra"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "餐桌"
+  ]
+}

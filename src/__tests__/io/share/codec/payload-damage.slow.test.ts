@@ -86,7 +86,7 @@ describe('damaged share payloads', () => {
     }
   });
 
-  it('flipping any single bit after the header never yields a different map', { timeout: 30_000 }, async () => {
+  it('flipping any single bit after the header never yields a different map', async () => {
     const state = edited();
     const bytes = await encodeMapPayload(state, null, META);
     const reference = JSON.stringify((await decodeMapPayload(bytes)).canonical);

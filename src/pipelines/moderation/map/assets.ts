@@ -1,15 +1,13 @@
 /**
  * Every file the map check loads besides its code, named once for the check itself and for the
- * page's prefetch: the model and OCR data under the site's moderation folder (content-hashed in web
- * builds, so the host caches it as immutable), and the runtime binaries Vite emits as hashed assets.
- * URL imports only: nothing here loads a runtime.
+ * page's prefetch: the model, the OCR data and the OCR engine under the site's moderation folder
+ * (content-hashed in web builds, so the host caches it as immutable), and the image backend's
+ * binaries Vite emits as hashed assets. URL imports only: nothing here loads a runtime.
  */
 import tfWasm from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm.wasm?url';
 import tfSimd from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-simd.wasm?url';
 import tfThreaded from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-threaded-simd.wasm?url';
-import ocrWorker from 'tesseract.js/dist/worker.min.js?url';
-import ocrCore from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url';
-import ocrCoreSimd from 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url';
+import { OCR_CORE_DIR, OCR_WORKER_FILE, ocrCoreBinary, ocrCoreLoader } from './ocr-core';
 
 /** The image classifier's backend binaries, by the names the backend asks for. */
 export const TF_WASM_PATHS = {
@@ -18,10 +16,11 @@ export const TF_WASM_PATHS = {
   'tfjs-backend-wasm-threaded-simd.wasm': tfThreaded,
 } as const;
 
-export const OCR_WORKER_URL = ocrWorker;
-/** The OCR engine for a WebAssembly engine with SIMD, or without it. */
-export function ocrCoreUrl(simd: boolean): string {
-  return simd ? ocrCoreSimd : ocrCore;
+/** The OCR engine in the moderation folder at `base` for a WebAssembly engine with SIMD, or without
+ *  it: the worker script, the loader it imports and the binary the loader fetches. */
+export function ocrEngineUrls(base: string, simd: boolean): { worker: string; core: string; binary: string } {
+  const at = (file: string) => new URL(`${OCR_CORE_DIR}${file}`, base).href;
+  return { worker: at(OCR_WORKER_FILE), core: at(ocrCoreLoader(simd)), binary: at(ocrCoreBinary(simd)) };
 }
 
 /** OCR languages, in the order the engine reads them. */
@@ -40,5 +39,6 @@ export function mapCheckAssetBase(): string {
 /** The binaries the map check fetches in this browser: the image backend without threads (the page is not
  *  cross-origin isolated) and one OCR engine. */
 export function mapCheckRuntimeUrls(simd: boolean): string[] {
-  return [simd ? tfSimd : tfWasm, OCR_WORKER_URL, ocrCoreUrl(simd)];
+  const ocr = ocrEngineUrls(mapCheckAssetBase(), simd);
+  return [simd ? tfSimd : tfWasm, ocr.worker, ocr.core, ocr.binary];
 }

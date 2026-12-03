@@ -56,6 +56,16 @@ describe('blueprint thumbnails', () => {
     } finally { picture.uninstall(); }
   });
 
+  it('draws the lifted picture in one 3D scene however many sizes it tries, since each scene holds a WebGL context', async () => {
+    const picture = installPictureRenderer();
+    try {
+      vi.mocked(captureMapStills).mockClear();
+      vi.mocked(captureMapStills).mockResolvedValueOnce([`data:image/png;base64,${'A'.repeat(BLUEPRINT_THUMB_MAX_CHARS)}`]);
+      await blueprintThumbs(body, template);
+      expect(captureMapStills).toHaveBeenCalledTimes(1);
+    } finally { picture.uninstall(); }
+  });
+
   it('aims the lifted picture at the body, which the scene places from its island\'s centre', async () => {
     const picture = installPictureRenderer();
     try {

@@ -1,0 +1,46 @@
+{
+  "id": "decoration-plum-perched-crane-rock",
+  "category": "outdoor",
+  "name": {
+    "en": "Plum-Perched Crane Rock",
+    "zh": "仙鹤栖梅孤山石",
+    "ja": "鶴梅の孤峰石  ",
+    "ru": "Утёс «Журавль и слива»",
+    "fr": "Rocher de la grue au prunier",
+    "th": "กระเรียนโอบกิ่งเหมยบนหินผา",
+    "id": "Plum-Perched Crane Rock"
+  },
+  "icon": "decoration-plum-perched-crane-rock",
+  "width": 1,
+  "height": 1,
+  "loadValue": 116.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "rockery"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "假山"
+  ]
+}

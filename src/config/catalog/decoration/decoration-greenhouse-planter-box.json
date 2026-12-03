@@ -1,0 +1,44 @@
+{
+  "id": "decoration-greenhouse-planter-box",
+  "category": "decoration",
+  "name": {
+    "en": "Greenhouse Planter Box",
+    "zh": "温室种植箱",
+    "ja": "温室栽培ボックス  ",
+    "ru": "Тепличный ящик",
+    "fr": "Bac de plantation de serre",
+    "th": "กล่องเพาะปลูกโรงเรือน",
+    "id": "Greenhouse Planter Box"
+  },
+  "icon": "decoration-greenhouse-planter-box",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "greenhouse"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

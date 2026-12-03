@@ -12,7 +12,7 @@ import {
 } from './text-review';
 
 /** How long a typed text stands still, in ms, before its check starts. */
-const SETTLE_MS = 400;
+export const SETTLE_MS = 400;
 
 /** What a surface holds under the check. */
 export interface TextReviewInput {

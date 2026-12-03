@@ -1,12 +1,15 @@
 import { createWorker, OEM, PSM } from 'tesseract.js';
-import { OCR_LANGUAGES, OCR_WORKER_URL, ocrCoreUrl } from './assets';
+import { OCR_LANGUAGES, ocrEngineUrls } from './assets';
 import { simd } from 'wasm-feature-detect';
 import { confirmedReading, restrictedReading } from './evidence';
 import { loadLexicon, type Provisional } from '../text/segmenter';
+import { loadPoliticalIndex } from '../text/political';
 import { crop } from './raster';
 
-/** A provisional phrase hit loads the segmentation lexicon once, then the reading is evaluated again. */
+/** A reading is evaluated once the political index is in; a provisional phrase hit loads the
+ *  segmentation lexicon once, then the reading is evaluated again. */
 async function confirmed(evaluate: () => Provisional<boolean>): Promise<boolean> {
+  await loadPoliticalIndex();
   const first = evaluate();
   if (!first.provisional) return first.verdict;
   await loadLexicon();
@@ -19,9 +22,10 @@ type LetterCheck = 'blocked' | 'clear' | 'unavailable';
 /** `progress` is called whenever the OCR engine reports progress, so the caller can tell a slow
  *  check from a stalled one. */
 export async function checkLetters(views: OffscreenCanvas[], assetBase: string, progress: () => void = () => {}): Promise<LetterCheck> {
+  const engine = ocrEngineUrls(assetBase, await simd());
   const worker = await createWorker(OCR_LANGUAGES.join('+'), OEM.LSTM_ONLY, {
-    workerPath: OCR_WORKER_URL, workerBlobURL: false,
-    corePath: ocrCoreUrl(await simd()),
+    workerPath: engine.worker, workerBlobURL: false,
+    corePath: engine.core,
     langPath: new URL('ocr/', assetBase).href,
     cacheMethod: 'none',
     logger: progress,

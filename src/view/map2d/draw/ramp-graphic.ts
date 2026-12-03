@@ -63,7 +63,7 @@ export function drawRamp(
   const pose = objectSpritePose(obj, item, size);
   if (pose?.art.kind === 'icon') {
     const sprite = new PIXI.Sprite();
-    poseSprite(sprite, pose, getIconTexture(pose.art.url), { x: 0, y: 0 }, requestRender);
+    poseSprite(sprite, pose, getIconTexture(pose.art.icon), { x: 0, y: 0 }, requestRender);
     wrapper.addChild(sprite);
   }
 

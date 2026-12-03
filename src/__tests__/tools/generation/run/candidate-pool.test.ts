@@ -10,6 +10,7 @@ import { defaultConfig, type GenerateConfig } from '../../../../tools/generation
 import { encodeCells } from '../../../../core/model/grid-wire';
 import type { WireTransferPreview } from '../../../../tools/generation/run/candidate-wire';
 import type { RuleDispatcher } from '../../../../core/model/rule-dispatcher';
+import { WAIT_MS } from '../../../_support/limits';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
 import type { AnnotationsState } from '../../../../core/model/annotations';
 
@@ -117,9 +118,14 @@ let rules: RuleDispatcher;
 
 /** Each job's fate, 'unsettled' for one the pool never answered. Resolved and rejected are both
  *  'settled': either sends the caller down a path. */
-function fates(jobs: Promise<unknown>[]): Promise<string[]> {
-  const sentinel = new Promise<string>((r) => setTimeout(() => r('unsettled'), 50));
-  return Promise.all(jobs.map((p) => Promise.race([p.then(() => 'settled', () => 'settled'), sentinel])));
+async function fates(jobs: Promise<unknown>[]): Promise<string[]> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const sentinel = new Promise<string>((r) => { timer = setTimeout(() => r('unsettled'), WAIT_MS); });
+  try {
+    return await Promise.all(jobs.map((p) => Promise.race([p.then(() => 'settled', () => 'settled'), sentinel])));
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 beforeEach(() => {

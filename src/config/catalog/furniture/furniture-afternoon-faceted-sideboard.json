@@ -1,0 +1,49 @@
+{
+  "id": "furniture-afternoon-faceted-sideboard",
+  "category": "furniture",
+  "name": {
+    "en": "Afternoon Faceted Sideboard",
+    "zh": "午后棱角边柜",
+    "ja": "午後の多角形サイドボード  ",
+    "ru": "Угловой комод «Полуденные грани»",
+    "fr": "Meuble d'angle après-midi",
+    "th": "ตู้ข้างทรงเหลี่ยมยามบ่าย",
+    "id": "Afternoon Faceted Sideboard"
+  },
+  "icon": "furniture-afternoon-faceted-sideboard",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "柜台",
+    "Cabinets",
+    "储物柜",
+    "Storage Cabinets"
+  ]
+}

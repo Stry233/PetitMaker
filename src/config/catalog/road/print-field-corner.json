@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-field-corner",
   "name": {
-    "en": "Field Corner Print",
+    "en": "Green Pitch Corner Decal",
     "zh": "绿茵倒角印花",
-    "ja": "フィールドの角模様",
-    "ru": "Угловая разметка поля",
-    "th": "ลายมุมสนาม",
-    "id": "Motif Sudut Lapangan",
-    "fr": "Marquage d’angle de terrain"
+    "ja": "グリーンフィールド・ベベルプリント",
+    "ru": "Принт «Зелёные скошенные линии»",
+    "th": "ลายพิมพ์มุมตัดเขียวขจี",
+    "id": "Stempel Sudut Hijau",
+    "fr": "Imprimé coin de terrain de football"
   },
   "color": "#f0eedb",
   "width": 1,

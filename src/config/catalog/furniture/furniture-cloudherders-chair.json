@@ -1,0 +1,50 @@
+{
+  "id": "furniture-cloudherders-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Cloudherder's Chair",
+    "zh": "牧流云圆椅",
+    "ja": "流れる雲のイス",
+    "ru": "Стул «Парящее облако»",
+    "fr": "Chaise berger-nuage",
+    "th": "เก้าอี้กลมเมฆพริ้ว",
+    "id": "Cloudherder's Chair"
+  },
+  "icon": "furniture-cloudherders-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 109.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "cloudherder"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "furniture-cloudherders-hatmaking-chest",
+  "category": "furniture",
+  "name": {
+    "en": "Cloudherder's Hatmaking Chest",
+    "zh": "牧流云制帽箱",
+    "ja": "流れる雲の帽子制作チェスト",
+    "ru": "Шляпная коробка «Парящее облако»",
+    "fr": "Coffre à chapeaux berger-nuage",
+    "th": "ตู้ทำหมวกเมฆพริ้ว",
+    "id": "Cloudherder's Hatmaking Chest"
+  },
+  "icon": "furniture-cloudherders-hatmaking-chest",
+  "width": 1,
+  "height": 1,
+  "loadValue": 227.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "crate",
+    "series": "cloudherder"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "储物箱",
+    "箱子",
+    "Boxes",
+    "Storage Boxes"
+  ]
+}

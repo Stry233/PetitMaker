@@ -36,7 +36,7 @@ vi.mock('../../../../view/shared/road/tile-texture', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../../view/shared/road/tile-texture')>();
   return {
     ...actual,
-    roadTileCanvas: (_url: string, onReady?: () => void): HTMLCanvasElement | undefined => {
+    roadTileCanvas: (_icon: unknown, onReady?: () => void): HTMLCanvasElement | undefined => {
       if (art.canvas) return art.canvas;
       if (onReady) art.waiting.push(onReady);
       return undefined;

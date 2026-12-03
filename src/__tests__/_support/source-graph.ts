@@ -156,6 +156,102 @@ export function importEdges(path: string, text?: string): ImportEdge[] {
   return out;
 }
 
+/** The names a declaration's binding introduces, destructuring included. */
+function bindingNames(name: ts.BindingName): string[] {
+  if (ts.isIdentifier(name)) return [name.text];
+  return name.elements.flatMap((e) => (ts.isOmittedExpression(e) ? [] : bindingNames(e.name)));
+}
+
+/** The names a statement declares in the block that holds it. */
+function declaredBy(statement: ts.Statement): string[] {
+  if (ts.isVariableStatement(statement)) return statement.declarationList.declarations.flatMap((d) => bindingNames(d.name));
+  const named = ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isEnumDeclaration(statement);
+  if (named && statement.name) return [statement.name.text];
+  if (ts.isImportDeclaration(statement) && statement.importClause) {
+    const clause = statement.importClause;
+    const named = clause.namedBindings;
+    return [
+      ...(clause.name ? [clause.name.text] : []),
+      ...(named && ts.isNamespaceImport(named) ? [named.name.text] : []),
+      ...(named && ts.isNamedImports(named) ? named.elements.map((e) => e.name.text) : []),
+    ];
+  }
+  return [];
+}
+
+/** Whether a scope around `id` declares its name, so it reads a local binding and not a global. */
+function declaredAround(id: ts.Identifier): boolean {
+  const name = id.text;
+  for (let at: ts.Node | undefined = id.parent; at; at = at.parent) {
+    if (ts.isFunctionLike(at) && at.parameters.some((p) => bindingNames(p.name).includes(name))) return true;
+    if ((ts.isFunctionExpression(at) || ts.isClassExpression(at)) && at.name?.text === name) return true;
+    if (ts.isCatchClause(at) && at.variableDeclaration && bindingNames(at.variableDeclaration.name).includes(name)) return true;
+    if ((ts.isForStatement(at) || ts.isForInStatement(at) || ts.isForOfStatement(at)) && at.initializer && ts.isVariableDeclarationList(at.initializer)
+      && at.initializer.declarations.some((d) => bindingNames(d.name).includes(name))) return true;
+    if ((ts.isBlock(at) || ts.isSourceFile(at) || ts.isModuleBlock(at) || ts.isCaseClause(at) || ts.isDefaultClause(at))
+      && at.statements.some((statement) => declaredBy(statement).includes(name))) return true;
+  }
+  return false;
+}
+
+/** Whether `id` stands where a value is read: not a property name, a key, a declared name or a type. */
+function readsValue(id: ts.Identifier): boolean {
+  const parent = id.parent;
+  if ((ts.isPropertyAccessExpression(parent) && parent.name === id) || (ts.isQualifiedName(parent) && parent.right === id)) return false;
+  const named = parent as ts.Node & { name?: ts.Node; propertyName?: ts.Node };
+  if ((named.name === id && !ts.isShorthandPropertyAssignment(parent)) || named.propertyName === id) return false;
+  if (ts.isBreakOrContinueStatement(parent) || ts.isLabeledStatement(parent)) return false;
+  for (let at: ts.Node = id; at.parent; at = at.parent) {
+    if (ts.isExpressionWithTypeArguments(at)) {
+      // `class A extends B` evaluates B; `implements` and interface heritage are types.
+      const clause = at.parent;
+      return ts.isHeritageClause(clause) && clause.token === ts.SyntaxKind.ExtendsKeyword && ts.isClassLike(clause.parent);
+    }
+    if (ts.isTypeNode(at)) return false;
+    if (ts.isStatement(at) || ts.isSourceFile(at)) break;
+  }
+  return true;
+}
+
+/** The objects a global is also reached through. */
+const GLOBAL_OBJECTS: ReadonlySet<string> = new Set(['globalThis', 'self']);
+
+/**
+ * Each of `names` that `text` (default: the file's contents) reads as a global at runtime, in source
+ * order: a name standing where a value is read that no scope around it declares, or a member of
+ * `globalThis` or `self` (`globalThis.fetch`, `self['fetch']`). A dotted name (`Math.random`) is read
+ * as that member of its free root, or of `globalThis.Math`. Comments, strings, keys, property names,
+ * declarations, type positions and local bindings of the same name read nothing.
+ */
+export function globalReads(path: string, names: readonly string[], text?: string): string[] {
+  const source = parseSource(path, text);
+  const bare = new Set(names.filter((n) => !n.includes('.')));
+  const dotted = names.filter((n) => n.includes('.')).map((n) => n.split('.') as [string, string]);
+  const free = (node: ts.Expression, name: string): boolean => ts.isIdentifier(node) && node.text === name && !declaredAround(node);
+  const viaGlobal = (node: ts.Expression): string | null => {
+    if (ts.isPropertyAccessExpression(node) && [...GLOBAL_OBJECTS].some((g) => free(node.expression, g))) return node.name.text;
+    if (ts.isElementAccessExpression(node) && [...GLOBAL_OBJECTS].some((g) => free(node.expression, g))
+      && ts.isStringLiteralLike(node.argumentExpression)) return node.argumentExpression.text;
+    return null;
+  };
+  const out: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node) && bare.has(node.text) && readsValue(node) && !declaredAround(node)) out.push(node.text);
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const member = viaGlobal(node);
+      if (member !== null && bare.has(member)) out.push(member);
+      if (ts.isPropertyAccessExpression(node)) {
+        for (const [root, prop] of dotted) {
+          if (node.name.text === prop && (free(node.expression, root) || viaGlobal(node.expression) === root)) out.push(`${root}.${prop}`);
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return out;
+}
+
 /** The `vi` calls that name a module for the test runner to load or replace. */
 const MOCK_CALLS: ReadonlySet<string> = new Set(['mock', 'doMock', 'unmock', 'doUnmock', 'importActual', 'importMock']);
 
@@ -188,6 +284,10 @@ export const staticSpecifiers = (file: string): string[] =>
 
 /** Every specifier `file` names, type-only ones included. */
 export const allSpecifiers = (file: string): string[] => importEdges(file).map((e) => e.spec);
+
+/** The module a src-relative path names: a source, `.js` or JSON extension and a trailing `/index`
+ *  dropped, so `io/share/index.ts`, `io/share/index` and `io/share` are one module. */
+export const modulePath = (path: string): string => path.replace(/\.(?:tsx?|js|json)$/, '').replace(/\/index$/, '');
 
 /** A relative specifier's src-relative path as written (no extension added), or null when it names
  *  a package. */

@@ -86,8 +86,6 @@ const SHOT_STYLE: CSSProperties = {
   borderRadius: radii.chip, overflow: 'hidden', border: edge, background: SURFACE_SECONDARY,
 };
 
-/** The plume's order for cycle `b`, offset from the row that just arrived. */
-const dreamingAt = (b: number): number => (b === 0 ? 0 : (b + 2) % DREAMS.length);
 
 /** How long a stir waits before another pointer pass can raise one. */
 const STIR_GAP_MS = 1500;
@@ -141,19 +139,17 @@ export function DreamOffice({ onConnect, pinned = false }: {
   const reserve = boardHeight(poolHeights);
   const character = useCharacterChannel();
 
-  /** The character's dream plume, up for the lifetime of this screen; reduced motion keeps the first board and plume still. */
+  /** The character's zzz, up for the lifetime of this screen. */
   useEffect(() => {
-    character.setDream(reduced ? DREAMS[dreamingAt(0)]!.icon : 'zzz');
+    character.setDream('zzz');
     return () => { character.setDream('off'); };
-  }, [character, reduced]);
+  }, [character]);
 
-  /** The board turns over once a cycle; inside it she twitches, dreams the order and resettles,
-   *  each a one-shot composited onto the persistent sleeping pose. */
-  const beat = useScriptedWalk({ beatMs: DREAM.cycle, active: !reduced }, (b) => [
+  /** The board turns over once a cycle; inside it she twitches and resettles, each a one-shot
+   *  composited onto the persistent sleeping pose. */
+  const beat = useScriptedWalk({ beatMs: DREAM.cycle, active: !reduced }, () => [
     [DREAM.twitch, () => character.cue({ kind: 'garnish', moves: [DREAM.twitchFrames] })],
-    [DREAM.glyphIn, () => character.setDream(DREAMS[dreamingAt(b)]!.icon)],
     [DREAM.resettle, () => character.cue({ kind: 'garnish', moves: [DREAM.resettleFrames] }), DREAM.resettleEvery],
-    [DREAM.glyphOut, () => character.setDream('zzz')],
   ]);
 
   /** Starts one departing-row overlay per board beat. */

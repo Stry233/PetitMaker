@@ -8,12 +8,11 @@
 import { useSyncExternalStore } from 'react';
 import { createSignal } from '../../../core/base/signal';
 import { useUiPreview } from '../../design/preview';
-import type { IconId } from '../parts/sprite';
 import type { BadgeId } from './badges';
 import type { BodyPart, PoseName } from './poses';
 
-/** The dream plume: none, the sleeping zzz, or the glyph of the order she is dreaming. */
-type DreamBadge = 'off' | 'zzz' | IconId;
+/** The dream plume: none, or the sleeping zzz. */
+type DreamBadge = 'off' | 'zzz';
 
 interface CharacterIntent {
   /** A surface's own pose, outranking the session phase; null hands her back to the phase. */

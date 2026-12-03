@@ -1,0 +1,48 @@
+{
+  "id": "decoration-country-wind-turbine",
+  "category": "decoration",
+  "name": {
+    "en": "Country Wind Turbine",
+    "zh": "白色田野风车",
+    "ja": "白い田園の風車",
+    "ru": "Белый ветряк",
+    "fr": "Éolienne de campagne",
+    "th": "กังหันลมสีขาวกลางทุ่ง",
+    "id": "Country Wind Turbine"
+  },
+  "icon": "decoration-country-wind-turbine",
+  "width": 1,
+  "height": 1,
+  "loadValue": 148.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "市政建设",
+    "Urban Construction",
+    "道路摆件",
+    "Street Decorations"
+  ]
+}

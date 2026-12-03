@@ -9,6 +9,7 @@ import { ROAD_FEATHER, type RoadPt } from '../../shared/road/shape';
 import { smoothstep } from '../../../core/base/math';
 import type { RoadRegion } from '../../shared/road/region';
 import { hexStringToNumber } from '../../../core/base/color';
+import type { IconArt } from '../../../assets/icon-urls';
 import { roadTileCanvas, ROAD_TEXTURE_SIZE } from '../../shared/road/tile-texture';
 import { roadFeatherOutline } from '../../shared/road/feather';
 import { ROAD_BAND_WINDOW, type RoadBandLayout, type RoadBandWindow, type RoadMaterialPatch } from '../../shared/road/material';
@@ -25,22 +26,22 @@ const FEATHER_STEPS = 12;
 
 /** One texture per path material, keyed by icon url. A fill references its texture rather than
  *  copying it, so a per-region texture would upload the same canvas once per surface on the map. */
-const roadFillTextures = new Map<string, PIXI.Texture>();
+const roadFillTextures = new Map<IconArt, PIXI.Texture>();
 
 /**
  * The repeating fill for a path material's tile art, or nothing while that art is still decoding —
  * `onReady` fires once it lands, and is where the surfaces already drawn get their redraw.
  */
-export function roadFillTexture(url: string, onReady: () => void): PIXI.Texture | undefined {
-  const hit = roadFillTextures.get(url);
+export function roadFillTexture(art: IconArt, onReady: () => void): PIXI.Texture | undefined {
+  const hit = roadFillTextures.get(art);
   if (hit) return hit;
-  const canvas = roadTileCanvas(url, onReady);
+  const canvas = roadTileCanvas(art, onReady);
   if (!canvas) return undefined;
   const tex = PIXI.Texture.from(canvas);
   // The fill must tile, and the crop is power-of-two, which is what makes `REPEAT` legal on WebGL1
   // (an npot texture wraps to black there). Set at creation, so it holds from the first fill on.
   tex.baseTexture.wrapMode = PIXI.WRAP_MODES.REPEAT;
-  roadFillTextures.set(url, tex);
+  roadFillTextures.set(art, tex);
   return tex;
 }
 

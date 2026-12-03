@@ -1,0 +1,49 @@
+{
+  "id": "furniture-grainharvesters-bench",
+  "category": "furniture",
+  "name": {
+    "en": "Grainharvester's Bench",
+    "zh": "拾穗长椅",
+    "ja": "ハーベストのベンチ",
+    "ru": "Скамья «Сбор урожая»",
+    "fr": "Banc du moissonneur",
+    "th": "ม้านั่งยาวเก็บเกี่ยวรวงข้าว",
+    "id": "Grainharvester's Bench"
+  },
+  "icon": "furniture-grainharvesters-bench",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench",
+    "series": "grainharvester"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "座椅",
+    "Seating",
+    "长凳",
+    "Benches"
+  ]
+}

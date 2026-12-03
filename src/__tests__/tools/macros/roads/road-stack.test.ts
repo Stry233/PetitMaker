@@ -41,7 +41,7 @@ describe('roads macro: paving strips the coating it covers', () => {
       expect(exec.execute({ type: CommandType.PlaceObject, object: obj }).success).toBe(true);
     };
     place('building-myhouse', 40, 40);
-    place('building-stall', 55, 48);
+    place('other-medium-trading-rack', 55, 48);
 
     // A width wider than the router's own 1-cell gauge dilates every fresh road tile into its
     // neighbours: the dilation of one tile routinely overlaps another's, and that overlap is exactly
@@ -66,7 +66,7 @@ describe('roads macro: paving strips the coating it covers', () => {
       expect(exec.execute({ type: CommandType.PlaceObject, object: obj }).success).toBe(true);
     };
     place('building-myhouse', 40, 40);
-    place('building-stall', 55, 48);
+    place('other-medium-trading-rack', 55, 48);
 
     applyMacro(ctx, 'roads', { seed: 3, width: 2 });
     expect(stackedCells(state)).toEqual([]);

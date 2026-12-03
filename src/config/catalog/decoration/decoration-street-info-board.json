@@ -1,0 +1,43 @@
+{
+  "id": "decoration-street-info-board",
+  "category": "decoration",
+  "name": {
+    "en": "Street Info Board",
+    "zh": "街头信息牌",
+    "ja": "街頭情報プレート  ",
+    "ru": "Уличный инфостенд",
+    "fr": "Panneau d'informations de rue",
+    "th": "ป้ายข้อมูลริมทาง",
+    "id": "Street Info Board"
+  },
+  "icon": "decoration-street-info-board",
+  "width": 2,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign",
+    "series": "street"
+  },
+  "mainColors": [
+    "white"
+  ]
+}

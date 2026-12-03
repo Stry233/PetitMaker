@@ -7,9 +7,10 @@ import type { CatalogItem, GridState, MacroCoord, PlacedObject, ValidationError 
 import { replacesCoating, isCoatingItem, coatingLayer } from '../../core/model/traits';
 import { getCatalogItem } from '../../state/catalog';
 import { cellKey } from '../../core/grid/rect';
-import { getFootprint } from '../../core/grid/footprint';
+import { footprintCells } from '../../core/grid/footprint';
 import { getPlacedObjectSize, snapsOwnPlacement } from '../../state/object-geometry';
 import { entriesNear, getObjectIndex } from '../../state/object-index';
+import { tableUnder } from '../../state/table-top';
 import { placementBlockers, placementOverlapRule } from '../../rules/placement-overlap';
 
 /**
@@ -69,9 +70,11 @@ function coatingsToStrip(gs: GridState, cells: MacroCoord[], item?: CatalogItem,
  * (V-PLACE-COATED exempts crossings).
  */
 export function coatingStripFor(gs: GridState, dest: PlacedObject, item = getCatalogItem(dest.catalogId)): PlacedObject[] {
-  if (!item || snapsOwnPlacement(item)) return [];
+  // An item on a table stands on its top and leaves the ground under the table as it is.
+  if (!item || snapsOwnPlacement(item) || tableUnder(gs, dest, item)) return [];
   const { w, h } = getPlacedObjectSize(dest, item);
-  return coatingsToStrip(gs, getFootprint(dest.position.x, dest.position.y, w, h), item)
+  // The placement cells it covers, whole or in part: a half-cell anchor or side has no unit square on a road's cell.
+  return coatingsToStrip(gs, footprintCells(dest.position.x, dest.position.y, w, h), item)
     .filter((obj) => obj.id !== dest.id);
 }
 

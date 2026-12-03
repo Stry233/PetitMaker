@@ -6,7 +6,7 @@
  */
 import type { Stroke } from '../../../core/commands/command-executor';
 import type { MacroCoord } from '../../../core/model/types';
-import { getFootprint } from '../../../core/grid/footprint';
+import { bodyCells } from '../../../core/grid/footprint';
 import { gridCell, mixedCellSet, type GridCell, type GridCellRef, type MapPoint } from '../../../core/grid/grids';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../../../core/game/profile';
 import { objectRect } from '../../../state/object-geometry';
@@ -40,10 +40,7 @@ function placementAt(cell: MacroCoord, arming: ToolArming): BlueprintPlacement |
 export function showBlueprintGhost(overlay: Pick<ToolOverlay, 'showGhost' | 'showGroupPlacementGhost'>, preview: BlueprintPreview): void {
   const { cells, terrain, blocked, objects } = preview;
   const valid = lands(preview);
-  const footprints: GridCellRef[] = objects.flatMap((obj) => {
-    const r = objectRect(obj);
-    return getFootprint(r.x, r.y, r.w, r.h).map((c) => ({ ...c, grid: PLACEMENT_GRID }));
-  });
+  const footprints: GridCellRef[] = objects.flatMap((obj) => bodyCells(objectRect(obj)).map((c) => ({ grid: PLACEMENT_GRID, ...c })));
   const skipped = blocked.map((c) => gridCell(TERRAIN_GRID, c));
   const blocks = cells.map((c, i) => ({ x: c.x, y: c.y, terrain: terrain[i]! }));
   // The cells landing with a cut or as a patch, so the outline follows the shape they land in.

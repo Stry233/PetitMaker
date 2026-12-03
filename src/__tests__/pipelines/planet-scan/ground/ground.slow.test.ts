@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { CHUNK_SIZE, LANDMARKS, PLANET_PROFILE, ZONES } from '../../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
 import { templateAnchor, planetLandmarkObject } from '../../../../core/model/landmarks';
@@ -24,8 +24,6 @@ import {
   coastScene, COLOURS, islandScene, paintWorld, PLAZA_AT, SAND_NOTCH, scanPositions, SHADOW_NOTCH, testLattice, viewDeviation, viewTile,
   type CellRect, type Scene,
 } from './ground-synthetic';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 // A synthetic camera of 680 x 300 ground pixels a frame. The scenes' landmark ties (a deck narrower
 // than its footprint, paving mostly in the grass's colour) are laid out for this tile; under the

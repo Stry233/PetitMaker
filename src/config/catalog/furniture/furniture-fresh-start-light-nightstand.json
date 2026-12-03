@@ -1,0 +1,49 @@
+{
+  "id": "furniture-fresh-start-light-nightstand",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Light Nightstand",
+    "zh": "新生活浅色矮柜",
+    "ja": "新生活のライトブラウンチェスト",
+    "ru": "Светлая тумбочка «Новая жизнь»",
+    "fr": "Table de chevet claire nouveau départ",
+    "th": "ตู้ข้างเตียงสีส้มชีวิตใหม่",
+    "id": "Fresh Start Light Nightstand"
+  },
+  "icon": "furniture-fresh-start-light-nightstand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "side-cabinet",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "床头柜",
+    "柜台",
+    "Cabinets",
+    "Nightstands"
+  ]
+}

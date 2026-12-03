@@ -1,8 +1,9 @@
 /**
  * A muted, looping clip in its frame: its sources in the order offered, its poster while it loads.
- * It plays on its own unless the reader reduces motion or the caller holds it (`autoplay` false, as
- * for a visitor saving data), and then rests on its poster under a play control until asked. A clip
- * none of whose sources plays shows its poster and nothing else. A pictured subtree shows the poster.
+ * It plays on its own unless the reader reduces motion, the caller holds it (`autoplay` false, as for
+ * a visitor saving data) or the device refuses (an iPhone in Low Power Mode), and then rests on its
+ * poster under a play control until asked. A clip none of whose sources plays shows its poster and
+ * nothing else. A pictured subtree shows the poster.
  * A clip meant to play that has not started yet, or stalls to load more, shows the loading dots.
  */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties } from 'react';
@@ -70,7 +71,8 @@ export const LoopVideo = forwardRef<LoopVideoHandle, {
   // Frames are moving; false until the first `playing` and again while the clip stalls for data.
   const [moving, setMoving] = useState(false);
   const [slow, setSlow] = useState(false);
-  const allowed = autoplay && !reduced;
+  const [refused, setRefused] = useState(false);
+  const allowed = autoplay && !reduced && !refused;
   const playing = allowed || asked;
   const playName = useNameReveal(playLabel);
   const play = (): void => {
@@ -86,15 +88,18 @@ export const LoopVideo = forwardRef<LoopVideoHandle, {
       play();
     },
   }));
-  // A clip released from waiting plays from its start, whatever loading moved its time to.
+  // A clip meant to play is asked to, since a device that refuses a clip nobody asked for says so only
+  // to `play()`; one released from waiting plays from its start, whatever loading moved its time to.
   const waited = useRef(waiting);
   useEffect(() => {
     const was = waited.current;
     waited.current = waiting;
     const v = ref.current;
-    if (!was || waiting || !allowed || !v) return;
-    v.currentTime = 0;
-    void Promise.resolve(v.play()).catch(() => {});
+    if (waiting || !allowed || !v) return;
+    if (was) v.currentTime = 0;
+    void Promise.resolve(v.play()).catch((e: unknown) => {
+      if (e instanceof DOMException && e.name === 'NotAllowedError') setRefused(true);
+    });
   }, [waiting, allowed]);
   // The last source's failure is the clip's: an earlier one only hands over to the next.
   const fail = (): void => { setFailed(true); onFailed?.(); };

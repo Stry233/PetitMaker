@@ -1,0 +1,52 @@
+{
+  "id": "decoration-sunset-sandscape-bottle",
+  "category": "decoration",
+  "name": {
+    "en": "Sunset Sandscape Bottle",
+    "zh": "夕阳流沙瓶",
+    "ja": "夕焼けのサンドボトル  ",
+    "ru": "Бутылочка с песком заката",
+    "fr": "Bouteille de sable crépuscule",
+    "th": "ขวดทรายตะวันรอน",
+    "id": "Sunset Sandscape Bottle"
+  },
+  "icon": "decoration-sunset-sandscape-bottle",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

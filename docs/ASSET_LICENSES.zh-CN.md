@@ -51,7 +51,7 @@
 |---|---|---|---|
 | 阿里巴巴普惠体 3.0，文件 `AlibabaPuHuiTi-*.woff2` | 阿里巴巴普惠体 3.0 声明 | 阿里巴巴（中国）有限公司 | 由于拆分或子集化需要书面授权，本项目以原始、未经修改的文件分发；见 `THIRD_PARTY_NOTICES.md`。 |
 | PW Rounded Sans，基于 Quicksand，文件 `Quicksand-*.woff2` | SIL 开放字体许可 1.1（SIL Open Font License 1.1） | The Quicksand Project Authors | 已修改，并按保留字体名称要求改名；详见 `THIRD_PARTY_NOTICES.md`。 |
-| MgOpen Helvetiker Bold，文件 `helvetiker_bold.typeface.json`（3D 图例轮廓） | MgOpen 字体许可 | MAGENTA Ltd. | 来自 three.js r169 的未修改字形数据，不得单独出售；详见 `THIRD_PARTY_NOTICES.md`。 |
+| PW Legend，基于 MgOpen Helvetiker Bold，文件 `legend-bold.typeface.json`（3D 图例轮廓） | MgOpen 字体许可 | MAGENTA Ltd. | 取自 three.js r169 所附版本中图例用到的字母、数字和 `?`，字形轮廓未作改动，并按许可对修改版本的要求改名；不得单独出售；详见 `THIRD_PARTY_NOTICES.md`。 |
 | 团队成员头像（`src/assets/team/`） | 已取得项目展示授权；未授予独立再利用许可 | 各位成员本人 | <!-- web -->「关于」页面展示的哔哩哔哩头像。<!-- /web --><!-- lite: 「关于」页面展示的成员的社交媒体头像。 -->各成员已同意在本项目中公开展示。 |
 | AI 服务商品牌标识（`src/assets/agent/provider-logos.tsx`） | 图标集：MIT（Lobe Icons）。标识本身：归各自权利人所有；项目不主张已获商标许可 | LobeHub（图标集）；各服务商（各自的标识） | 显示在 API 密钥输入框旁，仅用于辨认服务平台。见下方说明与 `THIRD_PARTY_NOTICES.md` 的「Vendored assets」一节。 |
 

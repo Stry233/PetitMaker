@@ -21,8 +21,10 @@ import { getCatalogItem } from '../../state/catalog';
 import { getObjectIndex, entriesNear } from '../../state/object-index';
 import { isSelfSized, laidElevation, objectElevation, objectRect, snapsOwnPlacement, surfaceElevationAt } from '../../state/object-geometry';
 import { groupBounds, groupMembers } from '../../state/selection';
+import { ridersAmong, withRiders } from '../../state/table-top';
 import type { Arrangement, CopiedMember } from '../../state/clipboard';
 import { coatingStripFor, strippableRefusal } from '../placement/coatings';
+import { viewWith } from '../placement/probe';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 
 /** How far, in placement cells, a paste that does not fit where it was asked looks for open ground. */
@@ -37,12 +39,12 @@ export interface CopyResult {
 }
 
 /**
- * The objects `ids` as an arrangement. An object whose shape belongs to its map (a self-sized
- * landmark) or whose item is unknown is left out. Heights are read live (`objectElevation`), so a
- * stale stored elevation never skews the copy.
+ * The objects `ids` as an arrangement, with everything standing on a table among them. An object whose
+ * shape belongs to its map (a self-sized landmark) or whose item is unknown is left out. Heights are
+ * read live (`objectElevation`), so a stale stored elevation never skews the copy.
  */
 export function copyArrangement(state: GridState, ids: readonly string[]): CopyResult {
-  const all = groupMembers(state, ids);
+  const all = withRiders(state, groupMembers(state, ids));
   const kept = all.filter((obj) => !isSelfSized(obj) && getCatalogItem(obj.catalogId));
   if (kept.length === 0) return { arrangement: null, origin: { x: 0, y: 0 }, leftOut: all.length };
   const { minX, minY, maxX, maxY } = groupBounds(kept);
@@ -160,6 +162,9 @@ export function planPaste(
     ({ at, objects, valid: objects.length > 0 && refusal === null, refusal, capped, level });
   if (placing.length === 0) return plan([], null, null);
 
+  // A member standing on a copied table is judged with the copy's other members already laid.
+  const riders = ridersAmong(placing.map(({ obj }) => obj));
+  const tops = riders.size > 0 ? viewWith(state, placing.filter(({ obj }) => !riders.has(obj.id)).map(({ obj }) => obj)) : state;
   let refusal: Refusal | null = null;
   const objects = placing.map(({ member, obj }) => {
     const item = getCatalogItem(obj.catalogId)!;
@@ -171,7 +176,7 @@ export function planPaste(
       refusal = { cmd: landed, errors: [groundRefusal([stands])] };
       return stands;
     }
-    const errors = rules.validatePreCommand(landed, state);
+    const errors = rules.validatePreCommand(landed, riders.has(obj.id) ? tops : state);
     if (errors.length > 0 && !(isCoatingItem(item) && strippableRefusal(state, stands, errors))) {
       refusal = { cmd: landed, errors };
     } else if (stands.position.x !== obj.position.x || stands.position.y !== obj.position.y
@@ -295,15 +300,17 @@ export interface PasteDoor extends CommandSink {
 /**
  * Place `a` with its outline at `at` whole, as one undo step, when the plan there is valid: road and
  * other surface members first, so a plant copied standing on a road it may stand on finds the road
- * there, each member stripping the coatings it replaces as a placement does. A refusal or a
+ * there, and what stands on a copied table last, so it finds the table there, each member stripping
+ * the coatings it replaces as a placement does. A refusal or a
  * post-stroke violation takes everything back.
  */
 export function pasteArrangement(door: PasteDoor, a: Arrangement, at: MacroCoord, onWillPlace?: PasteHook): PasteResult {
   const { state } = door;
   const plan = planPaste(door.registry, state, a, at, { ids: generateObjectId });
   if (!plan.valid) return { placed: [], refusal: plan.refusal };
-  const order = [...plan.objects].sort((p, q) =>
-    Number(!isCoatingItem(getCatalogItem(p.catalogId))) - Number(!isCoatingItem(getCatalogItem(q.catalogId))));
+  const riders = ridersAmong(plan.objects);
+  const rank = (obj: PlacedObject): number => (isCoatingItem(getCatalogItem(obj.catalogId)) ? 0 : riders.has(obj.id) ? 2 : 1);
+  const order = [...plan.objects].sort((p, q) => rank(p) - rank(q));
   const stroke = door.beginStroke();
   try {
     for (const obj of order) {

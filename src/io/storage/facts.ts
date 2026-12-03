@@ -1,28 +1,16 @@
 // What the autosave promises, read without loading its codec: the debounce, the content worth
 // keeping and whether a save is stored.
 import { isCustomTemplate } from '../../core/model/planet';
-import { holdsTemplateTerrain } from '../../core/model/template';
+import { isUntouchedMap } from '../../core/model/template';
 import { readStoredPref } from '../../platform/storage/prefs';
 import type { GridState } from '../../core/model/types';
 
 export const AUTOSAVE_DEBOUNCE_MS = 2000;
 
-/** Visible map content shared by the restore offer and replacement confirmations. */
+/** Visible map content shared by the restore offer and replacement confirmations: a custom planet
+ *  (the map keeps it), or anything a fresh map of its planet would not hold (`isUntouchedMap`). */
 export function autosaveWorthy(state: GridState): boolean {
-  if (isCustomTemplate(state.template)) return true;
-  if ((state.annotations?.items.length ?? 0) > 0) return true;
-  for (let y = 0; y < state.cells.length; y++) {
-    const row = state.cells[y];
-    if (!row) continue;
-    // A row is a sparse array in a hand-built or partially-decoded grid, so a hole reads as
-    // undefined; this walk runs inside the first-launch check, where a throw would take the app down.
-    for (let x = 0; x < row.length; x++) {
-      const cell = row[x];
-      if (cell?.terrain && !holdsTemplateTerrain(state.template, x, y, cell)) return true;
-    }
-  }
-  for (const [, obj] of state.objects) if (!obj.locked) return true;
-  return false;
+  return isCustomTemplate(state.template) || !isUntouchedMap(state);
 }
 
 /** Whether a restorable autosave exists. */

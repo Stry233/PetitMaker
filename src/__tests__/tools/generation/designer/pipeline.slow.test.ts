@@ -2,10 +2,8 @@
 // back with the evaluation harness's scorers, since a plan promising a building is not the rules
 // accepting it. Every placement is legal by construction, so a refusal, a post-stroke violation or a
 // missing anchor is a defect, never an expected loss.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
-// Synchronous generation batch over both templates and every seed; tens of seconds on an idle machine.
-vi.setConfig({ testTimeout: 60_000 });
 import { MAP_TEMPLATES } from '../../../../config/maps/index';
 import { CommandExecutor } from '../../../../core/commands/command-executor';
 import { ProvenanceRecorder } from '../../../../core/commands/provenance-recorder';

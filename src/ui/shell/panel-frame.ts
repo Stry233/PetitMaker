@@ -147,7 +147,8 @@ export function uprightTopRow(corner: number): number {
   return CHARACTER_SEAT.w - 2 * CHARACTER_SEAT.pad + corner + RAIL.groupMin;
 }
 
-/** How many mode tiles the upright row shows whole at the least width; a row of more scrolls sideways. */
+/** How many mode tiles, abutting, the upright frame's least width holds; the row scrolls sideways
+ *  well before it, at its tiles' least gap (`units.ts:UPRIGHT_MODE_GAP`). */
 const UPRIGHT_ROW_TILES_SEEN = 5;
 
 /** The narrowest frame the upright arrangement stands in, in its own px: its widest row, with the mode

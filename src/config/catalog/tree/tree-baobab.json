@@ -4,10 +4,10 @@
   "name": {
     "en": "Baobab Tree",
     "zh": "猴面包树",
-    "ja": "バオバブ",
+    "ja": "バオバブの木",
     "ru": "Баобаб",
     "th": "ต้นเบาบับ",
-    "id": "Pohon Baobab",
+    "id": "Baobab Tree",
     "fr": "Baobab"
   },
   "aliases": [
@@ -35,5 +35,9 @@
   "plant": {
     "species": "tree-baobab",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
 }

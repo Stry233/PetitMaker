@@ -8,7 +8,9 @@ import type { PlacedObject, ValidationError } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
 import type { CellSet, GridCellRef, GridId } from '../../../core/grid/grids';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
-import { placedFootprint } from '../../../state/object-geometry';
+import { objectRect } from '../../../state/object-geometry';
+import { bodyCells } from '../../../core/grid/footprint';
+import { groupByGrid } from '../../../core/grid/cell-spans';
 import { cellSet } from '../../../core/grid/grids';
 import { isMotionReduced } from '../../../platform/channels/motion-state';
 import { animConfig } from '../motion/anim-config';
@@ -56,14 +58,14 @@ function shouldFlashErrors(prev: ErrorFlashGate | null, sig: string, now: number
 
 /**
  * What a `history-applied` (undo/redo) step should flash: everything it changed, each part on the
- * grid it lies on. An object's footprint lies on the placement grid and keeps its own anchor,
- * half-grid included; the step's cells keep the grids their sets name. A step that moved both — a
+ * grid it lies on. An object's footprint is drawn as its body's cells (`bodyCells`), keeping its own
+ * anchor; the step's cells keep the grids their sets name. A step that moved both — a
  * stroke whose road reconcile took a coating with it, a generate — flashes both, since a flash over
  * one of them stops short of what the undo just did. Single source shared by both renderers.
  */
 export function resolveHistoryFlash(cells: readonly CellSet[], objects: PlacedObject[] | undefined): CellSet[] {
-  const footprints = (objects ?? []).flatMap(placedFootprint);
-  const sets: CellSet[] = [cellSet(PLACEMENT_GRID, footprints), ...cells];
+  const footprints = groupByGrid((objects ?? []).flatMap((obj) => bodyCells(objectRect(obj))), PLACEMENT_GRID);
+  const sets: CellSet[] = [...[...footprints].map(([grid, part]) => cellSet(grid, part)), ...cells];
   return sets.filter((set) => set.cells.length > 0);
 }
 

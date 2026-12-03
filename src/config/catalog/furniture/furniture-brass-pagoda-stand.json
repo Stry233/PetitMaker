@@ -1,0 +1,49 @@
+{
+  "id": "furniture-brass-pagoda-stand",
+  "category": "furniture",
+  "name": {
+    "en": "Brass Pagoda Stand",
+    "zh": "黄铜宝塔架",
+    "ja": "真鍮タワースタンド  ",
+    "ru": "Латунная стойка-пагода",
+    "fr": "Support pagode en laiton",
+    "th": "ชั้นวางทองเหลืองทรงเจดีย์",
+    "id": "Brass Pagoda Stand"
+  },
+  "icon": "furniture-brass-pagoda-stand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 116.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "置物架",
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

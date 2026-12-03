@@ -13,7 +13,7 @@ import type { GridState, PlacedObject, CatalogItem } from '../../../core/model/t
 import { getCell } from '../../../core/model/grid-model';
 import { getCatalogItem, itemRole } from '../../../state/catalog';
 import { isCoatingItem, isCrossing, isPlantRole, isStructureRole, type CategoryRole } from '../../../core/model/traits';
-import { CATALOG_MODELS } from '../../../config/catalog/models';
+import { loadedModel } from '../../../config/catalog/models';
 import { objectRect } from '../../../state/object-geometry';
 import { signedDistanceField } from '../../../core/base/fields';
 
@@ -86,7 +86,7 @@ export interface ProcFields {
 /** Highest-first among parts whose footprint is at least 35% of the largest: a chimney or a finial
  *  never speaks for a roof, and a stem never speaks for a crown. */
 function topColors(item: CatalogItem | undefined, obj: PlacedObject): [string, string] {
-  const parts = CATALOG_MODELS[obj.catalogId]?.model3d?.parts;
+  const parts = loadedModel(obj.catalogId)?.model3d?.parts;
   const fallback = obj.color ?? item?.color ?? '#7a9a5a';
   if (!parts || parts.length === 0) return [fallback, fallback];
   let maxArea = 0;

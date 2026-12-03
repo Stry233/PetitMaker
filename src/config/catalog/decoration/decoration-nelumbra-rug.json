@@ -1,0 +1,49 @@
+{
+  "id": "decoration-nelumbra-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Nelumbra Rug",
+    "zh": "裁荷地毯",
+    "ja": "ハスの葉のラグ",
+    "ru": "Ковёр «Нелумбра»",
+    "fr": "Tapis nelumbra",
+    "th": "พรมลายบัวตัด",
+    "id": "Nelumbra Rug"
+  },
+  "icon": "decoration-nelumbra-rug",
+  "width": 2,
+  "height": 2,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug",
+    "series": "nelumbra"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

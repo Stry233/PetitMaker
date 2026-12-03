@@ -2,10 +2,8 @@
 // covers the shipped maps): every terrain command passes the pre-command rules, V-MTN-02 and V-WTR-01
 // included, and the post-stroke pass is clean. Object refusals are not counted: the pipeline seats
 // objects by probing, so a refusal is how it learns a spot will not do.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
-// Synchronous generation through the real executor; several seconds per case.
-vi.setConfig({ testTimeout: 60_000 });
 import { makeState, makeExecutor } from '../../_support/map-state';
 import { generateTerrain } from '../../../tools/generation';
 import { CommandType, TerrainType } from '../../../core/model/types';

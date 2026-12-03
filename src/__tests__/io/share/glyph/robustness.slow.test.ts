@@ -1,7 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
-// Synchronous decode matrix; about 40 s on an idle machine.
-vi.setConfig({ testTimeout: 120_000 });
 import { encodeGlyph } from '../../../../io/share/glyph/encode';
 import { readGlyph } from '../../../../io/share/glyph/decode';
 import { PRODUCT_PAPER } from '../../../../io/share/glyph/palette';

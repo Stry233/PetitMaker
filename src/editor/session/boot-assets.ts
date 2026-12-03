@@ -6,11 +6,11 @@
  * faces this module registers.
  */
 import { activeTarget } from '../../platform/build/deploy-targets';
-import { allIconUrls } from '../../assets/icon-urls';
 import { INTERFACE_FACE } from '../../assets/fonts/family';
 import { FONT_FILES, fontFaceRegistered, installFontFaces, loadFontFace } from '../../assets/fonts/faces';
 import { shouldShowSplash } from '../../io/storage/splash-facts';
 import { cacheHolds, decodeImage, fetchIntoCache } from '../../platform/async/http-cache';
+import { bootIconUrls } from './boot-icons';
 import { loadWeights } from './boot-weights';
 import { markSplashDone } from './visit-marks';
 
@@ -105,7 +105,7 @@ async function runBootAssets(startWarm: () => WarmRun): Promise<boolean> {
     const [{ splashAssetUrls }, weigh] = await Promise.all([import('./boot-asset-list'), loadWeights(controller.signal)]);
     if (controller.signal.aborted) return false;
     const urls = splashAssetUrls();
-    const icons = new Set(allIconUrls());
+    const icons = new Set(bootIconUrls());
     const fonts = fontsLoadable() ? FIRST_FRAME_FONTS : [];
     await warm.planned;
     if (controller.signal.aborted) return false;

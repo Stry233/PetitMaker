@@ -4,9 +4,10 @@
  *
  * A module worker's chunks are named by the build (`__PETIT_WORKER_FILES__`, see
  * `scripts/warm-build.mts`) under the entry its pipeline names; its binaries come from the pipeline
- * that owns their choice, so only the variant this engine will run is fetched. The main-thread text check fallback is never fetched: an
- * engine that needs it is not worth the 1.5 MB on every other visit. Files under a stable public name
- * (the logo) stay out: they revalidate on every use, so a prefetch would cost a request every visit.
+ * that owns their choice, so only the variant this engine will run is fetched. The main-thread text
+ * check fallback's own code is never fetched (its indexes are the workers' chunks): an engine that
+ * needs it is not worth it on every other visit. Files under a stable public name (the logo) stay
+ * out: they revalidate on every use, so a prefetch would cost a request every visit.
  */
 import type { WarmTier } from '../../../platform/device/device-quality';
 import { SUPPORTS_VIDEO_IMPORT } from '../../../platform/build/edition';

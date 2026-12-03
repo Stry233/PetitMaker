@@ -9,7 +9,7 @@ import { CellZone } from '../../../core/game/zones';
 import { cloneCell, cloneTerrain, sameTerrain, scratchGrid } from '../../../core/model/grid-model';
 import { decodeCells, encodeCells } from '../../../core/model/grid-wire';
 import { mapFingerprint } from '../../../core/model/fingerprint';
-import { parseTerrain, terrainToken } from '../../../io/save/terrain-token';
+import { parseTerrain, terrainToken } from '../../../core/model/terrain-text';
 import { parseToken, tokenOf } from '../../../io/share/codec/grid-io';
 import { makeState } from '../../_support/map-state';
 

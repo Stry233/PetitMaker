@@ -1,0 +1,43 @@
+{
+  "id": "decoration-bizarre-crop-fair-statue",
+  "category": "outdoor",
+  "name": {
+    "en": "Bizarre Crop Fair Statue",
+    "zh": "奇特作物展雕像",
+    "ja": "規格外の作物のオブジェ",
+    "ru": "Статуя с выставки фантастических растений",
+    "fr": "Statue de la foire aux cultures étranges",
+    "th": "รูปปั้นงานแสดงพืชผลอัศจรรย์",
+    "id": "Bizarre Crop Fair Statue"
+  },
+  "icon": "decoration-bizarre-crop-fair-statue",
+  "width": 1,
+  "height": 1,
+  "loadValue": 237.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "statue"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ]
+}

@@ -101,7 +101,7 @@ describe('map coder — extremes of the representable', () => {
         x: i % template.width, y: Math.floor(i / template.width), rotation: 0 });
     }
     trip(blank(), objects);
-  }, 60_000);
+  });
 
   it('carries fuzzed maps under every model shape', () => {
     for (let seed = 1; seed <= 12; seed++) {
@@ -144,7 +144,7 @@ describe('map coder — extremes of the representable', () => {
         trip(maskedCells, maskedObjects, v);
       }
     }
-  }, 120_000);
+  });
 });
 
 describe('map coder — what it refuses', () => {

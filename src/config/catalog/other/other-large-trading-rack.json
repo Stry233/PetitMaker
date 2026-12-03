@@ -1,0 +1,43 @@
+{
+  "id": "other-large-trading-rack",
+  "category": "other",
+  "name": {
+    "en": "Large Trading Rack",
+    "zh": "大型寄售架",
+    "ja": "無人販売ラック・大",
+    "ru": "Большой прилавок",
+    "fr": "Étagère commerciale (L)",
+    "th": "ชั้นฝากขายขนาดใหญ่",
+    "id": "Large Trading Rack"
+  },
+  "icon": "other-large-trading-rack",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "workbench"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ]
+}

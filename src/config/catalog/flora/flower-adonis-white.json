@@ -3,12 +3,12 @@
   "category": "flora",
   "name": {
     "en": "White Winter Adonis",
-    "zh": "白冰凉花",
-    "ja": "ホワイトフクジュソウ",
-    "ru": "Белый адонис",
-    "th": "อะโดนิสขาว",
-    "id": "Adonis Putih",
-    "fr": "Adonis blanc"
+    "zh": "白冰凌花",
+    "ja": "白氷凌花",
+    "ru": "Белый горицвет",
+    "th": "วินเทอร์อะโดนิสสีขาว",
+    "id": "White Winter Adonis",
+    "fr": "Adonis de l'amour blanc"
   },
   "aliases": [
     "白",
@@ -32,5 +32,9 @@
   "plant": {
     "species": "flower-adonis",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "white",
+    "orange"
+  ]
 }

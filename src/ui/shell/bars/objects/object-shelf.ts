@@ -110,7 +110,7 @@ export const SCROLL = {
 
 /** What one card carries in design px inside its 280 box: the sprite, the count and the armed ring. */
 export const CARD = {
-  // The sprite keeps the drawing's proportion of the tile, centred, now that no name band sits under it.
+  // The sprite's box, centred: a square drawing fills its height, and any drawing covers the same area within the card's 224 square (`cardIconSize`).
   icon: {
     x: (28 / 280) * CARD_SIZE,
     y: (1 - 168 / 280) * CARD_SIZE / 2,
@@ -121,3 +121,19 @@ export const CARD = {
   ring: (8 / 280) * CARD_SIZE,
   radius: (32 / 280) * CARD_SIZE,
 } as const;
+
+/** How much a larger item's drawing grows on its card: by its footprint's long side in cells to `power`,
+ *  at most `most` times, so the card hints at the item's size on the map without ruling it. */
+const FOOTPRINT_SWAY = { power: 0.1, most: 1.1 } as const;
+
+/** A card sprite's size for art `width` by `height` standing for an item `cells` footprint cells on its
+ *  long side. Every catalog icon carries the same thin margin round its drawing, so the picture's area
+ *  stands for the drawing's: each covers a 168 square's area, a larger item's a little more
+ *  (`FOOTPRINT_SWAY`), and none passes the card's 224 square. A landmark, which a planet sizes, has no
+ *  footprint of its own and takes none. */
+export function cardIconSize(width: number, height: number, cells = 1): { w: number; h: number } {
+  const side = CARD.icon.w;
+  const sway = Number.isFinite(cells) ? Math.min(FOOTPRINT_SWAY.most, Math.max(1, cells) ** FOOTPRINT_SWAY.power) : 1;
+  const scale = Math.min(side / width, side / height, (CARD.icon.h * sway) / Math.sqrt(width * height));
+  return { w: width * scale, h: height * scale };
+}

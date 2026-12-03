@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-leaves-winter",
   "name": {
-    "en": "Winter Leaves Print",
+    "en": "Winter Leaf Decal",
     "zh": "安冬之叶印花",
-    "ja": "冬の葉模様",
-    "ru": "Узор зимних листьев",
-    "th": "ลายใบไม้ฤดูหนาว",
-    "id": "Motif Daun Musim Dingin",
-    "fr": "Motif de feuilles hivernales"
+    "ja": "冬の葉のプリント",
+    "ru": "Принт «Зимние листья»",
+    "th": "ลายพิมพ์ใบไม้ฤดูหนาว",
+    "id": "Stempel Daun Andong",
+    "fr": "Imprimé fleur d'hiver"
   },
   "color": "#ac9468",
   "width": 1,

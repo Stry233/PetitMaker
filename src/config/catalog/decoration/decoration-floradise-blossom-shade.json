@@ -1,0 +1,47 @@
+{
+  "id": "decoration-floradise-blossom-shade",
+  "category": "decoration",
+  "name": {
+    "en": "Floradise Blossom Shade",
+    "zh": "花野栖居花叶伞",
+    "ja": "花薫る里のフラワーパラソル",
+    "ru": "Зонт «Цветочная обитель»",
+    "fr": "Parasol fleuri floradis",
+    "th": "ร่มแมกไม้ที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Blossom Shade"
+  },
+  "icon": "decoration-floradise-blossom-shade",
+  "width": 1,
+  "height": 1,
+  "loadValue": 216,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "parasol",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "brown",
+    "blue"
+  ],
+  "gameWords": [
+    "遮阳伞"
+  ]
+}

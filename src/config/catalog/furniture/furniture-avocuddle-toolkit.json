@@ -1,0 +1,54 @@
+{
+  "id": "furniture-avocuddle-toolkit",
+  "category": "furniture",
+  "name": {
+    "en": "Avocuddle Toolkit",
+    "zh": "果果乐工具组",
+    "ja": "実だくさんの道具セット  ",
+    "ru": "Набор инструментов «Фруктовая фиеста»",
+    "fr": "Boîte à outils avocâlin",
+    "th": "ชุดเครื่องมือผลไม้หรรษา",
+    "id": "Avo Fun Toolkit"
+  },
+  "icon": "furniture-avocuddle-toolkit",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "crate",
+    "series": "avocuddle"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "储物箱",
+    "工具箱"
+  ]
+}

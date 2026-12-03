@@ -180,10 +180,10 @@ describe('commands run by id', () => {
     expect(s().showChunkBounds).toBe(before);
   });
 
-  it('destroy stored work only by the keymap reset and the local data reset, and reach outward only by the blueprint export, behind its notice, and by switching planets', () => {
+  it('destroy stored work only by the keymap reset and the local data reset, and reach outward only by the blueprint export, behind its notice, by switching planets and by installing the app', () => {
     const app = ALL_COMMANDS.filter((command) => command.target === 'app');
     expect(app.filter((command) => command.effect === 'destroy').map((command) => command.id)).toEqual(['keymap.reset', 'app.reset_local_data']);
-    expect(app.filter((command) => command.effect === 'outward').map((command) => command.id)).toEqual(['blueprints.export', 'planets.switch']);
+    expect(app.filter((command) => command.effect === 'outward').map((command) => command.id)).toEqual(['blueprints.export', 'planets.switch', 'app.install']);
     expect(new Set(ALL_COMMANDS.map((command) => command.id)).size).toBe(ALL_COMMANDS.length);
   });
 

@@ -127,7 +127,7 @@ export class MapRenderer implements ViewSettingsTarget {
     const now = tickerDelta === undefined ? performance.now() : this.app.ticker.lastTime;
     const painted = this.frames.advance(now);
     if (painted) {
-      this.flushDirtyChunks();
+      this.flushFrame();
       // The loupe's own square renders before the frame, so its read-back does not also wait on
       // the screen frame's GPU work; lent pixels are read from the frame once drawn.
       if (this.loupeRegion) loupeFramePainted(this.loupeSource);
@@ -140,6 +140,13 @@ export class MapRenderer implements ViewSettingsTarget {
       if (painted && this.presenting) this.restCheck?.rested();
     }
   };
+
+  /** Everything owed to the frame about to be drawn: the dirty chunks, the layer numbers and the overlay's ghosts. */
+  private flushFrame(): void {
+    this.flushDirtyChunks();
+    this.drawOwedNumbers();
+    this.overlayLayer.flush();
+  }
 
   /** Repaint what the edits since the last frame dirtied: zone colours, terrain and road surfaces. */
   private flushDirtyChunks(): void {
@@ -207,7 +214,7 @@ export class MapRenderer implements ViewSettingsTarget {
 
     this.worldContainer = new PIXI.Container();
     this.restCheck = MISSED_RENDER_CHECK
-      ? new MissedRenderCheck(viewFrameReader(this.app.view as HTMLCanvasElement), () => { this.flushDirtyChunks(); this.app.render(); })
+      ? new MissedRenderCheck(viewFrameReader(this.app.view as HTMLCanvasElement), () => { this.flushFrame(); this.app.render(); })
       : null;
 
     // Each layer opens this renderer's window, so a Help figure's animation never wakes the editor.
@@ -333,7 +340,8 @@ export class MapRenderer implements ViewSettingsTarget {
     if (!prev || prev.numbers !== flags.numbers) this.setShowLayerNumbers(flags.numbers);
   }
 
-  private numbersRefreshRaf = 0;
+  /** The layer numbers have dirty rasters the next drawn frame repaints. */
+  private numbersOwed = false;
 
   /** Refreshes the layer-number overlay after an edit, only while it is shown. The dirty mark is
    *  synchronous, so a capture that draws numbers itself rebuilds; the repaint coalesces to one per
@@ -342,13 +350,16 @@ export class MapRenderer implements ViewSettingsTarget {
     if (!this.currentState || !this.terrainLayer.isShowingNumbers()) return;
     if (cells) this.terrainLayer.markNumberCellsDirty(cells);
     else this.terrainLayer.markNumbersDirty();
-    if (this.numbersRefreshRaf) return;
-    this.numbersRefreshRaf = requestAnimationFrame(() => {
-      this.numbersRefreshRaf = 0;
-      if (!this.currentState || !this.terrainLayer.isShowingNumbers()) return;
-      if (this.terrainLayer.drawNumbers(this.currentState)) this.mountNumberContainer();
-      this.requestRender();
-    });
+    this.numbersOwed = true;
+    this.requestRender();
+  }
+
+  /** Repaints the number rasters an edit dirtied, in the frame that draws the edit. */
+  private drawOwedNumbers(): void {
+    if (!this.numbersOwed) return;
+    this.numbersOwed = false;
+    if (!this.currentState || !this.terrainLayer.isShowingNumbers()) return;
+    if (this.terrainLayer.drawNumbers(this.currentState)) this.mountNumberContainer();
   }
 
   /** Builds every chunk of the number overlay now: a capture bakes the whole world at once. */
@@ -576,7 +587,6 @@ export class MapRenderer implements ViewSettingsTarget {
     releaseLoupeSource(this.loupeSource);
     this.detachBus();
     this.labelLayer.dispose();
-    cancelAnimationFrame(this.numbersRefreshRaf);
     this.overlayLayer.dispose();
     const canvas = this.app.view as HTMLCanvasElement;
     this.app.destroy(false, { children: true });

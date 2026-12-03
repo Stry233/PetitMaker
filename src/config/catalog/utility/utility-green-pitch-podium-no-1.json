@@ -1,0 +1,43 @@
+{
+  "id": "utility-green-pitch-podium-no-1",
+  "category": "utility",
+  "name": {
+    "en": "Green Pitch Podium No. 1",
+    "zh": "绿茵1号领奖台",
+    "ja": "グリーン1号表彰台  ",
+    "ru": "Пьедестал «Зелёное поле» №1",
+    "fr": "Podium n°1 de terrain de football",
+    "th": "แท่นรับรางวัลสนามเขียวขจีเบอร์ 1",
+    "id": "Green Pitch Podium No. 1"
+  },
+  "icon": "utility-green-pitch-podium-no-1",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "green-pitch"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

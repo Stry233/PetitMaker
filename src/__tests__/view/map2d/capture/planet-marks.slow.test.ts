@@ -22,8 +22,6 @@ import { TILE_SIZE, gridOffsetPx } from '../../../../view/map2d/geometry/world';
 import { LOSS_COLOR } from '../../../../view/shared/viewport/view-constants';
 import type { GridCellRef } from '../../../../core/grid/grids';
 
-vi.setConfig({ testTimeout: 120_000 });
-
 const SAVES = join(__dirname, '..', '..', '..', 'fixtures', 'saves');
 /** Picture px per cell of the stand-in picture. */
 const PICTURE_CELL = 8;

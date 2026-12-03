@@ -1,0 +1,54 @@
+{
+  "id": "utility-greenhouse-heat-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Greenhouse Heat Lamp",
+    "zh": "温室暖灯",
+    "ja": "温室の暖かなランプ  ",
+    "ru": "Лампа для теплицы",
+    "fr": "Lampe chauffante de serre",
+    "th": "โคมไฟโรงเรือน",
+    "id": "Greenhouse Heat Lamp"
+  },
+  "icon": "utility-greenhouse-heat-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "table-lamp",
+    "series": "greenhouse"
+  },
+  "mainColors": [
+    "grey",
+    "orange"
+  ],
+  "gameWords": [
+    "台灯"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "id": "furniture-harborlight-patrol-desk",
+  "category": "furniture",
+  "name": {
+    "en": "Harborlight Patrol Desk",
+    "zh": "泊光巡查桌",
+    "ja": "泊光の巡査テーブル  ",
+    "ru": "Стол инспектора «Гавань света»",
+    "fr": "Bureau de patrouille Portluisant",
+    "th": "โต๊ะลาดตระเวนจรัสแสง",
+    "id": "Harborlight Patrol Desk"
+  },
+  "icon": "furniture-harborlight-patrol-desk",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.7
+    }
+  ],
+  "furnishing": {
+    "part": "desk",
+    "series": "harborlight"
+  },
+  "mainColors": [
+    "grey",
+    "brown"
+  ],
+  "gameWords": [
+    "书桌"
+  ]
+}

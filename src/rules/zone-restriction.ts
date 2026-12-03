@@ -29,6 +29,7 @@ import { getCatalogItem } from '../state/catalog';
 import { landmarkSpec } from '../core/game/profile';
 import { landmarkGroundHolds } from '../core/model/landmarks';
 import { getPlacedObjectSize } from '../state/object-geometry';
+import { tableUnder } from '../state/table-top';
 import { footprintCells } from '../core/grid/footprint';
 import { evidenceOn } from '../core/grid/grids';
 import { definePreRule } from './define';
@@ -81,7 +82,7 @@ const UNBUILDABLE = UNBUILDABLE_ZONES.join('/');
 
 export const zoneRestrictionRule = definePreRule({
   id: 'V-ZONE-01',
-  description: `Build only on ${BUILDABLE_ZONES} zone. ${UNBUILDABLE.charAt(0).toUpperCase()}${UNBUILDABLE.slice(1)} reject all edits, except that an item whose groundZones trait allows ${SAND} may also stand wholly on ${SAND}; a footprint may cross from ${BUILDABLE_ZONES} to ${SAND} only when the trait allows the crossing.`,
+  description: `Build only on ${BUILDABLE_ZONES} zone. ${UNBUILDABLE.charAt(0).toUpperCase()}${UNBUILDABLE.slice(1)} reject all edits, except that an item whose groundZones trait allows ${SAND} may also stand wholly on ${SAND}; a footprint may cross from ${BUILDABLE_ZONES} to ${SAND} only when the trait allows the crossing. An item standing on a table is judged by the table under it.`,
   // Not RemoveObject: removal must always succeed, whatever the zone under the object. Gated by zone,
   // an object standing on non-grass could never be cleared — stuck in state and rendered forever.
   appliesTo: [CommandType.PaintTerrain, CommandType.EraseTerrain, CommandType.PlaceObject],
@@ -107,6 +108,8 @@ export const zoneRestrictionRule = definePreRule({
       // Each footprint cell is buildable ground, sand, or neither; the item's ground zones say which
       // it may stand wholly on, and whether its footprint may take both.
       const item = getCatalogItem(cmd.object.catalogId);
+      // An item on a table stands on its top, and the table answers for the ground under both.
+      if (tableUnder(state, cmd.object, item)) return [];
       const zones = item ? groundZonesOf(item) : { onGrass: true, onSand: false, acrossBoundary: false };
       const footprint = footprintCells(cmd.object.position.x, cmd.object.position.y, w, h);
       let grass = 0, sand = 0;

@@ -1,0 +1,48 @@
+{
+  "id": "furniture-sunflower-glow-sofa",
+  "category": "furniture",
+  "name": {
+    "en": "Sunflower Glow Sofa",
+    "zh": "葵煦双人沙发",
+    "ja": "ヒマワリのダブルソファ",
+    "ru": "Двухместный диван «Тёплые подсолнухи»",
+    "fr": "Causeuse lueur de tournesol",
+    "th": "โซฟาคู่ทานตะวัน",
+    "id": "Sunflower Glow Sofa"
+  },
+  "icon": "furniture-sunflower-glow-sofa",
+  "width": 2,
+  "height": 1,
+  "loadValue": 222.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bench"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "座椅",
+    "Seating",
+    "沙发",
+    "Sofas & Armchairs"
+  ]
+}

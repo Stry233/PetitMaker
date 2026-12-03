@@ -51,9 +51,10 @@ describe('template-mask model shapes', () => {
 
   // Revision 1 froze each planet's grass while the plaza stood elsewhere: the cells that plaza
   // covered are outside the mask, and the plaza's current place covers masked cells. Tafa's coast
-  // also differs: masked cells that are sand or rim, and grass outside the mask.
+  // also differs: masked cells that are sand or rim, and grass outside the mask; the game's own
+  // ground (2026-11-28) turned 7 masked and 3 unmasked grass cells to rim.
   it('pins revision 1 coordinates for both built-in templates', () => {
-    for (const [id, expectedCount, freed, covered, receded] of [['hexia', 15_846, 137, 183, 0], ['tafa', 15_914, 156, 166, 59]] as const) {
+    for (const [id, expectedCount, freed, covered, receded] of [['hexia', 15_846, 137, 183, 0], ['tafa', 15_914, 153, 166, 66]] as const) {
       const current = getMapTemplate(id);
       const mask = frozenTemplateMask(current, 1)!;
       expect(mask.reduce((sum, value) => sum + value, 0), id).toBe(expectedCount);

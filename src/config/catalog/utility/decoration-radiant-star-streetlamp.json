@@ -1,0 +1,46 @@
+{
+  "id": "decoration-radiant-star-streetlamp",
+  "category": "utility",
+  "name": {
+    "en": "Radiant Star Streetlamp",
+    "zh": "灿烂星路灯",
+    "ja": "輝く星の街灯",
+    "ru": "Фонарь «Сияющие звёзды»",
+    "fr": "Réverbère étoile radieuse",
+    "th": "โคมไฟถนนประกายดาว",
+    "id": "Radiant Star Streetlamp"
+  },
+  "icon": "decoration-radiant-star-streetlamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-lamp",
+    "series": "radiant-star"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "路灯"
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "furniture-marble-square-table",
+  "category": "furniture",
+  "name": {
+    "en": "Marble Square Table",
+    "zh": "大理石方桌",
+    "ja": "大理石のテーブル",
+    "ru": "Квадратный мраморный стол",
+    "fr": "Table carrée en marbre",
+    "th": "โต๊ะหินอ่อนทรงสี่เหลี่ยม",
+    "id": "Marble Square Table"
+  },
+  "icon": "furniture-marble-square-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "table"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "餐桌",
+    "桌子",
+    "Tables",
+    "Dining Tables"
+  ]
+}

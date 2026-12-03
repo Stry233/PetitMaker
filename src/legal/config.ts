@@ -120,6 +120,7 @@ export const LEGAL: LegalConfig = {
   ],
   acknowledgements: [
     { name: '晶焰EXFire', sort: 'jingyanexfire', profileId: '215541807' },
+    { name: '龙龙YTBL', sort: 'longlongytbl', profileId: '22741111' },
     { name: '奕言君', sort: 'yiyanjun', profileId: '397542864' },
     { name: '星灭散落', sort: 'xingmiesanluo', profileId: '671142687' },
   ],

@@ -5,6 +5,8 @@
  * reads a host. The build, the packager and the verification read the same table; a bundle keeps only its
  * own host's entry (`activeLiteHost`).
  */
+import { LOCALES, type Locale } from '../../core/model/locale.ts';
+
 export type LiteHostId = 'xhs' | 'bilibili';
 
 export interface LiteHost {
@@ -24,22 +26,27 @@ export interface LiteHost {
   /** The platform script the entry page loads ahead of the app, at exactly this address; null where
    *  the container provides its bridge itself. */
   sdkScript: string | null;
+  /** The interface and Help languages the package carries, English among them since every lookup falls
+   *  back to it; the build leaves every other language's copy out (`scripts/edition-build.mts:liteLocalePlugin`). */
+  locales: readonly Locale[];
   /** The platform's names, as each locale writes them, and its link domains, matched without case. Each
    *  platform forbids naming another, so packaging refuses another host's package that carries one
    *  (`scripts/lite-validation.mts:otherPlatformNames`). */
   names: readonly string[];
 }
 
-// Xiaohongshu's mini-tool container injects `window.xhs.miniTool` and serves nothing from outside the package.
+// Xiaohongshu's mini-tool container injects `window.xhs.miniTool` and serves nothing from outside the package,
+// whose size limit leaves room for Chinese and English only.
 const XHS: LiteHost = {
   id: 'xhs', pictureImport: true, letterGeneration: true, pictureGeneration: true, typedAuthor: true, pictureDownload: false, sdkScript: null,
+  locales: ['zh', 'en'],
   names: ['Xiaohongshu', 'RedNote', 'XHS', '小红书', '小紅書', 'シャオホンシュ', 'Сяохуншу', 'เสี่ยวหงซู', 'xhscdn.com', 'xhslink.com'],
 };
 // Bilibili Toy refuses picture uploads from visitors and nicknames players make up, and lets pictures be
 // saved locally; its SDK defines `window.toy`, whose album exists only inside the Bilibili app.
 const BILIBILI: LiteHost = {
   id: 'bilibili', pictureImport: false, letterGeneration: true, pictureGeneration: true, typedAuthor: false, pictureDownload: true,
-  sdkScript: 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js',
+  sdkScript: 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js', locales: LOCALES,
   names: ['Bilibili', 'B站', '哔哩哔哩', '嗶哩嗶哩', 'ビリビリ', 'Билибили', 'บิลิบิลิ', 'b23.tv', 'hdslb.com'],
 };
 

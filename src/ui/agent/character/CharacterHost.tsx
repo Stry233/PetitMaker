@@ -27,7 +27,7 @@ import { characterPose } from './poses';
 import { useCharacterIntent } from './intent';
 import { useCelebrateEdge } from './use-celebrate-edge';
 import {
-  carriedAlong, carryStep, deskSeat, parkCharacter, popCharacter, restingSeat, seatBox, setCarry,
+  carriedAlong, carryStep, clipCharacterTo, deskSeat, parkCharacter, popCharacter, restingSeat, seatBox, setCarry,
   showCharacter, watchDeskSeat,
 } from './seat';
 import { useObservedSize } from '../../primitives/use-observed-size';
@@ -109,6 +109,8 @@ export function CharacterHost({
   const morphing = useRef(false);
   /** Whether the hero chip stands at her shoulder: only then is her drawn box read and rendered. */
   const chipShown = useRef(false);
+  /** The scrolling plate her desk seat stands in, which she is drawn inside; null draws her whole. */
+  const scrollPlate = useRef<HTMLElement | null>(null);
   /** Measures both seats and places the character at the current shared gesture progress; `chip`
    *  false places her without a render, for the chip pinned to her to follow later. */
   const park = useCallback((along?: number, chip = true) => {
@@ -122,6 +124,7 @@ export function CharacterHost({
     if (seat && folded) setCarry(along ?? carriedAlong(), carryStep(seat, folded));
     else if (along !== undefined) setCarry(along);
     const at = parkCharacter(seat);
+    if (scrollPlate.current) clipCharacterTo(scrollPlate.current);
     // A glide or slide re-parks her every frame; with no chip to follow her, that is a write and no render.
     if (!chip || !chipShown.current || !at) return;
     // Height follows the rendered artwork and is measured after width placement.
@@ -144,6 +147,19 @@ export function CharacterHost({
   // as it does for a resize that leaves the chrome's scale where it was.
   const viewport = useViewportEpoch();
   useEffect(() => parkSettled(), [parkSettled, park, chromeScale, place, depth, viewport]);
+  // A plate that scrolls (a shallow dock at the foot) carries her seat with it, and while it is scrolled
+  // she is drawn only inside it: her layer stands over the map, which would otherwise show her above it.
+  useEffect(() => {
+    let scroller = seated?.parentElement ?? null;
+    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    const plate = scroller;
+    if (!plate) return undefined;
+    scrollPlate.current = plate;
+    const follow = () => parkNow.current();
+    follow();
+    plate.addEventListener('scroll', follow, { passive: true });
+    return () => { plate.removeEventListener('scroll', follow); scrollPlate.current = null; clipCharacterTo(null); };
+  }, [seated, place, depth, viewport, chromeScale]);
   // CSS zoom changes the containing plane's layout size, while each seat keeps its local size.
   useObservedSize(() => {
     const planes = new Set<HTMLElement>();

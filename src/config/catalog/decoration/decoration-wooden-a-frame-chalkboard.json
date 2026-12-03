@@ -1,0 +1,49 @@
+{
+  "id": "decoration-wooden-a-frame-chalkboard",
+  "category": "decoration",
+  "name": {
+    "en": "Wooden A-Frame Chalkboard",
+    "zh": "木制小黑板",
+    "ja": "木製のブラックボード",
+    "ru": "Маленькая грифельная доска",
+    "fr": "Chevalet de trottoir en bois",
+    "th": "กระดานดำไม้",
+    "id": "Wooden A-Frame Chalkboard"
+  },
+  "icon": "decoration-wooden-a-frame-chalkboard",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "brown",
+    "blue"
+  ],
+  "gameWords": [
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

@@ -59,9 +59,9 @@ describe('V-PLACE-MAX: per-item placement cap', () => {
 
   it('does not limit items without maxCount (e.g. the consignment stall)', () => {
     const state = makeState(20, 20);
-    expect(getCatalogItem('building-stall')!.maxCount).toBeUndefined();
-    state.objects.set('a', obj('a', 'building-stall', 5, 5));
-    state.objects.set('b', obj('b', 'building-stall', 9, 5));
-    expect(placementMaxCountRule.validate(place(obj('c', 'building-stall', 13, 5)), state)).toHaveLength(0);
+    expect(getCatalogItem('other-medium-trading-rack')!.maxCount).toBeUndefined();
+    state.objects.set('a', obj('a', 'other-medium-trading-rack', 5, 5));
+    state.objects.set('b', obj('b', 'other-medium-trading-rack', 9, 5));
+    expect(placementMaxCountRule.validate(place(obj('c', 'other-medium-trading-rack', 13, 5)), state)).toHaveLength(0);
   });
 });

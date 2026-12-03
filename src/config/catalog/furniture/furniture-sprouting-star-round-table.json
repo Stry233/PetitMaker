@@ -1,0 +1,50 @@
+{
+  "id": "furniture-sprouting-star-round-table",
+  "category": "furniture",
+  "name": {
+    "en": "Sprouting Star Round Table",
+    "zh": "露芽星圆桌",
+    "ja": "芽吹く星の丸テーブル",
+    "ru": "Круглый стол «Росток Луки»",
+    "fr": "Table ronde étoile germée",
+    "th": "โต๊ะกลมดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Round Table"
+  },
+  "icon": "furniture-sprouting-star-round-table",
+  "width": 2,
+  "height": 2,
+  "loadValue": 106.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.75
+    }
+  ],
+  "furnishing": {
+    "part": "low-table",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "茶几"
+  ]
+}

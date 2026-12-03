@@ -1,0 +1,43 @@
+{
+  "id": "decoration-lost-and-found-box-tower",
+  "category": "decoration",
+  "name": {
+    "en": "Lost-and-Found Box Tower",
+    "zh": "失而复得纸箱塔",
+    "ja": "帰ってきたダンボールタワー",
+    "ru": "Вновь обретённая башня из коробок",
+    "fr": "Tour de cartons d'objets perdus",
+    "th": "หอคอยกล่องกระดาษที่ได้กลับคืนมา",
+    "id": "Lost-and-Found Box Tower"
+  },
+  "icon": "decoration-lost-and-found-box-tower",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown",
+    "red"
+  ]
+}

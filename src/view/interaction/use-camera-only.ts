@@ -14,7 +14,7 @@ import { createCameraGestures, type GestureCamera } from './camera-gestures';
 import { releaseTextFocus } from './pointer-focus';
 import { noteNavGestureLost } from './nav-gesture-hint';
 import { TouchGesture } from './pointer/touch-gesture';
-import { isNavButton, PRIMARY_BUTTON } from './press/pointer-buttons';
+import { holdsPrimary, isNavButton, PRIMARY_BUTTON } from './press/pointer-buttons';
 
 export function useCameraOnly(
   hostRef: RefObject<HTMLElement | null>,
@@ -52,7 +52,7 @@ export function useCameraOnly(
     const onPointerMove = (e: PointerEvent) => {
       if (touch.move(e, gestures.isPanning()) || e.pointerType === 'touch') return;
       if (gestures.navMove(e)) return;
-      if (gestures.isPanning() && (e.buttons & 1) !== 0) gestures.panStep(e);
+      if (gestures.isPanning() && holdsPrimary(e.buttons)) gestures.panStep(e);
     };
 
     const onPointerUp = (e: PointerEvent) => {

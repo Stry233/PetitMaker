@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-aqua-goal",
   "name": {
-    "en": "Light Blue Goal Print",
+    "en": "Light Blue Goal Decal",
     "zh": "浅蓝终点格印花",
-    "ja": "水色のゴール模様",
-    "ru": "Голубая отметка финиша",
-    "th": "ลายจุดหมายสีฟ้า",
-    "id": "Motif Tujuan Biru Muda",
-    "fr": "Motif d’arrivée bleu clair"
+    "ja": "ゴールマス（水色）",
+    "ru": "Светло-голубой паттерн «Финиш»",
+    "th": "ลายพิมพ์ช่องจุดหมายสีฟ้าอ่อน",
+    "id": "Light Blue Goal Decal",
+    "fr": "Imprimé but bleu clair"
   },
   "color": "#8bc6c5",
   "width": 1,

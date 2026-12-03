@@ -1,0 +1,43 @@
+{
+  "id": "decoration-food-fair-cart",
+  "category": "decoration",
+  "name": {
+    "en": "Food Fair Cart",
+    "zh": "美食展推车",
+    "ja": "フードフェアのワゴン",
+    "ru": "Тележка гастрофестиваля",
+    "fr": "Chariot foire gourmande",
+    "th": "รถเข็นงานมหกรรมอาหาร",
+    "id": "Food Fair Cart"
+  },
+  "icon": "decoration-food-fair-cart",
+  "width": 1,
+  "height": 1,
+  "loadValue": 257.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "stall",
+    "series": "food-fair"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

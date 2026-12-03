@@ -1,0 +1,114 @@
+/*
+ * The decoded pictures icons draw from, for the renderers and samplers that read pixels. An icon drawn
+ * whole loads its own picture; a packed one is cut from its atlas into a canvas the size of its frame,
+ * so nothing that scales or mipmaps it reaches a neighbour. An atlas decodes when an icon in it is first
+ * asked for, one atlas at a time, and is let go once the frames asked for until then are cut: only the
+ * cuts stay, as much memory as the icons' own pictures would take.
+ */
+import type { IconArt, IconFrame } from '../../../assets/icon-urls';
+import { loadImage } from '../../../platform/async/load-image';
+
+export type IconPicture = HTMLImageElement | HTMLCanvasElement;
+
+/** Each packed icon's cut: the canvas it lands on, 0 by 0 until its atlas has decoded, kept for the
+ *  page. An icon drawn whole is not kept: its picture stays in the browser's cache, and each caller
+ *  keeps what it makes of it. */
+const cuts = new Map<IconArt, HTMLCanvasElement>();
+const cutDone = new Set<IconArt>();
+const pending = new Map<IconArt, Promise<IconPicture | null>>();
+/** The cuts waiting on an atlas's decode, by the atlas's address. */
+const decoding = new Map<string, Array<{ frame: IconFrame; canvas: HTMLCanvasElement; done: (ok: boolean) => void }>>();
+
+/** A packed icon's cut, once it has been made; undefined for an icon drawn whole. */
+export function iconCut(art: IconArt): HTMLCanvasElement | undefined {
+  return cutDone.has(art) ? cuts.get(art) : undefined;
+}
+
+/** The canvas a packed icon's cut lands on, 0 by 0 until it has, so a texture made on it before then
+ *  turns into the icon in place; undefined for an icon drawn whole. Asking starts the cut. */
+export function frameCanvas(art: IconArt): HTMLCanvasElement | undefined {
+  void loadIconPicture(art);
+  return cuts.get(art);
+}
+
+/**
+ * `art`'s picture once it has decoded, or null where its load failed. A failure is not remembered for
+ * an icon drawn whole, so the next ask loads again; a packed icon's atlas is in the bundle, where a
+ * second decode fails as the first did, so its cut stays empty and is never asked for again.
+ */
+export function loadIconPicture(art: IconArt): Promise<IconPicture | null> {
+  const cut = iconCut(art);
+  if (cut) return Promise.resolve(cut);
+  let load = pending.get(art);
+  if (load) return load;
+  const { frame } = art;
+  if (frame) {
+    if (cuts.has(art)) return Promise.resolve(null);
+    const canvas = document.createElement('canvas');
+    canvas.width = 0;
+    canvas.height = 0;
+    cuts.set(art, canvas);
+    load = cutFrame(art.url, frame, canvas).then((ok) => {
+      if (ok) cutDone.add(art);
+      return ok ? canvas : null;
+    });
+  } else {
+    load = loadImage(art.url, { crossOrigin: 'anonymous' }).catch(() => null);
+  }
+  const settled = load.then((picture) => { pending.delete(art); return picture; });
+  pending.set(art, settled);
+  return settled;
+}
+
+/** A decoded atlas and the release of its pixels. */
+interface Atlas { picture: CanvasImageSource; release: () => void }
+
+/** Decodes the atlas at `url`. A data URI decodes to an ImageBitmap where the engine has one, whose
+ *  pixels `close` frees at once; elsewhere (Safari before 15) to an image, freed when it is collected. */
+function decodeAtlas(url: string): Promise<Atlas> {
+  const comma = url.indexOf(',');
+  if (typeof createImageBitmap !== 'function' || !/^data:[^,]*;base64,/.test(url.slice(0, comma + 1))) {
+    return loadImage(url).then((image) => ({ picture: image, release: () => {} }));
+  }
+  const text = atob(url.slice(comma + 1));
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  const type = url.slice('data:'.length, url.indexOf(';'));
+  return createImageBitmap(new Blob([bytes], { type })).then((bitmap) => ({ picture: bitmap, release: () => bitmap.close() }));
+}
+
+/** The decode the next atlas waits for, so a map asking for icons of every atlas holds one decoded at a time. */
+let previous: Promise<void> = Promise.resolve();
+
+function cutFrame(url: string, frame: IconFrame, canvas: HTMLCanvasElement): Promise<boolean> {
+  return new Promise((done) => {
+    const batch = decoding.get(url);
+    if (batch) { batch.push({ frame, canvas, done }); return; }
+    const cutsOfSheet = [{ frame, canvas, done }];
+    decoding.set(url, cutsOfSheet);
+    const settle = (sheet: Atlas | null): void => {
+      decoding.delete(url);
+      for (const waiting of cutsOfSheet) waiting.done(sheet ? cutOut(sheet.picture, waiting.frame, waiting.canvas) : false);
+      sheet?.release();
+    };
+    previous = previous.then(() => decodeAtlas(url).then(settle, () => settle(null)));
+  });
+}
+
+function cutOut(sheet: CanvasImageSource, { x, y, w, h }: IconFrame, canvas: HTMLCanvasElement): boolean {
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d');
+  if (!g) return false;
+  g.drawImage(sheet, x, y, w, h, 0, 0, w, h);
+  return true;
+}
+
+/** Test hook: forget every cut and load. */
+export function __resetIconPictures(): void {
+  previous = Promise.resolve();
+  cuts.clear();
+  cutDone.clear();
+  pending.clear();
+  decoding.clear();
+}

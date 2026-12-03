@@ -54,8 +54,8 @@ describe('Central plaza as an immutable object', () => {
 
   it('blocks object placement overlapping the plaza; allows adjacent', () => {
     const s = stateWithPlaza();
-    expect(placementOverlapRule.validate(place('building-stall', 77, 70), s).length).toBeGreaterThan(0);
-    expect(placementOverlapRule.validate(place('building-stall', 75, 70), s)).toHaveLength(0); // [75,76] vs [76.5,..]
+    expect(placementOverlapRule.validate(place('other-medium-trading-rack', 77, 70), s).length).toBeGreaterThan(0);
+    expect(placementOverlapRule.validate(place('other-medium-trading-rack', 75, 70), s)).toHaveLength(0); // [75,76] vs [76.5,..]
   });
 
   it('blocks terrain paint overlapping the plaza; allows adjacent on both half-block edges', () => {
@@ -112,7 +112,7 @@ describe('Central plaza as an immutable object', () => {
     expect(s.objects.has(ANCHOR_LANDMARK.id)).toBe(true);
     clearAllObjects({ state: s, execute: (c) => e.execute(c) });
     expect(s.objects.has(ANCHOR_LANDMARK.id)).toBe(true);
-    expect(e.execute(place('building-stall', 80, 70)).success).toBe(false);
+    expect(e.execute(place('other-medium-trading-rack', 80, 70)).success).toBe(false);
   });
 
   it('serialize omits the plaza; deserialize re-adds it from the template', () => {

@@ -6,6 +6,7 @@ import { MIGRATIONS } from '../../../../io/save/format/migrations';
 import { serialize } from '../../../../io/save/json-codec';
 import { deserialize } from '../../../_support/save-file';
 import { decodeHistory, encodeHistory } from '../../../../io/save/history-codec';
+import { writtenFootprints } from '../../../../io/save/footprints';
 import { CommandType, TerrainType, type PlacedObject } from '../../../../core/model/types';
 import { createDefaultRegistry } from '../../../../rules';
 import { makeState, makeTemplate, setTerrain, makeExecutor } from '../../../_support/map-state';
@@ -47,7 +48,7 @@ describe('two-cell ramp save migration', () => {
       ...(collapsed ? { objectOps: { added: [old], removed: [] } } : {}),
     }] };
     const original = JSON.stringify(section);
-    const entries = decodeHistory(section, makeTemplate(32, 32))!;
+    const entries = decodeHistory(section, makeTemplate(32, 32), writtenFootprints(undefined))!;
     const current = { ...old, position: { x: 8, y: 10 } };
     const state = makeState(32, 32);
     state.objects.set(current.id, current);
@@ -57,7 +58,7 @@ describe('two-cell ramp save migration', () => {
     expect(state.objects.has(current.id)).toBe(false);
     exec.redo();
     expect(state.objects.get(current.id)).toEqual(current);
-    expect(decodeHistory(encodeHistory(entries, 'all'), makeTemplate(32, 32))).toEqual(entries);
+    expect(decodeHistory(encodeHistory(entries, 'all'), makeTemplate(32, 32), writtenFootprints(undefined))).toEqual(entries);
     expect(JSON.stringify(section)).toBe(original);
   });
 
@@ -67,7 +68,7 @@ describe('two-cell ramp save migration', () => {
       cmd: { type: CommandType.RemoveObject, objectId: 'r', removedObject: removed },
       before: [], after: [], objectOps: { added: [], removed: [removed] },
     }] };
-    const entries = decodeHistory(history, makeTemplate(32, 32))!;
+    const entries = decodeHistory(history, makeTemplate(32, 32), writtenFootprints(undefined))!;
     expect(entries[0]!.objectOps!.removed[0]!.position).toEqual({ x: 6.5, y: 8 });
     const written = encodeHistory(entries, 'all').entries[0]!.cmd as { removedObject?: PlacedObject };
     expect(written.removedObject?.position).toEqual({ x: 6.5, y: 8 });

@@ -1,0 +1,49 @@
+{
+  "id": "decoration-traditional-incense-burner",
+  "category": "decoration",
+  "name": {
+    "en": "Traditional Incense Burner",
+    "zh": "传统香炉",
+    "ja": "伝統的な香炉  ",
+    "ru": "Традиционная курильница",
+    "fr": "Encensoir traditionnel",
+    "th": "กระถางธูปแบบดั้งเดิม",
+    "id": "Traditional Incense Burner"
+  },
+  "icon": "decoration-traditional-incense-burner",
+  "width": 1,
+  "height": 1,
+  "loadValue": 160.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

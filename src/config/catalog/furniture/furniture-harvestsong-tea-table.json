@@ -1,0 +1,54 @@
+{
+  "id": "furniture-harvestsong-tea-table",
+  "category": "furniture",
+  "name": {
+    "en": "Harvestsong Tea Table",
+    "zh": "听丰年茶几",
+    "ja": "豊作のティーテーブル",
+    "ru": "Чайный столик «Песня урожая»",
+    "fr": "Table basse chant des récoltes",
+    "th": "โต๊ะชาแว่วเสียงแสนอุดม",
+    "id": "Harvestsong Tea Table"
+  },
+  "icon": "furniture-harvestsong-tea-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 204.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.69
+    }
+  ],
+  "furnishing": {
+    "part": "low-table",
+    "series": "harvestsong"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ],
+  "gameWords": [
+    "茶几",
+    "桌子",
+    "Tables",
+    "Coffee Tables"
+  ]
+}

@@ -4,11 +4,11 @@
   "name": {
     "en": "Heavenly Bamboo Shrub",
     "zh": "南天竹丛",
-    "ja": "ナンテン",
-    "ru": "Нандина",
-    "th": "ไผ่สวรรค์",
-    "id": "Nandina",
-    "fr": "Bambou sacré"
+    "ja": "ナンテンの茂み",
+    "ru": "Куст нандины",
+    "th": "พุ่มไผ่สวรรค์",
+    "id": "Heavenly Bamboo Shrub",
+    "fr": "Arbuste de bambou céleste"
   },
   "aliases": [
     "黄",
@@ -32,5 +32,12 @@
   "plant": {
     "species": "plant-nandina",
     "colorFamily": "yellow"
-  }
+  },
+  "mainColors": [
+    "orange",
+    "yellow"
+  ],
+  "gameWords": [
+    "灌木"
+  ]
 }

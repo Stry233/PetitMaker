@@ -12,7 +12,7 @@ import { useHelpTables, useT } from '../../i18n/context';
 import { pushCursorSurface } from '../../view/interaction/cursor-controller';
 import { roleFont, weightVars } from '../design/text-weight';
 import { INK, MAP_TEXT, PANEL_EDGE, PLATE, FOCUS_RING, ON_DARK, rgbaOf } from '../design/tokens';
-import { cursors, font, z, radii, shadows } from '../design/styles';
+import { SCREEN_EDGES, cursors, font, z, radii, shadows } from '../design/styles';
 import { useDenseScript, useDevicePixelRatio, useGlidingChromeScale, useViewportSize } from '../design/scale';
 import { useLayoutShape } from '../design/input-mode';
 import { bandCentre, bandMaxWidth } from '../chrome/floating/toast-band';
@@ -189,7 +189,7 @@ export function WhatsThisLayer() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, pointerEvents: 'none', transition: framerMotion('surface.leave') }}
           transition={framerMotion('surface.arrive')}
-          style={{ position: 'fixed', inset: 0, zIndex: z.helpPicker, cursor: cursors.help, ...weightVars(1, dpr, dense) }}
+          style={{ position: 'fixed', ...SCREEN_EDGES, zIndex: z.helpPicker, cursor: cursors.help, ...weightVars(1, dpr, dense) }}
        >
           <AnimatePresence>
             {hover && (

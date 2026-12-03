@@ -1,0 +1,43 @@
+{
+  "id": "furniture-reading-room-locker-unit",
+  "category": "furniture",
+  "name": {
+    "en": "Reading Room Locker Unit",
+    "zh": "阅读室储物柜",
+    "ja": "閲覧室のロッカー  ",
+    "ru": "Шкафчик «Читальный зал»",
+    "fr": "Casier de salle de lecture",
+    "th": "ตู้เก็บของห้องอ่านหนังสือ",
+    "id": "Reading Room Locker Unit"
+  },
+  "icon": "furniture-reading-room-locker-unit",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter",
+    "series": "reading-room"
+  },
+  "mainColors": [
+    "white"
+  ]
+}

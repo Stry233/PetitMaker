@@ -35,7 +35,6 @@ const base: ExportOptions = {
 const pictures = () => [...document.querySelectorAll('canvas')];
 const newest = () => document.querySelector<HTMLCanvasElement>('canvas[data-export-preview]');
 const opacity = (el: HTMLElement) => (el.style.opacity === '' ? 1 : Number(el.style.opacity));
-const pause = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
 /** One state the stage passed through: its pictures bottom to top, by width, with their opacities. */
 interface Shown { widths: number[]; opacities: number[]; newest: number | undefined }
@@ -67,7 +66,7 @@ async function opened(reduced = false) {
 async function settled(paints: number, from: number): Promise<number> {
   await waitFor(() => expect(painted.count).toBe(from + paints));
   const last = 100 + painted.count;
-  await waitFor(() => expect(pictures().map((p) => [p.width, opacity(p)])).toEqual([[last, 1]]), { timeout: 2000 });
+  await waitFor(() => expect(pictures().map((p) => [p.width, opacity(p)])).toEqual([[last, 1]]));
   return last;
 }
 
@@ -96,8 +95,11 @@ describe('the share picture turning to a change', () => {
     const { retitle } = await opened();
     const { states, stop } = record();
     const from = painted.count;
-    // Each change outlasts the paint's settling but not the fade, so the fades overlap.
-    for (const title of ['H', 'Ha', 'Har']) { retitle(title); await pause(80); }
+    // Each change waits for the previous picture to be painted, then comes at once, well inside the fade, so the fades overlap.
+    for (const [n, title] of ['H', 'Ha', 'Har'].entries()) {
+      retitle(title);
+      await waitFor(() => expect(painted.count).toBe(from + n + 1));
+    }
     const last = await settled(3, from);
     stop();
     expect(states.some((s) => s.widths.length > 2), 'the fades overlapped').toBe(true);

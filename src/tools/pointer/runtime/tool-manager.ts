@@ -25,7 +25,7 @@ export class ToolManager {
   private readonly gridState: GridState;
   private readonly deps: ToolManagerDeps;
   private ctx: HostedToolContext;
-  /** What a quiet press has said so far, kept until it is known to stand (`confirmPress`). */
+  /** What a quiet press has said or shown so far, kept until it is known to stand (`confirmPress`). */
   private held: { refusals: RefusalHold; notices: (() => void)[] } | null = null;
 
   constructor(view: EditorView | null, executor: CommandExecutor, gridState: GridState, deps: ToolManagerDeps) {
@@ -102,7 +102,8 @@ export class ToolManager {
 
   /** `eventTime` is the pointer event's `timeStamp`; each handler writes it into the context.
    *  `dragThreshold` is the pressing pointer's, held for the press's moves. A `quiet` press keeps
-   *  its refusals and notices until `confirmPress` or its release reports them; a cancel drops them. */
+   *  its refusals, notices and layer highlight until `confirmPress` or its release reports them; a
+   *  cancel drops them. */
   handlePointerDown(screenX: number, screenY: number, eventTime?: number, dragThreshold?: number, quiet = false): void {
     const view = this.view;
     if (!view) return;
@@ -182,9 +183,10 @@ export class ToolManager {
   }
 
   private buildCtx(): HostedToolContext {
-    const { arming, notify, reportGroundClipped, ...channels } = this.deps;
+    const { arming, notify, reportGroundClipped, setDisplayLayer, ...channels } = this.deps;
     const host = createToolHost({
       ...channels, state: this.gridState, executor: this.executor, view: () => this.view,
+      ...(setDisplayLayer ? { setDisplayLayer: (layer: number | null) => this.say(() => setDisplayLayer(layer)) } : {}),
       ...(notify ? { notify: (text: string, tone: NoticeTone) => this.say(() => notify(text, tone)) } : {}),
       ...(reportGroundClipped ? { reportGroundClipped: () => this.say(reportGroundClipped) } : {}),
     });

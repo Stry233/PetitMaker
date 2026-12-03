@@ -1,0 +1,42 @@
+{
+  "id": "utility-coopip-stand-microphone",
+  "category": "utility",
+  "name": {
+    "en": "Coopip Stand Microphone",
+    "zh": "咕叽立式麦克风",
+    "ja": "コケッジ・スタンドマイク  ",
+    "ru": "Напольный микрофон «Чирик»",
+    "fr": "Microphone sur pied tchip-tchip",
+    "th": "ไมโครโฟนตั้งพื้นกุ๊กกุ๊ก",
+    "id": "Coopip Standing Microphone"
+  },
+  "icon": "utility-coopip-stand-microphone",
+  "width": 1,
+  "height": 1,
+  "loadValue": 252,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

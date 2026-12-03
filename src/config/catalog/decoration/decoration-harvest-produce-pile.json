@@ -1,0 +1,51 @@
+{
+  "id": "decoration-harvest-produce-pile",
+  "category": "decoration",
+  "name": {
+    "en": "Harvest Produce Pile",
+    "zh": "收获蔬果堆",
+    "ja": "収穫された作物の山  ",
+    "ru": "Куча собранных овощей и фруктов",
+    "fr": "Tas de récoltes",
+    "th": "กองผักผลไม้เก็บเกี่ยว",
+    "id": "Harvest Produce Pile"
+  },
+  "icon": "decoration-harvest-produce-pile",
+  "width": 1,
+  "height": 1,
+  "loadValue": 103.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "harvest"
+  },
+  "mainColors": [
+    "red",
+    "green"
+  ]
+}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-/** The 2D note ghost through the overlay: one rebuild per frame in its own slot, faded in through
- *  the registry motion (at once under reduced motion), and taken down at once by clearGhost. */
+/** The 2D note ghost through the overlay: one rebuild per drawn frame in its own slot, faded in
+ *  through the registry motion (at once under reduced motion), and taken down at once by clearGhost. */
 import '../../../../_support/pixi-env';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OverlayLayer } from '../../../../../view/map2d/layers/overlay-layer';
@@ -15,29 +15,23 @@ const CHIP: ChipNote = { kind: 'chip', id: 'g', x: 5.3, y: 6.7, tag: 'plaza', si
 
 type Slot = { visible: boolean; alpha: number; children: Array<{ children: unknown[] }> };
 
-let frames: FrameRequestCallback[];
 let now: number;
 let loop: ReturnType<typeof beatClock>;
-/** Runs the frames queued so far, `ms` after the last, then the overlay's frame loop at that time. */
-function frame(ms = 16): void {
+/** One frame of the renderer, `ms` after the last: its loop steps the beats, then the overlay builds
+ *  what was asked of it before the frame draws. */
+function frame(overlay: OverlayLayer, ms = 16): void {
   now += ms;
-  const queued = frames;
-  frames = [];
-  for (const f of queued) f(now);
   loop.frame(now);
+  overlay.flush();
 }
 
 beforeEach(() => {
-  frames = [];
   now = 0;
   loop = beatClock();
-  vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
-  vi.stubGlobal('cancelAnimationFrame', () => {});
 });
 
 afterEach(() => {
   setReducedMotion(false);
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -45,22 +39,23 @@ afterEach(() => {
 const drawn = (slot: Slot): number => slot.children[0]!.children.reduce<number>((n, pass) => n + (pass as { children: unknown[] }).children.length, 0);
 
 describe('the 2D note ghost', () => {
-  it('draws the note on the next frame and fades in over the registry motion', () => {
+  it('draws the note in the next frame and fades in over the registry motion', () => {
     const overlay = new OverlayLayer(() => {}, () => null, loop.play);
     const slot = overlayPart<Slot>(overlay, 'noteSlot');
     overlay.showNoteGhost(CHIP, 'Plaza');
     expect(slot.visible).toBe(false);
-    frame();
+    frame(overlay);
     expect(slot.visible).toBe(true);
     expect(drawn(slot)).toBe(1);
     expect(slot.alpha).toBe(0);
-    frame(animConfig.noteGhost.fadeInMs / 2);
+    frame(overlay);
+    frame(overlay, animConfig.noteGhost.fadeInMs / 2);
     expect(slot.alpha).toBeGreaterThan(0);
     expect(slot.alpha).toBeLessThan(NOTE_GHOST_ALPHA);
-    frame(animConfig.noteGhost.fadeInMs);
+    frame(overlay, animConfig.noteGhost.fadeInMs);
     expect(slot.alpha).toBeCloseTo(NOTE_GHOST_ALPHA);
     overlay.showNoteGhost({ ...CHIP, x: 9 }, 'Plaza');
-    frame();
+    frame(overlay);
     expect(slot.alpha).toBeCloseTo(NOTE_GHOST_ALPHA);
     expect(drawn(slot)).toBe(1);
   });
@@ -70,18 +65,18 @@ describe('the 2D note ghost', () => {
     const overlay = new OverlayLayer(() => {}, () => null, loop.play);
     const slot = overlayPart<Slot>(overlay, 'noteSlot');
     overlay.showNoteGhost(CHIP, 'Plaza');
-    frame();
+    frame(overlay);
     expect(slot.alpha).toBe(NOTE_GHOST_ALPHA);
-    expect(frames).toHaveLength(0);
+    expect(loop.played).toBe(0);
   });
 
   it('goes at once on clearGhost, the call a leave or a pan makes', () => {
     const overlay = new OverlayLayer(() => {}, () => null, loop.play);
     const slot = overlayPart<Slot>(overlay, 'noteSlot');
     overlay.showNoteGhost(CHIP, 'Plaza');
-    frame();
+    frame(overlay);
     overlay.clearGhost();
-    frame();
+    frame(overlay);
     expect(slot.visible).toBe(false);
     expect(drawn(slot)).toBe(0);
   });

@@ -9,7 +9,7 @@ import { detectWaterfalls } from '../../../core/domain/terrain/waterfall-geometr
 import type { GridState } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
 import { bandScore } from './reference';
-import { readMap, segmentRegions, waterBodies, type MapMasks, type WaterBody } from '../../../tools/reading';
+import { COURT_MIRROR_MIN, readMap, readsAsCourt, segmentRegions, waterBodies, type MapMasks, type WaterBody } from '../../../tools/reading';
 import { bodiesTouch, COMB_FLIPS_MIN, bandFlips, extentOf, mirrors, mountainFrame, spannedByCrossing, streamLike, touchesOffLand, WATER_ACCENT_MAX } from './water-shapes';
 
 /** A tofu lake: an unaccounted solid rectangle of at least this many cells, at least `TOFU_FILL` full
@@ -36,12 +36,6 @@ const COURT_REACH = 6;
 const COURT_MAIN_SPAN = 9;
 
 const COURT_MAIN_MIN = 12;
-
-/** Past this span a court is a pond that happens to hold an islet. The reference's own is 14 across. */
-const COURT_SPAN_MAX = 17;
-
-/** How closely a body has to mirror itself about the better of its box's two axes to read as composed. */
-const COURT_MIRROR_MIN = 0.9;
 
 /**
  * The stream-shape bounds, from the game's guidance on watercourses (a directed curve, no long
@@ -183,12 +177,9 @@ function nestedAsOne(courts: readonly WaterBody[]): WaterBody[] {
   return out;
 }
 
-/** A formal court: larger than an accent, holding an islet, within `COURT_SPAN_MAX` and mirrored
- *  about the better of its axes. */
+/** A formal court larger than an accent. The court span sits above the reference's own, 14 across. */
 function isCourt(g: MapMasks, body: WaterBody): boolean {
-  if (body.cells.length <= WATER_ACCENT_MAX || body.holes === 0) return false;
-  if (body.x1 - body.x0 + 1 > COURT_SPAN_MAX || body.y1 - body.y0 + 1 > COURT_SPAN_MAX) return false;
-  return mirrors(g, body) >= COURT_MIRROR_MIN;
+  return body.cells.length > WATER_ACCENT_MAX && readsAsCourt(body, g.W);
 }
 
 /** Whether pavement, the plaza or a building stands within `COURT_REACH` of the court. */

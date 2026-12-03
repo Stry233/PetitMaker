@@ -10,11 +10,19 @@ import { kindConfig } from '../../../tools/generation/kinds';
 import { getMapTemplate } from '../../../config/maps';
 import { createDefaultRegistry } from '../../../rules';
 import { cloneGridState } from '../../../core/model/grid-model';
+import type { PlacedObject } from '../../../core/model/types';
+import { forEachFootprintCell } from '../../../tools/placement/object';
 import {
   changedCells, clear, freshPage, generate, landmarkGround, mapValue, maze, picture, slab, westSquare,
 } from './_generation';
 
 const key = (c: { x: number; y: number }): string => `${c.x},${c.y}`;
+/** Whether any cell of `o`'s footprint is one of `cells`, so a half-step piece is read by the cells it covers. */
+const covers = (o: PlacedObject, cells: ReadonlySet<string>): boolean => {
+  let hit = false;
+  forEachFootprintCell(o, (x, y) => { hit ||= cells.has(`${x},${y}`); });
+  return hit;
+};
 
 describe('a painted region', () => {
   spec('GEN-05', 'bounds a run to the cells inside it, leaves the rest exactly as it was, and stays painted', async () => {
@@ -60,7 +68,7 @@ describe('Clear generated', () => {
     expect(w.state.objects.get(mine.id), 'the hand-planted tree').toEqual(mine);
     expect(landmarkGround(w.state)).toBe(landmarks);
     const left = [...w.state.objects.values()].filter((o) => !o.locked && o.id !== mine.id);
-    expect(left.filter((o) => inside.has(key(o.position))), 'generated objects left in the region').toEqual([]);
+    expect(left.filter((o) => covers(o, inside)), 'generated objects left in the region').toEqual([]);
     expect([...changedCells(ran, w.state)].filter((c) => !inside.has(c)), 'cells changed outside the scope').toEqual([]);
     w.undo();
     expect(mapValue(w.state)).toBe(beforeClear);

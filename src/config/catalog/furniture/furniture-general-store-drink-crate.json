@@ -1,0 +1,53 @@
+{
+  "id": "furniture-general-store-drink-crate",
+  "category": "furniture",
+  "name": {
+    "en": "General Store Drink Crate",
+    "zh": "小卖部饮料箱",
+    "ja": "売店のボトルクレート",
+    "ru": "Ящик с напитками для магазина",
+    "fr": "Caisse de boissons Épicerie de quartier",
+    "th": "ลังเครื่องดื่มร้านของชำ",
+    "id": "General Store Drink Crate"
+  },
+  "icon": "furniture-general-store-drink-crate",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "crate",
+    "series": "general-store"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "储物箱"
+  ]
+}

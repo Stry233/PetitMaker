@@ -1,0 +1,45 @@
+{
+  "id": "utility-flashing-tire-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Flashing Tire Lamp",
+    "zh": "闪烁轮胎灯",
+    "ja": "点滅するタイヤライト  ",
+    "ru": "Мерцающая подсветка шин",
+    "fr": "Feux de pneus clignotants",
+    "th": "ไฟยางรถกะพริบได้",
+    "id": "Flashing Tire Lamp"
+  },
+  "icon": "utility-flashing-tire-lamp",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "落地灯"
+  ]
+}

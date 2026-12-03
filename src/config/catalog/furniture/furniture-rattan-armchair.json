@@ -1,0 +1,50 @@
+{
+  "id": "furniture-rattan-armchair",
+  "category": "furniture",
+  "name": {
+    "en": "Rattan Armchair",
+    "zh": "藤编扶手椅",
+    "ja": "ラタンアームチェア  ",
+    "ru": "Плетёное кресло из ротанга",
+    "fr": "Fauteuil en rotin",
+    "th": "เก้าอี้หวายเท้าแขน",
+    "id": "Rattan Armchair"
+  },
+  "icon": "furniture-rattan-armchair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 115.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "rattan"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

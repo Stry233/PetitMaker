@@ -1,0 +1,42 @@
+{
+  "id": "greenery-spring-meadow-patch",
+  "category": "greenery",
+  "name": {
+    "en": "Spring Meadow Patch",
+    "zh": "春意草丛",
+    "ja": "春の草むら  ",
+    "ru": "Весенняя лужайка",
+    "fr": "Prairie printanière",
+    "th": "พุ่มหญ้ากลิ่นอายใบไม้ผลิ",
+    "id": "Spring Meadow Patch"
+  },
+  "icon": "greenery-spring-meadow-patch",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "topiary"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

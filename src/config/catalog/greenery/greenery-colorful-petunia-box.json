@@ -1,0 +1,42 @@
+{
+  "id": "greenery-colorful-petunia-box",
+  "category": "greenery",
+  "name": {
+    "en": "Colorful Petunia Box",
+    "zh": "缤纷矮牵牛箱",
+    "ja": "カラフルなペチュニアの箱  ",
+    "ru": "Ящик с разноцветными петуниями",
+    "fr": "Boîte de pétunias colorés",
+    "th": "กล่องพิทูเนียหลากสี",
+    "id": "Kotak Petunia Warna-Warni"
+  },
+  "icon": "greenery-colorful-petunia-box",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

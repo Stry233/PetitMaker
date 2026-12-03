@@ -4,11 +4,11 @@
   "name": {
     "en": "Park Arch Bridge",
     "zh": "公园拱桥",
-    "ja": "公園アーチ橋",
+    "ja": "公園のアーチ橋",
     "ru": "Парковый арочный мост",
-    "th": "สะพานโค้งสวน",
-    "id": "Jembatan Lengkung Taman",
-    "fr": "Pont en arc de parc"
+    "th": "สะพานโค้งสวนสาธารณะ",
+    "id": "Park Arch Bridge",
+    "fr": "Pont en arche du parc"
   },
   "aliases": [
     "stone",
@@ -19,8 +19,7 @@
   "icon": "bridge-park-arch",
   "width": 2,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 168,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -32,5 +31,8 @@
     {
       "type": "halfStep"
     }
+  ],
+  "mainColors": [
+    "grey"
   ]
 }

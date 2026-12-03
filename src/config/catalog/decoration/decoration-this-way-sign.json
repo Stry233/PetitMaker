@@ -1,0 +1,43 @@
+{
+  "id": "decoration-this-way-sign",
+  "category": "decoration",
+  "name": {
+    "en": "This Way Sign",
+    "zh": "请走这里路牌",
+    "ja": "「こちらへ」の案内板  ",
+    "ru": "Указатель «Вам сюда»",
+    "fr": "Panneau « Circulez ici »",
+    "th": "ป้ายบอกให้เดินทางนี้",
+    "id": "This Way Sign"
+  },
+  "icon": "decoration-this-way-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 114,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ]
+}

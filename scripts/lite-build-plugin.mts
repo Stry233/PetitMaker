@@ -1,40 +1,184 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { constants as zlib, zstdCompressSync } from 'node:zlib';
 import type { Plugin } from 'vite';
-import sharp from 'sharp';
+import sharp, { type WebpOptions } from 'sharp';
 import { liteCsp } from '../security/lite-policy.ts';
-import type { LiteHost } from '../src/platform/build/lite-hosts.ts';
+import type { LiteHost, LiteHostId } from '../src/platform/build/lite-hosts.ts';
 import { REMOTE_FILE, REMOTE_FOLDER } from './lite-validation.mts';
 import { editionWording } from '../src/legal/edition-wording.ts';
+import { encodeModels, type EncodedModel } from '../src/config/catalog/model-codec.ts';
+import type { CatalogModel } from '../src/config/catalog/model-spec.ts';
 
 /** Images at or below this size share the script; each separate file counts against the ZIP's 200-file limit (`lite-package-core.mts`). */
 const INLINE_IMAGE_BYTES = 8 * 1024;
+/** The long side Lite ships other PNG artwork at. */
+const ARTWORK_PX = 1024;
+/** A catalog icon's pixels per footprint cell on its long side, where each icon ships alone, so a larger item
+ *  keeps more of its picture; resizing never enlarges, so a source drawn with fewer per cell keeps its own. */
+const ICON_PX_PER_CELL = 160;
+/** Catalog icons share the script whatever their size, so the package's file count stays flat as the catalog grows. */
+const CATALOG_ICON = /\/src\/assets\/icons\/catalog\/([^/]+)\.png$/;
+/** The module naming the pictures catalog icons ship as, which a host that packs them replaces. */
+const CATALOG_PICTURES_MODULE = /\/src\/assets\/catalog-icons\.ts$/;
 const webpCache = new Map<string, Promise<Buffer>>();
 
-/** Lite ships PNG artwork as WebP, capped at 1024 px on the long side. */
-function liteWebp(source: Buffer): Promise<Buffer> {
-  const key = createHash('sha256').update(source).digest('hex');
+/** How a host's package ships catalog icons packed into atlases. */
+interface IconPacking {
+  /** Pixels per footprint cell on the long side: for an icon one cell long, and for a longer one. The
+   *  source's own size still caps both. */
+  pxPerCell: { single: number; multi: number };
+  /** An atlas's width and the most height it grows to, and the clear pixels between icons. */
+  sheetPx: number;
+  gutter: number;
+  webp: WebpOptions;
+}
+
+/** The hosts whose package packs catalog icons into atlases; the others ship each icon alone. Xiaohongshu
+ *  takes a package of at most 10 MiB: an atlas shares WebP's cost per picture across its icons, and every
+ *  Android and iOS WebView decodes WebP. */
+const ICON_PACKING: Readonly<Record<LiteHostId, IconPacking | null>> = {
+  xhs: { pxPerCell: { single: 160, multi: 120 }, sheetPx: 1024, gutter: 4, webp: { quality: 75, alphaQuality: 80, effort: 6 } },
+  bilibili: null,
+};
+
+/** How each host's package encodes every other picture it carries; Xiaohongshu's takes its atlases' setting,
+ *  since the same 10 MiB holds them. */
+const ARTWORK_WEBP: Readonly<Record<LiteHostId, WebpOptions>> = {
+  xhs: { quality: 75, alphaQuality: 80, effort: 6 },
+  bilibili: { quality: 85, alphaQuality: 100 },
+};
+
+/** Each catalog icon's footprint length in cells and its item's category, by icon name. */
+const catalogIcons = (() => {
+  let icons: Map<string, { cells: number; category: string }> | undefined;
+  return (): Map<string, { cells: number; category: string }> => {
+    if (icons) return icons;
+    const catalog = join(import.meta.dirname, '..', 'src', 'config', 'catalog');
+    icons = new Map();
+    for (const folder of readdirSync(catalog, { withFileTypes: true }).filter((d) => d.isDirectory())) {
+      for (const name of readdirSync(join(catalog, folder.name)).filter((f) => f.endsWith('.json') && !f.endsWith('.model.json'))) {
+        const item = JSON.parse(readFileSync(join(catalog, folder.name, name), 'utf8')) as { icon?: string; category?: string; width?: number; height?: number };
+        if (!item.icon || !item.width || !item.height) continue;
+        icons.set(item.icon, { cells: Math.max(item.width, item.height, 1), category: item.category ?? folder.name });
+      }
+    }
+    return icons;
+  };
+})();
+
+/** Lite ships PNG artwork as WebP, capped at `px` on the long side. */
+function liteWebp(source: Buffer, options: WebpOptions, px = ARTWORK_PX): Promise<Buffer> {
+  const key = `${createHash('sha256').update(source).digest('hex')}@${px}@${JSON.stringify(options)}`;
   let webp = webpCache.get(key);
   if (!webp) {
-    webp = sharp(source).resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true }).webp({ quality: 85, alphaQuality: 100 }).toBuffer();
+    webp = sharp(source).resize({ width: px, height: px, fit: 'inside', withoutEnlargement: true }).webp(options).toBuffer();
     webpCache.set(key, webp);
   }
   return webp;
 }
 
-/** Decides inlining on the converted WebP bytes; PNG sources are often several times their WebP size. */
-function liteInlineWebpPlugin(): Plugin {
+/** An icon's rectangle in the atlas stream: its sheet, then x, y, width and height in pixels. */
+type IconPlace = [sheet: number, x: number, y: number, w: number, h: number];
+
+/**
+ * Packs icons into sheets `sheetPx` wide and at most that tall, in rows `gutter` px apart on both axes.
+ * Icons keep the order given; a group starts a row of its own, so one shelf tab's icons fill a run of
+ * sheets of their own, shared only at its ends. Each sheet is trimmed to what it holds.
+ */
+function packIconSheets(
+  icons: readonly { name: string; group: string; w: number; h: number }[], sheetPx: number, gutter: number,
+): { sheets: { w: number; h: number }[]; places: Map<string, IconPlace> } {
+  const sheets = [{ w: 0, h: 0 }];
+  const places = new Map<string, IconPlace>();
+  let x = 0, y = 0, rowH = 0;
+  let group: string | undefined;
+  for (const icon of icons) {
+    if (x > 0 && (icon.group !== group || x + icon.w > sheetPx)) { y += rowH + gutter; x = 0; rowH = 0; }
+    group = icon.group;
+    if (y > 0 && y + icon.h > sheetPx) { sheets.push({ w: 0, h: 0 }); y = 0; }
+    const sheet = sheets.length - 1;
+    places.set(icon.name, [sheet, x, y, icon.w, icon.h]);
+    sheets[sheet] = { w: Math.max(sheets[sheet]!.w, x + icon.w), h: Math.max(sheets[sheet]!.h, y + icon.h) };
+    x += icon.w + gutter;
+    rowH = Math.max(rowH, icon.h);
+  }
+  return { sheets, places };
+}
+
+/** Code-unit order, the same on every machine, so the package's bytes are. */
+const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** Every catalog icon packed into WebP atlases: each sheet's bytes and size, and each icon's place. Icons are
+ *  grouped by their item's category, the shelf tab that shows them, tallest first within each. */
+async function catalogAtlases(packing: IconPacking): Promise<{ sheets: { webp: Buffer; w: number; h: number }[]; frames: Record<string, IconPlace> }> {
+  const folder = join(import.meta.dirname, '..', 'src', 'assets', 'icons', 'catalog');
+  const cellsOf = catalogIcons();
+  const icons = await Promise.all(readdirSync(folder).filter((f) => f.endsWith('.png')).sort().map(async (file) => {
+    const name = file.slice(0, -'.png'.length);
+    const known = cellsOf.get(name);
+    const cells = known?.cells ?? 1;
+    const side = Math.min(packing.sheetPx, Math.ceil(cells * (cells > 1 ? packing.pxPerCell.multi : packing.pxPerCell.single)));
+    const { data, info } = await sharp(readFileSync(join(folder, file)))
+      .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    return { name, group: known?.category ?? '', w: info.width, h: info.height, data };
+  }));
+  icons.sort((a, b) => byText(a.group, b.group) || b.h - a.h || b.w - a.w || byText(a.name, b.name));
+  const { sheets, places } = packIconSheets(icons, packing.sheetPx, packing.gutter);
+  const webps = await Promise.all(sheets.map(async (size, sheet) => {
+    const members = icons.filter((icon) => places.get(icon.name)![0] === sheet);
+    return sharp({ create: { width: size.w, height: size.h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+      .composite(members.map((icon) => {
+        const [, left, top] = places.get(icon.name)!;
+        return { input: icon.data, raw: { width: icon.w, height: icon.h, channels: 4 as const }, left, top };
+      }))
+      .webp(packing.webp).toBuffer();
+  }));
+  const frames: Record<string, IconPlace> = {};
+  for (const icon of [...icons].sort((a, b) => byText(a.name, b.name))) frames[icon.name] = places.get(icon.name)!;
+  return { sheets: sheets.map((size, sheet) => ({ webp: webps[sheet]!, ...size })), frames };
+}
+
+/** The page-wide name the atlas script gives its sheets, which the packed `catalog-icons.ts` reads. */
+const ATLAS_GLOBAL = '__PETIT_CATALOG_ATLASES';
+
+/** Decides inlining on the converted WebP bytes; PNG sources are often several times their WebP size. A host
+ *  that packs catalog icons loads their atlases in place of `src/assets/catalog-icons.ts`: the sheets ship as
+ *  data URIs in a classic script of their own, run ahead of the app, since in the app's script they would carry
+ *  it past its host's script limit, and as files in `REMOTE_FOLDER` they could fail to load offline. */
+function liteInlineWebpPlugin(packing: IconPacking | null, artwork: WebpOptions): Plugin {
+  let atlases: ReturnType<typeof catalogAtlases> | undefined;
+  let atlasScript: string | undefined;
   return {
     name: 'petit-lite-inline-webp',
     apply: 'build',
     enforce: 'pre',
     async load(id) {
+      if (packing && CATALOG_PICTURES_MODULE.test(id.split('?')[0]!)) {
+        const { sheets, frames } = await (atlases ??= catalogAtlases(packing));
+        const sizes = sheets.map(({ w, h }, i) => `{ url: globalThis.${ATLAS_GLOBAL}[${i}], w: ${w}, h: ${h} }`);
+        return `export const CATALOG_PICTURES = { files: {}, sheets: [${sizes.join(', ')}], frames: ${JSON.stringify(frames)} };`;
+      }
       const file = /^([^?\0]+\.png)(?:\?url)?$/i.exec(id)?.[1];
       if (!file) return null;
-      const webp = await liteWebp(readFileSync(file));
-      if (webp.length > INLINE_IMAGE_BYTES) return null;
+      const icon = CATALOG_ICON.exec(file)?.[1];
+      const cells = icon ? catalogIcons().get(icon)?.cells : undefined;
+      const webp = await liteWebp(readFileSync(file), artwork, cells ? Math.ceil(cells * ICON_PX_PER_CELL) : ARTWORK_PX);
+      if (!icon && webp.length > INLINE_IMAGE_BYTES) return null;
       return `export default ${JSON.stringify(`data:image/webp;base64,${webp.toString('base64')}`)};`;
+    },
+    async generateBundle() {
+      if (!atlases) return;
+      const { sheets } = await atlases;
+      const source = `window.${ATLAS_GLOBAL}=${JSON.stringify(sheets.map(({ webp }) => `data:image/webp;base64,${webp.toString('base64')}`))};\n`;
+      atlasScript = `catalog-atlases-${createHash('sha256').update(source).digest('base64url').slice(0, 8)}.js`;
+      this.emitFile({ type: 'asset', fileName: atlasScript, source });
+    },
+    writeBundle(options) {
+      if (!atlasScript) return;
+      const path = join(options.dir!, 'index.html');
+      writeFileSync(path, readFileSync(path, 'utf8').replace(/<script\b/, `<script defer src="./${atlasScript}"></script><script`));
     },
   };
 }
@@ -51,8 +195,108 @@ function liteDocumentWordingPlugin(): Plugin {
   };
 }
 
+const SOURCE = join(import.meta.dirname, '..', 'src');
+const UNPACK = JSON.stringify(join(SOURCE, 'platform', 'build', 'packed-json.ts'));
+/** JSON modules Lite ships packed (`litePackedJsonPlugin`), by path inside `src/`. */
+const PACKED_JSON = ['assets/moderation/political-index.json', 'assets/moderation/lexicon-index.json'];
+
+/** zstd's smallest window, 1 KiB, as a power of two. */
+const ZSTD_MIN_WINDOW_LOG = 10;
+
+/** Packs JSON text for `src/platform/build/packed-json.ts:unpackJson`: one zstd frame, as base64. Its window is
+ *  the content's own size, so the frame is one segment and unpacking allocates no more than the text. */
+export function packJson(json: string): string {
+  const bytes = Buffer.from(json, 'utf8');
+  const frame = zstdCompressSync(bytes, { pledgedSrcSize: bytes.length, params: {
+    [zlib.ZSTD_c_compressionLevel]: 19,
+    [zlib.ZSTD_c_windowLog]: Math.max(ZSTD_MIN_WINDOW_LOG, Math.ceil(Math.log2(Math.max(bytes.length, 1)))),
+  } });
+  // Bit 5 of the frame header descriptor is the single-segment flag.
+  if (!(frame[4]! & 0x20)) throw new Error('A packed frame must hold its content in one segment');
+  return frame.toString('base64');
+}
+
+/** What a module that unpacks imports, and the expression giving the value `json` holds; a module's code runs
+ *  when it is first imported, so the value unpacks then. */
+const UNPACK_IMPORT = `import { unpackJson } from ${UNPACK};\n`;
+const unpacked = (json: string): string => `unpackJson(${JSON.stringify(packJson(json))})`;
+
+/** Lite ships the JSON modules `PACKED_JSON` names packed, their text unchanged, so a reader parses the same value. */
+function litePackedJsonPlugin(): Plugin {
+  const PREFIX = '\0petit-lite-packed:';
+  const files = new Set(PACKED_JSON.map((file) => join(SOURCE, file)));
+  return {
+    name: 'petit-lite-packed-json',
+    apply: 'build',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (!source.endsWith('.json')) return null;
+      const file = (await this.resolve(source, importer, { ...options, skipSelf: true }))?.id;
+      // A virtual id not ending in .json, so the JSON plugin leaves the module this one writes alone.
+      return file && files.has(file) ? `${PREFIX}${file.slice(0, -'.json'.length)}` : null;
+    },
+    load(id) {
+      return id.startsWith(PREFIX) ? `${UNPACK_IMPORT}export default ${unpacked(readFileSync(`${id.slice(PREFIX.length)}.json`, 'utf8'))};\n` : null;
+    },
+  };
+}
+
+/** The folder whose `*.model.json` sidecars `src/config/catalog/models.ts` loads. */
+const MODEL_CATALOG = join(SOURCE, 'config', 'catalog');
+const MODEL_CODEC = JSON.stringify(join(MODEL_CATALOG, 'model-codec.ts'));
+const MESH_TABLE = 'petit-lite-mesh-table';
+const MODEL_BODIES = 'petit-lite-model-bodies';
+const MODEL_PREFIX = '\0petit-lite-model:';
+
+/** Every model sidecar under `MODEL_CATALOG`, keyed by its path inside it, in name order. */
+function readSidecars(): Map<string, CatalogModel> {
+  const files = readdirSync(MODEL_CATALOG, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.model.json')).sort();
+  return new Map(files.map((f) => [f.split(sep).join('/'), JSON.parse(readFileSync(join(MODEL_CATALOG, f), 'utf8')) as CatalogModel]));
+}
+
+/** Lite ships the model sidecars in the compact form of `src/config/catalog/model-codec.ts`, packed: one
+ *  module holds the shared mesh table and one every sidecar's encoded body as JSON text, and each sidecar's
+ *  own module decodes its body, so each item's model still loads apart, as `models.ts` asks. */
+export function liteModelPlugin(): Plugin {
+  let encoded: { table: string; bodies: EncodedModel[]; index: Map<string, number> } | undefined;
+  const encode = () => {
+    if (!encoded) {
+      const sidecars = readSidecars();
+      const { table, models } = encodeModels([...sidecars.values()]);
+      encoded = { table, bodies: models, index: new Map([...sidecars.keys()].map((name, i) => [name, i])) };
+    }
+    return encoded;
+  };
+  return {
+    name: 'petit-lite-models',
+    apply: 'build',
+    enforce: 'pre',
+    async resolveId(source, importer, options) {
+      if (source === MESH_TABLE || source === MODEL_BODIES) return `\0${source}`;
+      if (!source.endsWith('.model.json')) return null;
+      const file = (await this.resolve(source, importer, { ...options, skipSelf: true }))?.id;
+      if (!file?.startsWith(MODEL_CATALOG + sep)) return null;
+      // A virtual id not ending in .json, so the JSON plugin leaves the module this one writes alone.
+      return `${MODEL_PREFIX}${relative(MODEL_CATALOG, file).split(sep).join('/').slice(0, -'.json'.length)}`;
+    },
+    load(id) {
+      if (id === `\0${MESH_TABLE}`) return `${UNPACK_IMPORT}import { meshTable } from ${MODEL_CODEC};\nexport default meshTable(${unpacked(JSON.stringify(encode().table))});\n`;
+      // Bodies stay JSON text until their item loads, so a load parses only its own.
+      if (id === `\0${MODEL_BODIES}`) return `${UNPACK_IMPORT}export default ${unpacked(JSON.stringify(encode().bodies.map((body) => JSON.stringify(body))))};\n`;
+      if (!id.startsWith(MODEL_PREFIX)) return null;
+      const name = `${id.slice(MODEL_PREFIX.length)}.json`;
+      const index = encode().index.get(name);
+      if (index === undefined) this.error(`No model sidecar ${name} in the Lite mesh table`);
+      return `import meshes from ${JSON.stringify(MESH_TABLE)};\nimport bodies from ${JSON.stringify(MODEL_BODIES)};\nimport { decodeModel } from ${MODEL_CODEC};\nexport default decodeModel(JSON.parse(bodies[${index}]), meshes);\n`;
+    },
+  };
+}
+
 export function liteBuildPlugin(host: LiteHost): Plugin[] {
-  return [liteInlineWebpPlugin(), liteDocumentWordingPlugin(), liteShellPlugin(host)];
+  return [
+    liteInlineWebpPlugin(ICON_PACKING[host.id], ARTWORK_WEBP[host.id]),
+    liteDocumentWordingPlugin(), liteModelPlugin(), litePackedJsonPlugin(), liteShellPlugin(host),
+  ];
 }
 
 function liteShellPlugin(host: LiteHost): Plugin {
@@ -97,7 +341,7 @@ function liteShellPlugin(host: LiteHost): Plugin {
       for (const [name, item] of Object.entries(bundle)) {
         if (item.type !== 'asset' || !name.endsWith('.png')) continue;
         const source = typeof item.source === 'string' ? Buffer.from(item.source) : item.source;
-        const webp = await liteWebp(Buffer.from(source));
+        const webp = await liteWebp(Buffer.from(source), ARTWORK_WEBP[host.id]);
         const next = name.replace(/\.png$/, '.webp');
         delete bundle[name];
         this.emitFile({ type: 'asset', fileName: next, source: webp });

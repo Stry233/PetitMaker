@@ -53,7 +53,7 @@ export type Step =
   | { k: 'undo' }
   | { k: 'redo' };
 
-const ITEMS = ['tree-apple', 'tree-fir', 'flower-rose', 'building-bamboo-cabin', 'building-stall', 'ramp-grassy', 'bridge-iron'];
+const ITEMS = ['tree-apple', 'tree-fir', 'flower-rose', 'building-bamboo-cabin', 'other-medium-trading-rack', 'ramp-grassy', 'bridge-iron'];
 const ROADS = ['path-overgrown-dirt', 'path-blue-board'];
 const SHAPES: BuildShape[] = ['free', 'line', 'rect'];
 const ROTATIONS: Rotation[] = [0, 90, 180, 270];
@@ -411,11 +411,11 @@ export function sessionProperties(
 }
 
 /** Declares the test of `property`, titled by the requirement it proves. */
-export function declareSessionProperty(property: Property, run: () => void, timeout?: number): void {
+export function declareSessionProperty(property: Property, run: () => void): void {
   switch (property) {
-    case 'undo-to-start': spec('EDIT-21', 'undoing every step of a random session gives back the map it started from', run, timeout); break;
-    case 'undo-redo': spec('EDIT-22', 'at every step of a random session, undo then redo gives back exactly the map after the step', run, timeout); break;
-    case 'save-load': spec('PLAN-27', 'a map saved after a random session opens as the same map, legal under the rules', run, timeout); break;
-    case 'legal': spec('EDIT-75', 'every edit a random session makes leaves a map every rule accepts', run, timeout); break;
+    case 'undo-to-start': spec('EDIT-21', 'undoing every step of a random session gives back the map it started from', run); break;
+    case 'undo-redo': spec('EDIT-22', 'at every step of a random session, undo then redo gives back exactly the map after the step', run); break;
+    case 'save-load': spec('PLAN-27', 'a map saved after a random session opens as the same map, legal under the rules', run); break;
+    case 'legal': spec('EDIT-75', 'every edit a random session makes leaves a map every rule accepts', run); break;
   }
 }

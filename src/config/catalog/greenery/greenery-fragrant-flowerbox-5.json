@@ -1,0 +1,42 @@
+{
+  "id": "greenery-fragrant-flowerbox-5",
+  "category": "greenery",
+  "name": {
+    "en": "Fragrant Flowerbox #5",
+    "zh": "花香花箱5号",
+    "ja": "フラワーボックス・5",
+    "ru": "Цветочный ящик «Аромат» №5",
+    "fr": "Jardinière parfumée n°5",
+    "th": "กล่องดอกไม้หอม 5",
+    "id": "Fragrant Flowerbox #5"
+  },
+  "icon": "greenery-fragrant-flowerbox-5",
+  "width": 1,
+  "height": 1,
+  "loadValue": 214.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

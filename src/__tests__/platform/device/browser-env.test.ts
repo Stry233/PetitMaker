@@ -5,9 +5,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { isInAppBrowser } from '../../../platform/device/browser-env';
 
-/** The page's answer under a browser that reports `userAgent`. */
-function isInAppBrowserUA(userAgent: string): boolean {
-  vi.stubGlobal('navigator', { userAgent });
+/** The page's answer under a browser that reports `userAgent` on a screen taking `maxTouchPoints`. */
+function isInAppBrowserUA(userAgent: string, maxTouchPoints = 0): boolean {
+  vi.stubGlobal('navigator', { userAgent, maxTouchPoints });
   try {
     return isInAppBrowser();
   } finally {
@@ -23,6 +23,9 @@ const IN_APP = {
   bareIosWebView: 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
   douyin: 'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 Chrome/107.0.0.0 Mobile Safari/537.36 aweme_1.0',
 };
+
+/** An iPad app's built-in browser asking for desktop sites: a Mac's agent with no browser token. */
+const IPAD_DESKTOP_WEBVIEW = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)';
 
 const REAL = {
   desktopChrome: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -55,6 +58,13 @@ describe('isInAppBrowserUA', () => {
     expect(isInAppBrowserUA(REAL.iosSafari)).toBe(false);
     expect(isInAppBrowserUA(REAL.iosChrome)).toBe(false);
     expect(isInAppBrowserUA(REAL.iosFirefox)).toBe(false);
+  });
+
+  it('tells an iPad app\'s built-in browser asking for desktop sites from Safari on that iPad and from a Mac app', () => {
+    expect(isInAppBrowserUA(IPAD_DESKTOP_WEBVIEW, 5)).toBe(true);
+    expect(isInAppBrowserUA(REAL.desktopSafari, 5)).toBe(false);
+    // A Mac takes no touch, and a Mac app's embedded browser is a computer's page.
+    expect(isInAppBrowserUA(IPAD_DESKTOP_WEBVIEW, 0)).toBe(false);
   });
 
   it('is case-insensitive and survives an empty agent', () => {

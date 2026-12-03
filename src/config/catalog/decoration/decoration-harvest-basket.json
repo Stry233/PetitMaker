@@ -1,0 +1,43 @@
+{
+  "id": "decoration-harvest-basket",
+  "category": "decoration",
+  "name": {
+    "en": "Harvest Basket",
+    "zh": "收获蔬菜篮",
+    "ja": "野菜収穫かご  ",
+    "ru": "Корзина овощей «Урожай»",
+    "fr": "Panier de récolte",
+    "th": "ตะกร้าเก็บเกี่ยวผัก",
+    "id": "Harvest Basket"
+  },
+  "icon": "decoration-harvest-basket",
+  "width": 1,
+  "height": 1,
+  "loadValue": 147.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "harvest"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

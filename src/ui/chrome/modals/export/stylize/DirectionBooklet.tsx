@@ -35,8 +35,6 @@ interface DirectionRow {
   proc: ProcPackMeta | null;
   /** Placeholder art used when no sample image is available. */
   art: SampleArt;
-  /** Accent used by version cards. */
-  band: string;
 }
 
 /** Palette placeholder for the custom direction, which has no fixed sample. */
@@ -54,7 +52,6 @@ const DIRECTIONS: readonly DirectionRow[] = [
     pack: null,
     proc,
     art: { paper: proc.palette.paper, palette: [proc.palette.ground[0]!, proc.palette.water, proc.palette.road, proc.palette.dark] },
-    band: proc.palette.dark,
   })),
   ...STYLE_PACKS.map((pack): DirectionRow => ({
     id: pack.id as DirectionId,
@@ -64,7 +61,6 @@ const DIRECTIONS: readonly DirectionRow[] = [
     pack,
     proc: null,
     art: { paper: pack.paper, palette: pack.palette },
-    band: pack.palette[0]!,
   })),
   {
     id: CUSTOM_DIRECTION_ID,
@@ -74,12 +70,16 @@ const DIRECTIONS: readonly DirectionRow[] = [
     pack: null,
     proc: null,
     art: CUSTOM_ART,
-    band: skin.muted,
   },
 ];
 
 export function directionRow(id: StylizeDirection): DirectionRow {
   return DIRECTIONS.find((d) => d.id === id) ?? DIRECTIONS[0]!;
+}
+
+/** A direction's own picture wherever the window shows one: the committed sample, else its palette art. */
+export function DirectionSample({ id, radius, style }: { id: StylizeDirection; radius?: number; style?: CSSProperties }) {
+  return <SampleTile url={packSampleUrl(id)} art={directionRow(id).art} {...(radius === undefined ? {} : { radius })} {...(style ? { style } : {})} />;
 }
 
 /** The directions on offer (`offeredDirections`), read again once the engine's probe has answered,
@@ -206,11 +206,7 @@ function DirectionRowButton({ row, picked, onPick }: {
         boxShadow: pickedRing(picked),
       }}
    >
-      <SampleTile
-        url={packSampleUrl(row.id)}
-        art={row.art}
-        style={{ width: 60, flex: 'none' }}
-      />
+      <DirectionSample id={row.id} style={{ width: 60, flex: 'none' }} />
       <b style={{ ...roleFont('chip'), color: picked ? skin.ink : skin.plateInk, whiteSpace: 'nowrap', flex: 1, minWidth: 0, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {t(row.nameKey)}
       </b>

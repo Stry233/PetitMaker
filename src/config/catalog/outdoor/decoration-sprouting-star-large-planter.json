@@ -1,0 +1,44 @@
+{
+  "id": "decoration-sprouting-star-large-planter",
+  "category": "outdoor",
+  "name": {
+    "en": "Sprouting Star Large Planter",
+    "zh": "露芽星大盆栽",
+    "ja": "芽吹く星の大きな鉢植え",
+    "ru": "Большое растение в горшке «Росток Луки»",
+    "fr": "Grande jardinière étoile germée",
+    "th": "กระถางใหญ่ดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Large Planter"
+  },
+  "icon": "decoration-sprouting-star-large-planter",
+  "width": 1,
+  "height": 1,
+  "loadValue": 486.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

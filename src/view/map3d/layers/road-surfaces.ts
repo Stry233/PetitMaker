@@ -10,7 +10,7 @@ import type { MeshData } from '../geometry/types';
 import { coatingLayer } from '../../../core/model/traits';
 import { roadPatternKey, roadPatternRepeat } from '../../shared/road/pattern';
 import { getCatalogItem } from '../../../state/catalog';
-import { iconUrl } from '../../../assets/icon-urls';
+import { iconArt } from '../../../assets/icon-urls';
 import { roadTileCanvas } from '../../shared/road/tile-texture';
 import { roadMaterialTexture } from '../../shared/road/material-texture';
 import { buildRoadTrimMeshes, RoadTrimCache, type RoadTrimPart } from '../geometry/road-mesh';
@@ -105,8 +105,8 @@ export class RoadSurfaces3D {
    */
   private materialFor(part: RoadTrimPart): THREE.MeshLambertMaterial {
     if (!part.icon && !part.pattern) return this.material;
-    const url = part.icon ? iconUrl(part.icon) : undefined;
-    const canvas = part.pattern ? roadMaterialTexture(part.pattern) : url ? roadTileCanvas(url, this.onArtLoaded) : undefined;
+    const art = part.icon ? iconArt(part.icon) : undefined;
+    const canvas = part.pattern ? roadMaterialTexture(part.pattern) : art ? roadTileCanvas(art, this.onArtLoaded) : undefined;
     const key = `${part.material}:${roadPatternKey(part.pattern)}:${canvas ? 'tex' : 'flat'}`;
     const hit = this.tileMats.get(key);
     if (hit) return hit;

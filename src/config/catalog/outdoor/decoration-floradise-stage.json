@@ -1,0 +1,44 @@
+{
+  "id": "decoration-floradise-stage",
+  "category": "outdoor",
+  "name": {
+    "en": "Floradise Stage",
+    "zh": "花野栖居舞台",
+    "ja": "花薫る里のステージ",
+    "ru": "Сцена «Цветочная обитель»",
+    "fr": "Scène floradis",
+    "th": "เวทีที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Stage"
+  },
+  "icon": "decoration-floradise-stage",
+  "width": 5,
+  "height": 5,
+  "loadValue": 400,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "pavilion",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue",
+    "green"
+  ]
+}

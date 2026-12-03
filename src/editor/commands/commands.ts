@@ -31,7 +31,7 @@ import { backOut, deleteInFront } from '../back/back-out';
 import { regionRequestOf } from '../../state/editing/region';
 import { translate } from '../../i18n/context';
 import { showToast } from '../../platform/channels/toast-bus';
-import { ACTION_BY_ID, openBuildSurface, runTileAction, setMode } from './actions';
+import { openBuildSurface, setMode } from './actions';
 import { turnRotation } from '../../core/model/types';
 import { AUTO_EDGE_CUTS, OBJECT_SPACING, type DesignMode } from '../../state/editing/vocabulary';
 import { CONTEXT_KEYS, isNotesContext, keyContext, type ContextualCommandId, type KeyAction, type KeyContext, type ToolbarContext } from '../../state/keymap/toolbar';
@@ -52,11 +52,12 @@ export interface EditorCommand extends CommandMeta {
 /* ── shared run-helpers (global store / active view) ─────────────────────── */
 
 const store = () => useEditorStore.getState();
-const doTile = (id: string): void => { const a = ACTION_BY_ID.get(id); if (a) runTileAction(a); };
 
-/** A mode's key: opens the mode afresh (`actions.ts:setMode`), or rests when it is already open. */
+/** A mode's key: what its tile does (`actions.ts:setMode`), opening the mode or resting on the mode
+ *  already open, whose change ends a region's painting and sets the assistant's steps aside for its
+ *  brush to pick up again. */
 function modeKey(mode: BuildMode): void {
-  setMode(store().editMode.mode === mode ? null : mode, true);
+  setMode(store().editMode.mode === mode ? null : mode);
 }
 
 /** Where a key acts now (`state/keymap/toolbar.ts:keyContext`). */
@@ -288,9 +289,10 @@ const BODIES: Record<RunCommandId, (ctx: CommandContext, step: CycleStep) => voi
   'surface.river':    () => modeKey('water'),
   'surface.road':     () => modeKey('road'),
 
-  // Move is the rest state, so it has nothing of its own to put away and pressing it twice is
-  // pressing it once.
-  'tool.move':   () => setMode(null, true),
+  // Move is the rest state, so pressing it twice is pressing it once. It ends a region's painting
+  // first, at rest too: both arm the pointer, and a region left on would hand every press to the
+  // brush that paints a scope. Ended so, the assistant's painted steps are emptied.
+  'tool.move':   () => { store().setSelectingRegion(false); setMode(null); },
   'tool.brush':   contextual('tool.brush'),
   'tool.erase':   contextual('tool.erase'),
   'tool.trim':    contextual('tool.trim'),
@@ -344,9 +346,10 @@ const BODIES: Record<RunCommandId, (ctx: CommandContext, step: CycleStep) => voi
 
   // Generate is one of the mode blocks, so its key toggles like the others.
   'app.generate':      () => modeKey('generate'),
-  'app.new':            () => doTile('new'),
-  'app.export_json':    () => doTile('export'),
-  'app.export_image':   () => doTile('image'),
+  'app.new':            () => store().setModal('newProject', true),
+  // The save-and-share window carries both exports as sections, and opens at the one named.
+  'app.export_json':    () => store().openShare('keep'),
+  'app.export_image':   () => store().openShare('friend'),
   // The tour's dim takes no pick, so the mode never starts over a running tour.
   'app.whats_this': () => { const s = store(); if (!s.tourRunning) s.toggleWhatsThis(); },
   'app.help': () => store().setModal('help', true),
@@ -378,9 +381,9 @@ const onApp = (description: string, effect: CommandEffect = 'change'): CommandFa
 /** Every body's facts. A command that arms a tool, sizes a brush or writes the selection, the
  *  clipboard or the history acts on the map; the system clipboard lies outside the page. */
 export const FACTS: Record<RunCommandId, CommandFacts> = {
-  'surface.mountain': onMap('Opens the mountain build surface, or puts it away when it is open.'),
-  'surface.river':    onMap('Opens the water build surface, or puts it away when it is open.'),
-  'surface.road':     onMap('Opens the road build surface, or puts it away when it is open.'),
+  'surface.mountain': onMap('Opens the mountain build surface as its tile does, or rests as its tile does when it is open.'),
+  'surface.river':    onMap('Opens the water build surface as its tile does, or rests as its tile does when it is open.'),
+  'surface.road':     onMap('Opens the road build surface as its tile does, or rests as its tile does when it is open.'),
 
   'tool.move':    onMap('Puts every tool down, so the pointer moves and selects.'),
   'tool.brush':   onMap('Takes up the brush of the toolbar in front, or puts it down.'),
@@ -419,7 +422,7 @@ export const FACTS: Record<RunCommandId, CommandFacts> = {
   'history.undo': { ...onMap('Takes back the last step; its value is whether there is one to take back.'), current: () => historySteps().undo },
   'history.redo': { ...onMap('Brings back the step last taken back; its value is whether there is one to bring back.'), current: () => historySteps().redo },
 
-  'app.generate':     onMap('Opens Generate, or puts it away when it is open.'),
+  'app.generate':     onMap('Opens Generate as its tile does, or rests as its tile does when it is open.'),
   'app.new':          onApp('Opens the Change planet window.'),
   'app.export_json':  onApp('Opens the save file in the Save and share window, with the given sections set and the others as the window chooses. It never downloads; a section the map has no data for stays off.'),
   'app.export_image': onApp('Opens the share picture in the Save and share window, with the given choices set and the others as they are. It never downloads.'),

@@ -1,0 +1,46 @@
+{
+  "id": "utility-seaside-serenade-bathtub",
+  "category": "utility",
+  "name": {
+    "en": "Seaside Serenade Bathtub",
+    "zh": "潮间曲浴缸",
+    "ja": "海辺の唄のバスタブ",
+    "ru": "Ванна «Мелодия прилива»",
+    "fr": "Baignoire sérénade des marées",
+    "th": "อ่างอาบน้ำทำนองคลื่น",
+    "id": "Seaside Serenade Bathtub"
+  },
+  "icon": "utility-seaside-serenade-bathtub",
+  "width": 2,
+  "height": 1,
+  "loadValue": 143.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance",
+    "series": "seaside-serenade"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "浴缸"
+  ]
+}

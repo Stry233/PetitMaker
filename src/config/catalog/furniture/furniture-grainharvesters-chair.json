@@ -1,0 +1,50 @@
+{
+  "id": "furniture-grainharvesters-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Grainharvester's Chair",
+    "zh": "拾穗椅",
+    "ja": "ハーベストのイス",
+    "ru": "Стул «Сбор урожая»",
+    "fr": "Chaise du moissonneur",
+    "th": "เก้าอี้เก็บเกี่ยวรวงข้าว",
+    "id": "Grainharvester's Chair"
+  },
+  "icon": "furniture-grainharvesters-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 124.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "grainharvester"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

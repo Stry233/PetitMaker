@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
- * The refusal toasts, the failure notice and the tour card on a phone: in touch mode they draw at least at their
- * designed size, and in PC mode at the chrome's zoom. jsdom has no layout, so the zoom is read from
- * the surface's style.
+ * The refusal toasts, the failure notice and the tour card on a phone: in touch mode they draw larger than
+ * at the chrome's zoom in PC mode, the tour card at least at its designed size. jsdom has no layout, so the
+ * zoom is read from the surface's style.
  */
 import { afterEach, describe, expect } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -52,9 +52,10 @@ function toastZoom(inputMode: InputMode): number {
 }
 
 describe('a refusal toast on a phone', () => {
-  spec('UI-27', 'draws at its designed size at touch mode\'s default scale and at the chrome zoom in PC mode', () => {
-    expect(toastZoom('touch')).toBeGreaterThanOrEqual(1);
-    expect(toastZoom('pc')).toBeLessThan(1);
+  spec('UI-27', 'draws larger at touch mode\'s default scale than at the chrome zoom in PC mode', () => {
+    const pc = toastZoom('pc');
+    expect(pc).toBeLessThan(1);
+    expect(toastZoom('touch')).toBeGreaterThan(pc);
   });
 });
 
@@ -68,9 +69,10 @@ function failureZoom(inputMode: InputMode): number {
 }
 
 describe('a failure notice on a phone', () => {
-  spec('UI-27', 'draws at its designed size at touch mode\'s default scale and at the chrome zoom in PC mode', () => {
-    expect(failureZoom('touch')).toBeGreaterThanOrEqual(1);
-    expect(failureZoom('pc')).toBeLessThan(1);
+  spec('UI-27', 'draws larger at touch mode\'s default scale than at the chrome zoom in PC mode', () => {
+    const pc = failureZoom('pc');
+    expect(pc).toBeLessThan(1);
+    expect(failureZoom('touch')).toBeGreaterThan(pc);
   });
 });
 

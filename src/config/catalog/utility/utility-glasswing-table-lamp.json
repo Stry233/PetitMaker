@@ -1,0 +1,55 @@
+{
+  "id": "utility-glasswing-table-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Glasswing Table Lamp",
+    "zh": "琉光蝶翼台灯",
+    "ja": "きらめく蝶の羽のテーブルランプ  ",
+    "ru": "Настольная лампа «Хрустальные крылья»",
+    "fr": "Lampe de table aile-verre",
+    "th": "โคมไฟตั้งโต๊ะปีกผีเสื้อแสงประกาย",
+    "id": "Glasswing Table Lamp"
+  },
+  "icon": "utility-glasswing-table-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "table-lamp"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "台灯",
+    "照明",
+    "Lighting",
+    "Table Lamps"
+  ]
+}

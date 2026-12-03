@@ -1,7 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// Synchronous lattice fits over synthetic frames; seconds per case under a loaded or instrumented run.
-vi.setConfig({ testTimeout: 60_000 });
 import { bridgeLostSteps, fitComb, fitScanLattice, frameLines, latticePins, lineProfiles, lineScratch, resolveChunkSlips, runLattice } from '../../../../pipelines/planet-scan/track/lattice';
 import { EDGE_CLOSURE, EDGE_CONSECUTIVE, EdgeList, SOURCE_ASSUMED, SOURCE_LINES } from '../../../../pipelines/planet-scan/track/path-solve';
 import { SCAN_PROFILE } from '../../../../pipelines/planet-scan/profile';

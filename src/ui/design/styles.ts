@@ -1,12 +1,13 @@
 import type { CSSProperties } from 'react';
 import { APP_FONT_FAMILY as FONT_FAMILY } from '../../assets/fonts/family';
 import { DOM_CURSORS } from '../../assets/cursors/cursor-spec';
+import { BLEED_VARS } from '../../platform/device/viewport-space';
 import { roleFont } from './text-weight';
 import { FOCUS_RING, OVERLAY_DIM, inkTint, rgbaOf } from './tokens';
 
 /* ── Cursors ─────────────────────────────────────────────────
  * The DOM cursors, as the custom properties `ui/design/cursors/cursor-vars` writes onto <html>;
- * components style a cursor only through these (`cursor-tokens.test.ts`), except the canvas, whose
+ * components style a cursor only through these (`cursor-tokens.contract.test.ts`), except the canvas, whose
  * cursor `view/interaction/cursor-controller` writes per pointer move.
  *
  * Each var carries the keyword fallback `cursors.css` uses: an unresolved var without one invalidates
@@ -216,12 +217,35 @@ export type PwStyle = CSSProperties & Record<`--pw-${string}`, string>;
 
 /* ── Helpers ─────────────────────────────────────────────── */
 
+/** How far each edge of the screen stands past the page's box, as css lengths: the safe areas an
+ *  installed app draws under (`platform/device/safe-area.ts`), 0 everywhere else. */
+export const SCREEN_BLEED = {
+  top: `var(${BLEED_VARS.top}, 0px)`, right: `var(${BLEED_VARS.right}, 0px)`,
+  bottom: `var(${BLEED_VARS.bottom}, 0px)`, left: `var(${BLEED_VARS.left}, 0px)`,
+} as const;
+
+/** The edges of a layer that covers the whole screen, the safe areas included, spread into its style.
+ *  A control inside it stands within `SCREEN_BLEED` of its edges, where the page's own box is. Four
+ *  longhands rather than one `inset`, which Lite's build writes out for engines without it. */
+export const SCREEN_EDGES = {
+  top: `calc(-1 * ${SCREEN_BLEED.top})`, right: `calc(-1 * ${SCREEN_BLEED.right})`,
+  bottom: `calc(-1 * ${SCREEN_BLEED.bottom})`, left: `calc(-1 * ${SCREEN_BLEED.left})`,
+} as const;
+
+/** `SCREEN_BLEED` as one padding or border width: on a layer at `SCREEN_EDGES`, it lays the content out
+ *  in the page's own box (a border for absolutely placed content, which stands inside the padding). */
+export const SCREEN_BLEED_BOX = `${SCREEN_BLEED.top} ${SCREEN_BLEED.right} ${SCREEN_BLEED.bottom} ${SCREEN_BLEED.left}`;
+
 /* The dimmed backdrop a modal card sits on, shared by every overlay surface.
  * The card itself is `cozyPanel` in `ui/design/window-skin.ts`, which is where it can name the
  * interface's own panel edge without this module reaching back up for it. */
 export const cozyOverlay: CSSProperties = {
   position: 'fixed',
-  inset: 0,
+  // The dim reaches the screen's edges under a border as wide as its safe areas, so the card and any
+  // padding a window sets lay out in the page's own box.
+  ...SCREEN_EDGES,
+  border: '0 solid transparent',
+  borderWidth: SCREEN_BLEED_BOX,
   background: OVERLAY_DIM,
   backdropFilter: 'blur(4px)',
   WebkitBackdropFilter: 'blur(4px)',

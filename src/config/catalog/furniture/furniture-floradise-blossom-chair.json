@@ -1,0 +1,48 @@
+{
+  "id": "furniture-floradise-blossom-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Floradise Blossom Chair",
+    "zh": "花野栖居花椅",
+    "ja": "花薫る里のイス",
+    "ru": "Кресло «Цветочная обитель»",
+    "fr": "Chaise florale floradis",
+    "th": "เก้าอี้บุปผาที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Blossom Chair"
+  },
+  "icon": "furniture-floradise-blossom-chair",
+  "width": 2,
+  "height": 1.5,
+  "loadValue": 117.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

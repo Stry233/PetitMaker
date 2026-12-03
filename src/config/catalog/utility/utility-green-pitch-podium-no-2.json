@@ -1,0 +1,44 @@
+{
+  "id": "utility-green-pitch-podium-no-2",
+  "category": "utility",
+  "name": {
+    "en": "Green Pitch Podium No. 2",
+    "zh": "绿茵2号领奖台",
+    "ja": "グリーン2号表彰台  ",
+    "ru": "Пьедестал «Зелёное поле» №2",
+    "fr": "Podium n°2 de terrain de football",
+    "th": "แท่นรับรางวัลสนามเขียวขจีเบอร์ 2",
+    "id": "Green Pitch Podium No. 2"
+  },
+  "icon": "utility-green-pitch-podium-no-2",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "green-pitch"
+  },
+  "mainColors": [
+    "blue",
+    "red"
+  ]
+}

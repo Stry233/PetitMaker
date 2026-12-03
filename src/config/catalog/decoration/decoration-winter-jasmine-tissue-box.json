@@ -1,0 +1,56 @@
+{
+  "id": "decoration-winter-jasmine-tissue-box",
+  "category": "decoration",
+  "name": {
+    "en": "Winter Jasmine Tissue Box",
+    "zh": "迎春花抽纸盒",
+    "ja": "オウバイのティッシュケース",
+    "ru": "Салфетница «Зимний жасмин»",
+    "fr": "Boîte à mouchoirs jasmin d'hiver",
+    "th": "กล่องทิชชู่ดอกเหมันต์",
+    "id": "Winter Jasmine Tissue Box"
+  },
+  "icon": "decoration-winter-jasmine-tissue-box",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "orange",
+    "green"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "其他小摆件",
+    "Other Small Decorations"
+  ]
+}

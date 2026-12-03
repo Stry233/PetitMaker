@@ -1,0 +1,46 @@
+{
+  "id": "decoration-stone-garden-rockery",
+  "category": "outdoor",
+  "name": {
+    "en": "Stone Garden Rockery",
+    "zh": "石园假山",
+    "ja": "石庭の築山",
+    "ru": "Альпийская горка «Сад камней»",
+    "fr": "Rocaille jardin de pierre",
+    "th": "หินประดับสวนหิน",
+    "id": "Stone Garden Rockery"
+  },
+  "icon": "decoration-stone-garden-rockery",
+  "width": 2,
+  "height": 2,
+  "loadValue": 115.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "rockery",
+    "series": "stone-garden"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "假山"
+  ]
+}

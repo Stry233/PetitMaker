@@ -16,7 +16,7 @@ import { useHeldPan } from '../../../../view/interaction/use-view-shortcuts';
 import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { useEditorStore } from '../../../../state/store';
 import { useT } from '../../../../i18n/context';
-import { font, shadows, radii, cursors, z } from '../../../design/styles';
+import { SCREEN_BLEED_BOX, SCREEN_EDGES, font, shadows, radii, cursors, z } from '../../../design/styles';
 import { CANVAS_GREEN, ON_DARK, rgbaOf } from '../../../design/tokens';
 import { skin } from '../../../design/window-skin';
 import { roleFont } from '../../../design/text-weight';
@@ -62,17 +62,22 @@ export function Preview3D({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const host = hostRef.current;
     if (!host || !gridState) return;
-    const scene = new MapRenderer3D(host, gridState);
-    scene.onPerformanceLimit = onPerformanceLimit;
-    sceneRef.current = scene;
-    // Edit mode: jump straight to the shot's angle instead of the intro fly-in, so the user tweaks
-    // from where the thumbnail was framed.
-    const ed = useEditorStore.getState().preview3DEdit;
-    if (ed) {
-      scene.skipIntroAndRender();
-      scene.captureFromAngle(ed.angle);
-    }
-    return () => { scene.destroy(); sceneRef.current = null; };
+    let scene: MapRenderer3D | null = null;
+    let cancelled = false;
+    void MapRenderer3D.prepare(gridState).then(() => {
+      if (cancelled) return;
+      scene = new MapRenderer3D(host, gridState);
+      scene.onPerformanceLimit = onPerformanceLimit;
+      sceneRef.current = scene;
+      // Edit mode: jump straight to the shot's angle instead of the intro fly-in, so the user tweaks
+      // from where the thumbnail was framed.
+      const ed = useEditorStore.getState().preview3DEdit;
+      if (ed) {
+        scene.skipIntroAndRender();
+        scene.captureFromAngle(ed.angle);
+      }
+    });
+    return () => { cancelled = true; scene?.destroy(); sceneRef.current = null; };
   }, [gridState]);
 
   // Camera-only surface: the editor's gestures and the editor's cursors, minus the tools. Right
@@ -129,8 +134,9 @@ export function Preview3D({ onClose }: { onClose: () => void }) {
           exit={reduced ? { opacity: 0, transition: NO_MOTION } : { opacity: 0, scale: 0.98, transition: framerMotion('surface.leave') }}
           transition={framerMotion('surface.arrive')}
           style={{
-            position: 'fixed', inset: 0, zIndex: z.takeover,
-            background: CANVAS_GREEN, overflow: 'hidden',
+            position: 'fixed', ...SCREEN_EDGES, zIndex: z.takeover,
+            background: CANVAS_GREEN, overflow: 'hidden', boxSizing: 'border-box',
+            border: `solid ${CANVAS_GREEN}`, borderWidth: SCREEN_BLEED_BOX,
           }}
        >
           {/* WebGL host fills the surface; the scene appends its canvas here. The scene

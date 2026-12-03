@@ -9,8 +9,6 @@ import { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { useT } from '../../../../i18n/context';
 import { usePx } from '../../../design/scale';
-import { PLATE_INK } from '../../../design/tokens';
-import { FitIcon } from '../../../primitives/line-glyphs';
 import { scrollBleed, useScrollRow } from '../../../primitives/use-scroll-row';
 import { useSwapReel } from '../../../primitives/use-swap-clip';
 import { useFrameLayout, usePlanGlide, useRailClearance } from '../../frame-layout';
@@ -19,7 +17,6 @@ import { roleSize } from '../../../design/text-weight';
 import { RAIL, SHELF_TABS } from '../../units';
 import type { BarSurface } from '../bar-panel';
 import { TAB_ROW, namesIndent } from '../ShelfTabs';
-import { ShelfAction } from '../generate/generate-controls';
 import { BATCH, CHOSEN, GAP, PAD, PAIR_GAP, STRIP, bodyHeight } from '../generate/generate-shelf';
 import { BinSquare, SwapFace } from './BinSquare';
 import { SCROLL, SEARCH } from '../objects/object-shelf';
@@ -31,12 +28,11 @@ import { cardBleed, stripCard } from './BlueprintCard';
 import { NewFolderButton } from './blueprint-asks';
 import { StripCards } from './StripCards';
 import { FolderTabs } from './FolderTabs';
-import { SQUARE_RIDE, usePieces, type BlueprintShelfModel } from './use-blueprint-shelf';
+import type { BlueprintShelfModel } from './use-blueprint-shelf';
+import { SQUARE_RIDE, usePieces } from '../explorer/unfold-pieces';
+import { UnfoldSquare, unfoldSquareBox } from '../explorer/ExplorerFrame';
 import { BLUEPRINT_ORDER_ATTR, useReorderGlide } from './use-blueprint-carry';
 import { tourTargetAttr } from '../../../chrome/tour/steps';
-
-/** The squares' glyph side, in css px. */
-const SQUARE_GLYPH = 30;
 
 /** The row's id, which its scrollbar names as what it scrolls. */
 const ROW_ID = 'shell-blueprint-row';
@@ -63,8 +59,7 @@ export function BlueprintRow({ model, surface }: { model: BlueprintShelfModel; s
   const chosenOut = Math.ceil(cardH * CHOSEN.insetY);
   // The square narrows where the row would leave room for fewer than three cards, as Generate's squares do.
   const narrow = layout ? layout.width - right - PAD.side < cardW * 3 : false;
-  const squareW = narrow ? RAIL.button : cardH * BATCH.wide;
-  const squareH = narrow ? (cardH - PAIR_GAP) / 2 : cardH;
+  const { w: squareW, h: squareH } = unfoldSquareBox(cardH, narrow, RAIL.button, PAIR_GAP);
   const rowGap = bar.tabsTop - PAD.bottom - bodyH;
 
   const rowRef = useRef<HTMLDivElement>(null);
@@ -140,15 +135,12 @@ export function BlueprintRow({ model, surface }: { model: BlueprintShelfModel; s
             onPointerLeave={() => model.setWarm(false)} onBlur={() => model.setWarm(false)} style={{ position: 'relative', flex: '0 0 auto', marginLeft: GAP.card, height: cardH, width: squareW, transition: adapt(['width']) }}>
             {/* While anything is carried the square gives way to the delete target, the two crossfading where they stand. */}
             <SwapFace shown={binning} style={{ position: 'absolute', inset: 0 }}>
-              <BinSquare over={model.carry.overBin} width={squareW} height={squareH} radius={px(BATCH.radius)} glyph={SQUARE_GLYPH}
+              <BinSquare over={model.carry.overBin} width={squareW} height={squareH} radius={px(BATCH.radius)} glyph={BATCH.glyph}
                 {...(binning ? { piece: unfoldPiece } : {})} />
             </SwapFace>
             <SwapFace shown={!binning} style={{ position: 'absolute', inset: 0 }}>
-              <ShelfAction label={t('blueprint.unfold')} testId="shell-blueprint-unfold" busy={false} pressed={false}
-                piece={{ ...(binning ? {} : unfoldPiece), ...tourTargetAttr('blueprint-unfold') }}
-                width={squareW} height={squareH} radius={px(BATCH.radius)} reach={{}} onPress={() => model.unfold(true)} at={{ left: 0, top: 0 }}>
-                <span aria-hidden style={{ display: 'flex', color: PLATE_INK }}><FitIcon size={SQUARE_GLYPH} /></span>
-              </ShelfAction>
+              <UnfoldSquare width={squareW} height={squareH} onUnfold={() => model.unfold(true)} testId="shell-blueprint-unfold"
+                piece={binning ? () => ({}) : piece} attrs={tourTargetAttr('blueprint-unfold')} />
             </SwapFace>
           </div>
         </div>

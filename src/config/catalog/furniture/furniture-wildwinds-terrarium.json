@@ -1,0 +1,49 @@
+{
+  "id": "furniture-wildwinds-terrarium",
+  "category": "furniture",
+  "name": {
+    "en": "Wildwinds Terrarium",
+    "zh": "野风自然饲养柜",
+    "ja": "野風の飼育箱",
+    "ru": "Террариум «Вольный ветер»",
+    "fr": "Terrarium vents sauvages",
+    "th": "ตู้จำลองระบบนิเวศสายลมในป่าใหญ่",
+    "id": "Wildwinds Terrarium"
+  },
+  "icon": "furniture-wildwinds-terrarium",
+  "width": 2,
+  "height": 1,
+  "loadValue": 265.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter",
+    "series": "wildwinds"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "柜台",
+    "Cabinets",
+    "其他柜子",
+    "Other Cabinets"
+  ]
+}

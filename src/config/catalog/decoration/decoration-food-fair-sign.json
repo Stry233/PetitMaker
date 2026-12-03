@@ -1,0 +1,43 @@
+{
+  "id": "decoration-food-fair-sign",
+  "category": "decoration",
+  "name": {
+    "en": "Food Fair Sign",
+    "zh": "美食展招牌",
+    "ja": "フードフェアの看板",
+    "ru": "Рекламный плакат гастрофестиваля",
+    "fr": "Panneau foire gourmande",
+    "th": "ป้ายงานมหกรรมอาหาร",
+    "id": "Food Fair Sign"
+  },
+  "icon": "decoration-food-fair-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign",
+    "series": "food-fair"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

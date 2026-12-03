@@ -9,7 +9,7 @@ import { CellZone } from '../../../core/game/zones';
 import { getRotatedSize } from '../../../core/grid/footprint';
 import { getMapTemplate } from '../../../config/maps';
 import { getCatalogItem } from '../../../state/catalog';
-import { CATALOG_MODELS } from '../../../config/catalog/models';
+import { loadedModel, loadModels } from '../../../config/catalog/models';
 import { landmarkAt, planetFixture } from '../../_support/planet';
 
 const STATION = LANDMARKS.find((l) => !l.anchor)!;
@@ -31,16 +31,18 @@ describe('the game profile landmarks', () => {
     expect(ANCHOR_LANDMARK.ground).toBe('grass');
   });
 
-  it('[PLAN-05] gives every landmark item the profile footprint', () => {
+  it('[PLAN-05] gives every landmark item the profile footprint', async () => {
     for (const spec of LANDMARKS) {
       const item = getCatalogItem(spec.id)!;
       expect({ width: item.width, height: item.height, maxCount: item.maxCount }).toEqual({ width: spec.width, height: spec.height, maxCount: 1 });
     }
-    expect(CATALOG_MODELS[ANCHOR_LANDMARK.id]!.deckModel3d!.footprint).toEqual([ANCHOR_LANDMARK.width, ANCHOR_LANDMARK.height]);
+    await loadModels([ANCHOR_LANDMARK.id]);
+    expect(loadedModel(ANCHOR_LANDMARK.id)!.deckModel3d!.footprint).toEqual([ANCHOR_LANDMARK.width, ANCHOR_LANDMARK.height]);
   });
 
-  it('authors the station model inside its footprint', () => {
-    const parts = CATALOG_MODELS[STATION.id]!.model3d!.parts;
+  it('authors the station model inside its footprint', async () => {
+    await loadModels([STATION.id]);
+    const parts = loadedModel(STATION.id)!.model3d!.parts;
     for (const p of parts) {
       expect(Math.abs(p.pos[0]) + p.size[0] / 2).toBeLessThanOrEqual(STATION.width / 2 + 1e-9);
       expect(Math.abs(p.pos[2]) + p.size[2] / 2).toBeLessThanOrEqual(STATION.height / 2 + 1e-9);

@@ -37,6 +37,8 @@ import { tourTargetSelector, type TourTargetId } from '../../../ui/chrome/tour/s
 import { setStoreModal, setStoreState } from '../../_support/store';
 import { TOUR_OFFERED, TOUR_SEEN_KEY } from '../../_support/tour';
 import { spec } from '../../_support/spec';
+import { passTime } from '../../_support/test-clock';
+import { ABSENT_MAX_MS } from '../../../ui/chrome/tour/ShowMe';
 import type { HandoffStage } from '../../../ui/session/splash-handoff';
 import { EditorRoot } from '../../../ui/app/EditorRoot';
 import { NO_DOCK } from '../../../ui/design/scale';
@@ -76,13 +78,15 @@ const onCard = async (key: Parameters<typeof translateFor>[1]) => { await settle
 const dot = (n: number) => en('tour.dot', { n, total: tourCards(true).length });
 /** Back to the tips, pressed in the callout of the Show me step standing, once it shows. */
 const backToTips = async () => {
-  const callout = await screen.findByTestId('tour-callout', undefined, { timeout: 4000 });
+  const callout = await screen.findByTestId('tour-callout');
   act(() => fireEvent.click(within(callout).getByRole('button', { name: en('tour.back_to_tips') })));
 };
 
 const originalGetContext = HTMLCanvasElement.prototype.getContext;
 beforeEach(() => {
   localStorage.clear();
+  // A browser the start question has asked, so it never follows the tips here (PLAN-37).
+  writePref('newMapStart', 'original');
   deviceWithWebGL2(true);
   setStoreState({ locale: 'en', tourRunning: false });
   useEditorStore.getState().setEditMode({ mode: null });
@@ -393,6 +397,20 @@ describe('an enlarged reel', () => {
 describe('the reels', () => {
   const sources = () => [...screen.getByTestId('tour-reel-clip-video').querySelectorAll('source')].map((el) => el.getAttribute('src'));
 
+  spec('UI-53', 'every card shows its demonstration at one size, from the first card to the last', async () => {
+    startTour();
+    mountTips('touch', true, 'portrait');
+    // jsdom measures no text, so the caption's share of this size is left to a real browser.
+    const size = () => { const { width, height } = (screen.getByTestId('tour-reel').firstElementChild as HTMLElement).style; return { width, height }; };
+    await settled();
+    const first = size();
+    expect(first.width).toMatch(/px$/);
+    const cards = tourCards(true);
+    for (let i = 1; i < cards.length; i++) await press(en('tour.next'));
+    await onCard(cards[cards.length - 1]!.titleKey);
+    expect(size()).toEqual(first);
+  });
+
   spec('UI-49', 'every locale ships its own reel, poster and timing for every card in every form, and a locale without them plays the English ones', () => {
     const forms = ['mouse-land', 'mouse-tall', 'touch-tall', 'touch-land'] as const;
     const missing = LOCALES.flatMap((locale) => forms.flatMap((form) => TOUR_KINDS.flatMap((kind) =>
@@ -443,6 +461,24 @@ describe('the reels', () => {
     expect(dots()).toBeNull();
     fireEvent(video, new Event('waiting'));
     await waitFor(() => expect(dots()).not.toBeNull());
+  });
+
+  spec('UI-49', 'a reel the device refuses to play on its own rests on its poster with a play button, as under reduced motion', async () => {
+    // An iPhone in Low Power Mode refuses every clip that has not been asked for, muted ones included.
+    const refuse = vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new DOMException('refused', 'NotAllowedError'));
+    try {
+      startTour();
+      mountTips('pc', false);
+      await waitFor(() => expect(screen.getByTestId('tour-reel-clip-play')).toBeTruthy());
+      expect(screen.getByTestId('tour-reel-clip-video').getAttribute('poster')).toBeTruthy();
+      expect(screen.queryByTestId('tour-reel-clip-loading')).toBeNull();
+      refuse.mockResolvedValue(undefined);
+      fireEvent.click(screen.getByTestId('tour-reel-clip-play'));
+      fireEvent(screen.getByTestId('tour-reel-clip-video'), new Event('playing'));
+      expect(screen.queryByTestId('tour-reel-clip-play')).toBeNull();
+    } finally {
+      refuse.mockRestore();
+    }
   });
 
   spec('UI-49', 'a reel that cannot load shows its poster and the card still works', async () => {
@@ -629,6 +665,9 @@ describe('Show me on the live shell', () => {
   /** The live control a step rings, pressed as the visitor would. */
   const pressTarget = (id: TourTargetId) => act(() => fireEvent.click(document.querySelector<HTMLElement>(tourTargetSelector(id))!));
   const nextStep = () => act(() => fireEvent.click(within(callout()).getByRole('button', { name: en('tour.next') })));
+  /** What a Show me step waits by: its frames, their clock and its timers. A window of
+   *  `ABSENT_MAX_MS` outlasts every step's own wait, a step whose controls never come included. */
+  const SHOW_ME_CLOCK = ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout', 'clearTimeout'] as const;
   /** One stroke raising the first open ground cell a layer, as the live brush lays it. */
   const raise = (): void => {
     const executor = live().commandExecutor!;
@@ -661,9 +700,7 @@ describe('Show me on the live shell', () => {
     shell();
     await showMe('shape');
     await standsAt('tour.show.mountain_open');
-    nextStep();
-    await standsAt('tour.show.mountain_paint');
-    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    await passTime(ABSENT_MAX_MS, nextStep, SHOW_ME_CLOCK);
     expect(callout().textContent).toContain(en('tour.show.mountain_paint'));
   });
 
@@ -671,9 +708,10 @@ describe('Show me on the live shell', () => {
     shell();
     await showMe('shape');
     await standsAt('tour.show.mountain_open');
-    act(() => { fireEvent.pointerDown(window, { pointerId: 7, buttons: 1 }); });
-    act(() => live().setEditMode({ mode: 'mountain' }));
-    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    await passTime(ABSENT_MAX_MS, () => {
+      act(() => { fireEvent.pointerDown(window, { pointerId: 7, buttons: 1 }); });
+      act(() => live().setEditMode({ mode: 'mountain' }));
+    }, SHOW_ME_CLOCK);
     expect(callout().textContent).toContain(en('tour.show.mountain_open'));
     act(() => { fireEvent.pointerUp(window, { pointerId: 7 }); });
     await standsAt('tour.show.mountain_paint');

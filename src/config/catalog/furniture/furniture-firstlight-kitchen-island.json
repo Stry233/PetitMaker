@@ -1,0 +1,54 @@
+{
+  "id": "furniture-firstlight-kitchen-island",
+  "category": "furniture",
+  "name": {
+    "en": "Firstlight Kitchen Island",
+    "zh": "朝芒岛台",
+    "ja": "陽の香のキッチン収納",
+    "ru": "Кухонный остров «Утренний свет»",
+    "fr": "Îlot de cuisine première lueur",
+    "th": "เคาน์เตอร์กลางแสงอรุณ",
+    "id": "Firstlight Kitchen Island"
+  },
+  "icon": "furniture-firstlight-kitchen-island",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.56
+    }
+  ],
+  "furnishing": {
+    "part": "counter",
+    "series": "firstlight"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "厨房用品",
+    "Kitchenware",
+    "橱柜",
+    "Kitchen Counters"
+  ]
+}

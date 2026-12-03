@@ -1,0 +1,47 @@
+{
+  "id": "furniture-reading-room-bookshelf",
+  "category": "furniture",
+  "name": {
+    "en": "Reading Room Bookshelf",
+    "zh": "阅读室书架",
+    "ja": "閲覧室の本棚  ",
+    "ru": "Книжная полка «Читальный зал»",
+    "fr": "Étagère à livres salle de lecture",
+    "th": "ชั้นวางหนังสือในห้องอ่านหนังสือ",
+    "id": "Reading Room Bookshelf"
+  },
+  "icon": "furniture-reading-room-bookshelf",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "reading-room"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "书架",
+    "置物架"
+  ]
+}

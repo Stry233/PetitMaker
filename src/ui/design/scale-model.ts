@@ -20,7 +20,7 @@ export const FIT_FLOOR = 0.6;
 export const TOUCH_LINE = FIT_FLOOR;
 
 /** The touch line at which a surface lifted for a fingertip draws each control `TOUCH_TARGET` across:
- *  the line at touch mode's 125% (`liftOf`). */
+ *  the line at 125% UI scale (`liftOf`). */
 export const FINGERTIP_SCALE = 0.75;
 
 /** A fingertip's hit area, in visual px. */

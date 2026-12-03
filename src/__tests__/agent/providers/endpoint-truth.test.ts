@@ -95,7 +95,7 @@ describe('the custom endpoint has no default host', () => {
     runner.send('build a house');
     await flush();
     // The order check runs on this thread where no worker exists, and the job settles after it.
-    await vi.waitFor(() => expect(runner.active()).toBe(false), { timeout: 10_000 });
+    await vi.waitFor(() => expect(runner.active()).toBe(false));
 
     const events = eventsOf(useAgentSession.getState().log);
     const incident = events.find((e) => e.kind === 'incident');

@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-orange-airport",
   "name": {
-    "en": "Orange Airport Print",
+    "en": "Orange Hangar Decal",
     "zh": "橙色停机坪印花",
-    "ja": "オレンジの飛行場模様",
-    "ru": "Оранжевая отметка аэродрома",
-    "th": "ลายสนามบินสีส้ม",
-    "id": "Motif Bandara Oranye",
-    "fr": "Motif d’aérodrome orange"
+    "ja": "待機マス（オレンジ）",
+    "ru": "Оранжевая разметка «Старт»",
+    "th": "ลายพิมพ์ลานจอดเครื่องบินสีส้ม",
+    "id": "Orange Hangar Decal",
+    "fr": "Imprimé hangar orange"
   },
   "color": "#e5bd78",
   "width": 1,

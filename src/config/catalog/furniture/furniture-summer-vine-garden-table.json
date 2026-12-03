@@ -1,0 +1,52 @@
+{
+  "id": "furniture-summer-vine-garden-table",
+  "category": "furniture",
+  "name": {
+    "en": "Summer Vine Garden Table",
+    "zh": "守夏藤影园几",
+    "ja": "夏の思い出のガーデンテーブル  ",
+    "ru": "Столик «Летние лозы»",
+    "fr": "Table de jardin glycine estivale",
+    "th": "โต๊ะในสวนเงาหวายฤดูร้อน",
+    "id": "Summer Vine Garden Table"
+  },
+  "icon": "furniture-summer-vine-garden-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.57
+    }
+  ],
+  "furnishing": {
+    "part": "low-table"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "茶几",
+    "桌子",
+    "Tables",
+    "Coffee Tables"
+  ]
+}

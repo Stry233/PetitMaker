@@ -4,10 +4,10 @@
   "name": {
     "en": "White Daisy",
     "zh": "白雏菊",
-    "ja": "ホワイトデイジー",
+    "ja": "白いデイジー",
     "ru": "Белая маргаритка",
-    "th": "เดซี่ขาว",
-    "id": "Aster Putih",
+    "th": "เดซี่สีขาว",
+    "id": "White Daisy",
     "fr": "Marguerite blanche"
   },
   "aliases": [
@@ -18,8 +18,7 @@
   "iconColor": "#92847a",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -33,5 +32,9 @@
   "plant": {
     "species": "flower-daisy",
     "colorFamily": "white"
-  }
+  },
+  "mainColors": [
+    "white",
+    "yellow"
+  ]
 }

@@ -1,0 +1,49 @@
+{
+  "id": "furniture-breezy-bloom-dining-table",
+  "category": "furniture",
+  "name": {
+    "en": "Breezy Bloom Dining Table",
+    "zh": "清新花意餐桌",
+    "ja": "フレッシュフラワーのテーブル  ",
+    "ru": "Стол «Свежие цветы»",
+    "fr": "Table de salle à manger fleur légère",
+    "th": "โต๊ะอาหารบุปผาสราญ",
+    "id": "Breezy Bloom Dining Table"
+  },
+  "icon": "furniture-breezy-bloom-dining-table",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.77
+    }
+  ],
+  "furnishing": {
+    "part": "table"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "餐桌"
+  ]
+}

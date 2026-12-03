@@ -14,6 +14,8 @@ export interface LitePackageRules {
   maxZipBytes: number;
   /** Largest entry `index.html` the platform accepts, uncompressed bytes; null where it states none. */
   maxEntryBytes: number | null;
+  /** Largest script the platform accepts, uncompressed bytes; null where it states none. */
+  maxScriptBytes: number | null;
   /** Whether `REMOTE_FOLDER` may hold only pictures. */
   picturesOnlyRemoteFolder: boolean;
   /** The platform's own size audit: past these it warns but accepts. */
@@ -23,10 +25,10 @@ export interface LitePackageRules {
 }
 
 export const LITE_PACKAGE_RULES: Readonly<Record<LiteHostId, LitePackageRules>> = {
-  // The 200-file count comes from an upload refusal, not the documentation.
-  xhs: { maxFiles: 200, maxZipBytes: 10 * MIB, maxEntryBytes: null, picturesOnlyRemoteFolder: true, advisories: { fileTextBytes: 2 * MIB, totalTextBytes: 5 * MIB, zipBytes: 2 * MIB }, servedFrom: '' },
+  // The 200-file count and the 15 MiB script limit come from upload refusals, not the documentation.
+  xhs: { maxFiles: 200, maxZipBytes: 10 * MIB, maxEntryBytes: null, maxScriptBytes: 15 * MIB, picturesOnlyRemoteFolder: true, advisories: { fileTextBytes: 2 * MIB, totalTextBytes: 5 * MIB, zipBytes: 2 * MIB }, servedFrom: '' },
   // "50MB" read as decimal megabytes, the stricter reading; the entry limit is the one the Toy doctor applies.
-  bilibili: { maxFiles: null, maxZipBytes: 50 * 1000 * 1000, maxEntryBytes: MIB, picturesOnlyRemoteFolder: false, advisories: null, servedFrom: 'toy/petitmaker' },
+  bilibili: { maxFiles: null, maxZipBytes: 50 * 1000 * 1000, maxEntryBytes: MIB, maxScriptBytes: null, picturesOnlyRemoteFolder: false, advisories: null, servedFrom: 'toy/petitmaker' },
 };
 
 /** A byte limit as its rule states it. */

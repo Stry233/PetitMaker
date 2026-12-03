@@ -2,6 +2,10 @@
  * The map's objects as instanced meshes: one group per model, deck or archetype key, each with
  * spare capacity and dense slots (`InstanceSlots`), so an edit adds or frees one slot rather than
  * rebuilding a mesh. A trimmed road has no instance here; the road surfaces mesh it.
+ *
+ * This is where every object becomes a mesh, so it is where models are awaited: an object whose
+ * model has not arrived waits, drawn by nothing, and is placed when it lands, never shown as its
+ * archetype first.
  */
 import * as THREE from 'three';
 import type { GridState, PlacedObject } from '../../../core/model/types';
@@ -10,7 +14,7 @@ import { isCoatingItem } from '../../../core/model/traits';
 import { getCatalogItem } from '../../../state/catalog';
 import { getPlacedObjectSize } from '../../../state/object-geometry';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
-import { iconUrl } from '../../../assets/icon-urls';
+import { iconArt, type IconArt } from '../../../assets/icon-urls';
 import { assertFinite } from '../geometry/finite';
 import { cellCornerWorld } from '../geometry/coords';
 import { InstanceSlots } from '../geometry/instance-slots';
@@ -20,6 +24,7 @@ import { ensureFadeRadius } from '../draw/proximity-fade';
 import { iconDominantColor } from '../draw/icon-color';
 import { archetypeGeometry } from '../models/object-archetypes';
 import { deckGeometry, groupModelGeometry } from '../models/build-model';
+import { loadModels, missingModels } from '../models/registry';
 
 /** One instanced-object group's live scene state. */
 export interface InstanceGroup {
@@ -66,6 +71,8 @@ export function makeInstancedMesh(
 ): THREE.InstancedMesh {
   const isModel = key.startsWith('m:') || key.startsWith('d:');
   const mesh = new THREE.InstancedMesh(geo, isModel ? materials.modelMat : materials.sharedMat, capacity);
+  // The group key names the mesh in the scene's draw list (`m:<catalogId>` for an item's own model).
+  mesh.name = key;
   mesh.count = 0;
   // Instances sit far from the origin but the geometry's bounding sphere is
   // origin-centred; skip frustum culling (≤ a handful of meshes) so whole
@@ -90,6 +97,8 @@ interface ObjectInstancesHost {
   /** False once the scene stops drawing; an icon tint that lands later is dropped. */
   running(): boolean;
   requestRender(): void;
+  /** Objects that waited for their models now stand in the scene. */
+  modelsArrived(): void;
 }
 
 export class ObjectLayer3D {
@@ -98,6 +107,10 @@ export class ObjectLayer3D {
   private instanced: THREE.InstancedMesh[] = [];
   private roadIds = new Set<string>();
   private elevations = new Map<string, number>();
+  /** Objects whose models are on their way, by object id, as the last add described them. */
+  private waiting = new Map<string, PlacedObject>();
+  private fetchQueued = false;
+  private disposed = false;
 
   constructor(private readonly host: ObjectInstancesHost) {}
 
@@ -112,15 +125,54 @@ export class ObjectLayer3D {
   add(obj: PlacedObject): boolean {
     const isRoad = isCoatingItem(getCatalogItem(obj.catalogId));
     if (isRoad) this.roadIds.add(obj.id);
+    if (missingModels([obj.catalogId]).length > 0) {
+      this.waiting.set(obj.id, obj);
+      if (!this.fetchQueued) {
+        this.fetchQueued = true;
+        queueMicrotask(() => this.fetchWaiting());
+      }
+      return isRoad;
+    }
     // A trimmed road has none: the road-trim pass meshes it.
     for (const drawn of objectSlotInstances(this.host.state(), obj)) this.place(drawn.slotId, obj.elevation, drawn);
     return isRoad;
+  }
+
+  /** Starts fetching the models of objects a paused scene will instance when it resumes. */
+  prefetch(objs: readonly PlacedObject[]): void {
+    const ids = missingModels(objs.map((obj) => obj.catalogId));
+    if (ids.length > 0) loadModels(ids).catch(() => {});
+  }
+
+  /** Fetches the waiting objects' models in one batch per task (an edit adds its objects one by
+   *  one), then places every waiting object whose model is in. A failed fetch leaves its objects
+   *  waiting, and the next object that waits asks for theirs again. */
+  private fetchWaiting(): void {
+    this.fetchQueued = false;
+    if (this.disposed) return;
+    loadModels(Array.from(this.waiting.values(), (obj) => obj.catalogId)).then(() => this.placeArrived(), (error: unknown) => {
+      console.error('[3d] a model failed to load', error);
+      this.placeArrived();
+    });
+  }
+
+  private placeArrived(): void {
+    if (this.disposed) return;
+    let placed = false;
+    for (const [id, obj] of this.waiting) {
+      if (missingModels([obj.catalogId]).length > 0) continue;
+      this.waiting.delete(id);
+      for (const drawn of objectSlotInstances(this.host.state(), obj)) this.place(drawn.slotId, obj.elevation, drawn);
+      placed = true;
+    }
+    if (placed) this.host.modelsArrived();
   }
 
   /** Frees one object's instance slots, keeping each group dense (the group's last instance moves
    *  into the hole). Returns true for roads. */
   remove(id: string): boolean {
     const isRoad = this.roadIds.delete(id);
+    this.waiting.delete(id);
     for (const slotId of objectSlotIds(id)) this.free(slotId);
     return isRoad;
   }
@@ -133,6 +185,7 @@ export class ObjectLayer3D {
     this.slots = new InstanceSlots();
     this.roadIds.clear();
     this.elevations.clear();
+    this.waiting.clear();
     this.buildAll();
   }
 
@@ -232,23 +285,23 @@ export class ObjectLayer3D {
    *  dominant colour (async; per unique icon, once loaded). Degrades gracefully: if an icon never
    *  loads, the category colour stays. */
   refineIconColors(): void {
-    const urls = new Set<string>();
+    const arts = new Set<IconArt>();
     for (const g of this.groups.values()) {
       if (g.isModel) continue; // models bake their colours
       for (const inst of g.instances) {
-        if (inst?.icon) { const u = iconUrl(inst.icon); if (u) urls.add(u); }
+        if (inst?.icon) { const a = iconArt(inst.icon); if (a) arts.add(a); }
       }
     }
     const col = new THREE.Color();
-    for (const url of urls) {
-      void iconDominantColor(url).then((rgb) => {
+    for (const art of arts) {
+      void iconDominantColor(art).then((rgb) => {
         if (!rgb || !this.host.running()) return;
         let changed = false;
         for (const g of this.groups.values()) {
           if (g.isModel) continue;
           let touched = false;
           g.instances.forEach((inst, i) => {
-            if (inst?.icon && iconUrl(inst.icon) === url) {
+            if (inst?.icon && iconArt(inst.icon) === art) {
               g.mesh.setColorAt(i, col.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace));
               touched = true;
             }
@@ -264,6 +317,8 @@ export class ObjectLayer3D {
   /** Frees the per-instance buffers (instanceMatrix, instanceColor). Not their geometry: that is
    *  the shared model and archetype geometry, freed when the last scene's cache lease ends. */
   dispose(): void {
+    this.disposed = true;
+    this.waiting.clear();
     for (const mesh of this.instanced) mesh.dispose();
   }
 

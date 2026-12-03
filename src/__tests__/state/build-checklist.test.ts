@@ -136,10 +136,11 @@ describe('build checklist against a real generated map', () => {
     for (const landmark of LANDMARKS) expect(ids).not.toContain(landmark.id);
   });
 
-  it('the six placeable categories are always present, in build order', () => {
+  it('the thirteen placeable categories are always present, in build order', () => {
     expect(list.groups.map((g) => g.category)).toEqual([
       ItemCategory.Building, ItemCategory.Tree, ItemCategory.Flora,
-      ItemCategory.Facility, ItemCategory.Bridge, ItemCategory.Ramp,
+      ItemCategory.Facility, ItemCategory.Bridge, ItemCategory.Ramp, ItemCategory.Decoration,
+      ItemCategory.Furniture, ItemCategory.Utility, ItemCategory.Greenery, ItemCategory.Outdoor, ItemCategory.Fixture, ItemCategory.Other,
     ]);
     for (const group of list.groups) {
       for (const item of group.items) {

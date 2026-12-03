@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+import { WAIT_MS } from './limits';
 import { installStencilBrowser } from '../../tools/generation/stencil/stencil-browser';
 import { DOM_STENCIL_BROWSER } from '../../editor/host/stencil-dom';
 import { __setSequentialIds } from '../../core/model/object-id';
@@ -55,9 +57,18 @@ __setSequentialIds();
 // The editor loads a locale's strings when it first shows it; tests read every locale at once.
 for (const [locale, table] of Object.entries(LOCALE_TABLES)) registerLocaleTable(locale as keyof typeof LOCALE_TABLES, table);
 
-// Testing Library's waits for a window or a lazy chunk get the headroom the test timeout has
-// (`vitest.config.ts`): on a hosted runner or a busy workstation the 1 s default fails correct tests.
+// A wait for a condition only catches a hang (`limits.ts`): Testing Library's waits and Vitest's
+// `vi.waitFor` and `vi.waitUntil` otherwise give up after 1 s, which a busy machine outruns.
 if (typeof document !== 'undefined') {
   const { configure } = await import('@testing-library/react');
-  configure({ asyncUtilTimeout: process.env.CI ? 4_000 : 3_000 });
+  configure({ asyncUtilTimeout: WAIT_MS });
+}
+const withWaitLimit = <O extends { timeout?: number }>(options: number | O | undefined): number | O | { timeout: number } =>
+  typeof options === 'number' ? options : { ...options, timeout: options?.timeout ?? WAIT_MS };
+// Setup runs once per test file and `vi` outlives a file in a shared worker, so a wrapped wait is not wrapped again.
+const LIMITED = Symbol.for('petit.waitLimit');
+if (!(LIMITED in vi.waitFor)) {
+  const { waitFor, waitUntil } = vi;
+  vi.waitFor = Object.assign(((callback, options) => waitFor(callback, withWaitLimit(options))) as typeof waitFor, { [LIMITED]: true });
+  vi.waitUntil = Object.assign(((callback, options) => waitUntil(callback, withWaitLimit(options))) as typeof waitUntil, { [LIMITED]: true });
 }

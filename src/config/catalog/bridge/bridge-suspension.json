@@ -4,11 +4,11 @@
   "name": {
     "en": "Simple Wooden Suspension Bridge",
     "zh": "简木吊桥",
-    "ja": "吊り橋",
-    "ru": "Подвесной мост",
-    "th": "สะพานแขวน",
-    "id": "Jembatan Gantung",
-    "fr": "Pont suspendu"
+    "ja": "シンプルな吊り橋",
+    "ru": "Простой деревянный подвесной мост",
+    "th": "สะพานแขวนไม้เรียบง่าย",
+    "id": "Simple Wooden Suspension Bridge",
+    "fr": "Pont suspendu en bois simple"
   },
   "aliases": [
     "rope",
@@ -17,8 +17,7 @@
   "icon": "bridge-suspension",
   "width": 2,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 215.4,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -30,5 +29,8 @@
     {
       "type": "halfStep"
     }
+  ],
+  "mainColors": [
+    "brown"
   ]
 }

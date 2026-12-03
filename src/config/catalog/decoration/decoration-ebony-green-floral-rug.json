@@ -1,0 +1,49 @@
+{
+  "id": "decoration-ebony-green-floral-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Ebony & Green Floral Rug",
+    "zh": "褐绿花穗地毯",
+    "ja": "深緑の花のマット",
+    "ru": "Эбеново-зелёный коврик с цветами",
+    "fr": "Tapis floral vert ébène",
+    "th": "พรมลายดอกสีเขียวอมน้ำตาล",
+    "id": "Ebony & Green Floral Rug"
+  },
+  "icon": "decoration-ebony-green-floral-rug",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "地毯",
+    "Rugs"
+  ]
+}

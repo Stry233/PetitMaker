@@ -1,0 +1,48 @@
+{
+  "id": "furniture-sprouting-star-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Sprouting Star Chair",
+    "zh": "露芽星单人椅",
+    "ja": "芽吹く星のクッションソファ",
+    "ru": "Кресло «Росток Луки»",
+    "fr": "Chaise étoile germée",
+    "th": "เก้าอี้ดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Chair"
+  },
+  "icon": "furniture-sprouting-star-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "green",
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

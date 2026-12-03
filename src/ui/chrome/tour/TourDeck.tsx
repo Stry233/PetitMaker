@@ -18,10 +18,12 @@ import { asksToSaveData } from '../../../platform/device/device-quality';
 import { useEditorStore } from '../../../state/store';
 import { editsInFlight, onEditsInFlightChange } from '../../../state/edits-in-flight';
 import { showMeOpenable } from '../../../state/slices/shell';
+import { commandControl, pressCommand } from '../../../editor/commands/run';
 import { useReadingT } from '../../design/reading';
 import { useUiPreview } from '../../design/preview';
 import { useCurrentInputMode, useLayoutShape, useTouchMode } from '../../design/input-mode';
 import { useViewportSize } from '../../design/scale';
+import { viewportBleed } from '../../../platform/device/viewport-space';
 import { framerMotion, outMotion } from '../../design/motion';
 import { MOTIONS } from '../../design/motion/registry';
 import { useTransition } from '../../design/motion/use-motion';
@@ -36,13 +38,15 @@ import { useObservedSize } from '../../primitives/use-observed-size';
 import { useScrollFade } from '../../primitives/scroll-fade';
 import { useSwapClip } from '../../primitives/use-swap-clip';
 import { useHandoffShift } from '../../session/splash-handoff';
+import { useOfferedCommands } from '../../session/use-offered-commands';
 import { useAway } from '../../primitives/away';
 import { REEL_ASPECT, REEL_SIZE } from '../../../assets/tour/reel-set';
 import { playedReel, reelFiles, reelForm } from './reels';
+import { sheetRoomBesideClip } from './measure';
 import { REEL_SLIDE_VAR, reelEnlargement, reelRadius, TourReel } from './TourReel';
 import { RecapConfetti, TourRecap } from './TourRecap';
 import { SWIPE_PART_ATTR, SWIPE_VAR, useSwipeTurn } from './use-swipe-turn';
-import type { KeyHint, TourCard } from './deck';
+import type { CardOffer, KeyHint, TourCard } from './deck';
 import type { TourController } from './use-tour';
 
 /** The wide card's reel width in card px. */
@@ -81,14 +85,16 @@ export function useDeckLayout(rest = 0) {
   const tall = shape === 'portrait';
   const hand = inputMode === 'touch' ? 'touch' : 'mouse';
   const cardW = tall ? w / zoom : Math.min(CARD_MAX_W, w - 2 * CARD_MARGIN) / zoom;
-  const maxH = (tall ? h - TALL_MAP_ROOM : h - 2 * CARD_MARGIN) / zoom;
+  // An upright sheet stands on the screen's foot, under a home indicator, and keeps its parts above it.
+  const foot = tall ? viewportBleed().bottom / zoom : 0;
+  const maxH = (tall ? h - TALL_MAP_ROOM : h - 2 * CARD_MARGIN) / zoom + foot;
   const reelH = tall
-    ? Math.max(TALL_REEL_LEAST, Math.min((h * TALL_REEL_SHARE) / zoom, (cardW - 2 * SHEET_PAD_X) / REEL_ASPECT[form], maxH - rest))
+    ? Math.max(TALL_REEL_LEAST, Math.min((h * TALL_REEL_SHARE) / zoom, (cardW - 2 * SHEET_PAD_X) / REEL_ASPECT[form], maxH - foot - rest))
     : Math.min(REEL_WIDE_W[hand] / REEL_ASPECT[form], (h * WIDE_REEL_SHARE) / zoom);
   const reelW = reelH * REEL_ASPECT[form];
   const dotsRow = !tall && (cardW * zoom < DOTS_ROW_W || h < SHORT_WINDOW_H);
   const enlarged = reelEnlargement({ w, h }, zoom, { w: reelW, h: reelH }, REEL_SIZE[form]);
-  return { form, tall, zoom, cardW, maxH, reelW, reelH, enlarged, dotsRow, short: h < SHORT_WINDOW_H, narrow: w < NARROW_WINDOW_W };
+  return { form, tall, zoom, cardW, maxH, foot, reelW, reelH, enlarged, dotsRow, short: h < SHORT_WINDOW_H, narrow: w < NARROW_WINDOW_W };
 }
 
 function KeyCap({ children }: { children: ReactNode }) {
@@ -273,6 +279,7 @@ export function TourDeck({ tour, open }: { tour: TourController; open: boolean }
   const { phase, cards } = tour;
   const index = phase.kind === 'deck' ? phase.card : 0;
   const card = cards[index] ?? cards[0]!;
+  const cardKinds = useMemo(() => cards.map((c) => c.kind), [cards]);
   const recap = phase.kind === 'recap';
   // The summary stands after the last card, so reaching it is a move forward and leaving it one back.
   const at = recap ? cards.length : index;
@@ -307,10 +314,7 @@ export function TourDeck({ tour, open }: { tour: TourController; open: boolean }
     if (!screen) return;
     // While the reel stands enlarged, its place in the card keeps the clip's height in a stand-in.
     const clip = arriving(screen, '[data-testid="tour-reel-clip"]') ?? arriving(screen, '[data-tour-reel-stand-in]');
-    const words = arriving(screen, '[data-tour-words]');
-    const hidden = words ? words.scrollHeight - words.clientHeight : 0;
-    // Each size read rounds to a whole px, so a px more keeps fractional words from scrolling by one.
-    setRest(SHEET_PAD_Y + screen.scrollHeight + hidden - (clip?.offsetHeight ?? 0) + 1);
+    setRest(SHEET_PAD_Y + sheetRoomBesideClip(screen, clip, arriving(screen, '[data-tour-words-room]')));
   }, [open, index, layout.form, phase.kind]);
   const pictured = useUiPreview();
   // In touch mode a swipe across a card turns it as Next and Back do; the summary and a picture take none.
@@ -332,11 +336,11 @@ export function TourDeck({ tour, open }: { tour: TourController; open: boolean }
   }, [onCard, pictured]);
 
   const sheet: CSSProperties = layout.tall
-    ? { width: layout.cardW, maxWidth: 'none', maxHeight: layout.maxH, borderRadius: `${radii.panel}px ${radii.panel}px 0 0`, padding: `18px ${SHEET_PAD_X}px 20px`, borderBottom: 'none' }
+    ? { width: layout.cardW, maxWidth: 'none', maxHeight: layout.maxH, borderRadius: `${radii.panel}px ${radii.panel}px 0 0`, padding: `18px ${SHEET_PAD_X}px ${20 + layout.foot}px`, borderBottom: 'none' }
     : { width: layout.cardW, maxWidth: 'none', maxHeight: layout.maxH, padding: recap ? '28px 32px 24px' : 18 };
   // Opened under the loading screen, the window rises into place with the app as the screen lifts.
   const backdrop: CSSProperties = layout.tall
-    ? { alignItems: 'flex-end', padding: 0, ...handoff }
+    ? { alignItems: 'flex-end', padding: 0, borderBottomWidth: 0, ...handoff }
     : { alignItems: recap ? 'center' : 'flex-end', paddingBottom: recap ? 0 : layout.short ? CARD_MARGIN : 28, ...handoff };
 
   const back = (
@@ -376,7 +380,7 @@ export function TourDeck({ tour, open }: { tour: TourController; open: boolean }
   const reel = (
     <Crossing id={card.kind} way={way} travel="inside" swipes under={reelGround} style={{ flex: 'none' }} partStyle={{ position: 'relative' }}>
       <TourReel files={files} width={layout.reelW} height={layout.reelH} centred={layout.tall}
-        enlarge={pictured ? null : layout.enlarged} onPlaying={prefetchNext} />
+        enlarge={pictured ? null : layout.enlarged} captionKinds={cardKinds} onPlaying={prefetchNext} />
     </Crossing>
   );
   // Every card's words stand unseen under the crossing, so its place takes the tallest card's room and
@@ -387,6 +391,7 @@ export function TourDeck({ tour, open }: { tour: TourController; open: boolean }
         <div key={c.kind} style={{ gridArea: '1 / 1', display: 'flex', flexDirection: 'column', gap, minWidth: 0, minHeight: 0 }}>
           <CardBody card={c} corner={layout.tall ? undefined : skipRoom} standIn />
           {c.show?.length ? <ShowMeButton onPress={tour.showMe} standIn /> : null}
+          {c.offers?.length ? <CardOffers offers={c.offers} /> : null}
         </div>
       ))}
     </div>
@@ -395,6 +400,7 @@ export function TourDeck({ tour, open }: { tour: TourController; open: boolean }
     <Crossing id={card.kind} way={way} lag={WORDS_LAG} swipes under={wordsRoom} style={{ flex: '0 1 auto' }} partStyle={{ gap }}>
       <CardBody card={card} corner={layout.tall ? undefined : skipRoom} />
       {showMe}
+      {card.offers?.length ? <CardOffers offers={card.offers} /> : null}
     </Crossing>
   );
 
@@ -446,13 +452,49 @@ export function TourDeck({ tour, open }: { tour: TourController; open: boolean }
   );
 }
 
+/** A card's own button under its words: Show me, or a command the card offers. */
+function CardButton({ onPress, unavailable = false, testId, children }: { onPress: () => void; unavailable?: boolean; testId?: string; children: ReactNode }) {
+  return (
+    <ActionButton appearance="secondary" unavailable={unavailable} onClick={onPress} style={{ alignSelf: 'flex-start', padding: '8px 18px' }} data-testid={testId}>
+      {children}
+    </ActionButton>
+  );
+}
+
 function ShowMeButton({ onPress, standIn = false }: { onPress: () => void; standIn?: boolean }) {
   const t = useReadingT();
   const landing = useSyncExternalStore(onEditsInFlightChange, editsInFlight);
   const openable = useEditorStore((s) => showMeOpenable(s, landing));
+  return <CardButton unavailable={!openable} onPress={onPress} testId={standIn ? undefined : 'tour-show-me'}>{t('tour.show_me')}</CardButton>;
+}
+
+const offerRow: CSSProperties = { gridArea: '1 / 1', display: 'flex', flexWrap: 'wrap', alignContent: 'flex-start', gap: 8, minWidth: 0 };
+
+/** The commands a card offers, in touch mode, each as its button where this page can run it. The row
+ *  keeps the room of every offer standing or still possible on this page, unseen under the buttons
+ *  standing, so an offer the browser makes or withdraws after the card has landed moves nothing in it,
+ *  and an offer the page can never make keeps no room. */
+function CardOffers({ offers }: { offers: readonly CardOffer[] }) {
+  const t = useReadingT();
+  const touch = useTouchMode();
+  const offered = useOfferedCommands(useMemo(() => offers.map((offer) => offer.command), [offers]));
+  if (!touch) return null;
+  const roomed = offers.flatMap((offer) => {
+    const control = offered.get(offer.command) ?? commandControl(offer.command);
+    return control && (offered.has(offer.command) || control.possible()) ? [{ command: offer.command, label: control.labelKey }] : [];
+  });
+  if (!roomed.length) return null;
   return (
-    <ActionButton appearance="secondary" unavailable={!openable} onClick={onPress} style={{ alignSelf: 'flex-start', padding: '8px 18px' }} data-testid={standIn ? undefined : 'tour-show-me'}>
-      {t('tour.show_me')}
-    </ActionButton>
+    <div style={{ display: 'grid', minWidth: 0 }}>
+      <div aria-hidden {...{ inert: '' }} style={{ ...offerRow, visibility: 'hidden', pointerEvents: 'none' }}>
+        {roomed.map(({ command, label }) => <CardButton key={command} onPress={() => {}}>{t(label)}</CardButton>)}
+      </div>
+      <div style={offerRow}>
+        {offers.map((offer) => {
+          const control = offered.get(offer.command);
+          return control ? <CardButton key={offer.command} onPress={() => pressCommand(offer.command, offer.args)}>{t(control.labelKey)}</CardButton> : null;
+        })}
+      </div>
+    </div>
   );
 }

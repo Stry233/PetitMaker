@@ -1,0 +1,52 @@
+{
+  "id": "decoration-bright-skies-tea-set",
+  "category": "decoration",
+  "name": {
+    "en": "Bright Skies Tea Set",
+    "zh": "晴空排云茶具组",
+    "ja": "晴雲の茶器セット",
+    "ru": "Чайный сервиз «Ясное небо»",
+    "fr": "Service à thé clair-ciel",
+    "th": "ชุดถ้วยชาฟ้าครามเมฆคล้อย",
+    "id": "Bright Skies Tea Set"
+  },
+  "icon": "decoration-bright-skies-tea-set",
+  "width": 1,
+  "height": 1,
+  "loadValue": 355.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

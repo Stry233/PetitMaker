@@ -2,9 +2,9 @@ import type { CatalogItem, CategoryId, GridState, MacroCoord, PlacedObject, Rota
 import { getCell } from '../core/model/grid-model';
 import { cellKey, onHalfGrid, straddledCells, snapHalf, type Rect } from '../core/grid/rect';
 import { terrainCellsUnder, getFootprint, getRotatedSize, isQuarterTurn } from '../core/grid/footprint';
-import { surfaceElevation } from '../core/domain/terrain/terrain-surface';
+import { standingSurfaceOf, surfaceElevation } from '../core/domain/terrain/terrain-surface';
 import { rampHighElevation } from '../core/domain/terrain/ramp-span';
-import { findTrait, hasTrait, isSelfSnappingTrait } from '../core/model/traits';
+import { findTrait, hasTrait, isSelfSnappingTrait, standsOn } from '../core/model/traits';
 import { CLEARANCE, DOOR } from '../core/game/profile';
 import { getCatalogItem, itemRole } from './catalog';
 
@@ -40,14 +40,14 @@ export function doorstepTerrain(obj: PlacedObject, item = getCatalogItem(obj.cat
   return terrainCellsUnder(doorGroundRect(objectRect(obj, item), obj.rotation, Math.max(DOOR.dropDepth, DOOR.riseDepth)));
 }
 
-/** Whether an item may anchor on the half-cell grid in both axes — the ramp/bridge
- *  exception to macro-only placement (see the `halfStep` trait). */
+/** Whether an item may anchor on the half-cell grid in both axes, the exception to whole-cell
+ *  placement (see the `halfStep` trait). */
 export function hasHalfStep(item: CatalogItem): boolean {
   return hasTrait(item, 'halfStep');
 }
 
-/** Whether coordinate `v` lies on `item`'s own anchor grid: the half grid for a halfStep item
- *  (ramps, bridges), whole cells for everything else. */
+/** Whether coordinate `v` lies on `item`'s own anchor grid: the half grid for a halfStep item,
+ *  whole cells for everything else. */
 export function onItemGrid(item: CatalogItem, v: number): boolean {
   return hasHalfStep(item) ? onHalfGrid(v) : Number.isInteger(v);
 }
@@ -116,6 +116,23 @@ export function objectElevation(state: GridState, obj: PlacedObject): number {
 }
 
 /**
+ * Whether `obj` stands on water: its item may (`surfaces`) and every terrain cell its footprint rests
+ * on that the map holds is water. Its elevation is then the water's layer, and it is drawn on the
+ * water's surface, as water itself is.
+ */
+export function standsOnWater(state: GridState, obj: SizedObject & Pick<PlacedObject, 'position'>, item = getCatalogItem(obj.catalogId)): boolean {
+  if (!standsOn(item, 'water')) return false;
+  let any = false;
+  for (const c of terrainCellsUnder(objectRect(obj, item))) {
+    const cell = getCell(state.cells, c.x, c.y);
+    if (!cell) continue;
+    if (standingSurfaceOf(cell.terrain) !== 'water') return false;
+    any = true;
+  }
+  return any;
+}
+
+/**
  * The elevation `obj` takes laid exactly as it is, footprint and turn unchanged, on the ground now
  * under it: a ramp the high end of the cliff its footprint lies against, anything else the surface
  * under its position (a bridge's position rests on its near bank). A rigid move hands the rules
@@ -175,12 +192,14 @@ export function placedFootprint(obj: PlacedObject): MacroCoord[] {
 }
 
 /** Whether the object carries its own footprint (an off-catalog object such as a landmark). */
-export function isSelfSized(obj: PlacedObject): obj is PlacedObject & { width: number; height: number } {
+export function isSelfSized<T extends Pick<PlacedObject, 'width' | 'height'>>(obj: T): obj is T & { width: number; height: number } {
   return obj.width !== undefined && obj.height !== undefined;
 }
 
+/** A placed object, or as much of one as its drawn size depends on. */
+type SizedObject = Partial<PlacedObject> & Pick<PlacedObject, 'catalogId' | 'rotation'>;
 
-export function getPlacedObjectSize(obj: PlacedObject, item = getCatalogItem(obj.catalogId)): { w: number; h: number } {
+export function getPlacedObjectSize(obj: SizedObject, item = getCatalogItem(obj.catalogId)): { w: number; h: number } {
   // A self-sized object carries its own footprint, as in objectRect.
   if (isSelfSized(obj)) return { w: obj.width, h: obj.height };
   if (!item) return { w: 1, h: 1 };
@@ -197,12 +216,28 @@ export function getPlacedObjectSize(obj: PlacedObject, item = getCatalogItem(obj
  *  object's own width/height (off-catalog or fractional objects such as a landmark) or
  *  the catalog/rotation-derived size. Used by the overlap rules so a fractional
  *  footprint and a normal integer one share one geometry path. */
-export function objectRect(obj: PlacedObject, item?: CatalogItem): { x: number; y: number; w: number; h: number } {
+export function objectRect(obj: SizedObject & Pick<PlacedObject, 'position'>, item?: CatalogItem): { x: number; y: number; w: number; h: number } {
   if (isSelfSized(obj)) {
     return { x: obj.position.x, y: obj.position.y, w: obj.width, h: obj.height };
   }
   const { w, h } = item ? getPlacedObjectSize(obj, item) : getPlacedObjectSize(obj);
   return { x: obj.position.x, y: obj.position.y, w, h };
+}
+
+/** Where `obj`, placed while its item's footprint was `was`, stands at the item's footprint now: a
+ *  house keeps its door cell, anything else its centre, rounded onto the item's grid. */
+export function resizedPosition(
+  obj: SizedObject & Pick<PlacedObject, 'position'>, was: { width: number; height: number }, item = getCatalogItem(obj.catalogId),
+): MacroCoord {
+  if (!item || (item.width === was.width && item.height === was.height)) return obj.position;
+  const earlier = { ...item, width: was.width, height: was.height };
+  const before = objectRect(obj, earlier), now = objectRect(obj, item);
+  if (hasGate(item) && hasGate(earlier)) {
+    const from = doorOf(before, obj.rotation).gate, to = doorOf(now, obj.rotation).gate;
+    return { x: obj.position.x + from.x - to.x, y: obj.position.y + from.y - to.y };
+  }
+  const snap = (v: number): number => (hasHalfStep(item) ? snapHalf(v) : Math.round(v)) + 0;
+  return { x: snap(before.x + (before.w - now.w) / 2), y: snap(before.y + (before.h - now.h) / 2) };
 }
 
 /** Precompute the set of object-covered terrain cells ("x,y" keys) in one pass —

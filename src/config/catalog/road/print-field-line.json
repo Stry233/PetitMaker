@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-field-line",
   "name": {
-    "en": "Field Line Print",
+    "en": "Green Pitch Straight Decal",
     "zh": "绿茵直线印花",
-    "ja": "フィールドの直線模様",
-    "ru": "Прямая разметка поля",
-    "th": "ลายเส้นตรงสนาม",
-    "id": "Motif Garis Lapangan",
-    "fr": "Marquage droit de terrain"
+    "ja": "グリーンフィールド・ラインプリント",
+    "ru": "Принт «Зелёные линии»",
+    "th": "ลายพิมพ์เส้นตรงเขียวขจี",
+    "id": "Cetak Garis Hijau",
+    "fr": "Imprimé ligne directe de terrain de football"
   },
   "color": "#f0eedb",
   "width": 1,

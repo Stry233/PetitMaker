@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-pink-airport",
   "name": {
-    "en": "Pink Airport Print",
+    "en": "Pink Hangar Decal",
     "zh": "粉色停机坪印花",
-    "ja": "ピンクの飛行場模様",
-    "ru": "Розовая отметка аэродрома",
-    "th": "ลายสนามบินสีชมพู",
-    "id": "Motif Bandara Merah Muda",
-    "fr": "Motif d’aérodrome rose"
+    "ja": "待機マス（ピンク）",
+    "ru": "Розовая разметка «Старт»",
+    "th": "ลายพิมพ์ลานจอดเครื่องบินสีชมพู",
+    "id": "Pink Hangar Decal",
+    "fr": "Imprimé hangar rose"
   },
   "color": "#da8eaa",
   "width": 1,

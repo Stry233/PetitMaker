@@ -1,0 +1,44 @@
+{
+  "id": "decoration-peach-grove-master-water-vat",
+  "category": "outdoor",
+  "name": {
+    "en": "Peach Grove Master Water Vat",
+    "zh": "桃林侠风水缸",
+    "ja": "桃林義侠の風水がめ  ",
+    "ru": "Чан для воды «Персиковый сад»",
+    "fr": "Grand bassin d'eau Pêchers de la chevalerie",
+    "th": "โอ่งจอมยุทธ์ในป่าท้อ",
+    "id": "Peach Grove Master Water Vat"
+  },
+  "icon": "decoration-peach-grove-master-water-vat",
+  "width": 2,
+  "height": 2,
+  "loadValue": 200.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "peach-grove"
+  },
+  "mainColors": [
+    "brown",
+    "red"
+  ]
+}

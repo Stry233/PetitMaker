@@ -3,12 +3,12 @@
   "category": "flora",
   "name": {
     "en": "Orange Canna",
-    "zh": "金美人蕉",
-    "ja": "ゴールドカンナ",
-    "ru": "Золотая канна",
-    "th": "พุทธรักษาทอง",
-    "id": "Kana Emas",
-    "fr": "Canna doré"
+    "zh": "橙美人蕉",
+    "ja": "オレンジのカンナ",
+    "ru": "Оранжевая канна",
+    "th": "พุทธรักษาสีส้ม",
+    "id": "Orange Canna",
+    "fr": "Canna orange"
   },
   "aliases": [
     "橙",
@@ -18,8 +18,7 @@
   "iconColor": "#e86f3c",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -33,5 +32,8 @@
   "plant": {
     "species": "flower-canna",
     "colorFamily": "orange"
-  }
+  },
+  "mainColors": [
+    "orange"
+  ]
 }

@@ -1,0 +1,46 @@
+{
+  "id": "decoration-patchwork-puppy-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Patchwork Puppy Plushie",
+    "zh": "拼布狗狗玩偶",
+    "ja": "パッチワークの犬のぬいぐるみ",
+    "ru": "Игрушечная собака из лоскутков",
+    "fr": "Peluche de chiot patchwork",
+    "th": "ตุ๊กตาผ้าต่อเจ้าตูบ",
+    "id": "Patchwork Puppy Plushie"
+  },
+  "icon": "decoration-patchwork-puppy-plushie",
+  "width": 2,
+  "height": 1.5,
+  "loadValue": 164.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "玩偶"
+  ]
+}

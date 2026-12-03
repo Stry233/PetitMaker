@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "path-flower-meadow",
   "name": {
-    "en": "Flower Meadow Path",
+    "en": "Floradise Blossom Path",
     "zh": "花野栖居花径路",
-    "ja": "花畑の小道",
-    "ru": "Цветочная луговая дорожка",
-    "th": "ทางทุ่งดอกไม้",
-    "id": "Jalan Padang Bunga",
-    "fr": "Chemin de prairie fleurie"
+    "ja": "花薫る里の道",
+    "ru": "Дорожка «Цветочная обитель»",
+    "th": "ทางเดินบุปผาที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Blossom Path",
+    "fr": "Parterre fleuri floradis"
   },
   "color": "#599f91",
   "width": 1,

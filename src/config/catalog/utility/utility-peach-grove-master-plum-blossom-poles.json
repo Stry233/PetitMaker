@@ -1,0 +1,43 @@
+{
+  "id": "utility-peach-grove-master-plum-blossom-poles",
+  "category": "utility",
+  "name": {
+    "en": "Peach Grove Master Plum Blossom Poles",
+    "zh": "桃林侠风梅花桩",
+    "ja": "桃林義侠の梅花樁",
+    "ru": "Столбы «Персиковый сад»",
+    "fr": "Pieux de fleurs de prunier Pêchers de la chevalerie",
+    "th": "เสาดอกเหมยจอมยุทธ์ในป่าท้อ",
+    "id": "Peach Grove Master Plum Blossom Poles"
+  },
+  "icon": "utility-peach-grove-master-plum-blossom-poles",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "peach-grove"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

@@ -158,3 +158,21 @@ describe('a finger stroke over cells the rules refuse', () => {
     expect(said).not.toEqual([]);
   });
 });
+
+describe('a finger stroke\'s layer highlight', () => {
+  spec('EDIT-23', 'a second finger that turns the press into a pan leaves the shown layer as it was', () => {
+    const { tree } = treeUnder(ToolType.TerrainBrush, true);
+    const on = { x: tree.position.x - 2, y: tree.position.y - 2 };
+    const shown = useEditorStore.getState().displayLayer;
+    finger('pointerdown', on);
+    finger('pointerdown', { x: on.x + 4, y: on.y + 4 }, 2);
+    finger('pointermove', { x: on.x + 2, y: on.y }, 1);
+    finger('pointermove', { x: on.x + 6, y: on.y + 4 }, 2);
+    finger('pointerup', { x: on.x + 2, y: on.y }, 1);
+    finger('pointerup', { x: on.x + 6, y: on.y + 4 }, 2);
+    expect(useEditorStore.getState().displayLayer).toBe(shown);
+    finger('pointerdown', on);
+    finger('pointerup', on);
+    expect(useEditorStore.getState().displayLayer, 'a stroke that stands shows the layer it works on').not.toBe(shown);
+  });
+});

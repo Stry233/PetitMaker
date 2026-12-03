@@ -1,0 +1,48 @@
+{
+  "id": "decoration-star-string-lights",
+  "category": "decoration",
+  "name": {
+    "en": "Star String Lights",
+    "zh": "五角星灯柱",
+    "ja": "星のストリングライト",
+    "ru": "Огоньки-звёздочки",
+    "fr": "Guirlande lumineuse étoilée urbaine",
+    "th": "เสาแสงไฟดาวห้าแฉก",
+    "id": "Star String Lights"
+  },
+  "icon": "decoration-star-string-lights",
+  "width": 3,
+  "height": 1,
+  "loadValue": 240,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "公共社区",
+    "Community",
+    "集市",
+    "Marketplace"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "utility-under-the-stars-cinema",
+  "category": "utility",
+  "name": {
+    "en": "Under-the-Stars Cinema",
+    "zh": "星空下露天影院",
+    "ja": "星空野外シアター",
+    "ru": "Кинотеатр под звёздным небом",
+    "fr": "Cinéma à la belle étoile",
+    "th": "โรงหนังกลางแจ้งใต้แสงดาว",
+    "id": "Under-the-Stars Cinema"
+  },
+  "icon": "utility-under-the-stars-cinema",
+  "width": 3,
+  "height": 0.5,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "white",
+    "brown"
+  ],
+  "gameWords": [
+    "电视"
+  ]
+}

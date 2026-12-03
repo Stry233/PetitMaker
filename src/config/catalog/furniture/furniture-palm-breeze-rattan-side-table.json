@@ -1,0 +1,53 @@
+{
+  "id": "furniture-palm-breeze-rattan-side-table",
+  "category": "furniture",
+  "name": {
+    "en": "Palm Breeze Rattan Side Table",
+    "zh": "蕉风藤织边几",
+    "ja": "南国風ラタン編みサイドテーブル  ",
+    "ru": "Столик из ротанга «Пальмовый бриз»",
+    "fr": "Guéridon en rotin brise de palmier",
+    "th": "โต๊ะข้างหวายสานสายลมใบไม้",
+    "id": "Palm Breeze Rattan Side Table"
+  },
+  "icon": "furniture-palm-breeze-rattan-side-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 142.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "low-table"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "茶几",
+    "桌子",
+    "Tables",
+    "Coffee Tables"
+  ]
+}

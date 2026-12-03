@@ -36,7 +36,7 @@ describe('what a refusal tells the assistant', () => {
       validate: () => [{ ruleId: 'V-TEST-CLOSED', message: 'error.object_overlap', cells: [], grid: 'object' }],
     });
     const { deps } = setup(registry);
-    const refused = await executeToolCall(call('place_object', { catalogId: 'building-stall', x: 8, y: 8 }), deps);
+    const refused = await executeToolCall(call('place_object', { catalogId: 'other-medium-trading-rack', x: 8, y: 8 }), deps);
     expect(refused.content).toContain('[V-TEST-CLOSED]');
     expect(refused.content).not.toContain('Hint:');
   });

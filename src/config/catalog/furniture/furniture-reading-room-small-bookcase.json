@@ -1,0 +1,46 @@
+{
+  "id": "furniture-reading-room-small-bookcase",
+  "category": "furniture",
+  "name": {
+    "en": "Reading Room Small Bookcase",
+    "zh": "阅读室小书柜",
+    "ja": "読書室の小さな本棚  ",
+    "ru": "Книжный шкафчик «Читальный зал»",
+    "fr": "Petite bibliothèque salle de lecture",
+    "th": "ตู้หนังสือเล็กในห้องอ่านหนังสือ",
+    "id": "Reading Room Small Bookcase"
+  },
+  "icon": "furniture-reading-room-small-bookcase",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "reading-room"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "书柜"
+  ]
+}

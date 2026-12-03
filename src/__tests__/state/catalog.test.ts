@@ -44,7 +44,9 @@ describe('a disabled catalog item', () => {
  *  tests read from the catalog rather than repeat. */
 describe('in-game item facts', () => {
   it.each([
-    ['building-myhouse', 7, 4],
+    ['building-myhouse', 5, 4],
+    ['building-pine-cabin', 5, 4],
+    ['building-peach-cabin', 5, 4],
     ['building-bamboo-cabin', 5, 5],
     ['building-plush-cabin', 5, 5],
     ['facility-pavilion', 6, 5],
@@ -55,7 +57,7 @@ describe('in-game item facts', () => {
 
   it('caps the Omni-Gallery at one per map and leaves the consignment stall uncapped', () => {
     expect(getCatalogItem('facility-pavilion')!.maxCount).toBe(1);
-    expect(getCatalogItem('building-stall')!.maxCount).toBeUndefined();
+    expect(getCatalogItem('other-medium-trading-rack')!.maxCount).toBeUndefined();
   });
 });
 

@@ -1,0 +1,49 @@
+{
+  "id": "furniture-fresh-start-lavender-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Lavender Bed",
+    "zh": "新生活藤紫小床",
+    "ja": "新生活のラベンダーベッド",
+    "ru": "Лиловая кровать «Новая жизнь»",
+    "fr": "Lit lavande nouveau départ",
+    "th": "เตียงสีม่วงชีวิตใหม่",
+    "id": "Fresh Start Lavender Bed"
+  },
+  "icon": "furniture-fresh-start-lavender-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 105,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "purple"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

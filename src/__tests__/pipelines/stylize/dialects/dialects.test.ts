@@ -16,6 +16,7 @@ import { classify, scrub, toStylizeStatus } from '../../../../pipelines/stylize/
 import { DIALECTS } from '../../../../pipelines/stylize/dialects/index';
 import { listModelIds } from '../../../../pipelines/stylize/dialects/http';
 import { STYLIZE_PROVIDERS } from '../../../../pipelines/stylize/providers';
+import { MAX_IMAGE_BYTES } from '../../../../pipelines/stylize/dialects/image-response';
 import { StylizeError, type DialectConfig, type StylizeDialect, type StylizeImage } from '../../../../pipelines/stylize/dialects/types';
 
 /* fixtures */
@@ -165,7 +166,32 @@ describe('every dialect classifies its own generate() failures the same way', ()
         dialect.generate(cfg(), { images: [{ role: 'source', dataUrl: SOURCE_DATA_URL }], prompt: 'draw it', system: 'trust', aspectId: '1:1' }),
       ).rejects.toMatchObject({ status: 'bad_response' });
     });
+
+    it(`${id}: a call follows no redirect and sends no referrer`, async () => {
+      const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, {}));
+      vi.stubGlobal('fetch', fetchMock);
+      await dialect.generate(cfg(), { images: [{ role: 'source', dataUrl: SOURCE_DATA_URL }], prompt: 'draw it', system: 'trust', aspectId: '1:1' })
+        .catch(() => {});
+      expect(fetchMock.mock.calls[0]![1]).toMatchObject({ redirect: 'error', referrerPolicy: 'no-referrer' });
+    });
   }
+
+  it('refuses a reply past the size cap as bad_response, without reading it whole', async () => {
+    const chunk = new Uint8Array(1024 * 1024).fill(0x20);
+    let sent = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent >= 3 * MAX_IMAGE_BYTES) { controller.close(); return; }
+        sent += chunk.byteLength;
+        controller.enqueue(chunk);
+      },
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(endless, { status: 200 })));
+    await expect(
+      openaiCompatibleDialect.generate(cfg(), { images: [{ role: 'source', dataUrl: SOURCE_DATA_URL }], prompt: 'draw it', system: 'trust', aspectId: '1:1' }),
+    ).rejects.toMatchObject({ status: 'bad_response' });
+    expect(sent).toBeLessThan(2 * MAX_IMAGE_BYTES);
+  });
 });
 
 /* the dialect barrel */

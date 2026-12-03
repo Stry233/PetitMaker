@@ -17,7 +17,7 @@ import { useEditorStore } from '../../../state/store';
 import { getActiveToolManager, getActiveView } from '../../active-view';
 import { setMapWheelSink } from '../map-wheel';
 import { resolveNavTap, resolvePress, type PressFacts, type PressIntent, type PressPlan } from '../press/press-plan';
-import { isNavButton, PRIMARY_BUTTON } from '../press/pointer-buttons';
+import { holdsNoButton, holdsPrimary, isNavButton, PRIMARY_BUTTON } from '../press/pointer-buttons';
 import { modalityOf, pointerHovers, timingFor, travelledPast, type GestureTiming } from '../../../platform/input/gesture-timing';
 import { resolvePending, type PendingFacts } from '../press/pending';
 import { createCameraGestures, pinchZoom } from '../camera-gestures';
@@ -175,6 +175,9 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     pending: null, previewing: null, loupe: null, lastTap: null, quiet: null,
   };
   const pointer: PointerMemory = { x: 0, y: 0, known: false, pointerType: 'mouse' };
+  /** A pointer has been over this machine's own host since it last left. Both views mount a machine
+   *  and each acts on the view on screen, so a host the pointer never reached has nothing to take down. */
+  let reached = false;
   /** The release of this machine's hold on the live map (`state/edits-in-flight.ts`) while its press
    *  can still change the map: a tool stroke, an object drag or an item preview. */
   let mapHold: (() => void) | null = null;
@@ -544,6 +547,7 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
 
   const onPointerDownNow = (e: PointerEvent) => {
     if (!isCanvasTarget(e)) return;
+    reached = true;
     releaseTextFocus(container);
     const at = clientPoint(e);
 
@@ -563,7 +567,7 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     if (press.panKeyPanning) { gestures.panStep(e); return true; }
     // A left pan needs the button still down and a real pointer: a release outside the window
     // leaves the flag set, and touch pans through the pinch tracker instead.
-    if (press.leftPanning && (e.buttons & 1) !== 0 && e.pointerType !== 'touch') {
+    if (press.leftPanning && holdsPrimary(e.buttons) && e.pointerType !== 'touch') {
       gestures.panStep(e);
       return true;
     }
@@ -587,6 +591,7 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
 
   const onPointerMoveNow = (e: PointerEvent) => {
     if (isCarried(e.pointerId)) return; // the carry hands this pointer's moves to `carryTarget`
+    if (isCanvasTarget(e)) reached = true;
     const at = clientPoint(e);
     // "Here" means either this container is literally under the pointer, or a stroke already
     // started on it (a mid-stroke drag stays live even if the browser occasionally reports a target
@@ -761,9 +766,20 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     syncMapHold();
   };
 
+  /** Whether this machine holds a press, a gesture or a preview a cancel would take back. */
+  const holdsGesture = (): boolean =>
+    press.toolDown || press.pending !== null || press.previewing !== null || press.quiet !== null || press.loupe !== null
+    || press.leftPanning || press.panKeyPanning || drag.armed || band.armed || region.painting
+    || gestures.isNavigating() || gestures.isPanning() || touch.fingers > 0;
+
   // The browser cancels touches (incoming call, edge swipe, palm rejection): abort any live
-  // stroke like a pinch would, and drop every in-flight gesture state without committing.
-  const onPointerCancel = (e: PointerEvent) => abortPress(e);
+  // stroke like a pinch would, and drop every in-flight gesture state without committing. A
+  // hovering pointer with no button down and nothing of this machine's in progress has nothing to
+  // take back, so its hover and ghost stay.
+  const onPointerCancel = (e: PointerEvent) => {
+    if (pointerHovers(e) && holdsNoButton(e.buttons) && !holdsGesture()) return;
+    abortPress(e);
+  };
 
   const onContextMenu = (e: MouseEvent) => {
     if (isCanvasTarget(e)) e.preventDefault();
@@ -823,9 +839,25 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
   const eventBus = useEditorStore.getState().eventBus;
   const unwatchTriggers = watchResampleTriggers(eventBus, hover, resamplePointer);
 
+  /** Whether a mouse's leave is one it made: onto an element outside this host, out of the window,
+   *  or to a point this host no longer holds. A browser also reports a leave with nowhere to go
+   *  while the cursor is still on the map (a window-level mouse exit it never made); the next move
+   *  is the pointer's own answer then. A pen or a finger leaves in place when it lifts away. */
+  const leftHost = (e: PointerEvent): boolean => {
+    const to = e.relatedTarget;
+    if (to instanceof Node) return !container.contains(to);
+    const { clientX: x, clientY: y } = e;
+    // An exit through the window edge reports a point on or past it.
+    if (x <= 0 || y <= 0 || x >= window.innerWidth - 1 || y >= window.innerHeight - 1) return true;
+    const hit = typeof document.elementFromPoint === 'function' ? document.elementFromPoint(x, y) : null;
+    return !hit || !container.contains(hit);
+  };
+
   // The hover preview and the positional cursor facts die with the pointer: leaving the canvas
   // (window edge) must not strand a grey box or a stale badge on the map.
   const onPointerLeave = (e: PointerEvent) => {
+    if (!reached || (e.pointerType === 'mouse' && !leftHost(e))) return;
+    reached = false;
     view()?.overlay.clearHover();
     if (!press.toolDown && !region.painting) view()?.overlay.clearGhost();
     hover.forget();
@@ -834,7 +866,7 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     // A drag outlives the leave: orbiting to the window edge, or panning across a floating panel
     // with the pan-drag key held, is one continuous gesture, and pointerup/pointercancel own
     // clearing it. Only a leave with no button held means the gesture is over.
-    if (e.buttons === 0) setCursorDrag('none');
+    if (holdsNoButton(e.buttons)) setCursorDrag('none');
   };
 
   /**
@@ -849,6 +881,7 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     },
     hover(e) {
       const at = clientPoint(e);
+      reached = true;
       if (pointerHovers(e)) remember(at, e.pointerType);
       tools()?.handlePointerMove(at.x, at.y, e.timeStamp);
       hover.update({ clientX: e.clientX, clientY: e.clientY, pointerType: e.pointerType, target: container });

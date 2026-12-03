@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "path-yellow-board",
   "name": {
-    "en": "Yellow Gameboard Path",
+    "en": "Yellow Board Path",
     "zh": "黄色棋格路",
-    "ja": "黄色のボードゲームの道",
-    "ru": "Жёлтая дорожка для настольной игры",
-    "th": "ทางกระดานเกมสีเหลือง",
-    "id": "Jalan Papan Permainan Kuning",
-    "fr": "Chemin de plateau de jeu jaune"
+    "ja": "黄色ボードの道",
+    "ru": "Жёлтая клетчатая дорога",
+    "th": "ทางเดินตารางหมากรุกสีเหลือง",
+    "id": "Yellow Board Path",
+    "fr": "Chemin de cases jaunes"
   },
   "color": "#e0a76d",
   "width": 1,

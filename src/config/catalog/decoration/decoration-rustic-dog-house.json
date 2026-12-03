@@ -1,0 +1,47 @@
+{
+  "id": "decoration-rustic-dog-house",
+  "category": "decoration",
+  "name": {
+    "en": "Rustic Dog House",
+    "zh": "野趣犬屋",
+    "ja": "素朴な犬小屋",
+    "ru": "Деревенская собачья будка",
+    "fr": "Niche rustique",
+    "th": "บ้านสุนัขสไตล์ดิบๆ",
+    "id": "Rustic Dog House"
+  },
+  "icon": "decoration-rustic-dog-house",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "日常生活",
+    "Daily Life"
+  ]
+}

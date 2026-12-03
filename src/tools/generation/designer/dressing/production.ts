@@ -11,11 +11,13 @@ import type { KitSpec } from './types';
 export const PRODUCTION_KITS: Record<ProductionTheme, KitSpec> = {
   // Crop rows.
   'crop-field': {
+    sets: { kinds: ['harvest'], themes: ['harvest'] },
     tile: { w: 7, h: 6 }, appetite: 1.3,
     mix: [['rows', 5], ['bed', 2], ['orchard', 1], ['open', 2]],
   },
   // The step-2 lattice, at an orchard's scale.
   orchard: {
+    sets: { kinds: ['harvest'], themes: ['harvest'] },
     tile: { w: 7, h: 6 }, appetite: 1.2,
     mix: [['orchard', 6], ['grove', 3], ['open', 2]],
   },

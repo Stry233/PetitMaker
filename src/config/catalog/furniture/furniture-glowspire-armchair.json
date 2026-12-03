@@ -1,0 +1,50 @@
+{
+  "id": "furniture-glowspire-armchair",
+  "category": "furniture",
+  "name": {
+    "en": "Glowspire Armchair",
+    "zh": "映央扶手椅",
+    "ja": "陽光のアームチェア",
+    "ru": "Кресло «Центр сияния»",
+    "fr": "Fauteuil halo d'espoir",
+    "th": "เก้าอี้เท้าแขนสะท้อนที่ใจกลาง",
+    "id": "Glowspire Armchair"
+  },
+  "icon": "furniture-glowspire-armchair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "glowspire"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

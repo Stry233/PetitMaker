@@ -89,7 +89,7 @@ describe('ExportJsonModal', () => {
     fireEvent.change(title, { target: { value: 'River garden, revised' } });
     expect(s.notes).toEqual({ title: 'River garden, revised' });
     const button = screen.getByRole('button', { name: /export/i });
-    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false), { timeout: 3000 });
+    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
     await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalled());
     const calls = vi.mocked(downloadJSON).mock.calls;

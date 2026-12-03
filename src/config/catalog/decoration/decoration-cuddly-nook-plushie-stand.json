@@ -1,0 +1,42 @@
+{
+  "id": "decoration-cuddly-nook-plushie-stand",
+  "category": "decoration",
+  "name": {
+    "en": "Cuddly Nook Plushie Stand",
+    "zh": "毛绒偶憩玩偶台",
+    "ja": "憩いのふわもこぬいぐるみスタンド",
+    "ru": "Подставка для игрушек «Плюшевый уют»",
+    "fr": "Étagère à peluches coin douillet",
+    "th": "แท่นวางตุ๊กตาขนฟูนุ่มสบาย",
+    "id": "Cuddly Nook Plushie Stand"
+  },
+  "icon": "decoration-cuddly-nook-plushie-stand",
+  "width": 2,
+  "height": 2,
+  "loadValue": 147,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "decoration-left-turn-sign",
+  "category": "decoration",
+  "name": {
+    "en": "Left Turn Sign",
+    "zh": "左转路牌",
+    "ja": "左折の標識  ",
+    "ru": "Дорожный знак «Поворот налево»",
+    "fr": "Panneau « Tourner à gauche »",
+    "th": "ป้ายบอกทางเลี้ยวซ้าย",
+    "id": "Left Turn Sign"
+  },
+  "icon": "decoration-left-turn-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 114,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ]
+}

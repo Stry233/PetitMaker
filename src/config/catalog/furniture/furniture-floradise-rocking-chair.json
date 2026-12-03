@@ -1,0 +1,47 @@
+{
+  "id": "furniture-floradise-rocking-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Floradise Rocking Chair",
+    "zh": "花野栖居摇摇椅",
+    "ja": "花薫る里のロッキングチェア",
+    "ru": "Кресло-качалка «Цветочная обитель»",
+    "fr": "Fauteuil à bascule floradis",
+    "th": "เก้าอี้โยกที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Rocking Chair"
+  },
+  "icon": "furniture-floradise-rocking-chair",
+  "width": 1,
+  "height": 2.5,
+  "loadValue": 187.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "lounger",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "床",
+    "躺椅"
+  ]
+}

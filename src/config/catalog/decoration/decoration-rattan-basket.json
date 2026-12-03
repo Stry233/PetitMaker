@@ -1,0 +1,49 @@
+{
+  "id": "decoration-rattan-basket",
+  "category": "decoration",
+  "name": {
+    "en": "Rattan Basket",
+    "zh": "藤编置物筐",
+    "ja": "ラタンバスケット  ",
+    "ru": "Плетёная корзина",
+    "fr": "Panier de rangement en rotin",
+    "th": "ตะกร้าหวายสานเก็บของ",
+    "id": "Rattan Basket"
+  },
+  "icon": "decoration-rattan-basket",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "rattan"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

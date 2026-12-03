@@ -18,6 +18,7 @@ import { CURVE_FOOTPRINT, isPreviewCell, previewDots, previewIconRect, previewPa
 import { HATCH_CELLS, previewHatchCanvas, previewIconCanvas } from '../../../shared/overlay/preview-cell-raster';
 import { objectInstance } from '../../geometry/object-meshes';
 import { groupModelGeometry } from '../../models/build-model';
+import { loadModels, missingModels } from '../../models/registry';
 import { archetypeGeometry } from '../../models/object-archetypes';
 import { cellsBounds, cellKey } from '../../../../core/grid/rect';
 import type { ArchetypeKey } from '../../geometry/types';
@@ -143,6 +144,7 @@ export class OverlayGhosts3D {
   /** The hovered item's own model, translucent and tinted when refused, standing at the hover cell
    *  over the footprint outline. */
   showPlacementGhost({ catalogId, x, y, rotation, elevation, spanLength }: PlacementGhost, valid: boolean): void {
+    this.shownBodies = () => this.showPlacementGhost({ catalogId, x, y, rotation, elevation, spanLength }, valid);
     this.placementGhost ??= this.makeGhostBody();
     if (!this.paintGhostMesh(this.placementGhost, { catalogId, x, y, rotation, elevation, spanLength }, valid)) {
       this.dropPlacementGhost();
@@ -152,6 +154,22 @@ export class OverlayGhosts3D {
 
   private placementGhost: GhostBody | null = null;
   private ghostDepthMat: THREE.MeshBasicMaterial | null = null;
+  /** Repaints the bodies last shown, once a model they waited for arrives; null when none show. */
+  private shownBodies: (() => void) | null = null;
+
+  /** Whether `catalogId`'s model is in; if not, its fetch starts and the bodies shown then repaint
+   *  when it lands, standing over the footprint outline until then. */
+  private modelIn(catalogId: string): boolean {
+    if (missingModels([catalogId]).length === 0) return true;
+    if (!this.awaiting.has(catalogId)) {
+      this.awaiting.add(catalogId);
+      const landed = (): void => { this.awaiting.delete(catalogId); };
+      void loadModels([catalogId]).then(() => { landed(); this.shownBodies?.(); }, landed);
+    }
+    return false;
+  }
+  /** The models a body waits for, each asked for once while it is on its way. */
+  private readonly awaiting = new Set<string>();
 
   /** A cached material under `key`, made by `make` the first time. */
   private cached<M extends THREE.Material>(key: string, make: () => M): M {
@@ -231,6 +249,7 @@ export class OverlayGhosts3D {
     valid: boolean, onBuilt = false,
   ): boolean {
     const { catalogId, x, y, rotation, elevation, spanLength } = ghost;
+    if (!this.modelIn(catalogId)) return false;
     const m = b.mesh;
     const resolved = objectInstance(this.host.state(), {
       id: '__ghost__', catalogId, position: { x, y },
@@ -266,6 +285,7 @@ export class OverlayGhosts3D {
   private groupGhosts: GhostBody[] = [];
 
   showGroupPlacementGhost(members: readonly PlacementGhost[], valid: boolean, onBuilt = false): void {
+    this.shownBodies = () => this.showGroupPlacementGhost(members, valid, onBuilt);
     while (this.groupGhosts.length > members.length) {
       this.host.group.remove(this.groupGhosts.pop()!.mesh);
     }
@@ -290,6 +310,7 @@ export class OverlayGhosts3D {
 
   /** Hide the placement and group ghost bodies. */
   hideBodies(): void {
+    this.shownBodies = null;
     this.dropPlacementGhost();
     this.clearGroupPlacementGhost();
   }
@@ -687,6 +708,7 @@ export class OverlayGhosts3D {
   }
 
   dispose(): void {
+    this.shownBodies = null;
     this.clearCurveFootprint();
     this.dropLay();
     if (this.placementGhost) {

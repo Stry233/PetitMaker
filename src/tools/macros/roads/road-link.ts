@@ -11,8 +11,8 @@ import { getCatalogItem, getPlaceableWhere, roleOf } from '../../../state/catalo
 import { getObjectIndex, objectAt } from '../../../state/object-index';
 import { hasGate, objectRect } from '../../../state/object-geometry';
 import { approachCells } from './network';
-import { openAt, sweepClearanceCells, tryPlace, type PlaceCtx } from '../../placement/object';
-import { crossingEndClearance, crossingPool, mainCrossingId } from '../../placement/crossings';
+import { openAt, tryPlace, type PlaceCtx } from '../../placement/object';
+import { crossingPool, mainCrossingId } from '../../placement/crossings';
 import { gateTerminalCells, type RoutePlan, type RouteWorld } from './route';
 import { routeOffers } from './route-offers';
 import type { Portal } from './portals';
@@ -22,7 +22,6 @@ import { routeWorld } from './route-world';
 import type { MacroContext } from '../context';
 import type { MacroReport } from '../run';
 import { isCoating, isCoatingItem } from '../../../core/model/traits';
-import { mapGrid } from '../../../core/grid/rect';
 
 interface RoadLinkInput {
   seed: number;
@@ -67,21 +66,15 @@ function realizeCrossing(place: PlaceCtx, p: Portal): PlacedObject | null {
   return null;
 }
 
-/** Earlier crossings may invalidate a later site. Report every refusal and preserve existing
- *  decoration when reserving the approaches of a live-map route. */
+/** Earlier crossings may invalidate a later site. Report every refusal; each crossing reserves its
+ *  own approaches as it lands (`tryPlace`), keeping any decoration already there on a live map. */
 function realizeCrossings(place: PlaceCtx, crossings: readonly Portal[]): { placed: PlacedObject[]; failed: MacroCoord[] } {
-  const W = place.state.template.width, H = place.state.template.height;
-  const { inB } = mapGrid(W, H);
   const failed: MacroCoord[] = [];
   const placed: PlacedObject[] = [];
   for (const p of crossings) {
     const obj = realizeCrossing(place, p);
     if (!obj) { failed.push(p.anchor); continue; }
     placed.push(obj);
-    const ends3 = new Set<number>();
-    for (const c of crossingEndClearance(obj)) if (inB(c.x, c.y)) ends3.add(c.y * W + c.x);
-    for (const i of ends3) place.clearance.add(i);
-    if (place.sweep !== 'refuse') sweepClearanceCells(place, ends3);
   }
   return { placed, failed };
 }

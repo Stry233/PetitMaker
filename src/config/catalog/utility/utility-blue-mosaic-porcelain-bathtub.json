@@ -1,0 +1,48 @@
+{
+  "id": "utility-blue-mosaic-porcelain-bathtub",
+  "category": "utility",
+  "name": {
+    "en": "Blue Mosaic Porcelain Bathtub",
+    "zh": "蓝色拼花瓷浴缸",
+    "ja": "青いモザイクタイルのバスタブ",
+    "ru": "Ванна в синей плитке",
+    "fr": "Baignoire en porcelaine avec mosaïque bleue",
+    "th": "อ่างอาบน้ำโมเสกสีน้ำเงิน",
+    "id": "Blue Mosaic Porcelain Bathtub"
+  },
+  "icon": "utility-blue-mosaic-porcelain-bathtub",
+  "width": 2,
+  "height": 1,
+  "loadValue": 106.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "浴缸",
+    "洗浴用品",
+    "Bathing Essentials",
+    "Bathtubs"
+  ]
+}

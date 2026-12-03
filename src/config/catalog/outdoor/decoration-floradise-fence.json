@@ -1,0 +1,46 @@
+{
+  "id": "decoration-floradise-fence",
+  "category": "outdoor",
+  "name": {
+    "en": "Floradise Fence",
+    "zh": "花野栖居围栏",
+    "ja": "花薫る里の柵",
+    "ru": "Ограда «Цветочная обитель»",
+    "fr": "Clôture floradis",
+    "th": "รั้วที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Fence"
+  },
+  "icon": "decoration-floradise-fence",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

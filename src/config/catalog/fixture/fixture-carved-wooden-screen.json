@@ -1,0 +1,48 @@
+{
+  "id": "fixture-carved-wooden-screen",
+  "category": "fixture",
+  "name": {
+    "en": "Carved Wooden Screen",
+    "zh": "雕花木屏风",
+    "ja": "木彫りの屏風  ",
+    "ru": "Резная деревянная ширма",
+    "fr": "Paravent en bois sculpté",
+    "th": "ฉากกั้นไม้แกะสลัก",
+    "id": "Carved Wooden Screen"
+  },
+  "icon": "fixture-carved-wooden-screen",
+  "width": 2,
+  "height": 1,
+  "loadValue": 135.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "屏风",
+    "大摆件",
+    "Large Decorations",
+    "Screens"
+  ]
+}

@@ -68,14 +68,10 @@ export function buildNetwork(
   // nothing on a map whose trunks already run against the plaza, which is nearly every one.
   placed += paveHubApron(paving);
 
-  // The ramps are the streets' own, and the only ones on the map, so none is ever overused or left
-  // standing on a road. Each one is placed by its anchor, because the `heightDrop`
-  // trait resolves position and rotation from the cliff it finds — so what the plan drew is checked
-  // against what the engine stored rather than assumed.
-  const ramps = layFlights(place, streets, scope);
-
   // The buildings. `tryPlace` reserves and sweeps each house's gate strip as it lands, so the next
-  // one in the same court cannot be dropped across its neighbour's doorstep.
+  // one in the same court cannot be dropped across its neighbour's doorstep. They stand before the
+  // ramps, whose landing reserves the squares at their ends against every later solid object: the
+  // plan seats a building clear of a flight's corridor, never of the squares beyond it.
   const buildings: PlacedObject[] = [];
   for (const p of anchors.placements) {
     const foot = footprintOf(p.catalogId, p.position.x, p.position.y, p.rotation);
@@ -84,6 +80,12 @@ export function buildNetwork(
     if (building) { placed++; buildings.push(building); }
     else refused.anchors++;
   }
+
+  // The ramps are the streets' own, and the only ones on the map, so none is ever overused or left
+  // standing on a road. Each one is placed by its anchor, because the `heightDrop`
+  // trait resolves position and rotation from the cliff it finds — so what the plan drew is checked
+  // against what the engine stored rather than assumed.
+  const ramps = layFlights(place, streets, scope);
 
   // Every door opens on a road, and the lot's own frontage is what usually provides it. Where stage
   // C could only fit a lot without a paved edge, the doorstep is joined to the network here: a

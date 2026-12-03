@@ -5,11 +5,11 @@
   "name": {
     "en": "Floral Brick Path",
     "zh": "花径砖路",
-    "ja": "花柄レンガの道",
-    "ru": "Кирпичная дорожка с цветами",
-    "th": "ทางอิฐลายดอกไม้",
-    "id": "Jalan Bata Bunga",
-    "fr": "Chemin de briques fleuri"
+    "ja": "花小路タイルの道",
+    "ru": "Садовая дорожка из кирпича",
+    "th": "ทางเดินอิฐบุปผา",
+    "id": "Floral Brick Path",
+    "fr": "Chemin pavé fleuri"
   },
   "color": "#885041",
   "width": 1,

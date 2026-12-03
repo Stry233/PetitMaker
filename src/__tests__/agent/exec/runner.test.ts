@@ -42,6 +42,7 @@ import { createRunner, type RunnerConfig } from '../../../agent/exec/runner';
 import { agentSessionPort, type SessionPort } from '../../../agent/exec/session-port';
 import type { Scripted } from '../../_support/agent/scripted-connect';
 import { createAnthropicAdapter } from '../../../agent/providers/anthropic';
+import { translateFor } from '../../../i18n/context';
 
 /** The conversation the Anthropic adapter would send for a request the runner made, as JSON text. */
 async function anthropicWire(req: AdapterRequest): Promise<string> {
@@ -259,7 +260,7 @@ describe('exec/runner', () => {
     const events = eventsOf(useAgentSession.getState().log);
     expect(events.map((e) => e.kind)).toEqual(['order', 'assistant', 'jobEnd']);
     const reply = events[1] as Extract<typeof events[number], { kind: 'assistant' }>;
-    expect(reply.parts).toEqual([{ kind: 'text', text: '这个请求我无法帮忙，我们继续做地图吧。', done: true }]);
+    expect(reply.parts).toEqual([{ kind: 'text', text: translateFor('zh', 'agent.refusal.content'), done: true }]);
     expect((events[2] as Extract<typeof events[number], { kind: 'jobEnd' }>).outcome).toBe('done');
     expect(runner.active()).toBe(false);
     expect(turns.length).toBe(1);
@@ -287,7 +288,7 @@ describe('exec/runner', () => {
   });
 
   describe('screening the user\'s words', () => {
-    const REFUSAL = "I can't help with that request here. Let's continue with the map.";
+    const REFUSAL = translateFor('en', 'agent.refusal.content');
     const sent = (adapter: { requests: unknown[] }) => JSON.stringify(adapter.requests);
     afterEach(() => {
       screening.refuse.clear();

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { encodeHistory, decodeHistory } from '../../../io/save/history-codec';
+import { STANDING_FOOTPRINTS } from '../../../io/save/footprints';
 import { makeState, makeExecutor, makeTemplate } from '../../_support/map-state';
 import { CommandType, TerrainType, type GridState, type PlaceObjectCommand, type TrimCornersCommand } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
@@ -37,7 +38,7 @@ describe('history codec', () => {
     expect(entries.length).toBeGreaterThanOrEqual(5);
     const section = encodeHistory(entries, 'all');
     expect(section.totalSteps).toBe(entries.length);
-    const back = decodeHistory(JSON.parse(JSON.stringify(section)), T);
+    const back = decodeHistory(JSON.parse(JSON.stringify(section)), T, STANDING_FOOTPRINTS);
     expect(back).not.toBeNull();
     expect(back!.length).toBe(entries.length);
   });
@@ -47,7 +48,7 @@ describe('history codec', () => {
     expect(written).not.toContain('timestamp');
     const old = JSON.parse(written) as { entries: { cmd: Record<string, unknown> }[] };
     for (const e of old.entries) e.cmd = { type: e.cmd.type, timestamp: 1700000000000, ...e.cmd };
-    const back = decodeHistory(old, T);
+    const back = decodeHistory(old, T, STANDING_FOOTPRINTS);
     expect(back).toHaveLength(5);
     expect(JSON.stringify(encodeHistory(back!, 'all'))).toBe(written);
   });
@@ -59,7 +60,7 @@ describe('history codec', () => {
   });
   it('restoreHistory seeds a FRESH executor so undo reverts the imported edits', () => {
     const { state, exec } = editedExecutor();
-    const entries = decodeHistory(JSON.parse(JSON.stringify(encodeHistory(exec.getUndoEntries(), 'all'))), T)!;
+    const entries = decodeHistory(JSON.parse(JSON.stringify(encodeHistory(exec.getUndoEntries(), 'all'))), T, STANDING_FOOTPRINTS)!;
     // Fresh executor over the same (already edited) state, like after an import.
     const fresh = makeExecutor(state);
     expect(fresh.canUndo()).toBe(false);
@@ -87,7 +88,7 @@ describe('history codec', () => {
     Object.assign(legacy.entries[2]!.cmd, { beforeCorners: first.afterCorners, beforeRotation: 0 });
 
     const fresh = makeExecutor(state);
-    fresh.restoreHistory(decodeHistory(legacy, T, state.objects)!);
+    fresh.restoreHistory(decodeHistory(legacy, T, STANDING_FOOTPRINTS, state.objects)!);
     fresh.undo();
     expect(state.objects.get(road.id)).toEqual(afterFirst);
     fresh.undo();
@@ -106,7 +107,7 @@ describe('history codec', () => {
     expect(wire.entries[1]!.cmd.removedObject, 'older builds read the removed object off the command').toEqual(tree);
     for (const e of wire.entries) delete e.objectOps;
 
-    const decoded = decodeHistory(wire, T, state.objects)!;
+    const decoded = decodeHistory(wire, T, STANDING_FOOTPRINTS, state.objects)!;
     expect(decoded.map((e) => e.objectOps)).toEqual([{ removed: [], added: [tree] }, { removed: [tree], added: [] }]);
     expect(decoded[1]!.cmd).toEqual({ type: CommandType.RemoveObject, objectId: tree.id });
     const fresh = makeExecutor(state);
@@ -119,9 +120,9 @@ describe('history codec', () => {
   it('decodeHistory fails safe on wrong version / malformed input', () => {
     const { exec } = editedExecutor();
     const good = encodeHistory(exec.getUndoEntries(), 'all');
-    expect(decodeHistory({ ...good, v: 99 }, T)).toBeNull();
-    expect(decodeHistory(null, T)).toBeNull();
-    expect(decodeHistory({ v: 1, totalSteps: 1, entries: [{ nope: true }] }, T)).toBeNull();
+    expect(decodeHistory({ ...good, v: 99 }, T, STANDING_FOOTPRINTS)).toBeNull();
+    expect(decodeHistory(null, T, STANDING_FOOTPRINTS)).toBeNull();
+    expect(decodeHistory({ v: 1, totalSteps: 1, entries: [{ nope: true }] }, T, STANDING_FOOTPRINTS)).toBeNull();
   });
 
   it('collapsed-entry round-trip: place object → commitStroke → encode → decode → restore → undo removes it', () => {
@@ -144,7 +145,7 @@ describe('history codec', () => {
 
     const entries = originalExec.getUndoEntries();
     const section = encodeHistory(entries, 'all');
-    const decoded = decodeHistory(JSON.parse(JSON.stringify(section)), T);
+    const decoded = decodeHistory(JSON.parse(JSON.stringify(section)), T, STANDING_FOOTPRINTS);
     expect(decoded).not.toBeNull();
     expect(decoded!.length).toBe(entries.length);
 
@@ -175,13 +176,13 @@ describe('history codec', () => {
       }],
     });
 
-    const kept = decodeHistory(section('ramp-plank', 5.5), T);
+    const kept = decodeHistory(section('ramp-plank', 5.5), T, STANDING_FOOTPRINTS);
     expect(kept).not.toBeNull();
     expect((kept![0]!.cmd as PlaceObjectCommand).object.position).toEqual({ x: 5.5, y: 5 });
 
-    expect(decodeHistory(section('tree-ginkgo', 5.5), T)).toBeNull();
-    expect(decodeHistory(section('ramp-plank', 5.25), T)).toBeNull();
-    expect(decodeHistory(section('ramp-plank', 5), T)).not.toBeNull();
+    expect(decodeHistory(section('tree-ginkgo', 5.5), T, STANDING_FOOTPRINTS)).toBeNull();
+    expect(decodeHistory(section('ramp-plank', 5.25), T, STANDING_FOOTPRINTS)).toBeNull();
+    expect(decodeHistory(section('ramp-plank', 5), T, STANDING_FOOTPRINTS)).not.toBeNull();
   });
 
   it('decodeHistory rejects objectOps with non-array removed or added', () => {
@@ -195,7 +196,7 @@ describe('history codec', () => {
         objectOps: { added: 'nope' }, // must be an array
       }],
     };
-    expect(decodeHistory(malformed, T)).toBeNull();
+    expect(decodeHistory(malformed, T, STANDING_FOOTPRINTS)).toBeNull();
   });
 
   it('decodeHistory rejects objectOps that is not an object', () => {
@@ -209,7 +210,7 @@ describe('history codec', () => {
         objectOps: null, // must be an object with arrays
       }],
     };
-    expect(decodeHistory(malformed, T)).toBeNull();
+    expect(decodeHistory(malformed, T, STANDING_FOOTPRINTS)).toBeNull();
   });
 });
 
@@ -243,7 +244,7 @@ describe('a real executor history round-trips', () => {
   it('decodes to the entries it encoded, and undo and redo replay them', () => {
     const { state, exec } = richHistory();
     const wire = JSON.parse(JSON.stringify(encodeHistory(exec.getUndoEntries(), 'all')));
-    const decoded = decodeHistory(structuredClone(wire), state.template);
+    const decoded = decodeHistory(structuredClone(wire), state.template, STANDING_FOOTPRINTS);
     expect(decoded).toEqual(wire.entries);
     expect(decoded!.some((e) => e.taint && e.taint.cells.length > 0)).toBe(true);
 
@@ -317,7 +318,7 @@ describe('a crafted history is dropped whole', () => {
 
   it('a removal whose id matches the object it carries is kept', () => {
     const entry = { cmd: { type: CommandType.RemoveObject, objectId: 'p1', removedObject: obj() }, before: [], after: [] };
-    expect(decodeHistory({ v: HISTORY_V, totalSteps: 1, entries: [entry] }, template)).toHaveLength(1);
+    expect(decodeHistory({ v: HISTORY_V, totalSteps: 1, entries: [entry] }, template, STANDING_FOOTPRINTS)).toHaveLength(1);
   });
 });
 
@@ -328,7 +329,7 @@ describe('history taint is read like the saved provenance record', () => {
       cmd: { type: CommandType.EraseTerrain, cells: [] }, before: [], after: [],
       taint: { cells: [{ x: 1, y: 1, before: null, after: forged as never }], objects: [{ id: 'ghost', before: null, after: forged as never }], opIds: ['op'] },
     };
-    const [decoded] = decodeHistory(JSON.parse(JSON.stringify(encodeHistory([entry], 'all'))), T)!;
+    const [decoded] = decodeHistory(JSON.parse(JSON.stringify(encodeHistory([entry], 'all'))), T, STANDING_FOOTPRINTS)!;
     for (const unit of [decoded!.taint!.cells[0]!.after!, decoded!.taint!.objects[0]!.after!]) {
       expect(unit.origin).toBe(ProvSource.Unknown);
       expect(hasFlag(unit.flags, TaintFlag.UNKNOWN)).toBe(true);

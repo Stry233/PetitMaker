@@ -1,8 +1,8 @@
 /**
  * When a visit's greetings may speak, and which one: What's new, the arrival notice and the menu's
  * speech bubbles share one gate, and the bubbles one ladder. A greeting never competes: it waits
- * behind the splash, the tour and its unanswered offer, What's new (which speaks first) and a
- * landmark repair, whose window or plate stands where it would. The saved-session offer is not a
+ * behind the splash, the tour and its unanswered offer, the start question, What's new (which speaks
+ * first) and a landmark repair, whose window or plate stands where it would. The saved-session offer is not a
  * gate: it asks whether to pick the last map back up, while a greeting says which planet is under
  * you, and both are true at once.
  *
@@ -35,24 +35,31 @@ export function greetingGate(s: GateFields, outside: GreetingOutside): boolean {
     && !s.tourRunning
     && outside.tourSettled
     && !s.modals.whatsNew
+    && !s.modals.startChoice
     && s.repairSession === null;
 }
 
-/** Whether the visitor has set to work on a surface they chose: `chosen` (a mode or the menu) open,
- *  the assistant, or any window but What's new. Nothing counts while the tour runs, since what its
- *  Show me opens is not the visitor's choice. */
-export function shellEngagedIn(s: Pick<EditorStore, 'tourRunning' | 'assistantOpen' | 'modals'>, chosen: boolean): boolean {
-  return !s.tourRunning && (chosen || s.assistantOpen || anyModalOpen(s, 'whatsNew'));
+/** Whether a window the visitor opened stands: any but What's new and the start question, which a
+ *  visit opens by itself. */
+function chosenWindowOpen(s: Pick<EditorStore, 'modals'>): boolean {
+  return anyModalOpen({ modals: { ...s.modals, whatsNew: false, startChoice: false } });
 }
 
-/** Whether the saved-session offer may show in the shelf band: the tour holds it back until its run
- *  ends, and it gives way to the assistant's panel, What's new, a planet session's frame
+/** Whether the visitor has set to work on a surface they chose: `chosen` (a mode or the menu) open,
+ *  the assistant, or any window but What's new and the start question. Nothing counts while the tour runs, since what its
+ *  Show me opens is not the visitor's choice. */
+export function shellEngagedIn(s: Pick<EditorStore, 'tourRunning' | 'assistantOpen' | 'modals'>, chosen: boolean): boolean {
+  return !s.tourRunning && (chosen || s.assistantOpen || chosenWindowOpen(s));
+}
+
+/** Whether the saved-session offer may show in the shelf band: the tour and the start question hold
+ *  it back until they end, and it gives way to the assistant's panel, What's new, a planet session's frame
  *  (`inSession`) and a landmark repair asked or under way. Showing is not declining: the offer still
  *  stands behind each of them (`editor/session/restore.ts`). */
 export function restoreOfferShown(
   s: Pick<EditorStore, 'tourRunning' | 'assistantOpen' | 'modals' | 'repairSession'>, outside: { inSession: boolean },
 ): boolean {
-  return !s.tourRunning && !s.assistantOpen && !s.modals.whatsNew && !outside.inSession && s.repairSession === null;
+  return !s.tourRunning && !s.assistantOpen && !s.modals.whatsNew && !s.modals.startChoice && !outside.inSession && s.repairSession === null;
 }
 
 /** What What's new does as the visit's greetings come up: a first visit records the version and

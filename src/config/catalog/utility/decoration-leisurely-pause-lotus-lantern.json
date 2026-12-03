@@ -1,0 +1,53 @@
+{
+  "id": "decoration-leisurely-pause-lotus-lantern",
+  "category": "utility",
+  "name": {
+    "en": "Leisurely Pause Lotus Lantern",
+    "zh": "得闲方荷灯",
+    "ja": "閑暇の蓮華の灯籠  ",
+    "ru": "Лотосовый фонарь «Блаженная нега»",
+    "fr": "Lanterne de lotus Loisirs paisibles",
+    "th": "โคมดอกบัวทรงเหลี่ยมยามว่าง",
+    "id": "Leisurely Pause Lotus Lantern"
+  },
+  "icon": "decoration-leisurely-pause-lotus-lantern",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "water"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp",
+    "series": "leisurely-pause"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "落地灯"
+  ]
+}

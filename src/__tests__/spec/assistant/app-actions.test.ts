@@ -141,7 +141,7 @@ describe('app actions and approval', () => {
     const deps = makeToolDeps({ vision: false, session: agentSessionPort });
     const listed = await createExecutor(deps).execute({ callId: 'l', name: 'list_app_actions', args: {} });
     const rows = JSON.parse(listed.content) as { id: string; effect: string; current?: unknown }[];
-    expect(rows.map((row) => row.id)).toEqual(listCommands().filter((command) => command.target === 'app' && command.effect !== 'destroy').map((command) => command.id));
+    expect(rows.map((row) => row.id)).toEqual(listCommands().filter((command) => command.offered && command.target === 'app' && command.effect !== 'destroy').map((command) => command.id));
     for (const id of ['settings.language', 'window.open', 'app.export_image', 'camera.fit']) expect(rows.map((row) => row.id), id).toContain(id);
     for (const id of ['app.reset_local_data', 'keymap.reset']) expect(rows.map((row) => row.id), id).not.toContain(id);
     expect(rows.find((row) => row.id === 'overlay.chunks')).toMatchObject({ effect: 'change', current: s().showChunkBounds });

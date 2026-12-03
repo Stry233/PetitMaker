@@ -5,11 +5,11 @@
   "name": {
     "en": "Simple Brick Path",
     "zh": "朴素砖路",
-    "ja": "シンプルレンガの道",
-    "ru": "Простая кирпичная дорожка",
-    "th": "ทางอิฐเรียบง่าย",
-    "id": "Jalan Bata Sederhana",
-    "fr": "Chemin de briques simple"
+    "ja": "素朴なタイルの道",
+    "ru": "Простая кирпичная дорога",
+    "th": "ทางเดินอิฐเรียบง่าย",
+    "id": "Simple Brick Path",
+    "fr": "Chemin simple en briques"
   },
   "color": "#e49e86",
   "width": 1,

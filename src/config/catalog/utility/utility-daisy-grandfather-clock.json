@@ -1,0 +1,44 @@
+{
+  "id": "utility-daisy-grandfather-clock",
+  "category": "utility",
+  "name": {
+    "en": "Daisy Grandfather Clock",
+    "zh": "小雏菊落地钟",
+    "ja": "デイジーの柱時計",
+    "ru": "Напольные часы «Маргаритка»",
+    "fr": "Horloge de grand-père marguerite",
+    "th": "นาฬิกาตั้งพื้นเดซี่",
+    "id": "Daisy Grandfather Clock"
+  },
+  "icon": "utility-daisy-grandfather-clock",
+  "width": 1,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "daisy"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

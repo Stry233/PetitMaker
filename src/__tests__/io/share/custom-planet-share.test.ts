@@ -14,15 +14,16 @@ import { ImportError } from '../../../io/save/import-error';
 import { ShareTooLargeError } from '../../../io/share/errors';
 import { encodePng, importFromBytes } from '../../_support/png-raster';
 import { listPlanets } from '../../../io/storage/planet-library';
-import { planetFixture, worstCasePlanet, NO_PLAZA, pondMask, landmarkAt } from '../../_support/planet';
+import { planetFixture, worstCasePlanet, NO_PLAZA, pondMask, landmarkAt, shapedPlanet } from '../../_support/planet';
 import { getMapTemplate } from '../../../config/maps';
 import { planetTemplateId } from '../../../core/model/planet';
-import { createGridState } from '../../../core/model/template';
-import { TerrainType } from '../../../core/model/types';
+import { createGridState, planetTerrain, terrainFromArrays } from '../../../core/model/template';
+import { TerrainType, type MapTemplate } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import { templateAnchor } from '../../../core/model/landmarks';
 import { ELEVATION_MAX } from '../../../core/game/profile';
 import { exportable } from '../../_support/exportable';
+import { encodePlanetTerrain } from '../../../core/model/terrain-text';
 
 const META: ShareCodeMeta = { appVersion: '1.0-test', saveVersion: 3 };
 
@@ -37,13 +38,13 @@ describe('share codes on custom planets', () => {
     const out = await decodeMapPayload(bytes);
     expect(out.canonical.templateId).toBe(state.template.id);
     expect(out.template?.id).toBe(state.template.id);
-    expect(out.template?.terrain).toEqual(state.template.terrain);
+    expect(out.template?.cells).toEqual(state.template.cells);
     expect(canonicalBytes(out.canonical)).toEqual(canonicalBytes(canonicalize(state)));
   });
 
-  it('round-trip a planet with a pond, which a fresh map lays as water on its grass', async () => {
+  it('round-trip a planet with a pond, which a map started from its original terrain lays as water on its grass', async () => {
     const t = planetFixture({ plaza: landmarkAt(12.5, 3.5, 90), water: pondMask([[40, 20], [41, 20]]) });
-    const state = createGridState(t);
+    const state = createGridState(t, 'original');
     expect(state.cells[20]![40]!.terrain).toEqual({ type: TerrainType.Water, elevation: 0 });
     expect(state.cells[20]![42]!.terrain).toBeNull();
     const out = await decodeMapPayload(await encodeMapPayload(state, null, META));
@@ -59,6 +60,38 @@ describe('share codes on custom planets', () => {
     expect(out.template).toEqual(t);
     expect(canonicalBytes(out.canonical)).toEqual(canonicalBytes(canonicalize(state)));
     expect(decodeTemplateRecord(encodeTemplateRecord(t))).toEqual(t);
+  });
+
+  it('carry a planet\'s cut corners and fillets in frame 7', async () => {
+    const shaped = shapedPlanet();
+    const state = createGridState(shaped, 'original');
+    const bytes = await encodeMapPayload(state, null, META);
+    expect(bytes[2]).toBe(7);
+    const out = await decodeMapPayload(bytes);
+    expect(out.template).toEqual(shaped);
+    expect(canonicalBytes(out.canonical)).toEqual(canonicalBytes(canonicalize(state)));
+  });
+
+  it('carry a corner of bare ground cut into water in frame 7', async () => {
+    const plain = shapedPlanet();
+    const plane = [...planetTerrain(plain)];
+    plane[20 * plain.width + 20] = { type: TerrainType.None, elevation: 0, corners: ['fan', 'square', 'square', 'square'] };
+    const { id: _id, name, ...body } = plain;
+    const shaped = { ...body, cells: encodePlanetTerrain(plane) };
+    const cut: MapTemplate = { id: planetTemplateId(shaped), name, ...shaped };
+    expect(cut.id).not.toBe(plain.id);
+    const out = await decodeMapPayload(await encodeMapPayload(createGridState(cut, 'original'), null, META));
+    expect(out.template).toEqual(cut);
+  });
+
+  it('refuse a frame-7 code whose planet\'s cells were changed', async () => {
+    const bytes = await encodeMapPayload(createGridState(shapedPlanet(), 'original'), null, META);
+    const tail = bytes.length - 40;
+    for (const at of [tail - 30, tail - 60, tail - 90]) {
+      const spoiled = bytes.slice();
+      spoiled[at] = spoiled[at]! ^ 0x5a;
+      await expect(decodeMapPayload(spoiled)).rejects.toBeInstanceOf(ImportError);
+    }
   });
 
   it('built-in maps still write frame 4 or 5', async () => {
@@ -138,9 +171,10 @@ describe('share codes on custom planets', () => {
     const kinds = [CellZone.Void, CellZone.Beach, CellZone.Grass, CellZone.Boundary];
     const zones = Array.from({ length: size }, () => Array.from({ length: size }, () => kinds[next() % kinds.length]!));
     const terrain = Uint8Array.from({ length: size * size }, () => next() % 9);
-    const body = { width: size, height: size, zones, landmarks: [], terrain, chunkGrid: { origin: { x: 0, y: 0 }, columns: 16, rows: 16 } };
+    const cells = terrainFromArrays({ width: size, height: size, zones }, terrain)!;
+    const body = { width: size, height: size, zones, landmarks: [], cells, chunkGrid: { origin: { x: 0, y: 0 }, columns: 16, rows: 16 } };
     const t = { id: planetTemplateId(body), name: { en: 'Noise' }, ...body };
-    const state = createGridState(t);
+    const state = createGridState(t, 'original');
     state.notes = { title: 'Noise' };
     await expect(buildShareCode(exportable(state), null, META, 1600)).rejects.toBeInstanceOf(ShareTooLargeError);
   });
@@ -169,9 +203,11 @@ describe('the template record', () => {
     expect(decodeTemplateRecord(encodeTemplateRecord(t))).toEqual(t);
   });
 
-  it('drops water on cells that cannot hold it when it reads a record', () => {
+  it('never carries water on a cell that cannot hold it', () => {
     const pond = planetFixture({ water: pondMask([[30, 20]]) });
-    const back = decodeTemplateRecord(encodeTemplateRecord({ ...pond, water: pondMask([[30, 20], [0, 0]]) }));
+    const plane = [...planetTerrain(pond)];
+    plane[0] = { type: TerrainType.Water, elevation: 0 };
+    const back = decodeTemplateRecord(encodeTemplateRecord({ ...pond, cells: encodePlanetTerrain(plane) }));
     expect(back).toEqual(pond);
   });
 

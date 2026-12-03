@@ -1,0 +1,53 @@
+{
+  "id": "furniture-dawning-dew-long-sideboard-cabinet",
+  "category": "furniture",
+  "name": {
+    "en": "Dawning Dew Long Sideboard Cabinet",
+    "zh": "沐芒长边柜",
+    "ja": "マンゴーシャワーのキャビネット",
+    "ru": "Длинная тумба «Сияние росы»",
+    "fr": "Buffet long rosée matinale",
+    "th": "ตู้ไซด์บอร์ดยาวชโลมแสง",
+    "id": "Dawning Dew Long Sideboard Cabinet"
+  },
+  "icon": "furniture-dawning-dew-long-sideboard-cabinet",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "counter",
+    "series": "dawning-dew"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "柜台",
+    "Cabinets",
+    "储物柜",
+    "Storage Cabinets"
+  ]
+}

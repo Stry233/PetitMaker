@@ -106,35 +106,17 @@ export const RITUALS = ['tea', 'stretch'] as const;
 
 /**
  * The dreaming office's beat sheet. The board is a queue that turns over once a `cycle`; inside the
- * cycle she twitches, the dreamed order's glyph takes the zzz's place, and the zzz come back on one
- * breath. `resettleEvery` is how many cycles apart she resettles inside the hold.
+ * cycle she twitches, and every `resettleEvery` cycles she resettles.
  */
 export const DREAM = timeline({
   cycle: 3800,
   twitch: 650,
-  glyphIn: 1200,
   resettle: 2050,
   resettleEvery: 2,
-  glyphOut: 3050,
   /** The board's swap: the top order departs (`rowOut`), the two below glide up (`rowGlide`), and the new one lands after them (`rowIn`). */
   rowOut: beatFor('surface.leave'),
   rowGlide: beatFor('selection.card.move'),
   rowIn: { ...beatFor('panel.op.enter'), delay: 160 } as Beat,
-  /** The breath that carries the zzz back: one bubble growing as it drifts up. `fill: both` holds its last frame, as its resting opacity is 0. */
-  puff: { dur: 900, easing: PUNCHY } as Beat,
-  puffFrames: [
-    { opacity: 0, transform: 'none', offset: 0 },
-    { opacity: 1, offset: 0.2 },
-    { opacity: 0, transform: 'translate(-9px,-20px) scale(1.6)', offset: 1 },
-  ] as Keyframe[],
-  /** The zzz giving way: they fade out as the dreamed order's glyph takes their place. */
-  zzzFade: beatFor('panel.status.update'),
-  /** And the glyph arriving in their place: the plate fades in over its own beat while the disc
-   *  springs up under it, which is why the two are separate lengths rather than one. */
-  glyphFade: beatFor('panel.status.update'),
-  glyphRise: { dur: 300, easing: SNAP } as Beat,
-  /** How small the arriving glyph's disc starts, as a fraction of itself. */
-  glyphFrom: 0.55,
   /** The twitch, played on the sleeping pose (composited, so the sleep is not replaced). */
   twitchFrames: {
     part: 'body', dur: 220, easing: TOSS, composite: 'add',

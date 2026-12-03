@@ -1,0 +1,49 @@
+{
+  "id": "decoration-baridi-crochet-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Baridi Crochet Rug",
+    "zh": "凉草编织地毯",
+    "ja": "バリディのマクラメラグ",
+    "ru": "Плетёный коврик «Бариди»",
+    "fr": "Tapis en crochet baridi",
+    "th": "พรมโครเชต์จากหญ้าบาริดิ",
+    "id": "Baridi Crochet Rug"
+  },
+  "icon": "decoration-baridi-crochet-rug",
+  "width": 3,
+  "height": 3,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug",
+    "series": "baridi"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

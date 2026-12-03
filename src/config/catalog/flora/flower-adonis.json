@@ -3,12 +3,12 @@
   "category": "flora",
   "name": {
     "en": "Orange Winter Adonis",
-    "zh": "橙冰凉花",
-    "ja": "オレンジフクジュソウ",
-    "ru": "Оранжевый адонис",
-    "th": "อะโดนิสส้ม",
-    "id": "Adonis Oranye",
-    "fr": "Adonis orange"
+    "zh": "橙冰凌花",
+    "ja": "オレンジのフクジュソウ",
+    "ru": "Оранжевый горицвет",
+    "th": "วินเทอร์อะโดนิสสีส้ม",
+    "id": "Orange Winter Adonis",
+    "fr": "Adonis de l'amour orange"
   },
   "aliases": [
     "橙",
@@ -32,5 +32,8 @@
   "plant": {
     "species": "flower-adonis",
     "colorFamily": "orange"
-  }
+  },
+  "mainColors": [
+    "orange"
+  ]
 }

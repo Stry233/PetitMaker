@@ -1,0 +1,47 @@
+{
+  "id": "decoration-dawning-dew-shampoo-basket",
+  "category": "decoration",
+  "name": {
+    "en": "Dawning Dew Shampoo Basket",
+    "zh": "沐芒香波篮",
+    "ja": "マンゴーシャワーのバスセット",
+    "ru": "Корзинка с шампунем «Сияние росы»",
+    "fr": "Panier de shampoing rosée matinale",
+    "th": "ตะกร้าแชมพูชโลมแสง",
+    "id": "Dawning Dew Shampoo Basket"
+  },
+  "icon": "decoration-dawning-dew-shampoo-basket",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "dawning-dew"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "洗浴用品",
+    "Bathing Essentials"
+  ]
+}

@@ -302,7 +302,7 @@ export class CommandExecutor {
   /**
    * Begin a stroke group at the current history depth. The pointer tools begin one per gesture
    * through their host and the editor operations their own; any other caller runs its group through
-   * `transaction` (`stroke-doors.test.ts`).
+   * `transaction` (`stroke-doors.contract.test.ts`).
    */
   beginStroke(): Stroke {
     const start = this.undoStack.length;

@@ -1,0 +1,43 @@
+{
+  "id": "greenery-winter-plum-miniature-landscape",
+  "category": "greenery",
+  "name": {
+    "en": "Winter Plum Miniature Landscape",
+    "zh": "不知寒梅盆景",
+    "ja": "雪中寒梅の盆栽  ",
+    "ru": "Бонсай с зимней сливой",
+    "fr": "Bonsaï prune d'hiver",
+    "th": "ไม้กระถางดอกเหมยท้าลมหนาว",
+    "id": "Winter Plum Miniature Landscape"
+  },
+  "icon": "greenery-winter-plum-miniature-landscape",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter",
+    "series": "winter-plum"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

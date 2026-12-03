@@ -1,0 +1,46 @@
+{
+  "id": "utility-sprouting-star-decorative-light",
+  "category": "utility",
+  "name": {
+    "en": "Sprouting Star Decorative Light",
+    "zh": "露芽星装饰灯",
+    "ja": "芽吹く星のデコラティブライト",
+    "ru": "Декоративная лампа «Росток Луки»",
+    "fr": "Lumière décorative étoile germée",
+    "th": "โคมไฟประดับดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Decorative Light"
+  },
+  "icon": "utility-sprouting-star-decorative-light",
+  "width": 2,
+  "height": 2,
+  "loadValue": 229.5,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "落地灯"
+  ]
+}

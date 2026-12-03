@@ -2,13 +2,13 @@
   "id": "building-orchard-cabin",
   "category": "building",
   "name": {
-    "en": "Tika's Orchard Sprout House",
+    "en": "Orchard Sprout House (Tika)",
     "zh": "果园新芽小屋（缇卡）",
     "ja": "果樹園の新芽の家（ティカ）",
-    "ru": "Домик садовых ростков (Тика)",
-    "th": "บ้านต้นอ่อนสวนผลไม้ (ทิก้า)",
-    "id": "Rumah Tunas Kebun Buah (Tika)",
-    "fr": "Maison des pousses du verger de Tika"
+    "ru": "Домик юной поросли (Тика)",
+    "th": "บ้านยอดอ่อนสวนผลไม้ (ทิก้า)",
+    "id": "Orchard Sprout House (Tika)",
+    "fr": "Maison verger en germination (Tika)"
   },
   "aliases": [
     "绿",
@@ -17,8 +17,7 @@
   "icon": "building-orchard-cabin",
   "width": 5,
   "height": 4,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -39,5 +38,9 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "brown",
+    "green"
   ]
 }

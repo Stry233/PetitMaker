@@ -1,0 +1,43 @@
+{
+  "id": "utility-sprouting-star-pillar-clock",
+  "category": "utility",
+  "name": {
+    "en": "Sprouting Star Pillar Clock",
+    "zh": "露芽星立柱钟",
+    "ja": "芽吹く星の柱時計",
+    "ru": "Напольные часы «Росток Луки»",
+    "fr": "Horloge à pilier étoile germée",
+    "th": "นาฬิกาตั้งพื้นดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Pillar Clock"
+  },
+  "icon": "utility-sprouting-star-pillar-clock",
+  "width": 1,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

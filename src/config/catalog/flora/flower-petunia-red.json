@@ -4,10 +4,10 @@
   "name": {
     "en": "Red Petunia",
     "zh": "红矮牵牛",
-    "ja": "レッドペチュニア",
+    "ja": "赤いペチュニア",
     "ru": "Красная петуния",
-    "th": "พิทูเนียแดง",
-    "id": "Petunia Merah",
+    "th": "พิทูเนียสีแดง",
+    "id": "Red Petunia",
     "fr": "Pétunia rouge"
   },
   "aliases": [
@@ -32,5 +32,9 @@
   "plant": {
     "species": "flower-petunia",
     "colorFamily": "red"
-  }
+  },
+  "mainColors": [
+    "red",
+    "orange"
+  ]
 }

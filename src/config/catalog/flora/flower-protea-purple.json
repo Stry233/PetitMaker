@@ -4,11 +4,11 @@
   "name": {
     "en": "Purple King Protea",
     "zh": "紫帝王花",
-    "ja": "パープルプロテア",
+    "ja": "紫のキングプロテア",
     "ru": "Фиолетовая протея",
-    "th": "โปรเทียม่วง",
-    "id": "Protea Ungu",
-    "fr": "Protéa violet"
+    "th": "คิงโพรเทียสีม่วง",
+    "id": "Purple King Protea",
+    "fr": "Protée royale violette"
   },
   "icon": "flower-protea-purple",
   "iconColor": "#bfa6d7",
@@ -28,5 +28,9 @@
   "plant": {
     "species": "flower-protea",
     "colorFamily": "purple"
-  }
+  },
+  "mainColors": [
+    "purple",
+    "white"
+  ]
 }

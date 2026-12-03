@@ -3,6 +3,7 @@
  * and the one way a command is run by id, which checks the arguments against the command's own
  * description first. A control, a key and any other caller run the same bodies.
  */
+import type { I18nKey } from '../../i18n/keys';
 import { META_BY_ID, type RunCommandId } from '../../state/keymap/registry';
 import { KEY_FORMS, UNBOUND_COMMANDS } from './app';
 import { ASSISTANT_REGION_COMMANDS } from './assistant-region';
@@ -72,7 +73,34 @@ export function mountShellCommands(ctx: CommandContext): () => void {
 
 /** Every command of `table` as a caller is shown it. */
 export function listCommands(table: readonly Command[] = ALL_COMMANDS): CommandInfo[] {
-  return table.map(({ current, invoke: _invoke, ...shown }) => ({ ...shown, ...(current ? { current: current() } : {}) }));
+  return table.map(({ current, offered, invoke: _invoke, ...shown }) => ({
+    ...shown, offered: offered?.now() ?? true, ...(current ? { current: current() } : {}),
+  }));
+}
+
+/** What a control for a command shows and when it stands. */
+export interface CommandControl {
+  labelKey: I18nKey;
+  /** Whether this page can run it at all (`Command.offered`). */
+  offered(): boolean;
+  /** Tells when `offered` may have changed; returns the unwatch. */
+  watch(tell: () => void): () => void;
+  /** Whether it is offered now or may still be offered during this visit. */
+  possible(): boolean;
+}
+
+const STEADY = (): (() => void) => () => {};
+
+/** The control of the command `id` of `table`, or null where there is no such command. */
+export function commandControl(id: string, table: readonly Command[] = ALL_COMMANDS): CommandControl | null {
+  const command = table.find((entry) => entry.id === id);
+  if (!command) return null;
+  const offered = command.offered;
+  const now = offered?.now ?? (() => true);
+  return {
+    labelKey: command.labelKey, offered: now, watch: offered?.watch ?? STEADY,
+    possible: () => now() || (!!offered?.watch && (offered.later?.() ?? true)),
+  };
 }
 
 /** The problem with `value` for `arg`, or null when it fits. */

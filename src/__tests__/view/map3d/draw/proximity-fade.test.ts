@@ -12,6 +12,10 @@ import { ANCHOR_LANDMARK } from '../../../_support/anchor';
 import type { GridState } from '../../../../core/model/types';
 import type { ModelPart } from '../../../../config/catalog/model-spec';
 import { makeState } from '../../../_support/map-state';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 const box = (x: number, group: string | false): ModelPart => ({ shape: 'box', size: [2, 4, 2], pos: [x, 1, 0], color: '#ffffff', proximityGroup: group });
 

@@ -1,0 +1,49 @@
+{
+  "id": "utility-toasty-heater",
+  "category": "utility",
+  "name": {
+    "en": "Toasty Heater",
+    "zh": "烘烘小电暖",
+    "ja": "ぽかぽかミニヒーター  ",
+    "ru": "Обогреватель «Пыл и жар»",
+    "fr": "Radiateur réconfortant",
+    "th": "ฮีตเตอร์จิ๋วแสนอบอุ่น",
+    "id": "Toasty Heater"
+  },
+  "icon": "utility-toasty-heater",
+  "width": 1,
+  "height": 1,
+  "loadValue": 168,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ],
+  "gameWords": [
+    "生活电器",
+    "Home Appliances",
+    "暖气",
+    "Heaters"
+  ]
+}

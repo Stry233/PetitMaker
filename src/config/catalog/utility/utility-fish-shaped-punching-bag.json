@@ -1,0 +1,42 @@
+{
+  "id": "utility-fish-shaped-punching-bag",
+  "category": "utility",
+  "name": {
+    "en": "Fish-Shaped Punching Bag",
+    "zh": "鱼形沙包",
+    "ja": "魚型サンドバッグ",
+    "ru": "Боксёрская груша в форме рыбы",
+    "fr": "Sac de frappe poisson",
+    "th": "กระสอบทรายรูปปลา",
+    "id": "Fish-Shaped Punching Bag"
+  },
+  "icon": "utility-fish-shaped-punching-bag",
+  "width": 1,
+  "height": 1,
+  "loadValue": 128.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

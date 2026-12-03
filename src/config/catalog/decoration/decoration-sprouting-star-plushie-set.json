@@ -1,0 +1,47 @@
+{
+  "id": "decoration-sprouting-star-plushie-set",
+  "category": "decoration",
+  "name": {
+    "en": "Sprouting Star Plushie Set",
+    "zh": "露芽星玩偶组",
+    "ja": "芽吹く星のぬいぐるみセット",
+    "ru": "Набор игрушек «Росток Луки»",
+    "fr": "Ensemble de peluches étoile germée",
+    "th": "เซ็ตตุ๊กตาดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Plushie Set"
+  },
+  "icon": "decoration-sprouting-star-plushie-set",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 130.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "green",
+    "blue"
+  ],
+  "gameWords": [
+    "玩偶"
+  ]
+}

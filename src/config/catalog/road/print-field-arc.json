@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-field-arc",
   "name": {
-    "en": "Field Arc Print",
+    "en": "Green Pitch Curve Decal",
     "zh": "绿茵弧线印花",
-    "ja": "フィールドの曲線模様",
-    "ru": "Дуговая разметка поля",
-    "th": "ลายเส้นโค้งสนาม",
-    "id": "Motif Busur Lapangan",
-    "fr": "Marquage courbe de terrain"
+    "ja": "グリーンフィールド・アークプリント",
+    "ru": "Принт «Зелёные дуги»",
+    "th": "ลายพิมพ์เส้นโค้งเขียวขจี",
+    "id": "Print Lengkung Padang Hijau",
+    "fr": "Imprimé courbe de terrain de football"
   },
   "color": "#f0eedb",
   "width": 1,

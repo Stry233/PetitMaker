@@ -1,0 +1,43 @@
+{
+  "id": "decoration-radiant-star-tent",
+  "category": "decoration",
+  "name": {
+    "en": "Radiant Star Tent",
+    "zh": "灿烂星帐篷",
+    "ja": "輝く星のテント",
+    "ru": "Палатка «Сияющие звёзды»",
+    "fr": "Tente étoile radieuse",
+    "th": "เต็นท์ประกายดาว",
+    "id": "Radiant Star Tent"
+  },
+  "icon": "decoration-radiant-star-tent",
+  "width": 2,
+  "height": 2,
+  "loadValue": 175.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "tent",
+    "series": "radiant-star"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

@@ -3,12 +3,12 @@
   "category": "ramp",
   "name": {
     "en": "Azure Fluorite Steps",
-    "zh": "蔚蓝萤石阶",
-    "ja": "碧蛍石の階段",
-    "ru": "Ступени из лазурного флюорита",
-    "th": "บันไดฟลูออไรต์ฟ้าคราม",
-    "id": "Tangga Fluorit Biru Langit",
-    "fr": "Marches en Fluorite d'Azur"
+    "zh": "苍蓝萤石台阶",
+    "ja": "ブルーフローライトの階段",
+    "ru": "Лестница «Лазурный флюорит»",
+    "th": "บันไดหินฟลูออไรต์สีคราม",
+    "id": "Azure Fluorite Steps",
+    "fr": "Marches en fluorite turquoise"
   },
   "aliases": [
     "蓝",
@@ -29,5 +29,8 @@
     }
   ],
   "icon": "ramp-fluorite-steps",
-  "footprintColor": "#8fc8dc"
+  "footprintColor": "#8fc8dc",
+  "mainColors": [
+    "blue"
+  ]
 }

@@ -1,0 +1,51 @@
+{
+  "id": "utility-seaside-serenade-gramophone",
+  "category": "utility",
+  "name": {
+    "en": "Seaside Serenade Gramophone",
+    "zh": "潮间曲留声机",
+    "ja": "海辺の唄の蓄音機",
+    "ru": "Граммофон «Мелодия прилива»",
+    "fr": "Phonographe sérénade des marées",
+    "th": "เครื่องเล่นแผ่นเสียงทำนองคลื่น",
+    "id": "Seaside Serenade Gramophone"
+  },
+  "icon": "utility-seaside-serenade-gramophone",
+  "width": 1,
+  "height": 1,
+  "loadValue": 117.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "appliance",
+    "series": "seaside-serenade"
+  },
+  "mainColors": [
+    "pink",
+    "blue"
+  ]
+}

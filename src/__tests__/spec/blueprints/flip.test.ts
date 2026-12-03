@@ -109,8 +109,8 @@ async function placedScene() {
 spec('BLUE-14', 'a selection of objects steps left-right, top-bottom, both and back about its centre, one key press each', () => {
   const w = world();
   const at = w.openGround(8, 6);
-  const a = w.place('building-stall', at.x, at.y, { rotation: 90 });
-  const b = w.place('building-stall', at.x + 3, at.y + 1);
+  const a = w.place('other-medium-trading-rack', at.x, at.y, { rotation: 90 });
+  const b = w.place('other-medium-trading-rack', at.x + 3, at.y + 1);
   if (!a.ok || !b.ok) throw new Error('stall refused');
   setStoreState({ gridState: w.state, commandExecutor: w.sandbox.executor, selection: [{ kind: 'object', id: a.id! }, { kind: 'object', id: b.id! }] });
   const look = (id: string) => { const o = w.object(id)!; return [o.position.x - at.x, o.position.y - at.y, o.rotation]; };
@@ -315,8 +315,8 @@ spec('BLUE-14', 'each press is one undo step, and redo repeats the presses in or
   // A selection's flip too.
   const w = world();
   const at = w.openGround(8, 6);
-  const a = w.place('building-stall', at.x, at.y, { rotation: 90 });
-  const b = w.place('building-stall', at.x + 3, at.y + 1);
+  const a = w.place('other-medium-trading-rack', at.x, at.y, { rotation: 90 });
+  const b = w.place('other-medium-trading-rack', at.x + 3, at.y + 1);
   setStoreState({ gridState: w.state, commandExecutor: w.sandbox.executor, selection: [{ kind: 'object', id: a.id! }, { kind: 'object', id: b.id! }] });
   const before = w.fingerprint();
   key('selection.flip');
@@ -377,8 +377,8 @@ spec('BLUE-14', 'F flips by default, Pro puts it on the slash beside its rotate 
 spec('BLUE-14', 'a single object has no Flip and the key leaves it as it is, while a selection and a placed group offer it', async () => {
   const w = world();
   const at = w.openGround(6, 6);
-  const a = w.place('building-stall', at.x, at.y, { rotation: 90 });
-  const b = w.place('building-stall', at.x + 3, at.y + 1);
+  const a = w.place('other-medium-trading-rack', at.x, at.y, { rotation: 90 });
+  const b = w.place('other-medium-trading-rack', at.x + 3, at.y + 1);
   const one = [{ kind: 'object', id: a.id! }] as const;
   const two = [...one, { kind: 'object', id: b.id! }] as const;
   expect(selectionTarget(one, w.state, false)?.flippable).toBe(false);
@@ -396,8 +396,8 @@ spec('BLUE-14', 'a single object has no Flip and the key leaves it as it is, whi
 spec('BLUE-14', 'a selection whose flip would land a member where the rules refuse it stays as it was, with the refusal said', () => {
   const w = world();
   const at = w.openGround(8, 6);
-  const a = w.place('building-stall', at.x, at.y, { rotation: 90 });
-  const b = w.place('building-stall', at.x + 3, at.y + 1);
+  const a = w.place('other-medium-trading-rack', at.x, at.y, { rotation: 90 });
+  const b = w.place('other-medium-trading-rack', at.x + 3, at.y + 1);
   // A tree standing where the mirror puts the first stall.
   const tree = w.place('tree-apple', at.x + 3, at.y);
   if (!a.ok || !b.ok || !tree.ok) throw new Error('scene refused');
@@ -491,8 +491,8 @@ spec('BLUE-14', 'each press plays a flip where Rotate plays its arc: a placed gr
 
     const w = world();
     const at = w.openGround(8, 6);
-    const a = w.place('building-stall', at.x, at.y, { rotation: 90 });
-    const b = w.place('building-stall', at.x + 3, at.y + 1);
+    const a = w.place('other-medium-trading-rack', at.x, at.y, { rotation: 90 });
+    const b = w.place('other-medium-trading-rack', at.x + 3, at.y + 1);
     setStoreState({ gridState: w.state, commandExecutor: w.sandbox.executor, selection: [{ kind: 'object', id: a.id! }, { kind: 'object', id: b.id! }] });
     key('selection.flip');
     expect(plays[2]).toEqual({

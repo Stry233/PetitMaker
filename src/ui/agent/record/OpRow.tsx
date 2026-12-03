@@ -2,7 +2,7 @@
 import { Disclosure, DisclosureStack } from '../../primitives/Disclosure';
 import { useReadingIntent } from '../parts/scroll-intent';
 import { describeToolArgs, displayAgentText, PROTOCOL, toolVerbKey, type OpRow as OpRowData } from '../../../agent/panel';
-import { getCatalogItem } from '../../../state/catalog';
+import { getRecordedItem } from '../../../state/catalog';
 import { useState, type ReactNode, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { amplitude, cssMotion, framerMotion } from '../../design/motion';
@@ -129,7 +129,7 @@ function OpRow({ op, lane }: { op: OpRowData; lane?: LaneView }) {
   const verbKey = toolVerbKey(op.name);
   const phrase = t(verbKey);
   const target = op.input ? describeToolArgs({ name: op.name, input: op.input }, t, {
-    catalog: id => { const item = getCatalogItem(id); return item ? localizedName(item.name, locale) : undefined; },
+    catalog: id => { const item = getRecordedItem(id); return item ? localizedName(item.name, locale) : undefined; },
     object: () => undefined,
   }) : undefined;
   // A lane only stands while the helper does: a settled call's child log is gone, and what it left

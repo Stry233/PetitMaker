@@ -19,7 +19,7 @@ import { useCurrentInputMode } from '../../design/input-mode';
 import { readTourWatch, useTourWatch, type TourWatch } from '../../session/tour-watch';
 import { framerMotion, NO_MOTION } from '../../design/motion';
 import { useGlidingChromeScale, useViewportSize } from '../../design/scale';
-import { radii, z } from '../../design/styles';
+import { SCREEN_BLEED, SCREEN_EDGES, radii, z } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
 import { skin } from '../../design/window-skin';
 import { ACCENT, OVERLAY_DIM, PANEL_EDGE } from '../../design/tokens';
@@ -48,7 +48,7 @@ const TRACK_MAX_FRAMES = 30;
  *  over once nothing has come or gone in the document for the quiet time, and at the latest after
  *  the bound, in ms. */
 const ABSENT_QUIET_MS = 600;
-const ABSENT_MAX_MS = 4000;
+export const ABSENT_MAX_MS = 4000;
 /** Past a third of the viewport's diagonal the eye saccades to the new place, so the ring cuts there
  *  instead of gliding. */
 const GLIDE_MAX_TRAVEL = 1 / 3;
@@ -85,36 +85,45 @@ function TourDim({ lit, reduced, chrome, following, clear }: { lit: Box | null; 
     ? <rect x={b.left} y={b.top} width={b.width} height={b.height} {...rest} />
     : <motion.rect initial={false} animate={{ attrX: b.left, attrY: b.top, width: b.width, height: b.height }} transition={framerMotion('tour.spotlight.move')} {...rest} />);
   return (
-    <svg style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: z.tour }} width="100%" height="100%" aria-hidden data-testid="tour-dim">
+    <svg style={dimLayer} aria-hidden data-testid="tour-dim">
       {!clear && (
         <>
           <defs>
             <mask id={HOLE_MASK_ID}>
               <rect x="0" y="0" width="100%" height="100%" fill="white" />
-              {lit && rect(lit, { rx: spotlightRx(lit.width, lit.height, chrome), fill: 'black' })}
+              <g style={inPageBox}>{lit && rect(lit, { rx: spotlightRx(lit.width, lit.height, chrome), fill: 'black' })}</g>
             </mask>
           </defs>
           <rect x="0" y="0" width="100%" height="100%" fill={OVERLAY_DIM} mask={`url(#${HOLE_MASK_ID})`} />
         </>
       )}
-      {ring && rect(ring, { rx: spotlightRx(ring.width, ring.height, chrome), fill: 'none', stroke: ACCENT, strokeWidth: 3 })}
+      <g style={inPageBox}>{ring && rect(ring, { rx: spotlightRx(ring.width, ring.height, chrome), fill: 'none', stroke: ACCENT, strokeWidth: 3 })}</g>
     </svg>
   );
 }
+
+/** The dim spans the whole screen, safe areas included; an svg sizes itself rather than stretching
+ *  between its insets. */
+const dimLayer: CSSProperties = {
+  position: 'fixed', ...SCREEN_EDGES, pointerEvents: 'none', zIndex: z.tour,
+  width: `calc(100% + ${SCREEN_BLEED.left} + ${SCREEN_BLEED.right})`, height: `calc(100% + ${SCREEN_BLEED.top} + ${SCREEN_BLEED.bottom})`,
+};
+/** Page boxes drawn on the screen-wide dim: its origin stands at the screen's corner. */
+const inPageBox: CSSProperties = { transform: `translate(${SCREEN_BLEED.left}, ${SCREEN_BLEED.top})` };
 
 /** What takes the presses around the lit box, leaving the box itself to the controls it rings: four
  *  bands, or the whole screen while nothing is lit. */
 function TourBlock({ lit }: { lit: Box | null }) {
   const band = (style: CSSProperties) => <div aria-hidden data-testid="tour-block" style={{ position: 'fixed', zIndex: z.tour, ...style }} />;
-  if (!lit) return band({ inset: 0 });
+  if (!lit) return band(SCREEN_EDGES);
   const right = lit.left + lit.width;
   const bottom = lit.top + lit.height;
   return (
     <>
-      {band({ left: 0, right: 0, top: 0, height: Math.max(0, lit.top) })}
-      {band({ left: 0, right: 0, top: bottom, bottom: 0 })}
-      {band({ left: 0, width: Math.max(0, lit.left), top: lit.top, height: lit.height })}
-      {band({ left: right, right: 0, top: lit.top, height: lit.height })}
+      {band({ left: SCREEN_EDGES.left, right: SCREEN_EDGES.right, top: SCREEN_EDGES.top, height: `calc(${Math.max(0, lit.top)}px + ${SCREEN_BLEED.top})` })}
+      {band({ left: SCREEN_EDGES.left, right: SCREEN_EDGES.right, top: bottom, bottom: SCREEN_EDGES.bottom })}
+      {band({ left: SCREEN_EDGES.left, width: `calc(${Math.max(0, lit.left)}px + ${SCREEN_BLEED.left})`, top: lit.top, height: lit.height })}
+      {band({ left: right, right: SCREEN_EDGES.right, top: lit.top, height: lit.height })}
     </>
   );
 }

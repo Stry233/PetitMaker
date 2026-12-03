@@ -73,7 +73,7 @@ describe('a Smart Build action', () => {
     const w = world();
     const centre = middle(w, 24);
     expect(w.place('building-myhouse', centre.x - 9, centre.y - 9).ok).toBe(true);
-    expect(w.place('building-stall', centre.x + 5, centre.y + 5).ok).toBe(true);
+    expect(w.place('other-medium-trading-rack', centre.x + 5, centre.y + 5).ok).toBe(true);
     const actions = [
       () => w.sandbox.applyMacro('patch-tree', { seed: 3, at: centre, radius: 4 }),
       () => w.sandbox.applyMacro('raise', { seed: 4, at: centre, radius: 4, stage: 3 }),

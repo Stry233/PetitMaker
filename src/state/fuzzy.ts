@@ -36,7 +36,23 @@ export function tierAndBonus(score: number): { tier: number; bonus: number } {
   return { tier, bonus: score - tier };
 }
 
-function fold(s: string): string {
+/** A script written without spaces between words, where a word stands inside a longer one ("灯" in "路灯"). */
+const UNSPACED_SCRIPT = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+
+/** Whether `text`, trimmed and folded, opens in a script written without spaces between words. */
+export function writtenWithoutSpaces(text: string): boolean {
+  return UNSPACED_SCRIPT.test(fold(text.trim()));
+}
+
+/** Whether a `fuzzyScore` of `query` came from the query standing in the candidate as written: from a
+ *  word's start, or anywhere for a query in a script written without spaces, never letters scattered
+ *  through it or a spaced word buried in another ("tree" in "street"). */
+export function isLiteralMatch(score: number, query: string): boolean {
+  return score >= TIER_WORD_SUBSTRING || (score >= TIER_SUBSTRING && writtenWithoutSpaces(query));
+}
+
+/** `s` folded as every match here compares text: case, character width and Latin accents dropped. */
+export function fold(s: string): string {
   return s.normalize('NFKC').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
@@ -46,6 +62,9 @@ export function foldedIncludes(text: string, query: string): boolean {
   const q = fold(query.trim());
   return q !== '' && fold(text).includes(q);
 }
+
+/** Whether `a` and `b` are the same text once folded. */
+export const foldedEquals = (a: string, b: string): boolean => fold(a.trim()) === fold(b.trim());
 
 /** A "letter or number" in any script, Unicode-property aware — CJK ideographs count, so a run of
  *  them is one word and a space/punctuation boundary is what starts the next. */
@@ -60,8 +79,13 @@ function isWordStart(s: string, i: number): boolean {
  * query never matches). Higher is a better match.
  */
 export function fuzzyScore(query: string, candidate: string): number | null {
-  const q = fold(query.trim());
-  const c = fold(candidate);
+  return foldedScore(fold(query.trim()), fold(candidate));
+}
+
+/** `fuzzyScore` of a query already trimmed and folded (`fold(query.trim())`) against a candidate
+ *  already folded (`fold(candidate)`): a caller scoring one query against many fields folds each
+ *  string once. */
+export function foldedScore(q: string, c: string): number | null {
   if (!q) return null;
 
   const at = c.indexOf(q);

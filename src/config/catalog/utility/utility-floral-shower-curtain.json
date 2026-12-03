@@ -1,0 +1,49 @@
+{
+  "id": "utility-floral-shower-curtain",
+  "category": "utility",
+  "name": {
+    "en": "Floral Shower Curtain",
+    "zh": "碎花浴帘",
+    "ja": "花柄のシャワーカーテン  ",
+    "ru": "Шторка для душа в цветочек",
+    "fr": "Rideau de douche à fleurs",
+    "th": "ม่านห้องน้ำลายดอกไม้",
+    "id": "Floral Shower Curtain"
+  },
+  "icon": "utility-floral-shower-curtain",
+  "width": 2,
+  "height": 1,
+  "loadValue": 106.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "white",
+    "orange"
+  ],
+  "gameWords": [
+    "顶挂物",
+    "Ceiling Decor",
+    "天花板挂饰",
+    "Ceiling Hanging"
+  ]
+}

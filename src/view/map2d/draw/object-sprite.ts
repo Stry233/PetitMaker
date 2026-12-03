@@ -3,22 +3,22 @@
  * its centre stands, how it turns and how large it draws. The object layer and every 2D ghost pose
  * their sprite from this one answer, so a ghost shows the picture the placement leaves.
  *
- * Pixi-free, so a caller that only needs the url (a capture's decode list, a browser rig) can ask
+ * Pixi-free, so a caller that only needs the art (a capture's decode list, a browser rig) can ask
  * without loading the renderer.
  */
 import type { PlacedObject } from '../../../core/model/types';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
-import { iconUrl } from '../../../assets/icon-urls';
+import { iconArt, type IconArt } from '../../../assets/icon-urls';
 import { isBridge, isRamp, isSurfacePrint } from '../../../core/model/traits';
 import { getPlacedObjectSize } from '../../../state/object-geometry';
 import { isQuarterTurn } from '../../../core/grid/footprint';
 import { TILE_SIZE } from '../geometry/world';
 
-/** The sprite url `obj` draws with: its own variant icon, or the item's — except a color-carrying
+/** The icon `obj` draws with: its own variant icon, or the item's — except a color-carrying
  *  non-ramp item, whose body is drawn as geometry rather than a sprite. */
-export function objectSpriteUrl(obj: PlacedObject, item: CatalogEntry | undefined): string | undefined {
+export function objectSpriteArt(obj: PlacedObject, item: CatalogEntry | undefined): IconArt | undefined {
   const name = obj.icon ?? (isRamp(item) || !item?.color ? item?.icon : undefined);
-  return name ? iconUrl(name) : undefined;
+  return name ? iconArt(name) : undefined;
 }
 
 /**
@@ -29,8 +29,8 @@ function spriteTurns(item: CatalogEntry | undefined): boolean {
   return !!item && (item.rotatable || isBridge(item));
 }
 
-/** Sprite size relative to the object footprint: catalog art carries transparent margin, so a
- *  small overshoot makes the drawn thing read at the size of its cells. */
+/** Sprite size relative to the object footprint: every catalog icon carries the same thin transparent
+ *  margin, so this small overshoot makes each drawing read at the size of its cells. */
 const SPRITE_FILL = 1.1;
 
 /** The share of a ramp footprint's short side its badge spans. */
@@ -55,7 +55,7 @@ export function rampIconTurn(rotation: number): { rotation: number; flipX: boole
 
 /** What a picture is drawn from: an icon image, or a surface print's art. */
 export type SpriteArt =
-  | { kind: 'icon'; url: string }
+  | { kind: 'icon'; icon: IconArt }
   | { kind: 'print'; pattern: NonNullable<CatalogEntry['surfacePrint']> };
 
 /** One object's picture on the 2D map. */
@@ -91,9 +91,9 @@ export function objectSpritePose(
     const { bw, bh } = box(true);
     return { art: { kind: 'print', pattern: print }, ...at, rotation: objTurn, flipX: false, scale: (tw, th) => ({ x: bw / tw, y: bh / th }) };
   }
-  const url = objectSpriteUrl(obj, item);
-  if (!url) return null;
-  const art = { kind: 'icon', url } as const;
+  const icon = objectSpriteArt(obj, item);
+  if (!icon) return null;
+  const art = { kind: 'icon', icon } as const;
   if (isRamp(item)) {
     const badge = Math.min(fw, fh) * RAMP_BADGE;
     const uniform = (tw: number, th: number) => { const s = badge / Math.max(tw, th); return { x: s, y: s }; };

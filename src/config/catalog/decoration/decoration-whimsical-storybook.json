@@ -1,0 +1,52 @@
+{
+  "id": "decoration-whimsical-storybook",
+  "category": "decoration",
+  "name": {
+    "en": "Whimsical Storybook",
+    "zh": "萌趣童话书",
+    "ja": "キュートな童話の本  ",
+    "ru": "Детская книга сказок",
+    "fr": "Livre de contes charmant",
+    "th": "หนังสือนิทานแสนน่ารัก",
+    "id": "Whimsical Storybook"
+  },
+  "icon": "decoration-whimsical-storybook",
+  "width": 1,
+  "height": 1,
+  "loadValue": 102,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

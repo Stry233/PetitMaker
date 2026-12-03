@@ -4,11 +4,11 @@
   "name": {
     "en": "Simple Wooden Ramp",
     "zh": "简木斜坡",
-    "ja": "板のスロープ",
-    "ru": "Дощатый пандус",
-    "th": "ทางลาดไม้กระดาน",
-    "id": "Tanjakan Papan",
-    "fr": "Rampe en planches"
+    "ja": "木製のスロープ",
+    "ru": "Простой деревянный пандус",
+    "th": "ทางลาดไม้แบบเรียบง่าย",
+    "id": "Simple Wooden Ramp",
+    "fr": "Rampe en bois simple"
   },
   "width": 1,
   "height": 2,
@@ -25,5 +25,8 @@
     }
   ],
   "icon": "ramp-plank",
-  "footprintColor": "#c79e6e"
+  "footprintColor": "#c79e6e",
+  "mainColors": [
+    "brown"
+  ]
 }

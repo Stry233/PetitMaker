@@ -1,0 +1,48 @@
+{
+  "id": "greenery-fragrant-flowerbox-1",
+  "category": "greenery",
+  "name": {
+    "en": "Fragrant Flowerbox #1",
+    "zh": "花香花箱1号",
+    "ja": "フラワーボックス・1",
+    "ru": "Цветочный ящик «Аромат» №1",
+    "fr": "Jardinière parfumée n°1",
+    "th": "กล่องดอกไม้หอม 1",
+    "id": "Fragrant Flowerbox #1"
+  },
+  "icon": "greenery-fragrant-flowerbox-1",
+  "width": 1,
+  "height": 1,
+  "loadValue": 214.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "大摆件",
+    "Large Decorations",
+    "落地盆栽",
+    "Floor Plants"
+  ]
+}

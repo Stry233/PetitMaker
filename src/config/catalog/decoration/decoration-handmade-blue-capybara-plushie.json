@@ -1,0 +1,56 @@
+{
+  "id": "decoration-handmade-blue-capybara-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Handmade Blue Capybara Plushie",
+    "zh": "手作蓝水豚玩偶",
+    "ja": "青いカピバラのぬいぐるみ",
+    "ru": "Самодельная плюшевая голубая капибара",
+    "fr": "Peluche capybara bleue faite main",
+    "th": "ตุ๊กตาคาปิบาร่าสีฟ้าแฮนเมด",
+    "id": "Handmade Blue Capybara Plushie"
+  },
+  "icon": "decoration-handmade-blue-capybara-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 209.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "玩偶",
+    "小摆件",
+    "Small Decorations",
+    "小玩偶",
+    "Plushies"
+  ]
+}

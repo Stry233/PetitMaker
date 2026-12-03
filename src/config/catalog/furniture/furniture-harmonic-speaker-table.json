@@ -1,0 +1,53 @@
+{
+  "id": "furniture-harmonic-speaker-table",
+  "category": "furniture",
+  "name": {
+    "en": "Harmonic Speaker Table",
+    "zh": "旋律音响桌",
+    "ja": "旋律のオーディオテーブル  ",
+    "ru": "Музыкальный столик",
+    "fr": "Meuble audio mélodique",
+    "th": "โต๊ะเครื่องเสียงท่วงทำนอง",
+    "id": "Harmonic Speaker Table"
+  },
+  "icon": "furniture-harmonic-speaker-table",
+  "width": 2,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.57
+    }
+  ],
+  "furnishing": {
+    "part": "table"
+  },
+  "mainColors": [
+    "grey",
+    "pink"
+  ],
+  "gameWords": [
+    "架子",
+    "Racks & Shelving",
+    "置物架",
+    "Shelves"
+  ]
+}

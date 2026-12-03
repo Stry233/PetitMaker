@@ -1,0 +1,56 @@
+{
+  "id": "greenery-verdant-black-ceramic-planter",
+  "category": "greenery",
+  "name": {
+    "en": "Verdant Black Ceramic Planter",
+    "zh": "苍翠黑陶盆栽",
+    "ja": "黒緑の盆栽  ",
+    "ru": "Чёрный цветочный горшок «Изумрудная зелень»",
+    "fr": "Jardinière en céramique noire verdoyante",
+    "th": "กระถางดินเผาเขียวขจี",
+    "id": "Verdant Black Ceramic Planter"
+  },
+  "icon": "greenery-verdant-black-ceramic-planter",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

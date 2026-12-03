@@ -1,0 +1,50 @@
+{
+  "id": "decoration-bow-tied-cat",
+  "category": "decoration",
+  "name": {
+    "en": "Bow-Tied Cat",
+    "zh": "带领结的猫",
+    "ja": "蝶ネクタイの猫",
+    "ru": "Кот в галстуке-бабочке",
+    "fr": "Chat à nœud papillon",
+    "th": "แมวโบว์หูกระต่าย",
+    "id": "Bow-Tied Cat"
+  },
+  "icon": "decoration-bow-tied-cat",
+  "width": 1,
+  "height": 1,
+  "loadValue": 171,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "white",
+    "grey"
+  ],
+  "gameWords": [
+    "玩偶",
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

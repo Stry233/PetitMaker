@@ -4,10 +4,10 @@
   "name": {
     "en": "Yellow Canna",
     "zh": "黄美人蕉",
-    "ja": "キバナカンナ",
+    "ja": "黄色いカンナ",
     "ru": "Жёлтая канна",
-    "th": "พุทธรักษาเหลือง",
-    "id": "Kana Kuning",
+    "th": "พุทธรักษาสีเหลือง",
+    "id": "Yellow Canna",
     "fr": "Canna jaune"
   },
   "icon": "flower-canna-yellow",
@@ -28,5 +28,9 @@
   "plant": {
     "species": "flower-canna",
     "colorFamily": "yellow"
-  }
+  },
+  "mainColors": [
+    "orange",
+    "yellow"
+  ]
 }

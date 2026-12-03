@@ -41,9 +41,6 @@ import { getMapTemplate } from '../../../config/maps';
 import { useEditorStore } from '../../../state/store';
 import { exportable } from '../../_support/exportable';
 
-// Each case decodes and plans a whole map, which outlasts the default timeout on a loaded machine.
-vi.setConfig({ testTimeout: 60_000 });
-
 const FILE = join(__dirname, '..', '..', 'fixtures', 'saves', 'hexia-plaza-frame-1.5.557.json.gz');
 const SAVED_SESSION = '{"saved":"session"}';
 const store = () => useEditorStore.getState();

@@ -25,12 +25,9 @@ const REFUSAL_WORDING = /\b(model|moderation|content)\b/i;
 
 /** The refusal a model-list reply carries when the provider turned the key away (401 or 403), or
  *  null for any other reply, which only means the endpoint will not enumerate. */
-export async function keyRefusal(res: Response): Promise<StylizeError | null> {
-  if (res.status !== 401 && res.status !== 403) return null;
-  const text = await res.text().catch(() => '');
-  let body: unknown = text;
-  try { body = JSON.parse(text); } catch { /* a plain-text error page stays text */ }
-  return classify(res.status, body);
+export function keyRefusal(status: number, body: unknown): StylizeError | null {
+  if (status !== 401 && status !== 403) return null;
+  return classify(status, body);
 }
 
 export function classify(status: number, body: unknown): StylizeError {

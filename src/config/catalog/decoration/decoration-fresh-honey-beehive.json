@@ -1,0 +1,47 @@
+{
+  "id": "decoration-fresh-honey-beehive",
+  "category": "decoration",
+  "name": {
+    "en": "Fresh Honey Beehive",
+    "zh": "花蜜新酿蜂箱",
+    "ja": "花蜜の養蜂箱",
+    "ru": "Улей со свежим мёдом",
+    "fr": "Ruche à miel",
+    "th": "กล่องเลี้ยงผึ้งบ่มน้ำหวาน",
+    "id": "Fresh Honey Beehive"
+  },
+  "icon": "decoration-fresh-honey-beehive",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "日常生活",
+    "Daily Life"
+  ]
+}

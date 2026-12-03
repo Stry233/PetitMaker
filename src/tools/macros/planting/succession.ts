@@ -13,7 +13,8 @@
  */
 import { placeObjectCommand, removeObjectCommand } from '../../../core/model/command-build';
 import type { CategoryId, GridState, MacroCoord, PlacedObject } from '../../../core/model/types';
-import { catalogLoadValue, categoryOf, getCatalogItem, getPlaceableByCategory } from '../../../state/catalog';
+import type { CategoryRole } from '../../../core/model/traits';
+import { catalogLoadValue, categoriesWithRole, categoryOf, getCatalogItem, getPlaceableByCategory } from '../../../state/catalog';
 import { PLANT_SPECIES, plantSpecies, type PlantSpecies } from '../../../config/catalog/plant-species';
 import { makeCtx, tryPlace } from '../../placement/object';
 import type { SpeciesPicker } from './nature';
@@ -46,6 +47,16 @@ const SUCCESSION: Partial<Record<CategoryId, SuccessionPalette>> = Object.fromEn
 /** The palette a category grows by, or null for the categories a planting never lays. */
 export function successionPalette(category: CategoryId | undefined): SuccessionPalette | null {
   return (category ? SUCCESSION[category] : undefined) ?? null;
+}
+
+/** The palette a role's planting grows by: that of the first of its categories a planting lays, or
+ *  null for a role whose categories a planting never lays. */
+export function rolePalette(role: CategoryRole): SuccessionPalette | null {
+  for (const category of categoriesWithRole(role)) {
+    const palette = successionPalette(category);
+    if (palette) return palette;
+  }
+  return null;
 }
 
 /** The species row an item belongs to, when it names one the registry carries. */

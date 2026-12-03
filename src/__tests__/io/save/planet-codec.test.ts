@@ -1,13 +1,25 @@
 import { describe, it, expect } from 'vitest';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import type { MapTemplate } from '../../../core/model/types';
 import { ImportError } from '../../../io/save/import-error';
-import { clampName, parseTemplate, PLANET_NAME_MAX, readPlanetFile, serializeTemplate, writePlanetFile } from '../../../io/save/planet-codec';
-import { NO_PLAZA, planetFixture as planet, pondMask, landmarkAt } from '../../_support/planet';
-import { rleDecode, rleEncode } from '../../../io/save/rle';
+import { clampName, parseTemplate, PLANET_NAME_MAX, readPlanetFile, serializeTemplate, writePlanetFile, type SerializedTemplate } from '../../../io/save/planet-codec';
+import { NO_PLAZA, planetFixture as planet, pondMask, landmarkAt, shapedPlanet } from '../../_support/planet';
+import { rleDecode } from '../../../io/save/rle';
+import { rleEncode } from '../../../core/base/rle';
 import { templateAnchor } from '../../../core/model/landmarks';
+import { hasOriginalTerrain, terrainArrays } from '../../../core/model/template';
 import { ELEVATION_MAX } from '../../../core/game/profile';
 
 const roundTrip = (t: MapTemplate) => parseTemplate(JSON.parse(JSON.stringify(serializeTemplate(t))));
+
+/** `t` as a version-2 planet file stores it: its terrain as elevation and water arrays, no cells. */
+function asVersion2(t: MapTemplate): SerializedTemplate {
+  const { cells: _cells, ...rest } = serializeTemplate(t);
+  const { terrain, water } = terrainArrays(t);
+  return { ...rest, ...(terrain ? { terrain: rleEncode([...terrain].map(String)) } : {}), ...(water ? { water: rleEncode([...water].map(String)) } : {}) };
+}
 
 describe('planet codec', () => {
   it('round-trips a template exactly', () => {
@@ -50,12 +62,12 @@ describe('planet codec', () => {
     const stray = planet({ water: pondMask([[20, 12], [0, 0], [1, 31]]) });
     expect(stray.id).toBe(pond.id);
     expect(planet({ water: pondMask([[0, 0]]) }).id).toBe(planet().id);
-    const raw = { ...serializeTemplate(pond), water: serializeTemplate({ ...pond, water: pondMask([[20, 12], [0, 0]]) }).water };
-    expect(parseTemplate(raw)).toEqual(pond);
-    expect(parseTemplate({ ...serializeTemplate(planet()), water: serializeTemplate({ ...pond, water: pondMask([[0, 0]]) }).water })).toEqual(planet());
+    const waterText = (mask: Uint8Array) => rleEncode([...mask].map(String));
+    expect(parseTemplate({ ...serializeTemplate(pond), water: waterText(pondMask([[20, 12], [0, 0]])) })).toEqual(pond);
+    expect(parseTemplate({ ...serializeTemplate(planet()), water: waterText(pondMask([[0, 0]])) })).toEqual(planet());
   });
   it('rejects a water token other than 0 or 1', () => {
-    const raw = serializeTemplate(planet({ water: pondMask([[20, 12]]) }));
+    const raw = asVersion2(planet({ water: pondMask([[20, 12]]) }));
     expect(() => parseTemplate({ ...raw, water: rleEncode(rleDecode(raw.water!).map((v) => (v === '1' ? '2' : v))) })).toThrow(ImportError);
   });
   it('rejects a malformed chunk grid', () => {
@@ -95,7 +107,7 @@ describe('planet codec', () => {
     expect(Object.keys(templateAnchor(parsed)!).sort()).toEqual(['height', 'id', 'width', 'x', 'y']);
   });
   it.each([['259'], [String(ELEVATION_MAX + 1)], ['-1'], ['abc'], ['3.0'], ['']])('rejects the terrain token %j', (token) => {
-    const raw = serializeTemplate(planet());
+    const raw = asVersion2(planet());
     const tokens = rleDecode(raw.terrain!);
     tokens[10 * 48 + 10] = token;
     expect(() => parseTemplate({ ...raw, terrain: rleEncode(tokens) })).toThrow(ImportError);
@@ -124,5 +136,47 @@ describe('planet codec', () => {
   it('rejects non-planet JSON', () => {
     expect(() => readPlanetFile('{"format":"other"}')).toThrow();
     expect(() => readPlanetFile('not json')).toThrow();
+  });
+});
+
+describe('planets stored by released versions', () => {
+  const root = join(__dirname, '..', '..', 'fixtures', 'compat');
+  const files = readdirSync(root).flatMap((release) => {
+    const dir = join(root, release);
+    return statSync(dir).isDirectory() ? readdirSync(dir).filter((f) => f.endsWith('.planet.json.gz')).map((f) => join(dir, f)) : [];
+  });
+
+  it('finds the released planet files, one with terrain of its own among them', () => {
+    expect(files.length).toBeGreaterThanOrEqual(5);
+    const read = files.map((f) => readPlanetFile(gunzipSync(readFileSync(f)).toString('utf8')).template);
+    expect(read.some(hasOriginalTerrain)).toBe(true);
+  });
+
+  it.each(files)('reads %s under the id it was stored with', (file) => {
+    const text = gunzipSync(readFileSync(file)).toString('utf8');
+    const stored = JSON.parse(text) as { template: { id: string } };
+    expect(readPlanetFile(text).template.id).toBe(stored.template.id);
+  });
+});
+
+describe('planet files of version 3', () => {
+  it('write the planet\'s cells, and read back a planet with a cut corner and a fillet', () => {
+    const shaped = shapedPlanet();
+    const text = writePlanetFile('Bay', shaped);
+    const file = JSON.parse(text) as { version: number; template: { cells?: string; terrain?: string; water?: string } };
+    expect(file.version).toBe(3);
+    expect(file.template.cells).toBe(shaped.cells);
+    expect(file.template.terrain).toBeUndefined();
+    expect(readPlanetFile(text).template).toEqual(shaped);
+  });
+
+  it.each([
+    ['a wrong cell count', (cells: string) => `${cells},_`],
+    ['an unreadable cell', (cells: string) => cells.replace('t1:3:SFSS', 'x1:3')],
+    ['cells its id does not name', (cells: string) => cells.replace('t1:3:SFSS', 't1:2:SFSS')],
+  ])('refuses %s', (_what, spoil) => {
+    const raw = JSON.parse(writePlanetFile('Bay', shapedPlanet())) as { template: { cells: string } };
+    raw.template.cells = spoil(raw.template.cells);
+    expect(() => readPlanetFile(JSON.stringify(raw))).toThrow(ImportError);
   });
 });

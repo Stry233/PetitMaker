@@ -1,0 +1,50 @@
+{
+  "id": "decoration-amberfall-red-gemstones",
+  "category": "decoration",
+  "name": {
+    "en": "Amberfall Red Gemstones",
+    "zh": "千珀彩宝红",
+    "ja": "アンバーフォールの宝石・レッド",
+    "ru": "Красный переливчатый самоцвет",
+    "fr": "Gemmes rouges Ambre millénaire",
+    "th": "อัญมณีแอมเบอร์ฟอลล์สีแดง",
+    "id": "Amberfall Red Gems"
+  },
+  "icon": "decoration-amberfall-red-gemstones",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown",
+    "red"
+  ]
+}

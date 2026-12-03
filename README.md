@@ -239,6 +239,7 @@ Thanks to these community members for their support. In alphabetical order, not 
 <table align="center">
 <tr>
 <td align="center"><a href="https://space.bilibili.com/215541807"><img src="./src/assets/team/215541807.jpg" width="72" alt="晶焰EXFire's avatar"><br><sub><b>晶焰EXFire</b></sub></a></td>
+<td align="center"><a href="https://space.bilibili.com/22741111"><img src="./src/assets/team/22741111.jpg" width="72" alt="龙龙YTBL's avatar"><br><sub><b>龙龙YTBL</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/671142687"><img src="./src/assets/team/671142687.jpg" width="72" alt="星灭散落's avatar"><br><sub><b>星灭散落</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/397542864"><img src="./src/assets/team/397542864.jpg" width="72" alt="奕言君's avatar"><br><sub><b>奕言君</b></sub></a></td>
 </tr>

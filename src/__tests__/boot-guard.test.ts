@@ -7,9 +7,11 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { DEPLOY_TARGETS } from '../platform/build/deploy-targets';
-import { LOCALES } from '../core/model/locale';
+import { LOCALES, type Locale } from '../core/model/locale';
 import { translateFor } from '../i18n/context';
-import { baseBrandName } from '../i18n/terms/brand';
+
+/** The guard's heading in a locale, which is the app's own browser notice heading. */
+const heading = (locale: Locale): string => translateFor(locale, 'browser.unsupported_title');
 
 const GUARD_SOURCE = readFileSync('public/boot-guard.js', 'utf8');
 const INDEX_HTML = readFileSync('index.html', 'utf8');
@@ -110,11 +112,12 @@ describe('boot guard locale parity', () => {
     expect(Object.keys(guardCopy()).sort()).toEqual([...LOCALES].sort());
   });
 
-  it('names the product and the download buttons as the app does in every locale', () => {
+  it('words the notice and the download buttons as the app does in every locale', () => {
     const copy = guardCopy();
     for (const locale of LOCALES) {
       const text = copy[locale]!;
-      expect(text.body).toContain(baseBrandName(locale));
+      expect(text.title).toBe(heading(locale));
+      expect(text.body).toBe(translateFor(locale, 'browser.unsupported_body'));
       expect(text.chrome).toBe(translateFor(locale, 'browser.get_chrome'));
       expect(text.firefox).toBe(translateFor(locale, 'browser.get_firefox'));
     }
@@ -138,7 +141,7 @@ describe('boot guard', () => {
   it('reports an entry module the browser cannot parse, in the page language', () => {
     const dom = page({ lang: 'zh-CN' });
     failEntryParse(dom);
-    expect(guard(dom)!.textContent).toContain('浏览器版本过旧');
+    expect(guard(dom)!.textContent).toContain(heading('zh'));
     expect(links(dom)).toEqual([DEPLOY_TARGETS.cn.browserDownloads.chrome, DEPLOY_TARGETS.cn.browserDownloads.firefox]);
     expect(boot(dom)!.querySelector('img')).toBeNull();
   });
@@ -146,7 +149,7 @@ describe('boot guard', () => {
   it('reports an entry module that never loads', () => {
     const dom = page();
     failEntryLoad(dom);
-    expect(guard(dom)!.textContent).toContain('Your browser is out of date');
+    expect(guard(dom)!.textContent).toContain(heading('en'));
     expect(links(dom)).toEqual([
       DEPLOY_TARGETS.global.browserDownloads.chrome,
       DEPLOY_TARGETS.global.browserDownloads.firefox,
@@ -155,14 +158,14 @@ describe('boot guard', () => {
 
   it('reports a browser without module support before anything is fetched', () => {
     const dom = page({ modules: false });
-    expect(guard(dom)!.textContent).toContain('Your browser is out of date');
+    expect(guard(dom)!.textContent).toContain(heading('en'));
     expect(dom.window.document.getElementById(CONTINUE_ID)).toBeNull();
   });
 
   it('offers to continue when only CSS zoom is missing, and steps aside when asked', () => {
     const dom = page({ zoom: false });
     const message = guard(dom)!;
-    expect(message.textContent).toContain('Your browser is out of date');
+    expect(message.textContent).toContain(heading('en'));
     // The interface is unscaled rather than absent, so the loading screen stays under the notice.
     expect(boot(dom)!.querySelector('img')).not.toBeNull();
     dom.window.document.getElementById(CONTINUE_ID)!.click();
@@ -171,7 +174,7 @@ describe('boot guard', () => {
 
   it('falls back to the browser language when the page names none of the seven', () => {
     const dom = page({ lang: '', navLang: 'ru-RU', zoom: false });
-    expect(guard(dom)!.textContent).toContain('Ваш браузер устарел');
+    expect(guard(dom)!.textContent).toContain(heading('ru'));
   });
 
   it('lets the browser language speak on a page whose language is the default English', () => {
@@ -181,7 +184,7 @@ describe('boot guard', () => {
 
   it('keeps the page language ahead of the browser language', () => {
     const dom = page({ lang: 'zh-CN', navLang: 'fr-FR', zoom: false });
-    expect(guard(dom)!.textContent).toContain('浏览器版本过旧');
+    expect(guard(dom)!.textContent).toContain(heading('zh'));
   });
 
   it('waits for the page it writes into when it runs ahead of the body', () => {
@@ -193,7 +196,7 @@ describe('boot guard', () => {
     expect(guard(dom)).toBeNull();
     win.document.documentElement.appendChild(body);
     win.document.dispatchEvent(new win.Event('DOMContentLoaded'));
-    expect(guard(dom)!.textContent).toContain('Your browser is out of date');
+    expect(guard(dom)!.textContent).toContain(heading('en'));
   });
 
   it('withdraws the offer to continue when the app then fails to start', () => {

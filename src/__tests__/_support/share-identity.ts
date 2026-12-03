@@ -110,7 +110,8 @@ export async function canonicalSha(state: GridState): Promise<string> {
 export function importPayload(dec: DecodedMapPayload): { state: GridState; repaired: boolean } {
   const planet = dec.template && upgradeLandmarks(dec.template);
   const templateId = planet ? planet.id : dec.canonical.templateId;
-  const state = decodeSave(parseSave(toSaveFile({ ...dec.canonical, templateId }, dec.annotations), { template: resolveTemplate(templateId, planet) }));
+  const save = toSaveFile({ ...dec.canonical, templateId }, dec.annotations, dec.footprints);
+  const state = decodeSave(parseSave(save, { template: resolveTemplate(templateId, planet) }));
   const rules = createDefaultRegistry();
   const { report } = clearUnderLandmarks(state, rules);
   const repaired = report !== undefined;

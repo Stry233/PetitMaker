@@ -118,11 +118,11 @@ describe('edit mode adoption', () => {
   it('resets the pending placement rotation whenever the armed item changes', () => {
     s().setEditMode({ mode: 'object', arm: { kind: 'item', itemId: 'tree-apple' } });
     s().setPlacementRotation(90);
-    s().setEditMode({ arm: { kind: 'item', itemId: 'building-stall' } });
+    s().setEditMode({ arm: { kind: 'item', itemId: 'other-medium-trading-rack' } });
     expect(s().placementRotation).toBe(0);
     // Re-arming the same item is not a change, so the pending turn survives.
     s().setPlacementRotation(90);
-    s().setEditMode({ arm: { kind: 'item', itemId: 'building-stall' } });
+    s().setEditMode({ arm: { kind: 'item', itemId: 'other-medium-trading-rack' } });
     expect(s().placementRotation).toBe(90);
   });
 });

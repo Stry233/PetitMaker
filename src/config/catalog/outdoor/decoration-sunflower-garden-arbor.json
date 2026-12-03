@@ -1,0 +1,46 @@
+{
+  "id": "decoration-sunflower-garden-arbor",
+  "category": "outdoor",
+  "name": {
+    "en": "Sunflower Garden Arbor",
+    "zh": "向日葵拱门",
+    "ja": "ヒマワリのガーデンアーバー",
+    "ru": "Арка «Подсолнух»",
+    "fr": "Arche de jardin tournesol",
+    "th": "ซุ้มดอกทานตะวัน",
+    "id": "Sunflower Garden Arbor"
+  },
+  "icon": "decoration-sunflower-garden-arbor",
+  "width": 3,
+  "height": 1,
+  "loadValue": 120,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "arch",
+    "series": "sunflower"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "拱门"
+  ]
+}

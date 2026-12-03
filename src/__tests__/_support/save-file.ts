@@ -3,7 +3,14 @@
 import { decodeSave } from '../../io/save/json-codec';
 import { parseSave } from '../../io/save/parse';
 import type { GridState, MapTemplate } from '../../core/model/types';
+import type { CanonicalSave } from '../../io/save/canonical';
+import { recordFootprints } from '../../io/save/footprints';
 
 export function deserialize(json: string, template: MapTemplate): GridState {
   return decodeSave(parseSave(JSON.parse(json), { template }));
+}
+
+/** The footprints a file of `c`, a map made in this session, records (`io/save/footprints.ts`). */
+export function madeHere(c: CanonicalSave) {
+  return recordFootprints(c.objects.map((o) => o.catalogId));
 }

@@ -4,10 +4,10 @@
   "name": {
     "en": "Bamboo",
     "zh": "竹子",
-    "ja": "竹",
+    "ja": "タケ",
     "ru": "Бамбук",
-    "th": "ไผ่",
-    "id": "Bambu",
+    "th": "ไม้ไผ่",
+    "id": "Bamboo",
     "fr": "Bambou"
   },
   "icon": "tree-bamboo",
@@ -32,5 +32,8 @@
   "plant": {
     "species": "tree-bamboo",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ]
 }

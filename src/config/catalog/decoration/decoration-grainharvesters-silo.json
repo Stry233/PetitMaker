@@ -1,0 +1,44 @@
+{
+  "id": "decoration-grainharvesters-silo",
+  "category": "decoration",
+  "name": {
+    "en": "Grainharvester's Silo",
+    "zh": "拾穗丰收谷仓",
+    "ja": "ハーベストの穀倉",
+    "ru": "Амбар богатого урожая",
+    "fr": "Silo du moissonneur",
+    "th": "ยุ้งฉางเก็บเกี่ยวรวงข้าว",
+    "id": "Grainharvester's Silo"
+  },
+  "icon": "decoration-grainharvesters-silo",
+  "width": 2,
+  "height": 2,
+  "loadValue": 332.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "grainharvester"
+  },
+  "mainColors": [
+    "brown",
+    "red"
+  ]
+}

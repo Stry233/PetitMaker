@@ -1,0 +1,43 @@
+{
+  "id": "decoration-floradise-signpost",
+  "category": "decoration",
+  "name": {
+    "en": "Floradise Signpost",
+    "zh": "花野栖居指路牌",
+    "ja": "花薫る里の案内板",
+    "ru": "Указатель «Цветочная обитель»",
+    "fr": "Panneau indicateur floradis",
+    "th": "ป้ายบอกทางที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Signpost"
+  },
+  "icon": "decoration-floradise-signpost",
+  "width": 1,
+  "height": 1,
+  "loadValue": 317.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

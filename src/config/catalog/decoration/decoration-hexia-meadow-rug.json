@@ -1,0 +1,48 @@
+{
+  "id": "decoration-hexia-meadow-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Hexia Meadow Rug",
+    "zh": "禾夏芳甸地毯",
+    "ja": "ヘシャの花野ラグ",
+    "ru": "Ковёр «Луга Хэся»",
+    "fr": "Tapis prairie Hexia",
+    "th": "พรมทุ่งหญ้าเหอเซี่ย",
+    "id": "Hexia Meadow Rug"
+  },
+  "icon": "decoration-hexia-meadow-rug",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

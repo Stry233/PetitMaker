@@ -1,0 +1,48 @@
+{
+  "id": "decoration-windwhisper-creek-waterwheel",
+  "category": "outdoor",
+  "name": {
+    "en": "Windwhisper Creek Waterwheel",
+    "zh": "风静听溪流水车",
+    "ja": "そよ風と小川の水車",
+    "ru": "Водяное колесо «Шум ветра и воды»",
+    "fr": "Roue à aubes ruisseau murmurevent",
+    "th": "กังหันน้ำสายลมกระซิบ",
+    "id": "Windwhisper Creek Waterwheel"
+  },
+  "icon": "decoration-windwhisper-creek-waterwheel",
+  "width": 2,
+  "height": 3,
+  "loadValue": 215.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "景观园林",
+    "Garden Landscape",
+    "装饰景观",
+    "Landscaping Decoration"
+  ]
+}

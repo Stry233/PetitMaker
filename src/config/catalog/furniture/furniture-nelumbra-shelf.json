@@ -1,0 +1,46 @@
+{
+  "id": "furniture-nelumbra-shelf",
+  "category": "furniture",
+  "name": {
+    "en": "Nelumbra Shelf",
+    "zh": "裁荷置物架",
+    "ja": "ハスの葉のラック",
+    "ru": "Стеллаж «Нелумбра»",
+    "fr": "Étagère nelumbra",
+    "th": "ชั้นวางของลายบัวตัด",
+    "id": "Nelumbra Shelf"
+  },
+  "icon": "furniture-nelumbra-shelf",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "nelumbra"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

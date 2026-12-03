@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { parseSave } from '../../../io/save/parse';
 import { serialize } from '../../../io/save/json-codec';
 import { loadParsedSave } from '../../../io/import/open-save';
@@ -27,9 +27,6 @@ import { isLaidLandmark } from '../../../core/model/landmarks';
 import { ELEVATION_MAX } from '../../../core/game/profile';
 import { getMapTemplate } from '../../../config/maps';
 import { TerrainType, type GridState, type PlacedObject, type Rotation } from '../../../core/model/types';
-
-// Every case decodes, plans and lands a whole map.
-vi.setConfig({ testTimeout: 180_000 });
 
 const FIXTURES = join(__dirname, '..', '..', 'fixtures');
 const SAVES_DIR = join(FIXTURES, 'saves');

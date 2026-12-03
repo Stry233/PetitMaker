@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
-import { I18nProvider } from '../../../../i18n/context';
+import { I18nProvider, translateFor } from '../../../../i18n/context';
 import { UnsupportedBrowserNotice } from '../../../../ui/chrome/guards/UnsupportedBrowserNotice';
 import { activeTarget } from '../../../../platform/build/deploy-targets';
 import { PREFS } from '../../../../platform/storage/prefs';
@@ -23,12 +23,12 @@ beforeEach(() => { setStoreState({ locale: 'en' }); localStorage.clear(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe('UnsupportedBrowserNotice', () => {
-  it('names the browser as unsupported inside an app and links the two downloads for this deployment', async () => {
+  it('shows the browser notice inside an app and links the two downloads for this deployment', async () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(WECHAT);
     renderNotice();
     const notice = screen.getByTestId('unsupported-browser-notice');
-    expect(notice.textContent).toContain('Unsupported browser');
-    expect(notice.textContent).toContain('use the latest Chrome or Firefox');
+    expect(notice.textContent).toContain(translateFor('en', 'browser.unsupported_title'));
+    expect(notice.textContent).toContain(translateFor('en', 'browser.unsupported_body'));
     const links = activeTarget().browserDownloads;
     expect(screen.getByRole('link', { name: /Get Chrome/ }).getAttribute('href')).toBe(links.chrome);
     expect(screen.getByRole('link', { name: /Get Firefox/ }).getAttribute('href')).toBe(links.firefox);

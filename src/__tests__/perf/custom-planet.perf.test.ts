@@ -8,7 +8,7 @@
  * ground fills the whole canvas, reported beside it. PETIT_PERF_DUMP names a directory to receive
  * the three maps as save files for browser measurements. `_harness.ts` holds the gate.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { PERF, perfSuite } from './_harness';
 import { islandConfig, makeWorld, type World } from './_fixtures';
@@ -38,8 +38,6 @@ import { CommandExecutor } from '../../core/commands/command-executor';
 import { createPlanetRegistry } from '../../rules/index';
 import { createExecutor } from '../../state/executor';
 import { generateWith } from '../_support/generation';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const s = perfSuite('custom-planet');
 const META: ShareCodeMeta = { appVersion: 'perf', saveVersion: 1 };

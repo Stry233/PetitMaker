@@ -4,11 +4,11 @@
   "name": {
     "en": "Park Stone Steps",
     "zh": "公园石阶",
-    "ja": "公園の階段",
-    "ru": "Парковые ступени",
-    "th": "บันไดสวน",
-    "id": "Tangga Taman",
-    "fr": "Marches de parc"
+    "ja": "公園の石段",
+    "ru": "Парковая каменная лестница",
+    "th": "บันไดหินสวนสาธารณะ",
+    "id": "Park Stone Steps",
+    "fr": "Marches en pierre de parc"
   },
   "aliases": [
     "white",
@@ -29,5 +29,8 @@
     }
   ],
   "icon": "ramp-park-steps",
-  "footprintColor": "#b8aeb0"
+  "footprintColor": "#b8aeb0",
+  "mainColors": [
+    "grey"
+  ]
 }

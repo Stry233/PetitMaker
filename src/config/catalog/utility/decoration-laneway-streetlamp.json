@@ -1,0 +1,46 @@
+{
+  "id": "decoration-laneway-streetlamp",
+  "category": "utility",
+  "name": {
+    "en": "Laneway Streetlamp",
+    "zh": "街巷铁艺路灯",
+    "ja": "街頭の鉄製街灯",
+    "ru": "Уличный кованый фонарь",
+    "fr": "Réverbère en fer rue urbaine",
+    "th": "โคมไฟถนนเหล็กดัดรายทาง",
+    "id": "Laneway Streetlamp"
+  },
+  "icon": "decoration-laneway-streetlamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-lamp",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "路灯"
+  ]
+}

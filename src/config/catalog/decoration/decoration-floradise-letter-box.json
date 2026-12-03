@@ -1,0 +1,53 @@
+{
+  "id": "decoration-floradise-letter-box",
+  "category": "decoration",
+  "name": {
+    "en": "Floradise Letter Box",
+    "zh": "花野栖居心意箱",
+    "ja": "花薫る里のレターボックス",
+    "ru": "Подарочный набор «Цветочная обитель»",
+    "fr": "Coffret des attentions floradis",
+    "th": "กล่องแทนใจที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Letter Box"
+  },
+  "icon": "decoration-floradise-letter-box",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

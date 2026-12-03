@@ -1,0 +1,43 @@
+{
+  "id": "greenery-laneway-pedestal-planter",
+  "category": "greenery",
+  "name": {
+    "en": "Laneway Pedestal Planter",
+    "zh": "街巷柱形花盆",
+    "ja": "街頭の柱型プランター",
+    "ru": "Уличное цилиндрическое кашпо",
+    "fr": "Pot de fleurs cylindrique rue urbaine",
+    "th": "กระถางดอกไม้ทรงกระบอกรายทาง",
+    "id": "Laneway Pedestal Planter"
+  },
+  "icon": "greenery-laneway-pedestal-planter",
+  "width": 1,
+  "height": 1,
+  "loadValue": 111,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

@@ -3,8 +3,8 @@
  * placed copy raises. The drop lands through `objects/arrangement.ts:pasteArrangement`.
  */
 import type { PlacedObject } from '../../../core/model/types';
-import { cellSet } from '../../../core/grid/grids';
-import { getFootprint } from '../../../core/grid/footprint';
+import { mixedCellSet } from '../../../core/grid/grids';
+import { bodyCells } from '../../../core/grid/footprint';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { objectRect } from '../../../state/object-geometry';
 import type { Translate } from '../../../i18n/keys';
@@ -17,12 +17,9 @@ import { ghostParts } from '../runtime/placement-ghost';
 /** Draws `objects` as a copy's ghost: their footprints outlined, marked refused unless `valid`, with
  *  each object drawn as itself. */
 export function showCopyGhost(overlay: Pick<ToolOverlay, 'showGhost' | 'showGroupPlacementGhost'>, objects: readonly PlacedObject[], valid: boolean): void {
-  const cells = objects.flatMap((obj) => {
-    const r = objectRect(obj);
-    return getFootprint(r.x, r.y, r.w, r.h);
-  });
+  const cells = objects.flatMap((obj) => bodyCells(objectRect(obj)));
   const { tiles, members } = ghostParts(objects);
-  overlay.showGhost(cellSet(PLACEMENT_GRID, cells), { placement: true, valid, tiles });
+  overlay.showGhost(mixedCellSet(PLACEMENT_GRID, cells), { placement: true, valid, tiles });
   overlay.showGroupPlacementGhost(members, valid);
 }
 

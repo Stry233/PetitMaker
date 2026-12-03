@@ -28,14 +28,13 @@ describe('validatePlanetTemplate', () => {
   it('rejects zone values out of range', () => { const t = ok(); t.zones[0]![0] = 9 as CellZone; expect(validatePlanetTemplate(t)).toBe('zones'); });
   it('rejects a plaza off the half-cell grid', () => { const t = ok(); templateAnchor(t)!.x = 2.25; expect(validatePlanetTemplate(t)).toBe('landmark'); });
   it('rejects a plaza standing on non-grass', () => { const t = ok(); t.zones[5]![5] = CellZone.Void; expect(validatePlanetTemplate(t)).toBe('landmark'); });
-  it('rejects terrain of the wrong length or height', () => {
-    const t = ok(); t.terrain = new Uint8Array(3); expect(validatePlanetTemplate(t)).toBe('terrain');
-    const u = ok(); u.terrain = new Uint8Array(32 * 32).fill(ELEVATION_MAX + 1); expect(validatePlanetTemplate(u)).toBe('terrain');
+  it('rejects terrain of the wrong cell count, too high, or unreadable', () => {
+    const t = ok(); t.cells = '3*_'; expect(validatePlanetTemplate(t)).toBe('terrain');
+    const u = ok(); u.cells = `${32 * 32}*t1:${ELEVATION_MAX + 1}`; expect(validatePlanetTemplate(u)).toBe('terrain');
+    const v = ok(); v.cells = `${32 * 32 - 1}*_,x9`; expect(validatePlanetTemplate(v)).toBe('terrain');
   });
-  it('accepts a water mask and rejects one of the wrong length or with values other than 0 and 1', () => {
-    const t = ok(); t.water = new Uint8Array(32 * 32); t.water[40] = 1; expect(validatePlanetTemplate(t)).toBeNull();
-    const u = ok(); u.water = new Uint8Array(3); expect(validatePlanetTemplate(u)).toBe('terrain');
-    const v = ok(); v.water = new Uint8Array(32 * 32).fill(2); expect(validatePlanetTemplate(v)).toBe('terrain');
+  it('accepts water and mountains with corners and fillets', () => {
+    const t = ok(); t.cells = `40*_,t2:0,t1:2:4SSS,t1:3:S2SS:P:B2,${32 * 32 - 43}*_`; expect(validatePlanetTemplate(t)).toBeNull();
   });
   it('rejects a plaza rotation off the quarter turns', () => { const t = ok(); templateAnchor(t)!.rotation = 45 as never; expect(validatePlanetTemplate(t)).toBe('landmark'); });
   it('[PLAN-07] accepts a planet without landmarks on any zones', () => { const t = ok(); t.landmarks = []; t.zones[0]![0] = CellZone.Void; expect(validatePlanetTemplate(t)).toBeNull(); });

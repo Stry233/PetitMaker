@@ -1,0 +1,53 @@
+{
+  "id": "decoration-patchwork-plant-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Patchwork Plant Plushie",
+    "zh": "拼布绿植玩具",
+    "ja": "パッチワークの植物ぬいぐるみ",
+    "ru": "Игрушечное растение из лоскутков",
+    "fr": "Peluche patchwork floral",
+    "th": "ตุ๊กตาต้นแมกไม้ผ้าต่อ",
+    "id": "Patchwork Plant Plushie"
+  },
+  "icon": "decoration-patchwork-plant-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ],
+  "gameWords": [
+    "玩偶"
+  ]
+}

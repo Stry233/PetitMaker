@@ -1,0 +1,49 @@
+{
+  "id": "decoration-research-telescope",
+  "category": "decoration",
+  "name": {
+    "en": "Research Telescope",
+    "zh": "研学望远镜",
+    "ja": "調査用望遠鏡",
+    "ru": "Телескоп учёного",
+    "fr": "Télescope de recherche",
+    "th": "กล้องส่องทางไกลการวิจัย",
+    "id": "Research Telescope"
+  },
+  "icon": "decoration-research-telescope",
+  "width": 1,
+  "height": 1,
+  "loadValue": 168.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件",
+    "娱乐",
+    "Entertainment",
+    "其他娱乐",
+    "Other Entertainment"
+  ]
+}

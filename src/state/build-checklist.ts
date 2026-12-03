@@ -22,14 +22,14 @@ import { getObjectIndex } from './object-index';
 import { placedCategories } from '../config/catalog/categories';
 import { layerName } from '../i18n/terms/layer-name';
 
-const CHECKLIST = placedCategories('checklistRank');
+const CHECKLIST = placedCategories();
 
 /** The categories a player places one by one, in the order the checklist reads them. Roads are kept
  *  apart: they are a surface laid by the brush, not a thing set down. */
 const CHECKLIST_CATEGORIES: readonly CategoryId[] = CHECKLIST.map((c) => c.id);
 
-/** The i18n key each category's card header reads under: the item shelf's own tab name, so a
- *  category is called the same thing wherever the app names it. */
+/** The i18n key each category's card header reads under: the category's name, which its shelf tab
+ *  shows where the tab holds it alone, so a category is called the same thing wherever the app names it. */
 export const CATEGORY_LABEL: Readonly<Record<string, I18nKey>> = Object.fromEntries(CHECKLIST.map((c) => [c.id, c.placement.tabKey]));
 
 export interface ChecklistItem {

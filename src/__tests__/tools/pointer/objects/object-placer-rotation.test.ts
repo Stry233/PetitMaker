@@ -6,7 +6,7 @@ import { TerrainType, type MacroCoord } from '../../../../core/model/types';
 import { ToolType } from '../../../../state/editing/vocabulary';
 import { makeState, setTerrain, makeExecutor } from '../../../_support/map-state';
 import { makeToolCtx, objectsByCatalog, placementHover } from '../../../_support/tool-ctx';
-import { getCatalogItem } from '../../../../state/catalog';
+import { __setCatalogItem, getCatalogItem } from '../../../../state/catalog';
 import { useEditorStore } from '../../../../state/store';
 import { COMMAND_BY_ID } from '../../../../editor/commands/commands';
 import { cell, point } from '../../../_support/grid';
@@ -18,8 +18,10 @@ const m = (x: number, y: number): MacroCoord => ({ x, y });
 const exec = (s: any) => makeExecutor(s);
 const noopCtx = { toggleMenu: () => {} };
 
-// Rotatable, with the flat trait, and at least three cells wider than deep (the strip case needs it).
-const HOUSE = 'building-myhouse';
+// Rotatable, with the flat trait, and at least three cells wider than deep (the strip case needs it). No shipped house is that long since
+// they took the game's 5 by 4, so a test-only one keeps the player's house's traits at 7 by 4.
+const HOUSE = 'test-long-house';
+__setCatalogItem({ ...getCatalogItem('building-myhouse')!, id: HOUSE, width: 7, height: 4 });
 const { width: W, height: H } = getCatalogItem(HOUSE)!;
 
 function reset(): void {
@@ -104,7 +106,7 @@ describe('ObjectPlacerTool: rotating the ghost before placement', () => {
 
   it('[EDIT-31] the rotation persists across consecutive placements, and resets when the armed item changes', () => {
     // Unlike `HOUSE`, the stall has no `maxCount`, so it can land twice.
-    const STALL = 'building-stall';
+    const STALL = 'other-medium-trading-rack';
     arm(STALL);
     try {
       const state = makeState(40, 40);
@@ -150,7 +152,7 @@ describe('ObjectPlacerTool: rotating the ghost before placement', () => {
     state.objects.set(obj.id, obj);
     useEditorStore.setState({ gridState: state, commandExecutor: ex, // an item is also armed
       placementRotation: 0, selection: [{ kind: 'object', id: obj.id }], ...armedEditMode({
-        item: 'building-stall', tool: ToolType.ObjectPlacer,
+        item: 'other-medium-trading-rack', tool: ToolType.ObjectPlacer,
       }) });
     try {
       COMMAND_BY_ID.get('selection.rotate_cw')!.run(noopCtx);

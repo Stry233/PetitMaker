@@ -1,0 +1,49 @@
+{
+  "id": "furniture-lunar-farside-ball-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Lunar Farside Ball Chair",
+    "zh": "月球背面球形椅",
+    "ja": "月の裏側の球形チェア  ",
+    "ru": "Сферическое кресло «Обратная сторона Луны»",
+    "fr": "Chaise ronde face cachée lunaire",
+    "th": "เก้าอี้ทรงกลมหลังดวงจันทร์",
+    "id": "Lunar Farside Ball Chair"
+  },
+  "icon": "furniture-lunar-farside-ball-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 117,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "椅子",
+    "Chairs"
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "id": "furniture-harvest-cart",
+  "category": "furniture",
+  "name": {
+    "en": "Harvest Cart",
+    "zh": "收获作物板车",
+    "ja": "作物収穫台車  ",
+    "ru": "Тележка для сбора урожая",
+    "fr": "Charrette de récolte",
+    "th": "รถเข็นเก็บเกี่ยวพืชผล",
+    "id": "Harvest Cart"
+  },
+  "icon": "furniture-harvest-cart",
+  "width": 2,
+  "height": 1,
+  "loadValue": 142.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.56
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "harvest"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

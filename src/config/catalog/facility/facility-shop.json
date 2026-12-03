@@ -6,7 +6,7 @@
     "zh": "格连商店小屋",
     "ja": "グレンマート",
     "ru": "Магазин Гленна",
-    "th": "ร้านของเกล็น",
+    "th": "กระท่อมร้านของเกล็น",
     "id": "Glenn's Goods",
     "fr": "Boutique de Glenn"
   },
@@ -17,7 +17,7 @@
   "icon": "facility-shop",
   "width": 7,
   "height": 7,
-  "loadValue": 816.7,
+  "loadValue": 716.7,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -34,5 +34,8 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "brown"
   ]
 }

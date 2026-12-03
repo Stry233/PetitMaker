@@ -1,0 +1,42 @@
+{
+  "id": "decoration-good-eats-lightbox-sign",
+  "category": "decoration",
+  "name": {
+    "en": "Good Eats Lightbox Sign",
+    "zh": "美味餐吧招牌",
+    "ja": "ダイニングバーの看板  ",
+    "ru": "Вывеска бистро",
+    "fr": "Enseigne de bistro appétissante",
+    "th": "ป้ายร้านอาหารแสนอร่อย",
+    "id": "Appetizing Bistro Sign"
+  },
+  "icon": "decoration-good-eats-lightbox-sign",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

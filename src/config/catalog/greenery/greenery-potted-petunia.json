@@ -1,0 +1,43 @@
+{
+  "id": "greenery-potted-petunia",
+  "category": "greenery",
+  "name": {
+    "en": "Potted Petunia",
+    "zh": "矮牵牛盆栽",
+    "ja": "ペチュニアの鉢植え  ",
+    "ru": "Петуния в горшке",
+    "fr": "Pétunia en pot",
+    "th": "กระถางพิทูเนีย",
+    "id": "Tanaman Pot Petunia"
+  },
+  "icon": "greenery-potted-petunia",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

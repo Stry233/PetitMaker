@@ -11,6 +11,10 @@ import { stubCanvasContext } from '../../../_support/canvas-context';
 import { anyContext } from '../../../_support/three-stand-in';
 import { cellSet } from '../../../../core/grid/grids';
 import { TERRAIN_GRID } from '../../../../core/game/profile';
+import { loadEveryModel } from '../../../_support/models';
+
+// A scene fetches the models it draws; these tests read every spec at once.
+await loadEveryModel();
 
 vi.mock('three', async (importOriginal) =>
   (await import('../../../_support/three-stand-in')).withStandInRenderer(await importOriginal()));

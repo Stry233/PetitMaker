@@ -4,11 +4,11 @@
   "name": {
     "en": "Retro Block Arch Bridge",
     "zh": "复古街区拱桥",
-    "ja": "レトロアーチ橋",
-    "ru": "Ретро-арочный мост",
-    "th": "สะพานโค้งย้อนยุค",
-    "id": "Jembatan Lengkung Retro",
-    "fr": "Pont en arc rétro"
+    "ja": "レトロな街のアーチ橋",
+    "ru": "Арочный мост старого квартала",
+    "th": "สะพานโค้งย่านย้อนยุค",
+    "id": "Retro Block Arch Bridge",
+    "fr": "Pont en arche rétro en briques"
   },
   "aliases": [
     "stone",
@@ -19,8 +19,7 @@
   "icon": "bridge-retro-arch",
   "width": 2,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 168,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -32,5 +31,8 @@
     {
       "type": "halfStep"
     }
+  ],
+  "mainColors": [
+    "brown"
   ]
 }

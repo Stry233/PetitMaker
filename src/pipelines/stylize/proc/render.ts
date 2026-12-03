@@ -13,6 +13,8 @@ import type { ProcView } from './draw';
 import { bandGeometry } from '../../../core/grid/map-chunks';
 import { applySubstrate } from './draw';
 import { fnv1a32, fnv1aInts } from '../../../core/base/hash';
+import type { NeuralListener } from '../neural/eta';
+import { loadModels } from '../../../config/catalog/models';
 
 /** A map's canonical bytes (sorted, id-normalised, provenance-free), supplied by the save codec's
  *  owner so the renderer does not depend on it. */
@@ -47,6 +49,8 @@ interface ProcRenderRequest {
    *  aquarelle pass paints over these pixels — every sprite the renderer drew survives into the
    *  painting — and the fields base is only the fallback for surfaces with no live renderer. */
   sourceImage?: CanvasImageSource;
+  /** Hears an on-device model's steps, for a pack drawn by one. */
+  listener?: NeuralListener;
 }
 
 /** The view a pack draws through, for a band of the given pixel width. */
@@ -63,7 +67,8 @@ function procView(state: GridState, maxPx: number): ProcView {
 }
 
 /** Draw one pack into a fresh canvas. Returns null where the pack id is unknown or the platform
- *  cannot give a 2D context, which is the case in the test environment. */
+ *  cannot give a 2D context, which is the case in the test environment. The fields read the models
+ *  of the map's items, which `renderProcPackAsync` has fetched by then. */
 function renderProcPack(req: ProcRenderRequest): HTMLCanvasElement | null {
   const pack = procPack(req.packId);
   if (!pack) return null;
@@ -90,6 +95,8 @@ function renderProcPack(req: ProcRenderRequest): HTMLCanvasElement | null {
 export async function renderProcPackAsync(req: ProcRenderRequest): Promise<HTMLCanvasElement | null> {
   const pack = procPack(req.packId);
   if (!pack) return null;
+  // A model that cannot be fetched leaves its items in their surface colours rather than failing the take.
+  await loadModels(Array.from(req.state.objects.values(), (obj) => obj.catalogId)).catch(() => {});
   if (!pack.drawAsync) return renderProcPack(req);
   const view = procView(req.state, req.maxPx);
   const canvas = document.createElement('canvas');
@@ -97,6 +104,6 @@ export async function renderProcPackAsync(req: ProcRenderRequest): Promise<HTMLC
   canvas.height = Math.max(1, Math.round(view.cellsH * view.pxPerCell));
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  await pack.drawAsync(ctx, buildProcFields(req.state, req.seed, req.locale), view, req.sourceImage);
+  await pack.drawAsync(ctx, buildProcFields(req.state, req.seed, req.locale), view, req.sourceImage, req.listener);
   return canvas;
 }

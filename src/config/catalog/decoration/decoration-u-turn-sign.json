@@ -1,0 +1,43 @@
+{
+  "id": "decoration-u-turn-sign",
+  "category": "decoration",
+  "name": {
+    "en": "U-Turn Sign",
+    "zh": "掉头路牌",
+    "ja": "Uターン標識  ",
+    "ru": "Дорожный знак «Разворот»",
+    "fr": "Panneau « Demi-tour »",
+    "th": "ป้ายบอกทางกลับรถ",
+    "id": "U-Turn Sign"
+  },
+  "icon": "decoration-u-turn-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 114,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ]
+}

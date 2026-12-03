@@ -63,7 +63,7 @@ function paintByHand(state: GridState, at: MacroCoord): void {
 beforeEach(() => newMap(editorPort, 'hexia'));
 
 describe('generate operation', () => {
-  it('produces the same map from the same seed whoever calls it', { timeout: 20_000 }, async () => {
+  it('produces the same map from the same seed whoever calls it', async () => {
     await generateMap(currentEditor()!, { config: config(4242), region: null });
     const first = stableSerialize(currentEditor()!.state);
 
@@ -162,7 +162,7 @@ describe('generate operation', () => {
     expect(kit.executor.historyDepth()).toBe(1);
     expect(kit.executor.getProvenanceSummary().containsProcedural).toBe(true);
     expect(kit.state.generation).toBeDefined();
-  }, 60_000);
+  });
 
   it('takes a landed candidate back to the map that was under it', async () => {
     const kit = currentEditor()!;
@@ -175,7 +175,7 @@ describe('generate operation', () => {
 
     kit.executor.undo();
     expect(withIds(kit.state)).toBe(before);
-  }, 60_000);
+  });
 
   it('takes a landing cancelled mid-replay back whole, leaving the map and its history as they were', async () => {
     const kit = currentEditor()!;
@@ -200,7 +200,7 @@ describe('generate operation', () => {
     expect(outcome.cancelled).toBe(true);
     expect(mapOnly(kit.state)).toBe(before);
     expect(kit.executor.historyDepth()).toBe(depth);
-  }, 60_000);
+  });
 
   it('lands a second candidate by reuse once the first has been taken back', async () => {
     const kit = currentEditor()!;
@@ -213,7 +213,7 @@ describe('generate operation', () => {
 
     // Undo restored the map both were built on, so the second lands by reuse.
     expect(withIds(kit.state)).toBe(withIds(second!.state));
-  }, 90_000);
+  });
 
   /**
    * A full run clears before it builds, and a planet clears to the same ground a blank map does, so a
@@ -234,7 +234,7 @@ describe('generate operation', () => {
 
     kit.executor.undo();
     expect(mapOnly(kit.state)).toBe(landedFirst);
-  }, 120_000);
+  });
 
   /** A paint the run's own clearing erases does not invalidate the candidate. */
   it('lands the card over a hand paint the run would erase anyway', async () => {
@@ -247,7 +247,7 @@ describe('generate operation', () => {
     expect([...kit.state.objects.keys()]).toEqual([...candidate!.state.objects.keys()]);
     expect(withoutIds(kit.state)).toBe(withoutIds(candidate!.state));
     expect(kit.executor.historyDepth()).toBe(2);   // the hand stroke, then the run
-  }, 90_000);
+  });
 
   /** A scoped run keeps its surroundings, so a paint outside the region invalidates the validated
    *  commands and the recipe runs again. */
@@ -264,7 +264,7 @@ describe('generate operation', () => {
     // Fresh ids show the generator ran again.
     expect([...kit.state.objects.keys()]).not.toEqual([...candidate!.state.objects.keys()]);
     expect(kit.executor.historyDepth()).toBe(2);   // the hand stroke, then the run
-  }, 90_000);
+  });
 
   it('spares a hand-placed object inside the region while clearing the generated ones', async () => {
     const kit = currentEditor()!;

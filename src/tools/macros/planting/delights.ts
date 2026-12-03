@@ -17,10 +17,10 @@ import { makeRng } from '../../../core/base/rng';
 import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
 import { TerrainType, type GridState, type MacroCoord } from '../../../core/model/types';
 import type { CategoryRole } from '../../../core/model/traits';
-import { categoryWithRole, getCatalogItem, getPlaceableByRole } from '../../../state/catalog';
+import { getCatalogItem, getPlaceableByRole } from '../../../state/catalog';
 import { makeCtx, tryDecorate, type PlaceCtx } from '../../placement/object';
 import type { MacroContext } from '../context';
-import { CLIMAX_STAGE, isGrand, successionPalette, tierOf } from './succession';
+import { CLIMAX_STAGE, isGrand, rolePalette, tierOf } from './succession';
 import { PLANT_SET_PIECES } from '../../../config/catalog/plant-species';
 import { SPRAY_MIN_RADIUS } from '../spray-size';
 
@@ -132,7 +132,7 @@ const pick = (pool: readonly string[], seed: number): string => pool[makeRng(see
 
 /** The ordinary climax trees — the wood a grand specimen stands apart from. */
 function climaxTrees(): string[] {
-  const palette = successionPalette(categoryWithRole('canopy'))!;
+  const palette = rolePalette('canopy')!;
   return getPlaceableByRole('canopy')
     .map((i) => i.id)
     .filter((id) => !isGrand(id, palette) && tierOf(id, palette) === CLIMAX_STAGE);
@@ -149,7 +149,7 @@ const PIECES: readonly Piece[] = [
     lay: (place, { centre, radius, seed }) => {
       const cx = Math.round(centre.x), cy = Math.round(centre.y);
       const wood = climaxTrees();
-      let laid = tryDecorate(place, successionPalette(categoryWithRole('canopy'))!.grand, cx, cy) ? 1 : 0;
+      let laid = tryDecorate(place, rolePalette('canopy')!.grand, cx, cy) ? 1 : 0;
       if (wood.length === 0) return laid;
       const sp = pick(wood, seed ^ SPECIES_SALT);
       for (const c of ringCells(cx, cy, Math.max(3, Math.round(radius * 0.8)))) {
@@ -164,7 +164,7 @@ const PIECES: readonly Piece[] = [
     id: 'orchard',
     lead: 'canopy',
     lay: (place, { centre, radius, seed }) => {
-      const palette = successionPalette(categoryWithRole('canopy'))!;
+      const palette = rolePalette('canopy')!;
       const pool = getPlaceableByRole('canopy')
         .map((i) => i.id)
         .filter((id) => !isGrand(id, palette));

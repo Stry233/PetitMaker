@@ -1,7 +1,7 @@
 /**
  * The commands over the two libraries: the blueprint library's folders, names and order, and the
- * saved planets with the planet the map stands on and the planet editor's session (its start, its
- * leave and its save). Each calls the verb its control calls, so a
+ * saved planets with the planet the map stands on, the start question's answer and the planet
+ * editor's session (its start, its leave and its save). Each calls the verb its control calls, so a
  * notice the control raises is raised here too. A name a caller gives passes the text check a name
  * field runs before it is written; nothing here deletes a blueprint, a folder or a planet. A file
  * goes out only behind the export notice its caller's context shows (`CommandContext.exportNotice`).
@@ -27,7 +27,11 @@ import {
 } from '../session/planet-editing';
 import { renamePlanetEntry, shownPlanetEntries } from '../session/planet-library';
 import { shownPlanetName } from '../session/planet-names';
-import { changePlanet, planetPick, type PlanetChoice } from '../session/planet-switch';
+import { changePlanet, defaultStart, planetPick, startsOffered, type PlanetChoice } from '../session/planet-switch';
+import { answerStartChoice } from '../session/start-choice';
+import { NEW_MAP_STARTS } from '../../platform/storage/prefs';
+import type { PlanetStart } from '../../core/model/template';
+import { hasCarriableContent } from '../operations/transfer-map';
 import { type Command, type CommandArg, type CommandRefusal, type CommandResult, type CommandValue, refuse, NO_MAP, NAME_ISSUES } from './types';
 
 const store = () => useEditorStore.getState();
@@ -389,7 +393,7 @@ const PLANET_COMMANDS: readonly Command[] = [
   },
   {
     id: 'planets.switch', effect: 'outward', target: 'app', labelKey: 'modal.new_title',
-    description: 'Moves the map to another planet, as Change planet does with the build carried along: what fits the new planet comes over and the rest is left behind, the Change planet window closes and the arrival notice says what came along. The undo history is discarded and cannot be brought back. Opening a planet empty is the user\'s own to do in the Change planet window.',
+    description: 'Moves the map to another planet as Change planet\'s default does: a map holding a build carries it along, so what fits the new planet comes over and the rest is left behind; a map with nothing built opens the planet from its original terrain where it has one. The Change planet window closes and the arrival notice says what came along. The undo history is discarded and cannot be brought back. Opening a planet from flat ground, or leaving the build behind, is the user\'s own to do in the Change planet window.',
     args: [
       { name: 'planet', kind: 'string', shown: planetShown, description: `${PLANETS_LIST}: a built-in or a saved one, other than the planet the map stands on.` },
     ],
@@ -403,20 +407,35 @@ const PLANET_COMMANDS: readonly Command[] = [
       if (!choice) return refuse(`No planet has the id ${String(planet)}; planets.list gives the ids.`);
       const pick = planets(choice.key);
       if (pick.startingOver) return refuse(`The map already stands on ${quoted(choice.name)}.`);
+      const open = store().gridState;
+      const offered = startsOffered({ target: choice.template, startingOver: false, hasBuild: !!open && hasCarriableContent(open) });
+      const start = defaultStart(offered, store().newMapStart);
       return new Promise<CommandResult>((resolve) => {
-        const started = changePlanet(pick.target, true, (end) => {
+        const started = changePlanet(pick.target, start, (end) => {
           if (end === 'failed') {
             resolve(refuse('The switch failed and the open map stands as it was.'));
           } else if (store().gridState?.template.id !== choice.template.id) {
-            resolve(`The build was carried towards ${quoted(choice.name)}, and it changes what stands under a landmark there, so the planet opens once the user has chosen in the repair window.`);
+            resolve(start === 'carry'
+              ? `The build was carried towards ${quoted(choice.name)}, and it changes what stands under a landmark there, so the planet opens once the user has chosen in the repair window.`
+              : `${quoted(choice.name)}'s original terrain needs the repair, so the planet opens once the user has chosen in the repair window.`);
           } else if (end?.carried) {
             resolve(`The map now stands on ${quoted(choice.name)}. Carried over: ${tally(end.moved)}; left behind: ${tally(end.dropped)}. The undo history was discarded.`);
           } else {
-            resolve(`The map now stands on ${quoted(choice.name)} with nothing to carry over. The undo history was discarded.`);
+            const from = start === 'original' ? ', opened from its original terrain,' : '';
+            resolve(`The map now stands on ${quoted(choice.name)}${from} with nothing to carry over. The undo history was discarded.`);
           }
         });
         if (!started) resolve(refuse('A planet switch is already under way.'));
       });
+    },
+  },
+  {
+    id: 'planets.first_start', effect: 'outward', target: 'map', labelKey: 'planet.start_question_title',
+    description: 'Answers the start question the editor asks once per browser: the open map, which holds no build, opens afresh on the same planet from its original terrain or from flat ground, and every new map starts that way from then on. It runs only while that question is on screen.',
+    args: [{ name: 'value', kind: 'enum', values: NEW_MAP_STARTS, description: 'How the map starts.', labels: { original: 'planet.start_original', flat: 'planet.start_flat' } }],
+    invoke({ value }) {
+      if (!answerStartChoice(value as PlanetStart)) return refuse('The start question is not on screen; it is asked once per browser, after the welcome tips.');
+      return value === 'original' ? 'The map opens from its planet\'s original terrain, as new maps will.' : 'The map opens from flat ground, as new maps will.';
     },
   },
 ];

@@ -1,0 +1,43 @@
+{
+  "id": "decoration-winter-plum-crane-incense-burner",
+  "category": "decoration",
+  "name": {
+    "en": "Winter Plum Crane Incense Burner",
+    "zh": "不知寒梅鹤香炉",
+    "ja": "雪中寒梅のツル型香炉  ",
+    "ru": "Курильница «Журавль и слива»",
+    "fr": "Encensoir en forme de grue prune d'hiver",
+    "th": "กระถางธูปกระเรียนดอกเหมยท้าลมหนาว",
+    "id": "Winter Plum Crane Incense Burner"
+  },
+  "icon": "decoration-winter-plum-crane-incense-burner",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "winter-plum"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

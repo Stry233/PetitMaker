@@ -4,10 +4,10 @@
   "name": {
     "en": "Red Sunflower",
     "zh": "红向日葵",
-    "ja": "レッドヒマワリ",
+    "ja": "赤いヒマワリ",
     "ru": "Красный подсолнух",
-    "th": "ทานตะวันแดง",
-    "id": "Bunga Matahari Merah",
+    "th": "ทานตะวันสีแดง",
+    "id": "Red Sunflower",
     "fr": "Tournesol rouge"
   },
   "aliases": [
@@ -18,8 +18,7 @@
   "iconColor": "#b35d41",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -33,5 +32,9 @@
   "plant": {
     "species": "flower-sunflower",
     "colorFamily": "red"
-  }
+  },
+  "mainColors": [
+    "red",
+    "orange"
+  ]
 }

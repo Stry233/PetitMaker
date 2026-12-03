@@ -1,0 +1,53 @@
+{
+  "id": "furniture-flutterling-round-coffee-table",
+  "category": "furniture",
+  "name": {
+    "en": "Flutterling Round Coffee Table",
+    "zh": "蝶映圆茶几",
+    "ja": "バタフライのティーテーブル",
+    "ru": "Круглый чайный столик «Бабочки»",
+    "fr": "Table basse ronde papillonnage",
+    "th": "โต๊ะกาแฟทรงกลมแสงผีเสื้อ",
+    "id": "Flutterling Round Coffee Table"
+  },
+  "icon": "furniture-flutterling-round-coffee-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 147.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.57
+    }
+  ],
+  "furnishing": {
+    "part": "low-table"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "茶几",
+    "柜台",
+    "Cabinets",
+    "床头柜",
+    "Nightstands"
+  ]
+}

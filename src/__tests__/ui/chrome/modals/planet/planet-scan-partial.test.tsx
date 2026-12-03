@@ -43,7 +43,7 @@ describe('a partly covered scan', () => {
       fireEvent.click(await screen.findByTestId('planet-import-video'));
       const input = await screen.findByTestId('scan-file');
       fireEvent.change(input, { target: { files: [new File([new Uint8Array(4)], 'scan.mp4', { type: 'video/mp4' })] } });
-      await waitFor(() => expect(useEditorStore.getState().planetSession?.review).toBeTruthy(), { timeout: 3000 });
+      await waitFor(() => expect(useEditorStore.getState().planetSession?.review).toBeTruthy());
       expect(toasts).toContain(translate('planet.scan_partial', { percent: 80 }));
     } finally {
       stop();

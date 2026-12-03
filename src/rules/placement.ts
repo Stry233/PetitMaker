@@ -15,20 +15,22 @@ import {
   type PlaceObjectCommand,
   type PlacedObject,
   type PlacementTrait,
+  type StandingSurface,
   type ValidationError,
 } from '../core/model/types';
 import { getCell } from '../core/model/grid-model';
-import { coveredCells, footprintCells } from '../core/grid/footprint';
-import { realSurface, surfaceElevation } from '../core/domain/terrain/terrain-surface';
+import { footprintCells, terrainCellsUnder } from '../core/grid/footprint';
+import { realSurface, standingSurfaceOf, surfaceElevation } from '../core/domain/terrain/terrain-surface';
 import { getAllItems, getCatalogItem, itemRole } from '../state/catalog';
-import { getPlacedObjectSize, objectRect, onItemGrid, placedFootprint } from '../state/object-geometry';
+import { getPlacedObjectSize, objectRect, onItemGrid } from '../state/object-geometry';
 import { entriesNear, getObjectIndex } from '../state/object-index';
 import { bridgeSpanHolds, detectBridgeSpan } from '../core/domain/terrain/bridge-span';
 import { detectRampSpan, rampSpanHolds } from '../core/domain/terrain/ramp-span';
 import { BASE_SUPPORT, PLACEMENT_GRID, TERRAIN_GRID } from '../core/game/profile';
 import { BUILDABLE_ZONES, SAND_ZONE, zoneName } from '../core/game/zones';
 import { evidenceOn } from '../core/grid/grids';
-import { findTrait, isSelfSnappingTrait, RAMP_UPPER_RUN, type SelfSnappingTrait } from '../core/model/traits';
+import { findTrait, isSelfSnappingTrait, RAMP_UPPER_RUN, ridesTables, standsOn, terrainSurfacesOf, type SelfSnappingTrait } from '../core/model/traits';
+import { tableStanding, tableUnder } from '../state/table-top';
 import type { Rect } from '../core/grid/rect';
 import type { RuleMessageKey } from './messages';
 import { definePreRule, type Fail } from './define';
@@ -72,27 +74,55 @@ const TRAIT_RESOLVERS: { [K in SelfSnappingTrait]: TraitResolver<K> } = {
 };
 
 /**
- * The `flat` trait's own test: every cell of the sweep for a `w` x `h` body anchored at `pos` whose
- * surface is water or off `base`. The sweep is the covered footprint plus one cell past the last on
- * each axis (the dual-grid margin), by covered cells rather than `pos` plus an integer offset, so a
- * half-integer anchor never probes a fractional cell. Off-map cells report nothing. A generator that
- * must foresee the refusal asks this.
+ * The `flat` trait's own test: every terrain cell the footprint `body` rests on
+ * (`core/grid/footprint.ts:terrainCellsUnder`) whose surface is off `base`, or is water unless
+ * `onWater` lets the body stand there. On whole cells that is the covered footprint plus one cell past
+ * the last on each axis (the dual-grid margin); a half-cell anchor or side rests on fewer. Off-map
+ * cells report nothing.
  */
-export function flatSweepOffenders(state: GridState, pos: MacroCoord, w: number, h: number, base: number): MacroCoord[] {
-  const xs = coveredCells(pos.x, w, 'x');
-  const ys = coveredCells(pos.y, h, 'y');
-  const sweepXs = [...xs, xs[xs.length - 1]! + 1];
-  const sweepYs = [...ys, ys[ys.length - 1]! + 1];
+function unlevelCells(state: GridState, body: Rect, base: number, onWater: boolean): MacroCoord[] {
   const offenders: MacroCoord[] = [];
-  for (const cy of sweepYs) {
-    for (const cx of sweepXs) {
-      const cell = getCell(state.cells, cx, cy);
-      if (!cell) continue;
-      const surf = realSurface(cell.terrain);
-      if (surf?.type === TerrainType.Water || (surf?.elevation ?? 0) !== base) offenders.push({ x: cx, y: cy });
-    }
+  for (const c of terrainCellsUnder(body)) {
+    const cell = getCell(state.cells, c.x, c.y);
+    if (!cell) continue;
+    const surf = realSurface(cell.terrain);
+    if ((!onWater && surf?.type === TerrainType.Water) || (surf?.elevation ?? 0) !== base) offenders.push(c);
   }
   return offenders;
+}
+
+/** `unlevelCells` for a `w` x `h` body anchored at `pos` that stands on ground only: what a
+ *  generator that must foresee the flat refusal asks. */
+export function flatSweepOffenders(state: GridState, pos: MacroCoord, w: number, h: number, base: number): MacroCoord[] {
+  return unlevelCells(state, { x: pos.x, y: pos.y, w, h }, base, false);
+}
+
+/** The refusal of an item that may stand on one surface alone and finds another under it. */
+const ONE_SURFACE_ONLY: Record<StandingSurface, RuleMessageKey> = {
+  ground: 'error.placement_not_flat',
+  water: 'error.needs_water',
+  table: 'error.needs_table',
+};
+
+/**
+ * The `surfaces` test on terrain: the terrain cells the footprint `body` of `item` rests on that keep it
+ * from standing wholly on one terrain surface it allows, none when it does. Cells of a surface it
+ * may not stand on come first, every cell for an item that stands on tables alone; a footprint across
+ * two surfaces it allows names the cells of the one fewer of them lie on. Off-map cells report nothing.
+ */
+function surfaceOffenders(state: GridState, item: CatalogItem, body: Rect): MacroCoord[] {
+  const allowed = terrainSurfacesOf(item);
+  const bySurface = new Map<StandingSurface, MacroCoord[]>();
+  for (const c of terrainCellsUnder(body)) {
+    const cell = getCell(state.cells, c.x, c.y);
+    if (!cell) continue;
+    const surface = standingSurfaceOf(cell.terrain);
+    const list = bySurface.get(surface);
+    if (list) list.push(c); else bySurface.set(surface, [c]);
+  }
+  const refused = [...bySurface].filter(([surface]) => !allowed.includes(surface)).flatMap(([, cells]) => cells);
+  if (refused.length > 0 || bySurface.size < 2) return refused;
+  return [...bySurface.values()].reduce((fewest, cells) => (cells.length < fewest.length ? cells : fewest));
 }
 
 /** Open cells between two footprints, the larger of the two axes' gaps (0 where they touch or
@@ -130,7 +160,7 @@ export function spacingClash(
     const theirs = findTrait(e.item, 'exclusionRadius');
     const need = Math.max(own.radius, theirs?.radius ?? 0);
     if (!theirs || footprintGap(rect, e.rect) >= need) continue;
-    offenders.push(...placedFootprint(e.obj));
+    offenders.push(...footprintCells(e.rect.x, e.rect.y, e.rect.w, e.rect.h));
     first ??= { message: spacingMessage(item, e.item), n: need };
   }
   return first && { offenders, ...first };
@@ -159,19 +189,18 @@ const SAND = zoneName(SAND_ZONE);
 
 const TRAIT_VALIDATORS: { [K in PlacementTrait['type']]: TraitEntry<K> } = {
   flat: {
-    description: 'The whole footprint, and one more cell to its right and below, stands at one elevation with no water.',
-    validate(_trait, { cmd, state, footprint, pos, fail }) {
-      const first = footprint[0];
-      if (!first) return [];
-      const firstCell = getCell(state.cells, first.x, first.y);
-      const baseElev = surfaceElevation(firstCell?.terrain);
+    description: 'Every terrain cell its footprint rests on (on whole cells, the footprint and one more cell to its right and below) stands at one elevation, with no water unless its `surfaces` include water. An item standing on a table stands on its top and asks nothing of the terrain.',
+    validate(_trait, { item, cmd, state, footprint, pos, fail }) {
+      if (footprint.length === 0 || tableUnder(state, cmd.object, item)) return [];
       // Use the rotated footprint so the flat check covers the cells the object
       // actually occupies (matching V-ZONE-01 / V-PLACE-OVERLAP). A raw item.width/
       // height read tests a transposed region for a rotated non-square item, letting
       // part of the real footprint sit off a flat surface.
-      const { w, h } = getPlacedObjectSize(cmd.object);
+      const body = { ...pos, ...getPlacedObjectSize(cmd.object) };
+      const first = terrainCellsUnder(body)[0]!;
+      const baseElev = surfaceElevation(getCell(state.cells, first.x, first.y)?.terrain);
       // The offenders may sit outside the footprint: the sweep reaches one cell past it.
-      const offenders = flatSweepOffenders(state, pos, w, h, baseElev);
+      const offenders = unlevelCells(state, body, baseElev, standsOn(item, 'water'));
       if (offenders.length > 0) return [fail('error.placement_not_flat', evidenceOn(TERRAIN_GRID, offenders))];
       return [];
     },
@@ -242,7 +271,35 @@ const TRAIT_VALIDATORS: { [K in PlacementTrait['type']]: TraitEntry<K> } = {
   // Read by `state/object-geometry:hasHalfStep`; an item without it is what the fractional-position
   // guard in the rule refuses.
   halfStep: {
-    description: 'May anchor on half cells on both axes; an item without the trait anchors on whole cells.',
+    description: 'May anchor on half cells on both axes, so a footprint with a half-cell side, or a deck aligning with the terrain, sits flush against whole-cell neighbours; an item without the trait anchors on whole cells.',
+    validate: passive,
+  },
+  surfaces: {
+    description: 'The surfaces it may stand on, `on`: `ground` (bare ground or a mountain top), `water` (where it stands at the water\'s own layer) or `table` (the top of an item carrying `tableTop`). Every terrain cell its footprint rests on is of one surface it allows, never part on one and part on another; on a table its footprint lies wholly within the table\'s, never partly. An item without the trait stands on ground only.',
+    validate(_trait, { item, cmd, state, footprint, pos, fail }) {
+      const terrain = terrainSurfacesOf(item);
+      if (ridesTables(item)) {
+        const standing = tableStanding(state, cmd.object, item);
+        if (standing === 'on') return [];
+        if (standing === 'across') {
+          return [fail(terrain.length === 0 ? ONE_SURFACE_ONLY.table : 'error.across_table', evidenceOn(PLACEMENT_GRID, footprint))];
+        }
+      }
+      const offenders = surfaceOffenders(state, item, { ...pos, ...getPlacedObjectSize(cmd.object, item) });
+      if (offenders.length === 0) return [];
+      const message = terrain.length === 0 ? ONE_SURFACE_ONLY.table
+        : terrain.length === 1 ? ONE_SURFACE_ONLY[terrain[0]!] : 'error.across_surfaces';
+      return [fail(message, evidenceOn(TERRAIN_GRID, offenders))];
+    },
+  },
+  // Read by `state/table-top.ts`, which finds what stands on a table from footprints alone.
+  tableTop: {
+    description: 'A table: an item whose `surfaces` include `table` stands on its top, `height` cells above the ground the table stands on, wherever its footprint lies wholly within the table\'s. It shares cells with that table alone, never with another item on it, and moves, turns, flips, copies and deletes with the table.',
+    validate: passive,
+  },
+  // Read by V-PLACE-OVERLAP, the object index's pick order and the 2D object layer.
+  rug: {
+    description: 'A rug: it lies flat on the ground and adds no height. Any solid but another rug or a landmark may share its cells, standing on the ground under it as if the rug were not there, and a rug may be laid under such solids; it draws and is picked beneath them. Moving or deleting a rug leaves what stands on it, and moving or deleting what stands on it leaves the rug.',
     validate: passive,
   },
   // Read by the planet session (editor/operations/planet-session).
@@ -258,7 +315,7 @@ export const TRAIT_DESCRIPTIONS: ReadonlyMap<PlacementTrait['type'], string> = n
 );
 
 /**
- * The half-cell grid is a trait-granted exception (halfStep, ramps/bridges only): a fractional
+ * The half-cell grid is a trait-granted exception (halfStep): a fractional
  * position on any other item is refused before any trait runs, since an item without the trait
  * never reaches a 'halfStep' validator of its own to catch this itself. The exception is half cells
  * and nothing finer: an anchor off both grids would otherwise reach detection, which reads it as

@@ -1,0 +1,47 @@
+{
+  "id": "furniture-holiday-darkwood-stall",
+  "category": "furniture",
+  "name": {
+    "en": "Holiday Darkwood Stall",
+    "zh": "假日深木小摊",
+    "ja": "ホリデーの木製屋根の屋台  ",
+    "ru": "Киоск из тёмного дерева «Каникулы»",
+    "fr": "Échoppe en bois sombre Vacances",
+    "th": "แผงไม้สีเข้มวันหยุด",
+    "id": "Holiday Darkwood Stall"
+  },
+  "icon": "furniture-holiday-darkwood-stall",
+  "width": 2,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "holiday"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

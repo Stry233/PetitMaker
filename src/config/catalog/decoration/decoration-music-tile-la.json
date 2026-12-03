@@ -1,0 +1,43 @@
+{
+  "id": "decoration-music-tile-la",
+  "category": "decoration",
+  "name": {
+    "en": "Music Tile: La",
+    "zh": "音乐地砖啦",
+    "ja": "音楽タイル・ラ",
+    "ru": "Музыкальная плитка «Ля»",
+    "fr": "Dalle musicale : La",
+    "th": "กระเบื้องดนตรี ลา",
+    "id": "Music Tile: La"
+  },
+  "icon": "decoration-music-tile-la",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "music-tiles"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

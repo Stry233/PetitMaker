@@ -4,10 +4,10 @@
   "name": {
     "en": "Red Amaryllis",
     "zh": "红朱顶红",
-    "ja": "レッドアマリリス",
+    "ja": "赤いアマリリス",
     "ru": "Красный амариллис",
-    "th": "ว่านสี่ทิศแดง",
-    "id": "Amarilis Merah",
+    "th": "ว่านสี่ทิศสีแดง",
+    "id": "Red Amaryllis",
     "fr": "Amaryllis rouge"
   },
   "icon": "flower-amaryllis",
@@ -28,5 +28,8 @@
   "plant": {
     "species": "flower-amaryllis",
     "colorFamily": "red"
-  }
+  },
+  "mainColors": [
+    "red"
+  ]
 }

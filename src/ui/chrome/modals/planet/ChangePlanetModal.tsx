@@ -8,7 +8,10 @@ import type { GridState, MapTemplate } from '../../../../core/model/types';
 import { mapChunkAxes } from '../../../../core/grid/map-chunks';
 import { JSON_ACCEPT } from '../../../../io/import/facts';
 import { hasCarriableContent } from '../../../../editor/operations/transfer-map';
-import { changePlanet, pickStepGoes, planetPick, switchFooter, type SwitchStep } from '../../../../editor/session/planet-switch';
+import {
+  changePlanet, defaultStart, planetPick, startsOffered, switchFooter, type StartChoice, type SwitchStep,
+} from '../../../../editor/session/planet-switch';
+import { hasOriginalTerrain } from '../../../../core/model/template';
 import {
   downloadPlanetFile, duplicatePlanetEntry, importPlanetFile, removePlanetEntry, type PlanetEntry,
 } from '../../../../editor/session/planet-library';
@@ -32,7 +35,7 @@ import { ERROR, PANEL_EDGE } from '../../../design/tokens';
 import { MOTIONS } from '../../../design/motion/registry';
 import { seconds } from '../../../design/motion';
 import { useTransition } from '../../../design/motion/use-motion';
-import { PlanetCarryStep, useCarryPreview, type Carry } from './PlanetCarryStep';
+import { PlanetStartStep, useCarryPreview } from './PlanetStartStep';
 import { ControlConfirm } from '../../../primitives/ControlConfirm';
 import { PlanetStep } from './PlanetStep';
 import { PlanetNameField, usePlanetNameReview } from './PlanetNameField';
@@ -49,8 +52,8 @@ import { pressCommand } from '../../../../editor/commands/run';
 interface ChangePlanetModalProps extends WindowProps {
   /** Stands in for the switch (`editor/session/planet-switch.ts:changePlanet`) where the window is a
    *  picture, which must not move the visitor's map: it is handed `target` (a built-in's id, or any
-   *  other planet's template) and whether the build comes along. */
-  onSwitch?: (target: string | MapTemplate, carry: boolean) => void;
+   *  other planet's template) and how the map starts there. */
+  onSwitch?: (target: string | MapTemplate, start: StartChoice) => void;
   /** Whether the planet editor can open over the current map, as the frame reads it with the
    *  assistant's job; the window's editor entries press `planet.edit`, and a picture passes none. */
   canEditPlanet?: boolean;
@@ -169,9 +172,10 @@ function ChangePlanetBody(
     if (initialChosen) setChosenKey(initialChosen);
   }
   const [step, setStep] = useState<SwitchStep>('pick');
-  const [carry, setCarry] = useState<Carry>('carry');
+  const [start, setStart] = useState<StartChoice>('flat');
   const [asking, setAsking] = useState<Asking>(null);
   const busy = useEditorStore((s) => s.planetSwitching);
+  const preferred = useEditorStore((s) => s.newMapStart);
   const renameRef = useRef<HTMLButtonElement>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
 
@@ -185,11 +189,12 @@ function ChangePlanetBody(
     entries: library.entries, locale, here: currentTemplate ? { template: currentTemplate, name: currentName } : null, chosenKey,
   }), [library.entries, locale, currentTemplate, currentName, chosenKey]);
   const entry = chosen.entry;
+  const offered = useMemo(() => startsOffered({ target: chosen.template, startingOver, hasBuild }), [chosen.template, startingOver, hasBuild]);
 
   const reduced = useReducedMotionConfig() === true;
   // The replay takes the thread, so it waits for the step's crossfade and the card's glide to land.
   const settleMs = reduced ? 0 : Math.max(seconds('section.opacity'), seconds('modal.resize')) * 1000;
-  const carryPreview = useCarryPreview(gridState ?? null, chosen.template, open && step === 'carry', settleMs);
+  const carryPreview = useCarryPreview(gridState ?? null, chosen.template, open && step === 'start' && offered.includes('carry'), settleMs);
   const body = useSizeGlide<HTMLDivElement>({ change: `${open}|${step}|${busy}|${locale}`, axis: 'height', motionId: 'modal.resize' });
   // The control that moved the step leaves with it, so focus lands on the new step's own choice.
   const stepMoved = useRef(false);
@@ -198,7 +203,7 @@ function ChangePlanetBody(
     if (!stepMoved.current) return;
     stepMoved.current = false;
     const root = body.ref.current;
-    const landing = step === 'carry'
+    const landing = step === 'start'
       ? root?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
       : root?.querySelector<HTMLElement>('[aria-pressed="true"]'); // the chosen planet's row
     landing?.focus();
@@ -208,11 +213,11 @@ function ChangePlanetBody(
 
   const choose = (key: string) => { setAsking(null); setChosenKey(key); };
 
-  const go = (bring: boolean) => { onSwitch(target, bring); };
+  const go = (way: StartChoice) => { onSwitch(target, way); };
 
   const primary = () => {
-    if (pickStepGoes(startingOver, hasBuild) === 'switch') go(false);
-    else { setCarry('carry'); toStep('carry'); }
+    if (offered.length === 1) go(offered[0]!);
+    else { setStart(defaultStart(offered, preferred)); toStep('start'); }
   };
 
   // The press on Export first closes this window; the export window opens in its place.
@@ -243,7 +248,7 @@ function ChangePlanetBody(
   };
 
   const chunks = chunkCount(chosen.template);
-  const footer = switchFooter({ step, startingOver, hasBuild, unsaved });
+  const footer = switchFooter({ step, offered, startingOver, hasBuild, unsaved });
   const showExportFirst = footer.exportFirst;
   const verb = footer.verb === 'switch' ? t('planet.switch_to', { name: chosen.name })
     : footer.verb === 'start-over' ? t('planet.start_over_on', { name: chosen.name })
@@ -258,7 +263,8 @@ function ChangePlanetBody(
   );
   const preview = (
     <PreviewSwap key="preview" choiceKey={chosen.key} {...(columns === 1 ? { style: stackedPreview } : {})}>
-      <PlanetPreview template={chosen.template} state={startingOver ? gridState ?? undefined : undefined}
+      <PlanetPreview template={chosen.template}
+        {...(startingOver && gridState ? { state: gridState } : hasOriginalTerrain(chosen.template) ? { start: 'original' as const } : {})}
         label={chosen.name} size={t('planet.chunks', chunks)}
         toolbar={(
           <AnimatePresence initial={false}>
@@ -281,9 +287,9 @@ function ChangePlanetBody(
         <div style={stepsStyle}>
           <AnimatePresence mode="popLayout" initial={false}>
             <PlanetStep key={step}>
-              <WindowHeader reserve titleId={step === 'carry' ? titleId : undefined}
-                title={step === 'carry' ? t('planet.switch_to', { name: chosen.name }) : t('modal.new_title')}
-                {...(step === 'carry' ? { back: { label: t('planet.back'), onPress: () => toStep('pick') } } : {})}
+              <WindowHeader reserve titleId={step === 'start' ? titleId : undefined}
+                title={step === 'pick' ? t('modal.new_title') : startingOver ? t('planet.start_over_on', { name: chosen.name }) : t('planet.switch_to', { name: chosen.name })}
+                {...(step === 'start' ? { back: { label: t('planet.back'), onPress: () => toStep('pick') } } : {})}
                 close={{ label: t('hint.close'), onPress: close }} />
 
               {step === 'pick' ? (
@@ -296,7 +302,8 @@ function ChangePlanetBody(
                 )
               ) : (
                 <WindowBody>
-                  <PlanetCarryStep target={chosen.template} preview={carryPreview} carry={carry} onCarry={setCarry} labelledBy={titleId} />
+                  <PlanetStartStep target={chosen.template} offered={offered} preview={carryPreview} start={start} onStart={setStart}
+                    hasBuild={hasBuild} labelledBy={titleId} />
                 </WindowBody>
               )}
             </PlanetStep>
@@ -308,7 +315,7 @@ function ChangePlanetBody(
           cancel={<ActionButton appearance="tertiary" hoverFill={skin.inset} onClick={close}>{t('delete.cancel')}</ActionButton>}
           primary={(
             <ActionButton appearance="primary" data-testid="planet-switch" busy={busy} disabled={verbDisabled} style={columns === 2 ? primaryStyle : stackedPrimaryStyle}
-              onClick={() => (step === 'carry' ? go(hasBuild && carry === 'carry') : primary())}>
+              onClick={() => (step === 'start' ? go(offered.includes(start) ? start : defaultStart(offered, preferred)) : primary())}>
               {verb}
             </ActionButton>
           )}

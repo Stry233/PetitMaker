@@ -1,6 +1,6 @@
 /*
  * The session's contact sheet: Original, every take in order, then the card for a job in flight (the one
- * place a running job is reported). Ghost slots keep six slots drawn, so a take fills a slot rather than
+ * place a running job is reported, an on-device take's progress included). Ghost slots keep six slots drawn, so a take fills a slot rather than
  * growing the row; past what the row shows (six, fewer on a narrow row) it scrolls sideways. Reaching
  * for a take (`useReveal`) tries it on the canvas, a press keeps it and so shows it too; the retire
  * square is the card's sibling, since a button cannot nest in a button, and in touch mode it stands on
@@ -10,38 +10,36 @@ import { ActionButton } from '../../../../primitives/ActionButton';
 import { useNameReveal } from '../../../../primitives/use-name-reveal';
 import { useSurfaceZoom } from '../../../../design/scale';
 import { TouchReach } from '../../../../primitives/TouchReach';
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useReducer, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import { useReveal } from '../../../../primitives/use-reveal';
 import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { cursors, radii } from '../../../../design/styles';
-import { DANGER_INK, DANGER_SURFACE, inkTint } from '../../../../design/tokens';
+import { DANGER_INK, DANGER_SURFACE, VEIL, inkTint } from '../../../../design/tokens';
 import { pickedRing, skin } from '../../../../design/window-skin';
 import { roleFont } from '../../../../design/text-weight';
 import { useT } from '../../../../../i18n/context';
-import { versionSrc, type StylizeVersion } from '../../../../../state/stylize-versions';
-import { CUSTOM_DIRECTION_ID } from '../../../../../pipelines/stylize/facts';
+import { takeWait, versionSrc, type StylizeVersion } from '../../../../../state/stylize-versions';
+import {
+  CUSTOM_DIRECTION_ID, PROC_PACK_META, readNeuralWait, type NeuralWait, type StylizeDirection,
+} from '../../../../../pipelines/stylize/facts';
 import { useScrollRow } from '../../../../primitives/use-scroll-row';
+import { Spinner } from '../../../../primitives/Spinner';
+import { ProgressRing } from '../../../../primitives/ProgressRing';
 import { entering } from './stylize-parts';
-import { amplitude, cssMotion, framerMotion, NO_MOTION } from '../../../../design/motion';
+import { DirectionSample, directionRow } from './DirectionBooklet';
+import { amplitude, cssMotion, followToward, frameDt, framerMotion, NO_MOTION } from '../../../../design/motion';
 import { useInteractionProfiles } from '../../../../design/input-mode';
 
 /** How many slots stand in view; the row scrolls once the session has made more. */
 const SLOTS = 6;
 
-/** How far the creep reaches, as a percentage of the track. Short of the end on purpose: see the
- *  motion's own declaration. */
-const CREEP_PCT = amplitude('stylize.progress.creep') * 100;
-
-/** The picture a card shows, where the browser can be given one. */
-
-export function VersionShelf({ aspect, versions, selectedId, running, runningBand, originalSrc, onTry, onPick, onRetire, enterIndex = 0 }: {
+export function VersionShelf({ aspect, versions, selectedId, running, originalSrc, onTry, onPick, onRetire, enterIndex = 0 }: {
   /** The pictured map's own ratio, which every slot is drawn at. */
   aspect: number;
   versions: readonly StylizeVersion[];
   selectedId: string | null;
-  running: boolean;
-  /** The colour of the direction being drawn, worn by the skeleton's own mark. */
-  runningBand: string;
+  /** The direction of the take being made, as its job started; null while none is. */
+  running: StylizeDirection | null;
   originalSrc: string | null;
   /** Shows a picture on the canvas without keeping it. `null` puts the kept one back. */
   onTry: (key: string | null) => void;
@@ -54,14 +52,14 @@ export function VersionShelf({ aspect, versions, selectedId, running, runningBan
   const reduced = useReducedMotionConfig() === true;
   // Tries the original on the canvas while its card is reached for, and puts the kept picture back after.
   const tryOriginal = useReveal({ onChange: (shown) => onTry(shown ? 'original' : null) }).bind;
-  const painting = running;
+  const painting = running !== null;
   // What the loader's leave should say: a job that minted hands its exact spot to the take (the
-  // slot collapses on the same frame, so the card pops where the bar stood); a job that ended
-  // with nothing folds shut like a retired card, since there is nothing to hand the spot to.
+  // slot collapses on the same frame, so the take pops where the waiting card stood); a job that
+  // ended with nothing folds shut like a retired card, since there is nothing to hand the spot to.
   const jobStartLen = useRef(versions.length);
-  const wasRunning = useRef(running);
-  if (running && !wasRunning.current) jobStartLen.current = versions.length;
-  wasRunning.current = running;
+  const wasRunning = useRef(painting);
+  if (painting && !wasRunning.current) jobStartLen.current = versions.length;
+  wasRunning.current = painting;
   const minted = versions.length > jobStartLen.current;
   const ghosts = Math.max(0, SLOTS - versions.length - 1 - (painting ? 1 : 0));
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -103,9 +101,9 @@ export function VersionShelf({ aspect, versions, selectedId, running, runningBan
       {/* One presence list holds the cards and the painting slot. `custom` carries whether the
           job minted, read by the loader's exit at the moment it leaves. */}
       <AnimatePresence initial={false} custom={minted}>
-        {([...versions, ...(painting ? ['painting' as const] : [])]).map((entry) => {
-          if (entry === 'painting') {
-            return <PaintingCard key="painting" aspect={aspect} band={runningBand} reduced={reduced} />;
+        {([...versions, ...(running !== null ? [{ painting: running }] : [])]).map((entry) => {
+          if ('painting' in entry) {
+            return <PaintingCard key="painting" aspect={aspect} direction={entry.painting} reduced={reduced} />;
           }
           return (
             <VersionCard key={entry.id} aspect={aspect} version={entry} picked={selectedId === entry.id} reduced={reduced}
@@ -214,43 +212,90 @@ function VersionCard({ aspect, version, picked, reduced, onTry, onPick, onRetire
 }
 
 /**
- * The slot for a job in flight, with the running state's one progress bar. The request reports nothing
- * until it answers, so the bar creeps to a mark short of the end over a take's usual length (one step
- * under reduced motion) and only the finished picture fills it.
+ * The slot for a job in flight and the running state's one loading indicator: the direction's own
+ * sample, faint under the veil, with a spinner over it and no words. It is the direction the job
+ * started with, so picking another in the list meanwhile leaves the card as it is. An on-device take's
+ * card trades the spinner for a ring while its share is known (`readNeuralWait`); every other take
+ * keeps the spinner alone.
  */
-function PaintingCard({ aspect, band, reduced }: { aspect: number; band: string; reduced: boolean }) {
-  const percent = reduced ? CREEP_PCT / 2 : CREEP_PCT;
-  const bar: CSSProperties = { height: '100%', background: skin.active, borderRadius: radii.pill };
-
+function PaintingCard({ aspect, direction, reduced }: { aspect: number; direction: StylizeDirection; reduced: boolean }) {
+  const t = useT();
+  const onDevice = PROC_PACK_META.some((pack) => pack.id === direction && pack.neural);
+  const wait = useSyncExternalStore(takeWait.subscribe, takeWait.get, takeWait.get);
+  const { ring, arc } = useWaitReading(onDevice ? wait : null, reduced);
   return (
     <motion.div
+      role="progressbar"
+      aria-label={t('stylize.painting', { name: t(directionRow(direction).nameKey) })}
+      {...(ring === null ? {} : { 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(ring * 100) })}
+      initial={{ opacity: 0, scale: 1 - amplitude('stylize.painting.enter') }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={framerMotion('stylize.painting.enter', reduced)}
       variants={{
-        // A minted take stands where this bar stood: the slot collapses on the leave's first
-        // frame so the card pops in place, never one slot over sliding back.
+        // A minted take stands where this card stood: the slot collapses on the leave's first
+        // frame so the take pops in place, never one slot over sliding back.
         exit: (mintedJob: boolean) => mintedJob || reduced
           ? { opacity: 0, flexBasis: 0, marginRight: 0, transition: NO_MOTION }
           : { opacity: 0, flexBasis: 0, marginRight: 0, transition: framerMotion('stylize.shelf.settle') },
       }}
       exit="exit"
-      style={{ ...slotBox, ...slotStyle(aspect), background: skin.inset, position: 'relative', overflow: 'hidden' }}>
-      <span aria-hidden style={{ ...bandStyle, background: band }} />
-      <div aria-hidden style={trackStyle}>
-        {reduced ? (
-          <div data-testid="stylize-progress" style={{ ...bar, width: `${percent}%` }} />
-        ) : (
-          <motion.div
-            data-testid="stylize-progress"
-            initial={{ width: '0%' }}
-            animate={{ width: `${percent}%` }}
-            transition={framerMotion('stylize.progress.creep')}
-            style={bar}
-          />
-        )}
-      </div>
+      style={{ ...slotBox, ...slotStyle(aspect), position: 'relative', overflow: 'hidden' }}>
+      <DirectionSample id={direction} style={sampleFill} />
+      {/* The veil carries the slot's hairline, which the sample covers. */}
+      <span aria-hidden style={veilStyle}>
+        {onDevice ? <WaitIndicator ring={ring !== null} arc={arc} reduced={reduced} /> : <Spinner size={PAINTING_INDICATOR} color={skin.ink} />}
+      </span>
     </motion.div>
   );
 }
 
+/** The on-device card's indicator: the ring (drawn at `arc`) and the spinner trading places in one spot. */
+function WaitIndicator({ ring, arc, reduced }: { ring: boolean; arc: number; reduced: boolean }) {
+  const swap = framerMotion('stylize.wait.swap', reduced);
+  return (
+    <span style={stackStyle}>
+      <motion.span style={stackItem} initial={false} animate={{ opacity: ring ? 0 : 1 }} transition={swap}>
+        <Spinner size={PAINTING_INDICATOR} color={skin.ink} />
+      </motion.span>
+      <motion.span style={stackItem} initial={false} animate={{ opacity: ring ? 1 : 0 }} transition={swap}>
+        <ProgressRing value={arc} size={PAINTING_INDICATOR} color={skin.ink} />
+      </motion.span>
+    </span>
+  );
+}
+
+/** Where the card's ring stands for `wait` now (null where the spinner stands in for it), redrawn each
+ *  frame while a wait stands, and where its arc stands: it follows the reading on `stylize.wait.ring`,
+ *  lands on it at once under reduced motion or where the ring has just appeared, and holds while the
+ *  spinner stands in for the ring. */
+function useWaitReading(wait: NeuralWait | null, reduced: boolean): { ring: number | null; arc: number } {
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const arc = useRef(0);
+  const ringShown = useRef(false);
+  useEffect(() => {
+    if (!wait) return undefined;
+    let frame = 0;
+    let last: number | undefined;
+    let drawn = '';
+    const tick = (at: number) => {
+      const ring = readNeuralWait(wait, performance.now(), reduced);
+      if (ring !== null) {
+        arc.current = reduced || !ringShown.current ? ring : followToward(arc.current, ring, frameDt(last, at), 'stylize.wait.ring');
+      }
+      ringShown.current = ring !== null;
+      last = at;
+      const now = ring === null ? 'spinner' : arc.current.toFixed(3);
+      if (now !== drawn) { drawn = now; redraw(); }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [wait, reduced]);
+  if (!wait) return { ring: null, arc: arc.current };
+  const ring = readNeuralWait(wait, performance.now(), reduced);
+  const fresh = ring !== null && (reduced || !ringShown.current);
+  return { ring, arc: fresh ? ring : arc.current };
+}
 
 /** Clip room around the row for the cards' hover growth and the chosen ring (drawn 2.5px outside a
  *  card), handed back by the margin so the row keeps its footprint. */
@@ -275,12 +320,15 @@ const slotBox: CSSProperties = {
   marginRight: 8,
 };
 
-/** One slot of the sheet: the map's ratio, and the hairline that keeps an empty one drawn. */
+/** The slot's edge, drawn inside it, which keeps an empty slot drawn. */
+const HAIRLINE = `inset 0 0 0 1.5px ${skin.line}`;
+
+/** One slot of the sheet: the map's ratio, and its hairline. */
 const slotStyle = (aspect: number): CSSProperties => ({
   width: '100%',
   aspectRatio: String(aspect),
   borderRadius: radii.md,
-  boxShadow: `inset 0 0 0 1.5px ${skin.line}`,
+  boxShadow: HAIRLINE,
 });
 
 function cardStyle(aspect: number, picked: boolean, src: string | null): CSSProperties {
@@ -297,24 +345,29 @@ function cardStyle(aspect: number, picked: boolean, src: string | null): CSSProp
     ...(src ? { backgroundImage: `url(${src})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}),
     // The unpicked ring is the picked one at zero width rather than the slot's own hairline alone:
     // a shadow list that changes length cannot be interpolated, so the ring would land in one frame.
-    boxShadow: `inset 0 0 0 1.5px ${skin.line}, ${pickedRing(picked)}`,
+    boxShadow: `${HAIRLINE}, ${pickedRing(picked)}`,
   };
 }
 
-/** The bar's own bed, along the foot of the slot. */
-const trackStyle: CSSProperties = {
-  position: 'absolute',
-  left: 10,
-  right: 10,
-  bottom: 10,
-  height: 5,
-  borderRadius: radii.pill,
-  background: skin.line,
-  overflow: 'hidden',
+/** The painting card's indicator diameter, in css px, sized for the narrowest slot. */
+const PAINTING_INDICATOR = 30;
+
+const stackStyle: CSSProperties = { display: 'grid', placeItems: 'center' };
+const stackItem: CSSProperties = { gridArea: '1 / 1', display: 'block' };
+
+/** A sample at its own ratio filling a slot at the map's, cropped rather than stretched. */
+const sampleFill: CSSProperties = {
+  position: 'absolute', inset: 0, width: '100%', height: '100%', aspectRatio: 'auto', objectFit: 'cover',
 };
 
-const bandStyle: CSSProperties = {
-  position: 'absolute', left: 0, top: 0, right: 0, height: 4, pointerEvents: 'none',
+const veilStyle: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  display: 'grid',
+  placeItems: 'center',
+  borderRadius: radii.md,
+  background: VEIL,
+  boxShadow: HAIRLINE,
 };
 
 /** A tag longer than `SLOT_MIN` allows ends in an ellipsis; the card's name carries the whole label. */

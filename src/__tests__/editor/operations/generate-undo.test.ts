@@ -67,7 +67,7 @@ describe('the generation record follows undo and redo', () => {
     kit().executor.redo();
     expect(kit().state.generation).toEqual(recipe);
     expect(await sharedGeneration(kit().state)).toEqual(recipe);
-  }, 60000);
+  });
 
   it('an undone Generate gives back the recipe it replaced', async () => {
     await generateMap(kit(), { config: config(11), region: null });
@@ -77,7 +77,7 @@ describe('the generation record follows undo and redo', () => {
 
     kit().executor.undo();
     expect(kit().state.generation).toEqual(first);
-  }, 60000);
+  });
 
   it('[GEN-10] an undone Clear gives the recipe back, and redo drops it again', async () => {
     await generateMap(kit(), { config: config(11), region: null });
@@ -91,7 +91,7 @@ describe('the generation record follows undo and redo', () => {
 
     kit().executor.redo();
     expect(kit().state.generation).toBeUndefined();
-  }, 60000);
+  });
 
   it('an undone scoped Generate gives Clear back the scope before it', async () => {
     const scope = region(kit().state);
@@ -102,12 +102,12 @@ describe('the generation record follows undo and redo', () => {
     kit().executor.undo();
     kit().executor.undo();
     expect(clearGenerated(kit(), { region: null }).cells, 'nothing generated before it had a scope').toEqual([]);
-  }, 60000);
+  });
 
   it('a saved history carries no generation marks', async () => {
     await generateMap(kit(), { config: config(11), region: null });
     const entries = kit().executor.getUndoEntries();
     const encoded = JSON.parse(JSON.stringify(encodeHistory(entries, 'all'))) as { entries: Record<string, unknown>[] };
     expect(encoded.entries.every((e) => Object.keys(e).every((k) => ['cmd', 'before', 'after', 'objectOps', 'taint'].includes(k)))).toBe(true);
-  }, 60000);
+  });
 });

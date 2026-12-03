@@ -4,11 +4,11 @@
   "name": {
     "en": "Hexian Flower Tree",
     "zh": "禾夏花树",
-    "ja": "モモの木",
-    "ru": "Персиковое дерево",
-    "th": "ต้นพีช",
-    "id": "Pohon Persik",
-    "fr": "Pêcher"
+    "ja": "ヘシャの花木",
+    "ru": "Цветущее дерево Хэся",
+    "th": "ต้นดอกเหอเซี่ย",
+    "id": "Hexian Flower Tree",
+    "fr": "Arbre floral de Hexia"
   },
   "aliases": [
     "樱花",
@@ -24,8 +24,7 @@
   "iconColor": "#ca7482",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 255.6,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -43,5 +42,8 @@
   "plant": {
     "species": "tree-peach",
     "colorFamily": "pink"
-  }
+  },
+  "mainColors": [
+    "pink"
+  ]
 }

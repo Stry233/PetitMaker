@@ -1,0 +1,48 @@
+{
+  "id": "furniture-retro-long-storage-cabinet",
+  "category": "furniture",
+  "name": {
+    "en": "Retro Long Storage Cabinet",
+    "zh": "复古长条储物柜",
+    "ja": "レトロなロングキャビネット",
+    "ru": "Длинный ретро-шкафчик",
+    "fr": "Commode allongée rétro",
+    "th": "ตู้เก็บของทรงยาววินเทจ",
+    "id": "Retro Long Storage Cabinet"
+  },
+  "icon": "furniture-retro-long-storage-cabinet",
+  "width": 2,
+  "height": 1,
+  "loadValue": 200.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "counter"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "柜台",
+    "Cabinets",
+    "储物柜",
+    "Storage Cabinets"
+  ]
+}

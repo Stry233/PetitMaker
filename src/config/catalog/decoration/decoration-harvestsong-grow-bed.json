@@ -1,0 +1,44 @@
+{
+  "id": "decoration-harvestsong-grow-bed",
+  "category": "decoration",
+  "name": {
+    "en": "Harvestsong Grow Bed",
+    "zh": "听丰年种植架",
+    "ja": "豊作の栽培ラック",
+    "ru": "Стеллаж для растений «Песня урожая»",
+    "fr": "Jardinière chant des récoltes",
+    "th": "ชั้นปลูกแว่วเสียงแสนอุดม",
+    "id": "Harvestsong Grow Bed"
+  },
+  "icon": "decoration-harvestsong-grow-bed",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "harvestsong"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

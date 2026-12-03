@@ -1,0 +1,49 @@
+{
+  "id": "furniture-maizeglow-wooden-bedside-table",
+  "category": "furniture",
+  "name": {
+    "en": "Maizeglow Wooden Bedside Table",
+    "zh": "暖黄木矮柜",
+    "ja": "ポカポカ黄色のチェスト",
+    "ru": "Тумбочка соломенного цвета",
+    "fr": "Table de chevet en bois éclat de maïs",
+    "th": "ตู้ไม้เตี้ยแสงละไม",
+    "id": "Maizeglow Wooden Bedside Table"
+  },
+  "icon": "furniture-maizeglow-wooden-bedside-table",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "side-cabinet",
+    "series": "maizeglow"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "床头柜",
+    "柜台",
+    "Cabinets",
+    "Nightstands"
+  ]
+}

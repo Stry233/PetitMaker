@@ -225,7 +225,11 @@ export function useSurfaceScope({ open, onClose, root, trigger, focus = 'none', 
         return;
       }
       if (focus === 'menu' && !root.current?.contains(document.activeElement)) focusMenu(entry);
-      else if (focus === 'contain' && root.current && !root.current.contains(document.activeElement)) (focusableWithin(root.current)[0] ?? root.current).focus();
+      else if (focus === 'contain' && root.current && !root.current.contains(document.activeElement)) {
+        // A control marked `data-initial-focus` takes the first focus in place of the first in order.
+        const items = focusableWithin(root.current);
+        (items.find((el) => el.hasAttribute('data-initial-focus')) ?? items[0] ?? root.current).focus();
+      }
     };
     enter();
     return () => {

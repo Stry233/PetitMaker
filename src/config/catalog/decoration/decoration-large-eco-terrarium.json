@@ -1,0 +1,46 @@
+{
+  "id": "decoration-large-eco-terrarium",
+  "category": "decoration",
+  "name": {
+    "en": "Large Eco Terrarium",
+    "zh": "大型生态昆虫缸",
+    "ja": "虫のエコテラリウム・大",
+    "ru": "Большой Эко-инсектарий",
+    "fr": "Éco-terrarium (L)",
+    "th": "ตู้แมลงเชิงนิเวศขนาดใหญ่",
+    "id": "Large Eco Terrarium"
+  },
+  "icon": "decoration-large-eco-terrarium",
+  "width": 1.5,
+  "height": 1,
+  "loadValue": 167.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件",
+    "生态缸"
+  ]
+}

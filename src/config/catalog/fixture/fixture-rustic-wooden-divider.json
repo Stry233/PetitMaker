@@ -1,0 +1,42 @@
+{
+  "id": "fixture-rustic-wooden-divider",
+  "category": "fixture",
+  "name": {
+    "en": "Rustic Wooden Divider",
+    "zh": "田园木隔板",
+    "ja": "カントリー風の間仕切り",
+    "ru": "Деревянная панель по-деревенски",
+    "fr": "Cloison en bois rustique",
+    "th": "ฉากไม้แนวคันทรี",
+    "id": "Rustic Wooden Divider"
+  },
+  "icon": "fixture-rustic-wooden-divider",
+  "width": 1,
+  "height": 0.5,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "screen"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

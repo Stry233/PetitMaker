@@ -266,6 +266,17 @@ describe('a gesture taken by the browser', () => {
     expect(g.isNavigating()).toBe(false);
   });
 
+  it('ends a nav drag on the first move that holds no button, so later hovers never move the camera', () => {
+    let lost = 0;
+    const { cam, calls } = fakeCamera();
+    const g = createCameraGestures({ camera: () => cam, onGestureLost: () => { lost++; } });
+    g.navDown(ptr({ button: 2, buttons: 2, clientX: 100, clientY: 100 }));
+    expect(g.navMove(ptr({ buttons: 0, clientX: 140, clientY: 100 }))).toBe(false);
+    expect(g.isNavigating()).toBe(false);
+    expect(calls).toEqual([]);
+    expect(lost).toBe(1);
+  });
+
   it('says nothing when the gesture completed normally', () => {
     let lost = 0;
     const { cam } = fakeCamera();

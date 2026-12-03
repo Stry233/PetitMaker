@@ -15,10 +15,9 @@ import {
   CUSTOM_DIRECTION_ID, CUSTOM_PROMPT_MAX, appendFragment,
   type StylizeDirection,
 } from '../../../../../pipelines/stylize/facts';
-import { packSampleUrl } from '../../../../../assets/style-sample-urls';
-import { SampleTile, entering } from './stylize-parts';
+import { entering } from './stylize-parts';
 import { TextField } from '../../../../primitives/TextField';
-import { directionRow } from './DirectionBooklet';
+import { DirectionSample, directionRow } from './DirectionBooklet';
 import { framerMotion } from '../../../../design/motion';
 
 /** The six fragments the desk offers. They carry the locale's own words into the prompt: the model
@@ -105,12 +104,7 @@ function SampleFace({ direction, needsKey, onConnect }: {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
       <span style={{ position: 'relative', width: '78%', display: 'block' }}>
-        <SampleTile
-          url={packSampleUrl(direction)}
-          art={row.art}
-          radius={10}
-          style={{ boxShadow: shadows.float }}
-        />
+        <DirectionSample id={direction} radius={10} style={{ boxShadow: shadows.float }} />
         {needsKey ? (
           <span style={keyVeil}>
             <span style={{ ...roleFont('caption'), color: STYLIZE_PAPER.onVeil, textAlign: 'center', padding: '0 10px' }}>

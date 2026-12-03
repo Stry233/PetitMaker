@@ -75,7 +75,7 @@ describe('image recovery', () => {
     const payload = readGlyph(image.data, image.width, image.height).payload;
     expect(payload?.length).toBe(length);
     expect(bytesToHex(await sha256(payload!))).toBe(hash);
-  }, 30_000);
+  });
 
   it('rejects invalid raster dimensions before scanning', () => {
     for (const [width, height] of [[-1, 1], [1.5, 2], [Infinity, 2], [0, 0], [20, 20]]) {

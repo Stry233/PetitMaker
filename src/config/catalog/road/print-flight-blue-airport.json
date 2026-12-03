@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "print-flight-blue-airport",
   "name": {
-    "en": "Deep Blue Airport Print",
+    "en": "Navy Hangar Decal",
     "zh": "深蓝停机坪印花",
-    "ja": "濃青の飛行場模様",
-    "ru": "Синяя отметка аэродрома",
-    "th": "ลายสนามบินสีน้ำเงินเข้ม",
-    "id": "Motif Bandara Biru Tua",
-    "fr": "Motif d’aérodrome bleu foncé"
+    "ja": "待機マス（藍）",
+    "ru": "Тёмно-синий паттерн «Ангар»",
+    "th": "ลายพิมพ์ลานจอดเครื่องบินสีน้ำเงินเข้ม",
+    "id": "Deep Blue Hangar Decal",
+    "fr": "Imprimé hangar bleu profond"
   },
   "color": "#548da2",
   "width": 1,

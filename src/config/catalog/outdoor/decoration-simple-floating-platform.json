@@ -1,0 +1,39 @@
+{
+  "id": "decoration-simple-floating-platform",
+  "category": "outdoor",
+  "name": {
+    "en": "Simple Floating Platform",
+    "zh": "简易浮板",
+    "ja": "水上用簡易足場",
+    "ru": "Простая плавучая платформа",
+    "fr": "Planche flottante simple",
+    "th": "กระดานลอยน้ำแบบง่าย",
+    "id": "Simple Floating Platform"
+  },
+  "icon": "decoration-simple-floating-platform",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "water"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "on-water"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

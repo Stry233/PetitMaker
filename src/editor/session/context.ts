@@ -22,6 +22,7 @@ import type { EditContext } from '../../core/commands/edit-context';
 import { batchStore, useEditorStore } from '../../state/store';
 import type { ParkedEditor, PlanetSession } from '../../state/slices/planet-session';
 import { parkedFields } from '../../state/slices/planet-session';
+import { createGridState } from '../../core/model/template';
 
 /** The live editor, or null before a map is loaded. */
 export function currentEditor(): EditContext | null {
@@ -84,7 +85,7 @@ function installPlanetCanvas(template: MapTemplate, registry: RuleRegistry, sess
     batchStore(() => {
       const store = useEditorStore.getState();
       store.setViewMode('2d');
-      store.initMap(template, registry);
+      store.loadMap(createGridState(template, 'original'), registry);
       const state = useEditorStore.getState().gridState!;
       for (const landmark of landmarkObjects(state)) {
         // The canvas has no history yet, so each landmark is swapped in place rather than by a command.

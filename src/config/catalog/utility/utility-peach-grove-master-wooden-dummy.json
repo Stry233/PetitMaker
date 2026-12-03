@@ -1,0 +1,43 @@
+{
+  "id": "utility-peach-grove-master-wooden-dummy",
+  "category": "utility",
+  "name": {
+    "en": "Peach Grove Master Wooden Dummy",
+    "zh": "桃林侠风木人桩",
+    "ja": "桃林義侠の木人樁",
+    "ru": "Манекен «Персиковый сад»",
+    "fr": "Mannequin en bois Pêchers de la chevalerie",
+    "th": "หุ่นไม้จอมยุทธ์ในป่าท้อ",
+    "id": "Peach Grove Master Wooden Dummy"
+  },
+  "icon": "utility-peach-grove-master-wooden-dummy",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "peach-grove"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

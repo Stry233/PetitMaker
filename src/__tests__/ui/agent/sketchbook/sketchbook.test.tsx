@@ -10,7 +10,7 @@ import type { PanelView } from '../../../../agent/core/project-view';
 import { I18nProvider, translateFor } from '../../../../i18n/context';
 import { translations } from '../../../../i18n/translations';
 import { useEditorStore } from '../../../../state/store';
-import { DreamOffice, DREAMS } from '../../../../ui/agent/desk/DreamOffice';
+import { DreamOffice } from '../../../../ui/agent/desk/DreamOffice';
 import { PanelShell } from '../../../../ui/agent/PanelShell';
 import { Character } from '../../../../ui/agent/character/Character';
 import { Sketchbook } from '../../../../ui/agent/sketchbook/Sketchbook';
@@ -357,34 +357,30 @@ describe('the dreaming office', () => {
     expect(plume()).toBe('off');
   });
 
-  it('dreams the arriving order between its cues and turns the board over once a cycle', () => {
+  it('shows only the zzz while she sleeps and turns the board over once a cycle', () => {
     vi.useFakeTimers();
     try {
       const { getAllByTestId } = dream();
       const order = () => getAllByTestId('dream-row').map((row) => row.getAttribute('data-order'));
       const first = order();
-      expect(plume()).toBe('zzz');
-      act(() => { vi.advanceTimersByTime(DREAM.glyphIn + 50); });
-      expect(plume()).toBe(DREAMS[0]!.icon);
-      act(() => { vi.advanceTimersByTime(DREAM.glyphOut - DREAM.glyphIn); });
-      expect(plume()).toBe('zzz');
-      act(() => { vi.advanceTimersByTime(DREAM.cycle - DREAM.glyphOut); });
+      for (let at = 0; at < DREAM.cycle; at += 250) {
+        expect(plume()).toBe('zzz');
+        act(() => { vi.advanceTimersByTime(250); });
+      }
       expect(order()).not.toEqual(first);
-      // From the second cycle she dreams the order that just arrived at the foot of the board.
-      act(() => { vi.advanceTimersByTime(DREAM.glyphIn); });
-      expect(plume()).toBe(DREAMS[3]!.icon);
+      expect(plume()).toBe('zzz');
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('runs no loop under reduced motion, and wears the first order\'s glyph', () => {
+  it('runs no loop under reduced motion, and wears the zzz', () => {
     const raf = vi.spyOn(window, 'requestAnimationFrame');
     const interval = vi.spyOn(window, 'setInterval');
     const { unmount } = dream(true);
     expect(raf).not.toHaveBeenCalled();
     expect(interval).not.toHaveBeenCalled();
-    expect(plume()).toBe('pw-object-place');
+    expect(plume()).toBe('zzz');
     unmount();
     raf.mockRestore();
     interval.mockRestore();

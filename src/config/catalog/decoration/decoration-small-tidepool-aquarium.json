@@ -1,0 +1,53 @@
+{
+  "id": "decoration-small-tidepool-aquarium",
+  "category": "decoration",
+  "name": {
+    "en": "Small Tidepool Aquarium",
+    "zh": "小型生态海岸缸",
+    "ja": "沿岸生物のエコテラリウム・小",
+    "ru": "Маленький аквариум прибрежных существ",
+    "fr": "Aquarium de marée (S)",
+    "th": "ตู้ปลาเชิงนิเวศชายฝั่งขนาดเล็ก",
+    "id": "Small Tidepool Aquarium"
+  },
+  "icon": "decoration-small-tidepool-aquarium",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件",
+    "生态缸"
+  ]
+}

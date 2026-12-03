@@ -1,0 +1,55 @@
+{
+  "id": "greenery-potted-dahlia",
+  "category": "greenery",
+  "name": {
+    "en": "Potted Dahlia",
+    "zh": "小丽花盆栽",
+    "ja": "ダリアの鉢植え",
+    "ru": "Георгин в горшке",
+    "fr": "Pot de dahlias",
+    "th": "กระถางดาเลียแคระ",
+    "id": "Potted Dahlia"
+  },
+  "icon": "greenery-potted-dahlia",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "yellow"
+  ],
+  "gameWords": [
+    "小摆件",
+    "Small Decorations",
+    "小盆栽",
+    "Small Potted Plant"
+  ]
+}

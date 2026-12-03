@@ -1,0 +1,45 @@
+{
+  "id": "decoration-jolly-game-piece-4",
+  "category": "decoration",
+  "name": {
+    "en": "Jolly Game Piece 4",
+    "zh": "戏游棋子4号",
+    "ja": "ゲームのコマ4号  ",
+    "ru": "Игровая фигура №4",
+    "fr": "Pièce de jeu n°4",
+    "th": "เกมหมากหรรษา 4",
+    "id": "Jolly Game Piece 4"
+  },
+  "icon": "decoration-jolly-game-piece-4",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "玩具"
+  ]
+}

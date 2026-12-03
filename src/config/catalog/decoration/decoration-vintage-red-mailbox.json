@@ -1,0 +1,42 @@
+{
+  "id": "decoration-vintage-red-mailbox",
+  "category": "decoration",
+  "name": {
+    "en": "Vintage Red Mailbox",
+    "zh": "红色复古邮筒",
+    "ja": "レトロな赤いポスト",
+    "ru": "Красный почтовый ящик",
+    "fr": "Boîte aux lettres rouge vintage",
+    "th": "ตู้ไปรษณีย์วินเทจสีแดง",
+    "id": "Vintage Red Mailbox"
+  },
+  "icon": "decoration-vintage-red-mailbox",
+  "width": 1,
+  "height": 1,
+  "loadValue": 121.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture"
+  },
+  "mainColors": [
+    "red"
+  ]
+}

@@ -4,6 +4,7 @@ import type { CatalogEntry } from '../config/catalog/catalog-entry';
 import { CATEGORIES, CATEGORY_BY_ID } from '../config/catalog/categories';
 import { LANDMARK_ITEMS as LANDMARK_BODIES } from '../config/catalog/landmarks';
 import { ANCHOR_LANDMARK, LANDMARKS } from '../core/game/profile';
+import { currentCatalogId } from '../config/catalog/retired-ids';
 
 // Assembled in the category registry's order, which generation determinism depends on.
 const catalogData = CATEGORIES.flatMap((c) => c.items);
@@ -17,12 +18,25 @@ const known: CatalogEntry[] = [];
  *  catalog offers keys on this array's identity. */
 let offered: readonly CatalogEntry[] = [];
 
+/** Puts `item` where `held`, the entry of its id it replaces, stood in `list`, else at the end. */
+function place(list: CatalogEntry[], held: CatalogEntry | undefined, item: CatalogEntry): void {
+  const at = held ? list.indexOf(held) : -1;
+  if (at >= 0) list[at] = item;
+  else if (!list.includes(item)) list.push(item);
+}
+
 function index(item: CatalogEntry): void {
+  const held = byId.get(item.id);
   byId.set(item.id, item);
-  if (!known.includes(item)) known.push(item);
-  if (item.disabled) return;
-  const list = byCategory.get(item.category) ?? [];
-  if (!list.includes(item)) { list.push(item); byCategory.set(item.category, list); }
+  place(known, held, item);
+  // A replacement that is disabled or moves category leaves the list its predecessor was offered in.
+  const left = held && (item.disabled || held.category !== item.category) ? byCategory.get(held.category) : undefined;
+  if (left?.includes(held!)) left.splice(left.indexOf(held!), 1);
+  if (!item.disabled) {
+    const list = byCategory.get(item.category) ?? [];
+    place(list, held, item);
+    byCategory.set(item.category, list);
+  }
   offered = [...byCategory.values()].flat();
 }
 
@@ -56,6 +70,12 @@ export function getCatalogItem(id: string): CatalogEntry | undefined {
   return byId.get(id);
 }
 
+/** The item an id kept as text names now, a retired id's replacement included: for reading back a
+ *  record, such as the assistant's past tool calls, that no file admission maps. */
+export function getRecordedItem(id: string): CatalogEntry | undefined {
+  return byId.get(currentCatalogId(id));
+}
+
 /** The item only if it may still be placed: known, enabled and not a landmark. */
 export function getOfferedItem(id: string): CatalogEntry | undefined {
   const item = byId.get(id);
@@ -83,9 +103,9 @@ export function roleOf(obj: { catalogId: string }): CategoryRole | undefined {
   return itemRole(byId.get(obj.catalogId));
 }
 
-/** The category that plays `role`, or undefined for a game without one. */
-export function categoryWithRole(role: CategoryRole): CategoryId | undefined {
-  return CATEGORIES.find((c) => c.role === role)?.id;
+/** The categories that play `role`, in catalog order; empty for a game without one. */
+export function categoriesWithRole(role: CategoryRole): readonly CategoryId[] {
+  return CATEGORIES.filter((c) => c.role === role).map((c) => c.id);
 }
 
 /** Whether a placed object is a decoration, a plant: the vegetation that generation sweeps out of
@@ -107,10 +127,9 @@ export function getCatalogByCategory(category: CategoryId): CatalogEntry[] {
   return byCategory.get(category) ?? [];
 }
 
-/** Every offered item of the category that plays `role`, in authored order. */
+/** Every offered item of the categories that play `role`, in catalog order. */
 export function getCatalogByRole(role: CategoryRole): CatalogEntry[] {
-  const category = categoryWithRole(role);
-  return category === undefined ? [] : getCatalogByCategory(category);
+  return categoriesWithRole(role).flatMap(getCatalogByCategory);
 }
 
 /** Every road surface a tile brush can lay, in authored order. */
@@ -123,10 +142,9 @@ export function getPlaceableByCategory(category: CategoryId): CatalogEntry[] {
   return getCatalogByCategory(category).filter((i) => !i.ruleTBD && !isSurfacePrint(i));
 }
 
-/** `getPlaceableByCategory` for the category that plays `role`. */
+/** `getPlaceableByCategory` for every category that plays `role`, in catalog order. */
 export function getPlaceableByRole(role: CategoryRole): CatalogEntry[] {
-  const category = categoryWithRole(role);
-  return category === undefined ? [] : getPlaceableByCategory(category);
+  return categoriesWithRole(role).flatMap(getPlaceableByCategory);
 }
 
 /** Every item `keep` accepts, in authored order, under the same exclusions as `getPlaceableByCategory`:

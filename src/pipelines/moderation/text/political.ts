@@ -1,10 +1,9 @@
-import rawIndex from '../../../assets/moderation/political-index.json';
 import { simplifiedChinese } from './chinese';
 import { normalizeText } from './policy';
 import { fingerprint } from './fingerprint';
 import type { Evidence } from './evidence';
-import { RE2JS } from 're2js';
 import { base64ToBytes } from '../../../core/base/bytes';
+import { memoLoad } from '../../../platform/async/memo-load';
 import { analysisVariants } from './variants';
 import { addLexiconWords, ordinarySpan, spanAligned, type Provisional } from './segmenter';
 import { literalKind, spanBounded } from './boundaries';
@@ -15,20 +14,41 @@ type Index = {
   /** The evidence each mask bit reports, in bit order, written by the index compiler. */
   evidence: readonly Evidence[];
 };
-const index = rawIndex as Index;
-const lengths = Object.keys(index.direct).map(Number);
-const readingBytes = base64ToBytes(index.han);
-const readingIds = new DataView(readingBytes.buffer);
-const sources = index.evidence;
-const pattern = index.pattern ? RE2JS.compile(index.pattern, RE2JS.CASE_INSENSITIVE) : null;
 
-function reading(char: string): string {
+interface Installed {
+  index: Index; lengths: number[]; readingIds: DataView;
+  /** The compiler admits only rules spelling a finite set of strings, so a backtracking engine stays bounded on them. */
+  pattern: RegExp | null;
+}
+
+let installed: Installed | null = null;
+
+function install(index: Index): void {
+  installed = {
+    index,
+    lengths: Object.keys(index.direct).map(Number),
+    readingIds: new DataView(base64ToBytes(index.han).buffer),
+    pattern: index.pattern ? new RegExp(index.pattern, 'iu') : null,
+  };
+}
+
+/** Loads the fingerprint index, its own chunk that every build shares; `politicalEvidence` throws until it resolves. */
+export const loadPoliticalIndex = memoLoad(() => import('../../../assets/moderation/political-index.json')
+  .then(({ default: index }) => install(index as Index)));
+
+function loaded(): Installed {
+  if (!installed) throw new Error('The political index is not loaded');
+  return installed;
+}
+
+function reading({ index, readingIds }: Installed, char: string): string {
   const offset = (char.charCodeAt(0) - index.readingBase) * 2;
   if (offset < 0 || offset + 1 >= readingIds.byteLength) return '';
   return index.readings[readingIds.getUint16(offset, true)] ?? '';
 }
 
 function directMatches(text: string): Provisional<number> {
+  const { index, lengths } = loaded();
   let found = 0;
   let provisional = false;
   const phrases: { start: number; end: number; mask: number }[] = [];
@@ -57,10 +77,12 @@ function directMatches(text: string): Provisional<number> {
 }
 
 function pronunciationMatches(text: string): Provisional<number> {
+  const table = loaded();
+  const { index } = table;
   let found = 0;
   let provisional = false;
   const chars = [...text];
-  const readings = chars.map(reading);
+  const readings = chars.map(char => reading(table, char));
   const offsets = [0];
   for (const char of chars) offsets.push(offsets[offsets.length - 1]! + char.length);
   const boundaries = { current: null };
@@ -103,8 +125,10 @@ function pronunciationMatches(text: string): Provisional<number> {
   return { verdict: found, provisional };
 }
 
-/** Topic vocabulary is a publishing-policy signal, not a finding that the author is abusive. */
+/** Topic vocabulary is a publishing-policy signal, not a finding that the author is abusive. Throws
+ *  before `loadPoliticalIndex` resolves, so no text is approved without the index. */
 export function politicalEvidence(text: string): Provisional<Evidence[]> {
+  const { index: { evidence: sources }, pattern } = loaded();
   const normalized = simplifiedChinese(normalizeText(text)).toLowerCase();
   let mask = 0;
   let rule = false;

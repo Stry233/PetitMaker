@@ -1,0 +1,43 @@
+{
+  "id": "decoration-bazaar-popcorn-maker",
+  "category": "decoration",
+  "name": {
+    "en": "Bazaar Popcorn Maker",
+    "zh": "星空街爆米花机",
+    "ja": "マーケットのポップコーンマシン",
+    "ru": "Автомат с попкорном с Галактического базара",
+    "fr": "Machine à pop-corn bazar",
+    "th": "เครื่องทำป๊อปคอร์นห้วงดารา",
+    "id": "Bazaar Popcorn Maker"
+  },
+  "icon": "decoration-bazaar-popcorn-maker",
+  "width": 1,
+  "height": 1,
+  "loadValue": 240,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "stall",
+    "series": "bazaar"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

@@ -4,11 +4,11 @@
   "name": {
     "en": "Yellow Dwarf Dahlia",
     "zh": "黄小丽花",
-    "ja": "イエローダリア",
-    "ru": "Жёлтая георгина",
-    "th": "ดอกรักเร่เหลือง",
-    "id": "Dahlia Kuning",
-    "fr": "Dahlia jaune"
+    "ja": "黄色いダリア",
+    "ru": "Жёлтый георгин",
+    "th": "ดาเลียแคระสีเหลือง",
+    "id": "Yellow Dwarf Dahlia",
+    "fr": "Dahlia nain jaune"
   },
   "aliases": [
     "大丽花"
@@ -17,8 +17,7 @@
   "iconColor": "#d8ad60",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -32,5 +31,9 @@
   "plant": {
     "species": "flower-dahlia",
     "colorFamily": "yellow"
-  }
+  },
+  "mainColors": [
+    "yellow",
+    "orange"
+  ]
 }

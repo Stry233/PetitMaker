@@ -11,7 +11,7 @@ import { act, render, screen, cleanup, fireEvent, waitFor, within } from '@testi
 import { CommandExecutor } from '../../../../../core/commands/command-executor';
 import type { GridState, PlacedObject } from '../../../../../core/model/types';
 import { ToolType } from '../../../../../state/editing/vocabulary';
-import { I18nProvider, localizedName } from '../../../../../i18n/context';
+import { I18nProvider, localizedName, translate } from '../../../../../i18n/context';
 import { createDefaultRegistry } from '../../../../../rules';
 import {
   getCatalogByCategory, __setCatalogItem,
@@ -26,8 +26,9 @@ import { InputModeProvider } from '../../../../../ui/design/input-mode';
 import { spec } from '../../../../_support/spec';
 import { GESTURE_TIMING } from '../../../../../platform/input/gesture-timing';
 import { SCROLL } from '../../../../../ui/shell/bars/objects/object-shelf';
-import { OBJECT_SHELF_TABS as TABS, planetShelfItems, shelfItems } from '../../../../../state/object-shelf-view';
-import { categorySearchTerms } from '../../../../../i18n/terms/category-terms';
+import { OBJECT_SHELF_TABS as TABS, planetShelfItems, shelfItems, tabItems } from '../../../../../state/object-shelf-view';
+import { translations } from '../../../../_support/locale-tables';
+import { catalogSearchTerms } from '../../../../../i18n/terms/search-terms';
 import { newMap } from '../../../../../editor/operations/map';
 import { editorPort } from '../../../../../editor/session/context';
 import { enterPlanetSession, leavePlanetSession } from '../../../../../editor/operations/planet-session';
@@ -82,15 +83,18 @@ afterEach(() => {
 
 describe('the shelf tabs', () => {
   it('offers every placeable category and never road', () => {
-    const tabbed = TABS.map((tab) => tab.category).sort();
+    const tabbed = TABS.filter((tab) => tab.id !== 'all').flatMap((tab) => tab.categories).sort();
     const expected = CATEGORIES.filter((c) => c.placement).map((c) => c.id).sort();
     expect(tabbed).toEqual(expected);
     expect(tabbed).not.toContain(ItemCategory.Road);
   });
 
-  it('draws six tabs and no road tab', () => {
+  it('draws every tab in order under its name, All first and selected, and no road tab', () => {
     mount();
-    expect(screen.getAllByRole('tab')).toHaveLength(6);
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(TABS.map((tab) => translations.en[tab.labelKey]));
+    expect(tabs[0]!.textContent).toBe(translations.en['shelf.tab_all']);
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
     expect(screen.queryByRole('tab', { name: /road/i })).toBeNull();
   });
 
@@ -156,17 +160,18 @@ describe('search', () => {
     expect(screen.getAllByRole('tab').some((el) => el.getAttribute('aria-selected') === 'true')).toBe(false);
   });
 
-  it('shows the category, not the whole catalog, for an empty or blank query', () => {
+  it('shows the tab\'s row for an empty or blank query', () => {
     mount();
-    const buildings = getCatalogByCategory(ItemCategory.Building).map((i) => localizedName(i.name, 'en'));
-    expect(cardNames()).toEqual(buildings);
+    fireEvent.click(screen.getByRole('tab', { name: translations.en['shelf.tab_facility'] }));
+    const facilities = tabItems(ItemCategory.Facility).map((i) => localizedName(i.name, 'en'));
+    expect(cardNames()).toEqual(facilities);
 
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: '   ' } });
-    expect(cardNames()).toEqual(buildings);
+    expect(cardNames()).toEqual(facilities);
   });
 
   it('never offers a road, which has no tab of its own', () => {
-    expect(shelfItems('road', ItemCategory.Building, 'en', categorySearchTerms('en'))
+    expect(shelfItems('road', 'all', 'en', catalogSearchTerms('en'))
       .some((i) => i.category === ItemCategory.Road)).toBe(false);
   });
 
@@ -177,9 +182,7 @@ describe('search', () => {
     expect(screen.getByText(/Nothing matches/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
-    expect(cardNames()).toEqual(
-      getCatalogByCategory(ItemCategory.Building).map((i) => localizedName(i.name, 'en')),
-    );
+    expect(cardNames()).toEqual(tabItems('all').map((i) => localizedName(i.name, 'en')));
   });
 
   it('clicking a tab clears the query', () => {
@@ -227,7 +230,7 @@ describe('search', () => {
       width: 1, height: 1, loadValue: 0, rotatable: false, placementMode: 'point',
       traits: [], aliases: ['Zorbix'],
     });
-    const ids = shelfItems('zorbix', ItemCategory.Flora, 'en', categorySearchTerms('en')).map((i) => i.id);
+    const ids = shelfItems('zorbix', ItemCategory.Flora, 'en', catalogSearchTerms('en')).map((i) => i.id);
     expect(ids.indexOf('test-shelf-rank-name')).toBeLessThan(ids.indexOf('test-shelf-rank-alias'));
   });
 });
@@ -320,7 +323,8 @@ describe('scrolling the row', () => {
 });
 
 describe('a card arms the item the map places', () => {
-  it.each([null, 'tree-apple'])('reveals a sampled item through an existing search when %s is armed', (armed) => {
+  // Nothing armed opens All, which holds the card, so the reveal stays there; an armed tree opens Trees.
+  it.each([[null, 'shelf.tab_all'], ['tree-apple', 'shelf.tab_tree']] as const)('reveals a sampled item through an existing search when %s is armed', (armed, shown) => {
     const gs = makeState(24, 24);
     gs.objects.set('sample', { id: 'sample', catalogId: 'tree-apple', position: { x: 4, y: 4 }, rotation: 0, elevation: 0 });
     useEditorStore.setState({ gridState: gs });
@@ -331,7 +335,7 @@ describe('a card arms the item the map places', () => {
       pickSelection();
     });
     expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
-    expect(screen.getByRole('tab', { name: 'Trees' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tab', { name: translations.en[shown] }).getAttribute('aria-selected')).toBe('true');
     expect(within(row()).getByRole('button', { name: 'Apple Tree' }).getAttribute('aria-pressed')).toBe('true');
     expect(activeToolOf(useEditorStore.getState())).toBe(ToolType.ObjectPlacer);
   });
@@ -398,13 +402,17 @@ describe('switching category puts down a card that does not belong there', () =>
     expect(activeToolOf(useEditorStore.getState())).toBe(ToolType.Hand);
   });
 
-  it('puts down an armed patch-tree macro on a switch to Buildings', () => {
+  it('puts down an armed patch-tree macro on a switch to Facilities or All', () => {
     mount();
     fireEvent.click(screen.getByRole('tab', { name: 'Trees' }));
     fireEvent.click(within(row()).getByRole('button', { name: 'Smart planting' }));
     expect(armedMacroOf(useEditorStore.getState())).toBe('patch-tree');
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Buildings' }));
+    fireEvent.click(screen.getByRole('tab', { name: translations.en['shelf.tab_all'] }));
+    expect(armedMacroOf(useEditorStore.getState())).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Trees' }));
+    fireEvent.click(within(row()).getByRole('button', { name: 'Smart planting' }));
+    fireEvent.click(screen.getByRole('tab', { name: translations.en['shelf.tab_facility'] }));
     expect(armedMacroOf(useEditorStore.getState())).toBeNull();
     expect(activeToolOf(useEditorStore.getState())).toBe(ToolType.Hand);
   });
@@ -433,9 +441,12 @@ describe('the smart-planting card arms per tab', () => {
     await act(() => runCommand('tool.smart'));
     expect(armedMacroOf(useEditorStore.getState())).toBeNull();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Buildings' }));
-    await act(() => runCommand('tool.smart'));
-    expect(armedMacroOf(useEditorStore.getState())).toBeNull();
+    for (const key of ['shelf.tab_facility', 'shelf.tab_all']) {
+      fireEvent.click(screen.getByRole('tab', { name: translations.en[key] }));
+      expect(within(row()).queryByRole('button', { name: 'Smart planting' })).toBeNull();
+      await act(() => runCommand('tool.smart'));
+      expect(armedMacroOf(useEditorStore.getState())).toBeNull();
+    }
   });
 
   it('arms the tree-led planting from Trees and the flora-led one from Flora, never the same id', () => {
@@ -541,22 +552,30 @@ describe('the card is a picture and a count', () => {
     await waitFor(() => expect(screen.queryByTestId('shell-card-name')).toBeNull());
   });
 
-  spec('UI-29', 'in touch mode the selected card wears its name, and a hold carries rather than names', () => {
-    const apple = getCatalogByCategory(ItemCategory.Tree).find((i) => localizedName(i.name, 'en') === 'Apple Tree')!;
-    useEditorStore.getState().setEditMode({ mode: 'object', arm: { kind: 'item', itemId: apple.id } });
-    render(
+  spec('UI-29', 'in touch mode every card of the row wears its name, the planting card too, and in PC mode none until reached', () => {
+    const shown = () => screen.queryAllByTestId('shell-card-name').map((el) => el.textContent);
+    const shelf = (inputMode: 'pc' | 'touch') => render(
       <I18nProvider>
-        <InputModeProvider inputMode="touch">
+        <InputModeProvider inputMode={inputMode}>
           <ScaleProvider value={0.5}><ObjectShelf /></ScaleProvider>
         </InputModeProvider>
       </I18nProvider>,
     );
-    expect(screen.getByTestId('shell-card-name').textContent).toBe('Apple Tree');
-    fireEvent.pointerEnter(within(row()).getByRole('button', { name: localizedName(getCatalogByCategory(ItemCategory.Tree).find((i) => i.id !== apple.id)!.name, 'en') }));
-    expect(screen.getByTestId('shell-card-name').textContent).toBe('Apple Tree');
+    for (const inputMode of ['pc', 'touch'] as const) {
+      const { unmount } = shelf(inputMode);
+      fireEvent.click(screen.getByRole('tab', { name: 'Trees' }));
+      const cards = within(row()).getAllByRole('button');
+      expect(cards.map((card) => card.getAttribute('aria-label'))).toContain(translate('smart.patch'));
+      expect(shown()).toEqual(inputMode === 'touch' ? cards.map((card) => card.getAttribute('aria-label')) : []);
+      // Arming a card and reaching for another names no card twice and leaves none out.
+      fireEvent.click(cards[1]!);
+      fireEvent.pointerEnter(cards[2]!);
+      expect(shown()).toEqual(inputMode === 'touch' ? cards.map((card) => card.getAttribute('aria-label')) : [cards[2]!.getAttribute('aria-label')]);
+      unmount();
+    }
   });
 
-  spec('UI-29', 'in touch mode a chooser card names itself when held, and the hold picks nothing', () => {
+  spec('UI-29', 'in touch mode a chooser card wears its name, and a hold on it picks nothing', () => {
     vi.useFakeTimers();
     try {
       const onPick = vi.fn();

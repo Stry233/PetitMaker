@@ -1,0 +1,53 @@
+{
+  "id": "furniture-pink-toolbox",
+  "category": "furniture",
+  "name": {
+    "en": "Pink Toolbox",
+    "zh": "粉红工具箱",
+    "ja": "ピンクの工具箱",
+    "ru": "Розовый набор инструментов",
+    "fr": "Boîte à outils rose",
+    "th": "กล่องเครื่องมือสีชมพู",
+    "id": "Pink Toolbox"
+  },
+  "icon": "furniture-pink-toolbox",
+  "width": 1,
+  "height": 1,
+  "loadValue": 152.4,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "crate"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "储物箱",
+    "工具箱"
+  ]
+}

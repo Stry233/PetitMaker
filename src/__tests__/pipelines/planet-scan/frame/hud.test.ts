@@ -1,11 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { CALIBRATED_WINDOW } from '../../../../pipelines/planet-scan/frame/framing';
 import { atScanZoom, barMatches, CALIBRATED_LAYOUT, hudScale, InsetSurvey, placeProbe, readHud, windowLayout, type HudLayout } from '../../../../pipelines/planet-scan/frame/hud';
 import { SCAN_PROFILE } from '../../../../pipelines/planet-scan/profile';
 import type { PixelRect } from '../../../../pipelines/planet-scan/types';
 import { hudFrame as buildFrame, paintRect as paint, windowFrame } from '../synthetic';
-
-vi.setConfig({ testTimeout: 30_000 });
 
 const { width: W, height: H } = SCAN_PROFILE.frame;
 const HUD = SCAN_PROFILE.hud;

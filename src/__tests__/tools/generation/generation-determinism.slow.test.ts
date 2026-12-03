@@ -9,15 +9,12 @@
  * meant to move them bumps the version and rewrites the fixture from
  * `npx vite-node src/__tests__/tools/generation/_print-generation-digests.ts`.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { execFile } from 'node:child_process';
 import { resolve } from 'node:path';
 import { DIGEST_CONFIGS, generationDigests } from './_generation-digest';
 import { GENERATOR_VERSION } from '../../../tools/generation/recipe';
 import GOLDEN from '../../fixtures/generation/golden-digests.json';
-
-// Two fresh processes start a module runner each and generate the whole matrix.
-vi.setConfig({ testTimeout: 120_000 });
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 const PRINTER = 'src/__tests__/tools/generation/_print-generation-digests.ts';

@@ -1,0 +1,48 @@
+{
+  "id": "decoration-open-weave-basket",
+  "category": "decoration",
+  "name": {
+    "en": "Open-Weave Basket",
+    "zh": "藤空编篓",
+    "ja": "藤の透かし編みかご  ",
+    "ru": "Корзина с открытым плетением",
+    "fr": "Panier en osier",
+    "th": "ตะกร้าหวายสาน",
+    "id": "Open-Weave Basket"
+  },
+  "icon": "decoration-open-weave-basket",
+  "width": 1,
+  "height": 1,
+  "loadValue": 119.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "清洁用品",
+    "Cleaning Essentials",
+    "垃圾桶",
+    "Trash Cans"
+  ]
+}

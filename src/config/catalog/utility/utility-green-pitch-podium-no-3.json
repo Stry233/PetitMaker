@@ -1,0 +1,44 @@
+{
+  "id": "utility-green-pitch-podium-no-3",
+  "category": "utility",
+  "name": {
+    "en": "Green Pitch Podium No. 3",
+    "zh": "绿茵3号领奖台",
+    "ja": "グリーン3号表彰台  ",
+    "ru": "Пьедестал «Зелёное поле» №3",
+    "fr": "Podium n°3 de terrain de football",
+    "th": "แท่นรับรางวัลสนามเขียวขจีเบอร์ 3",
+    "id": "Green Pitch Podium No. 3"
+  },
+  "icon": "utility-green-pitch-podium-no-3",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "green-pitch"
+  },
+  "mainColors": [
+    "blue",
+    "yellow"
+  ]
+}

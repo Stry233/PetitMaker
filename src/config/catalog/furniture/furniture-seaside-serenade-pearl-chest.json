@@ -1,0 +1,47 @@
+{
+  "id": "furniture-seaside-serenade-pearl-chest",
+  "category": "furniture",
+  "name": {
+    "en": "Seaside Serenade Pearl Chest",
+    "zh": "潮间曲珍珠箱",
+    "ja": "海辺の唄のパールチェスト",
+    "ru": "Сундук с жемчугом «Мелодия прилива»",
+    "fr": "Coffre de perles sérénade des marées",
+    "th": "หีบไข่มุกทำนองคลื่น",
+    "id": "Seaside Serenade Pearl Chest"
+  },
+  "icon": "furniture-seaside-serenade-pearl-chest",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "crate",
+    "series": "seaside-serenade"
+  },
+  "mainColors": [
+    "white",
+    "blue"
+  ],
+  "gameWords": [
+    "储物箱"
+  ]
+}

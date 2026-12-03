@@ -1,0 +1,47 @@
+{
+  "id": "other-diy-bench",
+  "category": "other",
+  "name": {
+    "en": "DIY Bench",
+    "zh": "手工图桌",
+    "ja": "工作台",
+    "ru": "Верстак",
+    "fr": "Établi de bricolage",
+    "th": "โต๊ะทำงาน DIY",
+    "id": "DIY Bench"
+  },
+  "icon": "other-diy-bench",
+  "width": 2,
+  "height": 1,
+  "loadValue": 224.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "workbench"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "工具台",
+    "工具",
+    "Tools"
+  ]
+}

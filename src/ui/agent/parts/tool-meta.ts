@@ -32,6 +32,7 @@ const TOOL_ICONS: Record<ToolName, IconId> = {
   copy_area: 'pw-scatter',
   replace_objects: 'pw-scatter',
   mirror_area: 'pw-scatter',
+  place_set: 'pw-object-place',
   check_build: 'pw-scatter',
   carve_river: 'pw-river',
   clear_area: 'pw-clear',

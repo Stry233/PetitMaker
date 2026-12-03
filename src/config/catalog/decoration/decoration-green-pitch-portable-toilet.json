@@ -1,0 +1,43 @@
+{
+  "id": "decoration-green-pitch-portable-toilet",
+  "category": "decoration",
+  "name": {
+    "en": "Green Pitch Portable Toilet",
+    "zh": "绿茵移动卫生间",
+    "ja": "グリーン移動式トイレ  ",
+    "ru": "Мобильный туалет «Зелёное поле»",
+    "fr": "Toilettes mobiles de terrain de football",
+    "th": "ห้องน้ำเคลื่อนที่สนามเขียวขจี",
+    "id": "Green Pitch Portable Toilet"
+  },
+  "icon": "decoration-green-pitch-portable-toilet",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture",
+    "series": "green-pitch"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

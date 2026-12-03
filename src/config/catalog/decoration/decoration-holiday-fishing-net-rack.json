@@ -1,0 +1,44 @@
+{
+  "id": "decoration-holiday-fishing-net-rack",
+  "category": "decoration",
+  "name": {
+    "en": "Holiday Fishing Net Rack",
+    "zh": "假日渔网架",
+    "ja": "ホリデーの網干し  ",
+    "ru": "Вешалка для рыболовных сетей «Каникулы»",
+    "fr": "Râtelier de filets de pêche Vacances",
+    "th": "โครงตาข่ายดักปลาวันหยุด",
+    "id": "Holiday Fishing Net Rack"
+  },
+  "icon": "decoration-holiday-fishing-net-rack",
+  "width": 1,
+  "height": 1,
+  "loadValue": 106.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "holiday"
+  },
+  "mainColors": [
+    "blue",
+    "brown"
+  ]
+}

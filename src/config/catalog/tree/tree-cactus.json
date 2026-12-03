@@ -7,7 +7,7 @@
     "ja": "サボテン",
     "ru": "Кактус",
     "th": "กระบองเพชร",
-    "id": "Kaktus",
+    "id": "Cactus",
     "fr": "Cactus"
   },
   "icon": "tree-cactus",
@@ -32,5 +32,8 @@
   "plant": {
     "species": "tree-cactus",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ]
 }

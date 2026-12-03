@@ -1,0 +1,49 @@
+{
+  "id": "furniture-fresh-start-floral-bed",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Floral Bed",
+    "zh": "新生活花意小床",
+    "ja": "新生活の花柄ベッド  ",
+    "ru": "Маленькая цветочная кровать «Новая жизнь»",
+    "fr": "Lit floral nouveau départ",
+    "th": "เตียงดอกไม้ชีวิตใหม่",
+    "id": "Tempat Tidur Kecil Bunga Kehidupan Baru"
+  },
+  "icon": "furniture-fresh-start-floral-bed",
+  "width": 1.5,
+  "height": 2.5,
+  "loadValue": 372.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bed",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "单人床",
+    "床",
+    "Beds",
+    "Single Beds"
+  ]
+}

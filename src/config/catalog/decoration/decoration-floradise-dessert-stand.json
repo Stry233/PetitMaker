@@ -1,0 +1,54 @@
+{
+  "id": "decoration-floradise-dessert-stand",
+  "category": "decoration",
+  "name": {
+    "en": "Floradise Dessert Stand",
+    "zh": "花野栖居甜品台",
+    "ja": "花薫る里のティースタンド",
+    "ru": "Десертный стол «Цветочная обитель»",
+    "fr": "Buffet de desserts floradis",
+    "th": "โต๊ะของหวานที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Dessert Stand"
+  },
+  "icon": "decoration-floradise-dessert-stand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "blue",
+    "brown"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

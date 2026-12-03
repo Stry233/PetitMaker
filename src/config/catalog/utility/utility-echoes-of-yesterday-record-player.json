@@ -1,0 +1,56 @@
+{
+  "id": "utility-echoes-of-yesterday-record-player",
+  "category": "utility",
+  "name": {
+    "en": "Echoes of Yesterday Record Player",
+    "zh": "昨日依稀唱片机",
+    "ja": "昨日の面影レコードプレーヤー  ",
+    "ru": "Граммофон «Эхо вчерашнего дня»",
+    "fr": "Phonographe échos d'hier",
+    "th": "เครื่องเล่นแผ่นเสียงแห่งวันวาน",
+    "id": "Echoes of Yesterday Record Player"
+  },
+  "icon": "utility-echoes-of-yesterday-record-player",
+  "width": 1,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "appliance"
+  },
+  "mainColors": [
+    "grey",
+    "brown"
+  ],
+  "gameWords": [
+    "生活电器",
+    "Home Appliances",
+    "音乐播放器",
+    "Music Players"
+  ]
+}

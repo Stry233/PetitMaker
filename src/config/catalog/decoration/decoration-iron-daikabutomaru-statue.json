@@ -1,0 +1,50 @@
+{
+  "id": "decoration-iron-daikabutomaru-statue",
+  "category": "decoration",
+  "name": {
+    "en": "Iron Daikabutomaru Statue",
+    "zh": "铁大兜丸像",
+    "ja": "鉄のオオカブト丸像",
+    "ru": "Железная статуя Дайкабутомару",
+    "fr": "Statue de daikabutomaru en fer",
+    "th": "รูปปั้นไดคาบุโตะมารุเหล็ก",
+    "id": "Iron Daikabutomaru Statue"
+  },
+  "icon": "decoration-iron-daikabutomaru-statue",
+  "width": 1,
+  "height": 1,
+  "loadValue": 192,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "grey",
+    "black"
+  ]
+}

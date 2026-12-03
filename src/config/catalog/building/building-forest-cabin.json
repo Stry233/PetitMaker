@@ -2,18 +2,18 @@
   "id": "building-forest-cabin",
   "category": "building",
   "name": {
-    "en": "Isaki's Mushi no Mori House",
-    "zh": "虫之森小屋（伊佐奇）",
-    "ja": "イサキの家",
-    "ru": "Дом Исаки",
-    "th": "บ้านของอิซากิ",
-    "id": "Rumah Isaki",
-    "fr": "Maison d'Isaki"
+    "en": "Bugsong House (Isaki)",
+    "zh": "虫鸣自然小屋（伊佐奇）",
+    "ja": "虫鳴く自然の家（イサキ）",
+    "ru": "Домик «Мусинаку» (Исаки)",
+    "th": "บ้านเสียงแมลงธรรมชาติ (อิซากิ)",
+    "id": "Bugsong House (Isaki)",
+    "fr": "Maison Chants d'insectes (Isaki)"
   },
   "icon": "building-forest-cabin",
   "width": 5,
   "height": 4,
-  "loadValue": 400,
+  "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -34,5 +34,9 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "brown",
+    "orange"
   ]
 }

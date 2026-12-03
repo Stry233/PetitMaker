@@ -61,8 +61,8 @@ export interface PlanetReview {
   readonly unplaced?: readonly string[];
 }
 
-/** What the mountain brush lays in the planet session: grass ground, stacking up to
- *  `PLANET_PROFILE.maxLayer`, or flat sand. */
+/** What the mountain brush lays in the planet session: grass ground stacking into mountain layers,
+ *  or flat sand. */
 export const PLANET_MATERIALS = ['mountain', 'sand'] as const;
 
 /** The build modes a planet session offers, ground first; every other mode waits until it ends. */

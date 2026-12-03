@@ -1,0 +1,50 @@
+{
+  "id": "furniture-fabricart-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Fabricart Stool",
+    "zh": "布艺小方凳",
+    "ja": "ファブリックスツール",
+    "ru": "Табуретка с обивкой",
+    "fr": "Tabouret artissu",
+    "th": "เก้าอี้สตูลผ้าทรงเหลี่ยม",
+    "id": "Fabricart Stool"
+  },
+  "icon": "furniture-fabricart-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat"
+  },
+  "mainColors": [
+    "brown",
+    "yellow"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "小凳",
+    "Stools"
+  ]
+}

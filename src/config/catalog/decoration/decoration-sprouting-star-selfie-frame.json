@@ -1,0 +1,44 @@
+{
+  "id": "decoration-sprouting-star-selfie-frame",
+  "category": "decoration",
+  "name": {
+    "en": "Sprouting Star Selfie Frame",
+    "zh": "露芽星合影框",
+    "ja": "芽吹く星のフォトスポット",
+    "ru": "Рамка «Росток Луки»",
+    "fr": "Cadre à photo étoile germée",
+    "th": "กรอบรูปหมู่ดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Selfie Frame"
+  },
+  "icon": "decoration-sprouting-star-selfie-frame",
+  "width": 2,
+  "height": 1,
+  "loadValue": 129.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

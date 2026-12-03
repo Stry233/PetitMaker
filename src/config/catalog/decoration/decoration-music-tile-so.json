@@ -1,0 +1,43 @@
+{
+  "id": "decoration-music-tile-so",
+  "category": "decoration",
+  "name": {
+    "en": "Music Tile: So",
+    "zh": "音乐地砖嗦",
+    "ja": "音楽タイル・ソ",
+    "ru": "Музыкальная плитка «Соль»",
+    "fr": "Dalle musicale : Sol",
+    "th": "กระเบื้องดนตรี ซอล",
+    "id": "Music Tile: So"
+  },
+  "icon": "decoration-music-tile-so",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "music-tiles"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

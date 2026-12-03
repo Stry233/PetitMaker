@@ -1,0 +1,46 @@
+{
+  "id": "utility-bazaar-coffee-machine",
+  "category": "utility",
+  "name": {
+    "en": "Bazaar Coffee Machine",
+    "zh": "星空街咖啡机",
+    "ja": "マーケットのコーヒーマシン",
+    "ru": "Кофемашина с Галактического базара",
+    "fr": "Machine à café boulevard des étoiles",
+    "th": "เครื่องชงกาแฟห้วงดารา",
+    "id": "Bazaar Coffee Machine"
+  },
+  "icon": "utility-bazaar-coffee-machine",
+  "width": 1,
+  "height": 1,
+  "loadValue": 261,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "tabletop",
+    "series": "bazaar"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "咖啡机"
+  ]
+}

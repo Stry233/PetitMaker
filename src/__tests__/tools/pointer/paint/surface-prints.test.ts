@@ -74,7 +74,7 @@ describe('independent surface prints', () => {
   it('supports buildings over roads in either placement order and still rejects solid overlap', () => {
     for (const houseFirst of [true, false]) {
       const { state, executor, paint } = setup();
-      const house: PlacedObject = { id: 'house', catalogId: 'building-stall', position: at, rotation: 0, elevation: 0 };
+      const house: PlacedObject = { id: 'house', catalogId: 'other-medium-trading-rack', position: at, rotation: 0, elevation: 0 };
       const placeHouse = () => {
         const start = executor.beginStroke();
         stripCoatingsFor(executor, state, house);

@@ -15,6 +15,7 @@ import { fieldNoise, ringPull, type RingProfile, WET_BAND } from '../seeded';
 import { lerpClamped } from '../../../../core/base/math';
 import { FORMS, type WaterForm, fitForm, formCells, key } from './water-form-shapes';
 import { hashInt32 } from '../../../../core/base/hash';
+import { readsAsCourt } from '../../../reading/courts';
 
 /**
  * How many enclosed islets each form must actually come out with.
@@ -273,7 +274,13 @@ function cutOne(
     // lobed outline can pull in a cell short of its box, and two figures fitted to different boxes then
     // came out the same shape.
     if ((drawn.get(form) ?? []).some((r) => r.w === box.w && r.h === box.h)) continue;
-    if (islandsIn(cells, box) < ISLANDS_MIN[form]) continue;
+    const islands = islandsIn(cells, box);
+    if (islands < ISLANDS_MIN[form]) continue;
+    // A figure that reads as a formal court would be a second main fountain in the region it lands in.
+    if (readsAsCourt({
+      cells: cells.map((c) => flatIndex(c.x, c.y, t.width)), holes: islands,
+      x0: box.x, y0: box.y, x1: box.x + box.w - 1, y1: box.y + box.h - 1,
+    }, t.width)) continue;
     if (!cellsFit(t, grass, flat, cells, tier)) continue;
     floodCells(t, cells, tier);
     return { form, rect: box, tier, cells, regionId: site.regionId, onWalk: site.onWalk };

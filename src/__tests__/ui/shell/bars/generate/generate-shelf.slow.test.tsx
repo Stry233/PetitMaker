@@ -264,7 +264,7 @@ describe('a candidate', () => {
     expect(kit.executor.historyDepth()).toBe(stack);
     expect(kit.state.generation).toEqual(recipe);
     expect(ledger(kit.state)).toEqual(wrote);
-  }, 300_000);
+  });
 
   it('does not move the scope that Clear is bounded by', async () => {
     const kit = makeKit();
@@ -275,7 +275,7 @@ describe('a candidate', () => {
 
     clearGenerated(kit, { region: null });
     expect(painted(kit.state)).toBe(0);
-  }, 60_000);
+  });
 
   it('is a picture of the map that clicking it produces', async () => {
     const kit = makeKit();
@@ -286,7 +286,7 @@ describe('a candidate', () => {
 
     // The card is drawn by the live renderer, so grids equal by value photograph alike.
     expect(mapValue(kit.state)).toBe(mapValue(candidate!.state));
-  }, 60_000);
+  });
 
   it('builds a different map per recipe, so the row is a row of choices', async () => {
     const kit = makeKit();
@@ -296,7 +296,7 @@ describe('a candidate', () => {
       maps.add(mapValue(candidate!.state));
     }
     expect(maps.size).toBe(CANDIDATES);
-  }, 120_000);
+  });
 });
 
 describe('the maze ends', () => {
@@ -311,7 +311,7 @@ describe('the maze ends', () => {
     const onBorder = landed!.x === 0 || landed!.y === 0 || landed!.x === SIZE - 1 || landed!.y === SIZE - 1;
     expect(onBorder).toBe(false);
     expect(kit.state.cells[landed!.y]![landed!.x]!.terrain ?? null).toBeNull();
-  }, 30_000);
+  });
 
   /** The ends are opt-in; "In and out" adopts the landed pair, and only then can the way be shown. */
   it('keeps the map clear of marks by default, and adopts the landed pair when the ends are chosen', async () => {
@@ -342,7 +342,7 @@ describe('the maze ends', () => {
         .getAttribute('aria-disabled'),
       'and the way can be asked for once they are',
     ).toBeNull();
-  }, 60_000);
+  });
 
   /** A toggle may not move the controls beside it, its own included. */
   it('leaves the strip the same shape whichever way the ends switch is thrown', async () => {
@@ -360,7 +360,7 @@ describe('the maze ends', () => {
     expect(shape()).toEqual(before);
     await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'In and out' })); });
     expect(shape()).toEqual(before);
-  }, 30_000);
+  });
 
   /** An end is a recipe input (the carve grows out from the entrance), so a drop re-runs the landed
    *  recipe with the moved pair as gates. */
@@ -409,7 +409,7 @@ describe('the maze ends', () => {
     await waitFor(() => expect(kit.executor.historyDepth()).toBe(undoBefore + 1));
     const [nx, ny] = now.split(',').map(Number) as [number, number];
     expect(kit.state.cells[ny]![nx]!.terrain ?? null).toBeNull();
-  }, 60_000);
+  });
 
   it('draws nothing until a run has put a maze on the map', () => {
     render(<I18nProvider><MazeEndpoints ends={null} onMove={() => {}} /></I18nProvider>);
@@ -495,7 +495,7 @@ describe('the maze ends', () => {
     await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'Show the way' })); });
     expect(shown.length, 'the way of the maze that is standing').toBeGreaterThan(0);
     expect(shown[shown.length - 1]!.length).toBeGreaterThan(1);
-  }, 60_000);
+  });
 });
 
 describe('a run', () => {
@@ -513,7 +513,7 @@ describe('a run', () => {
       for (let x = 0; x < SIZE; x++) if (kit.state.cells[y]![x]!.terrain && (x > 8 || y > 8)) outside++;
     }
     expect(outside).toBeGreaterThan(0);
-  }, 60_000);
+  });
 
   it('stays inside the painted region, and leaves it painted', async () => {
     const kit = installKit();
@@ -534,7 +534,7 @@ describe('a run', () => {
     }
     expect(outside).toBe(0);
     expect(regionOf(useEditorStore.getState(), 'generator')).toEqual(region);
-  }, 60_000);
+  });
 });
 
 describe('the row of names', () => {
@@ -547,14 +547,14 @@ describe('the row of names', () => {
     expect(TABS.map((tab) => tab.id)).toEqual(['maze', 'text', 'image', 'island']);
     expect(screen.queryByLabelText('Seed')).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
-  }, 30_000);
+  });
 
   it('offers no Clear, which the menu carries instead', async () => {
     installKit();
     mount();
     await settle();
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
-  }, 30_000);
+  });
 });
 
 /** Finishing a region invalidates every candidate, so the scope screen takes the cards away and Done
@@ -572,7 +572,7 @@ describe('the scope chip', () => {
     mount();
     await settle();
     expect(within(screen.getByTestId('shell-gen-scope')).getByText('Whole planet')).toBeTruthy();
-  }, 60_000);
+  });
 
   it('opens a screen of its own in the bar\'s place, hiding the cards', async () => {
     installKit();
@@ -586,7 +586,7 @@ describe('the scope chip', () => {
     expect(screen.queryAllByRole('button', { name: /^Recipe/ })).toHaveLength(0);
     expect(screen.getByTestId('shell-mode-bar').contains(screen.getByTestId('shell-gen-strip'))).toBe(true);
     expect(screen.getByTestId('shell-mode-bar').getAttribute('aria-hidden')).toBe('true');
-  }, 30_000);
+  });
 
   it('offers a picture kind\'s scope only the figures it can fill, at its least side', async () => {
     installKit();
@@ -601,7 +601,7 @@ describe('the scope chip', () => {
 
     fireEvent.click(within(scope).getByText(/^Done|^At least/));
     expect(useEditorStore.getState().regionRequest.minSide).toBeNull();
-  }, 30_000);
+  });
 
   /** A region too small for the picture kind blanks the cards, but each card's plan survives, so a
    *  click would build the picture fitted to the last region. */
@@ -624,7 +624,7 @@ describe('the scope chip', () => {
     await act(async () => { fireEvent.click(card); });
     await settle();
     expect(kit.executor.historyDepth(), 'nothing landed').toBe(0);
-  }, 60_000);
+  });
 });
 
 describe('the batch tile', () => {
@@ -655,7 +655,7 @@ describe('the batch tile', () => {
     expect(clear.style.height).toBe(tile.style.height);
     expect(parseFloat(clear.style.left) + parseFloat(clear.style.top)).toBeGreaterThan(
       Math.min(parseFloat(tile.style.width), parseFloat(tile.style.height)));
-  }, 30_000);
+  });
 
   it('draws another batch of recipes, and leaves what is on the map standing', async () => {
     const kit = installKit();
@@ -672,14 +672,14 @@ describe('the batch tile', () => {
     expect(shownSeeds()).not.toEqual(before);
     expect(kit.executor.historyDepth()).toBe(depth);
     expect(kit.state.generation).toBeTruthy();
-  }, 60_000);
+  });
 
   it('offers nothing that confirms a click, because the click was the confirmation', async () => {
     installKit();
     mount();
     await settle();
     expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
-  }, 30_000);
+  });
 });
 
 /** The last card is the visitor's own: a seed is a candidate you name yourself, not a setting. */
@@ -699,7 +699,7 @@ describe('the card you type', () => {
     fireEvent.change(field(), { target: { value: '' } });
     expect(within(card).getByLabelText('Your own recipe'), 'an empty card stays a field').toBeTruthy();
     expect(within(card).queryByRole('button', { name: /^Recipe: / }), 'an empty card is not a recipe').toBeNull();
-  }, 30_000);
+  });
 
   /** Enter alone is invisible, so finishing the number also has a button. */
   it.each(['button', 'enter'])('takes a typed number as a recipe (%s)', async (how) => {
@@ -716,7 +716,7 @@ describe('the card you type', () => {
     expect(screen.queryByLabelText('Your own recipe')).toBeNull();
     // The visible text too, not only the aria-label.
     expect(screen.getByRole('button', { name: 'Change the recipe number' }).textContent).toBe('#24680 ✎');
-  }, 30_000);
+  });
 
   it('strips anything that is not a digit as it is typed', async () => {
     installKit();
@@ -725,7 +725,7 @@ describe('the card you type', () => {
 
     fireEvent.change(field(), { target: { value: '1a2b3c4' } });
     expect((field() as HTMLInputElement).value).toBe('1234');
-  }, 30_000);
+  });
 
   it('caps what it takes at the width the generator itself has, not a digit further', async () => {
     installKit();
@@ -735,7 +735,7 @@ describe('the card you type', () => {
     const digits = '1'.repeat(SEED_DIGITS + 3);
     fireEvent.change(field(), { target: { value: digits } });
     expect((field() as HTMLInputElement).value).toBe('1'.repeat(SEED_DIGITS));
-  }, 30_000);
+  });
 
   it('goes back to the field with the number in it', async () => {
     installKit();
@@ -746,7 +746,7 @@ describe('the card you type', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Change the recipe number' }));
     // The faces cross on a registry motion, so the field arrives a frame later.
     await waitFor(() => expect((field() as HTMLInputElement).value).toBe('24680'));
-  }, 30_000);
+  });
 
   /** A typed number is the only thing on this shelf the visitor authored. */
   it('keeps its number through a new batch, while the others are drawn again', async () => {
@@ -761,7 +761,7 @@ describe('the card you type', () => {
 
     expect(screen.getByRole('button', { name: 'Recipe: 13579' })).toBeTruthy();
     expect(shownSeeds().filter((n) => n !== 13579)).not.toEqual(drawn);
-  }, 60_000);
+  });
 
   it('lands its own recipe when the picture is clicked', async () => {
     const kit = installKit();
@@ -771,7 +771,7 @@ describe('the card you type', () => {
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Recipe: 31415' })); });
     await waitFor(() => expect(kit.state.generation?.seed).toBe(31415));
-  }, 60_000);
+  });
 
   it('keeps what each tab typed to that tab', async () => {
     installKit();
@@ -791,7 +791,7 @@ describe('the card you type', () => {
     await waitFor(() => expect((field() as HTMLInputElement).value).toBe('12'));
     await open('Letter');
     await waitFor(() => expect(letters().value).toBe('AB'));
-  }, 60_000);
+  });
 
   it('files each tab\'s confirmed card on its own', async () => {
     installKit();
@@ -812,7 +812,7 @@ describe('the card you type', () => {
     expect(await screen.findByRole('button', { name: 'Recipe: 24680' })).toBeTruthy();
     await open('Letter');
     expect((await screen.findByRole('button', { name: 'Edit text' })).textContent).toBe('ABC ✎');
-  }, 60_000);
+  });
 });
 
 describe('a candidate that has been clicked', () => {
@@ -839,7 +839,7 @@ describe('a candidate that has been clicked', () => {
     act(() => { kit.executor.undo(); });
     expect(kit.executor.historyDepth()).toBe(depth);
     expect(kit.executor.canRedo()).toBe(true);
-  }, 120_000);
+  });
 });
 
 /** One island kind; the land, isles and lakes biases stay a config field the engine reads and saved
@@ -864,7 +864,7 @@ describe('the island kind', () => {
     });
     expect(kit.state.cells.flat().some((c) => c.terrain)).toBe(true);
     expect((kit.state.generation as DesignedConfig | undefined)?.mode).toBe(mode);
-  }, 60_000);
+  });
 
   it('reaches the config the click generates from, and takes the grid\'s own ceiling with it', async () => {
     const kit = installKit();
@@ -880,7 +880,7 @@ describe('the island kind', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!);
     // The recorded recipe shows the kind reached the engine.
     await waitFor(() => expect(kit.state.generation?.algorithm).toBe('designed'));
-  }, 60_000);
+  });
 });
 
 describe('the sliders', () => {
@@ -893,7 +893,7 @@ describe('the sliders', () => {
     const slider = screen.getByRole('slider', { name: 'Tallest layer' });
     expect(Number(slider.getAttribute('aria-valuemax'))).toBe(maxElevationFor('maze'));
     expect(maxElevationFor('maze')).toBeLessThan(ELEVATION_MAX);
-  }, 30_000);
+  });
 
   it('swaps richness for corridor width, since one of the two is meaningless per kind', async () => {
     installKit();
@@ -906,7 +906,7 @@ describe('the sliders', () => {
     await settle();
     expect(screen.queryByRole('slider', { name: 'Scenery richness' })).toBeNull();
     expect(screen.queryByRole('slider', { name: 'Corridor' })).not.toBeNull();
-  }, 30_000);
+  });
 
 });
 
@@ -945,7 +945,7 @@ describe('the scope highlight', () => {
     await waitFor(() => expect(kit.executor.historyDepth()).toBe(1));
     expect(cleared, 'the drape survives the landed run').toBe(0);
     expect(regionOf(useEditorStore.getState(), 'generator').length, 'the scope itself survives').toBe(3);
-  }, 60_000);
+  });
 });
 
 describe('a click on its way to the map', () => {
@@ -970,7 +970,7 @@ describe('a click on its way to the map', () => {
 
     await act(async () => { land(); await new Promise((r) => setTimeout(r, 0)); });
     await waitFor(() => expect(busyDots()).toBe(0));
-  }, 60_000);
+  });
 });
 
 /** A run that throws rolls itself back, so the clicked card is the only place to read the refusal. */
@@ -997,7 +997,7 @@ describe('a click that does not reach the map', () => {
     } finally {
       vi.useRealTimers();
     }
-  }, 30_000);
+  });
 });
 
 /**
@@ -1034,7 +1034,7 @@ describe('what a picture is built from', () => {
     await open('Letter');
     expect(knobs()).not.toContain('Tallest layer');
     expect(segments('shell-gen-fill')).toEqual(['Mountain', 'Water', 'Objects', 'Prints']);
-  }, 30_000);
+  });
 
   /** Arm the letter's item, so choosing Objects is a material change rather than a trip through the
    *  item shelf. */
@@ -1057,7 +1057,7 @@ describe('what a picture is built from', () => {
       await act(async () => { fireEvent.click(segment('shell-gen-fill', material)); });
       expect({ material, shape: stripShape() }).toEqual({ material, shape });
     }
-  }, 60_000);
+  });
 
   it('dims the knob that cannot act rather than taking it away', async () => {
     await open('Picture');
@@ -1079,7 +1079,7 @@ describe('what a picture is built from', () => {
     expect(chip().getAttribute('aria-disabled')).toBe('true');
     await armItem();
     expect(chip().getAttribute('aria-disabled')).toBe('false');
-  }, 60_000);
+  });
 
   /** A letter is tiled with one item, which the item shelf chooses. */
   it('offers the object split and the path surfaces to a picture, and neither to a letter', async () => {
@@ -1088,7 +1088,7 @@ describe('what a picture is built from', () => {
     cleanup();
     await open('Letter');
     expect(segments('shell-gen-fill')).toEqual(['Mountain', 'Water', 'Objects', 'Prints']);
-  }, 30_000);
+  });
 
   /** Mixed carries the accent, so decoration follows from the material. */
   it('offers no accent switch on either picture kind', async () => {
@@ -1097,7 +1097,7 @@ describe('what a picture is built from', () => {
     cleanup();
     await open('Letter');
     expect(screen.queryByRole('switch', { name: 'Accent' })).toBeNull();
-  }, 30_000);
+  });
 
   /** Each kind keeps its own tallest layer, so the maze's ceiling of 3 does not carry into a picture. */
   it('gives a picture the whole ramp even after the maze, which caps at three', async () => {
@@ -1110,7 +1110,7 @@ describe('what a picture is built from', () => {
     await settle();
     expect(layer().getAttribute('aria-valuemax')).toBe(String(ELEVATION_MAX));
     expect(layer().getAttribute('aria-valuenow')).toBe(String(ELEVATION_MAX));
-  }, 30_000);
+  });
 
   /** The chip names the chosen item and is the way back to the shelf that changes it. */
   it('keeps a letter\'s chosen item on the strip, and reopens the shelf that changes it', async () => {
@@ -1129,7 +1129,7 @@ describe('what a picture is built from', () => {
     expect(chip.textContent).toContain(name);
     fireEvent.click(chip);
     expect(screen.queryByTestId('shell-gen-strip')).toBeNull();
-  }, 30_000);
+  });
 });
 
 /** The region gate answers for one glyph; a word divides the region's width between its glyphs, so
@@ -1148,7 +1148,7 @@ describe('a word too long for its region', () => {
     await settle();
 
     expect(await screen.findByText(translateFor('en', 'generate.text_too_wide'))).toBeTruthy();
-  }, 30_000);
+  });
 
   it('takes the same word where the region has the room for it', async () => {
     installKit();
@@ -1160,7 +1160,7 @@ describe('a word too long for its region', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use this text' }));
     await settle();
     expect(screen.queryByText(translateFor('en', 'generate.text_too_wide'))).toBeNull();
-  }, 30_000);
+  });
 });
 
 /** The three buckets are separate, so the toast names the largest rather than adding them up. */
@@ -1191,7 +1191,7 @@ describe('the outcome of a letter', () => {
       await waitFor(() => expect(heard.length).toBe(1));
       expect(heard[0]).toMatch(said);
     } finally { stop(); }
-  }, 30_000);
+  });
 
   it('says so when a run laid none of it, where nothing else can', async () => {
     // A glyph with no ink never reaches the ground, so no bucket counts it; unsaid, the press would
@@ -1210,7 +1210,7 @@ describe('the outcome of a letter', () => {
       await waitFor(() => expect(heard.length).toBe(1));
       expect(heard[0]).toMatch(/None of that word fit the region as painted/);
     } finally { stop(); }
-  }, 30_000);
+  });
 
   it('reports a sparser run alongside the cells it left out', async () => {
     installKit();
@@ -1226,7 +1226,7 @@ describe('the outcome of a letter', () => {
       expect(heard[0]).toMatch(/6 cells were left out/);
       expect(heard[1]).toBe(translateFor('en', 'generate.budget_adapted'));
     } finally { stop(); }
-  }, 30_000);
+  });
 
   it('says nothing about a word that was written whole', async () => {
     installKit();
@@ -1241,7 +1241,7 @@ describe('the outcome of a letter', () => {
       await elapse(50);
       expect(heard).toEqual([]);
     } finally { stop(); }
-  }, 30_000);
+  });
 });
 
 describe('the picture examples', () => {
@@ -1287,7 +1287,7 @@ describe('the batch', () => {
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: `Recipe: ${shown[1]}` })); });
     await waitFor(() => expect(kit.executor.historyDepth()).toBe(1));
     expect(kit.state.generation?.seed).toBe(shown[1]);
-  }, 60_000);
+  });
 });
 
 /** A development build offers every own card; a release withholds the Picture one and shows the row
@@ -1326,7 +1326,7 @@ describe('the own card per build', () => {
     await settle();
     expect(screen.queryByTestId('shell-candidate-import')).toBeNull();
     expect(cards()).toBe(CANDIDATES);
-  }, 30_000);
+  });
 });
 
 /** Returning to a cached kind repaints from promises while the scroll rows re-measure each render;
@@ -1352,14 +1352,14 @@ describe('the shelf under reduced motion', () => {
     );
     const pictured = (): number => screen.getAllByRole('button', { name: /^Recipe/ })
       .filter((c) => c.querySelector('img[src^="data:image/png"]')).length;
-    await waitFor(() => expect(pictured()).toBe(CANDIDATES), { timeout: 20_000 });
+    await waitFor(() => expect(pictured()).toBe(CANDIDATES));
 
     for (const name of ['Letter', 'Planet', 'Maze']) {
       fireEvent.click(screen.getByRole('tab', { name }));
       await elapse(420);
     }
-    await waitFor(() => expect(pictured()).toBe(CANDIDATES), { timeout: 20_000 });
+    await waitFor(() => expect(pictured()).toBe(CANDIDATES));
     expect(screen.getByRole('tab', { name: 'Maze' }).getAttribute('aria-selected')).toBe('true');
     expect(failed.mock.calls.map((call) => String(call[0]))).toEqual([]);
-  }, 60_000);
+  });
 });

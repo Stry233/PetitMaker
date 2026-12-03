@@ -1,0 +1,49 @@
+{
+  "id": "furniture-naturalist-bookshelf",
+  "category": "furniture",
+  "name": {
+    "en": "Naturalist Bookshelf",
+    "zh": "博物学家书架",
+    "ja": "博物学者の本棚  ",
+    "ru": "Книжная полка натуралиста",
+    "fr": "Étagère du naturaliste",
+    "th": "ชั้นวางหนังสือนักธรรมชาติวิทยา",
+    "id": "Naturalist Bookshelf"
+  },
+  "icon": "furniture-naturalist-bookshelf",
+  "width": 1,
+  "height": 1,
+  "loadValue": 118.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "书架",
+    "置物架",
+    "架子",
+    "Racks & Shelving",
+    "Bookshelves"
+  ]
+}

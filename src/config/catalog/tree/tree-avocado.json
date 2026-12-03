@@ -5,9 +5,9 @@
     "en": "Avocado Tree",
     "zh": "牛油果树",
     "ja": "アボカドの木",
-    "ru": "Авокадо",
+    "ru": "Дерево авокадо",
     "th": "ต้นอะโวคาโด",
-    "id": "Pohon Alpukat",
+    "id": "Avocado Tree",
     "fr": "Avocatier"
   },
   "aliases": [
@@ -18,8 +18,7 @@
   "iconColor": "#919c66",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 594,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -37,5 +36,8 @@
   "plant": {
     "species": "tree-avocado",
     "colorFamily": "green"
-  }
+  },
+  "mainColors": [
+    "green"
+  ]
 }

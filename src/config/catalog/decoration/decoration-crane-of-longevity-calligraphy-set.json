@@ -1,0 +1,52 @@
+{
+  "id": "decoration-crane-of-longevity-calligraphy-set",
+  "category": "decoration",
+  "name": {
+    "en": "Crane of Longevity Calligraphy Set",
+    "zh": "鹤长生书法组",
+    "ja": "鶴長生書道組  ",
+    "ru": "Каллиграфический набор «Журавль долголетия»",
+    "fr": "Set de calligraphie Grue de longévité",
+    "th": "ชุดพู่กันจีนกระเรียนยืนยง",
+    "id": "Crane of Longevity Calligraphy Set"
+  },
+  "icon": "decoration-crane-of-longevity-calligraphy-set",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

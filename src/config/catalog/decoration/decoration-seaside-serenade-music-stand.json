@@ -1,0 +1,46 @@
+{
+  "id": "decoration-seaside-serenade-music-stand",
+  "category": "decoration",
+  "name": {
+    "en": "Seaside Serenade Music Stand",
+    "zh": "潮间曲乐谱架",
+    "ja": "海辺の唄の譜面台",
+    "ru": "Пюпитр «Мелодия прилива»",
+    "fr": "Pupitre à partitions sérénade des marées",
+    "th": "ขาตั้งโน้ตเพลงทำนองคลื่น",
+    "id": "Seaside Serenade Music Stand"
+  },
+  "icon": "decoration-seaside-serenade-music-stand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "seaside-serenade"
+  },
+  "mainColors": [
+    "pink"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

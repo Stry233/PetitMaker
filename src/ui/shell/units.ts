@@ -5,6 +5,7 @@
  */
 
 import { TEXT_ROLES } from '../design/text-weight';
+import { SPACE } from '../design/styles';
 
 /** Ratio between the frame and chrome scales; both use `design/scale.tsx:fittedUiScale`. */
 export const ZOOM = 1.25;
@@ -69,6 +70,10 @@ export const EDGE_TOP = 28;
  * rather than derived. A mouse keeps the wide gutters upright too.
  */
 export const UPRIGHT_TOUCH_EDGE = { side: 24, top: 18 } as const;
+
+/** The least gap between the upright row's mode tiles, in frame px, which keeps the selected tile's
+ *  wider drawing clear of its neighbours; a row whose tiles cannot keep it scrolls sideways with it. */
+export const UPRIGHT_MODE_GAP = SPACE[5];
 
 /**
  * The transform for a caption centred under a control at `centre` px from the frame's left, held inside

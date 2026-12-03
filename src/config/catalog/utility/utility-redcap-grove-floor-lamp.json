@@ -1,0 +1,47 @@
+{
+  "id": "utility-redcap-grove-floor-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Redcap Grove Floor Lamp",
+    "zh": "红伞之森落地灯",
+    "ja": "赤キノコの森のフロアライト",
+    "ru": "Торшер «Алая сень»",
+    "fr": "Lampe bosquet des chapeaux rouges",
+    "th": "โคมไฟตั้งพื้นผืนป่าในร่มแดง",
+    "id": "Redcap Grove Floor Lamp"
+  },
+  "icon": "utility-redcap-grove-floor-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp",
+    "series": "redcap-grove"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "落地灯"
+  ]
+}

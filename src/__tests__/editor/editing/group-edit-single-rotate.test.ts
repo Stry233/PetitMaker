@@ -11,12 +11,14 @@ import { TerrainType, type PlacedObject } from '../../../core/model/types';
 import { type EditorEvents } from '../../../state/editing/events';
 import { makeState, setTerrain } from '../../_support/map-state';
 import { rotateObjectTo } from '../../../editor/editing/group-edit';
-import { getCatalogItem } from '../../../state/catalog';
+import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
 import { createExecutor } from '../../../state/executor';
 import { resetStore, setStoreState } from '../../_support/store';
 
-// Rotatable, plain 'flat' trait only, and at least two cells wider than deep.
-const HOUSE = 'building-myhouse';
+// Rotatable, plain 'flat' trait only, and at least two cells wider than deep. No shipped house is that long since
+// they took the game's 5 by 4, so a test-only one keeps the player's house's traits at 7 by 4.
+const HOUSE = 'test-long-house';
+__setCatalogItem({ ...getCatalogItem('building-myhouse')!, id: HOUSE, width: 7, height: 4 });
 const { width: W, height: H } = getCatalogItem(HOUSE)!;
 
 function house(id: string, x: number, y: number): PlacedObject {

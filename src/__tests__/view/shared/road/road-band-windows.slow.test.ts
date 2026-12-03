@@ -2,7 +2,7 @@
  * Road material bands cut into map-grid windows: equal to a full recompute after any edit, tiling
  * the single-pass bands, and reused by both views across rebuilds.
  */
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import ClipperLib from 'clipper-lib';
 import {
   ROAD_BAND_WINDOW, __resetRoadMaterialCache, roadBandLayout, roadMaterialSettled, type RoadMaterialPatch,
@@ -17,8 +17,6 @@ import type { RoadLookup } from '../../../../core/model/road-lookup';
 import { getCatalogItem } from '../../../../state/catalog';
 import { buildRoadTrimMeshes, RoadTrimCache } from '../../../../view/map3d/geometry/road-mesh';
 import { makeState } from '../../../_support/map-state';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 beforeAll(() => roadMaterialSettled());
 

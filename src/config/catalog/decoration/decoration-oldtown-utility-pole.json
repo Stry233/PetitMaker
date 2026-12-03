@@ -1,0 +1,48 @@
+{
+  "id": "decoration-oldtown-utility-pole",
+  "category": "decoration",
+  "name": {
+    "en": "Oldtown Utility Pole",
+    "zh": "旧时街区电线杆",
+    "ja": "旧市街の電柱",
+    "ru": "Ретро-столб электропередач",
+    "fr": "Poteau électrique vieille ville",
+    "th": "เสาไฟย่านเมืองเก่า",
+    "id": "Oldtown Utility Pole"
+  },
+  "icon": "decoration-oldtown-utility-pole",
+  "width": 1,
+  "height": 1,
+  "loadValue": 223.8,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "street-fixture"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "市政建设",
+    "Urban Construction",
+    "道路摆件",
+    "Street Decorations"
+  ]
+}

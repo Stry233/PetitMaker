@@ -91,7 +91,7 @@ export const CURVES = {
   /**
    * No shape at all, for a motion whose shape is not the registry's to choose: a pattern that repeats
    * seamlessly (any other curve would pulse at the seam), and a sampled track whose frames already
-   * carry its shape. `motion-registry.test.ts` holds it to those two cases.
+   * carry its shape. `motion-registry.contract.test.ts` holds it to those two cases.
    */
   linear: { ease: 'linear' },
 } as const;

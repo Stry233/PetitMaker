@@ -61,7 +61,7 @@ describe('export without added text', () => {
       footer.textContent = 'By River';
       fireEvent.input(footer);
       fireEvent.click(screen.getByRole('button', { name: 'Export image' }));
-      await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy(), { timeout: 3000 });
+      await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
       expect(runImageExport).not.toHaveBeenCalled();
 
       const textless = screen.getByRole('button', { name: 'Export without added text' }) as HTMLButtonElement;

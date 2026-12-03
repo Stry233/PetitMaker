@@ -1,0 +1,42 @@
+{
+  "id": "greenery-colorful-daisy-box",
+  "category": "greenery",
+  "name": {
+    "en": "Colorful Daisy Box",
+    "zh": "缤纷雏菊箱",
+    "ja": "カラフルデイジーボックス  ",
+    "ru": "Ящик с разноцветными маргаритками",
+    "fr": "Coffre Marguerites Colorées",
+    "th": "กล่องเดซี่หลากสี",
+    "id": "Kotak Daisy Warna-warni"
+  },
+  "icon": "greenery-colorful-daisy-box",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

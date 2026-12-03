@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { parseSave } from '../../../io/save/parse';
 import { decodeSave, serialize } from '../../../io/save/json-codec';
 import { createDefaultRegistry } from '../../../rules';
@@ -21,9 +21,6 @@ import { bumpObjectsVersion } from '../../../core/model/grid-model';
 import { rectsOverlap } from '../../../core/grid/rect';
 import { getMapTemplate } from '../../../config/maps';
 import type { GridState, PlacedObject } from '../../../core/model/types';
-
-// Each case reads and plans a whole visitor's map, which outlasts the default timeout on a loaded machine.
-vi.setConfig({ testTimeout: 60_000 });
 
 const FILE = join(__dirname, '..', '..', 'fixtures', 'saves', 'hexia-plaza-frame-1.5.557.json.gz');
 const BED = 'path-simple-flowerbed';

@@ -1,0 +1,56 @@
+{
+  "id": "decoration-persimmon-crowned-capybara",
+  "category": "decoration",
+  "name": {
+    "en": "Persimmon-Crowned Capybara",
+    "zh": "顶柿子的水豚",
+    "ja": "カキを乗せたカピバラ",
+    "ru": "Капибара с хурмой на голове",
+    "fr": "Capybara avec un kaki sur la tête",
+    "th": "คาปิบาร่าลูกพลับ",
+    "id": "Persimmon-Crowned Capybara"
+  },
+  "icon": "decoration-persimmon-crowned-capybara",
+  "width": 1,
+  "height": 1,
+  "loadValue": 209.7,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "玩偶",
+    "小摆件",
+    "Small Decorations",
+    "小玩偶",
+    "Plushies"
+  ]
+}

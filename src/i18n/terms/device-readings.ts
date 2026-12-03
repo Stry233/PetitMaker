@@ -25,6 +25,7 @@ const TOUCH: Partial<Record<TextKey, TextKey>> = {
   'help.undo.a1': 'help.undo.a1_touch',
   'help.terrain.road_b1': 'help.terrain.road_b1_touch',
   'help.objects.tabs_b1': 'help.objects.tabs_b1_touch',
+  'help.objects.explorer_b1': 'help.objects.explorer_b1_touch',
   'help.objects.rotate_b1': 'help.objects.rotate_b1_touch',
   'help.objects.a2': 'help.objects.a2_touch',
   'help.select.click_b1': 'help.select.click_b1_touch',

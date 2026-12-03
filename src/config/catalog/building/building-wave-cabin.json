@@ -2,13 +2,13 @@
   "id": "building-wave-cabin",
   "category": "building",
   "name": {
-    "en": "Nerina's Wavesong House",
+    "en": "Wavesong House (Nerina)",
     "zh": "澜音小屋（纳蕾娜）",
-    "ja": "ネレイナの家",
-    "ru": "Дом Нерины",
-    "th": "บ้านของเนริน่า",
-    "id": "Rumah Nerina",
-    "fr": "Maison de Nerina"
+    "ja": "波音の家（ネレイナ）",
+    "ru": "Дом шумящих волн (Нерина)",
+    "th": "กระท่อมเสียงคลื่น (เนริน่า)",
+    "id": "Wavesong House (Nerina)",
+    "fr": "Maison maréechanson (Nerina)"
   },
   "aliases": [
     "蓝",
@@ -17,8 +17,7 @@
   "icon": "building-wave-cabin",
   "width": 5,
   "height": 4,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -39,5 +38,8 @@
       "onSand": true,
       "acrossBoundary": false
     }
+  ],
+  "mainColors": [
+    "blue"
   ]
 }

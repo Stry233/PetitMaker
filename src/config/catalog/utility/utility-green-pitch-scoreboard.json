@@ -1,0 +1,50 @@
+{
+  "id": "utility-green-pitch-scoreboard",
+  "category": "utility",
+  "name": {
+    "en": "Green Pitch Scoreboard",
+    "zh": "绿茵球场计分板",
+    "ja": "グリーンフィールドのスコアボード  ",
+    "ru": "Табло «Зелёное поле»",
+    "fr": "Tableau de score de terrain de football",
+    "th": "กระดานคะแนนสนามเขียวขจี",
+    "id": "Green Pitch Scoreboard"
+  },
+  "icon": "utility-green-pitch-scoreboard",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "play",
+    "series": "green-pitch"
+  },
+  "mainColors": [
+    "red"
+  ]
+}

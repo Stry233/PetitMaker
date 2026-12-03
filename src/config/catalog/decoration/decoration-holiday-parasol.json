@@ -1,0 +1,46 @@
+{
+  "id": "decoration-holiday-parasol",
+  "category": "decoration",
+  "name": {
+    "en": "Holiday Parasol",
+    "zh": "假日遮阳伞",
+    "ja": "ホリデーのパラソル  ",
+    "ru": "Зонтик «Каникулы»",
+    "fr": "Parasol Vacances",
+    "th": "ร่มกันแดดวันหยุด",
+    "id": "Holiday Parasol"
+  },
+  "icon": "decoration-holiday-parasol",
+  "width": 1,
+  "height": 1,
+  "loadValue": 171.3,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "parasol",
+    "series": "holiday"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "遮阳伞"
+  ]
+}

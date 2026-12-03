@@ -1,0 +1,45 @@
+{
+  "id": "furniture-heirloom-weapon-rack",
+  "category": "furniture",
+  "name": {
+    "en": "Heirloom Weapon Rack",
+    "zh": "传世武器架",
+    "ja": "伝承の武器ラック  ",
+    "ru": "Стойка для легендарного оружия",
+    "fr": "Râtelier d'armes légendaires",
+    "th": "ชั้นวางอาวุธระดับตำนาน",
+    "id": "Heirloom Weapon Rack"
+  },
+  "icon": "furniture-heirloom-weapon-rack",
+  "width": 2,
+  "height": 1,
+  "loadValue": 149.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "置物架"
+  ]
+}

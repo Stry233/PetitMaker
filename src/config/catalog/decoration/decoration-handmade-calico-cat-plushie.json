@@ -1,0 +1,49 @@
+{
+  "id": "decoration-handmade-calico-cat-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Handmade Calico Cat Plushie",
+    "zh": "手作三花猫玩偶",
+    "ja": "三毛猫のぬいぐるみ",
+    "ru": "Самодельный плюшевый трёхцветный котик",
+    "fr": "Peluche de chat calico faite main",
+    "th": "ตุ๊กตาแมวสามสีแฮนเมด",
+    "id": "Handmade Calico Cat Plushie"
+  },
+  "icon": "decoration-handmade-calico-cat-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 171,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "玩偶",
+    "大摆件",
+    "Large Decorations",
+    "其他大摆件",
+    "Other Large Decorative Items"
+  ]
+}

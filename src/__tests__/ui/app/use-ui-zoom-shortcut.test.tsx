@@ -88,19 +88,19 @@ describe('the UI-scale listener', () => {
     view.unmount();
   });
 
-  it('[UI-34] keeps touch mode on its own stops, 60% to 180% through 125% upright', () => {
+  it('[UI-34] keeps touch mode on its own stops, 60% to 180% through 110% upright', () => {
     act(() => { useEditorStore.getState().setLayoutShape('portrait'); useEditorStore.getState().setInputMode('touch'); });
     try {
       render(<UiZoomShortcut />);
-      expect(zoom()).toBe(1.25);
+      expect(zoom()).toBe(1.1);
       press({ key: '=', ctrlKey: true });
-      expect(zoom()).toBe(1.3);
+      expect(zoom()).toBe(1.15);
       for (let i = 0; i < 20; i++) press({ key: '=', ctrlKey: true });
       expect(zoom(), 'the top stop').toBe(1.8);
       for (let i = 0; i < 40; i++) press({ key: '-', ctrlKey: true });
       expect(zoom(), 'the bottom stop').toBe(0.6);
     } finally {
-      act(() => { useEditorStore.getState().setUiZoom(1.25); useEditorStore.getState().setInputMode('pc'); });
+      act(() => { useEditorStore.getState().setUiZoom(1.1); useEditorStore.getState().setInputMode('pc'); });
     }
   });
 });

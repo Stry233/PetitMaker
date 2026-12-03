@@ -15,9 +15,10 @@ import { defineTool } from './spec';
  */
 const EFFECT_GATE: Readonly<Partial<Record<CommandEffect, GateLevel>>> = { answer: 'none', change: 'write', outward: 'wide' };
 
-/** Whether a job may run `command`. The map is edited only through the map tools, which carry the
- *  job's undo grouping, region limit and authorship record, so a command acting on the map is not offered. */
-const offered = (command: CommandInfo): boolean => command.target === 'app' && EFFECT_GATE[command.effect] !== undefined;
+/** Whether a job may run `command` at all. The map is edited only through the map tools, which carry
+ *  the job's undo grouping, region limit and authorship record, so a command acting on the map is not
+ *  offered; nor is one the page cannot run now, which would ask approval only to be refused. */
+const offered = (command: CommandInfo): boolean => command.offered && command.target === 'app' && EFFECT_GATE[command.effect] !== undefined;
 
 const UNAVAILABLE = 'App actions are only available in the live editor, not in this context.';
 
@@ -64,7 +65,10 @@ export const runAppActionTool = defineTool({
   gate: (deps, input) => EFFECT_GATE[offeredCommand(deps, input.id)?.effect ?? 'answer'] ?? 'none',
   async run(deps, { id, args }) {
     if (!deps.runAppAction) return { isError: true, content: UNAVAILABLE };
-    if (!offeredCommand(deps, id)) return { isError: true, content: `No app action is called ${id}. Nothing was changed.` };
+    if (!offeredCommand(deps, id)) {
+      const lacked = deps.listAppActions?.().some((command) => command.id === id && !command.offered);
+      return { isError: true, content: lacked ? `${id} cannot run on this page: its browser, device or edition lacks it. Nothing was changed.` : `No app action is called ${id}. Nothing was changed.` };
+    }
     const outcome = await deps.runAppAction(id, args ?? {});
     return outcome.ok
       ? { isError: false, content: outcome.result }

@@ -1,0 +1,46 @@
+{
+  "id": "furniture-rounded-wooden-stand",
+  "category": "furniture",
+  "name": {
+    "en": "Rounded Wooden Stand",
+    "zh": "圆木展台",
+    "ja": "丸太の展示台  ",
+    "ru": "Стойка из брёвен",
+    "fr": "Présentoir en bille de bois",
+    "th": "แท่นจัดแสดงท่อนไม้",
+    "id": "Rounded Wooden Stand"
+  },
+  "icon": "furniture-rounded-wooden-stand",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.43
+    }
+  ],
+  "furnishing": {
+    "part": "table"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

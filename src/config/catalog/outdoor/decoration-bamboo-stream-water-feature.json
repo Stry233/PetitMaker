@@ -1,0 +1,48 @@
+{
+  "id": "decoration-bamboo-stream-water-feature",
+  "category": "outdoor",
+  "name": {
+    "en": "Bamboo Stream Water Feature",
+    "zh": "竹涧流水台",
+    "ja": "タケの流水台",
+    "ru": "Бамбуковый фонтанчик",
+    "fr": "Fontaine en bambou",
+    "th": "น้ำตกไม้ไผ่",
+    "id": "Bamboo Stream Water Feature"
+  },
+  "icon": "decoration-bamboo-stream-water-feature",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain"
+  },
+  "mainColors": [
+    "green"
+  ],
+  "gameWords": [
+    "景观园林",
+    "Garden Landscape",
+    "装饰景观",
+    "Landscaping Decoration"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "furniture-greenhouse-potting-bench",
+  "category": "furniture",
+  "name": {
+    "en": "Greenhouse Potting Bench",
+    "zh": "温室工具桌",
+    "ja": "温室の道具作業台  ",
+    "ru": "Пересадочный стол для теплицы",
+    "fr": "Table de rempotage de serre",
+    "th": "โต๊ะเครื่องมือโรงเรือน",
+    "id": "Greenhouse Potting Bench"
+  },
+  "icon": "furniture-greenhouse-potting-bench",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.57
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "greenhouse"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

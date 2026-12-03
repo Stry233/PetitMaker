@@ -1,0 +1,57 @@
+{
+  "id": "utility-maizeglow-radio",
+  "category": "utility",
+  "name": {
+    "en": "Maizeglow Radio",
+    "zh": "暖黄收音机",
+    "ja": "ポカポカ黄色のラジオ",
+    "ru": "Радио соломенного цвета",
+    "fr": "Radio éclat de maïs",
+    "th": "วิทยุแสงละไม",
+    "id": "Maizeglow Radio"
+  },
+  "icon": "utility-maizeglow-radio",
+  "width": 1,
+  "height": 1,
+  "loadValue": 142.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "appliance",
+    "series": "maizeglow"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "生活电器",
+    "Home Appliances",
+    "其他电器",
+    "Other Appliances"
+  ]
+}

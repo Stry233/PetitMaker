@@ -1,0 +1,46 @@
+{
+  "id": "decoration-laneway-chain-barrier",
+  "category": "outdoor",
+  "name": {
+    "en": "Laneway Chain Barrier",
+    "zh": "街巷栅栏",
+    "ja": "街頭のポール",
+    "ru": "Уличный забор",
+    "fr": "Clôture rue urbaine",
+    "th": "รั้วรายทาง",
+    "id": "Laneway Chain Barrier"
+  },
+  "icon": "decoration-laneway-chain-barrier",
+  "width": 1,
+  "height": 1,
+  "loadValue": 102,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "laneway"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "furniture-floradise-hanging-chair",
+  "category": "furniture",
+  "name": {
+    "en": "Floradise Hanging Chair",
+    "zh": "花野栖居吊椅",
+    "ja": "花薫る里のハンギングチェア",
+    "ru": "Подвесное кресло «Цветочная обитель»",
+    "fr": "Hamac floradis",
+    "th": "เก้าอี้แขวนที่พำนักทุ่งดอกไม้",
+    "id": "Floradise Hanging Chair"
+  },
+  "icon": "furniture-floradise-hanging-chair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 204.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "floradise"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "座椅",
+    "摇椅"
+  ]
+}

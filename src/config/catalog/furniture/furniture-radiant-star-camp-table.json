@@ -1,0 +1,47 @@
+{
+  "id": "furniture-radiant-star-camp-table",
+  "category": "furniture",
+  "name": {
+    "en": "Radiant Star Camp Table",
+    "zh": "灿烂星露营桌",
+    "ja": "輝く星のアウトドアテーブル",
+    "ru": "Походный стол «Сияющие звёзды»",
+    "fr": "Table de campement étoile radieuse",
+    "th": "โต๊ะตั้งแคมป์ประกายดาว",
+    "id": "Radiant Star Camp Table"
+  },
+  "icon": "furniture-radiant-star-camp-table",
+  "width": 2,
+  "height": 1,
+  "loadValue": 105.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "tableTop",
+      "height": 0.71
+    }
+  ],
+  "furnishing": {
+    "part": "table",
+    "series": "radiant-star"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

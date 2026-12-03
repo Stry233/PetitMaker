@@ -1,0 +1,47 @@
+{
+  "id": "decoration-sprouting-star-floor-lamp",
+  "category": "utility",
+  "name": {
+    "en": "Sprouting Star Floor Lamp",
+    "zh": "露芽星落地灯",
+    "ja": "芽吹く星のフロアライト",
+    "ru": "Торшер «Росток Луки»",
+    "fr": "Lampadaire étoile germée",
+    "th": "โคมไฟตั้งพื้นดาวต้นอ่อนลูก้า",
+    "id": "Sprouting Star Floor Lamp"
+  },
+  "icon": "decoration-sprouting-star-floor-lamp",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "floor-lamp",
+    "series": "sprouting-star"
+  },
+  "mainColors": [
+    "green",
+    "blue"
+  ],
+  "gameWords": [
+    "路灯"
+  ]
+}

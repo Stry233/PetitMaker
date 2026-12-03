@@ -119,9 +119,9 @@ beforeAll(async () => {
   backing.set(TOUR_SEEN_KEY, TOUR_OFFERED);
   useEditorStore.setState({ locale: 'en', assistantOpen: true });
   mountShell();
-  await screen.findByTestId('shell-assistant-panel', undefined, { timeout: 30_000 });
+  await screen.findByTestId('shell-assistant-panel');
   cleanup();
-}, 40_000);
+});
 
 /** The page's back key and the editor's states on the back stack, as the shell holds them. */
 let stops: (() => void)[] = [];
@@ -147,7 +147,7 @@ describe('the collapse control never reads session state', () => {
       seedStore(id);
       useEditorStore.setState({ assistantOpen: true });
       mountShell();
-      await screen.findByTestId('shell-assistant-panel', undefined, { timeout: 30_000 });
+      await screen.findByTestId('shell-assistant-panel');
 
       fireEvent.click(screen.getByTestId('entrance-plate-anchor'));
       expect(useEditorStore.getState().assistantOpen, id).toBe(false);
@@ -159,7 +159,7 @@ describe('the collapse control never reads session state', () => {
       cleanup();
       useAgentSession.getState().clearSession();
     }
-  }, 40_000);
+  });
 
   it('folds on Escape in every one of the three', () => {
     for (const id of Object.keys(STATES)) {
@@ -230,7 +230,7 @@ describe('the collapse control never reads session state', () => {
     seedStore('run.gate');
     useEditorStore.setState({ assistantOpen: true });
     mountShell();
-    await screen.findByTestId('shell-assistant-panel', undefined, { timeout: 30_000 });
+    await screen.findByTestId('shell-assistant-panel');
 
     fireEvent.click(screen.getByTestId('dock-gear'));
     expect(screen.getByTestId('manage-screen')).toBeTruthy();
@@ -238,12 +238,12 @@ describe('the collapse control never reads session state', () => {
     fireEvent.click(screen.getByTestId('entrance-plate-anchor'));
     expect(useEditorStore.getState().assistantOpen).toBe(false);
     fireEvent.click(screen.getByTestId('entrance-plate-anchor'));
-    await screen.findByTestId('shell-assistant-panel', undefined, { timeout: 30_000 });
+    await screen.findByTestId('shell-assistant-panel');
 
     expect(screen.queryByTestId('manage-screen'), 'the card the fold put away came back').toBeNull();
     // The session the card stood over is the one that comes back.
     expect(screen.getByTestId('gate-block')).toBeTruthy();
-  }, 40_000);
+  });
 
   /** Escape peels one layer per press: the composer's ghost first, then the field, and only a bare
    *  panel folds. One press never both clears the field and folds the panel. */
@@ -379,7 +379,7 @@ describe('the opened past record: Back reopens the list', () => {
 
     useEditorStore.setState({ assistantOpen: true });
     mountShell();
-    await screen.findByTestId('shell-assistant-panel', undefined, { timeout: 30_000 });
+    await screen.findByTestId('shell-assistant-panel');
 
     fireEvent.click(screen.getByTestId('history-toggle'));
     expect(screen.getByTestId('history-strip').getAttribute('data-open')).toBe('true');
@@ -392,5 +392,5 @@ describe('the opened past record: Back reopens the list', () => {
     const strip = await screen.findByTestId('history-strip');
     expect(strip.getAttribute('data-open'), 'the list reopens rather than standing collapsed').toBe('true');
     expect(screen.getAllByTestId('history-item').length).toBeGreaterThan(0);
-  }, 40_000);
+  });
 });

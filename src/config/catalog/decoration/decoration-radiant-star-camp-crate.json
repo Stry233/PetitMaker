@@ -1,0 +1,43 @@
+{
+  "id": "decoration-radiant-star-camp-crate",
+  "category": "decoration",
+  "name": {
+    "en": "Radiant Star Camp Crate",
+    "zh": "灿烂星露营箱",
+    "ja": "輝く星のキャンプ用コンテナ",
+    "ru": "Звёздный ящик для кемпинга",
+    "fr": "Caisse de campement étoile radieuse",
+    "th": "กล่องตั้งแคมป์ประกายดาว",
+    "id": "Radiant Star Camp Crate"
+  },
+  "icon": "decoration-radiant-star-camp-crate",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "camp-piece",
+    "series": "radiant-star"
+  },
+  "mainColors": [
+    "blue"
+  ]
+}

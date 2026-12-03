@@ -3,11 +3,11 @@
   "category": "flora",
   "name": {
     "en": "Teal Bellflower",
-    "zh": "青风铃",
-    "ja": "シアンホタルブクロ",
+    "zh": "青风铃草",
+    "ja": "青いフウリンソウ",
     "ru": "Бирюзовый колокольчик",
-    "th": "ดอกระฆังฟ้า",
-    "id": "Bunga Lonceng Toska",
+    "th": "ดอกระฆังสีเขียวอมฟ้า",
+    "id": "Teal Bellflower",
     "fr": "Campanule turquoise"
   },
   "aliases": [
@@ -18,8 +18,7 @@
   "iconColor": "#b0c1b8",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -33,5 +32,9 @@
   "plant": {
     "species": "flower-bellflower",
     "colorFamily": "cyan"
-  }
+  },
+  "mainColors": [
+    "blue",
+    "white"
+  ]
 }

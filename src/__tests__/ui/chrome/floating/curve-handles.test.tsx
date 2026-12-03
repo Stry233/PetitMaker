@@ -214,7 +214,6 @@ describe('dragging', () => {
 });
 
 describe('pointer feedback', () => {
-  const settle = () => act(() => new Promise((r) => setTimeout(r, 80)));
   /** The scale a settled transform draws at, 1 where it draws none. */
   const scaleOf = (el: HTMLElement): number => Number(/scale\(([\d.]+)\)/.exec(el.style.transform)?.[1] ?? 1);
 
@@ -223,12 +222,10 @@ describe('pointer feedback', () => {
     openSession([{ x: 2, y: 2 }, { x: 8, y: 2 }]);
     const handle = screen.getByLabelText(label) as HTMLElement;
     fireEvent.pointerEnter(handle, { pointerType: 'pen' });
-    await settle();
-    expect(scaleOf(handle)).toBeGreaterThan(1);
+    await waitFor(() => expect(scaleOf(handle)).toBeGreaterThan(1));
     fireEvent.pointerLeave(handle, { pointerType: 'pen' });
     fireEvent.pointerDown(handle, { pointerType: 'pen', isPrimary: true, button: 0 });
-    await settle();
-    expect(scaleOf(handle)).toBeLessThan(1);
+    await waitFor(() => expect(scaleOf(handle)).toBeLessThan(1));
     act(() => { window.dispatchEvent(pointer('pointerup', { clientX: 20, clientY: 20 })); });
   });
 });

@@ -1,0 +1,45 @@
+{
+  "id": "decoration-urban-trash-can",
+  "category": "decoration",
+  "name": {
+    "en": "Urban Trash Can",
+    "zh": "城市一角垃圾桶",
+    "ja": "街角のゴミ箱  ",
+    "ru": "Городской мусорный бак",
+    "fr": "Poubelle urbaine",
+    "th": "ถังขยะที่มุมเมือง",
+    "id": "Urban Trash Can"
+  },
+  "icon": "decoration-urban-trash-can",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "bin"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "垃圾桶"
+  ]
+}

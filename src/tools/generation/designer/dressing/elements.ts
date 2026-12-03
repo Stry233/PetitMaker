@@ -96,9 +96,28 @@ interface Tile { rect: Rect; key: string; cells: number }
 export function compose(
   canvas: KitCanvas, style: KitStyle, mirrorAxis: 'v' | 'h' | null,
 ): PlantMark[] {
-  const tiles = layTiles(canvas, style, mirrorAxis);
-  if (!tiles.length) return [];
+  const plan = planTiles(canvas, style, mirrorAxis);
+  if (!plan) return [];
+  const out: PlantMark[] = [];
+  const taken = new Set<number>();
+  for (const tile of plan.tiles) {
+    for (const mark of fillTile(canvas, tile, plan.kinds.get(tile.key)!, plan.promoted.has(tile.key))) {
+      const i = mark.y * canvas.W + mark.x;
+      if (taken.has(i)) continue;
+      taken.add(i);
+      out.push(mark);
+    }
+  }
+  return out;
+}
 
+/** The blocks over the canvas and the element each carries, steered to the canvas's tree share and
+ *  cover; null when no block falls on the canvas. */
+function planTiles(
+  canvas: KitCanvas, style: KitStyle, mirrorAxis: 'v' | 'h' | null,
+): { tiles: Tile[]; kinds: Map<string, TileKind>; promoted: Set<string> } | null {
+  const tiles = layTiles(canvas, style, mirrorAxis);
+  if (!tiles.length) return null;
   const kinds = new Map<string, TileKind>();
   const area = new Map<string, number>();
   for (const tile of tiles) {
@@ -107,18 +126,7 @@ export function compose(
   }
   steerTrees(canvas, kinds, area, canvas.cells.size);
   const promoted = steerCover(kinds, area, canvas.cells.size, canvas.cover);
-
-  const out: PlantMark[] = [];
-  const taken = new Set<number>();
-  for (const tile of tiles) {
-    for (const mark of fillTile(canvas, tile, kinds.get(tile.key)!, promoted.has(tile.key))) {
-      const i = mark.y * canvas.W + mark.x;
-      if (taken.has(i)) continue;
-      taken.add(i);
-      out.push(mark);
-    }
-  }
-  return out;
+  return { tiles, kinds, promoted };
 }
 
 /** The block grid over the canvas, centred in its box, with each block's mirrored index. */

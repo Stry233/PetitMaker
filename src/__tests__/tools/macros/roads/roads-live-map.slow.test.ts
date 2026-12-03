@@ -6,7 +6,7 @@
  * lookup finds, and every route would fail to reach the network. A square map without a plaza cannot
  * show this.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { CommandExecutor } from '../../../../core/commands/command-executor';
 import { CommandType, type Command, type GridState, type MacroCoord } from '../../../../core/model/types';
 import { defaultConfig, type GenerateConfig } from '../../../../tools/generation/recipe';
@@ -23,9 +23,6 @@ import { generateObjectId } from '../../../../core/model/object-id';
 import { makeExecutor } from '../../../_support/map-state';
 import { generateWith } from '../../../_support/generation';
 import { ItemCategory } from '../../../../config/catalog/categories';
-
-// Each sweep case generates a whole planet's terrain; a few seconds per case on an idle machine.
-vi.setConfig({ testTimeout: 120_000 });
 
 /** Hexia with generated relief and nothing standing but the plaza and two houses on open level
  *  ground in the hub's own region, as far apart as the scan finds. */
@@ -106,7 +103,7 @@ describe('roads on a live map', () => {
       expect(exec.execute({ type: CommandType.PlaceObject, object: obj }).success).toBe(true);
     };
     place('building-myhouse', 40, 40);
-    place('building-stall', 55, 48);
+    place('other-medium-trading-rack', 55, 48);
 
     const outcome = applyMacro(ctx, 'roads', { seed: 3 });
     expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);

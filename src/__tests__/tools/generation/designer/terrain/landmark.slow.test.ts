@@ -1,10 +1,8 @@
 // The designed generator's set piece, a phrase or figure written into the terrain. The drawing is read
 // off `rasterizePhrase` with no map; the gate off the pure sculpt; legibility only on a committed map,
 // since letters lowered by the rules or the repair pass would pass every rule check and fail the design.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 
-// Synchronous generation batch; tens of seconds on an idle machine and over a minute instrumented.
-vi.setConfig({ testTimeout: 180_000 });
 import { MAP_TEMPLATES } from '../../../../../config/maps';
 import { flatIndex } from '../../../../../core/grid/rect';
 import { TerrainType, type GridState, type MapTemplate } from '../../../../../core/model/types';

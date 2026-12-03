@@ -1,0 +1,47 @@
+{
+  "id": "furniture-fluffy-sled",
+  "category": "furniture",
+  "name": {
+    "en": "Fluffy Sled",
+    "zh": "绒绒雪橇椅",
+    "ja": "ふわもこソリチェア  ",
+    "ru": "Сани «Пушистый снег»",
+    "fr": "Luge neige duveteuse",
+    "th": "เก้าอี้เลื่อนหิมะนุ่มฟู",
+    "id": "Fluffy Sled"
+  },
+  "icon": "furniture-fluffy-sled",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "fluffy-snow"
+  },
+  "mainColors": [
+    "blue"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

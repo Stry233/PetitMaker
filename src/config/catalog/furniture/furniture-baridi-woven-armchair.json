@@ -1,0 +1,48 @@
+{
+  "id": "furniture-baridi-woven-armchair",
+  "category": "furniture",
+  "name": {
+    "en": "Baridi Woven Armchair",
+    "zh": "凉草编织沙发",
+    "ja": "バリディのマクラメソファ",
+    "ru": "Плетёное кресло «Бариди»",
+    "fr": "Fauteuil tressé baridi",
+    "th": "โซฟาสานจากหญ้าบาริดิ",
+    "id": "Baridi Woven Armchair"
+  },
+  "icon": "furniture-baridi-woven-armchair",
+  "width": 1,
+  "height": 1,
+  "loadValue": 157.2,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "baridi"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅"
+  ]
+}

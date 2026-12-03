@@ -1,0 +1,46 @@
+{
+  "id": "decoration-sunflower-fountain",
+  "category": "outdoor",
+  "name": {
+    "en": "Sunflower Fountain",
+    "zh": "向日葵流水池",
+    "ja": "ヒマワリの噴水",
+    "ru": "Водопад «Подсолнух»",
+    "fr": "Fontaine tournesol",
+    "th": "น้ำพุลายดอกทานตะวัน",
+    "id": "Sunflower Fountain"
+  },
+  "icon": "decoration-sunflower-fountain",
+  "width": 1,
+  "height": 1,
+  "loadValue": 111.9,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain",
+    "series": "sunflower"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "喷泉"
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "decoration-no-pedestrians-sign",
+  "category": "decoration",
+  "name": {
+    "en": "No Pedestrians Sign",
+    "zh": "禁止人行路牌",
+    "ja": "歩行者通行止め標識  ",
+    "ru": "Дорожный знак «Движение пешеходов запрещено»",
+    "fr": "Panneau « Interdit aux piétons »",
+    "th": "ป้ายห้ามเดินผ่าน",
+    "id": "No Pedestrians Sign"
+  },
+  "icon": "decoration-no-pedestrians-sign",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "sign"
+  },
+  "mainColors": [
+    "grey",
+    "red"
+  ]
+}

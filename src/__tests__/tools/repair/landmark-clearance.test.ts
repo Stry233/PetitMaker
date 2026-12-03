@@ -5,14 +5,14 @@
 import { describe, it, expect } from 'vitest';
 import { clearUnderLandmarks } from '../../../tools/repair/landmark-clearance';
 import { createDefaultRegistry } from '../../../rules';
-import { createGridState, templateTerrainAt } from '../../../core/model/template';
+import { createGridState, baseTerrainAt } from '../../../core/model/template';
 import { templateAnchor } from '../../../core/model/landmarks';
 import { footprintTerrain } from '../../../core/grid/footprint';
 import { isBuildableZone } from '../../../core/game/zones';
 import { markLegacyUnknown } from '../../../core/provenance/serialize';
 import { getMapTemplate } from '../../../config/maps';
 import { isLegalMap } from '../../../rules/legality';
-import { holdsTemplateTerrain } from '../../../core/model/template';
+import { holdsBase } from '../../../core/model/template';
 import { ELEVATION_MAX, TERRAIN_GRID } from '../../../core/game/profile';
 import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
 import { TerrainType, type GridState } from '../../../core/model/types';
@@ -51,7 +51,7 @@ describe('clearUnderLandmarks', () => {
 
   it('lays back the template ground under a landmark and settles what then breaks a rule elsewhere', () => {
     const state = hexia();
-    const under = underAnchor(state).find((c) => templateTerrainAt(state.template, c.x, c.y, state.cells[c.y]![c.x]!.zone))!;
+    const under = underAnchor(state).find((c) => baseTerrainAt(state.template, c.x, c.y))!;
     const laid = state.cells[under.y]![under.x]!.terrain;
     state.cells[under.y]![under.x]!.terrain = null;
     const loose = openCell(state);
@@ -91,7 +91,7 @@ describe('clearUnderLandmarks', () => {
     const report = cleared.report!;
     expect(report.landmarks).toEqual([]);
     expect(state.cells[sea.y]![sea.x]!.terrain).toBeNull();
-    expect(holdsTemplateTerrain(state.template, peak.x, peak.y, state.cells[peak.y]![peak.x]!)).toBe(true);
+    expect(holdsBase(state.template, peak.x, peak.y, state.cells[peak.y]![peak.x]!)).toBe(true);
     expect(report.terrain.filter((t) => t.before !== null).map(({ x, y }) => ({ x, y })))
       .toEqual(expect.arrayContaining([sea, peak]));
     expect(report.objects).toEqual([expect.objectContaining({ issue: 'invalid', rule: 'V-ZONE-01', object: expect.objectContaining({ id: 'afloat' }) })]);
@@ -119,7 +119,7 @@ describe('clearUnderLandmarks', () => {
     };
     const cleared = clearUnderLandmarks(state, strict);
     expect(cleared.reset).toBe(true);
-    expect(state.cells.every((row, y) => row.every((cell, x) => holdsTemplateTerrain(state.template, x, y, cell)))).toBe(true);
+    expect(state.cells.every((row, y) => row.every((cell, x) => holdsBase(state.template, x, y, cell)))).toBe(true);
     expect(cleared.report!.objects.map((o) => o.object.id)).toEqual(['tree']);
     expect(cleared.report!.plan.moves).toEqual([{ id: 'tree', group: 0, proposal: { kind: 'no-place' } }]);
     expect(isLegalMap(state, strict)).toBe(true);

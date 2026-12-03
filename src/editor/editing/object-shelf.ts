@@ -1,5 +1,6 @@
 /** What the object shelf's presses and category choice do to what is armed. */
-import type { CategoryId, GridState, PlacedObject } from '../../core/model/types';
+import type { GridState, PlacedObject } from '../../core/model/types';
+import type { ShelfTabId } from '../../config/catalog/categories';
 import type { KernelEvents } from '../../core/commands/events';
 import type { MacroId } from '../../tools/macros';
 import { getCatalogItem } from '../../state/catalog';
@@ -8,15 +9,17 @@ import { macroForShelfCategory } from '../../tools/macros';
 import { armedItemOf, armedMacroOf, armedPicksOf } from '../../state/editing/edit-mode';
 import { placesOneAtATime } from '../../state/object-geometry';
 import { getObjectIndex } from '../../state/object-index';
+import { tabHolds, tabPatch } from '../../state/object-shelf-view';
 import type { Carry } from '../../view/interaction/pointer/carry';
 import { carryCard, type CardHold } from './card-carry';
 
-/** Puts down an armed item or planting card the shelf tab `category` does not hold, so no ghost outlives its card. */
-export function disarmOutsideCategory(category: CategoryId): void {
+/** Puts down an armed item or planting card the shelf tab `tab` does not hold, so no ghost outlives
+ *  its card; All holds every item. */
+export function disarmOutsideTab(tab: ShelfTabId): void {
   const s = useEditorStore.getState();
   const item = armedItemOf(s), macro = armedMacroOf(s);
-  if (item && getCatalogItem(item)?.category !== category) s.setEditMode({ mode: 'object', arm: { kind: 'none' } });
-  else if (macro && macro !== macroForShelfCategory(category)) s.setEditMode({ mode: 'object', arm: { kind: 'none' } });
+  if (item && !tabHolds(tab, item)) s.setEditMode({ mode: 'object', arm: { kind: 'none' } });
+  else if (macro && macro !== tabPatch(tab, macroForShelfCategory)) s.setEditMode({ mode: 'object', arm: { kind: 'none' } });
 }
 
 /** Whether a map change that `added` these objects placed armed item `itemId` up to its limit
@@ -63,6 +66,11 @@ export function showPlanting(macro: MacroId): () => void {
 /** The Smart Build key over the object shelf: a press on the planting card its row shows, if any. */
 export function toggleShownPlanting(): void {
   if (shownPlanting) toggleArmedMacro(shownPlanting.macro);
+}
+
+/** Unfolds the wide shelf into its explorer, or folds it back; nothing unfolds outside Objects. */
+export function unfoldObjectShelf(unfolded: boolean): void {
+  useEditorStore.getState().setObjectExplorer(unfolded);
 }
 
 /** A press on an item card: arms the item alone, or puts it down when it is the one armed. */

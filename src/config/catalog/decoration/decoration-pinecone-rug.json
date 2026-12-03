@@ -1,0 +1,45 @@
+{
+  "id": "decoration-pinecone-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Pinecone Rug",
+    "zh": "松果地毯",
+    "ja": "松ぼっくりの敷物  ",
+    "ru": "Ковёр из шишек",
+    "fr": "Tapis de pommes de pin",
+    "th": "พรมลูกสน",
+    "id": "Pinecone Rug"
+  },
+  "icon": "decoration-pinecone-rug",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "rug"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "id": "decoration-stargazer-telescope",
+  "category": "decoration",
+  "name": {
+    "en": "Stargazer Telescope",
+    "zh": "观穹望远镜",
+    "ja": "スターゲイザーの望遠鏡",
+    "ru": "Телескоп звездочёта",
+    "fr": "Télescope de l'astronome",
+    "th": "กล้องส่องทางไกลโดมดารา",
+    "id": "Stargazer Telescope"
+  },
+  "icon": "decoration-stargazer-telescope",
+  "width": 1,
+  "height": 1,
+  "loadValue": 168.6,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "ornament"
+  },
+  "mainColors": [
+    "brown",
+    "orange"
+  ],
+  "gameWords": [
+    "摆件",
+    "娱乐",
+    "Entertainment",
+    "其他娱乐",
+    "Other Entertainment"
+  ]
+}

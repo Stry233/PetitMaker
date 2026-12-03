@@ -3,6 +3,7 @@ import { HELP_TABLES } from '../../_support/locale-tables';
 import { helpFacts } from '../../../editor/help/facts';
 import { RECIPE_RANGES, STENCIL_MIN_SIDE } from '../../../tools/generation/facts';
 import type { Locale } from '../../../core/model/locale';
+import { getCatalogItem } from '../../../state/catalog';
 
 const LOCALES = Object.keys(HELP_TABLES) as Locale[];
 
@@ -33,5 +34,12 @@ describe('help facts read from the code', () => {
         for (const token of tokens) expect(copy, `${locale} ${key}`).toContain(`{${token}}`);
       }
     }
+  });
+
+  it('name the items besides houses that may stand on sand, decorations as a kind rather than one by one', () => {
+    const named = helpFacts('en').sandFacilities;
+    for (const id of ['facility-shop', 'facility-pavilion']) expect(named).toContain(getCatalogItem(id)!.name.en);
+    for (const id of ['decoration-red-phone-booth', 'other-medium-trading-rack']) expect(named).not.toContain(getCatalogItem(id)!.name.en);
+    expect(HELP_TABLES.en['help.objects.houses_b3']).toContain('every decoration');
   });
 });

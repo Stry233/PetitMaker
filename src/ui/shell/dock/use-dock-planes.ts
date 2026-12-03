@@ -13,6 +13,7 @@
  * a bottom dock (`plateRef`) stands as tall as its strip.
  */
 import { useEffect, useRef, type CSSProperties } from 'react';
+import { viewportBleed, type Insets } from '../../../platform/device/viewport-space';
 import { useDenseScript, useDevicePixelRatio, useViewportSize } from '../../design/scale';
 import { z } from '../../design/styles';
 import { useSettledUiZoom } from '../../design/ui-zoom-anim';
@@ -54,14 +55,38 @@ function framePlaneBox(g: PlaneGeometry, atLeft: boolean) {
   return { left: atLeft ? g.frameInset : 0, right: atLeft ? 0 : g.frameInset, bottom: g.frameFoot };
 }
 
-/** The map plane's box: in transit it keeps the window's box, travels half the strip (the map is
- *  centred in its box) and is clipped the other half, deaf while the view projections lag the box;
- *  settled, it is inset by the strip. */
-function mapPlaneBox(g: PlaneGeometry, bottom: boolean, atLeft: boolean) {
-  if (!g.between) return { left: `${g.left}px`, right: `${g.right}px`, bottom: `${g.foot}px`, transform: '', clipPath: '', pointerEvents: '' };
+type DockSide = 'bottom' | 'left' | 'right';
+
+/** The side the dock stands open or travels on, null while it is shut. */
+function dockedSide(g: PlaneGeometry, bottom: boolean, atLeft: boolean): DockSide | null {
+  if (!g.between && g.refW <= 0 && g.foot <= 0) return null;
+  return bottom ? 'bottom' : atLeft ? 'left' : 'right';
+}
+
+/** The box of a surface drawn to the screen's edges, in css px from the page's box: inset by the dock's
+ *  strip on the `docked` side, and out by the bleed (`viewport-space.ts:viewportBleed`) on every other. */
+function screenBox(g: PlaneGeometry, docked: DockSide | null, bleed: Insets) {
+  return {
+    top: -bleed.top,
+    left: docked === 'left' ? g.left : -bleed.left,
+    right: docked === 'right' ? g.right : -bleed.right,
+    bottom: docked === 'bottom' ? g.foot : -bleed.bottom,
+  };
+}
+
+const px = (n: number) => `${n}px`;
+
+/** The map plane's box: in transit it keeps the screen's box, short of the bleed on the dock's side,
+ *  travels half the strip (the map is centred in its box) and is clipped the other half, deaf while the
+ *  view projections lag the box; settled, it is inset by the strip. */
+function mapPlaneBox(g: PlaneGeometry, bottom: boolean, atLeft: boolean, bleed: Insets) {
+  const docked = dockedSide(g, bottom, atLeft);
+  const box = screenBox(g, docked, bleed);
+  const edges = { top: px(box.top), left: px(box.left), right: px(box.right), bottom: px(box.bottom) };
+  if (!g.between) return { ...edges, transform: '', clipPath: '', pointerEvents: '' };
   const travel = (bottom ? g.foot : g.side) / 2;
   return {
-    left: '0px', right: '0px', bottom: '0px',
+    ...edges, ...(docked ? { [docked]: '0px' } : null),
     transform: bottom ? `translateY(${-travel}px)` : `translateX(${atLeft ? travel : -travel}px)`,
     clipPath: bottom ? `inset(${travel}px 0 ${travel}px 0)` : `inset(0 ${travel}px 0 ${travel}px)`,
     pointerEvents: 'none',
@@ -104,17 +129,17 @@ export function useDockPlanes() {
     const g0 = planeGeometry(dockAside.get(), atLeft, live, windowH, zoomNow);
     const g = dockDrag.get() === null || depth === null ? g0 : { ...g0, between: true };
     for (const [k, value] of Object.entries(dockVars(atLeft, g.refW, g.side))) root.setProperty(k, value);
-    if (plateRef.current) plateRef.current.style.height = `${g.foot}px`;
+    const bleed = viewportBleed();
+    if (plateRef.current) plateRef.current.style.height = px(g.foot + bleed.bottom);
     if (!frame || !map || !vig) return;
     const box = framePlaneBox(g, atLeft);
     frame.style.left = `${box.left}px`;
     frame.style.right = `${box.right}px`;
     frame.style.bottom = `${box.bottom}px`;
     writeFrameZoom(frame, zoomNow, dpr, dense, windowH);
-    Object.assign(map.style, mapPlaneBox(g, depth !== null, atLeft));
-    vig.style.left = `${g.left}px`;
-    vig.style.right = `${g.right}px`;
-    vig.style.bottom = `${g.foot}px`;
+    Object.assign(map.style, mapPlaneBox(g, depth !== null, atLeft, bleed));
+    const shade = screenBox(g, dockedSide(g, depth !== null, atLeft), bleed);
+    Object.assign(vig.style, { top: px(shade.top), left: px(shade.left), right: px(shade.right), bottom: px(shade.bottom) });
   };
   useLivePlaneWriter(write, pictured);
   useEffect(() => () => {
@@ -128,9 +153,12 @@ export function useDockPlanes() {
     position: 'fixed', top: 0, ...framePlaneBox(at, atLeft),
     contain: 'layout', pointerEvents: 'none', zIndex: z.panel,
   } as CSSProperties;
+  const bleed = viewportBleed();
   const mapStyle = {
-    position: 'fixed', top: 0, ...mapPlaneBox(at, depth !== null, atLeft),
+    position: 'fixed', ...mapPlaneBox(at, depth !== null, atLeft, bleed),
     contain: 'layout', zIndex: z.paper,
   } as CSSProperties;
-  return { frameRef, mapRef, vignetteRef, plateRef, frameStyle, mapStyle, dockLeft: at.left, dockRight: at.right, dockBottom: at.foot };
+  const vignetteBox = screenBox(at, dockedSide(at, depth !== null, atLeft), bleed);
+  const plateBox = { left: -bleed.left, right: -bleed.right, bottom: -bleed.bottom, height: at.foot + bleed.bottom };
+  return { frameRef, mapRef, vignetteRef, plateRef, frameStyle, mapStyle, vignetteBox, plateBox, dockBottom: at.foot };
 }

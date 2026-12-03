@@ -1,0 +1,53 @@
+{
+  "id": "decoration-art-studio-palette",
+  "category": "decoration",
+  "name": {
+    "en": "Art Studio Palette",
+    "zh": "画室调色盘",
+    "ja": "アトリエのパレット  ",
+    "ru": "Палитра «Арт-студия»",
+    "fr": "Palette d'atelier",
+    "th": "จานสีห้องวาดภาพ",
+    "id": "Art Studio Palette"
+  },
+  "icon": "decoration-art-studio-palette",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "ornament",
+    "series": "art-studio"
+  },
+  "mainColors": [
+    "white"
+  ],
+  "gameWords": [
+    "摆件"
+  ]
+}

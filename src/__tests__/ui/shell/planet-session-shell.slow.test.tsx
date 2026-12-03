@@ -115,12 +115,12 @@ describe('the reduced shell', () => {
     expect(queryButton('Assistant')).toBeNull();
   });
 
-  it('takes away the layer control, the view switch, hiding the interface and share', async () => {
+  it('keeps the layer control and takes away the view switch, hiding the interface and share', async () => {
     mount();
     enter();
     await waitFor(() => expect(queryButton('Switch view')).toBeNull());
     expect(queryButton('Hide interface')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Layers/ })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: /Layers/ }).length).toBeGreaterThan(0);
     await waitFor(() => expect(queryButton('Save and share')).toBeNull());
     for (const name of ['Undo', 'Redo', 'Zoom in', 'Zoom out', 'Fit to view']) expect(button(name)).toBeTruthy();
   });
@@ -156,30 +156,26 @@ describe('the reduced shell', () => {
     await waitFor(() => expect(menu.style.left).not.toBe('-10000px'));
   });
 
-  it('gives the mountain bar the two ground materials, grass named Ground while the ground stays flat, and no smart build or trim', async () => {
+  it('gives the mountain bar the two ground materials, Edge cut and no smart build', async () => {
     mount();
     enter();
-    await waitFor(() => expect(button(t('layer.ground'))).toBeTruthy());
-    expect(queryButton(t('planet.material_mountain'))).toBeNull();
-    expect(button(t('layer.ground')).getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(button(t('planet.material_mountain'))).toBeTruthy());
+    expect(button(t('planet.material_mountain')).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(button(t('planet.material_sand')));
     expect(store().planetMaterial).toBe('sand');
     expect(button(t('planet.material_sand')).getAttribute('aria-pressed')).toBe('true');
     expect(button('Brush')).toBeTruthy();
     expect(button('Eraser')).toBeTruthy();
     expect(queryButton('Smart build')).toBeNull();
-    expect(queryButton('Edge Cut')).toBeNull();
-    expect(queryButton('Auto Trim')).toBeNull();
+    expect(button('Edge Cut')).toBeTruthy();
   });
 
-  it('shows no layer numbers while the ground stays flat, and the toggle again once the session ends', () => {
+  it('shows the layer numbers in the session as on a map', () => {
     act(() => { store().setShowLayerNumbers(true); });
-    expect(layerNumbersShown(store())).toBe(true);
     enter();
-    expect(layerNumbersShown(store())).toBe(false);
-    act(() => { stopPlanetEditing({ discard: true }); });
     expect(layerNumbersShown(store())).toBe(true);
-    act(() => { store().setShowLayerNumbers(false); });
+    act(() => { stopPlanetEditing({ discard: true }); store().setShowLayerNumbers(false); });
+    expect(layerNumbersShown(store())).toBe(false);
   });
 
   it('keeps the full shell outside the session', () => {

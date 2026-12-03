@@ -1,0 +1,44 @@
+{
+  "id": "greenery-street-shrub-planter",
+  "category": "greenery",
+  "name": {
+    "en": "Street Shrub Planter",
+    "zh": "街头灌木箱",
+    "ja": "街角のプランター  ",
+    "ru": "Уличный кустарник в ящике",
+    "fr": "Bac de buissons de rue",
+    "th": "กล่องพุ่มไม้ริมทาง",
+    "id": "Street Shrub Planter"
+  },
+  "icon": "greenery-street-shrub-planter",
+  "width": 2,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter",
+    "series": "street"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

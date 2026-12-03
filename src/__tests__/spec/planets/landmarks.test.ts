@@ -2,7 +2,10 @@
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { MAP_LIST } from '../../../config/maps';
-import { templateTerrainAt } from '../../../core/model/template';
+import { baseTerrainAt, holdsPlanetTerrain } from '../../../core/model/template';
+import { newMap } from '../../../editor/operations';
+import { editorPort } from '../../../editor/session/context';
+import { useEditorStore } from '../../../state/store';
 import { templateAnchor } from '../../../core/model/landmarks';
 import { mapPoint } from '../../../core/grid/grids';
 import { moveGroup } from '../../../tools/objects';
@@ -12,17 +15,22 @@ import { builtMap, exportJson, preview } from '../files/_files';
 import { landmarksOf } from './_planets';
 
 describe('built-in planets and landmarks', () => {
-  spec('PLAN-01', 'offers Hexia and Taffeh, a new map on either holding only the planet\'s ground, terrain and landmarks', () => {
+  spec('PLAN-01', 'offers Hexia and Taffeh, a new map on either holding only the planet\'s ground and landmarks, from flat ground or its original terrain', () => {
     expect(MAP_LIST.map((t) => t.name.en)).toEqual(['Hexia', 'Taffeh']);
     for (const planet of MAP_LIST) {
-      const { state } = world(planet.id);
-      state.cells.forEach((row, y) => row.forEach((cell, x) => {
-        expect(cell.zone, `${planet.id} ${x},${y}`).toBe(planet.zones[y]![x]);
-        expect(cell.terrain, `${planet.id} ${x},${y}`).toEqual(templateTerrainAt(planet, x, y, cell.zone));
-      }));
-      const laid = landmarksOf(state);
-      expect(laid.every(({ object }) => object?.locked)).toBe(true);
-      expect(state.objects.size).toBe(laid.length);
+      const { state: flat } = world(planet.id);
+      newMap(editorPort, planet.id, 'original');
+      const original = useEditorStore.getState().gridState!;
+      for (const state of [flat, original]) {
+        state.cells.forEach((row, y) => row.forEach((cell, x) => {
+          expect(cell.zone, `${planet.id} ${x},${y}`).toBe(planet.zones[y]![x]);
+          if (state === flat) expect(cell.terrain, `${planet.id} ${x},${y}`).toEqual(baseTerrainAt(planet, x, y));
+          else expect(holdsPlanetTerrain(planet, x, y, cell), `${planet.id} ${x},${y}`).toBe(true);
+        }));
+        const laid = landmarksOf(state);
+        expect(laid.every(({ object }) => object?.locked)).toBe(true);
+        expect(state.objects.size).toBe(laid.length);
+      }
     }
   });
 

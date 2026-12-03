@@ -4,10 +4,10 @@
   "name": {
     "en": "Station",
     "zh": "车站",
-    "ja": "駅",
+    "ja": "ピア",
     "ru": "Станция",
     "th": "สถานี",
-    "id": "Station",
+    "id": "Stasiun",
     "fr": "Gare"
   },
   "aliases": [
@@ -28,5 +28,9 @@
     {
       "type": "coatingSupport"
     }
+  ],
+  "mainColors": [
+    "orange",
+    "yellow"
   ]
 }

@@ -1,0 +1,47 @@
+{
+  "id": "decoration-radiant-star-fence",
+  "category": "outdoor",
+  "name": {
+    "en": "Radiant Star Fence",
+    "zh": "灿烂星围栏",
+    "ja": "輝く星の柵",
+    "ru": "Забор «Сияющие звёзды»",
+    "fr": "Clôture étoile radieuse",
+    "th": "รั้วประกายดาว",
+    "id": "Radiant Star Fence"
+  },
+  "icon": "decoration-radiant-star-fence",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "radiant-star"
+  },
+  "mainColors": [
+    "brown",
+    "blue"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

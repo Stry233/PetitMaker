@@ -4,11 +4,11 @@
   "name": {
     "en": "Orange Dwarf Dahlia",
     "zh": "橙小丽花",
-    "ja": "オレンジダリア",
-    "ru": "Оранжевая георгина",
-    "th": "ดอกรักเร่ส้ม",
-    "id": "Dahlia Oranye",
-    "fr": "Dahlia orange"
+    "ja": "オレンジのダリア",
+    "ru": "Оранжевый георгин",
+    "th": "ดาเลียแคระสีส้ม",
+    "id": "Orange Dwarf Dahlia",
+    "fr": "Dahlia nain orange"
   },
   "aliases": [
     "大丽花"
@@ -17,8 +17,7 @@
   "iconColor": "#e0a260",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -32,5 +31,8 @@
   "plant": {
     "species": "flower-dahlia",
     "colorFamily": "orange"
-  }
+  },
+  "mainColors": [
+    "orange"
+  ]
 }

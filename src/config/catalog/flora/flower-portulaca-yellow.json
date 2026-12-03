@@ -4,11 +4,11 @@
   "name": {
     "en": "Yellow Moss Rose",
     "zh": "黄大花马齿苋",
-    "ja": "キバナマツバボタン",
+    "ja": "黄色いマツバボタン",
     "ru": "Жёлтый портулак",
-    "th": "คุณนายตื่นสายเหลือง",
-    "id": "Krokot Kuning",
-    "fr": "Pourpier jaune"
+    "th": "คุณนายตื่นสายสีเหลือง",
+    "id": "Yellow Moss Rose",
+    "fr": "Pourpier à grandes fleurs jaunes"
   },
   "aliases": [
     "太阳花",
@@ -33,5 +33,9 @@
   "plant": {
     "species": "flower-portulaca",
     "colorFamily": "yellow"
-  }
+  },
+  "mainColors": [
+    "orange",
+    "yellow"
+  ]
 }

@@ -283,7 +283,7 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
             key={showSetup ? 'setup' : showWelcome ? 'welcome' : managing ? 'manage' : 'session'}
             {...zoneEnter(reduced)}
             data-testid="panel-job-frame"
-            style={{ ...JOB_ZONE_STYLE, minHeight: jobZoneFloor(maxHeight, layout.zoneEmpty) }}
+            style={{ ...JOB_ZONE_STYLE, minHeight: jobZoneFloor(maxHeight, layout.zoneEmpty, pinned && edge === 'bottom') }}
           >
             <ScrollIntent.Provider value={preserveReading}>
               <ScrollArea ref={jobZoneRef} data-testid="panel-job-zone" gutter="stable both-edges" fade={view.current ? 'end' : 'both'}

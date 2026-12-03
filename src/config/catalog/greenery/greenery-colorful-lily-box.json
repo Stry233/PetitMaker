@@ -1,0 +1,42 @@
+{
+  "id": "greenery-colorful-lily-box",
+  "category": "greenery",
+  "name": {
+    "en": "Colorful Lily Box",
+    "zh": "缤纷百合箱",
+    "ja": "カラフルユリボックス  ",
+    "ru": "Ящик с красочными лилиями",
+    "fr": "Boîte de lys colorés",
+    "th": "กล่องลิลลี่หลากสี",
+    "id": "Colorful Lily Box"
+  },
+  "icon": "greenery-colorful-lily-box",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "planter"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

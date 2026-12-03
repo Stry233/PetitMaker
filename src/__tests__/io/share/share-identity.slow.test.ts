@@ -1,9 +1,11 @@
 /**
- * Frozen share codes and saves keep their maps. Corrected catalog footprints update only the catalog
- * signature on re-export; every other payload byte and each map's canonical digest stays fixed. A code
- * whose map the current rules repair opens repaired, and its re-export opens as that repaired map.
+ * Frozen share codes and saves keep their maps: each opens as its pinned canonical digest, which moves
+ * only with a documented change to how a map reads (an item standing at a changed footprint, a retired
+ * item read as its replacement). A catalog change updates only the catalog signature on re-export;
+ * every other payload byte stays fixed. A code whose map the current rules repair opens repaired, and
+ * one holding a retired item opens with its replacement; the re-export of either opens as that map.
  */
-import { describe, it, expect, beforeAll, vi } from 'vitest';
+import { describe, it, expect, beforeAll } from 'vitest';
 import pinned from '../../fixtures/share/share-identity.json';
 import {
   SAVE_FIXTURES, SHARE_META, canonicalSha, decodeMapPayload, encodeMapPayload, hex, importPayload, loadSaveFixture,
@@ -14,14 +16,13 @@ import { deserialize } from '../../_support/save-file';
 import { importDriftWarnings } from '../../../io/share/validate';
 import { MAP_LIST } from '../../../config/maps';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
-
-vi.setConfig({ testTimeout: 30_000 });
+import { RETIRED_CATALOG_IDS } from '../../../config/catalog/retired-ids';
 
 /** `opened`: the save file's map once its automatic repair has landed, where that differs from
  *  the map its share code was written from. */
 interface PinnedCase { payload: string; canonical: string; templateId: string; opened?: string }
 const CASES = Object.entries(pinned.cases as Record<string, PinnedCase>);
-const CURRENT_CATALOG_HASH = 3864796908;
+const CURRENT_CATALOG_HASH = 3412718591;
 
 beforeAll(() => setToastPresenter(() => {}));
 
@@ -47,8 +48,9 @@ describe('a recorded share code', () => {
     expect(await canonicalSha(deserialize(serialize(state), state.template))).toBe(c.canonical);
     const exported = await encodeMapPayload(state, null, SHARE_META);
     expect(importDriftWarnings(state.template, await decodeMapPayload(exported))).toEqual([]);
-    // A code whose map the current rules repair re-exports the repaired map, which opens unchanged.
-    if (repaired) {
+    // A code whose map the current rules repair re-exports the repaired map, which opens unchanged; a
+    // code holding a retired item re-exports its replacement, at another index of the share order.
+    if (repaired || dec.canonical.objects.some((o) => Object.hasOwn(RETIRED_CATALOG_IDS, o.catalogId))) {
       const again = importPayload(await decodeMapPayload(exported));
       expect(again.repaired).toBe(false);
       expect(await canonicalSha(again.state)).toBe(c.canonical);
@@ -60,6 +62,24 @@ describe('a recorded share code', () => {
     expect(new DataView(expected.buffer).getUint32(signatureOffset, true)).toBe(pinned.catalogHash);
     new DataView(expected.buffer).setUint32(signatureOffset, CURRENT_CATALOG_HASH, true);
     expect(hex(exported)).toBe(hex(expected));
+  });
+});
+
+describe('a retired item', () => {
+  // Generated planets placed the small trading rack while it was filed with the houses.
+  it('opens the small trading rack a recorded code holds as the medium one in its place, and keeps it through a save', async () => {
+    const racks = (objects: readonly { catalogId: string; x?: number; y?: number; position?: { x: number; y: number } }[], id: string) =>
+      objects.filter((o) => o.catalogId === id).map((o) => o.position ?? { x: o.x!, y: o.y! }).sort((a, b) => a.x - b.x || a.y - b.y);
+    const generated = CASES.filter(([name]) => name.endsWith('/designed-4'));
+    expect(generated.length).toBeGreaterThan(0);
+    for (const [name, c] of generated) {
+      const dec = await decodeMapPayload(Uint8Array.from(Buffer.from(c.payload, 'base64')));
+      const coded = racks(dec.canonical.objects, 'building-stall');
+      expect(coded.length, name).toBeGreaterThan(0);
+      const { state } = importPayload(dec);
+      expect(racks([...state.objects.values()], 'other-medium-trading-rack'), name).toEqual(coded);
+      expect(racks([...deserialize(serialize(state), state.template).objects.values()], 'other-medium-trading-rack'), name).toEqual(coded);
+    }
   });
 });
 

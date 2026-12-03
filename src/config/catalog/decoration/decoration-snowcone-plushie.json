@@ -1,0 +1,57 @@
+{
+  "id": "decoration-snowcone-plushie",
+  "category": "decoration",
+  "name": {
+    "en": "Snowcone Plushie",
+    "zh": "小雪棉花娃娃",
+    "ja": "雪ちゃんのぬいぐるみ",
+    "ru": "Плюшевая игрушка «Снежок»",
+    "fr": "Peluche floconnette",
+    "th": "ตุ๊กตาหิมะนุ่มนิ่ม",
+    "id": "Snowcone Plushie"
+  },
+  "icon": "decoration-snowcone-plushie",
+  "width": 1,
+  "height": 1,
+  "loadValue": 209.1,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "surfaces",
+      "on": [
+        "ground",
+        "table"
+      ]
+    }
+  ],
+  "furnishing": {
+    "part": "plush"
+  },
+  "mainColors": [
+    "orange",
+    "blue"
+  ],
+  "gameWords": [
+    "玩偶",
+    "大摆件",
+    "Large Decorations",
+    "落地盆栽",
+    "Floor Plants"
+  ]
+}

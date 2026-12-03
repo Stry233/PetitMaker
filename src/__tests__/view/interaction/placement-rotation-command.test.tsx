@@ -29,7 +29,7 @@ import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/com
 import { createExecutor } from '../../../state/executor';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 
-const ROTATABLE = 'building-stall';  // rotatable, flat, 1x1
+const ROTATABLE = 'other-medium-trading-rack';  // rotatable, flat, 1x1
 const RAMP = 'ramp-teak-stair';      // rotatable: false; the trait owns its orientation
 
 function makeView() {

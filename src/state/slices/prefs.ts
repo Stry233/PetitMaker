@@ -10,6 +10,7 @@
  */
 import type { StateCreator } from 'zustand';
 import type { Locale } from '../../core/model/locale';
+import type { PlanetStart } from '../../core/model/template';
 import { readPref, removePref, writePref, type GridMode, type HintLevel, type MotionPref, type PrefId, type Quality3d, type ValueOf, type ViewMode, clampUiZoom, scaleLattice, scaleProfileOf, UI_ZOOM_DEFAULTS, UI_ZOOM_PREFS } from '../../platform/storage/prefs';
 import { readLayoutShape } from '../../platform/device/layout-shape';
 import type { InputMode } from '../../platform/device/input-mode';
@@ -39,6 +40,9 @@ export interface PrefsSlice {
    *  reads it through `ui/design/cursors/cursor-vars`, the canvas through the cursor controller. */
   systemCursors: boolean;
   setSystemCursors: (on: boolean) => void;
+  /** How every new map starts where its planet has terrain of its own; the open map stays as it is. */
+  newMapStart: PlanetStart;
+  setNewMapStart: (start: PlanetStart) => void;
   /** How verbose the quick-hints panel is, 'off' hiding it entirely. */
   hintLevel: HintLevel;
   setHintLevel: (level: HintLevel) => void;
@@ -94,6 +98,8 @@ export const createPrefsSlice = (startMode: InputMode): StateCreator<PrefsSlice 
     setMotionPref: persisted('motionPref'),
     systemCursors: readPref('systemCursors'),
     setSystemCursors: persisted('systemCursors'),
+    newMapStart: readPref('newMapStart'),
+    setNewMapStart: persisted('newMapStart'),
     hintLevel: readPref('hintLevel'),
     setHintLevel: persisted('hintLevel'),
     quality3d: readPref('quality3d'),

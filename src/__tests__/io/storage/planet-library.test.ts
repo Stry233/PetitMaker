@@ -9,7 +9,7 @@ import { importFile } from '../../../io/import/file';
 import { serialize } from '../../../io/save/json-codec';
 import { parseSave } from '../../../io/save/parse';
 import { encodeMapPayload, decodeMapPayload } from '../../../io/share/codec/payload';
-import { planetFixture, NO_PLAZA } from '../../_support/planet';
+import { planetFixture, NO_PLAZA, shapedPlanet, worstCasePlanet } from '../../_support/planet';
 import { CellZone } from '../../../core/game/zones';
 import { planetTemplateId } from '../../../core/model/planet';
 import { createGridState } from '../../../core/model/template';
@@ -19,6 +19,19 @@ const KEY = 'petit-planet-custom-planets';
 
 describe('the planet library', () => {
   beforeEach(() => localStorage.clear());
+
+  it('keeps a planet with a cut corner and a fillet whole, and reports a full storage as such', () => {
+    const shaped = shapedPlanet();
+    const saved = savePlanet('Bay', shaped);
+    expect(saved.ok).toBe(true);
+    expect(listPlanets().find((e) => e.template.id === shaped.id)?.template.cells).toBe(shaped.cells);
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try {
+      expect(savePlanet('Big', worstCasePlanet())).toEqual({ ok: false, reason: 'quota' });
+    } finally {
+      full.mockRestore();
+    }
+  });
   afterEach(() => vi.restoreAllMocks());
 
   it('lists a saved planet', () => {

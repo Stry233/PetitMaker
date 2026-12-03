@@ -1,0 +1,43 @@
+{
+  "id": "decoration-greenhouse-potting-soil-bags",
+  "category": "decoration",
+  "name": {
+    "en": "Greenhouse Potting Soil Bags",
+    "zh": "温室营养土袋",
+    "ja": "温室の栄養土袋  ",
+    "ru": "Мешок питательного грунта для теплицы",
+    "fr": "Sacs de terreau de serre",
+    "th": "ถุงดินปลูกโรงเรือน",
+    "id": "Greenhouse Potting Soil Bags"
+  },
+  "icon": "decoration-greenhouse-potting-soil-bags",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm",
+    "series": "greenhouse"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

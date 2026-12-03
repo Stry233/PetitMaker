@@ -5,15 +5,18 @@
  * out from their own lengths and records the animations, which never advance until finished here.
  */
 import { afterEach, describe, expect, vi } from 'vitest';
-import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { spec } from '../../_support/spec';
 import { installWebAnimations } from '../../_support/web-animations';
 import { MORPH_ANIMATION } from '../../../ui/primitives/morph';
 
-// The first mount transforms the whole editor graph, which a loaded machine cannot fit in 5 s.
-vi.setConfig({ testTimeout: 60_000 });
-
 const wait = (ms: number) => act(() => new Promise<void>((r) => { setTimeout(r, ms); }));
+
+/** The editor stands once its mode bar is drawn; the lazy panels and the tour reel's clip land in the first tasks after it. */
+async function mounted(): Promise<void> {
+  await screen.findByTestId('shell-mode-bar');
+  await waitFor(() => expect(document.querySelector('[data-testid="tour-reel-clip-video"]') === null || document.querySelector('[data-testid="tour-reel-clip-loading"]') !== null).toBe(true));
+}
 
 function sizeWindow(w: number, h: number): void {
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
@@ -52,7 +55,7 @@ async function mountAt(w: number, h: number, motion: 'full' | 'reduced' = 'full'
   });
   render(<EditorRoot dockRef={NO_DOCK}><div /></EditorRoot>);
   stopWiring = installDeviceWiring();
-  await wait(1500);
+  await mounted();
 }
 
 function turn(w: number, h: number): void {
@@ -75,18 +78,16 @@ describe('the layout-shape morph', () => {
     waapi = installWebAnimations('[data-morph], [inert]');
     await mountAt(1180, 820);
     turn(820, 1180);
-    await wait(100);
+    await waitFor(() => expect(morphOf().length, 'a morph runs').toBeGreaterThan(0));
     const morph = morphOf();
-    expect(morph.length, 'a morph runs').toBeGreaterThan(0);
     // Every move runs out to no transform of its own and keeps nothing once it has run.
     for (const a of morph.filter((m) => m.options.composite === 'add')) {
       expect(a.keyframes.at(-1)!.transform).toBe('translate(0px, 0px) scale(1)');
       expect(a.options.fill ?? 'none').toBe('none');
     }
     for (const a of morph) a.animation.finish();
-    await wait(50);
-    expect(document.documentElement.hasAttribute('data-morphing')).toBe(false);
-    expect(document.querySelectorAll('[inert][aria-hidden="true"][style*="fixed"]').length, 'no stand-in stays').toBe(0);
+    await waitFor(() => expect(document.documentElement.hasAttribute('data-morphing')).toBe(false));
+    await waitFor(() => expect(document.querySelectorAll('[inert][aria-hidden="true"][style*="fixed"]').length, 'no stand-in stays').toBe(0));
   });
 
   spec('UI-28', 'a resize that keeps the arrangement moves nothing, and the map is never drawn by a morph', async () => {
@@ -101,8 +102,8 @@ describe('the layout-shape morph', () => {
     const record = () => { styles.add(map.getAttribute('style')); };
     turn(800, 1100);
     for (let t = 0; t < 10; t++) { record(); await wait(50); }
+    await waitFor(() => expect(morphOf().length, 'a morph runs').toBeGreaterThan(0));
     record();
-    expect(morphOf().length, 'a morph runs').toBeGreaterThan(0);
     // The map takes the new window's size once, and no morph draws it or anything in it.
     expect(styles.size, 'the map plane is resized at most once').toBeLessThanOrEqual(2);
     expect(morphOf().filter((a) => map === a.target || map.contains(a.target))).toEqual([]);
@@ -133,11 +134,15 @@ describe('the layout-shape morph', () => {
   spec('UI-28', 'a turn the window never follows plays the held chrome after a short wait', async () => {
     waapi = installWebAnimations('[data-morph], [inert]');
     await mountAt(1180, 820);
+    // The hold's own wait runs on the test's clock, so a slow machine never lets it lapse early.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const step = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
     await reportTurn('portrait');
-    await wait(100);
+    await step(100);
     expect(playing()).toEqual([]);
-    await wait(400);
-    expect(playing().length).toBeGreaterThan(0);
+    await step(400);
+    vi.useRealTimers();
+    await waitFor(() => expect(playing().length).toBeGreaterThan(0));
     expect(document.documentElement.hasAttribute('data-morphing')).toBe(false);
   });
 
@@ -156,10 +161,11 @@ describe('the layout-shape morph', () => {
     // Whatever the closed editor left on the clock runs out, then the animations end in real time.
     await step(500);
     vi.useRealTimers();
-    await wait(500);
-    expect(document.documentElement.hasAttribute('data-morphing')).toBe(false);
-    expect(held().concat(playing()), 'every animation of it ended').toEqual([]);
-    expect(document.querySelectorAll('[inert][aria-hidden="true"]').length, 'no stand-in stays').toBe(0);
+    await waitFor(() => {
+      expect(document.documentElement.hasAttribute('data-morphing')).toBe(false);
+      expect(held().concat(playing()), 'every animation of it ended').toEqual([]);
+      expect(document.querySelectorAll('[inert][aria-hidden="true"]').length, 'no stand-in stays').toBe(0);
+    });
   });
 
   spec('UI-28', 'under reduced motion turning the window re-arranges the chrome at once, with no morph', async () => {

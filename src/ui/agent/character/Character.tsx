@@ -3,11 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { amplitude, cssMotion, framerMotion, seconds } from '../../design/motion';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { characterArt } from '../../../assets/agent/agent-art';
-import { PLATE, PLATE_INK } from '../../design/tokens';
-import { BREATH_FILL, BREATH_RIM, LID_LASH_INK, LID_SKIN } from '../../design/drawing-palette';
-import { edge } from '../panel-skin';
-import { Icon, type IconId } from '../parts/sprite';
-import { DREAM } from '../sketchbook/sketch-motion';
+import { LID_LASH_INK, LID_SKIN } from '../../design/drawing-palette';
 import { Badge, type BadgeId } from './badges';
 import { EYE_DOTS, lashWidth, lidBox } from './eyes';
 import type { BodyPart, PoseName } from './poses';
@@ -17,7 +13,6 @@ import { cursors } from '../../design/styles';
 import { useUiPreview } from '../../design/preview';
 import { useHover } from '../../design/input-mode';
 import { useMorph } from '../../primitives/morph';
-import { beatCss } from '../../design/motion/timeline';
 
 /** The live character's element and parts, for the seat module to place. */
 interface CharacterHandle {
@@ -144,7 +139,7 @@ export function Character({ pose, size, press }: { pose: PoseName; size: number;
           </div>
         </div>
       </div>
-      {dream !== 'off' && <DreamPlume glyph={dream === 'zzz' ? null : dream} reduced={reduced} />}
+      {dream !== 'off' && <DreamPlume />}
     </motion.div>
   );
 }
@@ -169,61 +164,11 @@ const BADGE_BOX: CSSProperties = {
   display: 'flex', alignItems: 'center', justifyContent: 'center',
 };
 
-/**
- * The sleeper's plume: the zzz, the dreamed order's glyph and one breath. It sits outside the pose and
- * the badge machine. The glyph's disc stays mounted so its transition has a previous state.
- */
-function DreamPlume({ glyph, reduced }: { glyph: IconId | null; reduced: boolean }) {
-  const puffRef = useRef<HTMLSpanElement>(null);
-  const had = useRef<IconId | null>(null);
-
-  useEffect(() => {
-    const leaving = had.current !== null && glyph === null;
-    had.current = glyph;
-    const el = puffRef.current;
-    if (!leaving || reduced || !el || typeof el.animate !== 'function') return;
-    el.animate(DREAM.puffFrames, {
-      duration: DREAM.puff.dur, easing: DREAM.puff.easing, fill: 'both',
-    });
-  }, [glyph, reduced]);
-
+/** The sleeper's plume: the zzz on her shoulder, outside the pose and the badge machine. */
+function DreamPlume() {
   return (
-    <span data-part="dream-badge" data-dream={glyph ?? 'zzz'} style={BADGE_BOX}>
-      <span
-        data-part="dream-zzz"
-        style={{
-          opacity: glyph ? 0 : 1,
-          transition: reduced ? 'none' : beatCss(DREAM.zzzFade, 'opacity'),
-          width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}
-      >
-        <Badge id="zzz" />
-      </span>
-      <span
-        data-part="dream-glyph"
-        data-standing={glyph ? '1' : undefined}
-        style={{
-          position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: PLATE, border: edge, borderRadius: '50%', color: PLATE_INK,
-          opacity: glyph ? 1 : 0,
-          transform: glyph ? 'none' : `scale(${DREAM.glyphFrom})`,
-          transition: reduced ? 'none' : [
-            beatCss(DREAM.glyphFade, 'opacity'),
-            beatCss(DREAM.glyphRise, 'transform'),
-          ].join(', '),
-        }}
-      >
-        {glyph && <Icon id={glyph} size={16} />}
-      </span>
-      <span
-        ref={puffRef}
-        data-part="dream-puff"
-        style={{
-          position: 'absolute', left: -7, bottom: 0, width: 11, height: 11, borderRadius: '50%',
-          boxSizing: 'border-box',
-          background: BREATH_FILL, border: `1.5px solid ${BREATH_RIM}`, opacity: 0, pointerEvents: 'none',
-        }}
-      />
+    <span data-part="dream-badge" data-dream="zzz" style={BADGE_BOX}>
+      <Badge id="zzz" />
     </span>
   );
 }

@@ -1,0 +1,49 @@
+{
+  "id": "decoration-floral-patchwork-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Floral Patchwork Rug",
+    "zh": "花叶拼布地毯",
+    "ja": "フラワーパッチワークのラグ",
+    "ru": "Ковёр «Цветные лоскутки»",
+    "fr": "Tapis patchwork floral",
+    "th": "พรมผ้าต่อลายดอกไม้",
+    "id": "Floral Patchwork Rug"
+  },
+  "icon": "decoration-floral-patchwork-rug",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug",
+    "series": "floral-patchwork"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

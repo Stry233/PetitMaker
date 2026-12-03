@@ -4,18 +4,17 @@
   "name": {
     "en": "Yellow Lily",
     "zh": "黄百合",
-    "ja": "イエローユリ",
+    "ja": "黄色いユリ",
     "ru": "Жёлтая лилия",
-    "th": "ลิลลี่เหลือง",
-    "id": "Bunga Lili Kuning",
+    "th": "ลิลลี่สีเหลือง",
+    "id": "Yellow Lily",
     "fr": "Lys jaune"
   },
   "icon": "flower-lily-yellow",
   "iconColor": "#e4b044",
   "width": 1,
   "height": 1,
-  "loadValue": 0,
-  "loadUnknown": true,
+  "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",
   "traits": [
@@ -29,5 +28,8 @@
   "plant": {
     "species": "flower-lily",
     "colorFamily": "yellow"
-  }
+  },
+  "mainColors": [
+    "yellow"
+  ]
 }

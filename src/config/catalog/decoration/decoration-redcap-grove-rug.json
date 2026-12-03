@@ -1,0 +1,49 @@
+{
+  "id": "decoration-redcap-grove-rug",
+  "category": "decoration",
+  "name": {
+    "en": "Redcap Grove Rug",
+    "zh": "红伞之森地毯",
+    "ja": "赤キノコの森のラグ",
+    "ru": "Ковёр «Алая сень»",
+    "fr": "Tapis bosquet des chapeaux rouges",
+    "th": "พรมผืนป่าในร่มแดง",
+    "id": "Redcap Grove Rug"
+  },
+  "icon": "decoration-redcap-grove-rug",
+  "width": 2,
+  "height": 2,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "rug"
+    }
+  ],
+  "furnishing": {
+    "part": "rug",
+    "series": "redcap-grove"
+  },
+  "mainColors": [
+    "orange"
+  ],
+  "gameWords": [
+    "地毯"
+  ]
+}

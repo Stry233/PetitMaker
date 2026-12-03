@@ -1,0 +1,51 @@
+{
+  "id": "furniture-fresh-start-lavender-stool",
+  "category": "furniture",
+  "name": {
+    "en": "Fresh Start Lavender Stool",
+    "zh": "新生活藤紫方凳",
+    "ja": "新生活のラベンダースツール",
+    "ru": "Лиловый табурет «Новая жизнь»",
+    "fr": "Tabouret lavande nouveau départ",
+    "th": "เก้าอี้สตูลสีม่วงชีวิตใหม่",
+    "id": "Fresh Start Lavender Stool"
+  },
+  "icon": "furniture-fresh-start-lavender-stool",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "seat",
+    "series": "fresh-start"
+  },
+  "mainColors": [
+    "white",
+    "grey"
+  ],
+  "gameWords": [
+    "单人椅",
+    "座椅",
+    "Seating",
+    "小凳",
+    "Stools"
+  ]
+}

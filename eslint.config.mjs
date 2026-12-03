@@ -1,6 +1,6 @@
 // ESLint runs after the TypeScript programs in `npm run lint`. tsc owns types, unused names and
 // strictness; this config adds the rules tsc cannot express. No violation has a baseline: each is
-// fixed, or carries an inline disable with its reason.
+// fixed, or carries an inline disable with its reason where the folder allows one.
 import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -24,6 +24,9 @@ export default defineConfig(
   // Nested worktrees, scratch and build output carry their own copies of the tree.
   { ignores: ['**/*.{js,mjs,cjs,jsx}', '.claude/**', '.superpowers/**', 'artifacts/**', 'dist*/**', 'node_modules/**'] },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },
+  // The pointer tools, the view input layer and the editor operations take no inline configuration:
+  // a comment there cannot switch a rule off, so each violation is fixed.
+  { files: ['src/tools/pointer/**', 'src/view/interaction/**', 'src/editor/operations/**'], linterOptions: { noInlineConfig: true } },
   {
     files: SOURCES,
     languageOptions: { parser: tseslint.parser },

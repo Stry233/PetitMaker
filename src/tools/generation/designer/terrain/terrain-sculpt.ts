@@ -26,7 +26,7 @@ import { ELEVATION_MAX } from '../../../../core/game/profile';
 import { lerpClamped, clamp01 } from '../../../../core/base/math';
 import { cutAccents, cutEndPools } from './accents';
 import { cascadeRects, cutFalls, openGround, openLineCrossings, pavedMask } from './falls';
-import { erodeSeams, flatReservation, raiseBackings, raiseRings, sinkCourts, terracePlaces } from './places-ground';
+import { erodeSeams, flatReservation, markRect, raiseBackings, raiseRings, sinkCourts, terracePlaces } from './places-ground';
 
 // --- tunables -----------------------------------------------------------------------------------
 
@@ -212,7 +212,12 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
   const terraces = terracePlaces(raising, plan, { richness, seed: input.seed, ceiling });
   const backings = raiseBackings(raising, plan, ceiling);
   const rings = raiseRings(raising, plan, ground, ceiling);
-  const sunken = sinkCourts(terrain, grass, flat, plan, ground);
+  // A place's site keeps the ground the terraces left it from a sunken court, so the furnished
+  // place planned there stands on one tier. Water keeps its own ground: the site is no part of the
+  // reservation the water passes read, so planning a place moves no pool or stream.
+  const sited = flat.slice();
+  for (const g of ground.values()) if (g.place) markRect(sited, g.place.rect, W, H);
+  const sunken = sinkCourts(terrain, grass, sited, plan, ground);
   // And the terrace edges are eaten into, wherever nothing is built against them.
   erodeSeams(raising, input.seed);
 

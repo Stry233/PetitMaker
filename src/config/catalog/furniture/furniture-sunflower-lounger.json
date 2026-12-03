@@ -1,0 +1,48 @@
+{
+  "id": "furniture-sunflower-lounger",
+  "category": "furniture",
+  "name": {
+    "en": "Sunflower Lounger",
+    "zh": "向日葵躺椅",
+    "ja": "ヒマワリのラウンジャー",
+    "ru": "Шезлонг «Подсолнух»",
+    "fr": "Chaise longue tournesol",
+    "th": "เก้าอี้เอนลายดอกทานตะวัน",
+    "id": "Sunflower Lounger"
+  },
+  "icon": "furniture-sunflower-lounger",
+  "width": 1,
+  "height": 2,
+  "loadValue": 252,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "lounger",
+    "series": "sunflower"
+  },
+  "mainColors": [
+    "orange",
+    "brown"
+  ],
+  "gameWords": [
+    "床",
+    "躺椅"
+  ]
+}

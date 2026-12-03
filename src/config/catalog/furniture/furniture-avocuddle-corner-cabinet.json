@@ -1,0 +1,44 @@
+{
+  "id": "furniture-avocuddle-corner-cabinet",
+  "category": "furniture",
+  "name": {
+    "en": "Avocuddle Corner Cabinet",
+    "zh": "果果乐转角柜",
+    "ja": "実だくさんのコーナーキャビネット  ",
+    "ru": "Угловой шкаф «Фруктовая фиеста»",
+    "fr": "Meuble d'angle avocâlin",
+    "th": "ตู้เข้ามุมผลไม้หรรษา",
+    "id": "Avocuddle Corner Cabinet"
+  },
+  "icon": "furniture-avocuddle-corner-cabinet",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "shelf",
+    "series": "avocuddle"
+  },
+  "mainColors": [
+    "brown",
+    "green"
+  ]
+}

@@ -7,6 +7,7 @@
  */
 import { EDITION_COPY, forEdition, type EditionVariant } from '../../../platform/build/edition';
 import type { CommandId } from '../../../state/keymap/registry';
+import type { CommandArgs } from '../../../editor/commands/types';
 import type { TourPose } from '../../../state/slices/shell';
 import type { Arming, BuildMode } from '../../../state/editing/edit-mode';
 import type { InputMode } from '../../../platform/device/input-mode';
@@ -56,6 +57,9 @@ export interface ShowStep {
 
 type ShowEntry = ShowStep & EditionVariant<ShowStep>;
 
+/** A command a card offers as a button, by id, and the arguments its press gives. */
+export interface CardOffer { command: string; args?: CommandArgs }
+
 export interface TourCard {
   kind: TourKind;
   titleKey: I18nKey;
@@ -63,6 +67,9 @@ export interface TourCard {
   /** The recap tile's name. Absent on the welcome card, which the recap does not repeat. */
   tileKey?: I18nKey;
   keys: readonly KeyHint[];
+  /** The commands the card offers as buttons under its words, each where this page can run it
+   *  (`editor/commands/run.ts:commandControl`). Shown in touch mode only. */
+  offers?: readonly CardOffer[];
   show?: readonly ShowStep[];
 }
 
@@ -103,7 +110,10 @@ const placement = (moved: (a: NonNullable<TourWatch['group']>, b: NonNullable<To
   (from, now) => !!from.group && !!now.group && moved(from.group, now.group);
 
 const CARDS: readonly CardEntry[] = [
-  { kind: 'welcome', titleKey: 'tour.welcome_title', bodyKey: 'tour.welcome_body', keys: [] },
+  { kind: 'welcome', titleKey: 'tour.welcome_title', bodyKey: 'tour.welcome_body', keys: [],
+    // Immersive mode only enters: a page full screen already, as an installed app makes itself, stays so.
+    // It stands first, since the browser may make its install offer only after the card is shown.
+    offers: [{ command: 'view.fullscreen', args: { on: true } }, { command: 'app.install' }] },
   {
     kind: 'move', titleKey: 'tour.move_title', bodyKey: 'tour.move_body', tileKey: 'tour.move_tile',
     keys: [

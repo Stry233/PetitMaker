@@ -3,13 +3,13 @@
   "category": "road",
   "icon": "path-pink-board",
   "name": {
-    "en": "Pink Gameboard Path",
+    "en": "Pink Board Path",
     "zh": "粉色棋格路",
-    "ja": "ピンクのボードゲームの道",
-    "ru": "Розовая дорожка для настольной игры",
-    "th": "ทางกระดานเกมสีชมพู",
-    "id": "Jalan Papan Permainan Merah Muda",
-    "fr": "Chemin de plateau de jeu rose"
+    "ja": "ピンクボードの道",
+    "ru": "Розовая клетчатая дорога",
+    "th": "ทางเดินตารางหมากรุกสีชมพู",
+    "id": "Pink Board Path",
+    "fr": "Chemin de planches roses"
   },
   "color": "#db7f96",
   "width": 1,

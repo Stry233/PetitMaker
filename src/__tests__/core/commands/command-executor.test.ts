@@ -282,17 +282,17 @@ describe('planObjectRotation — validate before mutate', () => {
   it('reports errors for an invalid rotation WITHOUT removing the object', () => {
     const state = makeState(30, 30); // all grass, elevation 0
     const executor = makeExecutor(state);
-    // A house wider than deep near the bottom edge: it fits unrotated, but rotating to 90 sweeps
-    // its width downward, which runs off the map → the rotation is rejected.
+    // A house against the left edge, its door facing +y: rotating to 90 turns the door to face -x,
+    // onto the map's edge, where a doorstep has no ground → the rotation is rejected.
     const house: PlacedObject = {
       id: 'house', catalogId: 'building-myhouse',
-      position: { x: 4, y: 24 }, rotation: 0, elevation: 0,
+      position: { x: 0, y: 4 }, rotation: 0, elevation: 0,
     };
     expect(executor.execute({ type: CommandType.PlaceObject, object: house } as PlaceObjectCommand).success).toBe(true);
 
     const before = state.objects.get('house');
     const { errors } = planObjectRotation(executor, state, house, 90);
-    expect(errors.length).toBeGreaterThan(0);          // rotated footprint runs off the map
+    expect(errors.length).toBeGreaterThan(0);          // the turned door faces the map's edge
     expect(state.objects.get('house')).toBe(before);   // object is never removed during validation
   });
 
