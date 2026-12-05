@@ -4,17 +4,14 @@
 //
 // Usage:
 //   vite-node scripts/export-public-repo.mts --out <dir>              copy the allowlist
-//   vite-node scripts/export-public-repo.mts --out <dir> --verify      + install, build, typecheck
-//                                                                       and run the tests whose inputs
-//                                                                       differ from this checkout's
-//                                                                       commit inside <dir>
-//   vite-node scripts/export-public-repo.mts --list-verify-tests      print that test scope as JSON
+//   vite-node scripts/export-public-repo.mts --out <dir> --verify      + install and run, inside <dir>,
+//                                                                       the release build each host runs
 //
-// --verify does not rerun the whole suite: a release requires it to have passed on this commit
-// first. It needs this checkout's own node_modules to compute the scope.
+// --verify repeats no test: a release requires Check editions to have passed on this commit. It proves
+// the allowlist builds on its own as each host builds it, and that each output fits its host's limits.
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 
 import {
@@ -31,14 +28,12 @@ import {
   parseManifest,
   publicGitignore,
   selectPublicPaths,
-  selectSnapshotTests,
   shouldRefuseVerify,
-  snapshotTestSeeds,
   strayFiles,
   type ManifestGlobs,
 } from './export-public-repo-core.mts';
 
-interface Args { out?: string; verify: boolean; listTests: boolean; assumeChanged: string[]; assumeClean: boolean }
+interface Args { out?: string; verify: boolean }
 
 function parseArgs(argv: string[]): Args {
   if (argv.includes('--allow-open-audit')) {
@@ -46,17 +41,8 @@ function parseArgs(argv: string[]): Args {
   }
   const outIdx = argv.indexOf('--out');
   const out = outIdx !== -1 ? argv[outIdx + 1] : undefined;
-  const listTests = argv.includes('--list-verify-tests');
-  // Treats a path as changed since the commit, as a publication refresh would leave it.
-  const assumeChanged = argv.flatMap((arg, i) => (arg === '--assume-changed' && argv[i + 1] ? [argv[i + 1]!] : []));
-  // Reads the working tree as the commit, so only the --assume-changed paths count as changed.
-  const assumeClean = argv.includes('--assume-clean');
-  if (!out && !listTests) {
-    throw new Error(
-      'usage: vite-node scripts/export-public-repo.mts --out <dir> [--verify] | --list-verify-tests [--assume-clean] [--assume-changed <path>]...'
-    );
-  }
-  return { out, verify: argv.includes('--verify'), listTests, assumeChanged, assumeClean };
+  if (!out) throw new Error('usage: vite-node scripts/export-public-repo.mts --out <dir> [--verify]');
+  return { out, verify: argv.includes('--verify') };
 }
 
 /** `git ls-files -z` — NUL-separated so filenames with non-ASCII bytes aren't quote-escaped. */
@@ -98,42 +84,6 @@ function initGitSnapshot(outDir: string): void {
   run(['-c', 'user.email=export@localhost', '-c', 'user.name=export-public-repo', 'commit', '-q', '-m', 'export snapshot']);
 }
 
-/** Tracked paths whose working-tree content differs from the checked-out commit. */
-function gitChangedFiles(rootDir: string): string[] {
-  const out = execFileSync('git', ['diff', '--name-only', '-z', 'HEAD'], { cwd: rootDir, maxBuffer: 1024 * 1024 * 16 }) as {
-    toString(enc: string): string;
-  };
-  return out.toString('utf8').split('\0').filter((p) => p.length > 0);
-}
-
-/** Test files Vitest's import graph relates to any of `seeds`, from this checkout's config. */
-async function relatedTests(rootDir: string, seeds: readonly string[]): Promise<string[]> {
-  const { createVitest } = await import('vitest/node');
-  const vitest = await createVitest('test', {
-    watch: false, run: true, passWithNoTests: true, related: seeds.map((p) => join(rootDir, p)),
-  });
-  try {
-    const specs = await vitest.getRelevantTestSpecifications();
-    return specs.map((spec) => relative(rootDir, spec.moduleId).split(sep).join('/'));
-  } finally {
-    await vitest.close();
-  }
-}
-
-/** The public tests whose inputs can differ between the snapshot and this checkout's commit. */
-async function snapshotTestScope(
-  rootDir: string, tracked: readonly string[], published: readonly string[], assumeChanged: readonly string[], assumeClean = false,
-): Promise<string[]> {
-  const changed = [...new Set([...(assumeClean ? [] : gitChangedFiles(rootDir)), ...assumeChanged])];
-  const sources = published
-    .filter((p) => /\.[cm]?[jt]sx?$/.test(p))
-    .map((path) => ({ path, text: readFileSync(join(rootDir, path), 'utf8') as string }));
-  const seeds = snapshotTestSeeds({ tracked, published, changed, sources });
-  return selectSnapshotTests(published, seeds, await relatedTests(rootDir, seeds));
-}
-
-// The snapshot runs its own install, the full production build, the public typecheck programs (app,
-// scripts and tests, so an import of a withheld file fails here) and the scoped tests.
 /** Removes every directory under `dir` left empty, deepest first; `dir` itself stays. */
 function pruneEmptyDirs(dir: string): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -144,41 +94,38 @@ function pruneEmptyDirs(dir: string): void {
   }
 }
 
-function runVerify(outDir: string, exported: readonly string[], tests: readonly string[]): void {
-  console.log(`[export-public-repo] --verify: install, build, typecheck and ${tests.length} scoped test file(s) in ${outDir}`);
-  for (const test of tests) console.log(`  ${test}`);
+/** Runs what each host runs on the published tree: one install, then the release build of each deploy
+ *  target, which fails on a file over the per-file size limit or a file count over that target's host
+ *  limit. The global build runs with PETIT_TARGET unset, as Cloudflare runs it. */
+function runVerify(outDir: string, exported: readonly string[]): void {
+  console.log(`[export-public-repo] --verify: install and the release build of each host in ${outDir}`);
   initGitSnapshot(outDir);
+  const { PETIT_TARGET: _inherited, ...baseEnv } = process.env;
   try {
-    for (const args of [
-      ['ci', '--ignore-scripts'],
-      ['run', 'build'],
-      ['run', 'lint'],
-      ['exec', '--', 'vitest', 'run', ...tests],
-    ]) {
-      const result = spawnSync('npm', args, { cwd: outDir, stdio: 'inherit' });
+    for (const [args, env, what] of [
+      [['ci', '--ignore-scripts'], baseEnv, 'the install'],
+      [['run', 'build:release'], { ...baseEnv, PETIT_TARGET: 'cn' }, 'the Chinese host'],
+      [['run', 'build:release'], baseEnv, 'the global host'],
+    ] as const) {
+      console.log(`[export-public-repo] --verify: npm ${args.join(' ')} for ${what}`);
+      const result = spawnSync('npm', args, { cwd: outDir, stdio: 'inherit', env });
       if (result.status !== 0) {
-        throw new Error(`[export-public-repo] verify step failed: npm ${args.slice(0, 5).join(' ')} (exit ${result.status})`);
+        throw new Error(`[export-public-repo] verify step failed for ${what}: npm ${args.join(' ')} (exit ${result.status})`);
       }
     }
   } finally {
-    // Restore the output to exactly the files the export wrote: whatever the install, build,
-    // typecheck and tests left behind goes, whichever tool wrote it and wherever.
+    // Restore the output to exactly the files the export wrote: whatever the install and build left
+    // behind goes, whichever tool wrote it and wherever.
     for (const heavy of ['.git', 'node_modules']) rmSync(join(outDir, heavy), { recursive: true, force: true });
     for (const path of strayFiles(listFiles(outDir), exported)) rmSync(join(outDir, path), { force: true });
     pruneEmptyDirs(outDir);
   }
-  console.log('[export-public-repo] --verify passed: the exported public repo builds and its scoped tests pass.');
+  console.log('[export-public-repo] --verify passed: the exported public repo installs and builds for both hosts within their limits.');
 }
 
 async function main(): Promise<void> {
-  const { out, verify, listTests, assumeChanged, assumeClean } = parseArgs(process.argv.slice(2));
+  const { out, verify } = parseArgs(process.argv.slice(2));
   const rootDir = process.cwd();
-  if (listTests) {
-    const manifest = parseManifest(readFileSync(join(rootDir, 'docs', 'internal', 'deployment', 'public-repo-manifest.md'), 'utf8'));
-    const tracked = gitTrackedFiles(rootDir);
-    console.log(JSON.stringify(await snapshotTestScope(rootDir, tracked, selectPublicPaths(tracked, manifest), assumeChanged, assumeClean)));
-    return;
-  }
   const status = auditStatus(rootDir);
   if (verify && shouldRefuseVerify(status)) {
     throw new Error(
@@ -276,7 +223,7 @@ async function main(): Promise<void> {
     );
   }
 
-  if (verify) runVerify(outDir, [...toCopy, '.gitignore'], await snapshotTestScope(rootDir, tracked, toCopy, assumeChanged));
+  if (verify) runVerify(outDir, [...toCopy, '.gitignore']);
 }
 
 main().catch((err) => {

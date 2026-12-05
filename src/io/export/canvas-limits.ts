@@ -70,8 +70,3 @@ export function layoutWithinDevice<T extends { width: number; height: number }>(
   const least = layout(CANVAS_FLOOR);
   return roomy.width === least.width && roomy.height === least.height ? roomy : layout(deviceCanvasLimits());
 }
-
-/** Forgets the measured ceiling, so the next read probes again. */
-export function __resetCanvasLimits(): void {
-  measured = null;
-}

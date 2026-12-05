@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { generateTerrain, clearAllTerrain, clearAllObjects } from '../../../tools/generation';
 import { TerrainType, CommandType } from '../../../core/model/types';
-import type { Command, GridState, ValidationResult, PlacedObject } from '../../../core/model/types';
+import type { Command, GridState, MacroCoord, ValidationResult, PlacedObject } from '../../../core/model/types';
 import { makeState, setTerrain, makeExecutor } from '../../_support/map-state';
 import { getCell, createDefaultTerrainCell } from '../../../core/model/grid-model';
 import { createDefaultRegistry } from '../../../rules';
@@ -97,5 +97,49 @@ describe('clearAllObjects', () => {
     expect(state.objects.size).toBe(2);
     expect(getCell(state.cells, 5, 5)?.terrain?.type).toBe(TerrainType.Mountain);
     expect(start.size).toBe(0); // collapsed to a single entry
+  });
+});
+
+/** Clear takes the scope Generate does: after a region run it takes back that region and no more. */
+describe('Clear in a region', () => {
+  function world() {
+    const state = makeState(30, 30);
+    const executor = makeExecutor(state);
+    const cells: MacroCoord[] = [];
+    for (let y = 4; y <= 20; y++) for (let x = 4; x <= 20; x++) cells.push({ x, y });
+    executor.execute({ type: CommandType.PaintTerrain, cells, terrainType: TerrainType.Mountain, elevation: 1 });
+    const painted = () => state.cells.flat().filter((c) => c?.terrain).length;
+    return { state, executor, painted };
+  }
+
+  const rect = (x0: number, y0: number, x1: number, y1: number): MacroCoord[] => {
+    const out: MacroCoord[] = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.push({ x, y });
+    return out;
+  };
+
+  it('clears only the terrain of the region it is given', () => {
+    const w = world();
+    const before = w.painted();
+    const region = rect(6, 6, 10, 10);
+    const cleared = clearAllTerrain({ state: w.state, execute: (cmd) => w.executor.execute(cmd) }, { region });
+    expect(cleared).toBe(region.length);
+    expect(w.painted()).toBe(before - region.length);
+    expect(w.state.cells[6]![6]!.terrain, 'inside the region').toBeNull();
+    expect(w.state.cells[12]![12]!.terrain, 'outside it').not.toBeNull();
+  });
+
+  it('counts an object by its footprint, not its anchor', () => {
+    // An object anchored outside the region whose footprint reaches in blocks every terrain
+    // paint on those cells (V-PLACE-BLOCK), so a region that regenerates must take it with it.
+    const w = world();
+    const straddler = { id: 'o1', catalogId: 'building-house', position: { x: 5, y: 5 }, rotation: 0 as const, elevation: 0, width: 2, height: 2 };
+    const outsider = { id: 'o2', catalogId: 'building-house', position: { x: 2, y: 2 }, rotation: 0 as const, elevation: 0, width: 2, height: 2 };
+    w.state.objects.set('o1', straddler);
+    w.state.objects.set('o2', outsider);
+    const removed = clearAllObjects({ state: w.state, execute: (cmd) => w.executor.execute(cmd) }, { region: rect(6, 6, 8, 8) });
+    expect(removed).toBe(1);
+    expect(w.state.objects.has('o1'), 'footprint reaches the region').toBe(false);
+    expect(w.state.objects.has('o2'), 'fully outside it').toBe(true);
   });
 });

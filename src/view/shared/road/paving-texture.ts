@@ -6,7 +6,7 @@ type Point = readonly [number, number];
 const RIM = 0.8;
 
 /** How far each stone edge moves inward: half the joint plus half the rim stroke. */
-export const stoneInset = (joint: number): number => joint * (1 + RIM) / 2;
+const stoneInset = (joint: number): number => joint * (1 + RIM) / 2;
 
 function signedArea(points: readonly Point[]): number {
   let area = 0;
@@ -19,7 +19,7 @@ function signedArea(points: readonly Point[]): number {
 
 /** Every edge moved `distance` toward the interior, adjacent edges meeting where their offset
  *  lines cross. Empty when the stone is too small to survive the inset. */
-export function insetStone(input: readonly Point[], distance: number): Point[] {
+function insetStone(input: readonly Point[], distance: number): Point[] {
   const points = input.filter((p, i) => {
     const q = input[(i + input.length - 1) % input.length]!;
     return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-9;

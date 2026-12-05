@@ -2,12 +2,10 @@
  *  written by `editor/session/visit-marks.ts:markSplashDone`. */
 import { readPref } from '../../platform/storage/prefs';
 import { APP_VERSION, BUILD_SHA } from '../../platform/build/build-info';
-import { supportsLosslessWebp } from '../../assets/image-format';
 
-/** The tag a warmed browser records: a decoder change selects different immutable assets even
- *  within the same build. */
+/** The tag a warmed browser records, one per build. */
 export function splashTag(): string {
-  return `${APP_VERSION}#${BUILD_SHA}#${supportsLosslessWebp ? 'webp' : 'png'}`;
+  return `${APP_VERSION}#${BUILD_SHA}`;
 }
 
 export function shouldShowSplash(): boolean {

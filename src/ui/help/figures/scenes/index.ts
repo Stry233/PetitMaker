@@ -15,7 +15,7 @@ import { PLAN_SCENES } from './plan';
 import { START_SCENES } from './start';
 import type { HelpScene } from './common';
 
-export { plotClearing, prepareSceneWorld, sceneWorld } from './context';
+export {  prepareSceneWorld, sceneWorld } from './context';
 export type { DemoCtx, DemoView, HelpScene, SceneForm, SceneStep, Stage } from './common';
 
 export const HELP_SCENES: Record<string, HelpScene> = {

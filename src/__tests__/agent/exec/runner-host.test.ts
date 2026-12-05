@@ -12,7 +12,6 @@ import { createDefaultRegistry } from '../../../rules';
 import type { ArmedConnection } from '../../../agent/connection/store';
 import { useAgentConnection } from '../../../agent/connection/store';
 import { baseUrlFor } from '../../../agent/providers/defaults';
-import { agentSessionPort } from '../../../agent/exec/session-port';
 import { createRunner, type RunnerConfig } from '../../../agent/exec/runner';
 import { createRunnerHost } from '../../../agent/exec/runner-host';
 
@@ -48,32 +47,10 @@ describe('the runner config the panel keeps current', () => {
     expect(h.cfg().customBaseUrl).toBeUndefined();
     expect(baseUrlFor(h.cfg().providerId, h.cfg())).toBeUndefined();
   });
-
-  it('carries the rest of the armed connection, and the display language with it', () => {
-    const h = hosted({ providerId: 'claude', apiKey: 'a', model: 'opus', oversight: 'strict' });
-    const before = h.cfg();
-    h.arm({ providerId: 'openai', apiKey: 'b', model: 'gpt-5.5', oversight: 'yolo' }, 'zh');
-    expect(h.cfg()).toBe(before);
-    expect(h.cfg()).toMatchObject({ providerId: 'openai', apiKey: 'b', model: 'gpt-5.5', oversight: 'yolo', uiLocale: 'zh' });
-  });
-
-  it('hands the runner the page session through its port', () => {
-    expect(hosted({ providerId: 'claude', apiKey: 'a', model: 'opus', oversight: 'strict' }).cfg().session).toBe(agentSessionPort);
-  });
 });
 
 describe('the runner host', () => {
   const armed: ArmedConnection = { providerId: 'claude', apiKey: 'a', model: 'opus', oversight: 'strict' };
-
-  it('builds no runner before the editor has a registry, then exactly one', () => {
-    const host = createRunnerHost();
-    const inputs = { armed, model: 'opus', connected: false, executor: null, uiLocale: 'en' };
-    expect(host.runner(inputs)).toBeNull();
-    const runner = host.runner({ ...inputs, executor });
-    expect(runner).not.toBeNull();
-    host.sync({ ...inputs, executor, armed: { ...armed, oversight: 'yolo' }, uiLocale: 'zh' });
-    expect(host.runner({ ...inputs, executor })).toBe(runner);
-  });
 
   it('lets revoking the armed key stop the runner it built, until detached', () => {
     const { host, runner } = hosted(armed);

@@ -38,9 +38,3 @@ export function retryHeldImages(): void {
     if (src) image.src = src;
   }
 }
-
-/** Test hook: forget every held picture and listener. */
-export function __resetHeldImages(): void {
-  held.clear();
-  listeners.clear();
-}

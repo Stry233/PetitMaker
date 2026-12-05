@@ -10,12 +10,13 @@ import type { PlannedMove, RelocationPlan } from '../../core/model/compatibility
 import { copyCorners } from '../../core/model/corners';
 import { bumpObjectsVersion, cloneGridState, clonePlacedObject } from '../../core/model/grid-model';
 import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
-import { findTrait, isCoating } from '../../core/model/traits';
+import { isCoating } from '../../core/model/traits';
 import type { GridState, MacroCoord, PlacedObject, ValidationError } from '../../core/model/types';
 import { ProvSource, type SourceContext } from '../../core/provenance/types';
 import { cellKey, rectsOverlap, type Rect } from '../../core/grid/rect';
 import { landmarkRects, standingViolations, viewWithout } from '../../rules/legality';
-import { getAllItems, getCatalogItem } from '../../state/catalog';
+import { widestExclusion } from '../../rules/placement';
+import { getCatalogItem } from '../../state/catalog';
 import { createExecutor } from '../../state/executor';
 import { objectRect, surfaceElevationAt } from '../../state/object-geometry';
 import { entriesNear, getObjectIndex } from '../../state/object-index';
@@ -158,11 +159,7 @@ export function planRelocation(state: GridState, rules: RuleDispatcher, items: r
 /** How far an object's footprint reaches into another's legality, in cells: the widest spacing an
  *  item keeps from its kind, and a cell for touching. Terrain, which the door and flatness rules
  *  read, no landing changes. */
-function legalityReach(): number {
-  let widest = 0;
-  for (const item of getAllItems()) widest = Math.max(widest, findTrait(item, 'exclusionRadius')?.radius ?? 0);
-  return widest + 1;
-}
+const legalityReach = (): number => widestExclusion() + 1;
 
 /** The unlocked objects of `state` whose legality an object at `rects` can change, in map order. */
 export function idsNear(state: GridState, rects: readonly Rect[]): string[] {

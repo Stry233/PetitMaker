@@ -45,7 +45,7 @@ const DECK_POSE = [
 
 /** Where the pointer stands across `box`, from -1 at its left or top edge to 1 at the other. The
  *  box is a layout rect (`visualRect`), so the pointer is read in layout px through `clientPoint`. */
-export function pointerLean(
+function pointerLean(
   e: { clientX: number; clientY: number; nativeEvent?: unknown }, box: { x: number; y: number; width: number; height: number },
 ): { x: number; y: number } {
   const p = clientPoint(e);

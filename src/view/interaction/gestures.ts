@@ -9,7 +9,7 @@
  *  - 'wheel-zoom'  — a discrete mouse-wheel notch. */
 type WheelIntent = 'pinch-zoom' | 'scroll-pan' | 'wheel-zoom';
 
-export interface WheelLike { deltaX: number; deltaY: number; deltaMode: number; ctrlKey: boolean }
+interface WheelLike { deltaX: number; deltaY: number; deltaMode: number; ctrlKey: boolean }
 
 /** Events closer together than this belong to one physical gesture — keep its classification
  *  (a touchpad fling's fast middle can cross the notch threshold; a re-check would flip it to zoom). */

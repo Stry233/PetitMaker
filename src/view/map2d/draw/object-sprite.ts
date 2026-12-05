@@ -44,7 +44,7 @@ const RAMP_BADGE = 0.8;
  * give. The two vertical directions are quarter turns of it. Uphill by rotation: 0 north, 90 west,
  * 180 south, 270 east.
  */
-export function rampIconTurn(rotation: number): { rotation: number; flipX: boolean } {
+function rampIconTurn(rotation: number): { rotation: number; flipX: boolean } {
   switch (((rotation % 360) + 360) % 360) {
     case 90: return { rotation: 0, flipX: true };              // uphill west — mirrored
     case 0: return { rotation: -Math.PI / 2, flipX: false };   // uphill north

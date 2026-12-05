@@ -8,10 +8,14 @@ import { MUTED, PLATE } from '../design/tokens';
 import { TEXT_ROLES } from '../design/text-weight';
 import { LEGAL } from '../../legal/config';
 
+const BAR_BOTTOM = 4;
+const BAR_PADDING_Y = 3;
+const BAR_LINE_HEIGHT = 1.4;
+
 const barStyle: CSSProperties = {
   position: 'fixed',
   left: '50%',
-  bottom: 4,
+  bottom: BAR_BOTTOM,
   transform: 'translateX(-50%)',
   zIndex: z.filing,
   fontFamily: font.family,
@@ -20,13 +24,13 @@ const barStyle: CSSProperties = {
   color: MUTED,
   background: PLATE,
   borderRadius: radii.pill,
-  padding: '3px 12px',
+  padding: `${BAR_PADDING_Y}px 12px`,
   boxShadow: shadows.s1,
   whiteSpace: 'normal',
   // Wrapping (not ellipsis) because the filing number must remain fully readable
   maxWidth: 'calc(100vw - 16px)',
   textAlign: 'center',
-  lineHeight: 1.4,
+  lineHeight: BAR_LINE_HEIGHT,
   // The pill itself is non-interactive; only its links accept pointer events.
   pointerEvents: 'none',
 };
@@ -36,15 +40,27 @@ const linkStyle: CSSProperties = {
   pointerEvents: 'auto',
 };
 
+const hasIcp = !!(LEGAL.icpNumber && LEGAL.icpUrl);
+const hasPsb = !!(LEGAL.psbNumber && LEGAL.psbUrl);
+
+/** Whether the filing bar stands: on a deployment with a filing, while no bottom panel is open. */
+function useFilingBarShown(): boolean {
+  const bottomPanelOpen = useEditorStore((s) => s.editMode.mode !== null || s.selectingRegion);
+  return !bottomPanelOpen && (hasIcp || hasPsb);
+}
+
+/** CSS px from the window's bottom edge to the top of the filing bar's one line, 0 while it is not
+ *  shown, so a centred bottom label can stand clear of the filing numbers, which must stay readable. */
+export function useFilingBarClearance(): number {
+  const chrome = useGlidingChromeScale();
+  const shown = useFilingBarShown();
+  return shown ? (BAR_BOTTOM + 2 * BAR_PADDING_Y + TEXT_ROLES.caption.px * BAR_LINE_HEIGHT) * chrome : 0;
+}
+
 export function LegalBar() {
   const t = useT();
   const chrome = useGlidingChromeScale();
-  const bottomPanelOpen = useEditorStore((s) => s.editMode.mode !== null || s.selectingRegion);
-
-  const hasIcp = !!(LEGAL.icpNumber && LEGAL.icpUrl);
-  const hasPsb = !!(LEGAL.psbNumber && LEGAL.psbUrl);
-
-  if (bottomPanelOpen || (!hasIcp && !hasPsb)) return null;
+  if (!useFilingBarShown()) return null;
 
   return (
     <nav style={{ ...barStyle, zoom: chrome }} aria-label={t('legal.section_title')}>

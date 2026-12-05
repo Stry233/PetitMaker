@@ -316,7 +316,7 @@ export const POSE_DWELL = 520;
 export const PUFF = timeline({ dur: 340, stagger: 20, clearAfter: 460 });
 
 /** The phase's pose. A disconnected session sleeps whatever the phase, and `aborted` settles to `idle`. */
-export function poseForPhase(phase: SessionPhase, opts: { connected: boolean }): PoseName {
+function poseForPhase(phase: SessionPhase, opts: { connected: boolean }): PoseName {
   if (!opts.connected) return 'sleeping';
   switch (phase) {
     case 'idle': return 'idle';

@@ -7,7 +7,8 @@
  * Keyed by the objects Map rather than the GridState holding it, since the index reads nothing but
  * the objects: a scratch copy of a map (`scratchGrid`), which shares its source's Map with cells of
  * its own, reads the source's index instead of indexing every object again. A copy with a Map of its
- * own (`cloneGridState`) has an index of its own.
+ * own (`cloneGridState`) has an index of its own, except a probe with a few objects taken off
+ * (`rules/legality.ts:viewWithout`), whose index is its source's with those entries dropped.
  *
  * Freshness: keyed on `state.objectsVersion`, bumped at every object mutation
  * site (command-apply and the placer's temporary self-removal). The size check
@@ -65,8 +66,14 @@ export interface ObjectIndex {
   byId: Map<string, ObjectIndexEntry>;
 }
 
-interface Cached { version: number; size: number; index: ObjectIndex; nextOrd: number }
+/** `from`: the entry this index was derived from (`indexWithout`) at that entry's version. The two
+ *  share buckets, so this one is never patched, and it serves only while that entry stands unpatched. */
+interface Cached { version: number; size: number; index: ObjectIndex; nextOrd: number; from?: { objects: GridState['objects']; cached: Cached; version: number } }
 const cache = new WeakMap<GridState['objects'], Cached>();
+
+/** A probe's objects as its source's with some taken off (`noteObjectsWithout`), read on a miss. */
+interface Derivation { base: GridState; baseVersion: number; version: number; size: number; off: readonly PlacedObject[] }
+const derivations = new WeakMap<GridState['objects'], Derivation>();
 
 /** Every chunk key an object's rect touches, padded by the terrain grid's offset so a terrain
  *  cell's overlap query never needs to look past its own chunk range. */
@@ -119,15 +126,16 @@ function insertByOrd(list: ObjectIndexEntry[], entry: ObjectIndexEntry): void {
   else list.splice(lowerBound(list, entry.ord), 0, entry);
 }
 
+/** Whether `entry` is a road `roadByCell` holds: a coating that is no print and no corner re-index. */
+const isRoadEntry = (entry: ObjectIndexEntry): boolean => entry.coating && !isSurfacePrint(entry.item) && !entry.obj.patchOnly;
+
 /** Insert `entry` into every derived structure. */
 function insertEntry(index: ObjectIndex, entry: ObjectIndexEntry): void {
   insertByOrd(index.entries, entry);
   index.byId.set(entry.obj.id, entry);
   const id = entry.obj.catalogId;
   index.countByCatalog.set(id, (index.countByCatalog.get(id) ?? 0) + 1);
-  if (entry.coating && !isSurfacePrint(entry.item) && !entry.obj.patchOnly) {
-    index.roadByCell.set(cellKey(entry.obj.position.x, entry.obj.position.y), entry.obj);
-  }
+  if (isRoadEntry(entry)) index.roadByCell.set(cellKey(entry.obj.position.x, entry.obj.position.y), entry.obj);
   forEachChunk(entry.rect, k => {
     const bucket = index.byChunk.get(k);
     // Ord-ascending like `entries`, so a query can merge its buckets instead of sorting them.
@@ -165,6 +173,15 @@ function dropEntry(index: ObjectIndex, id: string): number | undefined {
   };
   forEachChunk(entry.rect, k => unbucket(index.byChunk, k));
   forEachCell(entry.rect, k => unbucket(index.byCell, k));
+  // A map the rules did not build (an older save before its repair) can hold two roads on one cell;
+  // the later one left standing holds it, as a rebuild would have it.
+  if (!index.roadByCell.has(roadKey)) {
+    const bucket = index.byCell.get(roadKey) ?? [];
+    for (let i = bucket.length - 1; i >= 0; i--) {
+      const e = bucket[i]!;
+      if (isRoadEntry(e) && cellKey(e.obj.position.x, e.obj.position.y) === roadKey) { index.roadByCell.set(roadKey, e.obj); break; }
+    }
+  }
   return entry.ord;
 }
 
@@ -206,12 +223,65 @@ function patchCached(state: GridState, cached: Cached, version: number): boolean
   return true;
 }
 
+/**
+ * `base` as the index of a map without `off`, sharing every bucket `off` does not touch; null when
+ * one of `off` is not indexed there.
+ */
+function indexWithout(base: ObjectIndex, off: readonly PlacedObject[]): ObjectIndex | null {
+  const index: ObjectIndex = {
+    entries: base.entries.slice(), roadByCell: new Map(base.roadByCell), countByCatalog: new Map(base.countByCatalog),
+    byChunk: new Map(base.byChunk), byCell: new Map(base.byCell), byId: new Map(base.byId),
+  };
+  const own = (map: Map<string, ObjectIndexEntry[]>, from: Map<string, ObjectIndexEntry[]>, k: string): void => {
+    const bucket = map.get(k);
+    if (bucket && bucket === from.get(k)) map.set(k, bucket.slice());
+  };
+  for (const o of off) {
+    const entry = index.byId.get(o.id);
+    if (!entry) return null;
+    forEachChunk(entry.rect, (k) => own(index.byChunk, base.byChunk, k));
+    forEachCell(entry.rect, (k) => own(index.byCell, base.byCell, k));
+    dropEntry(index, o.id);
+  }
+  return index;
+}
+
+/** The index a probe noted by `noteObjectsWithout` derives from its source's, while neither changed. */
+function derivedIndex(state: GridState): Cached | null {
+  const d = derivations.get(state.objects);
+  if (!d || d.version !== state.objectsVersion || d.size !== state.objects.size || d.base.objectsVersion !== d.baseVersion) return null;
+  const base = getObjectIndex(d.base);
+  const from = cache.get(d.base.objects)!;
+  if (from.version !== d.baseVersion || from.size !== d.size + d.off.length) return null;
+  const index = indexWithout(base, d.off);
+  if (!index) return null;
+  return { version: d.version, size: d.size, index, nextOrd: from.nextOrd, from: { objects: d.base.objects, cached: from, version: from.version } };
+}
+
+/** Whether a derived entry's source still stands as it was derived from. */
+const sourceStands = ({ from }: Cached): boolean =>
+  !from || (cache.get(from.objects) === from.cached && from.cached.version === from.version);
+
+/**
+ * Notes `view`, a probe of `base` whose objects are `base`'s with `off` taken off and whose version
+ * is already bumped past it, so its index derives from `base`'s instead of indexing every object again.
+ */
+export function noteObjectsWithout(view: GridState, base: GridState, off: readonly PlacedObject[]): void {
+  derivations.set(view.objects, { base, baseVersion: base.objectsVersion, version: view.objectsVersion, size: view.objects.size, off });
+}
+
 export function getObjectIndex(state: GridState): ObjectIndex {
   const version = state.objectsVersion;
   const hit = cache.get(state.objects);
   if (hit) {
-    if (hit.version === version && hit.size === state.objects.size) return hit.index;
-    if (patchCached(state, hit, version)) return hit.index;
+    if (hit.version === version && hit.size === state.objects.size && sourceStands(hit)) return hit.index;
+    if (!hit.from && patchCached(state, hit, version)) return hit.index;
+  } else {
+    const derived = derivedIndex(state);
+    if (derived) {
+      cache.set(state.objects, derived);
+      return derived.index;
+    }
   }
   const index = buildIndex(state);
   cache.set(state.objects, { version, size: state.objects.size, index, nextOrd: index.entries.length });

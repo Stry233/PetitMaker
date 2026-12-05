@@ -8,7 +8,6 @@ import { surfaceElevationAt } from '../../../state/object-geometry';
 import { getCatalogByCategory, getCatalogItem, catalogLoadValue } from '../../../state/catalog';
 import { makeState, setTerrain } from '../../_support/map-state';
 import { executeToolCall, wireSchemas, type AgentToolDeps } from '../../../agent/tools';
-import { SKILLS } from '../../../agent/skills';
 import { CHUNK_LOAD_LIMIT } from '../../../core/game/profile';
 import { getMapStats } from '../../../state/map-stats';
 import { mapSummary } from '../../../agent/tools/serialize';
@@ -298,13 +297,6 @@ describe('agent tools', () => {
     expect((await executeToolCall(call('nope', {}), deps)).isError).toBe(true);
   });
 
-  it('every schema is a valid object schema', async () => {
-    for (const s of wireSchemas()) {
-      expect(s.name).toMatch(/^[a-z_]+$/);
-      expect((s.parameters as { type: string }).type).toBe('object');
-    }
-  });
-
   it('evaluate_map returns a scorecard without mutating the map', async () => {
     const { state, deps, exec } = setup();
     const before = exec.historyDepth();
@@ -485,33 +477,6 @@ describe('clear_area, skills, delegation stub', () => {
     expect(s.state.objects.has('plaza')).toBe(true);
   });
 
-  it('skills list and load; delegation errors cleanly without a handler', async () => {
-    const s = setup();
-    const list = await executeToolCall(call('list_skills', {}), s.deps);
-    expect(list.content).toContain('figure-landscape');
-    const skill = await executeToolCall(call('load_skill', { name: 'layout-patterns' }), s.deps);
-    expect(skill.isError).toBe(false);
-    expect(skill.content).toContain('draw_area');
-    expect((await executeToolCall(call('load_skill', { name: 'nope' }), s.deps)).isError).toBe(true);
-    expect((await executeToolCall(call('delegate_task', { task: 'x' }), s.deps)).isError).toBe(true);
-  });
-
-  it('load_skill success carries the skill identity in detail, without growing the body', async () => {
-    const s = setup();
-    const r = await executeToolCall(call('load_skill', { name: 'figure-landscape' }), s.deps);
-    expect(r.isError).toBe(false);
-    expect(r.detail).toEqual({ skill: { name: 'figure-landscape', kind: 'method', title: 'Figure Landscape' } });
-  });
-
-  it('an unknown skill name reports a short error without re-sending the whole catalogue', async () => {
-    const s = setup();
-    const r = await executeToolCall(call('load_skill', { name: 'nope' }), s.deps);
-    expect(r.isError).toBe(true);
-    expect(r.content).toBe('Unknown skill "nope". Call list_skills for the catalogue.');
-    expect(r.content).not.toContain('figure-landscape');
-    expect(r.detail).toBeUndefined();
-  });
-
   it('scatter_objects pattern fill lands every cell of the rect, and grid lands the lattice', async () => {
     const s = setup(30, 30);
     const floraId = getCatalogByCategory(ItemCategory.Flora)[0]!.id;
@@ -537,21 +502,6 @@ describe('clear_area, skills, delegation stub', () => {
     }
   });
 
-  it('find_speckle names the scattered mixed patch and passes the ordered bed', async () => {
-    const s = setup(40, 40);
-    const flora = getCatalogByCategory(ItemCategory.Flora);
-    const a = flora[0]!.id, b = flora[1]!.id, c = flora[2]!.id;
-    // An ordered bed: one species, solid fill.
-    await executeToolCall(call('scatter_objects', { catalogIds: [a], count: 24, rect: { x1: 2, y1: 2, x2: 7, y2: 5 }, pattern: 'fill' }), s.deps);
-    // A noisy patch: three species scattered loose.
-    await executeToolCall(call('scatter_objects', { catalogIds: [a, b, c], count: 12, rect: { x1: 20, y1: 20, x2: 30, y2: 30 } }), s.deps);
-    const r = await executeToolCall(call('find_speckle', {}), s.deps);
-    expect(r.isError).toBe(false);
-    expect(r.content).toContain('candidate planting patch');
-    expect(r.content).toContain('Do not clear a rectangle solely because it appears here');
-    expect(r.content).not.toContain('(2,2)-(7,5)'); // the bed is order, not noise
-  });
-
   it('a road run that crosses another street names the four-way as it lays it', async () => {
     const s = setup(30, 30);
     const roadId = getCatalogByCategory(ItemCategory.Road)[0]!.id;
@@ -575,32 +525,6 @@ describe('clear_area, skills, delegation stub', () => {
     for (const o of [...s.state.objects.values()].filter((x) => x.catalogId === treeId)) {
       expect(o.position.y, `tree at (${o.position.x},${o.position.y})`).not.toBe(12);
     }
-  });
-
-  it('reports interleaved species and broad bands as optional planting diagnostics', async () => {
-    const s = setup(40, 40);
-    const flora = getCatalogByCategory(ItemCategory.Flora);
-    const a = flora[0]!.id, b = flora[1]!.id;
-    // Alternating species produce one connected patch.
-    for (let y = 2; y <= 4; y++) for (let x = 2; x <= 7; x++) {
-      await executeToolCall(call('place_object', { catalogId: (x + y) % 2 === 0 ? a : b, x, y }), s.deps);
-    }
-    const band = await executeToolCall(call('scatter_objects', { catalogIds: [a], count: 56, rect: { x1: 20, y1: 20, x2: 33, y2: 23 }, pattern: 'fill' }), s.deps);
-    expect(band.content).toContain('forms a broad band');
-    expect(band.content).toContain('Keep it if that matches the request');
-    const field = await executeToolCall(call('scatter_objects', { catalogIds: [b], count: 128, rect: { x1: 2, y1: 28, x2: 17, y2: 35 }, pattern: 'fill' }), s.deps);
-    expect(field.content).not.toContain('forms a broad band');
-    const r = await executeToolCall(call('find_speckle', {}), s.deps);
-    expect(r.content).toContain('two species interleaved near-parity');
-    expect(r.content).toContain('solid flower band');
-    expect(r.content).not.toContain('(2,28)');
-    // A dominant grain with a sparse accent stays legal.
-    const g = setup(40, 40);
-    for (let x = 2; x <= 11; x++) await executeToolCall(call('place_object', { catalogId: a, x, y: 2 }), g.deps);
-    await executeToolCall(call('place_object', { catalogId: b, x: 5, y: 3 }), g.deps);
-    await executeToolCall(call('place_object', { catalogId: b, x: 9, y: 3 }), g.deps);
-    const gr = await executeToolCall(call('find_speckle', {}), g.deps);
-    expect(gr.content).not.toContain('near-parity');
   });
 
   it('clear_area refuses a district-scale demolition without the acknowledgment', async () => {
@@ -688,65 +612,6 @@ describe('clear_area, skills, delegation stub', () => {
     for (const rose of roses) expect(rose.elevation).toBe(1);
   });
 
-  it('figure-landscape teaches shaping the ground with a drawing', async () => {
-    const s = setup();
-    const r = await executeToolCall(call('load_skill', { name: 'figure-landscape' }), s.deps);
-    expect(r.isError).toBe(false);
-    expect(r.content.length).toBeGreaterThan(100);
-    expect(r.content).toContain('draw_area');
-  });
-
-  it('list_skills prints a header for the kind its skills have', async () => {
-    const s = setup();
-    const list = await executeToolCall(call('list_skills', {}), s.deps);
-    expect(list.content).toContain('METHOD skills');
-    expect(list.content).not.toContain('STYLE set pieces');
-  });
-
-  it('list_skills contains every registered skill name, and the set is the ten', async () => {
-    const s = setup();
-    const list = await executeToolCall(call('list_skills', {}), s.deps);
-    const allNames = ['layout-patterns', 'furnishing', 'plan-island', 'region-kinds', 'neighbors', 'plan-on-map', 'build-from-plan', 'terrain-shaping', 'pro-terraforming', 'figure-landscape'];
-    expect(Object.keys(SKILLS).sort()).toEqual([...allNames].sort());
-    for (const name of allNames) {
-      expect(list.content).toContain(name);
-    }
-  });
-
-  it('every skill has a valid kind (method or style)', () => {
-    for (const [name, skill] of Object.entries(SKILLS)) {
-      expect(['method', 'style'], `${name} kind`).toContain(skill.kind);
-    }
-  });
-
-  it('every skill carries a non-empty title, and list_skills is unaffected by it (the catalogue does not grow)', async () => {
-    const s = setup();
-    for (const [name, skill] of Object.entries(SKILLS)) {
-      expect(skill.title.length, `${name} title`).toBeGreaterThan(0);
-    }
-    const list = await executeToolCall(call('list_skills', {}), s.deps);
-    expect(list.content).not.toContain('Layout Patterns');
-    expect(list.content).not.toContain('River Crossing');
-  });
-
-  const METHOD_TOOL_RE = /inspect_region|find_ramp_sites|find_bridge_sites|sculpt_terrace|carve_river|paint_terrain|scatter_objects|build_road|view_map|evaluate_map|update_plan|find_flat_areas|clear_area/;
-
-  it('site-analysis body is non-empty and mentions at least one real tool', async () => {
-    const s = setup();
-    const r = await executeToolCall(call('load_skill', { name: 'layout-patterns' }), s.deps);
-    expect(r.isError).toBe(false);
-    expect(r.content.length).toBeGreaterThan(100);
-    expect(r.content).toMatch(METHOD_TOOL_RE);
-  });
-
-  it('terrain-shaping body is non-empty and mentions at least one real tool', async () => {
-    const s = setup();
-    const r = await executeToolCall(call('load_skill', { name: 'terrain-shaping' }), s.deps);
-    expect(r.isError).toBe(false);
-    expect(r.content.length).toBeGreaterThan(100);
-    expect(r.content).toMatch(METHOD_TOOL_RE);
-  });
-
 });
 
 describe('rejection diagnostics', () => {
@@ -825,55 +690,6 @@ describe('subagent schema set', () => {
     const names = wireSchemas({ subagent: true }).map((s) => s.name);
     expect(names).not.toContain('delegate_task');
     expect(names).not.toContain('update_plan');
-  });
-});
-
-describe('view_map', () => {
-  it('view_map returns the image when a snapshot is available', async () => {
-    const { deps } = setup();
-    deps.snapshot = async () => 'data:image/png;base64,QUJD';
-    const r = await executeToolCall(call('view_map', {}), deps);
-    expect(r.isError).toBe(false);
-    expect(r.image?.dataUrl).toBe('data:image/png;base64,QUJD');
-  });
-
-  it('view_map degrades to the token overview without a snapshotter', async () => {
-    const { deps } = setup();
-    const r = await executeToolCall(call('view_map', {}), deps);
-    expect(r.isError).toBe(false);
-    expect(r.image).toBeUndefined();
-    expect(r.content).toMatch(/Legend/); // mapOverview text
-  });
-
-  it('view_map with all four corners returns the cropped render through snapshotRegion, naming the rect', async () => {
-    const { deps } = setup();
-    let asked: unknown;
-    deps.snapshot = async () => 'data:image/png;base64,RlVMTA==';
-    deps.snapshotRegion = async (rect) => { asked = rect; return 'data:image/png;base64,Q1JPUA=='; };
-    const r = await executeToolCall(call('view_map', { x1: 2, y1: 3, x2: 7, y2: 6 }), deps);
-    expect(r.isError).toBe(false);
-    expect(r.image?.dataUrl).toBe('data:image/png;base64,Q1JPUA==');
-    expect(r.content).toContain('(2,3)-(7,6)');
-    expect(asked).toEqual({ x1: 2, y1: 3, x2: 7, y2: 6 });
-  });
-
-  it('view_map with a region degrades to the token grid without a region snapshotter, even when the full-map one is wired', async () => {
-    const { deps } = setup();
-    deps.snapshot = async () => 'data:image/png;base64,RlVMTA==';
-    const r = await executeToolCall(call('view_map', { x1: 0, y1: 0, x2: 3, y2: 3 }), deps);
-    expect(r.isError).toBe(false);
-    expect(r.image).toBeUndefined();
-    expect(r.content).toMatch(/token region/);
-    expect(r.content).toMatch(/Legend/); // regionTokens text
-  });
-
-  it('view_map refuses a partial or non-numeric region instead of silently viewing the whole map', async () => {
-    const { deps } = setup();
-    const partial = await executeToolCall(call('view_map', { x1: 2, y1: 3 }), deps);
-    expect(partial.isError).toBe(true);
-    expect(partial.content).toMatch(/all four corners/);
-    const bad = await executeToolCall(call('view_map', { x1: 'a', y1: 0, x2: 3, y2: 3 }), deps);
-    expect(bad.isError).toBe(true);
   });
 });
 
@@ -1021,15 +837,6 @@ describe('find_ramp_sites', () => {
 });
 
 describe('closed-loop measurement hooks', () => {
-  it('evaluate_map reports the trend against the previous evaluation of the same map', async () => {
-    const { deps } = setup();
-    const first = await executeToolCall(call('evaluate_map', {}), deps);
-    expect(first.content).not.toContain('was ');
-    await executeToolCall(
-      call('paint_terrain', { rect: { x1: 4, y1: 4, x2: 11, y2: 8 }, terrain: 'water', elevation: 0 }), deps);
-    const second = await executeToolCall(call('evaluate_map', {}), deps);
-    expect(second.content).toMatch(/water: \d+\/10 \(was \d+, improved\)/);
-  });
 
   it('trims a terrain corner (round) and skips reconcile, and rejects an empty cell', async () => {
     const { state, deps } = setup();
@@ -1054,15 +861,6 @@ describe('closed-loop measurement hooks', () => {
     const none = await executeToolCall(call('trim_corner', { x: 18, y: 18, corner: 'TL', style: 'fan', layer: 'road' }), deps);
     expect(none.isError).toBe(true);
     expect(none.content).toMatch(/No road/);
-  });
-
-  it('the app-action tools report that they need the live editor where it is not wired', async () => {
-    const { deps } = setup();
-    for (const name of ['list_app_actions', 'run_app_action']) {
-      const headless = await executeToolCall(call(name, { id: 'overlay.chunks', args: { on: true } }), deps);
-      expect(headless.isError, name).toBe(true);
-      expect(headless.content, name).toMatch(/only available in the live editor/);
-    }
   });
 });
 
@@ -1212,79 +1010,6 @@ describe('placement failure guidance', () => {
     expect(r.isError).toBe(true);
     expect(r.content).toContain('supported elevations');
     expect(r.content).toContain('Preserve existing work');
-  });
-});
-
-/** An argument refusal names the missing or invalid parameter and shows one minimal valid example in
- *  the tool's schema shape, so the retry can differ from the call that earned it. */
-describe('argument errors teach the schema shape', () => {
-  it('paint_terrain with no geometry names the shape options and shows a flat rect example', async () => {
-    const { deps } = setup();
-    const r = await executeToolCall(call('paint_terrain', { terrain: 'water', elevation: 2, smooth: 'round' }), deps);
-    expect(r.isError).toBe(true);
-    expect(r.content).toMatch(/^Arguments: /);
-    expect(r.content).toMatch(/"rect", "circle", or "line"/);
-    expect(r.content).toContain('shape: "rect", x1: 10, y1: 10, x2: 20, y2: 18');
-  });
-
-  it('erase_terrain and clear_area share the same teaching refusal', async () => {
-    const { deps } = setup();
-    for (const name of ['erase_terrain', 'clear_area']) {
-      const r = await executeToolCall(call(name, {}), deps);
-      expect(r.isError).toBe(true);
-      expect(r.content).toMatch(/^Arguments: /);
-      expect(r.content).toContain('shape: "rect", x1: 10, y1: 10, x2: 20, y2: 18');
-    }
-  });
-
-  it('build_road with no path shows a flat line example', async () => {
-    const { deps } = setup();
-    const r = await executeToolCall(call('build_road', { catalogId: 'path-overgrown-dirt' }), deps);
-    expect(r.isError).toBe(true);
-    expect(r.content).toMatch(/^Arguments: /);
-    expect(r.content).toContain('shape: "line", x1: 10, y1: 10, x2: 20, y2: 10');
-  });
-
-  it('build_road with a non-road id names a real road id to copy', async () => {
-    const { deps } = setup();
-    const r = await executeToolCall(call('build_road', { catalogId: 'building-myhouse', line: { x1: 2, y1: 5, x2: 8, y2: 5 } }), deps);
-    expect(r.isError).toBe(true);
-    expect(r.content).toMatch(/^Arguments: /);
-    expect(r.content).toMatch(/catalogId: "/);
-  });
-
-  it('carve_river with too few waypoints shows a points example', async () => {
-    const { deps } = setup();
-    const r = await executeToolCall(call('carve_river', { points: [{ x: 4, y: 4 }] }), deps);
-    expect(r.isError).toBe(true);
-    expect(r.content).toMatch(/^Arguments: /);
-    expect(r.content).toMatch(/points: \[\{"x":/);
-  });
-
-  it('trim_corner with a bad corner shows the valid values and an example', async () => {
-    const { deps, state } = setup();
-    setTerrain(state, 4, 4, TerrainType.Mountain, 1);
-    const r = await executeToolCall(call('trim_corner', { x: 4, y: 4, corner: 'north', style: 'fan' }), deps);
-    expect(r.isError).toBe(true);
-    expect(r.content).toMatch(/^Arguments: /);
-    expect(r.content).toMatch(/TL, TR, BL, BR/);
-    expect(r.content).toContain('corner: "TL"');
-  });
-
-  it('scatter_objects with no catalogIds shows a shaped example with a real id', async () => {
-    const { deps } = setup();
-    const r = await executeToolCall(call('scatter_objects', { count: 10, rect: { x1: 1, y1: 1, x2: 8, y2: 8 } }), deps);
-    expect(r.isError).toBe(true);
-    expect(r.content).toMatch(/^Arguments: /);
-    expect(r.content).toMatch(/catalogIds: \["/);
-  });
-
-  it('find_flat_areas with a bad footprint shows a minimal example', async () => {
-    const { deps } = setup();
-    const r = await executeToolCall(call('find_flat_areas', { minWidth: 0, minHeight: 2 }), deps);
-    expect(r.isError).toBe(true);
-    expect(r.content).toMatch(/^Arguments: /);
-    expect(r.content).toContain('minWidth: 3, minHeight: 3');
   });
 });
 

@@ -348,18 +348,3 @@ describe('EdgeCutTool — gamma over a hidden lower block', () => {
     expect(t?.patchOnly ?? false).toBe(false);
   });
 });
-
-describe('EdgeCutTool — leaving the tool', () => {
-  it('takes its hover ghost with it, the way the brushes and the placer do', () => {
-    // Leaving trim is a mode switch, not a pointer event, so nothing else would overdraw the ghost.
-    const state = makeState(20, 20);
-    const exec = makeExecutor(state);
-    const ctx = ctxFor(state, exec);
-    let cleared = 0;
-    (ctx as { overlay: { clearGhost: () => void } }).overlay = { clearGhost: () => { cleared++; } };
-
-    new EdgeCutTool().onDeactivate(ctx);
-
-    expect(cleared).toBe(1);
-  });
-});

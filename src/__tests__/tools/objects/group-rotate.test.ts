@@ -10,8 +10,6 @@ import { __setCatalogItem } from '../../../state/catalog';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import type { GridState, PlacedObject } from '../../../core/model/types';
 import { makeState, setTerrain, makeExecutor } from '../../_support/map-state';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
-import type { GroupRotation } from '../../../tools/objects/group-rotation';
 import { rotateGroup } from '../../../tools/objects/group-actions';
 import { ItemCategory } from '../../../config/catalog/categories';
 
@@ -187,71 +185,5 @@ describe('rotateGroup', () => {
     expect(rotateGroup(exec, gs, ['a', 'b'], 1).blockedBy).toBeNull();
     expect(gs.objects.get('a')!.position).toEqual({ x: 5, y: 3 });
     expect(gs.objects.get('a')!.elevation).toBe(2);
-  });
-
-  describe('the animation spec (what a view is asked to tween)', () => {
-    it('describes the whole turn ONCE: one pivot, one sweep, every member', () => {
-      // A rigid body has one clock, so the view gets one spec rather than a signal per member.
-      const { gs, exec } = mapWith([
-        { id: 'a', x: 4, y: 4 }, { id: 'b', x: 5, y: 4 }, { id: 'c', x: 6, y: 4 },
-      ]);
-      const turns: GroupRotation[] = [];
-      expect(rotateGroup(exec, gs, ['a', 'b', 'c'], 1, (turn) => turns.push(turn)).moved).toBe(3);
-      expect(turns.length).toBe(1);
-      expect(turns[0]!.pivot).toEqual({ x: 5.5, y: 4.5 });   // the bounding-box centre members turn about
-      expect(turns[0]!.sweepDeg).toBe(90);
-      expect(turns[0]!.members.map((m) => m.id)).toEqual(['a', 'b', 'c']);
-    });
-
-    it('carries the PRE-rotation footprint centre, which is what the arc starts from', () => {
-      const { gs, exec } = mapWith([{ id: 'wide', x: 4, y: 4, catalogId: 'rot-wide' }, { id: 't', x: 8, y: 6 }]);
-      let turn: GroupRotation | null = null;
-      rotateGroup(exec, gs, ['wide', 't'], 1, (spec) => { turn = spec; });
-      const spec = turn as unknown as GroupRotation;
-      // The 3x1 'wide' at (4,4) has centre (5.5, 4.5); the centre turns rigidly, the anchor does not.
-      expect(spec.members[0]).toEqual({ id: 'wide', from: { x: 5.5, y: 4.5 }, spun: true });
-      expect(spec.members[1]!.from).toEqual({ x: 8.5, y: 6.5 });
-      // That start, turned about the pivot, is where the member landed.
-      const now = gs.objects.get('wide')!.position;
-      const size = getPlacedObjectSize(gs.objects.get('wide')!);
-      const { pivot } = spec;
-      expect(now.x + size.w / 2).toBeCloseTo(pivot.x - (spec.members[0]!.from.y - pivot.y), 10);
-      expect(now.y + size.h / 2).toBeCloseTo(pivot.y + (spec.members[0]!.from.x - pivot.x), 10);
-    });
-
-    it('marks a rotatable member SPUN and a carried (non-rotatable) member NOT', () => {
-      const { gs, exec } = mapWith([
-        { id: 'house', x: 4, y: 4 }, { id: 'flower', x: 6, y: 4, catalogId: 'rot-fixed' },
-      ]);
-      let turn: GroupRotation | null = null;
-      const res = rotateGroup(exec, gs, ['house', 'flower'], 1, (spec) => { turn = spec; });
-      expect(res.blockedBy).toBeNull();
-      expect((turn as unknown as GroupRotation).members.map((m) => ({ id: m.id, spun: m.spun })))
-        .toEqual([{ id: 'house', spun: true }, { id: 'flower', spun: false }]);
-    });
-
-    it('signs the sweep by the turn direction', () => {
-      const { gs, exec } = mapWith([{ id: 'a', x: 4, y: 4 }, { id: 'b', x: 6, y: 4 }]);
-      let sweep = 0;
-      rotateGroup(exec, gs, ['a', 'b'], -1, (spec) => { sweep = spec.sweepDeg; });
-      expect(sweep).toBe(-90);
-    });
-
-    it('never fires for a rotation that refuses (an unrotatable span carries nothing)', () => {
-      const { gs, exec } = mapWith([{ id: 'house', x: 4, y: 4 }, { id: 'span', x: 8, y: 4, catalogId: 'rot-span' }]);
-      const turns: GroupRotation[] = [];
-      const res = rotateGroup(exec, gs, ['house', 'span'], 1, (spec) => turns.push(spec));
-      expect(res.blockedBy).toBe('span');
-      expect(turns).toEqual([]);
-    });
-
-    it('never fires when a member lands illegally, so nothing animates a turn that did not happen', () => {
-      const { gs, exec } = mapWith([
-        { id: 'a', x: 4, y: 4 }, { id: 'b', x: 5, y: 4 }, { id: 'c', x: 6, y: 4 }, { id: 'wall', x: 5, y: 5 },
-      ]);
-      const turns: GroupRotation[] = [];
-      expect(rotateGroup(exec, gs, ['a', 'b', 'c'], 1, (spec) => turns.push(spec)).moved).toBe(0);
-      expect(turns).toEqual([]);
-    });
   });
 });

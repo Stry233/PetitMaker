@@ -72,7 +72,7 @@ export function shareCodeIssueKey(state: GridState | null | undefined): ShareCod
 }
 
 /** Map and size changes settle this long, in ms, before a preview's band is built. */
-export const BUILD_DEBOUNCE_MS = 250;
+const BUILD_DEBOUNCE_MS = 250;
 
 /** A preview's band as it stands: the built band, whether one is on its way (the preview keeps its
  *  last picture meanwhile), and what the window says about it. */

@@ -3,17 +3,30 @@
  * plateaus, houses on raised ground, and the plaza in a court of its own rather than in the largest
  * region. `hand-terraced-hexia.json` is a real save (provenance stripped, ids renamed); the fact the
  * press turns on, that the plaza's court is not `rankedRegions[0]`, is asserted before any press.
+ * The built-in planets add a plaza on a plate no larger than itself, one tier up, and hexia a plaza
+ * moved onto the half grid.
  */
 import { placeObjectCommand } from '../../../../core/model/command-build';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { CommandExecutor } from '../../../../core/commands/command-executor';
-import type { GridState, PlacedObject } from '../../../../core/model/types';
-import { CellZone } from '../../../../core/game/zones';
+import { CommandType, type GridState, type PlacedObject } from '../../../../core/model/types';
+import { createGrid } from '../../../../core/model/grid-model';
+import { createGridState } from '../../../../core/model/template';
+import { templateLandmark, templateLandmarkObjects } from '../../../../core/model/landmarks';
+import { generateObjectId } from '../../../../core/model/object-id';
+import { terrainCellsUnder } from '../../../../core/grid/footprint';
+import { components } from '../../../../core/grid/cell-sets';
+import { makeRng } from '../../../../core/base/rng';
+import { getMapTemplate, MAP_LIST } from '../../../../config/maps';
+import { createDefaultRegistry } from '../../../../rules/index';
+import { networkCells } from '../../../../tools/macros/roads/walkable';
+import { makeCtx, tryPlace } from '../../../../tools/placement/object';
+import { CellZone, isBuildableZone } from '../../../../core/game/zones';
 import { cellKey } from '../../../../core/grid/rect';
 import { NEIGHBORS4 } from '../../../../core/grid/directions';
 import { deserialize } from '../../../_support/save-file';
-import { categoryOf, getCatalogItem } from '../../../../state/catalog';
+import { categoryOf, getCatalogItem, getPlaceableByCategory } from '../../../../state/catalog';
 import { getObjectIndex } from '../../../../state/object-index';
 import { objectRect } from '../../../../state/object-geometry';
 import { applyMacro } from '../../../../tools/macros';
@@ -191,5 +204,87 @@ describe('a house the network cannot reach is named, not skipped', () => {
     expect(outcome.code, outcome.reason ?? '').toBe('stranded');
     expect(outcome.at, 'the report stands at the house it is about').toBeDefined();
     expect(Math.abs(outcome.at!.x - 50) + Math.abs(outcome.at!.y - 30)).toBeLessThanOrEqual(6);
+  });
+});
+
+function expectJoinedToPlaza(state: GridState): void {
+  const W = state.template.width, H = state.template.height;
+  const comp = components(networkCells(state, W, H, { aprons: true }).cells, W, H);
+  const plaza = templateLandmark(state)!;
+  const plazaPieces = componentsAround(comp, objectRect(plaza), W, 1);
+  expect(plazaPieces.size, 'no pavement reaches the plaza').toBeGreaterThan(0);
+  for (const h of houses(state)) {
+    const shared = [...componentsAround(comp, objectRect(h), W, 2)].some((c) => plazaPieces.has(c));
+    expect(shared, `${name(h)} is not on the plaza's own network`).toBe(true);
+  }
+}
+
+describe('roads on the built-in planets', () => {
+  for (const template of MAP_LIST) {
+    it(`join ${template.id}'s houses to the plaza standing on its layer-1 mountain, and a re-press keeps them`, () => {
+      const registry = createDefaultRegistry();
+      const state = createGridState(template);
+      const plaza = templateLandmark(state)!;
+      const ground = terrainCellsUnder(objectRect(plaza)).map((c) => state.cells[c.y]![c.x]!.terrain?.elevation ?? 0);
+      expect(Math.min(...ground), 'the plaza stands on layer-1 ground').toBe(1);
+
+      const executor = makeExecutor(state, registry);
+      const kit = { state, executor, registry };
+      const pool = getPlaceableByCategory(ItemCategory.Building).filter((b) => b.width * b.height >= 4);
+      const place = makeCtx(state, (c) => executor.execute(c), registry, 3);
+      const rng = makeRng(3);
+      let laid = 0;
+      for (let t = 0; t < 4000 && laid < 4; t++) {
+        const x = 8 + rng.int(150), y = 8 + rng.int(120);
+        if (!isBuildableZone(state.cells[y]?.[x]?.zone ?? 0)) continue;
+        if (tryPlace(place, pool[rng.int(pool.length)]!.id, x, y, 0)) laid++;
+      }
+      expect(laid).toBe(4);
+
+      const roads = applyMacro(kit, 'roads', { seed: 4 });
+      expect(roads.code, roads.reason ?? '').toBeUndefined();
+      expect(roads.changes).toBeGreaterThan(0);
+      const ramps = [...state.objects.values()].filter((o) => categoryOf(o) === ItemCategory.Ramp);
+      expect(ramps.length, 'a ramp climbs onto the plaza').toBeGreaterThan(0);
+      expectJoinedToPlaza(state);
+
+      const again = applyMacro(kit, 'roads', { seed: 5 });
+      expect(again.changes, again.reason ?? '').toBe(0);
+      expect(again.code).toBe('already-connected');
+
+      const other = applyMacro(kit, 'roads', { seed: 6, replace: roads.ownedIds ?? [] });
+      expect(other.changes, other.reason ?? '').toBeGreaterThan(0);
+      expectJoinedToPlaza(state);
+    });
+  }
+});
+
+describe('roads past a plaza on the half grid', () => {
+  // The network seed is marked from the plaza's fractional rect, so the footprint walk has to visit
+  // whole cells: a fractional grid index is one no integer lookup finds.
+  it('connects two hand-placed houses past the fractional plaza', () => {
+    const template = getMapTemplate('hexia');
+    const state = {
+      template, cells: createGrid(template), objects: new Map(), objectsVersion: 0, cellsVersion: 0, lockedLayers: new Set(),
+    } as unknown as GridState;
+    const laid = templateLandmarkObjects(template)[0] ?? null;
+    expect(laid, 'the scenario needs the plaza standing').not.toBeNull();
+    const plaza = { ...laid!, position: { x: laid!.position.x - 0.5, y: laid!.position.y - 0.5 } };
+    state.objects.set(plaza.id, plaza);
+    expect(Number.isInteger(plaza.position.x)).toBe(false);
+
+    const exec = makeExecutor(state);
+    const ctx = { state, executor: exec, registry: exec.getRegistry() };
+    const place = (catalogId: string, x: number, y: number): void => {
+      const obj = { id: generateObjectId(), catalogId, position: { x, y }, rotation: 0 as const, elevation: 0 };
+      expect(exec.execute({ type: CommandType.PlaceObject, object: obj }).success).toBe(true);
+    };
+    place('building-myhouse', 40, 40);
+    place('other-medium-trading-rack', 55, 48);
+
+    const outcome = applyMacro(ctx, 'roads', { seed: 3 });
+    expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);
+    const roads = [...state.objects.values()].filter((o) => categoryOf(o) === ItemCategory.Road);
+    expect(roads.length, 'the network is paved, not merely reported').toBeGreaterThan(0);
   });
 });

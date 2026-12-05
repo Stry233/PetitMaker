@@ -1,11 +1,10 @@
 /*
- * A welcome tips reel standing in a Help page: the tips' own `TourReel`, the clip the reader's locale
- * and form play (`chrome/tour/reels.ts`), so a page that explains exactly what a card recorded shows
+ * A welcome tips reel standing in a Help page: the tips' own `TourReel`, the clip the reader's
+ * form plays (`chrome/tour/reels.ts`), so a page that explains exactly what a card recorded shows
  * that recording, under the same loading, poster and reduced-motion rules. Where no reel ships (the
  * offline edition carries none) the page shows the figure's fallback instead (`PageView.tsx`).
  */
 import { useMemo, useRef, useState } from 'react';
-import { useLocale } from '../../../i18n/context';
 import { useReading } from '../../design/reading';
 import { useObservedSize } from '../../primitives/use-observed-size';
 import { REEL_SIZE } from '../../../assets/tour/reel-set';
@@ -19,12 +18,11 @@ const TALL_REEL_MAX_H = 440;
 /** The widest a wide reel stands, the column's figure width. */
 const WIDE_REEL_MAX_W = 600;
 
-/** The reel `kind` plays for the reader's locale and form in this edition, null where none ships. */
+/** The reel `kind` plays for the reader's form in this edition, null where none ships. */
 export function useHelpReel(kind: TourKind | null) {
-  const locale = useLocale();
   const reading = useReading();
   const form = reelForm(reading.inputMode, reading.shape);
-  const files = useMemo(() => (kind ? reelFiles(locale, form, kind) : null), [locale, form, kind]);
+  const files = useMemo(() => (kind ? reelFiles(form, kind) : null), [form, kind]);
   return { files, form };
 }
 

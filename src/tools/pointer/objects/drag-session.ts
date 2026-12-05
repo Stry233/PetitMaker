@@ -32,7 +32,7 @@ import { showBlueprintGhost } from '../blueprint/blueprint-tool';
 
 /** What a drag reads and writes outside the map: the session's map, executor and selection, and the
  *  channel a refusal is reported on. */
-export interface ObjectDragPort {
+interface ObjectDragPort {
   state(): GridState | null;
   executor(): CommandExecutor | null;
   selection(): readonly BlockRef[];
@@ -48,7 +48,7 @@ export interface ObjectDragPort {
 }
 
 /** The view a preview draws on and a drop plays its landing cue in. */
-export interface ObjectDragView {
+interface ObjectDragView {
   overlay: Pick<ToolOverlay, 'showGhost' | 'showObjectMove' | 'showGroupPlacementGhost'>;
   plopObject(id: string): void;
 }

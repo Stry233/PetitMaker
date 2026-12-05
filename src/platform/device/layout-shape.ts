@@ -6,10 +6,10 @@ import { viewportSize } from './viewport-space';
 /** Which arrangement the interface takes: the upright one or the wide one. */
 export type LayoutShape = 'portrait' | 'landscape';
 
-export interface ShapeSignals {
+interface ShapeSignals {
   /** `screen.orientation`'s physical orientation, null where the engine has none. */
   orientation: LayoutShape | null;
-  /** The device has no fine pointer. */
+  /** The device's primary pointer is coarse. */
   coarse: boolean;
   width: number;
   height: number;
@@ -28,7 +28,7 @@ const SHAPE_MARGIN = 1.1;
  * viewport without rotating anything. Any other window changes shape once it is `SHAPE_MARGIN`
  * times taller than wide, and back once it is that much wider than tall.
  */
-export function layoutShapeFor(s: ShapeSignals): LayoutShape {
+function layoutShapeFor(s: ShapeSignals): LayoutShape {
   if (s.coarse && s.orientation) return s.orientation;
   if (s.coarse && s.textFocused) return s.previous;
   return s.previous === 'landscape'
@@ -50,7 +50,7 @@ export function readLayoutShape(previous: LayoutShape): LayoutShape {
   const { width, height } = viewportSize();
   return layoutShapeFor({
     orientation: screenOrientation(),
-    coarse: !readInputEnv().anyFine,
+    coarse: readInputEnv().primaryCoarse,
     width,
     height,
     textFocused: typeof document !== 'undefined' && raisesKeyboard(document.activeElement),

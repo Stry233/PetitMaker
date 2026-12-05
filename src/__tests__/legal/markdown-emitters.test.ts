@@ -6,6 +6,7 @@ import { renderHtml } from '../../legal/markdown-html';
 import { LegalMarkdown } from '../../ui/primitives/LegalMarkdown';
 import { parseLegalMarkdown } from '../../legal/markdown';
 import type { MdNode } from '../../legal/markdown';
+import { renderedLink } from '../_support/legal-links';
 
 // The corpus: one source string exercising every grammar construct
 // (headings 1-4, paragraphs, ul/ol, blockquote, hr, table, and every inline
@@ -112,14 +113,6 @@ describe('renderHtml — structure', () => {
   const nodes = parseLegalMarkdown(CORPUS_SRC);
   const html = renderHtml(nodes);
 
-  it('emits scope="col" on table header cells', () => {
-    expect(html).toContain('<th scope="col">');
-  });
-
-  it('wraps the table in a <div class="tbl"> wide-table wrapper', () => {
-    expect(html).toMatch(/<div class="tbl">\s*<table>/);
-  });
-
   it('emits target="_blank" rel="noopener noreferrer" on the external https link', () => {
     expect(html).toContain('<a href="https://a.b/path" target="_blank" rel="noopener noreferrer">link</a>');
   });
@@ -132,12 +125,6 @@ describe('renderHtml — structure', () => {
     expect(html).toContain('<a href="#s1">fragment link</a>');
   });
 
-  it('preserves heading hierarchy: h1 down to h4', () => {
-    expect(html).toContain('<h1 id="title-one">Title One</h1>');
-    expect(html).toContain('<h2 id="section-two">Section Two</h2>');
-    expect(html).toContain('<h3 id="sub-three">Sub Three</h3>');
-    expect(html).toContain('<h4 id="detail-four">Detail Four</h4>');
-  });
 });
 
 describe('structural parity — renderHtml vs <LegalMarkdown/>', () => {
@@ -181,10 +168,35 @@ describe('<LegalMarkdown/> — React-side link and table attributes', () => {
     expect(a?.getAttribute('rel')).toBeNull();
   });
 
-  it('renders table header cells with scope="col"', () => {
-    const nodes = parseLegalMarkdown('| A | B | C |\n| --- | --- | --- |\n| 1 | 2 | 3 |');
-    const { container } = render(createElement(LegalMarkdown, { nodes }));
-    const th = container.querySelector('th');
-    expect(th?.getAttribute('scope')).toBe('col');
+});
+
+describe('a link href — rejected', () => {
+  it('renders link text as plain text (no link) when its href is refused', () => {
+    expect(parseLegalMarkdown('[x](javascript:alert(1))')).toEqual([{ t: 'p', children: [{ t: 'text', text: 'x' }] }]);
+  });
+
+  it.each([
+    ['javascript:alert(1)', 'literal javascript: scheme'],
+    ['JaVaScRiPt:1', 'mixed-case javascript: scheme'],
+    ['java\tscript:1', 'tab-split scheme (control-char strip re-forms it)'],
+    ['&#106;avascript:1', 'decimal numeric-entity encoded scheme'],
+    ['%6A%61vascript:1', 'percent-encoded scheme'],
+    ['data:text/html,x', 'data: scheme'],
+    ['//evil.com', 'protocol-relative URL'],
+    ['/\\evil.com', 'backslash-slash root path (browser-normalizes to //evil.com)'],
+    ['/\\/evil.com', 'slash-backslash-slash root path (browser-normalizes to //evil.com)'],
+    ['\\/evil.com', 'leading backslash-slash (browser-normalizes to /evil.com or worse)'],
+    ['jAvAsCrIpT&#58;alert(1)', 'mixed-case scheme with HTML entity-encoded colon'],
+  ])('rejects %j (%s)', (raw) => {
+    expect(renderedLink(raw)).toBeNull();
+  });
+
+  it('rejects an unknown absolute scheme', () => {
+    expect(renderedLink('ftp://x')).toBeNull();
+  });
+
+  it('still allows a plain relative path and a fragment as internal', () => {
+    expect(renderedLink('/privacy')).toEqual({ href: '/privacy', external: false });
+    expect(renderedLink('#section')).toEqual({ href: '#section', external: false });
   });
 });

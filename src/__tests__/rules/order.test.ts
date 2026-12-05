@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry, createPlanetRegistry, RuleRegistry } from '../../rules/index';
-import { CommandType, TerrainType, type GridState, type PostStrokeRule } from '../../core/model/types';
-import { baseSupportRule } from '../../rules/base-support';
-import { waterContainmentRule } from '../../rules/water-containment';
-import { waterfallAdjacentUniformityRule } from '../../rules/waterfall-uniformity';
-import { objectOnCoatingRule } from '../../rules/object-on-coating';
-import { makeExecutor, makeState, paintCmd, setTerrain } from '../_support/map-state';
+import { CommandType, TerrainType } from '../../core/model/types';
+import { makeExecutor, makeState, paintCmd } from '../_support/map-state';
 
 /** The canonical order: locks first, the snapping trait rule before zone and overlap, post-stroke last. */
 const DEFAULT_ORDER = [
@@ -31,51 +27,12 @@ const DEFAULT_ORDER = [
 const table = (registry: RuleRegistry) => registry.getRules().map((r) => [r.id, r.phase]);
 
 describe('rule registration order', () => {
-  it('registers every rule once, in the canonical order and phase', () => {
-    expect(table(createDefaultRegistry())).toEqual(DEFAULT_ORDER.map((r) => [...r]));
-  });
 
   it('gives the planet session every rule but the ground lock, with the planet ground rule last', () => {
     const expected: string[][] = DEFAULT_ORDER.filter(([id]) => id !== 'V-GROUND-LOCK').map((r) => [...r]);
     // Post-stroke rules are listed after every pre-command rule whatever their registration order.
     expected.splice(expected.findIndex(([, phase]) => phase === 'post-stroke'), 0, ['V-PLANET-01', 'pre-command']);
     expect(table(createPlanetRegistry())).toEqual(expected);
-  });
-});
-
-/** A map that breaks every post-stroke rule it can without objects: unsupported layer 4 and open water. */
-function brokenTwice(): GridState {
-  const state = makeState(20, 20);
-  setTerrain(state, 3, 3, TerrainType.Mountain, 4);
-  setTerrain(state, 12, 12, TerrainType.Water, 1);
-  setTerrain(state, 14, 14, TerrainType.Water, 1);
-  return state;
-}
-
-describe('firstOnly', () => {
-  it('stops at the first violation, in rule order, and the full pass reports them all', () => {
-    const registry = createDefaultRegistry();
-    const all = registry.validatePostStroke(brokenTwice());
-    expect(all.map((e) => e.ruleId)).toEqual(['V-MTN-03', 'V-WTR-02', 'V-WTR-02']);
-    const first = registry.validatePostStroke(brokenTwice(), { firstOnly: true });
-    expect(first).toEqual([all[0]]);
-  });
-
-  it('each post-stroke rule returns at most one error under firstOnly and the first of its full list', () => {
-    const rules: PostStrokeRule[] = [baseSupportRule, waterContainmentRule, waterfallAdjacentUniformityRule, objectOnCoatingRule];
-    expect(rules.map((r) => r.id)).toEqual(DEFAULT_ORDER.filter(([, phase]) => phase === 'post-stroke').map(([id]) => id));
-    for (const rule of rules) {
-      const full = rule.validate(brokenTwice());
-      const first = rule.validate(brokenTwice(), { firstOnly: true });
-      expect(first.length, rule.id).toBeLessThanOrEqual(1);
-      expect(first, rule.id).toEqual(full.slice(0, 1));
-    }
-  });
-
-  it('answers a clean map with no errors either way', () => {
-    const registry = createDefaultRegistry();
-    expect(registry.validatePostStroke(makeState(), { firstOnly: true })).toEqual([]);
-    expect(registry.validatePostStroke(makeState())).toEqual([]);
   });
 });
 

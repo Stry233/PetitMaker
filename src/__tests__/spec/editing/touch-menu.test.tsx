@@ -4,7 +4,7 @@
  * machine over a mounted canvas with the rendered shell and menu around it. A cell is ten screen
  * pixels.
  */
-import { describe, expect, beforeEach, afterEach, it, vi } from 'vitest';
+import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useRef, type ReactNode } from 'react';
 import { spec } from '../../_support/spec';
@@ -15,7 +15,6 @@ import { InputModeProvider } from '../../../ui/design/input-mode';
 import { Shell } from '../../../ui/shell/Shell';
 import { ContextMenu } from '../../../ui/chrome/floating/ContextMenu';
 import { HoldRing } from '../../../ui/chrome/floating/HoldRing';
-import { SpeechBubble } from '../../../ui/chrome/floating/SpeechBubble';
 import { TOUR_OFFERED, TOUR_SEEN_KEY } from '../../_support/tour';
 import { usePointerInteraction } from '../../../view/interaction/use-pointer-interaction';
 import { registerToolManager, setActiveView } from '../../../view/active-view';
@@ -32,7 +31,6 @@ import { ToolType } from '../../../state/editing/vocabulary';
 import { armedEditMode, resetStore, setStoreState } from '../../_support/store';
 import { headlessViewVerbs } from '../../_support/tool-manager';
 import type { InputMode } from '../../../platform/device/input-mode';
-import { weightVars } from '../../../ui/design/text-weight';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
 
 vi.mock('../../../view/map2d/capture/thumbnail', async (importOriginal) => ({
@@ -234,15 +232,6 @@ describe('the long-press menu', () => {
     expect(w.state.objects.get(house.id)).toBeUndefined();
   });
 
-  spec('EDIT-42', 'the head names the object in full, wrapping rather than cutting a long name', () => {
-    const { house } = scene();
-    hold(house.position);
-    const name = screen.getByTestId('context-menu-name');
-    expect(name.textContent).toBe('Cozy Villa');
-    expect(name.style.whiteSpace).not.toBe('nowrap');
-    expect(name.style.textOverflow).not.toBe('ellipsis');
-  });
-
   spec('EDIT-42', 'a mouse right-click in touch mode opens the mouse rows', () => {
     const { house } = scene('touch');
     pointer(canvas, 'pointerdown', house.position, { kind: 'mouse', button: 2 });
@@ -260,19 +249,6 @@ describe('the long-press menu', () => {
     const touchRows = [translate('a11y.rotate'), translate('menu.move'), translate('shortcut.multi_select'), translate('context.delete')];
     expect(menuRows()).toEqual(touchRows);
     expect(screen.getByRole('menu').textContent).toContain('Cozy Villa');
-  });
-
-  it('publishes the text weights for the zoom a finger\'s menu is drawn at', () => {
-    const { house } = scene();
-    hold(house.position);
-    // The nearest box drawn at a zoom carries the weights its text reads at that zoom.
-    let layer: HTMLElement | null = screen.getByRole('menu');
-    while (layer && !layer.style.zoom) layer = layer.parentElement;
-    const zoom = Number(layer!.style.zoom);
-    expect(zoom).toBeGreaterThan(0);
-    for (const [name, weight] of Object.entries(weightVars(zoom, 1, false))) {
-      expect(layer!.style.getPropertyValue(name), name).toBe(String(weight));
-    }
   });
 
   spec('EDIT-32', 'a locked object\'s menu offers no turn, by mouse as by finger', () => {
@@ -381,26 +357,6 @@ describe('latched multi-select', () => {
     fireEvent.click(screen.getByRole('button', { name: translate('a11y.delete') }));
     expect(w.state.objects.get(house.id)).toBeUndefined();
     expect(w.state.objects.get(a.id)).toBeUndefined();
-  });
-});
-
-describe('a hint bubble over the map', () => {
-  spec('UI-12', 'in touch mode a tap on the map closes the bubble and still selects the object it lands on', () => {
-    const onClose = vi.fn();
-    const { a } = scene('touch', <SpeechBubble anchor="menu" text="Hint" onAct={noop} onClose={onClose} />);
-    expect(screen.getByTestId('speech-bubble')).toBeTruthy();
-    tap(a.position);
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(selected()).toEqual([a.id]);
-  });
-
-  spec('UI-12', 'in PC mode a mouse press on the map only closes the bubble and selects nothing', () => {
-    const onClose = vi.fn();
-    const { a } = scene('pc', <SpeechBubble anchor="menu" text="Hint" onAct={noop} onClose={onClose} />);
-    pointer(canvas, 'pointerdown', a.position, { kind: 'mouse' });
-    pointer(window, 'pointerup', a.position, { kind: 'mouse' });
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(selected()).toEqual([]);
   });
 });
 

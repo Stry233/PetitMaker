@@ -16,5 +16,5 @@ export {
 } from './dialects';
 
 export { retainNeuralRuntime } from './neural/lifecycle';
-export { NeuralTake, NeuralTimes, neuralTimes, type NeuralListener, type NeuralStep, type NeuralWait } from './neural/eta';
+export { NeuralTake,  neuralTimes, type NeuralListener,  type NeuralWait } from './neural/eta';
 export { neuralPacksUsable, neuralPacksUsableNow } from './neural/capability';

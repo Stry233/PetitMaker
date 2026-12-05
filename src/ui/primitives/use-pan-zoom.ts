@@ -49,7 +49,7 @@ interface PanZoom {
   reset: () => void;
 }
 
-export interface PanZoomOptions {
+interface PanZoomOptions {
   /** A press released within its drag threshold of where it began; a press that pans is not a tap. */
   onTap?: () => void;
 }

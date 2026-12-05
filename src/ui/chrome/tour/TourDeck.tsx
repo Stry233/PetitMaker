@@ -8,13 +8,12 @@
  */
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig, type TargetAndTransition } from 'framer-motion';
-import { useLocale } from '../../../i18n/context';
 import { useKeybinds } from '../../../state/keymap/store';
 import { effectiveCombo } from '../../../state/keymap/resolve';
 import { prettyCombo } from '../../../platform/input/combo';
 import { prefetchIntoCache } from '../../../platform/async/http-cache';
 import { SUPPORTS_TOUR_REELS } from '../../../platform/build/edition';
-import { asksToSaveData } from '../../../platform/device/device-quality';
+import { holdsLargeMedia } from '../../../platform/device/device-quality';
 import { useEditorStore } from '../../../state/store';
 import { editsInFlight, onEditsInFlightChange } from '../../../state/edits-in-flight';
 import { showMeOpenable } from '../../../state/slices/shell';
@@ -272,7 +271,6 @@ function arriving(root: HTMLElement | null, selector: string): HTMLElement | nul
 
 export function TourDeck({ tour, open }: { tour: TourController; open: boolean }) {
   const t = useReadingT();
-  const locale = useLocale();
   const [rest, setRest] = useState(0);
   const layout = useDeckLayout(rest);
   const handoff = useHandoffShift();
@@ -289,14 +287,14 @@ export function TourDeck({ tour, open }: { tour: TourController; open: boolean }
     way = at > move.at ? 1 : -1;
     setMove({ at, way });
   }
-  const files = useMemo(() => reelFiles(locale, layout.form, card.kind), [locale, layout.form, card.kind]);
+  const files = useMemo(() => reelFiles(layout.form, card.kind), [layout.form, card.kind]);
   const nextFiles = useMemo(() => {
     const next = cards[index + 1];
-    return next ? reelFiles(locale, layout.form, next.kind) : null;
-  }, [cards, index, locale, layout.form]);
+    return next ? reelFiles(layout.form, next.kind) : null;
+  }, [cards, index, layout.form]);
   // Once this card's reel plays, the next card's is fetched into the cache its own `<video>` reads.
   const prefetchNext = (): void => {
-    if (!SUPPORTS_TOUR_REELS || !nextFiles || asksToSaveData()) return;
+    if (!SUPPORTS_TOUR_REELS || !nextFiles || holdsLargeMedia()) return;
     const clip = playedReel(nextFiles);
     if (clip) void prefetchIntoCache(clip);
     if (nextFiles.poster) void prefetchIntoCache(nextFiles.poster);

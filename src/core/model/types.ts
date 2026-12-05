@@ -21,7 +21,7 @@ import type { MacroCoord, Rotation } from '../base/coords';
 import type { CellZone, GroundZone, SandZone } from '../game/zones';
 
 // --- Coordinate Types ---
-export type { MacroCoord, BucketCoord, RegionCoord, Rotation } from '../base/coords';
+export type { MacroCoord,   Rotation } from '../base/coords';
 export { ROTATIONS, turnRotation } from '../base/coords';
 // --- Terrain Enum ---
 export enum TerrainType { None = 0, Mountain = 1, Water = 2 }

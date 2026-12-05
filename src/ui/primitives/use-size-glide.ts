@@ -22,7 +22,7 @@ const SETTLE_PX = 1;
  *  happens (a font or an image arriving once, mid-flight) and the last one takes what it finds. */
 const SETTLE_LEGS = 2;
 
-export type GlideAxis = 'width' | 'height';
+type GlideAxis = 'width' | 'height';
 
 interface SizeGlideOptions {
   axis: GlideAxis;

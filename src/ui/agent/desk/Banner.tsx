@@ -15,10 +15,10 @@ import { noticeOffer, standingActions, type ErrorClass, type NoticeClass, type R
 import { ACT_LABEL, REPAIR, type BannerClass } from '../derive/repair';
 import type { I18nKey } from '../../../i18n/keys';
 
-export type { BannerClass } from '../derive/repair';
+;
 
 /** The banner's actions are the panel's one repair vocabulary. */
-export type BannerActionId = RepairAct;
+type BannerActionId = RepairAct;
 
 /** How a class's banner looks and reads; what it offers is the assistant's (`noticeOffer`). */
 interface BannerSpec {

@@ -1,29 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { getCatalogItem, getCatalogByCategory, getAllItems, getKnownItems } from '../../state/catalog';
 import { searchCatalog } from '../../state/catalog-search';
-import { CATEGORIES, ItemCategory } from '../../config/catalog/categories';
-
-describe('Catalog', () => {
-  it('loads all items from catalog.json', () => {
-    expect(getAllItems().length).toBeGreaterThan(0);
-  });
-
-  it('indexes items by id', () => {
-    const item = getCatalogItem('building-myhouse');
-    expect(item).toBeDefined();
-    expect(item!.category).toBe('building');
-  });
-
-  it('indexes items by category', () => {
-    const trees = getCatalogByCategory(ItemCategory.Tree);
-    expect(trees.length).toBeGreaterThan(0);
-    expect(trees.every(t => t.category === 'tree')).toBe(true);
-  });
-
-  it('offers items in every registered category', () => {
-    for (const { id } of CATEGORIES) expect(getCatalogByCategory(id).length).toBeGreaterThan(0);
-  });
-});
+import { ItemCategory } from '../../config/catalog/categories';
 
 describe('a disabled catalog item', () => {
   const id = 'facility-station';

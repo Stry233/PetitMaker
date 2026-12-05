@@ -356,10 +356,3 @@ export function roadBandLayout(region: RoadRegion, spec: RoadMaterialSpec, size 
   }
   return layout;
 }
-
-/** Test hook: forgets every computed window, so the next request computes from scratch. */
-export function __resetRoadMaterialCache(): void {
-  shared.clear();
-  sharedPoints = 0;
-  layouts = new WeakMap();
-}

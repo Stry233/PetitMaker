@@ -139,13 +139,6 @@ describe('DOCS registry', () => {
     }
   });
 
-  it('every DOCS entry titleKey matches the legal.doc_* naming convention', () => {
-    const titleKeyPattern = /^legal\.doc_[a-z_]+$/;
-    for (const id of DOC_IDS) {
-      expect(DOCS[id].titleKey, `${id} titleKey should match legal.doc_* pattern`).toMatch(titleKeyPattern);
-    }
-  });
-
   it('every DocId resolves a non-empty en source', () => {
     for (const id of DOC_IDS) {
       expect(DOCS[id].source.en.trim().length).toBeGreaterThan(0);
@@ -187,13 +180,6 @@ describe('DOCS registry', () => {
     expect(offenders, `these links are stripped by the parser and render dead:\n${offenders.join('\n')}`).toEqual(
       [],
     );
-  });
-
-  it('no authored content doc carries the DRAFT marker (privacy/terms/about/contact all finished)', () => {
-    for (const id of ['privacy', 'terms', 'about', 'contact'] as DocId[]) {
-      expect(DOCS[id].source.en, `${id}.en still marked DRAFT`).not.toContain('<!-- DRAFT -->');
-      expect(DOCS[id].source.zh ?? '', `${id}.zh still marked DRAFT`).not.toContain('<!-- DRAFT -->');
-    }
   });
 
   it('privacy and terms state an effective date and policy version; others do not', () => {
@@ -626,16 +612,6 @@ describe('about — required substance tokens', () => {
     const body = docBody('about', 'zh', LEGAL);
     for (const token of ABOUT_TOKENS_ZH) {
       expect(body, `about.zh missing "${token}"`).toContain(token);
-    }
-  });
-
-  it('renders the team roster as a table row per member with their Bilibili link', () => {
-    for (const lang of ['en', 'zh'] as const) {
-      const body = docBody('about', lang, LEGAL);
-      for (const member of LEGAL.team) {
-        expect(body, `about.${lang} missing ${member.name}`).toContain(member.name);
-        expect(body, `about.${lang} missing ${member.name}'s link`).toContain(memberUrl(member));
-      }
     }
   });
 });

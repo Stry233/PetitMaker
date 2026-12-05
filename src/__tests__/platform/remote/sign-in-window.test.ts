@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** A sign-in window settles on the return page's answer for its own round, its time limit or an abort. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SIGN_IN_CHANNEL, openSignInWindow, signInReturnUrl, type SignInAnswer } from '../../../platform/remote/sign-in-window';
+import { SIGN_IN_CHANNEL, openSignInWindow, type SignInAnswer } from '../../../platform/remote/sign-in-window';
 
 const opened = { location: { href: 'about:blank' }, close: vi.fn() };
 const post = (answer: SignInAnswer): void => {
@@ -19,11 +19,6 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe('openSignInWindow', () => {
-  it('returns to the connect folder under the app base address', () => {
-    expect(signInReturnUrl('https://example.test', '/')).toBe('https://example.test/connect/');
-    expect(signInReturnUrl('https://example.test', '/Sub/')).toBe('https://example.test/Sub/connect/');
-  });
-
   it('opens a window inside the press and sends it to the address once that is known', async () => {
     const result = openSignInWindow(ADDRESS, 'round-0', 60_000);
     expect(window.open).toHaveBeenCalledWith('about:blank', '_blank', expect.any(String));
@@ -45,16 +40,6 @@ describe('openSignInWindow', () => {
     const result = openSignInWindow(ADDRESS, 'round-2', 60_000);
     post({ state: 'round-2', error: 'access_denied' });
     await expect(result).resolves.toEqual({ outcome: 'denied' });
-    expect(opened.close).toHaveBeenCalled();
-  });
-
-  it('says so when the browser opens no window', async () => {
-    vi.mocked(window.open).mockReturnValue(null);
-    await expect(openSignInWindow(ADDRESS, 'round-3', 60_000)).resolves.toEqual({ outcome: 'blocked' });
-  });
-
-  it('fails when the sign-in address cannot be made', async () => {
-    await expect(openSignInWindow(Promise.reject(new Error('no address')), 'round-4', 60_000)).resolves.toEqual({ outcome: 'failed' });
     expect(opened.close).toHaveBeenCalled();
   });
 

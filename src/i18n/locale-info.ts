@@ -16,7 +16,7 @@ interface LocaleInfo {
   readonly englishName: string;
   readonly list: ListStyle;
   /** The CLDR plural category of a count of zero or more, for engines without `Intl.PluralRules`
-   *  (Lite's Chrome 61); `src/__tests__/i18n/plural-rules.test.ts` holds it to `Intl.PluralRules`. */
+   *  (Lite's Chrome 61); `src/__tests__/i18n/interpolation.test.ts` holds it to `Intl.PluralRules`. */
   readonly plural: (n: number) => Intl.LDMLPluralRule;
 }
 

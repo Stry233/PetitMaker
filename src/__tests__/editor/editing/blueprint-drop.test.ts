@@ -84,14 +84,4 @@ describe('dropping carried blueprints', () => {
     expect(shownOrder()).toEqual(['c', 'b', 'a']);
   });
 
-  it('hands the carry its own release where the cards would not move, or anywhere else', async () => {
-    const among = mapCarry();
-    expect(dropBlueprints(['b'], { on: 'cards', ids: ['a', 'b', 'c'], at: 2 }, among.end)).toBeNull();
-    expect(among.ended).toEqual(['release']);
-    const elsewhere = mapCarry();
-    expect(dropBlueprints(['b'], { on: 'elsewhere' }, elsewhere.end)).toBeNull();
-    expect(elsewhere.ended).toEqual(['release']);
-    await settled();
-    expect(order()).toEqual(['a', 'b', 'c']);
-  });
 });

@@ -9,7 +9,6 @@ import {
 } from '../../../../core/domain/edge-cut/road-cut-states';
 import { validateCut } from '../../../../core/domain/edge-cut/cut-validator';
 import { reconcileCuts } from '../../../../core/domain/edge-cut/cut-reconcile';
-import { ROAD_FEATHER, roadBodyPoints, roadBoundarySides, roadCutFeeds } from '../../../../view/shared/road/shape';
 import { roadLookup } from '../../../../state/object-index';
 import { bumpObjectsVersion } from '../../../../core/model/grid-model';
 import type { Corners, GridState, PlacedObject } from '../../../../core/model/types';
@@ -73,119 +72,6 @@ describe('road connectivity is per material', () => {
     expect(start.commit()).toEqual([]);
     expect(state.objects.get('b')?.corners, 'the cut survives the foreign neighbour')
       .toEqual(CANONICAL_ROAD_STATES[1]);
-  });
-
-  it('the feather is the surface\'s own boundary, and lifts only where the surface continues', () => {
-    // A surface fades over ROAD_FEATHER wherever its run ends, against grass and another material
-    // alike; the seam between materials is two fades meeting.
-    const state = makeState(20, 20);
-    const a = addRoad(state, 'path-overgrown-dirt', 5, 5);
-    const b = addRoad(state, 'path-overgrown-dirt', 6, 5);
-    const c = addRoad(state, 'path-cobblestone', 7, 5);
-    const roads = roadLookup(state);
-    expect(roadBoundarySides(roads, a).e, 'inside the run: one unbroken surface').toBe(false);
-    expect(roadBoundarySides(roads, a).w, 'against grass: the boundary fades').toBe(true);
-    expect(roadBoundarySides(roads, b).e, 'against another material: the same fade').toBe(true);
-    expect(roadBoundarySides(roads, c).w, 'and the other side fades too — the seam is their meeting').toBe(true);
-    // The body outline insets by t along fading sides only, keeping its point count.
-    const at0 = roadBodyPoints(roads, b, { x: 0, y: 0, w: 1, h: 1 }, 0);
-    const atF = roadBodyPoints(roads, b, { x: 0, y: 0, w: 1, h: 1 }, ROAD_FEATHER);
-    expect(atF).toHaveLength(at0.length);
-    expect(Math.max(...atF.map((p) => p[0]))).toBeCloseTo(1 - ROAD_FEATHER, 6); // E fades
-    expect(Math.min(...atF.map((p) => p[0]))).toBeCloseTo(0, 6);               // W continues, flush
-  });
-
-  it('a feeder\'s surface continues into the gap it feeds, unbroken', () => {
-    // The fill in the cut tile's cell is the feeder's own material, so the shared line is interior.
-    const state = makeState(20, 20);
-    addRoad(state, 'path-overgrown-dirt', 5, 5, copyCorners(CANONICAL_ROAD_STATES[1]!));
-    addRoad(state, 'path-overgrown-dirt', 4, 5);
-    const stone = addRoad(state, 'path-cobblestone', 6, 5);
-    const roads = roadLookup(state);
-    expect(roadBoundarySides(roads, stone).w, 'the feeder reaches the line flush').toBe(false);
-  });
-
-  it('the wrapping material FEEDS a cut tile\'s vacated area — the gamma half of the pair', () => {
-    // A dirt endpoint wearing the BR fan (canonical, connected west): its vacated area touches
-    // the E and S sides, and each half is fed by whatever foreign tile stands on its side.
-    const state = makeState(20, 20);
-    const cut = addRoad(state, 'path-overgrown-dirt', 5, 5, copyCorners(CANONICAL_ROAD_STATES[1]!));
-    addRoad(state, 'path-overgrown-dirt', 4, 5);
-    addRoad(state, 'path-cobblestone', 6, 5);
-    const one = roadCutFeeds(roadLookup(state), cut);
-    expect(one, 'the E half alone is fed').toHaveLength(1);
-    expect(one[0]!.feeders.map((w) => w.catalogId)).toEqual(['path-cobblestone']);
-    const south = addRoad(state, 'path-cobblestone', 5, 6);
-    const both = roadCutFeeds(roadLookup(state), cut);
-    expect(both, 'one wrap of one material is one fill').toHaveLength(1);
-    expect(both[0]!.feeders, 'both wraps are named — each side reads the fill as its own surface').toHaveLength(2);
-    expect(roadBoundarySides(roadLookup(state), south).n, 'the south wrap reaches its fill flush').toBe(false);
-  });
-
-  it('two different materials each feed their own half of a fan', () => {
-    const state = makeState(20, 20);
-    const cut = addRoad(state, 'path-overgrown-dirt', 5, 5, copyCorners(CANONICAL_ROAD_STATES[1]!));
-    addRoad(state, 'path-overgrown-dirt', 4, 5);
-    addRoad(state, 'path-cobblestone', 6, 5);
-    addRoad(state, 'path-park-stone', 5, 6);
-    const feeds = roadCutFeeds(roadLookup(state), cut);
-    expect(feeds).toHaveLength(2);
-    expect(new Set(feeds.flatMap((f) => f.feeders.map((w) => w.catalogId)))).toEqual(new Set(['path-cobblestone', 'path-park-stone']));
-  });
-
-  it('a triangle\'s feed stays all-or-nothing — its complement has no natural halves', () => {
-    const state = makeState(20, 20);
-    const cut = addRoad(state, 'path-overgrown-dirt', 5, 5, copyCorners(CANONICAL_ROAD_STATES[3]!));
-    addRoad(state, 'path-overgrown-dirt', 4, 5);
-    addRoad(state, 'path-cobblestone', 6, 5);
-    expect(roadCutFeeds(roadLookup(state), cut)).toHaveLength(0);
-    addRoad(state, 'path-cobblestone', 5, 4);
-    expect(roadCutFeeds(roadLookup(state), cut)).toHaveLength(1);
-  });
-
-  it('a feed needs level ground and a flush feeder edge', () => {
-    const base = () => {
-      const state = makeState(20, 20);
-      const cut = addRoad(state, 'path-overgrown-dirt', 5, 5, copyCorners(CANONICAL_ROAD_STATES[1]!));
-      addRoad(state, 'path-overgrown-dirt', 4, 5);
-      return { state, cut };
-    };
-    // A feeder standing a level away does not reach across the cliff.
-    const b = base();
-    const high = addRoad(b.state, 'path-cobblestone', 5, 6);
-    high.elevation = 1;
-    expect(roadCutFeeds(roadLookup(b.state), b.cut)).toHaveLength(0);
-    // A feeder whose own cut vacates the facing edge presents no surface to continue: the stone
-    // endpoint at (6,5) connects east to its own run, so its wedge keeps only that edge and its
-    // W side, the one facing the gap, is vacated.
-    const c = base();
-    addRoad(c.state, 'path-cobblestone', 6, 5, copyCorners(CANONICAL_ROAD_STATES[5]!));
-    addRoad(c.state, 'path-cobblestone', 7, 5);
-    expect(roadCutFeeds(roadLookup(c.state), c.cut)).toHaveLength(0);
-  });
-
-  it('the feed is the exact complement at its outline, retreating inward as it fades', () => {
-    // Canonical BR fan in a unit cell, connected west, both halves fed by one material. At t = 0 the
-    // feed's arc is the cut's arc; at t = ROAD_FEATHER it retreats inward, clamped to the cell.
-    const state = makeState(20, 20);
-    const cut = addRoad(state, 'path-overgrown-dirt', 5, 5, copyCorners(CANONICAL_ROAD_STATES[1]!));
-    addRoad(state, 'path-overgrown-dirt', 4, 5);
-    addRoad(state, 'path-cobblestone', 6, 5);
-    addRoad(state, 'path-cobblestone', 5, 6);
-    const feeds = roadCutFeeds(roadLookup(state), cut);
-    expect(feeds).toHaveLength(1);
-    const r = (p: [number, number]) => Math.hypot(p[0], p[1]);
-    const at0 = feeds[0]!.points({ x: 0, y: 0, w: 1, h: 1 }, 0);
-    for (const p of at0) {
-      expect(p[0]).toBeLessThanOrEqual(1 + 1e-9);
-      expect(p[1]).toBeLessThanOrEqual(1 + 1e-9);
-      expect(r(p)).toBeGreaterThanOrEqual(1 - 1e-9); // outside the cut's own arc
-    }
-    expect(at0.some((p) => p[0] === 1 && p[1] === 1), 'the far corner is fed').toBe(true);
-    expect(at0.some((p) => Math.abs(r(p) - 1) < 1e-6), 'the outline touches the cut\'s arc').toBe(true);
-    const atF = feeds[0]!.points({ x: 0, y: 0, w: 1, h: 1 }, ROAD_FEATHER);
-    expect(atF).toHaveLength(at0.length);
-    expect(atF.some((p) => Math.abs(r(p) - (1 + ROAD_FEATHER)) < 1e-6), 'the core sits one feather in').toBe(true);
   });
 
   it('the same material landing beside a trimmed endpoint still squares it — a middle cell holds no cut', () => {

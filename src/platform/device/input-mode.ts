@@ -12,17 +12,19 @@ type InputSample =
   | { kind: 'key'; key: string; inTextField: boolean };
 
 interface InputEnv {
-  /** `(any-pointer: fine)` matches. */
-  anyFine: boolean;
+  /** `(pointer: coarse)` matches: the primary pointer is a finger. Several Android browsers (UC,
+   *  Quark, vivo's) also report a fine pointer and hover on a phone that has neither, so
+   *  `any-pointer` cannot tell a phone from a laptop with a touch screen. */
+  primaryCoarse: boolean;
   maxTouchPoints: number;
 }
 
 /** Keys that are held alongside another input and say nothing about the device. */
 const MODIFIER_KEYS: ReadonlySet<string> = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock']);
 
-/** Touch only on a device whose every pointer is coarse and that reports touch points. */
+/** Touch only on a device whose primary pointer is coarse and that reports touch points. */
 export function initialInputMode(env: InputEnv): InputMode {
-  return !env.anyFine && env.maxTouchPoints > 0 ? 'touch' : 'pc';
+  return env.primaryCoarse && env.maxTouchPoints > 0 ? 'touch' : 'pc';
 }
 
 /** The mode a sample votes for, or null when it carries no signal. */
@@ -68,10 +70,24 @@ export class InputModeTracker {
 }
 
 export function readInputEnv(): InputEnv {
-  if (typeof window === 'undefined') return { anyFine: true, maxTouchPoints: 0 };
-  const anyFine = typeof window.matchMedia === 'function' ? window.matchMedia('(any-pointer: fine)').matches : true;
+  if (typeof window === 'undefined') return { primaryCoarse: false, maxTouchPoints: 0 };
+  const primaryCoarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
   const maxTouchPoints = typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints || 0;
-  return { anyFine, maxTouchPoints };
+  return { primaryCoarse, maxTouchPoints };
+}
+
+/** The pointer media readings the mode could start from, for a development readout on a real device. */
+export function inputReadings(): Record<string, boolean | number> {
+  const matches = (query: string): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+  return {
+    'any-pointer:fine': matches('(any-pointer: fine)'),
+    'any-pointer:coarse': matches('(any-pointer: coarse)'),
+    'pointer:fine': matches('(pointer: fine)'),
+    'pointer:coarse': matches('(pointer: coarse)'),
+    'hover': matches('(hover: hover)'),
+    'any-hover': matches('(any-hover: hover)'),
+    'touch-points': readInputEnv().maxTouchPoints,
+  };
 }
 
 /** Compatibility mouse events follow touch and pen pointer events within this window. */

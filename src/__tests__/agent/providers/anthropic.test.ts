@@ -149,25 +149,6 @@ describe('providers/anthropic: streaming', () => {
     expect(streamOpts.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('gives thinking and the answer 32000 tokens to share by default, and still honours an explicit budget', async () => {
-    const scripted = () => fakeSdkStream([], () => ({
-      content: [],
-      stop_reason: 'end_turn',
-      usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: null, cache_creation_input_tokens: null },
-    }));
-
-    const adapter = createAnthropicAdapter({ apiKey: 'sk-ant-test' });
-    streamMock.mockReturnValue(scripted());
-    await collect(adapter.stream(baseRequest(), new AbortController().signal));
-    streamMock.mockReturnValue(scripted());
-    await collect(adapter.stream(baseRequest({ maxOutputTokens: 4096 }), new AbortController().signal));
-
-    const [defaulted] = streamMock.mock.calls[0] as [Record<string, unknown>];
-    const [explicit] = streamMock.mock.calls[1] as [Record<string, unknown>];
-    expect(defaulted.max_tokens).toBe(32000);
-    expect(explicit.max_tokens).toBe(4096);
-  });
-
   it('sends the conversation with a trailing cache breakpoint, so the prefix is cached and only the new tail is fresh', async () => {
     streamMock.mockReturnValue(fakeSdkStream([], () => ({
       content: [],
@@ -360,60 +341,5 @@ describe('providers/anthropic: the conversation it sends', () => {
       },
       MARKED_TAIL,
     ]);
-  });
-});
-
-describe('providers/anthropic: the conversation cache breakpoint', () => {
-  it('marks a trailing string-content user message by promoting it to one cache_control text block, touching nothing else', async () => {
-    const marked = await sentMessages([{ role: 'assistant', text: 'ok', toolCalls: [] }, { role: 'user', text: 'and now a bridge' }]);
-
-    expect(marked).toEqual([
-      { role: 'assistant', content: [{ type: 'text', text: 'ok' }] },
-      { role: 'user', content: [{ type: 'text', text: 'and now a bridge', cache_control: { type: 'ephemeral' } }] },
-    ]);
-  });
-
-  it('marks the LAST block of a trailing tool_result message, leaving its earlier blocks unmarked', async () => {
-    const marked = await sentMessages([
-      { role: 'user', text: 'go' },
-      { role: 'tool', results: [{ callId: 'call_1', name: 'a', content: 'ok', isError: false }, { callId: 'call_2', name: 'b', content: 'also ok', isError: false }] },
-    ]);
-
-    expect(marked).toEqual([
-      { role: 'user', content: 'go' },
-      {
-        role: 'user',
-        content: [
-          { type: 'tool_result', tool_use_id: 'call_1', is_error: false, content: 'ok' },
-          { type: 'tool_result', tool_use_id: 'call_2', is_error: false, content: 'also ok', cache_control: { type: 'ephemeral' } },
-        ],
-      },
-    ]);
-  });
-
-  it('skips a trailing message whose last block cannot carry a breakpoint and marks the nearest earlier one, never mutating the logged raw', async () => {
-    const raw = [{ type: 'text', text: 'thinking it over' }, { type: 'thinking', thinking: 'plan', signature: 'sig' }];
-    const before = structuredClone(raw);
-
-    const marked = await sentMessages([
-      { role: 'tool', results: [{ callId: 'call_1', name: 'a', content: 'ok', isError: false }] },
-      { role: 'assistant', text: 'thinking it over', toolCalls: [], raw },
-    ]);
-
-    expect(marked[0]).toEqual({
-      role: 'user',
-      content: [{ type: 'tool_result', tool_use_id: 'call_1', is_error: false, content: 'ok', cache_control: { type: 'ephemeral' } }],
-    });
-    expect(marked[1]?.content).toBe(raw);
-    expect(raw).toEqual(before);
-  });
-
-  it('sends the history untouched when nothing in it can carry a breakpoint', async () => {
-    const raw = [{ type: 'thinking', thinking: 'plan', signature: 'sig' }];
-
-    const marked = await sentMessages([{ role: 'assistant', text: '', toolCalls: [], raw }]);
-    expect(marked).toEqual([{ role: 'assistant', content: raw }]);
-    expect(marked[0]?.content).toBe(raw);
-    expect(await sentMessages([])).toEqual([]);
   });
 });

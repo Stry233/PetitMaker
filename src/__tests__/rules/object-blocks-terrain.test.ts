@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { objectBlocksTerrainCell, objectBlocksTerrainRule } from '../../rules/object-blocks-terrain';
+import { objectBlocksTerrainRule } from '../../rules/object-blocks-terrain';
 import { bumpObjectsVersion } from '../../core/model/grid-model';
-import { getObjectIndex } from '../../state/object-index';
 import { CommandType, TerrainType, type Command, type GridState, type PlacedObject } from '../../core/model/types';
 import { PLACEMENT_GRID } from '../../core/game/profile';
 import { eraseCmd, makeState, paintCmd } from '../_support/map-state';
@@ -57,17 +56,5 @@ describe('V-PLACE-BLOCK: terrain stays out from under objects', () => {
       afterCorners: ['fan', 'square', 'square', 'square'],
     } as Command;
     expect(objectBlocksTerrainRule.validate(cut, withObjects(tree))).toEqual([]);
-  });
-
-  it('answers planners with the same per-cell test', () => {
-    const state = withObjects(tree, at('road', 'path-garden-stone', 10, 10));
-    const index = getObjectIndex(state);
-    for (let y = 3; y < 13; y++) for (let x = 3; x < 13; x++) {
-      for (const follows of [false, true]) {
-        const cmd = follows ? mountain(x, y) : water(x, y);
-        expect(objectBlocksTerrainCell(index, x, y, follows), `(${x}, ${y}) follows=${follows}`)
-          .toBe(objectBlocksTerrainRule.validate(cmd, state).length > 0);
-      }
-    }
   });
 });

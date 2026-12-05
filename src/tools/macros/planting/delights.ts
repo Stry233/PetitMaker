@@ -248,6 +248,3 @@ const PIECES: readonly Piece[] = [
     },
   },
 ];
-
-/** The pieces a card can lay, for a probe that must know what to look for. */
-export const delightIds = (lead: CategoryRole): string[] => PIECES.filter((p) => p.lead === lead).map((p) => p.id);

@@ -376,7 +376,7 @@ function editionFigures(page: PageFigures): PageFigures {
   };
 }
 
-export const HELP_FIGURES: Readonly<Partial<Record<HelpPageId, PageFigures>>> = Object.fromEntries(
+const HELP_FIGURES: Readonly<Partial<Record<HelpPageId, PageFigures>>> = Object.fromEntries(
   forEdition<PageFigures>(WRITTEN).map((page) => [page.id, editionFigures(page)]),
 );
 

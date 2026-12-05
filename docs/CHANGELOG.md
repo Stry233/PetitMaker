@@ -4,6 +4,21 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1219] - 2026-12-04
+
+### Changed
+
+- PetitMaker downloads much less on a first visit.
+- On a slow connection, the welcome tips' demonstrations start loading only when played.
+
+### Fixed
+
+- Fixed For a friend in Save and share not remembering the picture size or the parts shown on the picture when they were set back to how the window opened.
+- Fixed the assistant's character and the menu appearing far too large in some older Android browsers.
+- Fixed PetitMaker showing mouse-sized controls in some Android browsers until the first tap.
+- Fixed Install as app doing nothing on HarmonyOS and in many Android browsers. Where the browser cannot install apps, PetitMaker now shows how to add it to the home screen.
+- Fixed Undo taking back a stroke in many small steps after Resume session.
+
 ## [2.2.1053] - 2026-12-03
 
 ### Added

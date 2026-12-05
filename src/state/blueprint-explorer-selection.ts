@@ -8,7 +8,7 @@
  */
 
 /** A press on a card or row. */
-export interface ExplorerPress {
+interface ExplorerPress {
   readonly id: string;
   /** Ctrl or Cmd was held. */
   readonly toggle: boolean;
@@ -19,7 +19,7 @@ export interface ExplorerPress {
 }
 
 /** What a press is read against. */
-export interface ExplorerPicks {
+interface ExplorerPicks {
   /** The selection among the cards shown, as made. */
   readonly selected: readonly string[];
   /** The ids of the cards in the order the view shows them. */

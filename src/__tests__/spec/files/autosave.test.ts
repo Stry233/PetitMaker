@@ -10,6 +10,7 @@ import { listPlanets } from '../../../io/storage/planet-library';
 import { restoreSession } from '../../../editor/session/restore';
 import { useEditorStore } from '../../../state/store';
 import { PREFS } from '../../../platform/storage/prefs';
+import { __resetKeptStorage } from '../../../platform/storage/keep';
 import { CURRENT_VERSION } from '../../../io/save/format';
 import { RETIRED_CATALOG_IDS } from '../../../config/catalog/retired-ids';
 import { createGridState } from '../../../core/model/template';
@@ -168,6 +169,45 @@ describe('the autosaved session', () => {
     full.mockRestore();
     expect(seen(readRestorableAutosave()!.state)).toBe(before);
     expect(readRestorableAutosave()!.history?.length).toBeGreaterThan(0);
+  });
+
+  /** Stands in for the browser's storage manager and agent; `kept` is whether the origin is already persistent. */
+  function storageManager(kept: boolean, userAgent = navigator.userAgent) {
+    const persist = vi.fn(async () => true);
+    vi.stubGlobal('navigator', Object.create(navigator, {
+      userAgent: { value: userAgent },
+      storage: { value: { persisted: async () => kept, persist } },
+    }));
+    return persist;
+  }
+
+  spec('FILE-36', 'asks once, after the first autosave, that the browser keep the stored session', async () => {
+    __resetKeptStorage();
+    const persist = storageManager(false);
+    const w = builtMap();
+    const autosave = autosaveOf(w);
+    autosave.schedule(w.state);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    w.stroke(rect(w.openGround(3, 3), 3, 3), TerrainType.Mountain, 1);
+    autosave.schedule(w.state);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    await vi.runAllTimersAsync();
+    expect(persist).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  spec('FILE-36', 'never asks a browser that would prompt the visitor, or one already keeping the session', async () => {
+    for (const [kept, agent] of [[false, 'Mozilla/5.0 (X11; Linux x86_64; rv:147.0) Gecko/20100101 Firefox/147.0'], [true, navigator.userAgent]] as const) {
+      __resetKeptStorage();
+      const persist = storageManager(kept, agent);
+      const w = builtMap();
+      const autosave = autosaveOf(w);
+      autosave.schedule(w.state);
+      vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+      await vi.runAllTimersAsync();
+      expect(persist).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    }
   });
 
   spec('FILE-20', 'restores a session on a custom planet that My planets does not hold', () => {

@@ -40,13 +40,13 @@ export interface HudLayout {
 const canvasScale = (width: number, height: number) => Math.min(width / HUD.reference.aspect, height);
 
 /** The HUD's drawing scale in a window of the frame against the calibrated window's. */
-export function hudScale(gameWindow: PixelRect): number {
+function hudScale(gameWindow: PixelRect): number {
   const w = CALIBRATED_WINDOW;
   return canvasScale(gameWindow.x1 - gameWindow.x0, gameWindow.y1 - gameWindow.y0) / canvasScale(w.x1 - w.x0, w.y1 - w.y0);
 }
 
 /** The HUD's layout in `window` with its edges `inset` frame pixels inside it on either side. */
-export function windowLayout(gameWindow: PixelRect, inset: number): HudLayout {
+function windowLayout(gameWindow: PixelRect, inset: number): HudLayout {
   return { left: gameWindow.x0 + inset, right: gameWindow.x1 - inset, top: gameWindow.y0, bottom: gameWindow.y1, scale: hudScale(gameWindow) };
 }
 
@@ -115,7 +115,7 @@ const near = (mean: readonly number[], color: readonly number[], tolerance: numb
   mean.every((m, c) => Math.abs(m - color[c]!) <= tolerance);
 
 /** The opaque bottom bar: uniform and of its colour, in `layout`. */
-export function barMatches(frame: RgbaImage, layout: HudLayout): boolean {
+function barMatches(frame: RgbaImage, layout: HudLayout): boolean {
   const p = patch(frame, placeProbe(HUD.bar.region, HUD.bar.anchor, layout), HUD.bar.sampleStep);
   return near(p.mean, HUD.barColor, HUD.barTolerance) && p.spread <= HUD.barSpread;
 }

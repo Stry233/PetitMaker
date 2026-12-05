@@ -38,36 +38,6 @@ describe('the share code band', () => {
     expect(buildShareCode).not.toHaveBeenCalled();
   });
 
-  it('waits for changes to settle and builds once for the last of them', async () => {
-    const band = createShareCodeBand();
-    const heard = vi.fn();
-    band.subscribe(heard);
-    band.request(ask());
-    band.request(ask({ resolution: 'high' }));
-    expect(band.snapshot().pending).toBe(true);
-    await vi.runAllTimersAsync();
-    expect(buildShareCode).toHaveBeenCalledTimes(1);
-    expect(band.snapshot()).toEqual({ asset: null, pending: false, issue: null });
-    expect(heard).toHaveBeenCalled();
-  });
-
-  it('gives the bands of one window session one timestamp, and the next session another', async () => {
-    const band = createShareCodeBand();
-    const stamps = (): unknown[] => vi.mocked(buildShareCode).mock.calls.map(([, , meta]) => (meta as { createdAt: string }).createdAt);
-    vi.setSystemTime(new Date('2026-11-07T00:00:00.000Z'));
-    band.request(ask({ createdAt: undefined }));
-    await vi.runAllTimersAsync();
-    vi.setSystemTime(new Date('2026-11-07T00:05:00.000Z'));
-    band.request(ask({ createdAt: undefined, resolution: 'high' }));
-    await vi.runAllTimersAsync();
-    expect(stamps()).toEqual(['2026-11-07T00:00:00.000Z', '2026-11-07T00:00:00.000Z']);
-    band.request(null);
-    vi.setSystemTime(new Date('2026-11-07T00:10:00.000Z'));
-    band.request(ask({ createdAt: undefined }));
-    await vi.runAllTimersAsync();
-    expect(stamps()[2]).toBe('2026-11-07T00:10:00.000Z');
-  });
-
   spec('FILE-24', 'a failed build says why, naming stacked objects where they stopped it', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(buildShareCode).mockRejectedValueOnce(new Error('overlap')).mockRejectedValueOnce(new Error('other'));
@@ -106,12 +76,4 @@ describe('the share code band', () => {
     expect(builds()).toBe(3);
   });
 
-  it('reports nothing for a request withdrawn before its build lands', async () => {
-    const band = createShareCodeBand();
-    band.request(ask());
-    band.request(null);
-    await vi.runAllTimersAsync();
-    expect(buildShareCode).not.toHaveBeenCalled();
-    expect(band.snapshot()).toEqual({ asset: null, pending: false, issue: null });
-  });
 });

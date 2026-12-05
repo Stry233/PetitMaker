@@ -2,8 +2,10 @@
 /** Placed blueprint groups through random runs of placing, editing members, turning, flipping, moving,
  *  deleting, undo and redo: every undo and redo brings back the map and its groups together, and a
  *  group's own edits change nothing but what it held and what it lays. */
+import fc from 'fast-check';
 import { expect } from 'vitest';
 import { spec } from '../../_support/spec';
+import { draws, reader, runs } from '../../_support/property';
 import { useEditorStore } from '../../../state/store';
 import { groupRefs } from '../../../state/placed-groups';
 import {
@@ -16,18 +18,6 @@ import { blueprintEditor, open, scene, shift } from './_blueprints';
 
 blueprintEditor();
 const s = () => useEditorStore.getState();
-
-/** A small seeded generator, so a failing run can be replayed. */
-function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** The groups as a person can select them: each standing group's members, by id. */
 function groupsOf(state: GridState): string {
@@ -61,8 +51,10 @@ spec('BLUE-07', 'undo and redo keep groups and the map together, and a group edi
   const executor = sc.w.sandbox.executor;
   const spots = [0, 6, 12].flatMap((dx) => [0, 5].map((dy) => shift(sc.free, dx, dy)));
 
-  for (const seed of [1, 2, 3, 4, 5, 6]) {
-    const next = rng(seed);
+  // Six runs of 24 steps; a step reads at most six draws. Every run ends with all undone, so each starts
+  // from the same scene.
+  await fc.assert(fc.asyncProperty(draws(24 * 6), async (tape) => {
+    const next = reader(tape);
     const pick = <T>(xs: readonly T[]): T | undefined => xs[Math.floor(next() * xs.length)];
     const start = executor.historyDepth();
     // What the map and its groups were before each step still standing, and after each step undone.
@@ -79,13 +71,13 @@ spec('BLUE-07', 'undo and redo keep groups and the map together, and a group edi
       const group = pick(standing);
       if (roll < 0.15 && executor.historyDepth() > start) {
         executor.undoEdit();
-        expect(snap(), `seed ${seed} step ${step}: undo`).toBe(done.pop());
+        expect(snap(), `step ${step}: undo`).toBe(done.pop());
         undone.push(before);
         continue;
       }
       if (roll < 0.25 && undone.length > 0) {
         executor.redoEdit();
-        expect(snap(), `seed ${seed} step ${step}: redo`).toBe(undone.pop());
+        expect(snap(), `step ${step}: redo`).toBe(undone.pop());
         done.push(before);
         continue;
       }
@@ -113,7 +105,7 @@ spec('BLUE-07', 'undo and redo keep groups and the map together, and a group edi
         const now = contents(sc.w.state);
         const holds = memberKeys(sc.w.state);
         for (const key of new Set([...was.keys(), ...now.keys()])) {
-          if (was.get(key) !== now.get(key)) expect(held.has(key) || holds.has(key), `seed ${seed} step ${step}: ${key} touched`).toBe(true);
+          if (was.get(key) !== now.get(key)) expect(held.has(key) || holds.has(key), `step ${step}: ${key} touched`).toBe(true);
         }
       }
       if (executor.historyDepth() > depth) {
@@ -121,12 +113,12 @@ spec('BLUE-07', 'undo and redo keep groups and the map together, and a group edi
         undone.length = 0;
       } else {
         // Every change is a step of its own, a turn or move of a group just placed included.
-        expect(snap(), `seed ${seed} step ${step}: a change without a step`).toBe(before);
+        expect(snap(), `step ${step}: a change without a step`).toBe(before);
       }
     }
     while (executor.historyDepth() > start) executor.undoEdit();
-    expect(groupsOf(sc.w.state), `seed ${seed}: all undone`).toBe('[]');
-  }
+    expect(groupsOf(sc.w.state), 'all undone').toBe('[]');
+  }), runs(6));
 });
 
 /** The map, every group's whole record (id, blueprint, name, Adapted from, frame and members) and

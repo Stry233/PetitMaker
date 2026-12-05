@@ -10,7 +10,7 @@ export const PROVIDER_IDS = [
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 /** OpenAI's own API host, where its reasoning models are served over the Responses protocol. */
-export const OPENAI_BASE_URL = 'https://api.openai.com/v1';
+const OPENAI_BASE_URL = 'https://api.openai.com/v1';
 
 /** The public model capability catalog (Models.dev); fetched without credentials. */
 export const MODEL_CATALOG_URL = 'https://models.dev/api.json';

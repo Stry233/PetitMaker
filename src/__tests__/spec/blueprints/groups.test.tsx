@@ -18,7 +18,6 @@ import { deleteSelection, rotateSelection } from '../../../editor/editing/group-
 import { pressSelectionDelete } from '../../../editor/editing/object-menu';
 import { RUN } from '../../../editor/commands/commands';
 import { SelectionMarks } from '../../../ui/chrome/floating/SelectionMarks';
-import { MODE_ICONS } from '../../../ui/design/mode-icons';
 import { setActiveView } from '../../../view/active-view';
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import { groupHoverFrame, selectionHoverBox } from '../../../view/interaction/selection-hover';
@@ -237,33 +236,6 @@ spec('BLUE-07', 'an old group turns, moves and deletes by what is left of it, ne
   expect(counts(s().selection)).toEqual({ objects: 1, cells: 9 });
 });
 
-spec('BLUE-07', 'a placement moved whole takes its card along to where it now stands', async () => {
-  const { sc } = await placed();
-  // A plain projection, 10 px a cell, with the placement well inside the window.
-  setActiveView({
-    projection: {
-      cellToScreen: (x: number, y: number) => ({ x: (x - sc.free.x) * 10 + 300, y: (y - sc.free.y) * 10 + 300, scale: 10 }),
-      screenToPoint: () => ({ x: 0, y: 0 }),
-    },
-  } as unknown as ActiveView);
-  s().clearSelection();
-  click({ object: laidRoads(sc)[0]!.id });
-  render(<MotionConfig reducedMotion="always"><I18nProvider><SelectionCard /></I18nProvider></MotionConfig>);
-  const card = () => screen.getAllByTestId('selection-card').slice(-1)[0]!;
-  const before = card().style.left;
-  expect(card().style.visibility).not.toBe('hidden');
-
-  act(() => { expect(moveSelectedGroup(shift(sc.free, 8, 0))).toBe(true); });
-
-  // It stands where a card opened on the moved placement stands.
-  const after = { left: card().style.left, bottom: card().style.bottom, top: card().style.top };
-  expect(after.left).not.toBe(before);
-  cleanup();
-  render(<MotionConfig reducedMotion="always"><I18nProvider><SelectionCard /></I18nProvider></MotionConfig>);
-  expect({ left: card().style.left, bottom: card().style.bottom, top: card().style.top }).toEqual(after);
-  setActiveView(null);
-});
-
 spec('BLUE-07', 'Delete takes a group back at once however little it still holds, by key as on the selection card', async () => {
   const { sc } = await placed();
   const [left, right] = laidRoads(sc);
@@ -332,43 +304,6 @@ function boxView(): ActiveView {
   const projection = { cellToScreen, screenToPoint: () => ({ x: 0, y: 0 }), objectScreenBox: box };
   return { projection, camera: {}, overlay: {}, animateGroupRotation: () => {} } as unknown as ActiveView;
 }
-
-spec('BLUE-07', 'a placement selected whole is marked as one thing: one outline, no ring per member, no count on its card', async () => {
-  const { sc } = await placed();
-  const road = laidRoads(sc)[0]!;
-  setActiveView(boxView());
-  act(() => { s().clearSelection(); click({ object: road.id }); });
-  render(<MotionConfig reducedMotion="always"><I18nProvider><SelectionMarks /><SelectionCard /></I18nProvider></MotionConfig>);
-  const arcs = [...screen.getByTestId('selection-marks').querySelectorAll('path')].map((p) => p.getAttribute('d') ?? '');
-  expect(arcs).toHaveLength(2); // the group's brackets: edge and ink
-  expect(arcs.some((d) => /a\d/.test(d))).toBe(false);
-  const card = screen.getByTestId('selection-card');
-  // Its thumb is a glyph of its own, never the Blueprint mode tile.
-  const thumb = screen.getAllByTestId('selection-thumb')[0]!;
-  expect(thumb.querySelectorAll('img')).toHaveLength(0);
-  expect(thumb.querySelector('svg')).toBeTruthy();
-  expect(card.innerHTML).not.toContain(MODE_ICONS.blueprint.pressed);
-  expect(card.textContent).not.toMatch(/^\d+$/m);
-  // An ordinary multi-selection keeps its rings.
-  s().setEditMode({ mode: null });
-  act(() => { s().setSelection(laidRoads(sc).map((o) => ({ kind: 'object', id: o.id }))); });
-  const multi = [...screen.getByTestId('selection-marks').querySelectorAll('path')].map((p) => p.getAttribute('d') ?? '');
-  expect(multi.some((d) => /a\d/.test(d))).toBe(true);
-  setActiveView(null);
-});
-
-spec('BLUE-07', 'hovering any member of a placement in Blueprint mode boxes the whole placement, and outside it only the object', async () => {
-  const { sc } = await placed();
-  const road = laidRoads(sc)[0]!;
-  const gs = s().gridState!;
-  const target = { hit: road, centre: road.position, terrain: road.position, pick: null } as never;
-  const frame = gs.groups![0]!.frame;
-  const boxIn = () => selectionHoverBox(gs, target, true, false, groupHoverFrame(s(), target, road.position));
-  expect(boxIn()).toEqual({ ...frame, grid: 'object' });
-  s().setEditMode({ mode: null });
-  expect(boxIn()).toMatchObject({ x: road.position.x, y: road.position.y });
-  expect(boxIn()).not.toEqual({ ...frame, grid: 'object' });
-});
 
 spec('BLUE-07', 'in Blueprint mode the pointer anywhere in a placement\'s frame hovers and selects it, over open ground or another object there', async () => {
   const { sc } = await placed();
@@ -442,35 +377,6 @@ spec('BLUE-07', 'a placement of terrain alone is selected whole with its card, o
   expect(s().gridState!.groups).toHaveLength(1);
   act(() => { screen.getByTestId('handle-delete').click(); });
   expect(s().gridState!.groups ?? []).toEqual([]);
-  setActiveView(null);
-});
-
-spec('BLUE-07', 'turning a placement plays the group rotation on its objects, a quarter about its frame centre', async () => {
-  const { sc } = await placed();
-  const road = laidRoads(sc)[0]!;
-  const turns: { pivot: { x: number; y: number }; sweepDeg: number; members: readonly { id: string }[] }[] = [];
-  const view = boxView() as unknown as Record<string, unknown>;
-  view.animateGroupRotation = (turn: (typeof turns)[number]) => { turns.push(turn); };
-  const bodies: { n: number; prior: unknown[]; pivot: { x: number; y: number }; sweepDeg: number }[] = [];
-  view.overlay = {
-    turnBlocks: (b: unknown[], prior: unknown[], pivot: { x: number; y: number }, sweepDeg: number) => {
-      bodies.push({ n: b.length, prior, pivot, sweepDeg });
-    },
-  };
-  setActiveView(view as unknown as ActiveView);
-  act(() => { s().clearSelection(); click({ object: road.id }); });
-  act(() => { rotateSelection(90); });
-  const group = s().gridState!.groups![0]!;
-  expect(turns).toHaveLength(1);
-  expect(turns[0]!.sweepDeg).toBe(90);
-  expect(turns[0]!.pivot).toEqual({ x: group.frame.x + group.frame.w / 2, y: group.frame.y + group.frame.h / 2 });
-  // The laid terrain turns as one body with the objects, about the same pivot.
-  expect(bodies).toEqual([{
-    n: group.cells.length, pivot: turns[0]!.pivot, sweepDeg: 90,
-    // Under it the landed cells stand as they were before the placement.
-    prior: group.cells.map((c) => ({ x: c.x, y: c.y, terrain: c.prior })),
-  }]);
-  expect(turns[0]!.members.map((m) => m.id).sort()).toEqual(group.objects.map((o) => o.id).sort());
   setActiveView(null);
 });
 

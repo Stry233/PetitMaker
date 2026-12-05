@@ -4,7 +4,7 @@
  *  ordinary blueprints otherwise, given again after a full reset, and never held for the text review;
  *  an example a later release adds reaching every library once, while a deleted one never comes back.
  *  Earlier releases' files are cut from the shipped one by each example's joining time, its `savedAt`;
- *  how the examples lay on the ground: `examples.slow.test.ts`. */
+ *  how the examples lay on the ground: `examples.test.ts`. */
 import { beforeEach, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
 import { createBlueprintLibrary, memoryBlueprintBackend, type BlueprintBackend, type BlueprintLibrary } from '../../../io/storage/blueprint-library';
@@ -18,7 +18,9 @@ import { admitBlueprintRecord, builtInFolderOf, EXAMPLES_FOLDER, MY_FOLDER, deco
 import { EXAMPLE_BLUEPRINTS_FILE, EXAMPLES_FIRST_JOINED } from '../../../config/blueprints';
 import { EXAMPLE_BLUEPRINT_NAMES } from '../../../config/blueprints/names';
 import { edition as EXAMPLES_EDITION } from '../../../config/blueprints/edition.json';
-import { makeRng, type Rng } from '../../../core/base/rng';
+import type { Rng } from '../../../core/base/rng';
+import fc from 'fast-check';
+import { draws, runs, tapeRng } from '../../_support/property';
 import { translations } from '../../_support/locale-tables';
 import { wipeLocalData } from '../../../io/storage/local-reset';
 import { autosave } from '../../../editor/session/autosave';
@@ -481,9 +483,10 @@ spec('BLUE-13', 'across releases cut from the shipped examples, with the player 
   const release = (t: number): { edition: string; examples: BlueprintRecord[] } => ({
     edition: t === LATEST ? CURRENT : `cut-${t}`, examples: shipped.filter((r) => r.savedAt <= t),
   });
-  for (let seed = 1; seed <= 12; seed++) {
+  // Twelve runs; a run reads well under 120 draws.
+  await fc.assert(fc.asyncProperty(draws(120), async (tape) => {
     mem.clear();
-    const rng = makeRng(seed);
+    const rng = tapeRng(tape);
     const db = memoryBlueprintBackend();
     let lib: BlueprintLibrary;
     // Half the libraries start from a release before the mark kept a time, the rest from a cut.
@@ -513,7 +516,7 @@ spec('BLUE-13', 'across releases cut from the shipped examples, with the player 
       ship(edition, ids(examples));
       lib = await load(db);
       const after = view();
-      const where = `seed ${seed} step ${step}`;
+      const where = `step ${step}`;
       expect(after.slice(0, before.length), where).toEqual(before);
       expect(ids(after.slice(before.length)), where).toEqual(ids(arriving));
       expect(after.slice(before.length).every((r) => r.folder === into), where).toBe(true);
@@ -522,5 +525,5 @@ spec('BLUE-13', 'across releases cut from the shipped examples, with the player 
       ids(arriving).forEach((id) => given.add(id));
       since = Math.max(since, ...examples.map((r) => r.savedAt));
     }
-  }
+  }), runs(12));
 });

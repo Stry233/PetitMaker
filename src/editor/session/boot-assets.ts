@@ -190,17 +190,6 @@ function sum<T>(items: readonly T[], bytes: (item: T) => number): number {
   return items.reduce((total, item) => total + bytes(item), 0);
 }
 
-/** Test hook: forget the in-flight run and its subscribers. */
-export function __resetBootAssets(): void {
-  inflight = null;
-  bootCheck = null;
-  bootAnswer = null;
-  fontFetches.clear();
-  subscribers.clear();
-  lastDone = 0;
-  lastTotal = 0;
-}
-
 /**
  * Whether the browser's HTTP cache actually holds this build's assets; the flag alone cannot say,
  * since a hard reload (Ctrl+F5) and cache eviction both empty the cache while localStorage keeps it.

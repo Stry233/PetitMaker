@@ -8,7 +8,7 @@ import type { MapTemplate } from '../core/model/types';
 import { textVerdict, textVerdictKnown } from './text-verdicts';
 
 /** What the name check reads of a library entry. */
-export interface NamedPlanetEntry {
+interface NamedPlanetEntry {
   name: string;
   nameReviewed: boolean;
   template: Pick<MapTemplate, 'id'>;

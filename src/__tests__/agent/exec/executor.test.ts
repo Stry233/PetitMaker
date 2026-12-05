@@ -4,7 +4,7 @@ import { EventBus } from '../../../core/commands/event-bus';
 import { createDefaultRegistry } from '../../../rules';
 import type { EditorEvents } from '../../../state/editing/events';
 import { makeState } from '../../_support/map-state';
-import { TOOL_FACTS, wireSchemas, type AgentToolDeps } from '../../../agent/tools';
+import { wireSchemas, type AgentToolDeps } from '../../../agent/tools';
 import { createExecutor } from '../../../agent/exec/executor';
 import { shouldGate } from '../../../agent/core/gates';
 import { createExecutor as createCommandExecutor } from '../../../state/executor';
@@ -38,14 +38,6 @@ describe('exec/executor', () => {
     expect(r.isError).toBe(false);
     expect(exec.historyDepth()).toBe(before + 1);
     expect(r.detail?.cells).toBeGreaterThan(0);
-  });
-
-  it("the executor's write facts mirror the tool layer's own facts for every schema name", () => {
-    const { deps } = setup();
-    const executor = createExecutor(deps);
-    for (const s of wireSchemas()) {
-      expect(writesMap(executor.facts, s.name)).toBe(writesMap(TOOL_FACTS, s.name));
-    }
   });
 
   it('[ASST-16] wide access is exactly the four wide names, delegation and history among them', () => {
@@ -93,11 +85,6 @@ describe('exec/executor', () => {
     expect(names).not.toContain('undo');
     expect(names).not.toContain('set_annotation');
     for (const name of ['inspect_region', 'draw_area', 'place_object', 'lay_route', 'check_build', 'load_skill']) expect(names).toContain(name);
-  });
-
-  it('wireSchemas() (no opts) carries every legacy schema unfiltered', () => {
-    const names = wireSchemas().map((s) => s.name).sort();
-    expect(names).toEqual(wireSchemas().map((s) => s.name).sort());
   });
 
   it('delegate_task is an unknown tool to an executor given no delegate context', async () => {

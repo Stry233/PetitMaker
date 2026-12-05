@@ -375,15 +375,16 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
             keymap, so a rebind or a preset switch repaints this picture. Clicking opens the full
             Keyboard Shortcuts window; Settings closes first so the board never opens behind it.
             It takes the meta rows' `row` interaction, so it presses like its neighbours. */}
+        {/* Named by its words, the title and the hint, as a spoken command must (WCAG 2.5.3); the
+            painted keys say nothing. */}
         {!touch && <ActionButton interaction="row"
           type="button"
-          aria-label={t('modal.keyboard_title')}
           {...helpTargetAttr('shortcuts')}
           {...keyboardOnly}
           style={keyboardRowStyle}
           onClick={() => { onClose(); pressCommand('window.open', { window: 'keyboard' }); }}
        >
-          <KeymapMiniature />
+          <span aria-hidden><KeymapMiniature /></span>
           <span style={keyboardFootStyle}>
             <span style={{ ...roleFont('chip'), fontFamily: font.family, color: skin.plateInk }}>{t('modal.keyboard_title')}</span>
             <span style={{ marginLeft: 'auto', ...roleFont('chip'), fontFamily: font.family, color: skin.muted }}>{t('modal.settings_keyboard_hint')}</span>
@@ -391,8 +392,8 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
         </ActionButton>}
 
         <div style={metaStyle}>
-          {/* Identity readout — the app and its build, drilling into About. */}
-          <ActionButton interaction="row" {...helpTargetAttr('settings', 'settings-about')} type="button" style={readoutStyle} onClick={onAbout}   aria-label={t('modal.settings_about')}>
+          {/* Identity readout, the app and its build, drilling into About; it is named by what it shows (WCAG 2.5.3). */}
+          <ActionButton interaction="row" {...helpTargetAttr('settings', 'settings-about')} type="button" style={readoutStyle} onClick={onAbout}>
             <span style={{ ...roleFont('label'), fontFamily: font.family, color: skin.ink }}><BrandName /></span>
             <span style={{ ...roleFont('chip'), fontFamily: font.family, color: skin.muted }}>{t('about.build_number', { build: BUILD_NUMBER })}</span>
             <span aria-hidden style={{ marginLeft: 'auto', display: 'flex', color: skin.muted }}><ChevronRightIcon size={16} /></span>

@@ -65,9 +65,3 @@ export function readsImages(provider: ProviderId, customBaseUrl: string | undefi
   const capability = modelCapabilities(provider, model, customBaseUrl);
   return capability?.input ? capability.input.includes('image') : QUIRKS[provider].vision.guess(model);
 }
-
-/** Restores a fresh page's state: no verdicts and no probe in flight. */
-export function __resetVisionVerdicts(): void {
-  VERDICTS.clear();
-  IN_FLIGHT.clear();
-}

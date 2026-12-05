@@ -82,9 +82,3 @@ export function isKeyHeld(token: string): boolean {
 export function anyKeyHeld(): boolean {
   return shiftHeld || ctrlHeld || altHeld || spaceHeld || heldTokens.size > 0;
 }
-
-export function __resetHeldKeys(): void {
-  uninstall?.();
-  uninstall = null;
-  clearAll();
-}

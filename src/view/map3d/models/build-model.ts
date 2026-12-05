@@ -130,7 +130,7 @@ function buildPart(part: ModelPart, quality: GlQuality = 'full', elevation = 1):
 }
 
 /** Build calibrated geometry with its authored contact plane on the supporting ground. */
-export function buildModel(spec: ModelSpec, footprint?: { width: number; height: number }, quality: GlQuality = 'full', elevation = 1): THREE.BufferGeometry {
+function buildModel(spec: ModelSpec, footprint?: { width: number; height: number }, quality: GlQuality = 'full', elevation = 1): THREE.BufferGeometry {
   if (spec.fitToFootprint && (!footprint || spec.heightInLayers === undefined)) {
     throw new Error('A footprint-fitted model requires catalog dimensions and a terrain-layer height');
   }

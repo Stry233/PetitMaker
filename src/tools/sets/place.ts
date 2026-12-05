@@ -18,7 +18,7 @@ import { pieceTiers } from './pick';
 import { PLACE_LAYOUTS, type SetRing } from './recipes';
 
 /** What a place is asked for: a set's request with the room it must fit, its rings and series its own. */
-export type PlaceRequest = Omit<SetRequest, 'room' | 'series' | 'rings'> & { readonly room: { readonly w: number; readonly h: number } };
+type PlaceRequest = Omit<SetRequest, 'room' | 'series' | 'rings'> & { readonly room: { readonly w: number; readonly h: number } };
 
 /** The most cells a piece of a repeated set may cover, a rug's excepted: a table and its chairs. */
 const REPEAT_AREA = 4;

@@ -5,10 +5,9 @@
  * A cold visit runs it inside the boot's asset run (`editor/session/boot-assets.ts`, which states
  * the run's shape and counts its items); a warm visit (no splash) starts it after the editor's first paint. Either way it is the same run: whichever asks first starts it and
  * the other joins. Code is loaded through the same memoized loaders its surfaces use; files only
- * reach the HTTP cache. `warmTier()` decides how much a device takes on, and the background files (the
- * content check's, then the illustration runtime's on the full tier) follow the counted items without
- * holding the splash, beside the decodes of the icons the first screens show (`editor/session/boot-icons.ts`)
- * on every tier (`decodeImage` decodes each once per page, so the icons a splash already decoded cost
+ * reach the HTTP cache. `warmTier()` decides how much a device takes on; the decodes of the icons the
+ * first screens show (`editor/session/boot-icons.ts`), then the bytes of every other icon picture, follow
+ * the counted items on every tier (`decodeImage` decodes each once per page, so the icons a splash already decoded cost
  * nothing again).
  */
 import { hasWebGL2, warmTier, type WarmTier } from '../../../platform/device/device-quality';
@@ -21,14 +20,14 @@ import { loadLegalDocView, loadMapRenderer, loadPlanetImportWindow, loadPreview3
 import { loadNewTagCard } from './loaders';
 import { warmFiles } from './files';
 import { decodeImage, prefetchIntoCache } from '../../../platform/async/http-cache';
-import { bootIconUrls } from '../../../editor/session/boot-icons';
+import { bootIconUrls, laterIconUrls } from '../../../editor/session/boot-icons';
 import type { WarmItem, WarmRun } from '../../../editor/session/boot-assets';
 
 const CONCURRENCY = 2;
 /** How many icons decode at once in the background. */
 const DECODE_CONCURRENCY = 3;
 /** The longest an item waits for an idle moment before it starts anyway, in ms. */
-export const IDLE_TIMEOUT_MS = 2000;
+const IDLE_TIMEOUT_MS = 2000;
 
 type Task = () => Promise<unknown>;
 
@@ -103,14 +102,12 @@ function createRun(tier: WarmTier): WarmRun {
   const planned = new Promise<void>((resolve) => { plan = resolve; });
   const settled = (async () => {
     const code = codeTasks(tier);
-    const files = await warmFiles(tier).catch(() => ({ counted: [], background: [] }));
     const fetchJob = (url: string): Job => ({ url, run: () => prefetchIntoCache(url) });
-    jobs = [...code.map((run): Job => ({ run })), ...files.counted.map(fetchJob)];
+    jobs = [...code.map((run): Job => ({ run })), ...warmFiles(tier).map(fetchJob)];
     plan();
     await runLimited(jobs, CONCURRENCY, tick, gate);
-    void runLimited(files.background.map(fetchJob), 1, () => {});
     const decodes = bootIconUrls().filter((url) => !url.startsWith('data:')).map((url) => ({ run: () => decodeImage(url) }));
-    void runLimited(decodes, DECODE_CONCURRENCY, () => {});
+    void runLimited(decodes, DECODE_CONCURRENCY, () => {}).then(() => runLimited(laterIconUrls().map(fetchJob), 1, () => {}));
   })();
   return {
     items: () => jobs.map(itemOf),
@@ -132,9 +129,4 @@ let run: WarmRun | null = null;
 /** The page's warm run, started on first call. */
 export function startWarm(): WarmRun {
   return run ??= createRun(warmTier());
-}
-
-/** Test hook: forget the page's run. */
-export function __resetWarm(): void {
-  run = null;
 }

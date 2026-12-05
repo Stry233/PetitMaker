@@ -16,12 +16,12 @@ import { listPlanets } from '../../../io/storage/planet-library';
 import { PREFS } from '../../../platform/storage/prefs';
 import { takeParkedCamera } from '../../../view/shared/viewport/parked-camera';
 import { createGridState } from '../../../core/model/template';
-import { placeObjectCommand } from '../../../core/model/command-build';
+import { paintTerrainCommand, placeObjectCommand } from '../../../core/model/command-build';
 import { candidateObject } from '../../../tools/objects';
 import { getCatalogItem } from '../../../state/catalog';
 import type { PersistedCamera } from '../../../io/save/format';
+import { TerrainType } from '../../../core/model/types';
 import { planetFixture } from '../../_support/planet';
-import { versionStore } from '../../../state/stylize-versions';
 import { builtMap } from '../../spec/files/_files';
 
 let stops: (() => void)[] = [];
@@ -84,6 +84,23 @@ describe('installEditorSession autosave triggers', () => {
     expect(readRestorableAutosave()?.state.notes?.title).toBe('Garden');
   });
 
+  it('[FILE-16] saves a stroke held past the save\'s delay as the one undo step it ends as', () => {
+    newMap(editorPort, 'hexia');
+    install();
+    const executor = store().commandExecutor!;
+    const stroke = executor.beginStroke();
+    for (const x of [30, 31]) {
+      act(() => { expect(executor.execute(paintTerrainCommand([{ x, y: 30 }], TerrainType.Mountain, 1)).success).toBe(true); });
+      // The brush holds still mid-stroke, so the save comes due before the stroke ends.
+      settle();
+    }
+    act(() => { stroke.commit(); });
+    expect(executor.historyDepth()).toBe(1);
+    autosave.flush();
+    settle();
+    expect(readRestorableAutosave()?.history).toHaveLength(1);
+  });
+
   it('keeps the stored session through a planet session\'s map and edits', () => {
     const session = waitingSession();
     newMap(editorPort, 'hexia');
@@ -96,36 +113,6 @@ describe('installEditorSession autosave triggers', () => {
     act(() => { expect(store().commandExecutor!.execute(placeObjectCommand(tree)).success).toBe(true); });
     settle();
     expect(stored()).toBe(session);
-  });
-});
-
-describe('installEditorSession stylize takes', () => {
-  it('retires the takes on a map edit while the illustration window is closed', () => {
-    versionStore.reset();
-    useEditorStore.setState({ gridState: makeState() });
-    install();
-    versionStore.mint({ kind: 'model', direction: 'watercolor', image: {} as HTMLImageElement, mapEdit: versionStore.currentMapEdit() });
-    act(() => useEditorStore.getState().eventBus.emit('objects-changed', {}));
-    expect(versionStore.getState().versions).toEqual([]);
-    versionStore.reset();
-  });
-});
-
-describe('installEditorSession the assistant\'s region brush', () => {
-  it('puts the brush down as the panel closes, with no panel mounted, and leaves another surface\'s brush alone', () => {
-    newMap(editorPort, 'hexia');
-    install();
-    store().setAssistantOpen(true);
-    store().setSelectingRegion(true, 'agent');
-    expect(store().selectingRegion).toBe(true);
-    store().setAssistantOpen(false);
-    expect(store().selectingRegion).toBe(false);
-
-    store().setSelectingRegion(true, 'generator');
-    store().setAssistantOpen(true);
-    store().setAssistantOpen(false);
-    expect(store().selectingRegion, 'Generate\'s scope is not the panel\'s to end').toBe(true);
-    store().setSelectingRegion(false);
   });
 });
 

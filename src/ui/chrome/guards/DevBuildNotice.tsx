@@ -1,8 +1,10 @@
 /**
- * Dev-build signposting: a notice on arrival and a standing watermark, both shown only when
- * `IS_DEV_BUILD`. That flag comes from the version (a build carries `-dev` unless the publish
- * workflow stamped a release marker), so the dev site, local builds and checkouts all signpost
- * themselves and a published snapshot never does.
+ * Signposting of a site that is not the release: a notice on arrival and a standing watermark. A dev
+ * build signposts itself from its version (a build carries `-dev` unless the publish workflow stamped
+ * a release marker), so the dev site, local builds and checkouts do and a published snapshot never
+ * does. A published build signposts itself as a pre-release on a candidate host
+ * (`platform/build/deploy-targets.ts:onCandidateSite`), read at run time, since the candidate and the
+ * production host serve the same bytes.
  *
  * The notice shows on every page load and its dismissal is not persisted, so a returning visitor is
  * told again. It dismisses itself (`TimedButton`); the countdown holds while the pointer is
@@ -20,6 +22,8 @@ import { useT } from '../../../i18n/context';
 import { timedHint } from '../timed-hint';
 import { APP_VERSION, IS_DEV_BUILD } from '../../../platform/build/build-info';
 import { LEGAL } from '../../../legal/config';
+import { onCandidateSite } from '../../../platform/build/deploy-targets';
+import type { TextKey } from '../../../i18n/keys';
 import { TimedButton } from '../../primitives/TimedButton';
 import { TouchReach } from '../../primitives/TouchReach';
 import { useGlidingChromeScale } from '../../design/scale';
@@ -27,7 +31,7 @@ import { useLayoutShape } from '../../design/input-mode';
 import { font, z } from '../../design/styles';
 import { roleWeight, roleFont } from '../../design/text-weight';
 import { NoticeBar, noticeActionStyle, useNoticeZoom } from '../../primitives/NoticeBar';
-import { useChromeLayer } from '../../primitives/chrome-layer';
+import { useChromeLayer, useChromeLayerZoom } from '../../primitives/chrome-layer';
 import { MAP_LABEL, FRAME_INK } from '../../design/tokens';
 import { ARRIVAL_AIR, ARRIVAL_ROW, ARRIVAL_TOAST_ROOM, DEV_NOTICE_FOOT_VAR, arrivalRow, arrivalTop, fromChromePx, toastClearance, toastRow } from '../floating/toast-band';
 import { cssMotion } from '../../design/motion';
@@ -35,6 +39,7 @@ import { useArrivalStanding } from '../../session/arrival-standing';
 import { useObservedHeight } from '../../primitives/use-observed-size';
 import { useRootCssVars } from '../../primitives/use-root-css-vars';
 import { useMorph } from '../../primitives/morph';
+import { useFilingBarClearance } from '../LegalBar';
 
 /**
  * How far down the notice hangs: the toast band's third row, below the refusal toasts and the
@@ -61,6 +66,10 @@ const linkStyle: CSSProperties = {
  *  pointer on the card holds the clock. */
 const NOTICE_SECONDS = 10;
 
+const WATERMARK_BOTTOM = 10;
+/** The gap between the watermark and the filing bar it stands above. */
+const FILING_GAP = 4;
+
 /*
  * The standing watermark. Its rung means nothing covers it, but the window's bottom is where a
  * full-width `DARK_PLATE` shelf sits, on which dark ink at a third of its strength is invisible.
@@ -69,7 +78,7 @@ const NOTICE_SECONDS = 10;
  */
 const watermarkStyle: CSSProperties = {
   position: 'fixed',
-  bottom: 10,
+  bottom: WATERMARK_BOTTOM,
   left: '50%',
   transform: 'translateX(-50%)',
   zIndex: z.unmissable,
@@ -83,28 +92,45 @@ const watermarkStyle: CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
+/** What a site that is not the release says of itself: its notice and its watermark. */
+interface Signpost { notice: TextKey; watermark: TextKey }
+
+const DEV_SIGNPOST: Signpost = { notice: 'dev.notice', watermark: 'dev.watermark' };
+const PRERELEASE_SIGNPOST: Signpost = { notice: 'prerelease.notice', watermark: 'prerelease.watermark' };
+
+/** This page's signpost: a dev build's wherever it is served, a published build's on a candidate
+ *  host, none on the release. */
+function pageSignpost(): Signpost | null {
+  if (IS_DEV_BUILD) return DEV_SIGNPOST;
+  return onCandidateSite() ? PRERELEASE_SIGNPOST : null;
+}
+
 export function DevBuildNotice() {
   const t = useT();
   const layer = useChromeLayer();
   const watermark = useMorph('dev-watermark');
   const [dismissed, setDismissed] = useState(false);
+  const [signpost] = useState(pageSignpost);
+  const filing = useFilingBarClearance();
+  // The layer draws zoomed, so its offset is in its own px.
+  const zoom = useChromeLayerZoom();
 
-  if (!IS_DEV_BUILD) return null;
+  if (!signpost) return null;
 
   return (
     <>
       <AnimatePresence>
-        {!dismissed && <DevNotice key="notice" onDismiss={() => setDismissed(true)} />}
+        {!dismissed && <DevNotice key="notice" text={signpost.notice} onDismiss={() => setDismissed(true)} />}
       </AnimatePresence>
-      <div style={{ ...layer, ...watermarkStyle }} data-testid="dev-watermark" {...watermark} aria-hidden>
-        {t('dev.watermark')} {APP_VERSION}
+      <div style={{ ...layer, ...watermarkStyle, bottom: filing > 0 ? filing / zoom + FILING_GAP : WATERMARK_BOTTOM }} data-testid="dev-watermark" {...watermark} aria-hidden>
+        {t(signpost.watermark)} {APP_VERSION}
       </div>
     </>
   );
 }
 
 /** The notice itself, mounted only while it stands, so a dismissed one hears no scale change. */
-function DevNotice({ onDismiss }: { onDismiss: () => void }) {
+function DevNotice({ text, onDismiss }: { text: TextKey; onDismiss: () => void }) {
   const t = useT();
   const morph = useMorph('dev-notice');
   const chrome = useGlidingChromeScale();
@@ -144,7 +170,7 @@ function DevNotice({ onDismiss }: { onDismiss: () => void }) {
       {...readingBind}
     >
       <span>
-        {t('dev.notice')}{' '}
+        {t(text)}{' '}
         <a style={linkStyle} href={LEGAL.canonicalOrigin} target="_blank" rel="noopener noreferrer">
           {t('dev.notice_cta')} ↗
           <TouchReach zoom={zoom} />

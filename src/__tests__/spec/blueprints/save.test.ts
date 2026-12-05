@@ -1,19 +1,49 @@
 // @vitest-environment jsdom
-/** Saving a framed region as a blueprint: what the record keeps, the author offered next time, and
- *  the 改编自 a frame holding another author's placement names. */
-import { expect } from 'vitest';
+/** Saving a framed region as a blueprint: what the record keeps, the author offered next time, the
+ *  改编自 a frame holding another author's placement names, and the Blueprint bar's commands run by id. */
+import { beforeEach, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
-import { armBlueprint, importBlueprintFile, lastBlueprintAuthor, originFor, placeArmedAt, saveBlueprint } from '../../../editor/editing/blueprint';
+import { armBlueprint, importBlueprintFile, lastBlueprintAuthor, originFor, placeArmedAt, saveBlueprint, unfoldBlueprintLibrary } from '../../../editor/editing/blueprint';
+import { runCommand } from '../../../editor/commands/run';
+import { terrainCellsUnder } from '../../../core/grid/footprint';
+import { explorerUnfolded } from '../../../state/slices/blueprint';
 import { useEditorStore } from '../../../state/store';
 import { createGridState } from '../../../core/model/template';
 import { getMapTemplate } from '../../../config/maps';
 import { createDefaultRegistry } from '../../../rules';
 import { writePref } from '../../../platform/storage/prefs';
 import { APP_VERSION } from '../../../platform/build/build-info';
-import { open, scene, blueprintEditor } from './_blueprints';
-import { encodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
+import { open, scene, blueprintEditor, type Scene } from './_blueprints';
+import { BLUEPRINT_NAME_MAX, encodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
+
+const review = vi.hoisted(() => ({ refused: new Set<string>() }));
+vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+  reviewText: vi.fn(async (parts: readonly { text: string }[]) => ({ allowed: !parts.some((p) => review.refused.has(p.text)) })),
+}));
 
 const editor = blueprintEditor();
+const store = () => useEditorStore.getState();
+
+const ran = async (id: string, args: Record<string, unknown> = {}): Promise<string> => {
+  const outcome = await runCommand(id, args);
+  if (!outcome.ok) throw new Error(`${id} was refused: ${outcome.reason}`);
+  return outcome.result;
+};
+const refused = async (id: string, args: Record<string, unknown> = {}): Promise<void> => {
+  expect(await runCommand(id, args), `${id} ${JSON.stringify(args)}`).toMatchObject({ ok: false });
+};
+
+/** The save step standing on the scene's frame, reached as the controls reach it. */
+async function atSaveStep(sc: Scene): Promise<void> {
+  await ran('blueprints.frame');
+  store().setRegion(terrainCellsUnder(sc.frame), 'blueprint');
+  await ran('blueprints.frame_done');
+}
+
+beforeEach(() => {
+  review.refused.clear();
+});
 
 async function save(draft: Parameters<typeof saveBlueprint>[0]): Promise<BlueprintRecord> {
   const out = await saveBlueprint(draft);
@@ -124,4 +154,47 @@ spec('BLUE-11', 'an exported file imports into its folder, and a blueprint alrea
 
   await importBlueprintFile('{"format":"something-else"}');
   expect(editor.toasts().at(-1)).toMatch(/not a .* blueprint file/);
+});
+
+spec('BLUE-02', 'blueprints.arm arms a card as a press on it does, folds an open explorer as taking a card does, and disarms with no id', async () => {
+  const sc = scene();
+  open(sc.w);
+  const terrace = await save({ frame: sc.frame, name: 'Terrace', author: null, folder: null });
+  await ran('blueprints.arm', { id: terrace.id });
+  expect(store().blueprint.armed).toBe(terrace.id);
+  await ran('blueprints.arm');
+  expect(store().blueprint.armed).toBeNull();
+
+  unfoldBlueprintLibrary(true);
+  await ran('blueprints.arm', { id: terrace.id });
+  expect(explorerUnfolded(store().blueprintStep)).toBe(false);
+  expect(store().blueprint.armed).toBe(terrace.id);
+
+  // An unknown blueprint, another mode and a frame being drawn arm nothing.
+  await ran('blueprints.arm');
+  await refused('blueprints.arm', { id: 'missing' });
+  await refused('blueprints.arm', { id: 7 });
+  store().setEditMode({ mode: 'object' });
+  await refused('blueprints.arm', { id: terrace.id });
+  store().setEditMode({ mode: 'blueprint' });
+  await ran('blueprints.frame');
+  await refused('blueprints.arm', { id: terrace.id });
+  expect(store().blueprint.armed).toBeNull();
+});
+
+spec('BLUE-05', 'blueprints.save refuses a refused, blank or overlong text and an unknown folder, and leaves the save step open with nothing saved', async () => {
+  const sc = scene();
+  open(sc.w);
+  await atSaveStep(sc);
+  review.refused.add('Refused name');
+  review.refused.add('Refused author');
+  await refused('blueprints.save', { name: 'Refused name' });
+  await refused('blueprints.save', { name: 'Terrace', author: 'Refused author' });
+  await refused('blueprints.save', { name: 'Terrace', author: '  ' });
+  await refused('blueprints.save', { name: 'x'.repeat(BLUEPRINT_NAME_MAX + 1) });
+  await refused('blueprints.save', { name: 'Terrace', author: 'x'.repeat(BLUEPRINT_NAME_MAX + 1) });
+  await refused('blueprints.save', { name: 'Terrace', folder: 'Never made' });
+  await refused('blueprints.save', { name: 7 });
+  expect(editor.lib().records()).toHaveLength(0);
+  expect(store().blueprintStep).toMatchObject({ at: 'save', pending: false });
 });

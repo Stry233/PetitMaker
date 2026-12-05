@@ -4,7 +4,6 @@ import { readFileSync, existsSync, statSync } from 'node:fs';
 import {
   computeClosure,
   auditPackages,
-  renderNoticesMarkdown,
   expectedLicenseTreeFiles,
   FONT_ENTRIES,
   type LockJson,
@@ -77,36 +76,6 @@ const FIXTURE_LOCK: LockJson = {
   },
 };
 
-describe('computeClosure', () => {
-  const closure = computeClosure(FIXTURE_LOCK);
-  const names = closure.map((c) => c.name);
-
-  it('includes root prod dependencies', () => {
-    expect(names).toContain('react');
-    expect(names).toContain('zustand');
-    expect(names).toContain('three');
-  });
-
-  it('includes transitive prod dependencies reached via each package\'s own dependencies', () => {
-    expect(names).toContain('loose-envify');
-    expect(names).toContain('js-tokens');
-    expect(names).toContain('use-sync-external-store');
-  });
-
-  it('excludes dev-only tooling never reachable via prod dependencies', () => {
-    expect(names).not.toContain('vitest');
-    expect(names).not.toContain('chai');
-    expect(names).not.toContain('typescript');
-  });
-
-  it('resolves each entry to its lockfile version', () => {
-    const react = closure.find((c) => c.name === 'react');
-    expect(react?.version).toBe('18.3.1');
-    const three = closure.find((c) => c.name === 'three');
-    expect(three?.version).toBe('0.169.0');
-  });
-});
-
 describe('auditPackages (against this repo\'s real node_modules)', () => {
   it('reads version/license/homepage from a real installed package.json', () => {
     const closure = computeClosure(FIXTURE_LOCK).filter((c) => c.name === 'react');
@@ -126,17 +95,6 @@ describe('auditPackages (against this repo\'s real node_modules)', () => {
     if (!audit) throw new Error('expected one audit entry');
     expect(audit.licenseFile).toBeTruthy();
     expect(existsSync(audit.licenseFile!)).toBe(true);
-  });
-});
-
-describe('renderNoticesMarkdown', () => {
-  it('includes a fonts section with a subsetting finding per font', () => {
-    const md = renderNoticesMarkdown([], FONT_ENTRIES);
-    expect(md).toContain('## Fonts');
-    for (const font of FONT_ENTRIES) {
-      expect(md).toContain(font.displayName);
-      expect(md).toMatch(/Subsetting permitted:/);
-    }
   });
 });
 

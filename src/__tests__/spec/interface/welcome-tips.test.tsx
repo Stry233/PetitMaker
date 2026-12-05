@@ -19,10 +19,9 @@ import { Shell } from '../../../ui/shell/Shell';
 import { Tour } from '../../../ui/chrome/tour/Tour';
 import { TOUR_KINDS, tourCards } from '../../../ui/chrome/tour/deck';
 import { TOUR_VERSION } from '../../../state/tour-version';
-import { __setReelFiles, playedReel, reelFiles } from '../../../ui/chrome/tour/reels';
+import { playedReel, reelFiles } from '../../../ui/chrome/tour/reels';
 import { REEL_TYPES } from '../../../assets/tour/reel-set';
 import { REEL_FILES } from '../../../ui/chrome/tour/reel-files';
-import { LOCALES } from '../../../core/model/locale';
 import { offerTourAtStart, startTour } from '../../../editor/session/tour';
 import { tourWarmFiles } from '../../../ui/chrome/tour/use-tour';
 import { WhatsNewGate } from '../../../ui/chrome/modals/whats-new/WhatsNewGate';
@@ -411,27 +410,20 @@ describe('the reels', () => {
     expect(size()).toEqual(first);
   });
 
-  spec('UI-49', 'every locale ships its own reel, poster and timing for every card in every form, and a locale without them plays the English ones', () => {
+  spec('UI-49', 'one set ships a reel, poster and timing for every card in every form', () => {
     const forms = ['mouse-land', 'mouse-tall', 'touch-tall', 'touch-land'] as const;
-    const missing = LOCALES.flatMap((locale) => forms.flatMap((form) => TOUR_KINDS.flatMap((kind) =>
-      ['webm', 'mp4', 'jpg'].map((ext) => `${locale}/${form}/${kind}.${ext}`).concat(`${locale}/${form}/reels.json`)
-        .filter((path) => !REEL_FILES[path]))));
+    const missing = forms.flatMap((form) => TOUR_KINDS.flatMap((kind) =>
+      ['mp4', 'jpg'].map((ext) => `${form}/${kind}.${ext}`).concat(`${form}/reels.json`)
+        .filter((path) => !REEL_FILES[path])));
     expect([...new Set(missing)]).toEqual([]);
-    // Every shipped locale has its own set, so the fallback is shown with a table that lacks Thai.
-    __setReelFiles(Object.fromEntries(Object.entries(REEL_FILES).filter(([path]) => !path.startsWith('th/'))));
-    try {
-      const english = reelFiles('en', 'touch-tall', 'welcome');
-      expect(english?.poster).toBeTruthy();
-      expect(reelFiles('th', 'touch-tall', 'welcome')).toEqual(english);
-    } finally { __setReelFiles(null); }
   });
 
-  spec('UI-49', 'a card plays the recording of the reader\'s locale and form', async () => {
-    for (const [locale, inputMode, shape, form] of [['en', 'pc', 'landscape', 'mouse-land'], ['zh', 'touch', 'portrait', 'touch-tall']] as const) {
+  spec('UI-49', 'a card plays the recording of the reader\'s form, the same one in every locale', async () => {
+    for (const [locale, inputMode, shape, form] of [['en', 'pc', 'landscape', 'mouse-land'], ['zh', 'pc', 'landscape', 'mouse-land'], ['zh', 'touch', 'portrait', 'touch-tall']] as const) {
       setStoreState({ locale });
       startTour();
       mountTips(inputMode, true, shape);
-      expect(sources()).toContain(playedReel(reelFiles(locale, form, 'welcome')!));
+      expect(sources()).toContain(playedReel(reelFiles(form, 'welcome')!));
       cleanup();
       act(() => { useEditorStore.getState().finishTour(); });
     }
@@ -493,7 +485,7 @@ describe('the reels', () => {
 
   spec('UI-49', 'an engine without AV1 plays the H.264 copy', () => {
     vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockImplementation((type) => (type.startsWith('video/mp4') ? 'probably' : ''));
-    const files = reelFiles('en', 'mouse-land', 'welcome')!;
+    const files = reelFiles('mouse-land', 'welcome')!;
     startTour();
     mountTips();
     const offered = [...screen.getByTestId('tour-reel-clip-video').querySelectorAll('source')].map((el) => [el.getAttribute('src'), el.getAttribute('type')]);
@@ -510,7 +502,7 @@ describe('the reels', () => {
       mountTips('pc', false);
       fireEvent.click(screen.getByTestId('tour-reel-clip-play'));
       fireEvent(screen.getByTestId('tour-reel-clip-video'), new Event('playing'));
-      const next = reelFiles('en', 'mouse-land', 'move')!;
+      const next = reelFiles('mouse-land', 'move')!;
       const ahead = [playedReel(next), next.poster];
       expect(fetched.mock.calls.map(([url]) => String(url)).filter((url) => ahead.includes(url))).toEqual([]);
     } finally {
@@ -519,7 +511,7 @@ describe('the reels', () => {
   });
 
   spec('UI-52', 'the loading screen fetches the opening reel only on a visit that opens the tips, also once the first-launch check has recorded the offer', async () => {
-    const files = reelFiles('en', 'mouse-land', 'welcome')!;
+    const files = reelFiles('mouse-land', 'welcome')!;
     setStoreState({ inputMode: 'pc', layoutShape: 'landscape' });
     expect(tourWarmFiles()).toEqual(expect.arrayContaining([files.poster]));
     localStorage.setItem(TOUR_SEEN_KEY, TOUR_OFFERED);
@@ -546,6 +538,63 @@ describe('the reels', () => {
     expect(played).toEqual([0]);
     rerender(view('none'));
     expect(played).toEqual([0]);
+  });
+
+  spec('UI-52', 'the opening clip is downloaded once: the reel under the loading screen loads it and the loading screen fetches it no second time', () => {
+    setStoreState({ inputMode: 'pc', layoutShape: 'landscape' });
+    const clip = playedReel(reelFiles('mouse-land', 'welcome')!)!;
+    render(<EditorRoot dockRef={NO_DOCK} plane={{ handoff: 'covered' }}><div /></EditorRoot>);
+    act(() => startTour());
+    const video = screen.getByTestId('tour-reel-clip-video') as HTMLVideoElement;
+    expect(video.preload).toBe('auto');
+    expect([...video.querySelectorAll('source')].map((s) => s.getAttribute('src'))).toContain(clip);
+    localStorage.removeItem(TOUR_SEEN_KEY);
+    expect(tourWarmFiles().length).toBeGreaterThan(0);
+    expect(tourWarmFiles()).not.toContain(clip);
+  });
+
+  /** The opening reel as a visit on `link` finds it under the loading screen. */
+  function openingReelOn(link: () => void): HTMLVideoElement {
+    link();
+    setStoreState({ inputMode: 'pc', layoutShape: 'landscape' });
+    render(<EditorRoot dockRef={NO_DOCK} plane={{ handoff: 'covered' }}><div /></EditorRoot>);
+    act(() => startTour());
+    return screen.getByTestId('tour-reel-clip-video') as HTMLVideoElement;
+  }
+
+  spec('UI-52', 'on a connection the browser reports as slow, the opening reel rests on its poster until pressed and fetches nothing', () => {
+    try {
+      const video = openingReelOn(() => Object.defineProperty(navigator, 'connection', { configurable: true, value: { effectiveType: '3g' } }));
+      expect(video.preload).toBe('none');
+      expect(video.autoplay).toBe(false);
+      expect(screen.getByTestId('tour-reel-clip-play')).toBeTruthy();
+    } finally {
+      Object.defineProperty(navigator, 'connection', { configurable: true, value: undefined });
+    }
+  });
+
+  spec('UI-52', 'where the browser reports no speed, a page that downloaded its own code slowly holds the opening reel too', () => {
+    // 600 KB of the app's code over six seconds: about 0.8 Mbps.
+    const code = { name: `${location.origin}/assets/index.js`, initiatorType: 'script', transferSize: 600_000, encodedBodySize: 600_000, responseStart: 1000, responseEnd: 7000 };
+    const entries = vi.spyOn(performance, 'getEntriesByType').mockImplementation((type) => (type === 'resource' ? [code as unknown as PerformanceEntry] : []));
+    try {
+      const video = openingReelOn(() => undefined);
+      expect(video.preload).toBe('none');
+      expect(screen.getByTestId('tour-reel-clip-play')).toBeTruthy();
+    } finally {
+      entries.mockRestore();
+    }
+  });
+
+  spec('UI-52', 'a page whose code came quickly plays the opening reel as the tips open', () => {
+    // The same code in a fifth of a second: about 24 Mbps.
+    const code = { name: `${location.origin}/assets/index.js`, initiatorType: 'script', transferSize: 600_000, encodedBodySize: 600_000, responseStart: 1000, responseEnd: 1200 };
+    const entries = vi.spyOn(performance, 'getEntriesByType').mockImplementation((type) => (type === 'resource' ? [code as unknown as PerformanceEntry] : []));
+    try {
+      expect(openingReelOn(() => undefined).preload).toBe('auto');
+    } finally {
+      entries.mockRestore();
+    }
   });
 });
 

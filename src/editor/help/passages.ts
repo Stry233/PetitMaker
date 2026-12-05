@@ -34,7 +34,7 @@ export interface HelpReader {
 }
 
 /** The most passages one search answers with, and the most it takes from one page. */
-export const SEARCH_PASSAGE_CAP = 6;
+const SEARCH_PASSAGE_CAP = 6;
 const PASSAGES_PER_PAGE = 2;
 
 /** Copy without the page's marks: `**bold**` and the `[[name]]` inline art. */

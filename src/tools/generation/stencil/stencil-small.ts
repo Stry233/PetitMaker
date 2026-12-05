@@ -288,7 +288,7 @@ const FILL_MAX_REGIONS = 2;
 interface ColorFill { region: number; catalogId: string; want: number }
 
 /** Map-dependent availability and borrow budget supplied by the caller. */
-export interface FillGate {
+interface FillGate {
   bodyShare: number;
   paved: ReadonlySet<number>;
   ground: (region: number) => number;

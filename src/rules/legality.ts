@@ -15,14 +15,18 @@ import { cellKey, rectsOverlap, type Rect } from '../core/grid/rect';
 import { GRIDS } from '../core/game/profile';
 import { getCatalogItem } from '../state/catalog';
 import { objectRect } from '../state/object-geometry';
-import { entriesCovering, getObjectIndex } from '../state/object-index';
+import { entriesCovering, getObjectIndex, noteObjectsWithout } from '../state/object-index';
+import { noteStatsWithout } from '../state/map-stats';
 
-/** `state` as a placement probe reads it with `members` taken off: a view sharing the cells. */
+/** `state` as a placement probe reads it with `members` taken off: a view sharing the cells, whose
+ *  object index and map stats derive from `state`'s. */
 export function viewWithout(state: GridState, members: readonly PlacedObject[]): GridState {
   const objects = new Map(state.objects);
   const off = members.filter((o) => objects.delete(o.id));
   const view: GridState = { ...state, objects, objectsDelta: undefined };
   bumpObjectsVersion(view, { removed: off });
+  noteObjectsWithout(view, state, off);
+  noteStatsWithout(view, state, off);
   return view;
 }
 

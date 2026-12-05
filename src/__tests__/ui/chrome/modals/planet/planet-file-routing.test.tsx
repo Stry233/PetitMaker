@@ -4,7 +4,8 @@
  * drop zone and picker) gets a card saying what it is, and going on opens Change Planet with the
  * file handed over: a planet file is read as From a planet file reads one, a video starts reading
  * in Import planet's window. Import planet's window takes drops anywhere and sends a map file back
- * the same way.
+ * the same way. An edition that reads no planet files and no videos treats both as files it cannot
+ * import.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -23,6 +24,18 @@ import { ImportModal } from '../../../../../ui/chrome/modals/import/ImportModal'
 import { ChangePlanetModal } from '../../../../../ui/chrome/modals/planet/ChangePlanetModal';
 import { planetFixture } from '../../../../_support/planet';
 import type { TextKey } from '../../../../../i18n/keys';
+import { classifyImportFile } from '../../../../../io/import/kind';
+
+/** While `lite` is set, the edition reads no planet files and no videos, as Lite's does. */
+const edition = vi.hoisted(() => ({ lite: false }));
+vi.mock('../../../../../platform/build/edition', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../../../../platform/build/edition')>();
+  return {
+    ...real,
+    get SUPPORTS_JSON_FILES() { return edition.lite ? false : real.SUPPORTS_JSON_FILES; },
+    get SUPPORTS_VIDEO_IMPORT() { return edition.lite ? false : real.SUPPORTS_VIDEO_IMPORT; },
+  };
+});
 
 const scanCalls: File[] = [];
 vi.mock('../../../../../pipelines/planet-scan/import-video', async (actual) => ({
@@ -201,6 +214,32 @@ describe('Import planet window', () => {
       await waitFor(() => expect(toasts).toContain(t('planet.import_unknown')));
       expect(scanCalls).toHaveLength(0);
       expect(modals()).toMatchObject({ newProject: true, planetImport: true, import: false });
+    } finally {
+      stop();
+    }
+  });
+});
+
+describe('planet files and videos without planet import', () => {
+  beforeEach(() => { edition.lite = true; });
+  afterEach(() => { edition.lite = false; });
+
+  it('classifies both as unknown and keeps image share codes as maps', async () => {
+    expect(await classifyImportFile(planetFile())).toBe('unknown');
+    expect(await classifyImportFile(videoFile())).toBe('unknown');
+    expect(await classifyImportFile(new File([], 'share.png', { type: 'image/png' }))).toBe('map');
+  });
+
+  it('refuses a dropped video as neither a map file nor a share image, with no redirect card', async () => {
+    const toasts: string[] = [];
+    const stop = setToastPresenter((text) => toasts.push(text));
+    try {
+      render(<MotionConfig reducedMotion="always"><I18nProvider><DropImportOverlay /></I18nProvider></MotionConfig>);
+      dropOnWindow(videoFile());
+      await waitFor(() => expect(toasts).toContain(t('import.fail_unsupported')));
+      expect(screen.queryByTestId('import-redirect')).toBeNull();
+      expect(useEditorStore.getState().handedImport).toBeNull();
+      expect(modals().newProject).toBe(false);
     } finally {
       stop();
     }

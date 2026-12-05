@@ -65,8 +65,3 @@ export async function loadFontFace(file: FontFile): Promise<boolean> {
   if (!face) return false;
   try { await face.load(); return true; } catch { return false; }
 }
-
-/** Test hook: forget the registration. */
-export function __resetFontFaces(): void {
-  registered.clear();
-}

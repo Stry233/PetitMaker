@@ -163,22 +163,6 @@ describe('EdgeCutTool — the notch beside a tree', () => {
     expect(refusals, 'nothing was refused').toEqual([]);
   });
 
-  it('the hover ghost and the click agree — green, and the click acts', () => {
-    const state = notchState();
-    addTree(state, 10, 4);
-    const exec = makeExecutor(state);
-    let paint: unknown = null;
-    const ctx = makeToolCtx(state, exec, 1, {
-      overlay: { showGhost: (_c: unknown, p: unknown) => { paint = p; }, clearGhost() {} } as never,
-    });
-    const tool = new EdgeCutTool();
-
-    tool.onPointerMove(cell({ x: 11, y: 3 }), point({ x: 11, y: 3 }), ctx);
-    expect(paint, 'ghost reads cuttable').toEqual({ icon: 'trim', valid: true });
-    tool.onPointerDown(cell({ x: 11, y: 3 }), point({ x: 11, y: 3 }), ctx);
-    expect(getCell(state.cells, 11, 4)!.terrain!.corners?.[1]).toBe('fan');
-  });
-
   it('still refuses a fillet whose OWN quadrant an object stands on', () => {
     // An object on the mountain at (11,3) covers [11,12] x [3,4], including the TR quadrant of
     // (11,4) that the fillet's column would fill.

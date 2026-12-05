@@ -46,7 +46,7 @@ export function tabHolds(id: ShelfTabId, itemId: string): boolean {
 }
 
 /** The tab of the item's own kind, never All; null for an item no tab holds. */
-export function ownTab(itemId: string): ShelfTabId | null {
+function ownTab(itemId: string): ShelfTabId | null {
   return OBJECT_SHELF_TABS.find((tab) => tab.id !== 'all' && tabHolds(tab.id, itemId))?.id ?? null;
 }
 

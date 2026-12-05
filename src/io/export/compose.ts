@@ -6,7 +6,7 @@ import { isImportable, type Badge, type DroppedRows, type ExportComposition, typ
 import { canvasFitScale, CANVAS_LIMITS, type CanvasLimits, type PixelSize } from './sizing';
 import { moduleBaseFor, currentBandSize } from '../share/glyph/geometry';
 import type { Rect } from '../../core/grid/rect';
-export type { ExportOptions, Rect };
+;
 
 /** Composition width per preset. `original` is resolved from the captured canvas width. */
 export const RESOLUTION_WIDTHS: Record<ResolutionKey, number> = { compact: 960, standard: 1600, high: 2400, original: 1600 };

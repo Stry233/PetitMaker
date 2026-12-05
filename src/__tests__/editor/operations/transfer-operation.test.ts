@@ -2,7 +2,7 @@
  * Changing planet with the build aboard, between synthetic planets (another size, a moved plaza) that
  * stand in for future ones: the plaza both are laid over each other by, a hand-built map carried and
  * counted, plan notes moving with it, a fresh history and the same arrival every time. The built-in
- * planets with a generated build are `transfer-operation.slow.test.ts`.
+ * planets with a generated build are `transfer-built-in-planets.test.ts`.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { newMap, transferMap } from '../../../editor/operations';

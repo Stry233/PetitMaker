@@ -19,7 +19,7 @@ const scratchCache = new WeakMap<MapTemplate, GridState>();
 
 /** Build a GridState whose cells reflect the plan (terrain only on grass), reusing createGridState.
  *  Returns a shared per-template scratch — valid only until the next applyPlanToScratch call. */
-export function applyPlanToScratch(plan: TerrainPlan, template: MapTemplate): GridState {
+function applyPlanToScratch(plan: TerrainPlan, template: MapTemplate): GridState {
   let state = scratchCache.get(template);
   if (!state) {
     state = createGridState(template); // the template as a new map opens

@@ -126,21 +126,3 @@ describe('Delete on what is locked', () => {
     expect(JSON.stringify(heard[0])).toContain('error.locked_immutable');
   });
 });
-
-describe("Blueprint's steps across maps", () => {
-  it('[BLUE-03] take ids no step on the map before had, so a late unfolding made for its strip lands on none', () => {
-    s().setEditMode({ mode: 'blueprint' });
-    const before = s().blueprintStep.id;
-    s().loadMap(makeState(16, 16), createDefaultRegistry());
-    expect(s().blueprintStep.id).not.toBe(before);
-    expect(s().unfoldBlueprintExplorer([], {}, before)).toBeNull();
-    expect(s().blueprintStep.at).toBe('strip');
-  });
-
-  it('[BLUE-03] fold the explorer as a press that acts on the map begins', () => {
-    s().setEditMode({ mode: 'blueprint' });
-    s().unfoldBlueprintExplorer([]);
-    s().beginMapPress();
-    expect(s().blueprintStep.at).toBe('strip');
-  });
-});

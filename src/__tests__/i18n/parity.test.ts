@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { HELP_TABLES, translations } from '../_support/locale-tables';
 import { translatorFills } from '../_support/resolved-tokens';
-import type { Locale } from '../../core/model/locale';
+import { LOCALES, type Locale } from '../../core/model/locale';
 import { localeTag } from '../../i18n/locale-info';
 import { pluralBase } from '../_support/plural-keys';
 
@@ -96,6 +96,27 @@ describe('i18n locale parity', () => {
         expect({ locale: loc, key: k, tokens: placeholders(v, omit) })
           .toEqual({ locale: loc, key: k, tokens: placeholders(translations[EN][k]!, omit) });
       }
+    }
+  });
+
+  it('the about disclaimer names the app through {app} in every locale, never a written brand', () => {
+    for (const loc of LOCALES) {
+      expect(translations[loc]['about.disclaimer']).toContain('{app}');
+    }
+  });
+
+  it('the image export note says in every locale that embedding will not reliably remove the map', () => {
+    const CAVEAT_SUBSTRING: Record<Locale, string> = {
+      en: 'will not reliably remove',
+      zh: '未必能移除',
+      ja: '取り除けるとは限りません',
+      ru: 'не гарантируют удаление',
+      id: 'belum tentu menghilangkan',
+      th: 'อาจไม่สามารถลบ',
+      fr: 'ne supprime pas forcément',
+    };
+    for (const loc of LOCALES) {
+      expect(translations[loc]['export.importable_sub'], `${loc} caveat`).toContain(CAVEAT_SUBSTRING[loc]);
     }
   });
 });

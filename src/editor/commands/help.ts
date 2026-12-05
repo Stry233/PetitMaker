@@ -21,7 +21,7 @@ const store = () => useEditorStore.getState();
 
 /** Help's pages and their text arrive with the first question, not with the frame. */
 const loadHelp = memoLoad(() => Promise.all([import('../help/catalog'), import('../help/passages')])
-  .then(([catalog, passages]) => ({ ...catalog, ...passages })));
+  .then(([catalog, { pagePassages, searchPassages, sectionAnchorOf }]) => ({ ...catalog, pagePassages, searchPassages, sectionAnchorOf })));
 
 type Help = Awaited<ReturnType<typeof loadHelp>>;
 

@@ -97,14 +97,13 @@ Requires [Node.js](https://nodejs.org) 24 or newer.
 npm install
 npm run dev             # Vite dev server
 npm run check           # lint, production build and the test suite: run before a pull request
-npm run test:run        # the test suite (Vitest), without the slow tier and the source contracts
+npm run test:run        # the test suite (Vitest), without the source contracts
 npm run test:spec       # the tests of the behaviour specification only
-npm run test:slow       # the slow tier: the file-format corpora, generation, Smart Build, the toolbars
 npm run lint            # TypeScript type-check and ESLint (app, scripts and tests)
 npm run build           # production build
 ```
 
-Please run `npm run check` before opening a pull request, and `npm run test:slow` when you changed something a `.slow.` test covers, and keep changes focused. For architecture and conventions, see `docs/ARCHITECTURE.md`.
+Please run `npm run check` before opening a pull request, and keep changes focused. For architecture and conventions, see `docs/ARCHITECTURE.md`.
 
 The marked reference sections in [ARCHITECTURE.md](docs/ARCHITECTURE.md) are generated from runtime constants, rule registration, and TypeScript contracts. Run `npm run docs:generate` after changing those sources; `npm run docs:check` and the test suite reject stale generated sections. Keep explanations and rationale outside the generated markers, and link to code for facts that do not need a reference table. Provider disclosures, Help facts (including autosave timing and agent turn limits) and keyboard hints already derive from their respective registries; legal pages, headers and dependency notices have their own generators.
 
@@ -121,7 +120,7 @@ Part of the test suite checks the structure of the code rather than its behaviou
 - **English in code.** Code, identifiers, comments, test names and data are written in English. Translated text lives only in `src/i18n/locales/`.
 - **Every string in all seven locales.** User-facing text goes through i18n: add the key to `src/i18n/locales/en.ts` and to each of the other six locale tables, written as native copy. UI text uses no em dashes and no dot separators (`src/__tests__/i18n/copy-punctuation.test.ts`); the parity tests reject a missing key.
 - **Tests prove the specification.** [docs/spec/](docs/spec/README.md) lists what the editor does, one requirement per id. A test proves a requirement through a public entry point (the headless editor world, the save and share functions, a rendered control's role and label) and opens its title with the id it proves, as in `[V-PLACE-DOOR] refuses a house whose door faces a cliff`; a title citing an id the specification lacks fails. A change that alters behaviour updates its requirement in the same pull request.
-- **Where tests go.** Specification tests live in `src/__tests__/spec/<area>/`, other tests under `src/__tests__/` in the folder of their subject, shared builders and stubs in `_support/`, data in `fixtures/<domain>/` and repository-wide guards in `repo/`. A file that takes ten seconds or more is named `<name>.slow.test.ts` and runs in `npm run test:slow`.
+- **Where tests go.** Specification tests live in `src/__tests__/spec/<area>/`, other tests under `src/__tests__/` in the folder of their subject, shared builders and stubs in `_support/`, data in `fixtures/<domain>/` and repository-wide guards in `repo/`.
 - **Tests run the code.** A test pins behaviour by calling the code, not by matching its source text or its internals (private fields, mocks of internal modules, call order), which break on a rename and pass when the behaviour breaks. Only repository guards read source on purpose.
 - **Test hooks carry a prefix.** An export that exists only for tests is named `__reset*` or `__set*`, and no production module calls it.
 - **Module state has one of three jobs.** Each module-level `let`, `const` collection its module writes, and signal in `src/` is a cache, a page-wide registration or the one instance of a page-wide mechanism.

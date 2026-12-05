@@ -10,7 +10,7 @@
 import { DOOR } from '../../core/game/profile';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 import { findTrait } from '../../core/model/traits';
-import { getAllItems, getCatalogItem } from '../../state/catalog';
+import { getCatalogItem } from '../../state/catalog';
 import { hasGate, objectRect } from '../../state/object-geometry';
 import { footprintCells } from '../../core/grid/footprint';
 import type { Rect } from '../../core/grid/rect';
@@ -20,6 +20,7 @@ import type { EditContext } from '../../core/commands/edit-context';
 import type { GridState, MacroCoord, TerrainType } from '../../core/model/types';
 import { getMapTemplate } from '../../config/maps';
 import { createDefaultRegistry } from '../../rules/index';
+import { widestExclusion } from '../../rules/placement';
 import { detachedContext, paint } from '../../tools/macros';
 import { generateDesigned } from '../../tools/generation/designer';
 import { clearGenerated } from '../operations/generate';
@@ -45,7 +46,7 @@ export interface ScenePlot { cells: Rect; free: readonly string[] }
 export const plotKeyOf = ({ cells, free }: ScenePlot): string => `${cells.x},${cells.y},${cells.w},${cells.h}|${free.join(',')}`;
 
 /** The cells a scene's world clears for `cells`: the plot grown by the margin. */
-export function plotClearing(cells: Rect): Rect {
+function plotClearing(cells: Rect): Rect {
   return { x: cells.x - PLOT_MARGIN, y: cells.y - PLOT_MARGIN, w: cells.w + 2 * PLOT_MARGIN, h: cells.h + 2 * PLOT_MARGIN };
 }
 
@@ -102,7 +103,7 @@ function clearedPlot(base: GridState, plot: Rect, free: readonly string[] = [], 
   }
   for (const g of [...relay.values()].sort((a, b) => a.elevation - b.elevation)) paint(world, g.cells, g.type, g.elevation);
   if (keep) {
-    const widest = Math.max(0, ...getAllItems().map((i) => findTrait(i, 'exclusionRadius')?.radius ?? 0));
+    const widest = widestExclusion();
     for (const obj of base.objects.values()) {
       if (world.state.objects.has(obj.id) || freed.has(obj.catalogId)) continue;
       const item = getCatalogItem(obj.catalogId);

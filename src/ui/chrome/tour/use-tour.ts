@@ -13,19 +13,20 @@ import { firstLaunchTour, tourVisitStanding } from '../../../state/tour-offer';
 import { FIRST_TOUR_PHASE, type TourPhase } from '../../../state/slices/shell';
 import { hasAutosave } from '../../../io/storage/facts';
 import { TOUR_KINDS, type TourCard } from './deck';
-import { playedReel, reelFiles, reelForm } from './reels';
+import { reelFiles, reelForm } from './reels';
 
 export type { TourPhase };
 
 /** What a visit about to open the tour fetches while the loading screen stands: the opening card's
- *  poster, timing and the clip its `<video>` will choose, in the reader's locale and form. Nothing
- *  where the tour will not open. */
+ *  poster and timing, in the reader's form. Nothing where the tour will not open. The clip
+ *  stays out: the tour opens under the loading screen and its `<video>` loads the clip there, and a
+ *  second request made while that ranged load runs downloads the whole clip again. */
 export function tourWarmFiles(): string[] {
   if (firstLaunchTour(tourVisitStanding(), hasAutosave()) !== 'run') return [];
-  const { locale, inputMode, layoutShape } = useEditorStore.getState();
-  const files = reelFiles(locale, reelForm(inputMode, layoutShape), TOUR_KINDS[0]);
+  const { inputMode, layoutShape } = useEditorStore.getState();
+  const files = reelFiles(reelForm(inputMode, layoutShape), TOUR_KINDS[0]);
   if (!files) return [];
-  return [files.poster, files.timing, playedReel(files)].filter((url): url is string => url !== null);
+  return [files.poster, files.timing].filter((url): url is string => url !== null);
 }
 
 export interface TourController {

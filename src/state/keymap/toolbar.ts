@@ -47,7 +47,7 @@ export function barInFront(s: BarFrontInputs): BarFront | null {
 }
 
 /** What the key context reads of the editor. */
-export interface KeyContextInputs extends BarFrontInputs {
+interface KeyContextInputs extends BarFrontInputs {
   annotationTool: AnnotationTool;
 }
 

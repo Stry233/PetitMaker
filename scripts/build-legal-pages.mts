@@ -1,7 +1,7 @@
 // Generates static documents, robots, sitemap, and security.txt after Vite.
 // PETIT_RELEASE=1 enables release validation; path-based previews keep only their noindex app.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { LEGAL } from '../src/legal/config';
@@ -39,6 +39,14 @@ async function main(): Promise<void> {
   }
 
   console.log(`[build-legal-pages] wrote static legal pages + sitemap/robots/security.txt into ${distDir} (mode: ${mode}).`);
+
+  // The last writer of the output, so the count is what the host receives.
+  const target = targetById(process.env.PETIT_TARGET);
+  const files = readdirSync(distDir, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).length;
+  if (files > target.fileCountLimit) {
+    throw new Error(`${files} files in ${distDir}, over the ${target.fileCountLimit} the ${target.id} host takes in one deployment.`);
+  }
+  console.log(`[build-legal-pages] ${files} files, within the ${target.id} host's ${target.fileCountLimit}.`);
 }
 
 main().catch((err) => {

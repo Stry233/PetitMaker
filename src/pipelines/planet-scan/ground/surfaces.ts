@@ -23,7 +23,7 @@ const S = SCAN_PROFILE.ground.surfaces;
 const DECK_CELLS = Math.max(0, ...LANDMARKS.filter((l) => l.ground === 'coast').map((l) => l.width * l.height));
 
 /** A raster of the ground the clusters are named on. */
-export interface SurfaceRaster {
+interface SurfaceRaster {
   readonly w: number;
   readonly h: number;
   /** Per pixel the cluster nearest its colour, -1 where nothing was seen. */

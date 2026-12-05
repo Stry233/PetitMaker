@@ -1,16 +1,17 @@
 /**
  * Reading the exports a released version wrote (`fixtures/compat/<release>/`) the way the app reads
- * each, and holding each reading to the release's own: `io/released-exports.slow.test.ts` reads the whole
- * corpus, `spec/files/released-exports.test.ts` one export of every kind from every release.
+ * each, and holding each reading to the release's own: `io/released-exports-<n>.test.ts` read
+ * the whole corpus (`releasedExportsPart`), `spec/files/released-exports.test.ts` one export of every kind from every release.
  *
  * Each export enters through the entry point the app uses for it, and must load without an unexpected
  * warning, match the release's own reading except for the documented migrations its manifest names,
  * replay its imported undo history to a legal map and back, and re-export to the same bytes.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { beforeEach, expect, vi } from 'vitest';
+import { afterAll, beforeEach, expect, it, vi } from 'vitest';
+import { shardOf } from './shard';
 import { inspectImportFile, type ImportWarning } from '../../io/import/file';
 import { getImportFileDeps } from '../../editor/session/import-deps';
 import { importFromRaster } from '../../io/share';
@@ -30,7 +31,8 @@ import type { GridState, MapTemplate } from '../../core/model/types';
 import { terrainArrays } from '../../core/model/template';
 import { readPlanetFile } from '../../io/save/planet-codec';
 import { isCustomTemplate } from '../../core/model/planet';
-import { digestPlanet, digestSave, type MapDigest } from './compat-digest';
+import { decodeBlueprints } from '../../io/blueprint';
+import { digestBlueprints, digestPlanet, digestSave, type MapDigest } from './compat-digest';
 
 const ROOT = join(__dirname, '..', 'fixtures', 'compat');
 
@@ -47,6 +49,8 @@ const PARTS: Part[] = ['cells', 'objects', 'annotations', 'notes'];
 
 interface Reading {
   status: string;
+  /** Blueprint files: the digest of each blueprint, in file order. */
+  blueprints?: string[];
   /** Planet files: the planet's name and the digest of its ground. */
   name?: string;
   planet?: string;
@@ -61,7 +65,7 @@ interface ExportEntry {
   payload?: string;
   reference: Reading;
   /** The documented migrations this export goes through, and what it reads as afterwards. */
-  current?: { migrations: string[]; digest?: Partial<Record<Part, string>>; undoDepth?: number; history?: number; warnings?: string[] };
+  current?: { migrations: string[]; digest?: Partial<Record<Part, string>>; undoDepth?: number; history?: number; warnings?: string[]; blueprints?: string[] };
 }
 
 interface Manifest {
@@ -87,6 +91,7 @@ export interface Observed {
   roundTripDiff?: string;
   name?: string;
   planet?: string;
+  blueprints?: string[];
 }
 
 const warningText = (w: ImportWarning | string) => (typeof w === 'string' ? w : w.kind);
@@ -215,6 +220,11 @@ async function observe(dir: string, kind: string, entry: ExportEntry): Promise<O
     const read = readPlanetFile(text);
     return { status: 'imported', warnings: [], name: read.name, planet: await digestPlanet(asStored(read.template)) };
   }
+  if (kind === 'blueprint') {
+    const read = decodeBlueprints(text);
+    if ('error' in read) return { status: 'failed', warnings: [read.error] };
+    return { status: 'imported', warnings: [], blueprints: await digestBlueprints(read.records) };
+  }
   if (kind === 'autosave') return readAutosaveRecord(JSON.parse(text) as { map: string; history?: string | null });
   return readJson(text);
 }
@@ -260,6 +270,10 @@ export function expectAsReleased(release: string, entry: Manifest['cases'][numbe
       expect(observed.undoDepth, `${label}: undo depth`).toBe(exp.current?.undoDepth ?? exp.reference.undoDepth);
       expect(observed.roundTrip, `${label}: re-export round-trips byte for byte`).toBe(true);
     }
+    if (kind === 'blueprint') {
+      expect(observed.blueprints, `${label}: blueprints`).toEqual(exp.current?.blueprints ?? exp.reference.blueprints);
+      continue;
+    }
     // A custom planet reads with the name and ground its own planet file carries, on every path.
     const planetFile = entry.exports.planet?.reference;
     if (planetFile) expect({ name: observed.name, planet: observed.planet }, `${label}: planet`).toEqual({ name: planetFile.name, planet: planetFile.planet });
@@ -276,3 +290,31 @@ export function holdCompatClock(): void {
     vi.setSystemTime(new Date('2026-10-11T00:00:00.000Z'));
   });
 }
+
+/** The number of files the whole corpus is split across, `io/released-exports-<n>.test.ts`. */
+export const RELEASED_EXPORT_PARTS = 10;
+
+/** Part `part` of the whole corpus as a test file runs it: each export a released version could write
+ *  imports into the current version as that release read it back. With `PETIT_COMPAT_OBSERVE` naming a
+ *  folder, each part writes what it read to `part-<n>.json` there (`scripts/internal/compat/compare.mts`). */
+export function releasedExportsPart(part: number): void {
+  const observedLog: Record<string, Record<string, Observed>> = {};
+  holdCompatClock();
+  afterAll(() => {
+    const dir = process.env.PETIT_COMPAT_OBSERVE;
+    if (!dir) return;
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `part-${part}.json`), JSON.stringify(observedLog, null, 1));
+  });
+  // One test per export the release itself imported, so a case's slow exports land in different parts.
+  const exports = releases.flatMap((release) => manifestOf(release).cases.flatMap((entry) => Object.entries(entry.exports)
+    .filter(([, exp]) => exp.reference.status === 'imported')
+    .map(([kind]) => [`${release}/${entry.id}`, kind, release, entry] as const)));
+  it.each(shardOf(exports, part, RELEASED_EXPORT_PARTS))('[FILE-09] %s %s imports as its release read it', async (key, kind, release, entry) => {
+    const readings = await readExports(release, entry, [kind]);
+    for (const [kind, , observed] of readings) (observedLog[key] ??= {})[kind] = observed;
+    if (process.env.PETIT_COMPAT_OBSERVE) return;
+    expectAsReleased(release, entry, readings);
+  });
+}
+

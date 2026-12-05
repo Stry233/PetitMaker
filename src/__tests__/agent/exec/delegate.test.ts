@@ -11,7 +11,6 @@ import { append, createLog, eventsOf } from '../../../agent/core/log';
 import type { SessionLog } from '../../../agent/core/log';
 import { answerGate, type Oversight } from '../../../agent/core/gates';
 import { runJob, type LoopDeps } from '../../../agent/core/loop';
-import { COMPACTION_RESERVE } from '../../../agent/core/compaction';
 import { retainedWrite } from '../../../agent/core/tool-result';
 import { SUBAGENT_MAX_TURNS } from '../../../agent/core/governor';
 import { helperInterrupted, helperResult, type HelperReport } from '../../../agent/core/nudges';
@@ -156,17 +155,6 @@ describe('exec/executor: delegate_task', () => {
     const delegate = makeDelegate([textTurn('unused')]);
     const r = await createExecutor(deps, { delegate }).execute({ callId: 'd0', name: 'delegate_task', args: brief({ skills: ['no-such-skill'] }) });
     expect(r.isError).toBe(true);
-    expect(delegate.adapter.requests).toHaveLength(0);
-  });
-
-  it("budgets the child job against the model's own context window", async () => {
-    const { deps } = setup();
-    // A brief larger than the window's free space cannot be folded, so the child ends before any request.
-    const delegate = makeDelegate([textTurn('Built it.')], { capabilities: { context: COMPACTION_RESERVE + 1_000 } });
-    const executor = createExecutor(deps, { delegate });
-
-    await executor.execute({ callId: 'd0', name: 'delegate_task', args: brief({ goal: 'Add a pond by the gate. '.repeat(400) }) });
-
     expect(delegate.adapter.requests).toHaveLength(0);
   });
 
@@ -423,48 +411,6 @@ describe('exec/executor: delegate_task', () => {
     expect(JSON.stringify(delegate.adapter.requests[0]!.messages)).toContain('Helper brief: strip');
   });
 
-  it('a brief without a label is not named by a number or an abbreviation that opens its goal', async () => {
-    const { deps } = setup();
-    const delegate = makeDelegate([textTurn('Nothing to do.'), textTurn('Nothing to do.')]);
-    const { label: _label, ...unnamed } = brief({ goal: '1. An oak grove around a clearing' });
-    const r = await createExecutor(deps, { delegate }).execute({ callId: 'd11', name: 'delegate_task', args: unnamed });
-    expect(r.content.split('\n')[0]).toBe('Helper result: 1. An oak grove around a');
-  });
-
-  it('a brief without a label is named by the opening of its goal', async () => {
-    const { deps } = setup();
-    const delegate = makeDelegate([textTurn('Nothing to do.'), textTurn('Nothing to do.')]);
-    const { label: _label, ...unnamed } = brief({ goal: 'An oak grove, around a clearing.' });
-    const r = await createExecutor(deps, { delegate }).execute({ callId: 'd7', name: 'delegate_task', args: unnamed });
-    expect(r.isError).toBe(false);
-    expect(r.content).toContain('Helper result: An oak grove');
-  });
-
-  it("detail.childOps records the child's ops in order, with a loaded playbook's identity", async () => {
-    const { deps } = setup();
-    const delegate = makeDelegate([
-      toolTurn([
-        { callId: 'c1', name: 'load_skill', args: { name: 'layout-patterns' } },
-        { callId: 'c2', name: 'load_skill', args: { name: 'no-such-skill' } },
-        paint('c3', 2, 2, 4, 4),
-      ]),
-      textTurn('Read the site, then raised the hill.'),
-    ]);
-    const executor = createExecutor(deps, { delegate });
-
-    const r = await executor.execute({ callId: 'd8', name: 'delegate_task', args: brief() });
-
-    expect(r.isError).toBe(false);
-    // The child's own log dies with the call; this list is the whole surviving record of its work.
-    expect(r.detail?.childOps).toEqual([
-      { name: 'load_skill', status: 'ok', skill: { name: 'layout-patterns', kind: 'method', title: 'Layout Patterns' } },
-      { name: 'load_skill', status: 'error' },
-      { name: 'draw_area', status: 'ok' },
-    ]);
-    expect(r.detail?.cells).toBeGreaterThan(0);
-    expect(r.detail?.childError).toBeUndefined();
-  });
-
   it("a child that ends in an incident reads failed with the error's class, and its ops still stand", async () => {
     const { state, deps } = setup();
     const delegate = makeDelegate([
@@ -503,51 +449,6 @@ describe('exec/executor: delegate_task', () => {
     expect(retainedWrite({ ...result, write: true })).toBe(true);
     expect(state.cells[2]![2]!.terrain?.elevation).toBe(1);
     expect(state.cells[10]![10]!.terrain).toBeNull();
-  });
-
-  it('onChildProgress reports rising op counts as the child works, and always clears on exit, even after an incident', async () => {
-    const { deps } = setup();
-    const calls: ({ task: string; opName?: string; ops: number } | null)[] = [];
-    const delegate = makeDelegate([
-      toolTurn([paint('c1', 2, 2, 3, 3)]),
-      toolTurn([{ callId: 'c2', name: 'inspect_region', args: { x1: 0, y1: 0, x2: 1, y2: 1 } }]),
-      { error: { cls: 'auth', detail: 'boom' } },
-    ]);
-    const rows: string[] = [];
-    delegate.onChildProgress = (callId, p) => { rows.push(callId); calls.push(p); };
-    const executor = createExecutor(deps, { delegate });
-
-    const r = await executor.execute({ callId: 'd12', name: 'delegate_task', args: brief({ goal: 'raise a hill and look around' }) });
-
-    expect(r.isError).toBe(true);
-    const withCounts = calls.filter((c): c is { task: string; opName?: string; ops: number } => c !== null);
-    expect(withCounts.map((c) => c.ops)).toEqual(expect.arrayContaining([0, 1, 2]));
-    expect(withCounts.every((c) => c.task === 'raise a hill and look around')).toBe(true);
-    expect(withCounts.find((c) => c.ops === 1)?.opName).toBe('draw_area');
-    expect(withCounts.find((c) => c.ops === 2)?.opName).toBe('inspect_region');
-    // The `finally` clears the lane whatever way the child ends, including an incident.
-    expect(calls[calls.length - 1]).toBeNull();
-    // Every report names the call that started the helper, so the panel can tell helpers apart.
-    expect(new Set(rows)).toEqual(new Set(['d12']));
-  });
-
-  /** `label` is the panel's short name for the lane; the goal rides beside it as the lane's line. */
-  it("carries the brief's label and goal through onChildProgress", async () => {
-    const { deps } = setup();
-    const calls: ({ task: string; opName?: string; ops: number; label?: string } | null)[] = [];
-    const delegate = makeDelegate([toolTurn([{ callId: 'c1', name: 'inspect_region', args: { x1: 0, y1: 0, x2: 1, y2: 1 } }]), textTurn('done')]);
-    delegate.onChildProgress = (_callId, p) => calls.push(p);
-    const executor = createExecutor(deps, { delegate });
-
-    await executor.execute({
-      callId: 'd13', name: 'delegate_task',
-      args: brief({ goal: 'plant an oak grove north of the lake', label: 'north grove' }),
-    });
-
-    const withCounts = calls.filter((c): c is { task: string; opName?: string; ops: number; label?: string } => c !== null);
-    expect(withCounts.length).toBeGreaterThan(0);
-    expect(withCounts.every((c) => c.label === 'north grove')).toBe(true);
-    expect(withCounts.every((c) => c.task === 'plant an oak grove north of the lake')).toBe(true);
   });
 
   it('a delegate_task left unresolved by a reload is never re-executed: the resume synthesizes a refusal', async () => {
@@ -679,5 +580,98 @@ describe('exec/executor: what the lead model reads of a helper', () => {
     });
     expect(result).toMatchObject({ content: expected, isError: true });
     expect(next).toContain(inJson(expected));
+  });
+});
+
+const raise = (callId: string, x1: number, x2: number) =>
+  ({ callId, name: 'draw_area', args: { x: x1, y: 4, reads_as: 'a bed', rows: Array.from({ length: 5 }, () => '1'.repeat(x2 - x1 + 1)) } });
+
+/** Helpers briefed in one turn work at the same time: each starts before another has finished, their
+ *  edits reach the map one at a time, and each result is filed against its own call. */
+describe('helpers briefed in one turn', () => {
+  it('work at the same time, each inside its own bounds', async () => {
+    const state = makeState(40, 20);
+    const exec = createCommandExecutor(state, createDefaultRegistry(), new EventBus<EditorEvents>());
+    const deps: AgentToolDeps = { getState: () => state, getExecutor: () => exec, getRegion: () => [] };
+    const parentLog = createLog();
+    // One script serves both helpers in the order they ask. Working in turn, the first helper would
+    // take both paint turns and be refused the second, which lies in the other's bounds.
+    const helpers = createScriptedAdapter([
+      toolTurn([raise('a1', 4, 8)]), toolTurn([raise('b1', 26, 30)]),
+      textTurn('West terrace raised.'), textTurn('East terrace raised.'), textTurn('West terrace raised.'), textTurn('East terrace raised.'),
+    ]);
+    const delegate: DelegateOpts = {
+      adapter: helpers, model: 'scripted-model', system: 'you are a helper', oversight: 'yolo',
+      signal: new AbortController().signal, log: parentLog,
+    };
+    const lead = createScriptedAdapter([
+      toolTurn([
+        { callId: 'west', name: 'delegate_task', args: { label: 'west', x1: 0, y1: 0, x2: 18, y2: 19, goal: 'raise a terrace' } },
+        { callId: 'east', name: 'delegate_task', args: { label: 'east', x1: 20, y1: 0, x2: 39, y2: 19, goal: 'raise a terrace' } },
+      ]),
+      textTurn('Both terraces are raised.'),
+    ]);
+    const loopDeps: LoopDeps = {
+      adapter: lead, model: 'scripted-model', system: 'you are the lead', tools: wireSchemas(),
+      executor: createExecutor(deps, { delegate }), oversight: 'yolo', sameModel: true,
+      signal: new AbortController().signal, undoStackSize: () => exec.historyDepth(),
+    };
+    append(parentLog, { kind: 'order', text: 'raise two terraces', mapContext: '' });
+
+    expect(await runJob(parentLog, loopDeps)).toBe('done');
+
+    expect(state.cells[6]![6]!.terrain).not.toBeNull();
+    expect(state.cells[6]![28]!.terrain).not.toBeNull();
+    const results = eventsOf(parentLog).filter((e): e is Extract<SessionEvent, { kind: 'toolResult' }> => e.kind === 'toolResult');
+    expect(results.map((r) => [r.callId, r.isError])).toEqual([['west', false], ['east', false]]);
+    expect(results[0]!.content).toContain('West terrace raised.');
+    expect(results[1]!.content).toContain('East terrace raised.');
+  });
+
+  it('do not start when a pause arrives while the turn is still being admitted, and run when the job resumes', async () => {
+    const state = makeState(40, 20);
+    const exec = createCommandExecutor(state, createDefaultRegistry(), new EventBus<EditorEvents>());
+    const deps: AgentToolDeps = { getState: () => state, getExecutor: () => exec, getRegion: () => [] };
+    const parentLog = createLog();
+    const helpers = createScriptedAdapter([
+      toolTurn([raise('a1', 4, 8)]), toolTurn([raise('b1', 26, 30)]),
+      textTurn('West terrace raised.'), textTurn('East terrace raised.'), textTurn('West terrace raised.'), textTurn('East terrace raised.'),
+    ]);
+    // Under checkpoint oversight every hand-over waits for the user's yes.
+    const delegate: DelegateOpts = {
+      adapter: helpers, model: 'scripted-model', system: 'you are a helper', oversight: 'yolo',
+      signal: new AbortController().signal, log: parentLog,
+    };
+    const lead = createScriptedAdapter([
+      toolTurn([
+        { callId: 'west', name: 'delegate_task', args: { label: 'west', x1: 0, y1: 0, x2: 18, y2: 19, goal: 'raise a terrace' } },
+        { callId: 'east', name: 'delegate_task', args: { label: 'east', x1: 20, y1: 0, x2: 39, y2: 19, goal: 'raise a terrace' } },
+      ]),
+      textTurn('Both terraces are raised.'), textTurn('Both terraces are raised.'),
+    ]);
+    const loopDeps: LoopDeps = {
+      adapter: lead, model: 'scripted-model', system: 'you are the lead', tools: wireSchemas(),
+      executor: createExecutor(deps, { delegate }), oversight: 'checkpoint', sameModel: true,
+      signal: new AbortController().signal, undoStackSize: () => exec.historyDepth(),
+    };
+    append(parentLog, { kind: 'order', text: 'raise two terraces', mapContext: '' });
+    const gates = () => eventsOf(parentLog).filter((e): e is Extract<SessionEvent, { kind: 'gateAsked' }> => e.kind === 'gateAsked');
+    const settle = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); };
+
+    const first = runJob(parentLog, loopDeps);
+    await settle();
+    answerGate(parentLog, gates()[0]!.gateId, 'allow');
+    await settle();
+    // The pause lands while the second hand-over still waits for its yes.
+    append(parentLog, { kind: 'pauseRequested' });
+    answerGate(parentLog, gates()[1]!.gateId, 'allow');
+    expect(await first).toBe('paused');
+    expect(helpers.requests).toHaveLength(0);
+    expect(state.cells[6]![6]!.terrain).toBeNull();
+
+    append(parentLog, { kind: 'resumed' });
+    expect(await runJob(parentLog, loopDeps)).toBe('done');
+    expect(state.cells[6]![6]!.terrain).not.toBeNull();
+    expect(state.cells[6]![28]!.terrain).not.toBeNull();
   });
 });

@@ -133,11 +133,17 @@ function footprintGap(a: Rect, b: Rect): number {
   return Math.max(gx, gy);
 }
 
+let widest: { items: readonly CatalogItem[]; radius: number } | undefined;
+
 /** The largest `exclusionRadius` the catalog holds: how far a neighbour's own spacing reaches. */
-function widestExclusion(): number {
-  let widest = 0;
-  for (const i of getAllItems()) widest = Math.max(widest, findTrait(i, 'exclusionRadius')?.radius ?? 0);
-  return widest;
+export function widestExclusion(): number {
+  const items = getAllItems();
+  if (widest?.items !== items) {
+    let radius = 0;
+    for (const i of items) radius = Math.max(radius, findTrait(i, 'exclusionRadius')?.radius ?? 0);
+    widest = { items, radius };
+  }
+  return widest.radius;
 }
 
 /**

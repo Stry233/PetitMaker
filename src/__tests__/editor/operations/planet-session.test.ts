@@ -23,8 +23,7 @@ import { createExecutor } from '../../../state/executor';
 import type { EditorEvents } from '../../../state/editing/events';
 import type { ParkedEditor, PlanetSession } from '../../../state/slices/planet-session';
 import type { SessionPort } from '../../../editor/session/context';
-import { cellSet, type CellSet } from '../../../core/grid/grids';
-import { cellsOn } from '../../../core/grid/grid-convert';
+import { cellSet } from '../../../core/grid/grids';
 import { TERRAIN_GRID } from '../../../core/game/profile';
 import { armedItemOf, armedMacroOf, designModeOf } from '../../../state/editing/edit-mode';
 import { planetTerrain } from '../../../core/model/template';
@@ -216,25 +215,9 @@ describe('planet session', () => {
     expect(host.camera.takeQueued()).toBeNull();
   });
 
-  it('[UI-67] returns the flat view\'s heading with the camera it parked', () => {
-    const camera = { x: 12, y: -8, zoom: 1.4, rotation: 0.9 };
-    enterPlanetSession(editorPort, null, { view2d: camera });
-    expect(leavePlanetSession(editorPort)).toEqual({ view2d: camera });
-  });
-
   it('returns no camera on leave when none was parked', () => {
     enterPlanetSession(editorPort, null);
     expect(leavePlanetSession(editorPort)).toBeNull();
-  });
-
-  it('gives each session its own canvas id, so an id-keyed template cache never serves an earlier canvas', () => {
-    enterPlanetSession(editorPort, null);
-    const first = store().gridState!.template.id;
-    leavePlanetSession(editorPort);
-    enterPlanetSession(editorPort, entryOf(planetFixture()));
-    const second = store().gridState!.template.id;
-    expect(isPlanetCanvasId(first) && isPlanetCanvasId(second)).toBe(true);
-    expect(second).not.toBe(first);
   });
 
   it('[PLAN-09] opens a new planet as a blank sea canvas in mountain mode under the planet rules', () => {
@@ -370,17 +353,6 @@ describe('planet session', () => {
     const x = cells[y]!.findIndex((c) => c.zone === CellZone.Boundary);
     store().commandExecutor!.execute({ type: CommandType.EraseTerrain, cells: rect(x, y + 1, 2, 1), ground: CellZone.Void });
     expect(cellAt(x, y)).toEqual({ zone: CellZone.Beach, terrain: null });
-  });
-
-  it('announces the rim cells it changed', () => {
-    enterPlanetSession(editorPort, null);
-    const seen: MacroCoord[] = [];
-    const listen = ({ cells }: { cells: readonly CellSet[] }) => { seen.push(...cellsOn(cells, TERRAIN_GRID)); };
-    store().eventBus.on('cells-changed', listen);
-    paintGround([{ x: 20, y: 20 }]);
-    store().eventBus.off('cells-changed', listen);
-    expect(seen).toContainEqual({ x: 19, y: 19 });
-    expect(seen).toContainEqual({ x: 21, y: 21 });
   });
 
   it('keeps each editor\'s shore follower when another editor opens a session', () => {

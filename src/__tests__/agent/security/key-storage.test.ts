@@ -197,3 +197,25 @@ describe('vault upgrade over refusing storage', () => {
     expect(stored().keysSealed).toEqual(SEALED);
   });
 });
+
+describe('the rest of the settings record', () => {
+  beforeEach(() => backing.clear());
+
+  it('survives corrupted storage by falling back to defaults', () => {
+    backing.set('petit-agent-settings-v1', '{not json');
+    expect(loadAgentSettings().provider).toBe('claude');
+  });
+
+  it('round-trips customBaseUrl (plain, not obfuscated: it is not a secret)', () => {
+    const s = loadAgentSettings();
+    saveAgentSettings({ ...s, provider: 'custom', customBaseUrl: 'https://genai.example.edu/api' }, newSealState());
+    const back = loadAgentSettings();
+    expect(back.provider).toBe('custom');
+    expect(back.customBaseUrl).toBe('https://genai.example.edu/api');
+  });
+
+  it('treats an empty stored customBaseUrl as unset', () => {
+    saveAgentSettings({ ...loadAgentSettings(), customBaseUrl: undefined }, newSealState());
+    expect(loadAgentSettings().customBaseUrl).toBeUndefined();
+  });
+});

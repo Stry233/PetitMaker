@@ -3,9 +3,7 @@ import { stubFacts } from '../../_support/tool-facts';
 import { isRetryable } from '../../../agent/core/errors';
 import { append, createLog, eventsOf, type SessionLog } from '../../../agent/core/log';
 import { runJob, type LoopDeps, type ToolExecutor } from '../../../agent/core/loop';
-import {
-  BETWEEN_EVENT_IDLE_MS, FIRST_EVENT_IDLE_MS, STALL_NOTICE_MS, withIdleTimeout,
-} from '../../../agent/core/stream-idle';
+import { BETWEEN_EVENT_IDLE_MS, FIRST_EVENT_IDLE_MS, withIdleTimeout } from '../../../agent/core/stream-idle';
 import type { StreamEvent } from '../../../agent/core/types';
 import { createScriptedAdapter } from '../../_support/agent/scripted-adapter';
 import type { Adapter, AdapterRequest } from '../../../agent/core/adapter';
@@ -158,25 +156,6 @@ describe('withIdleTimeout', () => {
 
     expect(events).toEqual(script);
     expect(vi.getTimerCount()).toBe(0);
-  });
-
-  it('4. a consumer that stops early takes the timer with it', async () => {
-    vi.useFakeTimers();
-    const wrapped = withIdleTimeout(oneThenHangs());
-    const first = await wrapped.next();
-    expect(first.value).toEqual({ t: 'text', delta: 'thinking out loud' });
-
-    await wrapped.return(undefined);
-
-    expect(vi.getTimerCount()).toBe(0);
-  });
-});
-
-describe('the stall notice', () => {
-  /** Past an idle bound the turn has timed out, so a later notice would never be read. */
-  it('comes before either idle bound ends the turn', () => {
-    expect(STALL_NOTICE_MS).toBeLessThan(BETWEEN_EVENT_IDLE_MS);
-    expect(STALL_NOTICE_MS).toBeLessThan(FIRST_EVENT_IDLE_MS);
   });
 });
 

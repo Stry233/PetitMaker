@@ -23,8 +23,6 @@ const IN_APP_TOKENS: readonly string[] = [
   'alipayclient',
   'dingtalk',
   'baiduboxapp',
-  'ucbrowser',
-  'quark',
   'kakaotalk',
   'line/',
   'fban', 'fbav', 'fb_iab', // Facebook
@@ -34,6 +32,10 @@ const IN_APP_TOKENS: readonly string[] = [
   'linkedinapp',
   'pinterest',
 ];
+
+/** Tokens of standalone browsers on cut-down engines, told to open the page elsewhere as an app's
+ *  built-in browser is, though their own menu adds a page to the home screen. Lowercase substrings. */
+const LIMITED_BROWSER_TOKENS: readonly string[] = ['ucbrowser', 'quark'];
 
 /** What the page reads of its browser: the agent and how many touches its screen takes. */
 export interface BrowserEnv { userAgent: string; maxTouchPoints: number }
@@ -64,16 +66,25 @@ function isBareIosWebView(env: BrowserEnv): boolean {
   return !/(safari|crios|fxios|edgios|opios|chrome)/.test(env.userAgent.toLowerCase());
 }
 
-/** Android's WebView says so directly, via the `; wv` build token. */
+/** Tokens of browsers of their own built on Android's system WebView, which keep its `; wv` token. */
+const WEBVIEW_BROWSER_TOKENS: readonly string[] = ['vivobrowser'];
+
+/** Android's WebView says so directly, via the `; wv` build token, unless a browser of its own wraps it. */
 function isAndroidWebView(ua: string): boolean {
-  return /android/.test(ua) && /;\s*wv\)/.test(ua);
+  return /android/.test(ua) && /;\s*wv\)/.test(ua) && !WEBVIEW_BROWSER_TOKENS.some((token) => ua.includes(token));
 }
 
-/** The decision over what the page reads of its browser. */
-function isInAppBrowserEnv(env: BrowserEnv): boolean {
+/** Whether the page runs inside another app rather than in a browser of its own. */
+function isAppBuiltInEnv(env: BrowserEnv): boolean {
   const ua = env.userAgent.toLowerCase();
   if (IN_APP_TOKENS.some((token) => ua.includes(token))) return true;
   return isAndroidWebView(ua) || isBareIosWebView(env);
+}
+
+/** The decision over what the page reads of its browser: another app's, or a cut-down one. */
+function isInAppBrowserEnv(env: BrowserEnv): boolean {
+  const ua = env.userAgent.toLowerCase();
+  return LIMITED_BROWSER_TOKENS.some((token) => ua.includes(token)) || isAppBuiltInEnv(env);
 }
 
 /** The live answer for this page, false where there is no navigator (SSR / tests). */
@@ -82,17 +93,38 @@ export function isInAppBrowser(): boolean {
   return env !== null && isInAppBrowserEnv(env);
 }
 
+/** HarmonyOS 5 and later name OpenHarmony and not Android; its browsers are ArkWeb, a Chromium that
+ *  fires `beforeinstallprompt` though the browser may open no dialog for it. */
+const OPEN_HARMONY_UA = /\bopenharmony\b/i;
+
+/** Huawei's browser on Android names itself so; its menu has Add to desktop, as on HarmonyOS. */
+const HUAWEI_BROWSER_UA = /\bhuaweibrowser\//i;
+
 /**
- * Whether the page runs in an iPhone or iPad browser whose Share menu offers Add to Home Screen:
- * Safari, or another browser holding Apple's web-browser entitlement, which WebKit requires of any
- * app offering it (webkit.org/blog/13878). The Google app (`GSA/`) is a search app that holds none,
- * though its agent carries Safari's token. False where there is no navigator (SSR / tests).
+ * Where the browser's own menu adds the page to the home screen, the way left when the page can open
+ * no dialog for it: `share`, an iPhone or iPad browser whose Share menu has Add to Home Screen, which
+ * WebKit allows only to Safari and browsers holding Apple's web-browser entitlement
+ * (webkit.org/blog/13878; the Google app, `GSA/`, holds none though its agent carries Safari's token);
+ * `menu`, a HarmonyOS browser or Huawei's on Android, whose menu has Add to desktop; `android`, any
+ * other Android browser, whose menu names it Add to home screen or Add to desktop; null elsewhere,
+ * in an app's built-in browser, and where there is no navigator (SSR / tests).
  */
-export function addsToHomeScreen(): boolean {
+export function homeScreenSteps(): 'share' | 'menu' | 'android' | null {
   const env = browserEnv();
-  return env !== null && isAppleTouchOs(env) && !isInAppBrowserEnv(env) && !/\bgsa\//i.test(env.userAgent);
+  if (env === null || isAppBuiltInEnv(env)) return null;
+  if (OPEN_HARMONY_UA.test(env.userAgent) || HUAWEI_BROWSER_UA.test(env.userAgent)) return 'menu';
+  if (/\bandroid\b/i.test(env.userAgent)) return 'android';
+  return isAppleTouchOs(env) && !/\bgsa\//i.test(env.userAgent) ? 'share' : null;
 }
 
+
+/** Whether the browser asks the visitor before keeping a site's storage: Gecko (Firefox, not Firefox on
+ *  iOS, which is WebKit) shows a permission prompt for `navigator.storage.persist()`, where Chromium
+ *  and WebKit decide silently. False where there is no navigator. */
+export function asksBeforeKeepingStorage(): boolean {
+  const env = browserEnv();
+  return env !== null && /\bgecko\/\d/i.test(env.userAgent) && /\bfirefox\//i.test(env.userAgent);
+}
 
 const PROBE_WIDTH = 200;
 const PROBE_ZOOM = 0.5;

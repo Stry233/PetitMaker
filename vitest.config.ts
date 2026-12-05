@@ -3,15 +3,11 @@ import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { catalogInlinePlugin } from './scripts/catalog-inline-plugin.mts';
 import { HANG_MS, SLOW_HANG_MS } from './src/__tests__/_support/limits.ts';
 
-// Browser journeys, timing benches and the slow tier each run as their own project, outside `npm run test:run`.
+// Browser journeys run as their own project, by hand, outside `npm run test:run`.
 const E2E = ['**/*.e2e.*'];
-const PERF = ['src/__tests__/perf/**/*.perf.test.ts'];
-/** Product files that take ten seconds or more on a hosted runner; they run nightly and before a
- *  publication. A withheld one is `<name>.slow.internal.test.*`, keeping `.internal.test.` whole for the
- *  export. A tooling file's `.slow.` name only marks it, since the tooling project runs it. */
-export const SLOW = ['src/**/*.slow.test.*', 'src/**/*.slow.internal.test.*'];
 /** Tests that read the source tree as text to hold a contract (layering, doors, purity, game facts,
  *  motion, type sizes, store writes). `vitest related` follows imports and never selects them, so they
  *  run in `npm run guards`, outside `npm run test:run`. */
@@ -22,7 +18,7 @@ export const CONTRACTS = ['src/**/*.contract.test.ts', 'scripts/**/*.contract.te
  *  script tests, so there the design evaluation's are the project's only files. */
 export const TOOLING = ['scripts/**/*.test.mts', 'scripts/**/*.test.ts', 'scripts/**/*.test.tsx', 'src/__tests__/_support/design-eval/**/*.test.ts'];
 const UNIT = ['src/**/*.test.ts', 'src/**/*.test.tsx'];
-export const UNIT_EXCLUDE = [...configDefaults.exclude, ...E2E, ...PERF, ...SLOW, ...CONTRACTS, ...TOOLING];
+export const UNIT_EXCLUDE = [...configDefaults.exclude, ...E2E, ...CONTRACTS, ...TOOLING];
 
 /**
  * Test folders whose files may share one module graph per worker. Editing tools, the editor layer, the
@@ -51,7 +47,7 @@ const ROOT = import.meta.dirname;
 /** Unit test files that share one module graph per worker; every other unit file runs isolated. */
 export const SHARED_UNIT_FILES = globSync(SHARED_FOLDERS.map((dir) => `${dir}*.test.{ts,tsx,mts}`), { cwd: ROOT })
   .map((p) => p.split('\\').join('/'))
-  .filter((p) => !/\.(e2e|slow|contract)\./.test(p) && !NEEDS_ISOLATION.test(readFileSync(join(ROOT, p), 'utf8')))
+  .filter((p) => !/\.(e2e|contract)\./.test(p) && !NEEDS_ISOLATION.test(readFileSync(join(ROOT, p), 'utf8')))
   .sort();
 
 /** A worktree links the main checkout's packages (`scripts/internal/worktree/setup.mts`), and Vite
@@ -59,7 +55,7 @@ export const SHARED_UNIT_FILES = globSync(SHARED_FOLDERS.map((dir) => `${dir}*.t
 const PACKAGES_HOME = dirname(realpathSync(join(ROOT, 'node_modules')));
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), catalogInlinePlugin()],
   server: { fs: { allow: [...new Set([ROOT, PACKAGES_HOME])] } },
   test: {
     globals: true,
@@ -91,19 +87,16 @@ export default defineConfig({
     // Forked processes, not worker threads: under threads the files that open the assistant panel in
     // a beforeAll hang on the hosted Linux runners, while the two pools tie on a workstation.
     projects: [
-      // `npm run test:run` runs both unit projects, the product's fast tier; together they hold every unit file but the contracts and the tooling exactly once.
+      // `npm run test:run` runs both unit projects, the product's one tier; together they hold every unit file but the contracts and the tooling exactly once.
       { extends: true, test: { name: 'unit-isolated', include: UNIT, exclude: [...UNIT_EXCLUDE, ...SHARED_UNIT_FILES] } },
       // Modules load once per worker instead of once per file, which saves the import cost.
       { extends: true, test: { name: 'unit-shared', include: SHARED_UNIT_FILES, exclude: UNIT_EXCLUDE, isolate: false } },
       // A contract only reads files and fact tables, so one module graph per worker serves them all and
       // shares the parse cache of `_support/source-graph.ts`.
-      { extends: true, test: { name: 'contracts', include: CONTRACTS, exclude: [...configDefaults.exclude, ...E2E, ...PERF, ...SLOW], isolate: false } },
-      { extends: true, test: { name: 'slow', include: SLOW, exclude: [...configDefaults.exclude, ...E2E, ...PERF], testTimeout: SLOW_HANG_MS, hookTimeout: SLOW_HANG_MS } },
-      // Its `.slow.` files keep the slow tier's limit, which only catches a hang.
-      { extends: true, test: { name: 'tooling', include: TOOLING, exclude: [...configDefaults.exclude, ...E2E, ...PERF, ...CONTRACTS], testTimeout: SLOW_HANG_MS, hookTimeout: SLOW_HANG_MS } },
+      { extends: true, test: { name: 'contracts', include: CONTRACTS, exclude: [...configDefaults.exclude, ...E2E], isolate: false } },
+      // The tooling's slow files keep a longer limit, which only catches a hang.
+      { extends: true, test: { name: 'tooling', include: TOOLING, exclude: [...configDefaults.exclude, ...E2E, ...CONTRACTS], testTimeout: SLOW_HANG_MS, hookTimeout: SLOW_HANG_MS } },
       { extends: true, test: { name: 'e2e', include: E2E.map((p) => `src/${p}`) } },
-      // The benches keep the DOM environment their recorded baselines were taken in.
-      { extends: true, test: { name: 'perf', include: PERF, environment: 'jsdom' } },
     ],
   },
   // Asset imports resolve to file URLs as in the dev server; the cursor tests read the file names.

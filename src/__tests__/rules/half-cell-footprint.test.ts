@@ -6,8 +6,6 @@ import { TerrainType } from '../../core/model/types';
 import { makeState, placeCmd, setTerrain } from '../_support/map-state';
 import { __setCatalogItem } from '../../state/catalog';
 import { ItemCategory } from '../../config/catalog/categories';
-import { bodyCells } from '../../core/grid/footprint';
-import { HALF_GRID } from '../../core/game/profile';
 import { coatingStripFor } from '../../tools/placement/coatings';
 
 __setCatalogItem({
@@ -34,13 +32,6 @@ describe('a footprint with a half-cell side', () => {
     setTerrain(state, 1, 2, TerrainType.Water, 0);
     // Water at cell 1 lies past [2.5, 4) as water at cell 4 lies past [2, 3.5).
     expect(traitPlacementRule.validate(bench(2.5, 2), state).flatMap((e) => e.cells.map(({ x, y }) => ({ x, y })))).toEqual([{ x: 4, y: 2 }]);
-  });
-
-  it('is drawn as the half-grid cells that tile it, and a whole one as unit squares', () => {
-    expect(bodyCells({ x: 2.5, y: 1, w: 1.5, h: 1 })).toEqual(
-      [{ x: 5, y: 2 }, { x: 6, y: 2 }, { x: 7, y: 2 }, { x: 5, y: 3 }, { x: 6, y: 3 }, { x: 7, y: 3 }].map((c) => ({ ...c, grid: HALF_GRID })),
-    );
-    expect(bodyCells({ x: 2.5, y: 1, w: 2, h: 1 })).toEqual([{ x: 2.5, y: 1 }, { x: 3.5, y: 1 }]);
   });
 
   it('strips the roads under every cell it covers, wholly or in part', () => {

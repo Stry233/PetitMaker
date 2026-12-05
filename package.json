@@ -1,7 +1,7 @@
 {
   "name": "petitmaker",
   "private": true,
-  "version": "2.2.1053",
+  "version": "2.2.1219",
   "type": "module",
   "homepage": "https://petitmaker.cc/",
   "repository": {
@@ -22,21 +22,20 @@
     "preview": "vite preview",
     "test": "vitest --project 'unit-*'",
     "test:run": "vitest run --project 'unit-*'",
-    "test:slow": "vitest run --project slow",
     "test:tooling": "vitest run --project tooling",
-    "test:all": "vitest run --project 'unit-*' --project contracts --project slow --project tooling",
-    "test:spec": "vitest run --project 'unit-*' --project slow src/__tests__/spec",
+    "test:all": "vitest run --project 'unit-*' --project contracts --project tooling",
+    "test:spec": "vitest run --project 'unit-*' src/__tests__/spec",
     "spec:report": "node scripts/spec-report.mts",
     "check": "npm run lint && npm run lint:exports && npm run guards && npm run build:web && npm run test:run",
-    "preflight": "node scripts/internal/publish/preflight.mts",
     "test:related": "vitest related --run --project 'unit-*' --project tooling",
     "test:changed": "vitest run --project 'unit-*' --project tooling --changed",
+    "test:boot": "[ ! -d scripts/internal ] || playwright test --project boot",
     "test:e2e": "vitest run --project e2e --no-file-parallelism",
-    "test:journeys": "vitest run --project e2e src/__tests__/e2e/journey-smoke.e2e.internal.test.ts",
-    "test:perf": "PETIT_PERF=1 vitest run --project perf --no-file-parallelism",
+    "test:journeys": "[ ! -d scripts/internal ] || playwright test --project journeys",
     "lint": "tsc -p tsconfig.json && tsc -p scripts/tsconfig.json && tsc -p src/__tests__/tsconfig.json && eslint --cache --cache-location node_modules/.cache/eslint/ src scripts security vite.config.ts vitest.config.ts",
     "lint:exports": "[ ! -d scripts/internal ] || knip",
     "guards": "([ ! -d scripts/internal ] || (node scripts/internal/guards/changelog-entries.mts && node scripts/internal/guards/spec-requirements.mts && node scripts/internal/guards/allowlist-growth.mts && node scripts/internal/guards/number-spec-ids.mts --check && node scripts/internal/guards/rig-imports.mts)) && vitest run --project contracts",
+    "data:refresh": "[ ! -d scripts/internal ] || (vite-node scripts/internal/moderation/refresh-dictionaries.mts && vite-node scripts/internal/agent-eval/refresh-model-catalog.mts)",
     "docs:generate": "vite-node scripts/generate-reference.mts",
     "docs:check": "vite-node scripts/generate-reference.mts --check",
     "legal:licenses": "vite-node scripts/license-audit.mts",
@@ -81,7 +80,9 @@
     "zustand": "^4.5.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.65.1",
     "@testing-library/react": "^16.3.3",
     "@types/earcut": "^3.2.4",
     "@types/node": "^26.6.6",
@@ -89,8 +90,10 @@
     "@types/react-dom": "^18.3.1",
     "@types/three": "^0.169.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "dependency-cruiser": "18.9.0",
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fast-check": "4.11.0",
     "jsdom": "^25.0.1",
     "knip": "5.88.1",
     "pinyin-pro": "3.29.5",
@@ -104,6 +107,7 @@
     "vitest": "^5.1.0"
   },
   "overrides": {
-    "qs": "6.16.1"
+    "qs": "6.16.1",
+    "ws": "8.23.0"
   }
 }

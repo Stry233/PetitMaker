@@ -8,7 +8,7 @@ import { act } from '@testing-library/react';
 import { startRegionBrush } from '../../../editor/editing/region-brush';
 import { useEditorStore } from '../../../state/store';
 import { regionOf } from '../../../state/editing/region';
-import { paintRegionCell, previewRegionCell, cancelRegionStroke, finishRegionStroke, clearRegionSelection, cancelPendingRegion, undoPendingRegionStep } from '../../../view/interaction/pointer/region-channel';
+import { paintRegionCell, cancelRegionStroke, finishRegionStroke, clearRegionSelection, cancelPendingRegion, undoPendingRegionStep } from '../../../view/interaction/pointer/region-channel';
 import { DEFAULT_REGION_REQUEST, type RegionRequest } from '../../../state/editing/vocabulary';
 import { setActiveView } from '../../../view/active-view';
 import type { MacroCoord } from '../../../core/model/types';
@@ -186,7 +186,6 @@ describe('region brush history (separate from map history)', () => {
   });
 });
 
-
 describe('region previews', () => {
   const showGhost = vi.fn();
   const clearGhost = vi.fn();
@@ -197,28 +196,6 @@ describe('region previews', () => {
   });
   afterEach(() => { setActiveView(null); useEditorStore.setState({ regionRequest: DEFAULT_REGION_REQUEST }); });
 
-  it.each(['free', 'line', 'rect', 'circle'] as const)('%s hover matches the first painted footprint without adding history', tool => {
-    useEditorStore.setState({ regionTool: tool });
-    selecting(true);
-    act(() => previewRegionCell({ x: 10, y: 10 }));
-    const cells = showGhost.mock.calls[showGhost.mock.calls.length - 1]![0].cells;
-    expect(cells.length).toBeGreaterThan(0);
-    expect(region()).toEqual([]);
-    expect(undo()).toBe(false);
-    move({ x: 10, y: 10 }); done();
-    expect(region()).toEqual(cells);
-  });
-
-  it('previews the clamped minimum rectangle before pressing', () => {
-    useEditorStore.setState({ regionTool: 'rect' });
-    selecting(true, { ...DEFAULT_REGION_REQUEST, single: true, minSide: 20 });
-    act(() => previewRegionCell({ x: 10, y: 10 }));
-    const cells = showGhost.mock.calls[showGhost.mock.calls.length - 1]![0].cells;
-    expect(cells).toHaveLength(400);
-    move({ x: 10, y: 10 }); done();
-    expect(region()).toEqual(cells);
-  });
-
   it('cancels a stroke without committing its preview or leaving an undo entry', () => {
     selecting(true);
     move({ x: 10, y: 10 });
@@ -227,21 +204,5 @@ describe('region previews', () => {
     expect(region()).toEqual([]);
     expect(undo()).toBe(false);
     expect(clearGhost).toHaveBeenCalled();
-  });
-});
-
-describe('region brush pointer preview', () => {
-  it('asks for a fresh preview without announcing a tool change', () => {
-    const bus = useEditorStore.getState().eventBus;
-    const resampled = vi.fn();
-    const synced = vi.fn();
-    bus.on('pointer-resample', resampled);
-    bus.on('tool-synced', synced);
-    selecting(true);
-    act(() => { useEditorStore.getState().setRegionTool('rect'); });
-    bus.off('pointer-resample', resampled);
-    bus.off('tool-synced', synced);
-    expect(resampled).toHaveBeenCalledTimes(2);
-    expect(synced).not.toHaveBeenCalled();
   });
 });

@@ -22,7 +22,7 @@ const THIN = SCAN_PROFILE.tracking.thinning;
 type Motion = { readonly dx: number; readonly dy: number };
 
 /** Which distinct frames tracking keeps, from the camera's motion since the last kept frame. */
-export class MotionThinner {
+class MotionThinner {
   private lastKept = -1;
   /** Rectified pixels per distinct frame on each axis since the last kept frame; null when unknown. */
   private speed: { x: number; y: number } | null = null;
@@ -82,7 +82,7 @@ const wrap = (d: number, p: number): number => ((((d % p) + 1.5 * p) % p) - p / 
  *  the lines' by a few percent, so the phase drifts with the position: it is fitted as a line in
  *  the position, robustly (the median of the pairwise slopes and of the intercepts), each phase
  *  unwrapped against the one before it. */
-export class LinePrior {
+class LinePrior {
   private readonly reads = { x: [] as { at: number; phase: number }[], y: [] as { at: number; phase: number }[] };
   private readonly misses = { x: 0, y: 0 };
 

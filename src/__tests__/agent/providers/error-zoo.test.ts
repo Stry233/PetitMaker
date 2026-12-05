@@ -536,3 +536,29 @@ describe('the zoo: a platform that sent nothing does not read as a model that sa
     expect(slept).toEqual([]);
   });
 });
+
+describe('classifying a message with no status, and account refusals', () => {
+  it('classifies by message when there is no status', () => {
+    expect(classify({ message: 'Failed to fetch' }).cls).toBe('network');
+    expect(classify({ message: 'context length exceeded: 210000 tokens > 200000' }).cls).toBe('overflow');
+    expect(classify({ message: 'insufficient_quota' }).cls).toBe('quota');
+  });
+  it('reads a refusal that asks for the account to be linked or verified as an account fault, not a refused key', () => {
+    expect(classify({ status: 401, message: 'Please bind your Alibaba Cloud account before use.' }).cls).toBe('account');
+    expect(classify({ status: 403, message: 'For account security, please complete your profile via email verification.' }).cls).toBe('account');
+    expect(classify({ status: 403, message: 'please make sure your associated Aliyun account is real-name verified' }).cls).toBe('account');
+    expect(classify({ status: 401, message: 'Invalid API key' }).cls).toBe('auth');
+    expect(classify({ status: 500, message: 'email verification service is down' }).cls).toBe('overloaded');
+  });
+  it('a plain 403 with no billing words reads as auth, not quota', () => {
+    expect(classify({ status: 403, message: 'forbidden' }).cls).toBe('auth');
+  });
+  it('a timed-out connection is a network fault: the SDK carries no status for one', () => {
+    // `APIConnectionTimeoutError` (both SDKs) carries this wording and no status; a status-only ladder
+    // would file it under the unretryable `unknown`.
+    expect(classify({ message: 'Request timed out.' }).cls).toBe('network');
+    expect(classify({ message: 'The operation timed out' }).cls).toBe('network');
+    expect(classify({ message: 'upstream timeout' }).cls).toBe('network');
+    expect(isRetryable(classify({ message: 'Request timed out.' }).cls)).toBe(true);
+  });
+});

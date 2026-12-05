@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placementBlockers, placementOverlapRule } from '../../rules/placement-overlap';
+import { placementOverlapRule } from '../../rules/placement-overlap';
 import { bumpObjectsVersion } from '../../core/model/grid-model';
 import { CommandType, type GridState, type PlacedObject } from '../../core/model/types';
 import { PLACEMENT_GRID } from '../../core/game/profile';
@@ -97,16 +97,5 @@ describe('V-PLACE-OVERLAP: solid footprints never overlap', () => {
   it('refuses a second road on the same road layer', () => {
     const roads = withObjects(at('road', 'path-garden-stone', 5, 5));
     expect(placementOverlapRule.validate(place(at('r2', 'path-overgrown-dirt', 5, 5)), roads)).toHaveLength(1);
-  });
-
-  it('agrees with the blockers it shares with the repaint preview', () => {
-    const state = withObjects(cabin, at('road', 'path-garden-stone', 20, 20));
-    for (let y = 8; y < 23; y++) for (let x = 8; x < 23; x++) {
-      for (const id of ['tree-apple', 'path-overgrown-dirt']) {
-        const o = at('probe', id, x, y);
-        expect(placementOverlapRule.validate(place(o), state).length > 0, `${id} at (${x}, ${y})`)
-          .toBe(placementBlockers(o, state).length > 0);
-      }
-    }
   });
 });

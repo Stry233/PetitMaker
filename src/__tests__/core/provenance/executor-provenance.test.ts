@@ -26,6 +26,17 @@ describe('executor provenance capture', () => {
     expect(s.provenance!.cellTaint[3]![3]!.contribution.ai).toBe(1);
   });
 
+  it('procedurally-painted terrain is procedural, not AI', () => {
+    const s = makeState(8, 8); const e = exec(s);
+    const start = e.beginStroke();
+    e.transaction({ source: { source: ProvSource.Procedural, procedural: { seed: 42, algorithm: 'designed', configHash: 'abc' } } }, () => e.execute(paint(1, 1)));
+    start.commit();
+    const sum = e.getProvenanceSummary();
+    expect(sum.containsProcedural).toBe(true);
+    expect(sum.containsAi).toBe(false);
+    expect(s.provenance!.ledger[0]!.procedural?.seed).toBe(42);
+  });
+
   it('undo removes phantom taint; redo restores it', () => {
     const s = makeState(8, 8); const e = exec(s);
     const start = e.beginStroke();
@@ -126,4 +137,3 @@ describe('repaints that change nothing re-author nothing', () => {
     expect(s.provenance!.cellTaint[3]![3]!.contribution.ai).toBe(1);
   });
 });
-

@@ -558,6 +558,8 @@ export class CommandExecutor {
     const span = this.spans.get(group[0]!);
     if (span) this.spans.set(merged, { before: span.before, after: undefined });
     this.settleAsides();
+    // The map is unchanged, so no cells-changed follows; whatever keeps the history (the autosave) hears this.
+    this.emitHistoryChanged();
   }
 
   /**

@@ -53,12 +53,15 @@ const useRailReflow = (x: number, y: number, place: string) => useLocalReflow(x,
  * name toward the map, the glyph never moving.
  */
 export function RailButton({
-  morph, label, onPress, disabled, on, files, grow, repeat, cell, veiled, dim, unavailable, tourTarget, helpTarget, children,
+  morph, label, spoken, onPress, disabled, on, files, grow, repeat, cell, veiled, dim, unavailable, tourTarget, helpTarget, children,
 }: {
   /** Its piece of the chrome's morph (`primitives/morph.ts`), unique on the page: a rail button moves
    *  on its own, its group drawing nothing, so a refold carries each button to its new cell. */
   morph: string;
   label: string;
+  /** The name read aloud where the button shows words of its own, which the name must hold (WCAG 2.5.3);
+   *  `label` stays the name the pill shows. */
+  spoken?: string;
   onPress: () => void;
   disabled?: boolean;
   /** In force: the drawing marks a held state by filling the same plate yellow. */
@@ -132,7 +135,7 @@ export function RailButton({
       {...(tourTarget ? tourTargetAttr(tourTarget) : {})}
       {...(helpTarget ? helpTargetAttr(helpTarget) : {})}
       {...piece}
-      aria-label={label}
+      aria-label={spoken ?? label}
       data-name-open={open}
       // No `title`: the pill is this button's name, and a native tooltip arriving over it a second
       // later is the same word said twice in two type faces.

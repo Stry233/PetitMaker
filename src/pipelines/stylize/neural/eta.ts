@@ -28,7 +28,7 @@ const median = (values: readonly number[]): number => {
 };
 
 /** What this page has measured of its on-device takes. */
-export class NeuralTimes {
+class NeuralTimes {
   private readonly measured = new Map<string, Measured>();
   private readonly lastBackend = new Map<NeuralStyle, NeuralBackend>();
 

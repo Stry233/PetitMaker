@@ -50,7 +50,7 @@ const toolbarSlot: CSSProperties = { position: 'absolute', top: TOOLBAR_EDGE, ri
 const loaderStyle: CSSProperties = { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none' };
 const line: CSSProperties = { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 
-export interface PlanetPreviewProps {
+interface PlanetPreviewProps {
   template: MapTemplate;
   /** The map to draw on it; absent draws the planet as a fresh map opens on it from `start`. */
   state?: GridState;

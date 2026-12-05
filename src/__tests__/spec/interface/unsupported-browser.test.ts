@@ -10,6 +10,8 @@ import { DEPLOY_TARGETS } from '../../../platform/build/deploy-targets';
 
 const INDEX_HTML = readFileSync('index.html', 'utf8');
 const GUARD = readFileSync('public/boot-guard.js', 'utf8');
+/** The guard's own words per locale: the page failed to start, so they are not the app's browser notice. */
+const GUARD_COPY = new Function(`return ${/var COPY = (\{[\s\S]*?\n {2}\});/.exec(GUARD)![1]};`)() as Record<string, { title: string; body: string }>;
 
 /** The served page in a browser of `language` that runs no module scripts. */
 function oldBrowser(language: string): Document {
@@ -23,14 +25,15 @@ function oldBrowser(language: string): Document {
 }
 
 describe('a browser that cannot run the editor', () => {
-  spec('UI-23', 'gets a notice in the visitor\'s language, worded as the in-app notice, with download links, instead of a blank page', () => {
+  spec('UI-23', 'gets a notice in the visitor\'s language that the page could not start, with download links, instead of a blank page', () => {
     const { chrome, firefox } = DEPLOY_TARGETS.global.browserDownloads;
     for (const locale of LOCALES) {
       const notice = oldBrowser(`${locale}-XX`).getElementById('petit-boot-guard');
       expect(notice, locale).not.toBeNull();
       expect(notice!.getAttribute('lang'), locale).toBe(locale);
-      expect(notice!.textContent, locale).toContain(translateFor(locale, 'browser.unsupported_title'));
-      expect(notice!.textContent, locale).toContain(translateFor(locale, 'browser.unsupported_body'));
+      expect(notice!.textContent, locale).toContain(GUARD_COPY[locale]!.title);
+      expect(notice!.textContent, locale).toContain(GUARD_COPY[locale]!.body);
+      expect(notice!.textContent, locale).not.toContain(translateFor(locale, 'browser.unsupported_title'));
       const links = [...notice!.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href')]);
       expect(links, locale).toEqual([
         [translateFor(locale, 'browser.get_chrome'), chrome],

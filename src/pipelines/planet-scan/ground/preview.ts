@@ -16,10 +16,10 @@ export const PREVIEW_GRASS = 1 + GRASS;
 type PreviewClass = typeof PREVIEW_UNSEEN | typeof PREVIEW_SEA | typeof PREVIEW_SAND | typeof PREVIEW_GRASS;
 
 /** A preview grid has at most this many units a side; larger grids merge units. */
-export const PREVIEW_MAX_UNITS = 192;
+const PREVIEW_MAX_UNITS = 192;
 
 /** The least time between two previews, in ms. */
-export const PREVIEW_MS = 250;
+const PREVIEW_MS = 250;
 
 export interface ScanPreview {
   /** `coverage` in pass 1, `ground` in pass 2. */

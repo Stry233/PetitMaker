@@ -38,7 +38,7 @@ export type { DocId };
 
 type DocSourceKind = 'authored' | 'canonical-root' | 'generated';
 
-export interface DocMeta {
+interface DocMeta {
   id: DocId;
   slug: string;
   titleKey: I18nKey;

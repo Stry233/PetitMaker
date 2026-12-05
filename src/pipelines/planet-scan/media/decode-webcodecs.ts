@@ -273,7 +273,7 @@ export function decodeFrames(platform: CodecPlatform, src: ByteSource, track: Vi
  * before the sample in decode order, or the one before that when the sample shows before its key
  * frame (a leading picture may refer to the previous group). Overlapping and touching ranges merge.
  */
-export function rangesFor(track: VideoTrack, indices: Iterable<number>): [number, number][] {
+function rangesFor(track: VideoTrack, indices: Iterable<number>): [number, number][] {
   const { key, time } = track.samples;
   const keyBefore = (k: number) => { let j = k; while (j > 0 && !key[j]) j--; return j; };
   const raw: [number, number][] = [];

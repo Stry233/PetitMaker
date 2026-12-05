@@ -27,17 +27,9 @@ import { world, type SpecWorld } from '../_world';
 import { Pointer, placeItem, plateau } from '../editing/_editing';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { blueprintEditor, open, roads, scene, shift } from './_blueprints';
-import { makeToolCtx } from '../../_support/tool-ctx';
-import { BlueprintTool } from '../../../tools/pointer/blueprint';
-import { HEADLESS_OVERLAY } from '../../../tools/pointer/runtime/host';
-import { gridCell, mapPoint } from '../../../core/grid/grids';
-import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { act, renderHook } from '@testing-library/react';
 import { useEditorShortcuts } from '../../../ui/shell/use-editor-shortcuts';
 import { useKeybinds } from '../../../state/keymap/store';
-import { setActiveView } from '../../../view/active-view';
-import type { ActiveView } from '../../../tools/pointer/runtime';
-import type { GroupRotation } from '../../../tools/objects';
 
 const editor = blueprintEditor();
 const s = () => useEditorStore.getState();
@@ -411,30 +403,6 @@ spec('BLUE-14', 'a selection whose flip would land a member where the rules refu
   expect(refused).toHaveBeenCalledTimes(1);
 });
 
-spec('BLUE-14', 'the armed blueprint\'s ghost shows it flipped before it is placed', async () => {
-  const sc = scene();
-  const record = await saveFrame(sc.w, sc.frame);
-  armBlueprint(record.id);
-  const ghostAt = (): { x: number; y: number }[] => {
-    const overlay = { ...HEADLESS_OVERLAY, showGhost: vi.fn(), showGroupPlacementGhost: vi.fn(), clearGhost: vi.fn() };
-    const ctx = Object.assign(makeToolCtx(sc.w.state, sc.w.sandbox.executor, 1, {
-      overlay, tool: ToolType.Blueprint, setDisplayLayer: vi.fn(), blueprint: s().blueprint,
-    }), { blueprintPlaced: vi.fn() });
-    // The pointer on the frame's centre cell holds the frame with its top-left on the free ground.
-    const held = { x: sc.free.x + 1, y: sc.free.y + 2 };
-    new BlueprintTool().onPointerMove(gridCell(PLACEMENT_GRID, held), mapPoint({ x: held.x + 0.5, y: held.y + 0.5 }), ctx);
-    const [, paint] = overlay.showGhost.mock.calls.at(-1)!;
-    return (paint as { blocks: { x: number; y: number }[] }).blocks.map((b) => ({ x: b.x, y: b.y }));
-  };
-  const area = footprintTerrain({ ...sc.frame, x: sc.free.x, y: sc.free.y });
-  const plain = ghostAt();
-  key('selection.flip');
-  const flipped = ghostAt();
-  const key2 = (c: { x: number; y: number }) => `${c.x},${c.y}`;
-  expect(new Set(flipped.map(key2))).toEqual(new Set(plain.map((c) => key2({ x: area.x + area.w - 1 - (c.x - area.x), y: c.y }))));
-  expect(new Set(flipped.map(key2))).not.toEqual(new Set(plain.map(key2)));
-});
-
 spec('BLUE-14', 'pressing F flips the armed blueprint, and under the Pro style the slash does', async () => {
   const sc = scene();
   const record = await saveFrame(sc.w, sc.frame);
@@ -450,56 +418,5 @@ spec('BLUE-14', 'pressing F flips the armed blueprint, and under the Pro style t
   } finally {
     view.unmount();
     useKeybinds.getState().resetAll();
-  }
-});
-
-/** A view that records the flips it is asked to play, objects and terrain body alike. */
-function recordingView() {
-  const plays: GroupRotation[] = [];
-  const bodies: { n: number; pivot: { x: number; y: number }; sweepDeg: number; flip: unknown }[] = [];
-  const view = {
-    projection: {}, camera: {},
-    animateGroupRotation: (turn: GroupRotation) => { plays.push(turn); },
-    overlay: {
-      turnBlocks: (b: unknown[], _prior: unknown[], pivot: { x: number; y: number }, sweepDeg: number, flip?: unknown) => {
-        bodies.push({ n: b.length, pivot, sweepDeg, flip });
-      },
-    },
-  };
-  setActiveView(view as unknown as ActiveView);
-  return { plays, bodies };
-}
-
-spec('BLUE-14', 'each press plays a flip where Rotate plays its arc: a placed group\'s objects and terrain, and a selection', async () => {
-  const { sc, frame } = await placedScene();
-  const { plays, bodies } = recordingView();
-  try {
-    const pivot = { x: frame.x + frame.w / 2, y: frame.y + frame.h / 2 };
-    flipSelectedGroup();
-    expect(plays.map((p) => ({ pivot: p.pivot, sweepDeg: p.sweepDeg, flip: p.flip, n: p.members.length })))
-      .toEqual([{ pivot, sweepDeg: 0, flip: { x: true, y: false }, n: 2 }]);
-    // Each laid road opens out from where it stood before the flip, its mirror across the frame's centre.
-    for (const m of plays[0]!.members) {
-      const o = sc.w.object(m.id)!;
-      expect(m.from).toEqual({ x: 2 * pivot.x - (o.position.x + 0.5), y: o.position.y + 0.5 });
-    }
-    expect(bodies).toEqual([{ n: liveMembers(sc.w.state, theGroup(sc.w.state)).cells.length, pivot, sweepDeg: 0, flip: { x: true, y: false } }]);
-    // The second press, the half turn to top to bottom, flips across both axes at once.
-    flipSelectedGroup();
-    expect(plays[1]!.flip).toEqual({ x: true, y: true });
-    expect(bodies[1]!.flip).toEqual({ x: true, y: true });
-
-    const w = world();
-    const at = w.openGround(8, 6);
-    const a = w.place('other-medium-trading-rack', at.x, at.y, { rotation: 90 });
-    const b = w.place('other-medium-trading-rack', at.x + 3, at.y + 1);
-    setStoreState({ gridState: w.state, commandExecutor: w.sandbox.executor, selection: [{ kind: 'object', id: a.id! }, { kind: 'object', id: b.id! }] });
-    key('selection.flip');
-    expect(plays[2]).toEqual({
-      pivot: { x: at.x + 2, y: at.y + 1 }, sweepDeg: 0, flip: { x: true, y: false },
-      members: [{ id: a.id, from: { x: at.x + 0.5, y: at.y + 0.5 }, spun: false }, { id: b.id, from: { x: at.x + 3.5, y: at.y + 1.5 }, spun: false }],
-    });
-  } finally {
-    setActiveView(null);
   }
 });

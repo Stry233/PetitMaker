@@ -42,7 +42,7 @@ interface TerraceInput {
 /** One tier of the mass: every cell standing at that tier or above. Rings are cumulative, because
  *  the caller paints from tier 1 up (V-MTN-02 forbids skipping a rung) and an annulus would make it
  *  union them back together at every tier. */
-export interface TerraceRing { tier: number; cells: MacroCoord[] }
+interface TerraceRing { tier: number; cells: MacroCoord[] }
 
 /**
  * The mass, tier by tier, from 1. Shorter than `peak` when the footprint erodes away first, and

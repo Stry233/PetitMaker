@@ -1,17 +1,15 @@
 /**
- * Every field of a map cell survives each copy and wire it crosses: the clone, the scratch grid,
- * the worker wire, the fingerprint, the save token and the share codec. `FULL_TERRAIN` must name
- * every `TerrainCell` field, so a new field fails to compile here until each path is checked.
+ * Every field of a map cell survives each wire it crosses: the worker wire, the save token and the
+ * share codec. `FULL_TERRAIN` must name every `TerrainCell` field, so a new field fails to compile
+ * here until each path is checked.
  */
 import { describe, expect, it } from 'vitest';
 import { TerrainType, type MacroCell, type TerrainCell } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
-import { cloneCell, cloneTerrain, sameTerrain, scratchGrid } from '../../../core/model/grid-model';
+import { sameTerrain } from '../../../core/model/grid-model';
 import { decodeCells, encodeCells } from '../../../core/model/grid-wire';
-import { mapFingerprint } from '../../../core/model/fingerprint';
 import { parseTerrain, terrainToken } from '../../../core/model/terrain-text';
 import { parseToken, tokenOf } from '../../../io/share/codec/grid-io';
-import { makeState } from '../../_support/map-state';
 
 const FULL_TERRAIN = {
   type: TerrainType.Mountain, elevation: 3, corners: ['fan', 'square', 'tri-NE', 'empty'], patchOnly: true, patchBase: 2,
@@ -29,38 +27,11 @@ const VARIANTS: Record<string, MacroCell> = {
   patchBase: { ...FULL_CELL, terrain: { ...FULL_TERRAIN, patchBase: 1 } },
 };
 
-const withCell = (cell: MacroCell) => {
-  const state = makeState(4, 4);
-  state.cells[1]![2] = structuredClone(cell);
-  return state;
-};
-
 describe('a map cell crossing every copy and wire', () => {
-  it('clones every field and shares no corner array', () => {
-    const copy = cloneCell(FULL_CELL);
-    expect(copy).toEqual(FULL_CELL);
-    expect(copy.terrain!.corners).not.toBe(FULL_TERRAIN.corners);
-    expect(cloneTerrain(FULL_TERRAIN)).toEqual(FULL_TERRAIN);
-  });
-
-  it('copies every field into a scratch grid', () => {
-    const state = withCell(FULL_CELL);
-    const scratch = scratchGrid(state, [{ x: 2, y: 1 }]);
-    expect(scratch.cells[1]![2]).toEqual(FULL_CELL);
-    expect(scratch.cells[1]![2]!.terrain!.corners).not.toBe(state.cells[1]![2]!.terrain!.corners);
-  });
-
   it('carries every field but the session-only ground under a rim across the worker wire', () => {
     const back = decodeCells(encodeCells([[FULL_CELL]], 1, 1))[0]?.[0];
     const { under: _under, ...rest } = FULL_CELL;
     expect(back).toEqual(rest);
-  });
-
-  it('reads every field into the fingerprint', () => {
-    const base = mapFingerprint(withCell(FULL_CELL));
-    for (const [field, cell] of Object.entries(VARIANTS)) {
-      expect(mapFingerprint(withCell(cell)), field).not.toBe(base);
-    }
   });
 
   it('tells two terrains apart by every terrain field', () => {

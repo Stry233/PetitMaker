@@ -90,3 +90,11 @@ export async function digestPlanet(
   const zones = Array.from(t.zones, (row) => Array.from(row).join('.')).join('/');
   return hash(stableStringify({ w: t.width, h: t.height, zones, terrain: plane(t.terrain), water: plane(t.water) }));
 }
+
+/** A fingerprint of each blueprint a file holds, in file order: its texts and its body as read
+ *  (frame, cells and objects). Ids, save times, app versions and pictures are left out. */
+export async function digestBlueprints(
+  records: readonly { name: string; folder: string | null; author: string | null; origin: string | null; body: unknown }[],
+): Promise<string[]> {
+  return Promise.all(records.map((r) => hash(stableStringify({ name: r.name, folder: r.folder, author: r.author, origin: r.origin, body: r.body }))));
+}

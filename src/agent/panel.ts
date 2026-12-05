@@ -27,7 +27,7 @@ export { catalogVersion, modelCapabilities, subscribeCatalog } from './providers
 export { thinkingChoiceKey, thinkingChoices } from './providers/reasoning';
 export { composerRoute, type ComposerRoute } from './session/composer-routing';
 export { displayAgentText, toolVerbKey } from './tools/labels';
-export { TOOL_NAMES, isToolName, type ToolName } from './tools/names';
+export { isToolName, type ToolName } from './tools/names';
 export { PROTOCOL } from './core/protocol';
 export { callFootprint, jobFootprint, type CellBox } from './tools/geometry';
 export {

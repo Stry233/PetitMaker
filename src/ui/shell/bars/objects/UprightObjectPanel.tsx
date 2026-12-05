@@ -82,7 +82,7 @@ export function uprightGridHeight({ asked, least, turn, resting, room, reach }: 
 
 /** The least the upright object panel works in: its handle, its head and one row of cards with the
  *  panel's padding (`bar-panel.tsx:useBarSurface`'s `least`). */
-export function uprightObjectLeast(px: (n: number) => number): number {
+function uprightObjectLeast(px: (n: number) => number): number {
   return GRID_SURROUND + uprightGridLeast(px);
 }
 

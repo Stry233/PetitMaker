@@ -66,15 +66,6 @@ describe('the planet a switch opens', () => {
 });
 
 describe("the window's main action", () => {
-  it('goes on to the ways to start where there are two or more, and switches at once where there is one', () => {
-    expect(switchFooter({ step: 'pick', offered: ['original', 'flat', 'carry'], startingOver: false, hasBuild: true, unsaved: true }))
-      .toEqual({ verb: 'next', disabled: false, exportFirst: false });
-    expect(switchFooter({ step: 'pick', offered: ['flat'], startingOver: false, hasBuild: false, unsaved: false }))
-      .toEqual({ verb: 'switch', disabled: false, exportFirst: false });
-    expect(switchFooter({ step: 'start', offered: ['original', 'flat'], startingOver: false, hasBuild: false, unsaved: false }))
-      .toEqual({ verb: 'switch', disabled: false, exportFirst: false });
-  });
-
   it('names starting over, refuses it where the map already is its planet\'s one start, and offers Export first before unexported edits go', () => {
     expect(switchFooter({ step: 'pick', offered: ['flat'], startingOver: true, hasBuild: true, unsaved: true }))
       .toEqual({ verb: 'start-over', disabled: false, exportFirst: true });

@@ -1,19 +1,17 @@
 /*
- * The tour's reels: which set a card plays (the reader's locale, else English, for the live input
- * mode and layout shape), which encoding the engine plays, and each reel's segments. The set's
+ * The tour's reels: which set a card plays (the one for the live input mode and layout shape, which
+ * every locale shares), which encoding the engine plays, and each reel's segments. The set's
  * format is `assets/tour/reel-set.ts`'s.
  *
  * Lite's table is empty (`reel-files.ts`), so its cards find no reel; `SUPPORTS_TOUR_REELS` also
  * drops the fetches from its bundle, whose container has none.
  */
-import type { Locale } from '../../../core/model/locale';
 import {
-  REEL_FALLBACK_LOCALE, REEL_TYPES, reelPaths, reelTimingIn, type ReelForm, type ReelTiming,
+  reelPaths, reelTimingIn, type ReelForm, type ReelTiming,
 } from '../../../assets/tour/reel-set';
 import { readJsonOnce } from '../../../platform/async/json-read';
 import type { InputMode } from '../../../platform/device/input-mode';
 import type { LayoutShape } from '../../../platform/device/layout-shape';
-import { playsVideo } from '../../../platform/device/video-format';
 import { SUPPORTS_TOUR_REELS } from '../../../platform/build/edition';
 import type { I18nKey } from '../../../i18n/keys';
 import { REEL_FILES } from './reel-files';
@@ -25,7 +23,6 @@ export function reelForm(inputMode: InputMode, shape: LayoutShape): ReelForm {
 }
 
 export interface ReelFiles {
-  webm: string | null;
   mp4: string | null;
   poster: string | null;
   /** The set's timing table. */
@@ -33,29 +30,18 @@ export interface ReelFiles {
   kind: TourKind;
 }
 
-let files: Readonly<Record<string, string>> = REEL_FILES;
-const fileOf = (path: string): string | null => files[path] ?? null;
+const fileOf = (path: string): string | null => REEL_FILES[path] ?? null;
 
-/** Test seam: reads reels from `table` instead of the shipped set; `null` restores it. */
-export function __setReelFiles(table: Readonly<Record<string, string>> | null): void { files = table ?? REEL_FILES; }
-
-/** The reel `kind` plays in `locale` and `form`: that locale's where its set holds the reel, else
- *  English's; null where neither does. */
-export function reelFiles(locale: Locale, form: ReelForm, kind: TourKind): ReelFiles | null {
-  for (const from of locale === REEL_FALLBACK_LOCALE ? [locale] : [locale, REEL_FALLBACK_LOCALE]) {
-    const paths = reelPaths(from, form, kind);
-    const webm = fileOf(paths.webm);
-    const mp4 = fileOf(paths.mp4);
-    if (!webm && !mp4) continue;
-    return { webm, mp4, poster: fileOf(paths.poster), timing: fileOf(paths.timing), kind };
-  }
-  return null;
+/** The reel `kind` plays in `form`; null where its set lacks it. */
+export function reelFiles(form: ReelForm, kind: TourKind): ReelFiles | null {
+  const paths = reelPaths(form, kind);
+  const mp4 = fileOf(paths.mp4);
+  return mp4 ? { mp4, poster: fileOf(paths.poster), timing: fileOf(paths.timing), kind } : null;
 }
 
-/** The file the engine's `<video>` will choose among the reel's sources, in the order they are offered. */
+/** The file the reel's `<video>` plays: its H.264 encoding. */
 export function playedReel(files: ReelFiles): string | null {
-  if (files.webm && playsVideo(REEL_TYPES.webm)) return files.webm;
-  return files.mp4 && playsVideo(REEL_TYPES.mp4) ? files.mp4 : files.webm ?? files.mp4;
+  return files.mp4;
 }
 
 /** The reel's segments from its set's timing table; a table that does not arrive reads as none, and

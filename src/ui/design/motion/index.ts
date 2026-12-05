@@ -200,7 +200,7 @@ export function progressAt(id: MotionId, t: number): number {
 
 /** When a timed motion has travelled `share` of its way, in seconds: its curve read as a cubic bezier
  *  without overshoot, or as linear for a curve named by keyword. */
-export function travelSeconds(id: MotionId, share: number): number {
+function travelSeconds(id: MotionId, share: number): number {
   const d = seconds(id);
   const p = pointsOf(curveOf(id));
   if (!p) return d * share;

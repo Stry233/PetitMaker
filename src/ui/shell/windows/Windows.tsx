@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, useEffect } from 'react';
 import { useEditorStore } from '../../../state/store';
 import { useOpenCount } from '../../primitives/use-open-count';
 import { WhatsNewModal } from '../../chrome/modals/whats-new/WhatsNewModal';
@@ -9,11 +9,17 @@ import { EditorWindows } from './EditorWindows';
 import { LazyWindow } from './LazyWindow';
 import { loadStylizeWindow } from '../edition-surfaces';
 import { StylizeEntry } from '../../chrome/modals/export/stylize/StylizeEntry';
+import { prefetchWindowFiles } from '../warm/window-files';
 
 const StylizeWindow = lazy(() => loadStylizeWindow().then(m => ({ default: m.StylizeWindow })));
 
 export function Windows() {
   const stylize = useEditorStore(s => s.modals.stylize);
+  const share = useEditorStore(s => s.modals.share);
+  // Save and share runs the content check, the illustration window the illustration: each fetches its
+  // files as it first opens rather than with every visit.
+  useEffect(() => { if (share) prefetchWindowFiles('contentCheck'); }, [share]);
+  useEffect(() => { if (stylize) prefetchWindowFiles('illustration'); }, [stylize]);
   // Each opening is a fresh window, even one landing while the last close is still leaving.
   const stylizeSession = useOpenCount(stylize);
   return <>

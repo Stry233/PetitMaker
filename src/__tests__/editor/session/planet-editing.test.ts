@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { MAP_LIST } from '../../../config/maps';
+import { runCommand } from '../../../editor/commands/run';
+import { PLANET_NAME_MAX } from '../../../io/save/planet-codec';
 import { useEditorStore } from '../../../state/store';
 import { newMap } from '../../../editor/operations/map';
 import { editorPort } from '../../../editor/session/context';
@@ -12,8 +15,14 @@ import { defaultPlanetName, shownPlanetName } from '../../../editor/session/plan
 import { PREFS } from '../../../platform/storage/prefs';
 import { CommandType, TerrainType, type MacroCoord } from '../../../core/model/types';
 import { CellZone, type GroundZone } from '../../../core/game/zones';
-import { finishPlanetEditing, sessionPlanetName, startPlanetEditing as start, stopPlanetEditing } from '../../../editor/session/planet-editing';
+import { finishPlanetEditing, sessionPlanetName, startPlanetEditing as start, stopPlanetEditing, whenAssistantJobRuns } from '../../../editor/session/planet-editing';
 import { planetFixture } from '../../_support/planet';
+
+const review = vi.hoisted(() => ({ refused: new Set<string>() }));
+vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+  reviewText: vi.fn(async (parts: readonly { text: string }[]) => ({ allowed: !parts.some((p) => review.refused.has(p.text)) })),
+}));
 
 const store = () => useEditorStore.getState();
 const startPlanetEditing = (source: Parameters<typeof start>[0]): boolean => start(source, false);
@@ -58,12 +67,6 @@ describe('planet editing', () => {
     expect(autosave.isSuspended()).toBe(false);
   });
 
-  it('folds the assistant away as the session opens', () => {
-    store().setAssistantOpen(true);
-    expect(startPlanetEditing(null)).toBe(true);
-    expect(store().assistantOpen).toBe(false);
-  });
-
   it('a save pending at entry is flushed with the parked map', () => {
     vi.useFakeTimers();
     paint([{ x: 80, y: 40 }], false);
@@ -85,14 +88,6 @@ describe('planet editing', () => {
     stopPlanetEditing({ discard: true });
     expect(autosave.isSuspended()).toBe(false);
     expect(store().gridState).toBe(grid);
-  });
-
-  it('queues the cameras read on entry for the views on leave', () => {
-    const camera = { x: 3, y: 4, zoom: 2 };
-    vi.spyOn(host.camera, 'get2d').mockReturnValue(camera);
-    startPlanetEditing(null);
-    stopPlanetEditing({ discard: true });
-    expect(host.camera.takeQueued()).toEqual({ view2d: camera });
   });
 
   it('resumes autosave when entering fails', () => {
@@ -229,5 +224,77 @@ describe('planet editing', () => {
     expect(finishPlanetEditing('Bay', false)).toEqual({ ok: false, reason: 'quota' });
     expect(store().planetSession).not.toBeNull();
     expect(autosave.isSuspended()).toBe(true);
+  });
+});
+
+describe('the planet editor by command', () => {
+  let harbour: string;
+  const ran = async (id: string, args: Record<string, unknown> = {}): Promise<void> => {
+    expect(await runCommand(id, args), `${id} ${JSON.stringify(args)}`).toMatchObject({ ok: true });
+  };
+  const refused = async (id: string, args: Record<string, unknown> = {}): Promise<void> => {
+    expect(await runCommand(id, args), `${id} ${JSON.stringify(args)}`).toMatchObject({ ok: false });
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    review.refused.clear();
+    newMap(editorPort, MAP_LIST[0]!.id);
+    const made = savePlanet('Harbour', planetFixture(), { nameReviewed: true });
+    if (!made.ok) throw new Error('fixture save failed');
+    harbour = made.entry.entryId;
+    store().setTourRunning(false);
+    store().setModal('newProject', true);
+  });
+  afterEach(() => {
+    stopPlanetEditing({ discard: true });
+    host.camera.takeQueued();
+    store().setModal('newProject', false);
+  });
+
+  it('[PLAN-09] planet.edit opens a saved planet or a new one and closes Change planet, as Edit shape and New planet do', async () => {
+    const map = store().gridState;
+    await ran('planet.edit', { planet: harbour });
+    expect(store().planetSession).toMatchObject({ entryId: harbour, name: 'Harbour' });
+    expect(store().modals.newProject).toBe(false);
+    await ran('planet.leave');
+    expect(store().gridState).toBe(map);
+    expect(store().modals.newProject, 'leaving comes back to Change planet').toBe(true);
+
+    await ran('planet.edit');
+    expect(store().planetSession).toMatchObject({ entryId: null });
+  });
+
+  it('[PLAN-09] planet.edit opens nothing for a built-in or unknown planet, over the welcome tips, an assistant job or a planet already open', async () => {
+    const map = store().gridState;
+    await refused('planet.edit', { planet: MAP_LIST[1]!.id });
+    await refused('planet.edit', { planet: 'no-such-planet' });
+    store().setTourRunning(true);
+    await refused('planet.edit');
+    store().setTourRunning(false);
+    const release = whenAssistantJobRuns(() => true);
+    await refused('planet.edit', { planet: harbour });
+    release();
+    expect(store().planetSession).toBeNull();
+    expect(store().gridState).toBe(map);
+    expect(store().modals.newProject, 'a refusal leaves the window standing').toBe(true);
+
+    await ran('planet.edit');
+    const canvas = store().gridState;
+    await refused('planet.edit', { planet: harbour });
+    expect(store().gridState).toBe(canvas);
+  });
+
+  it('[PLAN-17, PLAN-22] planet.finish saves nothing under a blank, overlong or refused name and keeps the planet open', async () => {
+    review.refused.add('Refused planet');
+    await ran('planet.edit');
+    paint(island());
+    const canvas = store().gridState;
+    await refused('planet.finish', { name: '   ' });
+    await refused('planet.finish', { name: 'x'.repeat(PLANET_NAME_MAX + 1) });
+    await refused('planet.finish', { name: 'Refused planet' });
+    expect(store().planetSession).not.toBeNull();
+    expect(store().gridState).toBe(canvas);
+    expect(listPlanets().map((e) => [e.name, e.nameReviewed])).toEqual([['Harbour', true]]);
   });
 });

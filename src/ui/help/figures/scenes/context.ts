@@ -7,7 +7,6 @@
  */
 import type { Rect } from '../../../../core/grid/rect';
 import { SandboxWorld } from '../../../../editor/sandbox/demo-world';
-import { plotClearing as clearingOf } from '../../../../editor/sandbox/neighbourhood';
 import { prepareSceneWorld as prepare, sceneBase, type SceneWorldAsk } from '../../../../editor/sandbox/scene-worlds';
 import { CABIN, CABIN2, type HelpScene, type Plot } from './common';
 
@@ -23,12 +22,6 @@ function askOf(scene: HelpScene): SceneWorldAsk | null {
     ...(scene.template !== undefined ? { templateId: scene.template } : {}),
     ...(scene.plot ? { plot: { cells: rectOf(scene.plot), free: PLACED_CAPPED } } : {}),
   };
-}
-
-/** The cells a scene's world clears for `plot`: the plot grown by the margin, in template cells. */
-export function plotClearing(plot: Plot): Plot {
-  const c = clearingOf(rectOf(plot));
-  return { x1: c.x, y1: c.y, x2: c.x + c.w - 1, y2: c.y + c.h - 1 };
 }
 
 /** Makes `scene`'s world ready for `sceneWorld` without building it on this thread. Resolves at

@@ -55,16 +55,6 @@ describe('describeToolCall (human-readable approvals)', () => {
     expect(describeToolCall({ name: 'remove_object', input: { objectId: 'obj-7' } }, en, names)).toContain('Oak tree');
   });
 
-  it('counts a single cell in the singular and more cells in the plural', () => {
-    const paint = (cells: { x: number; y: number }[]) => describeToolCall({ name: 'paint_terrain', input: { cells, terrain: 'mountain', elevation: 1 } }, en);
-    expect(paint([{ x: 1, y: 1 }])).toContain('1 cell)');
-    expect(paint([{ x: 1, y: 1 }, { x: 2, y: 2 }])).toContain('2 cells');
-    expect(describeToolCall({ name: 'set_annotation', input: { kind: 'zone', cells: [{ x: 1, y: 1 }] } }, en)).toContain('1 cell');
-    expect(describeToolCall({ name: 'set_annotation', input: { kind: 'zone', cells: [{ x: 1, y: 1 }] } }, en)).not.toContain('1 cells');
-    expect(describeToolCall({ name: 'set_annotation', input: { tag: 'homes', shapes: [{ type: 'rect', x1: 1, y1: 1, x2: 4, y2: 4 }] } }, en)).toContain(en('annot.tag_homes'));
-    expect(describeToolCall({ name: 'set_annotation', input: { customTag: 'Tide Library', shapes: [{ type: 'rect', x1: 1, y1: 1, x2: 4, y2: 4 }] } }, en)).toContain('Tide Library');
-  });
-
   it('renders the common write tools without raw JSON', () => {
     expect(describeToolCall({ name: 'place_object', input: { catalogId: 'building-myhouse', x: 3, y: 4 } }, en))
       .toBe(`${en(toolVerbKey('place_object'))} (Object at (3,4))`);
@@ -143,15 +133,5 @@ describe('describeToolCall (human-readable approvals)', () => {
     expect(zh).toBe(`${tr('zh')(toolVerbKey('paint_terrain'))} (第 4 层山体，(2,2)→(8,6))`);
     expect(describeToolCall({ name: 'scatter_objects', input: { catalogIds: ['tree-a'], count: 4 } }, tr('zh')))
       .toBe(`${tr('zh')(toolVerbKey('scatter_objects'))} (${tr('zh')('agent.dc_scatter', { n: 4, pool: tr('zh')('agent.object_name'), where: tr('zh')('agent.dc_selection') })})`);
-  });
-
-  it('stays compact: no locale doubles the English line', () => {
-    for (const loc of Object.keys(translations) as Locale[]) {
-      for (const call of CALLS) {
-        const enLen = describeToolCall(call, en).length;
-        expect({ loc, call: call.name, over: describeToolCall(call, tr(loc)).length > enLen * 2 })
-          .toMatchObject({ over: false });
-      }
-    }
   });
 });

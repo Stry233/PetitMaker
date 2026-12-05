@@ -9,7 +9,7 @@ import { isChunkLoadEnforced } from '../../core/model/load';
 import { translate } from '../../i18n/context';
 import type { I18nKey } from '../../i18n/keys';
 import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
-import { installMayArrive, installWay, onInstallWayChange, openInstallDialog } from '../../platform/device/app-install';
+import { installMayArrive, installWay, onInstallWayChange, openInstallDialog, type HomeScreenSteps } from '../../platform/device/app-install';
 import { fullscreenAvailable, isFullscreen, isInstalledApp, setImmersive } from '../../platform/device/fullscreen';
 import { showToast } from '../../platform/channels/toast-bus';
 import { DOCK_SIDES, NEW_MAP_STARTS, QUALITIES_3D, type DockSide, type Quality3d } from '../../platform/storage/prefs';
@@ -44,9 +44,13 @@ const noAssistant = (): string | null => (SUPPORTS_ASSISTANT ? null : NO_ASSISTA
 const TURNS = { left: -1, right: 1 } as const;
 const TURN_DIRECTIONS = Object.keys(TURNS) as (keyof typeof TURNS)[];
 
-/** The steps through the browser's Share menu, where the page is installed without a dialog of the
- *  browser's own (iPhone and iPad). */
-const showInstallSteps = (): void => showToast(translate('install.steps'), 'info');
+/** The steps through the browser's own menu, where the page is installed without a dialog the page
+ *  can open: the Share menu on iPhone and iPad, the browser menu on HarmonyOS and Android. */
+const INSTALL_STEPS: Readonly<Record<HomeScreenSteps, I18nKey>> = { share: 'install.steps', menu: 'install.steps_menu', android: 'install.steps_android' };
+const showInstallSteps = (steps: HomeScreenSteps): string => {
+  showToast(translate(INSTALL_STEPS[steps]), 'info');
+  return 'The steps to add the app to the home screen through the browser\'s menu are shown.';
+};
 
 const PRESET_IDS: readonly string[] = PRESETS.map((preset) => preset.id);
 const PRESET_LABELS: Readonly<Partial<Record<string, I18nKey>>> = Object.fromEntries(PRESETS.map((preset) => [preset.id, preset.labelKey]));
@@ -131,20 +135,22 @@ export const SETTINGS_COMMANDS: readonly Command[] = [
   },
   {
     id: 'app.install', effect: 'outward', target: 'app', labelKey: 'install.app',
-    description: 'Installs the app from the page: the browser\'s own install dialog where it offers one, else on iPhone and iPad the steps through the browser\'s Share menu. The browser opens its dialog only for a press of the user\'s own.',
+    description: 'Installs the app from the page: the browser\'s own install dialog where it offers one, else, and where a phone browser opens no dialog, the steps through the browser\'s menu (its Share menu on iPhone and iPad). The browser opens its dialog only for a press of the user\'s own.',
     args: [],
     offered: { now: () => installWay() !== null, watch: onInstallWayChange, later: installMayArrive },
     // No await before `openInstallDialog`: the browser's dialog needs the press's user activation.
     invoke() {
       const way = installWay();
-      if (way === 'steps') {
-        showInstallSteps();
-        return 'The steps to add the app to the Home Screen are shown.';
-      }
+      if (way !== null && way !== 'dialog') return showInstallSteps(way);
       const asked = way === 'dialog' ? openInstallDialog() : null;
       if (!asked) return refuse(isInstalledApp() ? 'The app already runs installed.' : 'This browser offers no way to install the app from the page.');
-      return asked.then((installed) => (installed ? 'The app is installed.'
-        : refuse('The app was not installed: the dialog was closed, or the browser asks for a press of the user\'s own.')));
+      return asked.then((outcome) => {
+        if (outcome === 'installed') return 'The app is installed.';
+        // An offer that opened no dialog is spent, so the way left is the menu's steps.
+        const after = outcome === 'no-dialog' ? installWay() : null;
+        if (after !== null && after !== 'dialog') return showInstallSteps(after);
+        return refuse('The app was not installed: the dialog was closed, or the browser asks for a press of the user\'s own.');
+      });
     },
   },
   {

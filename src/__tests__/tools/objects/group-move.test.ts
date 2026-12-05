@@ -108,26 +108,6 @@ describe('moveGroup', () => {
     expect(moveGroup(exec, gs, ['a'], { dx: 2, dy: 0 }).blockedBy).toBeNull();
     expect(gs.objects.get('a')!.elevation).toBe(2);
   });
-
-  describe('onWillPlace (the landing-animation hook)', () => {
-    it('fires once per member, right as its own destination is about to be placed', () => {
-      const { gs, exec } = mapWith([{ id: 'a', x: 4, y: 4 }, { id: 'b', x: 6, y: 4 }]);
-      const seen: Array<{ id: string; next: { x: number; y: number } }> = [];
-      const res = moveGroup(exec, gs, ['a', 'b'], { dx: 1, dy: 0 }, (member, next) => {
-        seen.push({ id: member.id, next: next.position });
-      });
-      expect(res.moved).toBe(2);
-      expect(seen).toEqual([{ id: 'a', next: { x: 5, y: 4 } }, { id: 'b', next: { x: 7, y: 4 } }]);
-    });
-
-    it('never fires for a move that refuses (nothing actually lands)', () => {
-      const { gs, exec } = mapWith([{ id: 'a', x: 4, y: 4 }, { id: 'plaza', x: 8, y: 8, locked: true }]);
-      const seen: string[] = [];
-      const res = moveGroup(exec, gs, ['a', 'plaza'], { dx: 1, dy: 0 }, (member) => seen.push(member.id));
-      expect(res.blockedBy).toBe('plaza');
-      expect(seen).toEqual([]);
-    });
-  });
 });
 
 describe('planGroupMove', () => {

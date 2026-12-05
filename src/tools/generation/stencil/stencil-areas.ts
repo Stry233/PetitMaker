@@ -234,7 +234,7 @@ export function areaSalience(stencil: Stencil, areas: readonly Area[]): AreaRead
 }
 
 /** Salience, minimum support depth, and adjacency for each area. */
-export interface AreaReading { salience: number[]; depth: number[]; touches: number[][] }
+interface AreaReading { salience: number[]; depth: number[]; touches: number[][] }
 
 /**
  * Assigns one palette entry to each connected image area. Areas begin at their nearest tone; close

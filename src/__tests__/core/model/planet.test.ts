@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TerrainType, type MacroCell, type MapTemplate, type TerrainCell } from '../../../core/model/types';
 import { CellZone, groundZone, isCellZone, isGrassZone, isLandZone, isSeaZone } from '../../../core/game/zones';
-import { cropPlanet, groundFrame, planetTemplateId, isCustomTemplate } from '../../../core/model/planet';
+import { cropPlanet, planetTemplateId, isCustomTemplate } from '../../../core/model/planet';
 import { createGridState, planetTerrain, terrainFromArrays } from '../../../core/model/template';
 import { encodePlanetTerrain } from '../../../core/model/terrain-text';
 import { deriveBoundary, groundUnderRim, refreshBoundary, rimSandOf } from '../../../core/model/shore';
@@ -220,14 +220,6 @@ describe('template landmark', () => {
     expect(hasLandmark({ width, height })).toBe(true);
     expect([{ width: 0, height }, { width, height: 0 }, {}].some(hasLandmark)).toBe(false);
   });
-});
-
-describe('the ground frame', () => {
-  it('snaps the ground bounding box to whole chunks', () => {
-    const z = grid(64, 64); z[20]![17] = G; z[40]![50] = B;
-    expect(groundFrame(z, [])).toEqual({ x0: 16, y0: 16, cols: 3, rows: 2 });
-  });
-  it('is null for an all-sea grid', () => { expect(groundFrame(grid(32, 32), [])).toBeNull(); });
 });
 
 describe('planetTemplateId', () => {

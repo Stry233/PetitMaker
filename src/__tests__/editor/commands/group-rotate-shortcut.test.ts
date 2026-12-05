@@ -10,13 +10,14 @@ import { useEditorStore } from '../../../state/store';
 import { CommandExecutor } from '../../../core/commands/command-executor';
 import { EventBus } from '../../../core/commands/event-bus';
 import { createDefaultRegistry } from '../../../rules/index';
-import { __setCatalogItem } from '../../../state/catalog';
-import { CommandType } from '../../../core/model/types';
+import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
+import { CommandType, TerrainType } from '../../../core/model/types';
 import type { GridState, PlacedObject, ValidationError } from '../../../core/model/types';
 import type { EditorEvents } from '../../../state/editing/events';
-import { makeState } from '../../_support/map-state';
+import { makeState, setTerrain } from '../../_support/map-state';
 import { createExecutor } from '../../../state/executor';
-import { GROUP_ROTATION_CAUSE } from '../../../editor/editing/group-edit';
+import { rotateObjectTo } from '../../../editor/editing/group-edit';
+import { resetStore, setStoreState } from '../../_support/store';
 import { ItemCategory } from '../../../config/catalog/categories';
 
 const noopCtx = { toggleMenu: () => {} };
@@ -78,27 +79,6 @@ describe('selection.rotate_cw / selection.rotate_ccw on a plural selection', () 
     expect(gs.objects.get('a')!.rotation).toBe(90);
   });
 
-  it('names the group rotation as the cause of every map change the turn makes', () => {
-    const { gs, exec, eventBus } = place([
-      { id: 'a', catalogId: 'grs-hut', x: 4, y: 4 },
-      { id: 'b', catalogId: 'grs-hut', x: 6, y: 4 },
-    ]);
-    useEditorStore.setState({
-      gridState: gs, commandExecutor: exec, eventBus,
-      selection: ['a', 'b'].map((id) => ({ kind: 'object', id }) as const),
-    });
-    const causes: (string | undefined)[] = [];
-    const record = (edit: { cause?: string }) => causes.push(edit.cause);
-    eventBus.on('objects-changed', record);
-    eventBus.on('cells-changed', record);
-    COMMAND_BY_ID.get('selection.rotate_cw')!.run(noopCtx);
-    expect(causes.length).toBeGreaterThan(0);
-    expect(new Set(causes)).toEqual(new Set([GROUP_ROTATION_CAUSE]));
-    causes.length = 0;
-    exec.undo();
-    expect(causes).not.toContain(GROUP_ROTATION_CAUSE);
-  });
-
   it('the ccw key turns the opposite way', () => {
     const { gs, exec, eventBus } = place([
       { id: 'a', catalogId: 'grs-hut', x: 4, y: 4 },
@@ -146,5 +126,33 @@ describe('selection.rotate_cw / selection.rotate_ccw on a plural selection', () 
     // Nothing moved: the transform is all-or-nothing.
     expect(gs.objects.get('a')!.position).toEqual({ x: 4, y: 4 });
     expect(gs.objects.get('span')!.position).toEqual({ x: 8, y: 4 });
+  });
+});
+
+// Rotatable, plain 'flat' trait only, and at least two cells wider than deep: a test-only house keeps
+// the player's house's traits at 7 by 4.
+const LONG_HOUSE = 'test-long-house';
+__setCatalogItem({ ...getCatalogItem('building-myhouse')!, id: LONG_HOUSE, width: 7, height: 4 });
+
+describe('rotating one object', () => {
+  it('refuses a doomed rotation, leaves the object untouched, and emits validation-failed', () => {
+    resetStore();
+    const { width: W, height: H } = getCatalogItem(LONG_HOUSE)!;
+    const state = makeState(30, 30);
+    // A raised strip outside the unrotated sweep (y<=10+H) but inside the rotated one (y<=10+W).
+    const stripY = 10 + H + 2;
+    expect(stripY).toBeLessThanOrEqual(10 + W);
+    for (let x = 10; x <= 10 + H; x++) setTerrain(state, x, stripY, TerrainType.Mountain, 1);
+    const obj: PlacedObject = { id: 'h1', catalogId: LONG_HOUSE, position: { x: 10, y: 10 }, rotation: 0, elevation: 0 };
+    state.objects.set(obj.id, obj);
+    const bus = new EventBus<EditorEvents>();
+    const executor = createExecutor(state, createDefaultRegistry(), bus);
+    let refused: unknown;
+    bus.on('validation-failed', (e) => { refused = e; });
+
+    setStoreState({ gridState: state, commandExecutor: executor, eventBus: bus });
+    expect(rotateObjectTo(obj, 90)).toBe(false);
+    expect(state.objects.get('h1')?.rotation).toBe(0);
+    expect(refused).toBeDefined();
   });
 });

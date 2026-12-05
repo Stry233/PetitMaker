@@ -20,7 +20,7 @@ const TOAST_BAND_ROW = 43 + TOAST_GAP;
 
 /** The root custom property that moves the whole band down, in chrome css px, past the surfaces
  *  standing in its place (`useToastBandShift`). */
-export const TOAST_BAND_SHIFT_VAR = '--toast-band-shift';
+const TOAST_BAND_SHIFT_VAR = '--toast-band-shift';
 
 /** The shift each standing surface asks for, a page-wide registration: the band clears the lowest. */
 const shifts = new Map<symbol, number>();
@@ -101,7 +101,7 @@ export function bandCentre(ratio: number, upright: boolean): string {
 }
 
 /** A band tenant's `top`: its place in the band, moved with the band. */
-export function bandTop(px: number): string {
+function bandTop(px: number): string {
   return `calc(${px}px + var(${TOAST_BAND_SHIFT_VAR}, 0px))`;
 }
 

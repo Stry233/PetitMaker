@@ -5,7 +5,7 @@ import {
 } from '../../../agent/panel';
 import type { BannerClass } from './repair';
 
-export interface SessionInputs {
+interface SessionInputs {
   view: PanelView;
   connected: boolean;
   zone: PanelZone;

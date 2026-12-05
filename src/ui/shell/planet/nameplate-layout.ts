@@ -31,7 +31,7 @@ export function nameplateBottom(frameZoom: number, plateZoom: number): number {
 }
 
 /** The span the plate may stand in and the centre it keeps while it fits there, in screen px. */
-export interface NameplateSpan { left: number; right: number; centre: number }
+interface NameplateSpan { left: number; right: number; centre: number }
 
 /**
  * Where the plate may stand across the window in screen px: clear of the session's mode row and, while level

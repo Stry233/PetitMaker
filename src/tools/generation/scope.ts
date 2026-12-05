@@ -6,7 +6,7 @@ import { KIND_ENGINE, type GenerateKind } from './kinds';
 import { STENCIL_MIN_SIDE } from './stencil/stencil';
 
 /** Image and text fills require an interior, so their scopes offer only rectangles and circles. */
-export const SCOPE_TOOLS_FOR: Readonly<Partial<Record<GenerateKind, readonly RegionTool[]>>> = {
+const SCOPE_TOOLS_FOR: Readonly<Partial<Record<GenerateKind, readonly RegionTool[]>>> = {
   image: ['rect', 'circle'],
   text: ['rect', 'circle'],
 };

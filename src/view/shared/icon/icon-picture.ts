@@ -103,12 +103,3 @@ function cutOut(sheet: CanvasImageSource, { x, y, w, h }: IconFrame, canvas: HTM
   g.drawImage(sheet, x, y, w, h, 0, 0, w, h);
   return true;
 }
-
-/** Test hook: forget every cut and load. */
-export function __resetIconPictures(): void {
-  previous = Promise.resolve();
-  cuts.clear();
-  cutDone.clear();
-  pending.clear();
-  decoding.clear();
-}

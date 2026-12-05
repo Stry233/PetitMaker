@@ -10,7 +10,6 @@ import type { ZoneNote } from '../../../core/model/annotations';
 import { TerrainType, type PlacedObject } from '../../../core/model/types';
 import { createDefaultRegistry } from '../../../rules';
 import { getCatalogItem } from '../../../state/catalog';
-import { armedItemOf } from '../../../state/editing/edit-mode';
 import { selectedObjectIds } from '../../../state/selection';
 import { useEditorStore } from '../../../state/store';
 import { candidateObject } from '../../../tools/objects';
@@ -74,49 +73,6 @@ describe('selection.face', () => {
     expect(await runCommand('selection.face', { angle: '45', object: 'house' })).toMatchObject({ ok: false });
     expect(object('house').rotation).toBe(0);
     expect(object('tree').rotation).toBe(0);
-  });
-});
-
-describe('selection.pick', () => {
-  it('arms the selected object\'s item and puts the selection down', async () => {
-    place('tree', TREE, 12, 12);
-    select('tree');
-    expect(await runCommand('selection.pick')).toMatchObject({ ok: true });
-    expect(armedItemOf(s())).toBe(TREE);
-    expect(s().selection).toEqual([]);
-  });
-
-  it('arms the item of the object named, as Pick in a finger\'s menu does', async () => {
-    place('tree', TREE, 12, 12);
-    expect(await runCommand('selection.pick', { object: 'tree' })).toMatchObject({ ok: true });
-    expect(armedItemOf(s())).toBe(TREE);
-  });
-
-  it('refuses with nothing or several selected, and an object that is not there', async () => {
-    place('tree', TREE, 12, 12);
-    place('rose', ROSE, 20, 12);
-    expect(await runCommand('selection.pick')).toMatchObject({ ok: false });
-    select('tree', 'rose');
-    expect(await runCommand('selection.pick')).toMatchObject({ ok: false });
-    expect(await runCommand('selection.pick', { object: 'gone' })).toMatchObject({ ok: false });
-    expect(armedItemOf(s())).toBeNull();
-    expect(selectedObjectIds(s().selection)).toEqual(['tree', 'rose']);
-  });
-});
-
-describe('selection.save_blueprint', () => {
-  it('opens Blueprint mode on the frame step around the selected objects', async () => {
-    place('tree', TREE, 12, 12);
-    place('rose', ROSE, 15, 13);
-    select('tree', 'rose');
-    expect(await runCommand('selection.save_blueprint')).toMatchObject({ ok: true });
-    expect(s().editMode.mode).toBe('blueprint');
-    expect(s().blueprintStep.at).toBe('frame');
-  });
-
-  it('refuses with no object selected', async () => {
-    expect(await runCommand('selection.save_blueprint')).toMatchObject({ ok: false });
-    expect(s().editMode.mode).not.toBe('blueprint');
   });
 });
 

@@ -22,7 +22,7 @@ import { easingCss, fadeShares, outSeconds, seconds } from '../design/motion';
 import { z as rungs } from '../design/styles';
 import type { MotionId } from '../design/motion/registry';
 import { useUiPreview } from '../design/preview';
-import { effectiveZoom, visualRect, type VisualRect } from '../design/visual-rect';
+import { effectiveZoom, ownZoom, visualRect, type VisualRect } from '../design/visual-rect';
 
 /** The attribute naming a piece; a piece inside another piece moves with it and is not one itself. */
 const MORPH_ATTR = 'data-morph';
@@ -33,11 +33,11 @@ export const MORPH_ANIMATION = 'shape-morph';
 export const MORPHING_ATTR = 'data-morphing';
 
 /** On what a morph stands back in to fade out where it stood: inert, and no surface of the page. */
-export const MORPH_STAND_IN_ATTR = 'data-morph-stand-in';
+const MORPH_STAND_IN_ATTR = 'data-morph-stand-in';
 
 /** On a layer a running pass stands on its old rung, which `--morph-z` names (`animations.css`): the
  *  inline z-index React owns is never written, so it shows again as the attribute goes. */
-export const MORPH_RAISED_ATTR = 'data-morph-raised';
+const MORPH_RAISED_ATTR = 'data-morph-raised';
 const MORPH_Z_VAR = '--morph-z';
 
 /** Whether `el` is a stand-in, so neither a piece's content nor its layout. */
@@ -86,10 +86,10 @@ const MORPH_REFLOW_ATTR = 'data-morph-reflow';
  *  piece only one arrangement has. A piece of a row rides the piece it stands beside; a piece pinned
  *  to a surface's corner rides that surface. With nothing to ride in both arrangements it fades where
  *  it stands. */
-export const MORPH_RIDE_ATTR = 'data-morph-ride';
+const MORPH_RIDE_ATTR = 'data-morph-ride';
 /** The edges of the box a riding piece holds to, space separated; on an axis it names none it keeps
  *  its share of that box. */
-export const MORPH_RIDE_AT_ATTR = 'data-morph-ride-at';
+const MORPH_RIDE_AT_ATTR = 'data-morph-ride-at';
 /** On the picture inside a piece that, in another arrangement, is that picture alone (a card and a
  *  details row's picture): in a lifting scope, travelling between a piece with a face and one without,
  *  the picture travels between the face's own box and the other's, and the piece that has the face
@@ -136,7 +136,7 @@ function reflows(el: Element): boolean {
 
 /** The attribute naming content inside a piece that one arrangement shows and the other does not, by
  *  an id unique on the page; the page's morph fades it in or out within its piece. */
-export const MORPH_PRESENCE_ATTR = 'data-morph-presence';
+const MORPH_PRESENCE_ATTR = 'data-morph-presence';
 
 /** What content only one arrangement shows wears, by an id naming what it shows: an element that keeps
  *  its id stays, one whose id changes leaves under the old id and arrives under the new. Shown means
@@ -376,10 +376,6 @@ function marked(scope: Scope): Map<string, HTMLElement> {
 const drawn = (box: VisualRect) => box.width > 0 && box.height > 0;
 const outside = (box: VisualRect, clip: VisualRect) => box.right <= clip.left || box.left >= clip.right || box.bottom <= clip.top || box.top >= clip.bottom;
 
-function zoomOf(el: Element): number {
-  const own = parseFloat(getComputedStyle(el).zoom);
-  return own > 0 ? own : 1;
-}
 
 function inheritedOf(el: HTMLElement): Was['inherited'] {
   const zoom = el.parentElement ? effectiveZoom(el.parentElement) : 1;
@@ -577,7 +573,7 @@ export function watchShownBoxes(): () => void {
 function wasOf(el: HTMLElement, box: VisualRect): Was {
   const style = getComputedStyle(el);
   const inherited = inheritedOf(el);
-  return { el, box, parent: el.parentElement, scale: inherited.zoom * zoomOf(el), opacity: shownOpacity(style), z: style.zIndex, inherited };
+  return { el, box, parent: el.parentElement, scale: inherited.zoom * ownZoom(el), opacity: shownOpacity(style), z: style.zIndex, inherited };
 }
 
 /** The outermost element between `el` (itself included) and the body with a z-index of its own. */

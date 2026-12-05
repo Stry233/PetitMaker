@@ -70,9 +70,3 @@ export function loadModels(catalogIds: Iterable<string>): Promise<void> {
   });
   return waits.length === 0 ? Promise.resolve() : Promise.all(waits).then(() => {});
 }
-
-/** Forgets every fetched sidecar, so a test starts with none arrived. */
-export function __resetLoadedModels(): void {
-  loaded.clear();
-  pending.clear();
-}

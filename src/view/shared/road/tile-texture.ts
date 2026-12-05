@@ -91,10 +91,3 @@ export function roadTileReady(art: IconArt): Promise<void> {
     roadTileCanvas(art);
   });
 }
-
-/** Test hook. */
-export function __resetRoadTileCache(): void {
-  cache.clear();
-  waiting.clear();
-  settling.clear();
-}

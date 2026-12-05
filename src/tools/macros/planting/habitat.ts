@@ -239,7 +239,7 @@ export function buildCommunity(field: HabitatField, centre: number, seed: number
 
 /** The side, in cells, of one patch of a planting large enough to hold several: about the extent
  *  over which one species leads a stand before the ground or chance hands it to another. */
-export const PATCH_SPAN = 24;
+const PATCH_SPAN = 24;
 /** How far, in cells, two neighbouring patches interleave across their border. */
 const PATCH_BLEND = 4;
 const PATCH_SALT = 0x2c1b3c6d;

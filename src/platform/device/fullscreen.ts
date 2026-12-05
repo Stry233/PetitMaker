@@ -52,7 +52,7 @@ export async function enterFullscreen(): Promise<void> {
 }
 
 /** Enters or leaves fullscreen; a refused request leaves the page as it is. */
-export async function toggleFullscreen(): Promise<void> {
+async function toggleFullscreen(): Promise<void> {
   if (!SUPPORTS_FULLSCREEN) return;
   if (!isFullscreen()) { await enterFullscreen(); return; }
   try {

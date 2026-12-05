@@ -10,7 +10,7 @@
  * answers cannot differ.
  *
  * Two holes in a simply-connected shape open onto the same outside, so no wall separates two outside
- * ends (`maze-endpoints.test.ts`). With an end inside, the carve's spanning tree makes the route
+ * ends (`maze-generator.test.ts`). With an end inside, the carve's spanning tree makes the route
  * unique for free.
  */
 import type { MacroCoord } from '../../../core/model/types';

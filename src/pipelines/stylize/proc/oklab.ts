@@ -72,9 +72,6 @@ const lchToLab = (lch: Lch): Lab => [lch[0], lch[1] * Math.cos(lch[2]), lch[1] *
 export const hexToLch = (hex: string): Lch => labToLch(rgbToOklab(hexToRgb(hex)));
 const lchToHex = (lch: Lch): string => rgbToHex(oklabToRgb(lchToLab(lch)));
 
-/** Lightness of a hex colour. The number every pack assertion is written against. */
-export const lightness = (hex: string): number => rgbToOklab(hexToRgb(hex))[0];
-
 interface ColorMove {
   /** Absolute lightness. */
   L?: number;

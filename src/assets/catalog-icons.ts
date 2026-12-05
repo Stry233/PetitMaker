@@ -11,8 +11,9 @@ type PackedIcon = readonly [sheet: number, x: number, y: number, w: number, h: n
 export interface CatalogPictures {
   /** Each icon shipped as a picture of its own, by icon name. */
   readonly files: Readonly<Record<string, string>>;
-  /** The atlas pictures and their size in pixels. */
-  readonly sheets: readonly { readonly url: string; readonly w: number; readonly h: number }[];
+  /** The atlas pictures and their size in pixels: `url` a picture every engine decodes, `avif` the same
+   *  sheet for engines that decode AVIF. */
+  readonly sheets: readonly { readonly url: string; readonly avif?: string; readonly w: number; readonly h: number }[];
   /** Each packed icon's place, by icon name. */
   readonly frames: Readonly<Record<string, PackedIcon>>;
 }

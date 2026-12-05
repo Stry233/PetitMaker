@@ -33,7 +33,7 @@ const BODY_BLEED = 8;
 const stackedPicture: CSSProperties = { display: 'grid', gridTemplateRows: `${STACKED_PREVIEW_HEIGHT}px auto`, gap: 10, minHeight: 0 };
 const stackedControls: CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: 'max-content max-content', gap: 10, minHeight: 0 };
 
-export type { RunStylize };
+;
 
 interface StudioProps {
   /** Provider connection; local directions do not require one. */

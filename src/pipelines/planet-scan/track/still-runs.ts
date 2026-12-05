@@ -46,7 +46,7 @@ export interface FrameVerdict {
 }
 
 /** Mean absolute difference of two equal images sampled every `step` pixels on both axes. */
-export function meanAbsDiff(a: GreyImage, b: GreyImage, step: number): number {
+function meanAbsDiff(a: GreyImage, b: GreyImage, step: number): number {
   if (a.width !== b.width || a.height !== b.height) throw new Error('frame difference needs equal images');
   const { width, height } = a;
   let sum = 0;

@@ -38,7 +38,7 @@ const FALL_PHASE = 0;
  * shading is a function of the vertex's own position, so the phase moves the streaks rather than
  * changing what they are.
  */
-export function shadeFall(geo: THREE.BufferGeometry, deep: readonly [number, number, number], foam: readonly [number, number, number]): void {
+function shadeFall(geo: THREE.BufferGeometry, deep: readonly [number, number, number], foam: readonly [number, number, number]): void {
   const [dr, dg, db] = deep;
   const [fr, fg, fb] = foam;
   const t1 = FALL_PHASE * 0.18; // sheets

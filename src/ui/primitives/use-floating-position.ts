@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { cancelFrame, frame } from 'framer-motion';
 import { viewportSize } from '../../platform/device/viewport-space';
 import { scaleMovingNow } from '../design/scale';
-import { visualRect } from '../design/visual-rect';
+import { effectiveZoom, visualRect } from '../design/visual-rect';
 import { placeFloating, type FloatingPlacement } from './floating-position';
 import { onMorph, onMorphLayout, useMorph, type MorphRun } from './morph';
 
@@ -32,19 +32,6 @@ function surfaceRung(el: Element | null): number {
   return rung;
 }
 
-/**
- * The css `zoom` everything above `el` draws it at: the product of each box's own `zoom`. An engine
- * that reports no computed zoom (one without the property, or jsdom) falls back to the inline one.
- */
-function anchorZoom(el: Element | null): number {
-  let zoom = 1;
-  for (let at = el; at; at = at.parentElement) {
-    const own = getComputedStyle(at).zoom || (at as HTMLElement).style?.zoom || '';
-    const factor = own.endsWith('%') ? parseFloat(own) / 100 : parseFloat(own);
-    if (Number.isFinite(factor) && factor > 0) zoom *= factor;
-  }
-  return zoom;
-}
 
 export type FloatingTarget = RefObject<HTMLElement | null> | { x: number; y: number };
 
@@ -52,7 +39,7 @@ export function useFloatingPosition({ open, anchor, zoom, width, maxHeight = Inf
   open: boolean;
   anchor: FloatingTarget;
   /** The card's css `zoom`; `'anchor'` reads it off an element anchor as the card is placed
-   *  (`anchorZoom`), so the card draws at whatever surface its anchor stands in. */
+   *  (`visual-rect.ts:effectiveZoom`), so the card draws at whatever surface its anchor stands in. */
   zoom: number | 'anchor';
   /** Outer width in local pixels, or the element anchor's visual width. */
   width?: number | 'anchor';
@@ -96,7 +83,7 @@ export function useFloatingPosition({ open, anchor, zoom, width, maxHeight = Inf
       const { anchor, zoom: asked, width, maxHeight, gap, align, prefer, lockSide, overlap } = options.current;
       const target = 'current' in anchor ? anchor.current : null;
       // An anchor's zoom changes only with the scale or the chrome's morph, so it is read then, not every frame.
-      if (asked === 'anchor' && (first || gliding || force || read === undefined)) { read = anchorZoom(target); setReadZoom(read); }
+      if (asked === 'anchor' && (first || gliding || force || read === undefined)) { read = target ? effectiveZoom(target) : 1; setReadZoom(read); }
       const zoom = asked === 'anchor' ? read ?? 1 : asked;
       if (card && (!('current' in anchor) || target)) {
         const point = anchor as { x: number; y: number };

@@ -13,7 +13,7 @@
  */
 import { travelledPast, modalityOf, timingFor } from '../../../platform/input/gesture-timing';
 
-export interface ListPressFacts {
+interface ListPressFacts {
   /** `PointerEvent.pointerType`: `mouse`, `pen`, `touch`, or an empty or unknown type a browser
    *  reports, which is read as a mouse. */
   pointerType: string;

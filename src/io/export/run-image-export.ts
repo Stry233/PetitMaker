@@ -20,13 +20,13 @@ import type { DroppedRows, ExportComposition, ExportOptions } from './types';
 import type { I18nKey } from '../../i18n/keys';
 
 /** The captures an image export reads, as the view host offers them. */
-export type ImageExportHost = MapCaptureHost & Pick<MapCapturer, 'capture2d' | 'capture2dTextureCap' | 'capture3dStills'>;
+type ImageExportHost = MapCaptureHost & Pick<MapCapturer, 'capture2d' | 'capture2dTextureCap' | 'capture3dStills'>;
 
 /** The share code drawn at a band width: its canvas and a notice to show after the export, or null
  *  where the band cannot hold a legible code. Throws where the code could not be built. */
 type ShareCodeBand = (width: number) => Promise<{ canvas: HTMLCanvasElement; notice: I18nKey | null } | null>;
 
-export interface ImageExportRequest {
+interface ImageExportRequest {
   state: GridState;
   summary: MapProvenanceSummary;
   options: ExportOptions;

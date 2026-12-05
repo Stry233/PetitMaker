@@ -195,7 +195,16 @@ export function handEditedCase(): GridState {
   return repaired(handEditSmall());
 }
 
+/** The corpus, built once per worker: generating it takes several seconds. */
+let built: Promise<{ name: string; state: GridState }[]> | undefined;
+
+/** The corpus, each map a copy of its own, so a test that changes one leaves the next test's as built. */
 export async function corpusCases(): Promise<{ name: string; state: GridState }[]> {
+  const cases = await (built ??= buildCorpus());
+  return cases.map(({ name, state }) => ({ name, state: structuredClone(state) }));
+}
+
+async function buildCorpus(): Promise<{ name: string; state: GridState }[]> {
   const cases: { name: string; state: GridState }[] = [];
 
   cases.push({ name: 'empty-hexia', state: hexiaBlank() });

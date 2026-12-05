@@ -87,6 +87,8 @@ export function StripSwitch({ label, on, onToggle, testId, disabled }: {
   return (
     <span
       data-testid={testId}
+      // Its words are part of an unavailable control, which needs no contrast floor (WCAG 1.4.3).
+      aria-disabled={disabled || undefined}
       style={{ display: 'flex', alignItems: 'center', gap: GAP.sliderPart, flex: '0 0 auto', pointerEvents: 'auto' }}
     >
       <BarText role="chip" color={ON_DARK} align="left" style={{ opacity: disabled ? UNAVAILABLE : 1 }}>

@@ -30,7 +30,7 @@ interface BlueprintDraft {
 }
 
 /** The save step's fields as typed. */
-export interface SaveFields {
+interface SaveFields {
   readonly name: string;
   readonly author: string;
   readonly anonymous: boolean;
@@ -50,7 +50,7 @@ export const fieldsAuthor = (fields: Pick<SaveFields, 'author' | 'anonymous'>): 
 
 /** The draft the save step's `fields` make of `frame`, its pictures framed as `framing`: a blank name
  *  saves under `placeholder`. */
-export function draftOf(frame: Rect, fields: SaveFields, placeholder: string, framing?: ThumbView): BlueprintDraft {
+function draftOf(frame: Rect, fields: SaveFields, placeholder: string, framing?: ThumbView): BlueprintDraft {
   return { frame, name: fields.name.trim() || placeholder, author: fieldsAuthor(fields), folder: fields.folder, framing };
 }
 

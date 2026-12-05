@@ -201,7 +201,7 @@ export interface LatticePeriod {
 const CHUNK_PERIOD: LatticePeriod = { x: SCAN_PROFILE.chunk.width, y: SCAN_PROFILE.chunk.height };
 
 /** Where one still run's lines sit, from its profiles; the comb gates are `SCAN_PROFILE.lattice`'s. */
-export function runLattice(profiles: LineProfiles, period: LatticePeriod = CHUNK_PERIOD): RunLattice {
+function runLattice(profiles: LineProfiles, period: LatticePeriod = CHUNK_PERIOD): RunLattice {
   const axis = (profile: Float32Array, p: number): number | null => {
     const fit = fitComb(profile, p / profiles.step, L.run);
     if (!fit || fit.score <= L.minScore || !(fit.spread < L.maxSpread)) return null;

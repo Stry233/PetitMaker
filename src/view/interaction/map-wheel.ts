@@ -9,7 +9,7 @@ type WheelSink = (event: WheelEvent) => void;
 let sink: WheelSink | null = null;
 
 /** Marks a map view's host, which a pinch must reach to zoom the map. */
-export const MAP_HOST_ATTR = 'data-map-host';
+const MAP_HOST_ATTR = 'data-map-host';
 /** The attribute a map view spreads on its host. */
 export const mapHostAttr: Readonly<Record<string, string>> = { [MAP_HOST_ATTR]: '' };
 

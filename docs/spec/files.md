@@ -15,7 +15,7 @@ This area covers how a map leaves PetitMaker and comes back: JSON map files, the
 
 ## Versions and damaged files
 
-- **FILE-09** Every map a released version exported (JSON with or without sections, share codes, share images and the autosave record) opens in the current version and reads as that version read it, apart from documented migrations. Source: owner ruling 2026-10-14.
+- **FILE-09** Every map, planet and blueprint a released version exported (JSON with or without sections, share codes, share images, the autosave record, planet files and blueprint files) opens in the current version and reads as that version read it, apart from documented migrations. Source: owner ruling 2026-10-14.
 - **FILE-10** A file written in an older format is brought up to the current format as it opens; when its undo history was recorded against an earlier landmark layout, the map opens without that history. Source: file format.
 - **FILE-11** A map file or share code written by a newer version is refused with a message asking the user to update; opening a file in a release older than the one that wrote it is not a goal. Source: owner ruling 2026-10-14.
 - **FILE-12** A file that is not JSON, is malformed, is cut short anywhere, carries a format version no release wrote, does not fit the planet it names, or names a planet this version neither has nor finds in the file is refused with a message about the file (damaged or not a map file, or made for a planet this version lacks) that never speaks of an image; it never opens as a different map, and the open map stays as it was. Source: file format.
@@ -30,12 +30,14 @@ This area covers how a map leaves PetitMaker and comes back: JSON map files, the
 - **FILE-17** When an autosaved session exists, the editor offers at start to resume it or start fresh, and resuming restores the map, both cameras and the saved undo steps; the empty starting map never overwrites a session waiting to be restored.
 - **FILE-18** An autosave that is damaged or was written by a newer version offers nothing to restore, and one whose undo history is damaged or no longer fits its map restores the map without undo.
 - **FILE-19** When browser storage cannot hold a new autosave, the session stored before it is kept rather than lost.
+- **FILE-36** After the editor first autosaves a map it asks the browser, once, to keep this site's stored data when storage runs low, without any question to the visitor: a browser that would ask (Firefox) is not asked, nor one already keeping it. Safari may still remove the data of a site not visited for seven days of browsing, except in an app added to the Home Screen. Source: owner ruling 2026-12-03.
 - **FILE-20** An autosaved session on a custom planet restores without that planet in My planets.
 
 ## Share images
 
 - **FILE-21** A Share Image carries a visible PetitGlyph code from which import rebuilds the exact map, with its planning annotations whether or not they are drawn, its title and description, and its custom planet; a Plain Image carries no code. Source: file format.
 - **FILE-22** Moderate resizing and lossy recompression of a share image do not stop it importing exactly, and an image too large to read at full size is read smaller rather than refused; cropping and rotation are outside what the code promises to survive. Source: file format.
+- **FILE-38** A share image whose code has a small solid patch painted over it, such as a sticker about 6% of the code's width and 40% of its height, still imports exactly. Source: file format.
 - **FILE-23** A share image either imports exactly the map that was shared or is refused: a damaged code as too damaged, an image without a code as holding no map data, and a code from a newer version with a request to update. It never opens as a different map or on another planet. Source: file format.
 - **FILE-24** When a share code cannot hold everything, the export says so: a title and description that do not fit are left out of the code, a map too large for any code or an image size too small for one exports the picture without a code, and a code too dense to survive resizing comes with advice to share the original image or a map file.
 - **FILE-25** A share code made against a different object set or built-in planet template still imports, with a warning that the result may differ slightly.
@@ -51,6 +53,7 @@ This area covers how a map leaves PetitMaker and comes back: JSON map files, the
 ## Export
 
 - **FILE-30** An image export never comes out blank: on a device whose canvas cannot hold the whole composition, the image is composed in tiles or comes out smaller.
+- **FILE-37** For a friend in Save and share opens with the size, the choice of Share Image or Plain Image, the parts shown and the footer line the user last chose there, a choice changed back to the one the window opened with included, across visits until local data is erased (FILE-33); the title and description come from the map instead. Source: owner request 2026-12-03.
 - **FILE-31** Before every map image or map file download, Export first and the 3D preview's own picture included, a notice of the user's responsibilities appears; the download starts only after the notice has been open for a few seconds, scrolled to its end and confirmed, and going back downloads nothing.
 - **FILE-32** Exports show only approved text: a custom planning tag appears once the text check approves it and a custom planet's name shows as its default name until approved, while the autosave keeps every tag as entered.
 - **FILE-33** Erasing local data in Settings asks for confirmation, removes everything the editor stored in this browser (provider keys, the autosaved session, My planets and all preferences) and restarts the editor as new; an autosave pending at that moment is never written afterwards.

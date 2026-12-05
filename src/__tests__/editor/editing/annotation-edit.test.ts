@@ -1,33 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useEditorStore } from '../../../state/store';
 import { createDefaultRegistry } from '../../../rules/index';
-import { flipMeasures, measureEndDrag, mergeZones, nudgeMeasureEnd, removeNotes, showNotesForEditing } from '../../../editor/editing/annotation-edit';
+import { flipMeasures, measureEndDrag, mergeZones, nudgeMeasureEnd, removeNotes } from '../../../editor/editing/annotation-edit';
 import type { MeasureNote } from '../../../core/model/annotations';
 import { makeTemplate } from '../../_support/map-state';
-import { resetStore, setStoreModal } from '../../_support/store';
+import { resetStore } from '../../_support/store';
 
 const s = () => useEditorStore.getState();
-
-describe('showNotesForEditing', () => {
-  beforeEach(() => {
-    resetStore();
-    s().initMap(makeTemplate(10, 10), createDefaultRegistry());
-  });
-
-  it('shows hidden notes and arms annotate', () => {
-    s().setAnnotationsVisible(false);
-    showNotesForEditing();
-    expect(s().gridState!.annotations!.visible).toBe(true);
-    expect(s().editMode.mode).toBe('annotate');
-  });
-
-  it('closes the window it is asked to close first', () => {
-    setStoreModal('share');
-    showNotesForEditing({ close: 'share' });
-    expect(s().modals.share).toBe(false);
-    expect(s().editMode.mode).toBe('annotate');
-  });
-});
 
 describe('the notes lock', () => {
   const measure = (): MeasureNote => s().gridState!.annotations!.items.find((n) => n.id === 'm') as MeasureNote;

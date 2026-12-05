@@ -7,8 +7,8 @@
  * It is geometry only: it reads the catalog and writes no map, and its callers lay a candidate
  * through their own placement.
  */
-export { composeSet, mirrorPlan, seriesFor, type SetPiece, type SetPlan, type SetRequest } from './compose';
+export { composeSet, mirrorPlan, seriesFor,  type SetPlan,  } from './compose';
 export { centredIn, piecesAt } from './frame';
-export { composeLight } from './light';
-export { composePlace, type PlaceRequest } from './place';
+;
+;
 export { SET_KINDS, setSummary, setSymmetry, type SetKind } from './recipes';

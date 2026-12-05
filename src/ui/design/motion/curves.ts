@@ -6,7 +6,7 @@
  */
 
 /** Every tween's control points, as CSS. Only this module spells a `cubic-bezier`. */
-export const easing = {
+const easing = {
   /** Decelerates into its mark and stops flat. */
   punchy: 'cubic-bezier(0.2, 0, 0, 1)',
   /** Still gaining speed when it goes. */
@@ -32,7 +32,7 @@ export const easing = {
 } as const;
 
 /** The same four control points as an `easing` entry, for a Framer `ease` array. */
-export function bezierOf(id: keyof typeof easing): [number, number, number, number] {
+function bezierOf(id: keyof typeof easing): [number, number, number, number] {
   const parts = easing[id].slice('cubic-bezier('.length, -1).split(',').map((n) => Number(n));
   return [parts[0]!, parts[1]!, parts[2]!, parts[3]!];
 }
@@ -44,7 +44,7 @@ export function cssBezier([x1, y1, x2, y2]: readonly [number, number, number, nu
 }
 
 /** The two springs, as Framer configurations. */
-export const springs = {
+const springs = {
   bouncy: { type: 'spring' as const, stiffness: 400, damping: 15, mass: 0.8 },
   stiff: { type: 'spring' as const, stiffness: 600, damping: 30, mass: 0.5 },
 } as const;

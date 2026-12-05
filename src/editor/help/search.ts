@@ -107,8 +107,3 @@ export function searchHelp(locale: Locale, query: string, above?: HelpFactsOf, r
   hits.sort((a, b) => b.score - a.score);
   return hits.slice(0, 8).map((h) => h.hit);
 }
-
-/** Test seam: a locale change rebuilds lazily, but a table swapped mid-test needs a hard reset. */
-export function __resetHelpSearch(): void {
-  indexed = null;
-}

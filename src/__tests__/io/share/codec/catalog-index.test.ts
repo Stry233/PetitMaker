@@ -6,6 +6,7 @@ import { ByteWriter, ByteReader } from '../../../../io/share/codec/bytes';
 import { encodeMapPayload, decodeMapPayload } from '../../../../io/share/codec/payload';
 import { canonicalize, canonicalBytes } from '../../../../io/save/canonical';
 import { recordFootprints } from '../../../../io/save/footprints';
+import { __setCatalogItem, getCatalogItem } from '../../../../state/catalog';
 import { sha256 } from '../../../../core/base/sha256';
 import { MAP_TEMPLATES } from '../../../../config/maps';
 import { makeState } from '../../../_support/map-state';
@@ -181,6 +182,24 @@ describe('share codes naming items past index 254', () => {
     for (const record of [[255], [255, 0xff], [255, 0xff, 0x03, w]]) {
       await expect(decodeMapPayload(await withFootprints(frame, record)), String(record))
         .rejects.toMatchObject({ code: 'corrupt', message: expect.stringMatching(/Malformed footprints record/) });
+    }
+  });
+});
+
+describe('the footprints record', () => {
+  it('writes a side with a half cell as the flag and twice the side, and reads it back', async () => {
+    const original = getCatalogItem('flower-daisy')!;
+    try {
+      __setCatalogItem({ ...original, width: 1.5, height: 0.5, traits: [...original.traits, { type: 'halfStep' }] });
+      const state = makeState(32, 32);
+      MAP_TEMPLATES[state.template.id] = state.template;
+      state.objects.set('one', { id: 'one', catalogId: 'flower-daisy', position: { x: 3, y: 3 }, rotation: 0, elevation: 0 });
+      const frame = await encodeMapPayload(state, null, META);
+      const { start, end } = footprintsRange(frame);
+      expect([...frame.subarray(start, end)]).toEqual([order.at['flower-daisy'], 0x80 | 3, 0x80 | 1]);
+      expect((await decodeMapPayload(frame)).footprints).toEqual({ 'flower-daisy': [1.5, 0.5] });
+    } finally {
+      __setCatalogItem(original);
     }
   });
 });

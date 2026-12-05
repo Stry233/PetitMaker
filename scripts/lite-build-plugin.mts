@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { join, relative, sep } from 'node:path';
 import { constants as zlib, zstdCompressSync } from 'node:zlib';
 import type { Plugin } from 'vite';
-import sharp, { type WebpOptions } from 'sharp';
+import sharp, { type AvifOptions, type WebpOptions } from 'sharp';
 import { liteCsp } from '../security/lite-policy.ts';
 import type { LiteHost, LiteHostId } from '../src/platform/build/lite-hosts.ts';
 import { REMOTE_FILE, REMOTE_FOLDER } from './lite-validation.mts';
@@ -21,30 +21,33 @@ const ICON_PX_PER_CELL = 160;
 /** Catalog icons share the script whatever their size, so the package's file count stays flat as the catalog grows. */
 const CATALOG_ICON = /\/src\/assets\/icons\/catalog\/([^/]+)\.png$/;
 /** The module naming the pictures catalog icons ship as, which a host that packs them replaces. */
-const CATALOG_PICTURES_MODULE = /\/src\/assets\/catalog-icons\.ts$/;
+export const CATALOG_PICTURES_MODULE = /\/src\/assets\/catalog-icons\.ts$/;
 const webpCache = new Map<string, Promise<Buffer>>();
 
 /** How a host's package ships catalog icons packed into atlases. */
-interface IconPacking {
+export interface IconPacking {
   /** Pixels per footprint cell on the long side: for an icon one cell long, and for a longer one. The
-   *  source's own size still caps both. */
-  pxPerCell: { single: number; multi: number };
+   *  source's own size still caps both; null keeps every icon at its own size. */
+  pxPerCell: { single: number; multi: number } | null;
   /** An atlas's width and the most height it grows to, and the clear pixels between icons. */
   sheetPx: number;
   gutter: number;
   webp: WebpOptions;
+  /** Also encodes each sheet as AVIF, for engines that decode it; WebP stays the fallback. */
+  avif?: AvifOptions;
 }
 
 /** The hosts whose package packs catalog icons into atlases; the others ship each icon alone. Xiaohongshu
  *  takes a package of at most 10 MiB: an atlas shares WebP's cost per picture across its icons, and every
  *  Android and iOS WebView decodes WebP. */
 const ICON_PACKING: Readonly<Record<LiteHostId, IconPacking | null>> = {
-  xhs: { pxPerCell: { single: 160, multi: 120 }, sheetPx: 1024, gutter: 4, webp: { quality: 75, alphaQuality: 80, effort: 6 } },
+  // Alpha 70 rather than 80 takes about 800 KB off the atlases with no difference seen at 200%.
+  xhs: { pxPerCell: { single: 160, multi: 120 }, sheetPx: 1024, gutter: 4, webp: { quality: 75, alphaQuality: 70, effort: 6 } },
   bilibili: null,
 };
 
-/** How each host's package encodes every other picture it carries; Xiaohongshu's takes its atlases' setting,
- *  since the same 10 MiB holds them. */
+/** How each host's package encodes every other picture it carries; Xiaohongshu's takes its atlases' colour
+ *  quality, since the same 10 MiB holds them. */
 const ARTWORK_WEBP: Readonly<Record<LiteHostId, WebpOptions>> = {
   xhs: { quality: 75, alphaQuality: 80, effort: 6 },
   bilibili: { quality: 85, alphaQuality: 100 },
@@ -110,34 +113,41 @@ function packIconSheets(
 /** Code-unit order, the same on every machine, so the package's bytes are. */
 const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Every catalog icon packed into WebP atlases: each sheet's bytes and size, and each icon's place. Icons are
- *  grouped by their item's category, the shelf tab that shows them, tallest first within each. */
-async function catalogAtlases(packing: IconPacking): Promise<{ sheets: { webp: Buffer; w: number; h: number }[]; frames: Record<string, IconPlace> }> {
+/** Every catalog icon packed into WebP atlases, and AVIF ones where `packing.avif` asks: each sheet's bytes and
+ *  size, and each icon's place. Icons are grouped by their item's category, the shelf tab that shows them,
+ *  tallest first within each. */
+export async function catalogAtlases(
+  packing: IconPacking,
+): Promise<{ sheets: { webp: Buffer; avif?: Buffer; w: number; h: number }[]; frames: Record<string, IconPlace> }> {
   const folder = join(import.meta.dirname, '..', 'src', 'assets', 'icons', 'catalog');
   const cellsOf = catalogIcons();
   const icons = await Promise.all(readdirSync(folder).filter((f) => f.endsWith('.png')).sort().map(async (file) => {
     const name = file.slice(0, -'.png'.length);
     const known = cellsOf.get(name);
     const cells = known?.cells ?? 1;
-    const side = Math.min(packing.sheetPx, Math.ceil(cells * (cells > 1 ? packing.pxPerCell.multi : packing.pxPerCell.single)));
+    const perCell = packing.pxPerCell;
+    const side = perCell ? Math.min(packing.sheetPx, Math.ceil(cells * (cells > 1 ? perCell.multi : perCell.single))) : packing.sheetPx;
     const { data, info } = await sharp(readFileSync(join(folder, file)))
       .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     return { name, group: known?.category ?? '', w: info.width, h: info.height, data };
   }));
   icons.sort((a, b) => byText(a.group, b.group) || b.h - a.h || b.w - a.w || byText(a.name, b.name));
   const { sheets, places } = packIconSheets(icons, packing.sheetPx, packing.gutter);
-  const webps = await Promise.all(sheets.map(async (size, sheet) => {
+  const encoded = await Promise.all(sheets.map(async (size, sheet) => {
     const members = icons.filter((icon) => places.get(icon.name)![0] === sheet);
-    return sharp({ create: { width: size.w, height: size.h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    const raw = await sharp({ create: { width: size.w, height: size.h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
       .composite(members.map((icon) => {
         const [, left, top] = places.get(icon.name)!;
         return { input: icon.data, raw: { width: icon.w, height: icon.h, channels: 4 as const }, left, top };
       }))
-      .webp(packing.webp).toBuffer();
+      .raw().toBuffer();
+    const picture = () => sharp(raw, { raw: { width: size.w, height: size.h, channels: 4 } });
+    const [webp, avif] = await Promise.all([picture().webp(packing.webp).toBuffer(), packing.avif ? picture().avif(packing.avif).toBuffer() : undefined]);
+    return { webp, ...(avif ? { avif } : {}), ...size };
   }));
   const frames: Record<string, IconPlace> = {};
   for (const icon of [...icons].sort((a, b) => byText(a.name, b.name))) frames[icon.name] = places.get(icon.name)!;
-  return { sheets: sheets.map((size, sheet) => ({ webp: webps[sheet]!, ...size })), frames };
+  return { sheets: encoded, frames };
 }
 
 /** The page-wide name the atlas script gives its sheets, which the packed `catalog-icons.ts` reads. */

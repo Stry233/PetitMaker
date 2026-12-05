@@ -142,8 +142,7 @@ export function ExportPanel(
   // a Lite build without the check uses the manual export acknowledgement.
   const shownWords = previewWords(settledNotes, textReview.ready, composing);
   const previewFooter = useSettledValue({ ...footerValues, title: shownWords?.title ?? '' });
-  const openedWith = useRef(remembered);
-  useEffect(() => { rememberExportOptions(remembered, openedWith.current); }, [remembered]);
+  useEffect(() => { rememberExportOptions(remembered); }, [remembered]);
 
   // The real share-code band, built async + debounced — never on the open animation frame and
   // never per keystroke, because a synchronous build is heavy enough to freeze the modal's

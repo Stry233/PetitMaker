@@ -101,7 +101,7 @@ const OCCURRENCE = { min: 0.4, max: 0.6 } as const;
  */
 const SET_PIECE_FROM = 0.5;
 const SET_PIECE_WANT = 300;
-export const SET_PIECE_MIN = 120;
+const SET_PIECE_MIN = 120;
 /**
  * The panel a full-richness planet is asked for first: a centrepiece clearly larger than anything
  * else, which panels from `COURT_SIZES` never reach. `floorPanel` offers the largest rectangle the
@@ -109,7 +109,7 @@ export const SET_PIECE_MIN = 120;
  * planets can answer and the ladder falls back below it. The aspect cap stops a long sliver winning
  * on area, and the area cap keeps a terrace for the streets.
  */
-export const SET_PIECE_BIG = 600;
+const SET_PIECE_BIG = 600;
 const COURT_ASPECT_MAX = 7;
 const COURT_AREA_MAX = 1100;
 /**

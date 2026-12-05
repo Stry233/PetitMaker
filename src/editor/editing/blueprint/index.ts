@@ -30,7 +30,7 @@ export {
   watchArmedBlueprint,
 } from './placing';
 export {
-  defaultSaveFolder, draftOf, fieldsAuthor, saveAllowed, saveBlueprint, saveBlueprintTo, saveFramedBlueprint, saveFramedFields, type SaveFields,
+  defaultSaveFolder,  fieldsAuthor, saveAllowed, saveBlueprint, saveBlueprintTo, saveFramedBlueprint, saveFramedFields, 
 } from './save';
 export {
   BLUEPRINT_FRAME_REQUEST, beginBlueprintFrame, confirmBlueprintFrame, escapeBlueprintLibrary, foldBlueprintLibraryForFrame, frameOfSelection, frameRefusal,

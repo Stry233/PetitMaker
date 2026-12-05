@@ -26,7 +26,7 @@ const OFFER_ORDER: readonly RouteProfile[] = ['short', 'straight', 'scenic'];
 
 const coordKey = (c: MacroCoord): string => cellKey(c.x, c.y);
 
-export function sameRoute(a: RoutePlan, b: RoutePlan): boolean {
+function sameRoute(a: RoutePlan, b: RoutePlan): boolean {
   const setA = new Set(a.cells.map(coordKey));
   const setB = new Set(b.cells.map(coordKey));
   let intersection = 0;

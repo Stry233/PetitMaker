@@ -2,13 +2,14 @@
  *  table takes its riders along as one undo step, a delete takes them away, and a copy, a paste and a
  *  blueprint bring them with it. */
 import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
 import { world, type SpecWorld } from '../../spec/_world';
 import { CUP, RUNNER, TABLE, VASE, lendTableTraits } from '../../_support/table-top';
 import { flipGroup } from '../../../tools/objects';
 import { isLegalMap } from '../../../rules/legality';
 import { tableUnder } from '../../../state/table-top';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
-import { makeRng } from '../../../core/base/rng';
+import { runs, steps } from '../../_support/property';
 
 lendTableTraits();
 
@@ -127,38 +128,38 @@ describe('a table carries what stands on it', () => {
   });
 
   it('in any order of moves, turns, deletes, placements, undos and redos, leaving a legal map and undo back to the start', () => {
-    for (let seed = 1; seed <= 6; seed++) {
-      const rng = makeRng(seed);
-      const rand = (): number => rng.float();
-      const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
+    const step = fc.oneof(
+      fc.record({ op: fc.constant('drag' as const), at: fc.tuple(fc.nat(1), fc.nat(1)), by: fc.tuple(fc.constantFrom(-1, 0, 1, 2), fc.constantFrom(-1, 0, 1)) }),
+      fc.record({ op: fc.constant('turn' as const) }),
+      fc.record({ op: fc.constant('delete' as const), pick: fc.nat(63) }),
+      fc.record({ op: fc.constant('place' as const), item: fc.constantFrom(VASE, CUP, RUNNER), at: fc.tuple(fc.nat(2), fc.nat(2)) }),
+      fc.record({ op: fc.constant('undo' as const) }),
+      fc.record({ op: fc.constant('redo' as const) }),
+    );
+    fc.assert(fc.property(steps(step, 24), (session) => {
       const { w, table, at } = laidTable();
       const start = w.fingerprint();
       const depth = w.sandbox.executor.historyDepth();
-      let steps = 0;
-      for (let i = 0; i < 24; i++) {
+      session.forEach((s, i) => {
         const t = w.object(table);
         const objects = [...w.state.objects.values()].filter((o) => o.catalogId !== TABLE && !o.locked && o.position.x >= at.x - 5);
-        const op = pick(['drag', 'turn', 'delete', 'place', 'undo', 'redo'] as const);
-        if (op === 'drag' && t) {
+        if (s.op === 'drag' && t) {
           const n = w.state.objects.size;
-          dragBy(w, { x: t.position.x + Math.floor(rand() * 2), y: t.position.y + Math.floor(rand() * 2) }, pick([-1, 0, 1, 2]), pick([-1, 0, 1]));
-          expect(w.state.objects.size, `seed ${seed}, step ${i}: a drag changed the count`).toBe(n);
+          dragBy(w, { x: t.position.x + s.at[0], y: t.position.y + s.at[1] }, s.by[0], s.by[1]);
+          expect(w.state.objects.size, `step ${i}: a drag changed the count`).toBe(n);
         }
-        else if (op === 'turn' && t) w.sandbox.rotateObject(t, ((t.rotation + 90) % 360) as PlacedObject['rotation'], { from: t.rotation, to: t.rotation + 90 });
-        else if (op === 'delete' && objects.length > 0) w.sandbox.deleteSelection([pick(objects).id]);
-        else if (op === 'place' && t) {
-          const r = { x: t.position.x + Math.floor(rand() * 3), y: t.position.y + Math.floor(rand() * 3) };
-          w.place(pick([VASE, CUP, RUNNER]), r.x, r.y);
-        } else if (op === 'undo' && w.sandbox.executor.historyDepth() > depth) w.undo();
-        else if (op === 'redo') w.redo();
-        steps++;
-        expect(isLegalMap(w.state, w.sandbox.kit.registry), `seed ${seed}, step ${i}: ${op}`).toBe(true);
+        else if (s.op === 'turn' && t) w.sandbox.rotateObject(t, ((t.rotation + 90) % 360) as PlacedObject['rotation'], { from: t.rotation, to: t.rotation + 90 });
+        else if (s.op === 'delete' && objects.length > 0) w.sandbox.deleteSelection([objects[s.pick % objects.length]!.id]);
+        else if (s.op === 'place' && t) w.place(s.item, t.position.x + s.at[0], t.position.y + s.at[1]);
+        else if (s.op === 'undo' && w.sandbox.executor.historyDepth() > depth) w.undo();
+        else if (s.op === 'redo') w.redo();
+        expect(isLegalMap(w.state, w.sandbox.kit.registry), `step ${i}: ${s.op}`).toBe(true);
         for (const o of w.state.objects.values()) {
-          if (o.catalogId === CUP) expect(tableUnder(w.state, o), `seed ${seed}, step ${i}: a cup off its table`).not.toBeNull();
+          if (o.catalogId === CUP) expect(tableUnder(w.state, o), `step ${i}: a cup off its table`).not.toBeNull();
         }
-      }
+      });
       while (w.sandbox.executor.historyDepth() > depth) w.undo();
-      expect(w.fingerprint(), `seed ${seed} after ${steps} steps`).toBe(start);
-    }
+      expect(w.fingerprint(), `after ${session.length} steps`).toBe(start);
+    }), runs(6));
   });
 });

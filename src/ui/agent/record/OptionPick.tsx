@@ -21,7 +21,7 @@ interface OptionCard {
 }
 
 /** A pick ask, as this card reads one. Built from an `AskRecord` by `optionAskFrom`. */
-export interface OptionAsk {
+interface OptionAsk {
   gateId: string;
   /** The question that owns the options, rendered verbatim (logged in the locale it was asked in). */
   question: string;

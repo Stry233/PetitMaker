@@ -2,13 +2,14 @@
  *  they stand, and one of an object leaves the rug; a table on a rug carries its riders and leaves the
  *  rug; and a copy, a paste and a blueprint bring a rug and what stands on it as plain objects. */
 import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
 import { world, type SpecWorld } from '../../spec/_world';
 import { BONFIRE, POST, RUG, RUNNER_RUG, lendRugTraits } from '../../_support/rug';
 import { TABLE, VASE, lendTableTraits } from '../../_support/table-top';
 import { isLegalMap } from '../../../rules/legality';
 import { tableUnder } from '../../../state/table-top';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
-import { makeRng } from '../../../core/base/rng';
+import { runs, steps } from '../../_support/property';
 
 lendRugTraits();
 lendTableTraits();
@@ -123,39 +124,42 @@ describe('a rug and what stands on it', () => {
   });
 
   it('in any order of drags, turns, deletes, placements, undos and redos, leaving a legal map and undo back to the start', () => {
-    for (let seed = 1; seed <= 6; seed++) {
-      const rng = makeRng(seed);
-      const rand = (): number => rng.float();
-      const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
+    const place = fc.record({
+      op: fc.constant('place' as const), item: fc.constantFrom(RUG, RUNNER_RUG, POST, BONFIRE, TABLE, VASE),
+      at: fc.tuple(fc.integer({ min: -3, max: 5 }), fc.integer({ min: -2, max: 4 })),
+    });
+    const step = fc.oneof(
+      // A press on a cell of one of the objects, which takes it or what stands over it there.
+      fc.record({ op: fc.constant('drag' as const), pick: fc.nat(63), at: fc.tuple(fc.nat(1), fc.nat(1)), by: fc.tuple(fc.constantFrom(-2, -1, 1, 2), fc.constantFrom(-1, 0, 1)) }),
+      fc.record({ op: fc.constant('turn' as const), pick: fc.nat(63) }),
+      fc.record({ op: fc.constant('delete' as const), pick: fc.nat(63) }),
+      { arbitrary: place, weight: 2 },
+      fc.record({ op: fc.constant('undo' as const) }),
+      fc.record({ op: fc.constant('redo' as const) }),
+    );
+    fc.assert(fc.property(steps(step, 30), (session) => {
       const { w, at } = laidRug();
       const start = w.fingerprint();
       const depth = w.sandbox.executor.historyDepth();
-      const near = (): MacroCoord => ({ x: at.x - 3 + Math.floor(rand() * 9), y: at.y - 2 + Math.floor(rand() * 7) });
-      let steps = 0;
-      for (let i = 0; i < 30; i++) {
+      session.forEach((s, i) => {
         const ours = [...w.state.objects.values()].filter((o) => !o.locked && Math.abs(o.position.x - at.x) < 8 && Math.abs(o.position.y - at.y) < 8);
-        const op = pick(['drag', 'turn', 'delete', 'place', 'place', 'undo', 'redo'] as const);
-        if (op === 'drag' && ours.length > 0) {
+        if (s.op === 'drag' && ours.length > 0) {
           const n = w.state.objects.size;
-          // A press on a cell of one of the objects, which takes it or what stands over it there.
-          const o = pick(ours).position;
+          const o = ours[s.pick % ours.length]!.position;
           w.sandbox.clearSelection(false);
-          dragBy(w, { x: Math.floor(o.x) + Math.floor(rand() * 2), y: Math.floor(o.y) + Math.floor(rand() * 2) }, pick([-2, -1, 1, 2]), pick([-1, 0, 1]));
-          expect(w.state.objects.size, `seed ${seed}, step ${i}: a drag changed the count`).toBe(n);
-        } else if (op === 'turn' && ours.length > 0) {
-          const o: PlacedObject = pick(ours);
+          dragBy(w, { x: Math.floor(o.x) + s.at[0], y: Math.floor(o.y) + s.at[1] }, s.by[0], s.by[1]);
+          expect(w.state.objects.size, `step ${i}: a drag changed the count`).toBe(n);
+        } else if (s.op === 'turn' && ours.length > 0) {
+          const o: PlacedObject = ours[s.pick % ours.length]!;
           w.sandbox.rotateObject(o, ((o.rotation + 90) % 360) as PlacedObject['rotation'], { from: o.rotation, to: o.rotation + 90 });
-        } else if (op === 'delete' && ours.length > 0) w.sandbox.deleteSelection([pick(ours).id]);
-        else if (op === 'place') {
-          const p = near();
-          w.place(pick([RUG, RUNNER_RUG, POST, BONFIRE, TABLE, VASE]), p.x, p.y);
-        } else if (op === 'undo' && w.sandbox.executor.historyDepth() > depth) w.undo();
-        else if (op === 'redo') w.redo();
-        steps++;
-        expect(legal(w), `seed ${seed}, step ${i}: ${op}`).toBe(true);
-      }
+        } else if (s.op === 'delete' && ours.length > 0) w.sandbox.deleteSelection([ours[s.pick % ours.length]!.id]);
+        else if (s.op === 'place') w.place(s.item, at.x + s.at[0], at.y + s.at[1]);
+        else if (s.op === 'undo' && w.sandbox.executor.historyDepth() > depth) w.undo();
+        else if (s.op === 'redo') w.redo();
+        expect(legal(w), `step ${i}: ${s.op}`).toBe(true);
+      });
       while (w.sandbox.executor.historyDepth() > depth) w.undo();
-      expect(w.fingerprint(), `seed ${seed} after ${steps} steps`).toBe(start);
-    }
+      expect(w.fingerprint(), `after ${session.length} steps`).toBe(start);
+    }), runs(6));
   });
 });

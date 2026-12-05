@@ -11,6 +11,9 @@ import { UnsupportedBrowserNotice } from '../chrome/guards/UnsupportedBrowserNot
 import { MenuBubbles } from '../chrome/floating/MenuBubbles';
 import { WhatsNewGate } from '../chrome/modals/whats-new/WhatsNewGate';
 import { DevBuildNotice } from '../chrome/guards/DevBuildNotice';
+import { InstallCheck } from '../chrome/guards/InstallCheck';
+import { installCheckAsked } from '../../platform/device/install-check';
+import { IS_DEV_BUILD } from '../../platform/build/build-info';
 import { LegalBar } from '../chrome/LegalBar';
 import { useRestoreFade } from './use-restore-fade';
 import { usePlanetSessionFade } from '../shell/planet/use-planet-session-fade';
@@ -97,6 +100,7 @@ export default function App() {
       notices={(
         <>
           <DevBuildNotice />
+          {IS_DEV_BUILD && installCheckAsked() && <InstallCheck />}
           <UnsupportedBrowserNotice />
           <MenuBubbles splashActive={splashActive} />
           <WhatsNewGate splashActive={splashActive} />

@@ -19,7 +19,7 @@ const SCAN_PIN_MODE: PinMode = 'scaled';
 const LIGHT_PIN_WEIGHT = 1;
 /** Pins an axis needs, still and moving together, before `scaled` fits its scale; the slope is
  *  fitted through both kinds before the moving pins' offset is solved. */
-export const SCALE_MIN_PINS = 8;
+const SCALE_MIN_PINS = 8;
 
 // The camera path as weighted least squares. Unknowns are each distinct frame's tile origin in
 // scan coordinates (frame 0 at the origin). An edge from frame a to frame b with shift d states

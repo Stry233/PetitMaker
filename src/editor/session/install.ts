@@ -135,8 +135,8 @@ function watchSessionPlanetName(): () => void {
 }
 
 /**
- * Schedules an autosave after every map edit and every change of the map, its notes or its
- * annotations, never while a planet session holds the scratch canvas or a landmark repair is under
+ * Schedules an autosave after every map edit, every change in the map's step count and every change
+ * of the map, its notes or its annotations, never while a planet session holds the scratch canvas or a landmark repair is under
  * way, and not for the map a cancelled repair brings back, which the autosave already holds. The map
  * live at install, the first one installed after none and one opened while the saved session is on
  * offer are saved as `initialize`, which writes only a map holding something. The autosave is
@@ -151,6 +151,16 @@ function installAutosaveTriggers(): () => void {
   };
   bus.on('cells-changed', save);
   bus.on('objects-changed', save);
+  // A stroke folding into its one step changes the saved history and not the map. Only a change in
+  // the map's step count is saved, so a selection step is no edit, and never over a session on offer.
+  let steps = useEditorStore.getState().commandExecutor?.historyDepth();
+  const saveSteps = (): void => {
+    const now = useEditorStore.getState().commandExecutor?.historyDepth();
+    if (now === steps) return;
+    steps = now;
+    if (!restoreOffer()) save();
+  };
+  bus.on('history-changed', saveSteps);
   const initial = useEditorStore.getState();
   autosave.setHeld(initial.tourBorrow !== null);
   if (initial.gridState && !initial.planetSession) autosave.schedule(initial.gridState, 'initialize');
@@ -171,7 +181,7 @@ function installAutosaveTriggers(): () => void {
       else autosave.schedule(next.gridState, 'initialize');
     }
   });
-  return () => { bus.off('cells-changed', save); bus.off('objects-changed', save); offStore(); autosave.setHeld(false); };
+  return () => { bus.off('cells-changed', save); bus.off('objects-changed', save); bus.off('history-changed', saveSteps); offStore(); autosave.setHeld(false); };
 }
 
 /** The map whose opening the session announced; a session installed again over it announces none. */

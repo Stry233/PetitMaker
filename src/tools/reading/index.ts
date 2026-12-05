@@ -17,4 +17,4 @@ export { segmentRegions, type Region } from './regions';
 export { waterBodies, type WaterBody } from './water-bodies';
 export { COURT_MIRROR_MIN, mirrorShare, readsAsCourt } from './courts';
 export { eachTerminus, streetTermini } from './street-ends';
-export { pavableMask, plantableSurface } from './surface';
+;

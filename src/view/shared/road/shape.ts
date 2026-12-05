@@ -48,54 +48,6 @@ function keepsOwnSide(roads: RoadLookup, road: PlacedObject, side: Side): boolea
   return roadSideKept(state, detectRoadConn(roads, road), side);
 }
 
-/**
- * Which grid sides of a road tile are its surface's boundary — where the feather fades — versus
- * interior, where the surface continues unbroken: the same material at the same level with both
- * shapes keeping the shared edge, or a foreign cut tile this tile feeds (the fill there is this
- * tile's own material, one surface across the cell line). One derivation for both renderers.
- */
-export function roadBoundarySides(
-  roads: RoadLookup, road: PlacedObject,
-): { n: boolean; e: boolean; s: boolean; w: boolean } {
-  const { x, y } = road.position;
-  const at = (side: Side): boolean => {
-    const [dx, dy] = SIDE_DELTA[side];
-    const o = roads(x + dx, y + dy);
-    const continues = !!o && o.elevation === road.elevation && (
-      (o.catalogId === road.catalogId && keepsOwnSide(roads, road, side) && keepsOwnSide(roads, o, OPPOSITE_SIDE[side]))
-      || (o.catalogId !== road.catalogId
-        && roadCutFeeds(roads, o).some((f) => f.feeders.some((w) => w.id === road.id)))
-    );
-    return !continues;
-  };
-  return { n: at('N'), e: at('E'), s: at('S'), w: at('W') };
-}
-
-/**
- * A road tile's body outline, inset by `t` cells along its fading edges — `t = 0` is the drawn
- * shape itself, `t = ROAD_FEATHER` the fully-opaque core, and the renderers interpolate between
- * the two: the 2D painter as stepped alpha bands, the 3D mesher as a vertex-colour ring. A cut
- * state's arc always fades (it is the outline); a straight side fades when `roadBoundarySides`
- * says the run ends there. Every `t` yields the same point count in the same order, which is what
- * lets a mesher pair the rings vertex by vertex.
- */
-export function roadBodyPoints(roads: RoadLookup, road: PlacedObject, box: Rect, t: number): RoadPt[] {
-  const { x, y, w, h } = box;
-  const b = roadBoundarySides(roads, road);
-  const state = matchCanonicalRoadState(road.corners);
-  const conn = detectRoadConn(roads, road);
-  const fade = (side: Side): boolean =>
-    (state !== null && state > 0 && !roadSideKept(state, conn, side))
-    || (side === 'N' ? b.n : side === 'E' ? b.e : side === 'S' ? b.s : b.w);
-  const iN = fade('N') ? t : 0, iE = fade('E') ? t : 0, iS = fade('S') ? t : 0, iW = fade('W') ? t : 0;
-  const rx = x + iW * w, ry = y + iN * h;
-  const rw = w - (iW + iE) * w, rh = h - (iN + iS) * h;
-  const shaped = state !== null && state > 0
-    ? roadShapePoints(road.corners, conn, { x: rx, y: ry, w: rw, h: rh })
-    : null;
-  return shaped ?? [[rx, ry], [rx + rw, ry], [rx + rw, ry + rh], [rx, ry + rh]];
-}
-
 /** One primitive of a road outline in exact form: a straight segment, or a circular arc from `a`
  *  to `b` about centre `c` whose radius grows (`dr = 1`) or shrinks (`dr = -1`) as the outline
  *  insets toward the surface's interior. The region feather offsets these analytically — a line
@@ -214,7 +166,7 @@ function txEl(el: RoadEl, frame: RoadFrame): RoadEl {
     : { kind: 'arc', c: tx(el.c), a: tx(el.a), b: tx(el.b), dr: el.dr };
 }
 
-/** A road tile's drawn outline as exact elements — the `t = 0` shape `roadBodyPoints` samples. */
+/** A road tile's drawn outline as exact elements — the `t = 0` shape. */
 export function roadBodyElements(roads: RoadLookup, road: PlacedObject, box: Rect): RoadEl[] {
   const state = matchCanonicalRoadState(road.corners);
   const frame = roadFrame(detectRoadConn(roads, road), box);
@@ -281,7 +233,7 @@ export const ROAD_ARC_STEPS = 16;
  * The filled polygon of a canonical road state, in (u,v) ∈ [0,2]² — 'square' marks a kept corner.
  * null for a full square or a corner set matching no canonical state; both draw as the whole cell.
  */
-export function roadCanonicalPoly(corners: Corners | undefined): RoadPt[] | null {
+function roadCanonicalPoly(corners: Corners | undefined): RoadPt[] | null {
   if (!corners) return null;
   const sq = (s: CornerTrim): boolean => s === 'square';
   const [tl, tr, bl, br] = corners;
@@ -302,7 +254,7 @@ export function roadCanonicalPoly(corners: Corners | undefined): RoadPt[] | null
 }
 
 /** A canonical point (u,v) placed on the grid through `frame`. */
-export function roadTxPt(u: number, v: number, frame: RoadFrame): RoadPt {
+function roadTxPt(u: number, v: number, frame: RoadFrame): RoadPt {
   const { x, y, hw, hh } = frame;
   switch (frame.side) {
     case 'W': return [x + u * hw, y + v * hh];

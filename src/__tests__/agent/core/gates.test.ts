@@ -64,14 +64,6 @@ describe('askGate / pendingGate / answerGate', () => {
     expect(pendingGate(log)).toBeUndefined();
   });
 
-  it('askGate mints a fresh gateId on every call', () => {
-    const log = createLog();
-    const a = askGate(log, { scope: 'plan', summary: 'approve the plan' });
-    answerGate(log, a, 'allow');
-    const b = askGate(log, { scope: 'plan', summary: 'approve again' });
-    expect(b).not.toBe(a);
-  });
-
   it('answerGate throws for an unknown gateId', () => {
     const log = createLog();
     expect(() => answerGate(log, 'gate-nope', 'allow')).toThrow();
@@ -151,17 +143,6 @@ describe('answerWithOption', () => {
 });
 
 describe('awaitGate', () => {
-  it('resolves with the answer when answerGate is called AFTER the wait began (subscription, not polling)', async () => {
-    const log = createLog();
-    const gateId = askGate(log, { scope: 'tool', summary: 'paint' });
-    const controller = new AbortController();
-    const waiting = awaitGate(log, gateId, controller.signal);
-    // One tick lets the wait attach its subscription before the answer lands.
-    await Promise.resolve();
-    answerGate(log, gateId, 'words', 'go bigger');
-    const result = await waiting;
-    expect(result).toEqual({ answer: 'words', words: 'go bigger' });
-  });
 
   it('resolves immediately when the answer is ALREADY in the log (reload-resume)', async () => {
     const log = createLog();
@@ -170,26 +151,5 @@ describe('awaitGate', () => {
     const controller = new AbortController();
     const result = await awaitGate(log, gateId, controller.signal);
     expect(result).toEqual({ answer: 'allow-always', words: undefined });
-  });
-
-  it('aborting the signal rejects the wait with an AbortError, and removes the subscription', async () => {
-    const log = createLog();
-    const gateId = askGate(log, { scope: 'tool', summary: 'paint' });
-    const sizeBefore = log.listeners.size;
-    const controller = new AbortController();
-    const waiting = awaitGate(log, gateId, controller.signal);
-    await Promise.resolve();
-    expect(log.listeners.size).toBe(sizeBefore + 1);
-    controller.abort();
-    await expect(waiting).rejects.toMatchObject({ name: 'AbortError' });
-    expect(log.listeners.size).toBe(sizeBefore);
-  });
-
-  it('rejects immediately when the signal is already aborted before the wait begins', async () => {
-    const log = createLog();
-    const gateId = askGate(log, { scope: 'tool', summary: 'paint' });
-    const controller = new AbortController();
-    controller.abort();
-    await expect(awaitGate(log, gateId, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
   });
 });

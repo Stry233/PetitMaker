@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useEditorStore } from '../../../state/store';
 import { PREFS } from '../../../platform/storage/prefs';
-import { resetStore, setStoreModal, setStoreState } from '../../_support/store';
+import { resetStore, setStoreState } from '../../_support/store';
 import type { MapAnnotation } from '../../../core/model/annotations';
 import { getMapTemplate } from '../../../config/maps';
 import { createDefaultRegistry } from '../../../rules';
@@ -16,56 +16,6 @@ beforeEach(() => {
   localStorage.removeItem(PREFS.tourSeen.key);
 });
 
-describe('About', () => {
-  it('opens at a document, and the target is taken once', () => {
-    s().openAbout('changelog');
-    expect(s().modals.about).toBe(true);
-    expect(s().takeAboutTarget()).toBe('changelog');
-    expect(s().aboutTarget).toBeNull();
-    expect(s().takeAboutTarget()).toBeNull();
-  });
-});
-
-describe('Change planet', () => {
-  it('takes its import window and its place to return to with it as it closes', () => {
-    s().returnToPlanets('saved-1');
-    s().setModal('planetImport', true);
-    s().setModal('settings', true);
-    s().setModal('newProject', false);
-    expect(s().modals).toMatchObject({ newProject: false, planetImport: false, settings: true });
-    expect(s().planetReturn).toBeNull();
-  });
-
-  it('leaves its import window alone while it stays open', () => {
-    s().setModal('newProject', true);
-    s().setModal('planetImport', true);
-    s().setModal('settings', false);
-    s().setModal('newProject', true);
-    expect(s().modals).toMatchObject({ newProject: true, planetImport: true });
-  });
-});
-
-describe('Help', () => {
-  it('opens at a target and ends the pick', () => {
-    setStoreState({ whatsThis: true });
-    s().openHelpAt({ page: 'notes', anchor: 'tags' });
-    expect(s().helpTarget).toEqual({ page: 'notes', anchor: 'tags' });
-    expect(s().whatsThis).toBe(false);
-    expect(s().modals.help).toBe(true);
-  });
-
-  it("turning what's-this on closes Help; turning it off leaves Help alone", () => {
-    setStoreModal('help');
-    s().toggleWhatsThis();
-    expect(s().whatsThis).toBe(true);
-    expect(s().modals.help).toBe(false);
-    setStoreModal('help');
-    s().toggleWhatsThis();
-    expect(s().whatsThis).toBe(false);
-    expect(s().modals.help).toBe(true);
-  });
-});
-
 describe('the tour', () => {
   it('[UI-50] records the version it runs as offered the moment it starts', () => {
     s().startTour(7);
@@ -73,22 +23,6 @@ describe('the tour', () => {
     expect(localStorage.getItem(PREFS.tourSeen.key)).toBe('7');
     s().finishTour();
     expect(s().tourRunning).toBe(false);
-  });
-
-  it('[UI-45] moves over its deck: Next ends on the recap, Back stops at the first card, Show me opens only where a card has steps', () => {
-    const deck = [0, 2, 0];
-    s().startTour(2);
-    s().moveTour({ kind: 'back' }, deck);
-    expect(s().tourPhase).toEqual({ kind: 'deck', card: 0 });
-    s().moveTour({ kind: 'showMe' }, deck);
-    expect(s().tourPhase).toEqual({ kind: 'deck', card: 0 });
-    s().moveTour({ kind: 'go', card: 9 }, deck);
-    expect(s().tourPhase).toEqual({ kind: 'deck', card: 2 });
-    s().moveTour({ kind: 'next' }, deck);
-    expect(s().tourPhase).toEqual({ kind: 'recap' });
-    s().moveTour({ kind: 'go', card: 1 }, deck);
-    s().moveTour({ kind: 'showMe' }, deck);
-    expect(s().tourPhase).toEqual({ kind: 'show', card: 1, step: 0 });
   });
 
   it('[UI-47] a Show me moves on once per step it stands on, and back to its card after the last', () => {

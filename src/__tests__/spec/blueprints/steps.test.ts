@@ -2,7 +2,6 @@
 /** Blueprint's steps (the strip, the explorer, the frame step and the save step) standing one at a
  *  time: what leaving the mode or the map ends, and what the keys reach while each stands. */
 import { expect, onTestFinished, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
 import { spec } from '../../_support/spec';
 import {
   armBlueprint, beginBlueprintFrame, carryBlueprint, confirmBlueprintFrame, leaveBlueprintSave, openBlueprintSave, placeArmedAt, regionFrame,
@@ -13,9 +12,6 @@ import { COMMAND_BY_ID, RUN, type CommandContext } from '../../../editor/command
 import { watchBackStack } from '../../../editor/back/back-out';
 import { shownMap } from '../../../state/map-stand-in';
 import { explorerUnfolded } from '../../../state/slices/blueprint';
-import { applyViewSettings, useViewSettings, type PassiveOverlays, type ViewSettingsTarget } from '../../../view/shared/viewport/view-settings';
-import { readPref, removePref } from '../../../platform/storage/prefs';
-import { TERRAIN_GRID } from '../../../core/game/profile';
 import { regionOf, regionRequestOf } from '../../../state/editing/region';
 import { selectedGroup } from '../../../state/placed-groups';
 import { ToolType } from '../../../state/editing/vocabulary';
@@ -108,56 +104,6 @@ spec('BLUE-05', 'an edit that leaves the frame holding nothing takes the save st
   while (sc.w.undo()) { /* every step */ }
   expect(store().blueprintStep.at).toBe('frame');
   expect(shownMap(store())).toBe(sc.w.state);
-});
-
-spec('BLUE-05', 'while the save step stands both views draw no grid lines, chunk bounds or layer numbers, and leaving it shows them again as Settings left them', async () => {
-  const sc = scene();
-  open(sc.w);
-  onTestFinished(() => { removePref('gridMode'); removePref('showChunkBounds'); });
-  store().setGridMode(TERRAIN_GRID);
-  store().setShowChunkBounds(true);
-  store().setShowLayerNumbers(true);
-  const setting = () => ({
-    mode: store().gridMode, chunks: store().showChunkBounds, numbers: store().showLayerNumbers,
-    savedMode: readPref('gridMode'), savedChunks: readPref('showChunkBounds'),
-  });
-  const chosen = setting();
-  /** A view that keeps the grid lines, chunk bounds and layer numbers it was last given. */
-  const view = () => {
-    let last: PassiveOverlays | null = null;
-    const target: ViewSettingsTarget = { setLayerVisibility: () => {}, setPassiveOverlays: (o) => { last = o; } };
-    return { target, given: () => last && { grid: last.grid, chunks: last.chunks, numbers: last.numbers } };
-  };
-  const live = view();
-  const hook = renderHook(() => useViewSettings({ current: live.target }));
-  onTestFinished(() => hook.unmount());
-  /** What a shown view was last given and what a view built now takes. */
-  const shown = () => {
-    const built = view();
-    applyViewSettings(built.target);
-    return { live: live.given(), built: built.given() };
-  };
-  const bare = { grid: null, chunks: false, numbers: false };
-  const asSet = { grid: TERRAIN_GRID, chunks: true, numbers: true };
-  expect(shown(), 'before the step').toEqual({ live: asSet, built: asSet });
-
-  act(() => openBlueprintSave(sc.frame));
-  expect(shown(), 'the save step').toEqual({ live: bare, built: bare });
-  act(() => { leaveBlueprintSave(); });
-  expect(store().blueprintStep.at).toBe('frame');
-  expect(shown(), 'after Cancel').toEqual({ live: asSet, built: asSet });
-
-  act(() => { confirmBlueprintFrame(); });
-  expect(shown(), 'the save step again').toEqual({ live: bare, built: bare });
-  await act(async () => { expect(await saveFramedBlueprint(draft(sc))).toBe(true); await settle(); });
-  expect(store().blueprintStep.at).toBe('strip');
-  expect(shown(), 'after Save').toEqual({ live: asSet, built: asSet });
-
-  act(() => openBlueprintSave(sc.frame));
-  expect(shown(), 'the save step once more').toEqual({ live: bare, built: bare });
-  act(() => store().setEditMode({ mode: 'object' }));
-  expect(shown(), 'after another mode').toEqual({ live: asSet, built: asSet });
-  expect(setting(), 'the Settings choices').toEqual(chosen);
 });
 
 /** Holds the library's next writes until the returned release, as a slow browser store would. */

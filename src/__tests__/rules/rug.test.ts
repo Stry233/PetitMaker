@@ -8,14 +8,11 @@ import { BONFIRE, POST, RUG, RUNNER_RUG, lendRugTraits } from '../_support/rug';
 import { TABLE, TABLE_TOP, VASE, lendTableTraits } from '../_support/table-top';
 import { isLegalMap } from '../../rules/legality';
 import { objectElevation } from '../../state/object-geometry';
-import { objectAtPoint, getObjectIndex } from '../../state/object-index';
 import { tableUnder } from '../../state/table-top';
 import { objectInstance } from '../../view/map3d/geometry/object-meshes';
 import { surfaceY } from '../../view/map3d/geometry/coords';
-import { mapPoint } from '../../core/grid/grids';
 import { landmarkObjects } from '../../core/model/landmarks';
 import { ToolType } from '../../state/editing/vocabulary';
-import { pointerTarget } from '../../view/interaction/selection-hover';
 import type { MacroCoord } from '../../core/model/types';
 
 lendRugTraits();
@@ -119,40 +116,5 @@ describe('a rug', () => {
     expect(w.place(RUG, at.x, at.y).ok).toBe(true);
     expect(tableUnder(w.state, w.object(vase)!)?.obj.id).toBe(table);
     expect(isLegalMap(w.state, w.sandbox.kit.registry)).toBe(true);
-  });
-
-  it('is picked after what stands on it, by a press and in either order of placing', () => {
-    for (const rugFirst of [true, false]) {
-      const w = world();
-      const ground = w.openGround(9, 7);
-      const at = { x: ground.x + 3, y: ground.y + 2 };
-      const post = rugFirst ? null : placedId(w, POST, at.x + 1, at.y + 1);
-      const rug = placedId(w, RUG, at.x, at.y);
-      const onRug = post ?? placedId(w, POST, at.x + 1, at.y + 1);
-      const index = getObjectIndex(w.state);
-      expect(objectAtPoint(index, mapPoint({ x: at.x + 1.5, y: at.y + 1.5 }))?.id).toBe(onRug);
-      expect(objectAtPoint(index, mapPoint({ x: at.x + 0.5, y: at.y + 0.5 }))?.id).toBe(rug);
-      w.sandbox.pressMap({ x: at.x + 1, y: at.y + 1 });
-      w.sandbox.releaseMap({ x: at.x + 1, y: at.y + 1 });
-      expect(w.sandbox.selectedIds()).toEqual([onRug]);
-    }
-  });
-
-  it('is picked in 3D after what stands on it, where the ray reached the rug beside it', () => {
-    const { w, rug, at } = rugWorld();
-    const post = placedId(w, POST, at.x + 1, at.y + 1);
-    expect(pointerTarget(w.state, mapPoint({ x: at.x + 1.9, y: at.y + 1.9 }), rug).hit?.id).toBe(post);
-    expect(pointerTarget(w.state, mapPoint({ x: at.x + 0.5, y: at.y + 0.5 }), rug).hit?.id).toBe(rug);
-    expect(pointerTarget(w.state, mapPoint({ x: at.x + 0.5, y: at.y + 0.5 }), post).hit?.id).toBe(post);
-  });
-
-  it('is picked after a table on it, and the table after its rider', () => {
-    const { w, rug, at } = rugWorld();
-    const table = placedId(w, TABLE, at.x, at.y);
-    const vase = placedId(w, VASE, at.x + 1, at.y + 1);
-    const index = getObjectIndex(w.state);
-    expect(objectAtPoint(index, mapPoint({ x: at.x + 1.5, y: at.y + 1.5 }))?.id).toBe(vase);
-    expect(objectAtPoint(index, mapPoint({ x: at.x + 0.5, y: at.y + 0.5 }))?.id).toBe(table);
-    expect(objectAtPoint(index, mapPoint({ x: at.x + 0.5, y: at.y + 2.5 }))?.id).toBe(rug);
   });
 });

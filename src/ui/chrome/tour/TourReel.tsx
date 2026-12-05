@@ -31,7 +31,7 @@ import { MorphOnChange } from '../../primitives/MorphOnChange';
 import { useSurfaceScope } from '../../primitives/surface-scope';
 import { useNameReveal } from '../../primitives/use-name-reveal';
 import { useObservedSize } from '../../primitives/use-observed-size';
-import { asksToSaveData } from '../../../platform/device/device-quality';
+import { holdsLargeMedia } from '../../../platform/device/device-quality';
 import { useHandoffCovered } from '../../session/splash-handoff';
 import { helpTargetAttr } from '../../session/help-targets';
 import { REEL_TYPES, type ReelTiming } from '../../../assets/tour/reel-set';
@@ -210,7 +210,7 @@ export function TourReel({ files, width, height, centred, enlarge = null, captio
   const reduced = useReducedMotionConfig() === true;
   const [timing, setTiming] = useState<ReelTiming | null>(null);
   const [at, setAt] = useState(0);
-  const [held] = useState(asksToSaveData);
+  const [held] = useState(holdsLargeMedia);
   // Under the splash the clip waits on its start, so the reader first sees it begin.
   const covered = useHandoffCovered();
   const [playing, setPlaying] = useState(false);
@@ -263,7 +263,6 @@ export function TourReel({ files, width, height, centred, enlarge = null, captio
   }, [timing, playing, reduced]);
 
   const sources = files ? [
-    ...(files.webm ? [{ src: files.webm, type: REEL_TYPES.webm }] : []),
     ...(files.mp4 ? [{ src: files.mp4, type: REEL_TYPES.mp4 }] : []),
   ] : [];
   const reelKey = sources[0]?.src ?? files?.poster ?? files?.kind ?? '';

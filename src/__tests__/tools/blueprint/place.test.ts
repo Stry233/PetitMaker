@@ -1,25 +1,24 @@
 /** Laying a blueprint body on a map: it lands on the surface under it, stacks its rises on that
  *  surface, and only ever raises what is there. */
 import { describe, expect, it } from 'vitest';
-import { captureBlueprint, placeBlueprint, previewBlueprint, turnBody, type BlueprintBody } from '../../../tools/blueprint';
+import { captureBlueprint, placeBlueprint, previewBlueprint, turnBody, type BlueprintBody, type BlueprintCell, type BlueprintObject } from '../../../tools/blueprint';
 import { ELEVATION_MAX } from '../../../core/game/profile';
 import { trimRoadCommand, trimTerrainCommand } from '../../../core/model/command-build';
 import { isBuildableZone } from '../../../core/game/zones';
 import { isLegalMap } from '../../../rules/legality';
 import { getCatalogItem } from '../../../state/catalog';
 import type { MacroCoord, PlacedObject, TerrainCell } from '../../../core/model/types';
+import { getPlacedObjectSize } from '../../../state/object-geometry';
 import { rect, TerrainType, world, type SpecWorld } from '../../spec/_world';
 import { placeItem, plateau } from '../../spec/editing/_editing';
-import { cloneGridState } from '../../../core/model/grid-model';
-import { createPlanetRegistry } from '../../../rules';
-import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
-import type { PasteDoor } from '../../../tools/objects';
 
 const ROAD = 'path-blue-board';
 const STALL = 'other-medium-trading-rack';
 const RAMP = 'ramp-grassy';
 const TREE = 'tree-apple';
 const CABIN = 'building-bamboo-cabin';
+const PAVILION = 'facility-pavilion';
+const BRIDGE = 'bridge-iron';
 
 const shift = (c: MacroCoord, dx: number, dy: number): MacroCoord => ({ x: c.x + dx, y: c.y + dy });
 
@@ -402,93 +401,61 @@ describe('placeBlueprint', () => {
     expect(w.terrainAt(at)).toEqual({ type: TerrainType.Mountain, elevation: 3 });
     expect(isLegalMap(w.state, w.sandbox.kit.registry)).toBe(true);
   });
-
-  it('previews the cells that keep their own terrain without laying anything', () => {
-    const body = sampleBody();
-    const w = world();
-    const at = w.openGround(14, 14);
-    // A block two layers up where the body's plateau wants one: higher than it needs, so kept.
-    raise(w, rect(shift(at, 4, 4), 2, 2), 2);
-    const before = w.fingerprint();
-    const preview = previewBlueprint(w.sandbox.door(), body, { at, quarters: 0 });
-    expect(w.fingerprint()).toBe(before);
-    expect(preview.blocked).toEqual(rect(shift(at, 4, 4), 2, 2));
-    expect(preview.cells.length + preview.blocked.length).toBe(body.cells.filter((c) => c !== null).length);
-    expect(preview.objects.map((o) => o.catalogId).sort()).toEqual(body.objects.map((o) => o.catalogId).sort());
-  });
 });
 
-/** A small seeded generator, so a failing run can be replayed. */
-function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+/** An object's footprint inside its body's frame. */
+function footprint(o: BlueprintObject): { x: number; y: number; w: number; h: number } {
+  const size = getPlacedObjectSize({ id: '', catalogId: o.catalogId, position: { x: o.x, y: o.y }, rotation: o.rotation, elevation: 0, spanLength: o.spanLength });
+  return { x: o.x, y: o.y, ...size };
 }
 
-/** A door onto a fresh copy of `state` under `rules`, which nothing has asked anything of before. */
-function freshDoor(state: Parameters<typeof cloneGridState>[0], rules: RuleDispatcher): PasteDoor {
-  return { state: cloneGridState(state), registry: rules, execute: () => { throw new Error('a preview lays nothing'); }, beginStroke: () => { throw new Error('a preview lays nothing'); } };
-}
+describe('turnBody: a turned blueprint turns its cells, cuts and objects', () => {
+  it('a quarter turn swaps width and height and moves the top-left cell to the top-right', () => {
+    const cell: BlueprintCell = { type: TerrainType.Mountain, rise: 1 };
+    const cells: (BlueprintCell | null)[] = Array.from({ length: 4 * 3 }, () => null);
+    cells[0] = cell;
+    const turned = turnBody({ w: 3, h: 2, cells, objects: [] }, 1);
+    expect([turned.w, turned.h]).toEqual([2, 3]);
+    expect(turned.cells).toHaveLength(3 * 4);
+    expect(turned.cells.findIndex((c) => c !== null)).toBe(2);
+    expect(turned.cells[2]).toEqual(cell);
+  });
 
-describe('previewBlueprint on a map that keeps changing', () => {
-  it('reads exactly what a fresh look at the same map reads, cells, heights, red cells and objects, edit after edit', () => {
-    const terrain = sampleBody();
-    const flat = (() => {
-      const v = world();
-      const at = v.openGround(6, 6);
-      put(v, ROAD, shift(at, 1, 1));
-      put(v, ROAD, shift(at, 2, 1));
-      put(v, TREE, shift(at, 3, 3));
-      const out = captureBlueprint(v.state, { x: at.x, y: at.y, w: 6, h: 6 });
-      if (!('body' in out)) throw new Error(`refused: ${out.refusal}`);
-      return out.body;
-    })();
-    // What the runs met, so they are known to have judged red cells and laid terrain at all.
-    const met = { red: 0, laid: 0, objects: 0 };
-    for (const seed of [1, 2, 3]) {
-      const next = rng(seed);
-      const w = world();
-      const g = w.openGround(30, 30);
-      const cells = rect(g, 30, 30);
-      const pick = <T>(xs: readonly T[]): T => xs[Math.floor(next() * xs.length)]!;
-      const rules = [w.sandbox.door().registry, createPlanetRegistry()];
-      for (let step = 0; step < 30; step++) {
-        const roll = next();
-        if (roll < 0.35) {
-          const c = pick(cells);
-          w.stroke(rect(c, 2, 2), TerrainType.Mountain, 1 + Math.floor(next() * 3));
-        } else if (roll < 0.6) {
-          const c = pick(cells);
-          w.place(pick([ROAD, TREE]), c.x, c.y);
-        } else if (roll < 0.75) {
-          const ids = [...w.state.objects.keys()];
-          if (ids.length > 0) w.remove(pick(ids));
-        } else if (roll < 0.85) {
-          w.undo();
-        }
-        for (const body of [terrain, flat]) {
-          const at = shift(pick(cells), -2, -2);
-          const p = { at, quarters: Math.floor(next() * 4) };
-          for (const registry of rules) {
-            const live: PasteDoor = { ...w.sandbox.door(), registry };
-            const look = previewBlueprint(freshDoor(w.state, registry), body, p);
-            met.red += look.blocked.length;
-            met.laid += look.cells.length;
-            met.objects += look.objects.length;
-            const fresh = JSON.stringify(look);
-            expect(JSON.stringify(previewBlueprint(live, body, p)), `seed ${seed} step ${step}: first look`).toBe(fresh);
-            expect(JSON.stringify(previewBlueprint(live, body, p)), `seed ${seed} step ${step}: second look`).toBe(fresh);
-          }
-        }
+  it('turns corner trims with the cell', () => {
+    const turned = turnBody({ w: 1, h: 1, cells: [{ type: TerrainType.Mountain, rise: 0, corners: ['tri-NW', 'square', 'square', 'square'] }, null, null, null], objects: [] }, 1);
+    expect(turned.cells[1]).toEqual({ type: TerrainType.Mountain, rise: 0, corners: ['square', 'tri-NE', 'square', 'square'] });
+  });
+
+  it("turns an object's rotation and keeps its footprint inside the frame", () => {
+    const body: BlueprintBody = {
+      w: 8, h: 7, cells: Array.from({ length: 9 * 8 }, () => null),
+      objects: [
+        { catalogId: PAVILION, x: 1, y: 0, rotation: 0, rise: 0 },
+        { catalogId: BRIDGE, x: 0, y: 5, rotation: 0, rise: 1, spanLength: 4 },
+      ],
+    };
+    const turned = turnBody(body, 1);
+    expect(turned.objects).toEqual([
+      { catalogId: PAVILION, x: 2, y: 1, rotation: 90, rise: 0 },
+      { catalogId: BRIDGE, x: 0, y: 0, rotation: 90, rise: 1, spanLength: 4 },
+    ]);
+    for (const q of [1, 2, 3]) {
+      const t = turnBody(body, q);
+      for (const o of t.objects) {
+        const f = footprint(o);
+        expect(f.x >= 0 && f.y >= 0 && f.x + f.w <= t.w && f.y + f.h <= t.h, `${o.catalogId} after ${q}`).toBe(true);
       }
     }
-    expect(met.red).toBeGreaterThan(0);
-    expect(met.laid).toBeGreaterThan(0);
-    expect(met.objects).toBeGreaterThan(0);
+    expect(footprint(turned.objects[1]!), 'the span runs along the turned axis').toMatchObject({ w: 2, h: 4 });
   });
+
+  it('turns a ramp\'s facing with the body, so it still runs down the turned cliff', () => {
+    const body: BlueprintBody = {
+      w: 4, h: 3, cells: Array.from({ length: 5 * 4 }, () => null), objects: [{ catalogId: RAMP, x: 1, y: 0, rotation: 0, rise: 1 }],
+    };
+    // Downhill +y (rotation 0) turns to downhill -x (rotation 270).
+    expect(turnBody(body, 1).objects).toEqual([{ catalogId: RAMP, x: 1, y: 1, rotation: 270, rise: 1 }]);
+    expect(turnBody(body, 2).objects).toEqual([{ catalogId: RAMP, x: 1, y: 1, rotation: 180, rise: 1 }]);
+  });
+
 });

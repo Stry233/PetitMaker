@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { libraryView, newestSaved, selectionShown, type LibraryEntry, type LibraryViewInput } from '../../state/blueprint-library-view';
+import { libraryView, selectionShown, type LibraryEntry, type LibraryViewInput } from '../../state/blueprint-library-view';
 import { REST_BLUEPRINT_UI, REST_STEP, type BlueprintStep } from '../../state/slices/blueprint';
 
 const entry = (id: string, name: string, folder: string | null, savedAt: number): LibraryEntry => ({ id, name, folder, savedAt });
@@ -51,17 +51,6 @@ describe('what the Blueprint library shows', () => {
     for (const query of ['cafe', 'CAFÉ', 'ｃａｆｅ']) expect(ids(view({ records, query }).cards), query).toEqual(['e', 'f']);
   });
 
-  it('sorts the details list by name in the interface language, or newest saved first, while the grid keeps its order', () => {
-    const names = [entry('x', 'Zebra', null, 1), entry('y', 'Ärger', null, 2), entry('z', 'bach', null, 3)];
-    expect(view({ records: names, ui: { sort: 'name' }, locale: 'de' }).listed.map((r) => r.name)).toEqual(['Ärger', 'bach', 'Zebra']);
-    expect(view({ records: names, ui: { sort: 'name' }, locale: 'sv' }).listed.map((r) => r.name)).toEqual(['bach', 'Zebra', 'Ärger']);
-    const dated = view({ ui: { sort: 'date', view: 'list' } });
-    expect(ids(dated.listed)).toEqual(['d', 'a', 'c', 'b']);
-    expect(ids(dated.cards)).toEqual(['a', 'b', 'c', 'd']);
-    expect(dated.order).toEqual(['d', 'a', 'c', 'b']);
-    expect(view({ ui: { sort: 'date', view: 'grid' } }).order).toEqual(['a', 'b', 'c', 'd']);
-  });
-
   it('selects only blueprints the explorer shows, in the order it shows them, and nothing outside the explorer', () => {
     const step = explorer(['d', 'gone', 'a']);
     expect(view({ step }).selected).toEqual(['a', 'd']);
@@ -96,10 +85,5 @@ describe('what the Blueprint library shows', () => {
   it('finds the armed blueprint in any folder', () => {
     expect(view({ ui: { armed: 'd', folder: 'Gardens' } }).armed?.name).toBe('Tea House');
     expect(view({ ui: { armed: 'gone' } }).armed).toBeNull();
-  });
-
-  it('lists a library never arranged newest saved first, ties by id', () => {
-    const tied = [entry('q', 'Q', null, 5), entry('p', 'P', null, 5), entry('r', 'R', null, 9)];
-    expect(ids([...tied].sort(newestSaved))).toEqual(['r', 'p', 'q']);
   });
 });

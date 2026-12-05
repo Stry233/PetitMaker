@@ -37,7 +37,7 @@ export function halveTile(tile: GreyImage, out?: Float32Array): GreyImage {
 }
 
 /** High-passed tiles of every distinct frame as signed bytes, `scale` steps per grey level. */
-export class TileStore {
+class TileStore {
   private readonly tiles: Int8Array[] = [];
 
   constructor(
@@ -104,7 +104,7 @@ function floorPowerOfTwo(n: number): number {
 }
 
 /** Correlators and crop buffers for power-of-two crops, created on first use. */
-export class CropMatcher {
+class CropMatcher {
   private readonly pool = new Map<string, { correlator: PhaseCorrelator; a: Float32Array; b: Float32Array }>();
 
   constructor(private readonly store: TileStore) {}
@@ -200,7 +200,7 @@ export interface ClosureStats {
  * texture verified at offsets of 127 to 129 pixels on both sides, three on one side and one on
  * the other.
  */
-export function agreeingOffsets(offsets: readonly (readonly [number, number])[], agreement: number): number {
+function agreeingOffsets(offsets: readonly (readonly [number, number])[], agreement: number): number {
   let best = 0;
   for (const [ox, oy] of offsets) {
     let same = 0;

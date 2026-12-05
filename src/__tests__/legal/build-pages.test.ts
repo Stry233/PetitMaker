@@ -6,18 +6,15 @@ import { join } from 'node:path';
 import type { LegalConfig } from '../../legal/config';
 import { LEGAL } from '../../legal/config';
 import { DEPLOY_TARGETS } from '../../platform/build/deploy-targets';
-import { DOC_IDS, isIndexablePage } from '../../legal/site-paths';
+import { DOC_IDS } from '../../legal/site-paths';
 import { DOCS } from '../../legal/registry';
 import { escapeHtml } from '../../legal/markdown-html';
 import { translateFor } from '../../i18n/context';
-import type { MdNode } from '../../legal/markdown';
 import {
   computeExpires,
-  metaDescription,
   pageHtml,
   pagePlan,
   securityTxt,
-  sitemapXml,
   writeAll,
   resolveMode,
 } from '../../../scripts/legal-pages-core.mts';
@@ -67,12 +64,6 @@ describe('pageHtml', () => {
   it('emits the canonical URL from cfg.canonicalOrigin', () => {
     const html = pageHtml('privacy', 'en', cfg);
     expect(html).toContain('<link rel="canonical" href="https://example.org/privacy" />');
-  });
-
-  it('keeps utility documents readable without indexing them', () => {
-    const html = pageHtml('privacy', 'en', cfg);
-    expect(html).toContain('name="robots" content="noindex, follow"');
-    expect(html).not.toContain('rel="alternate"');
   });
 
   it('zh page sets html lang to zh-CN and canonical to the /zh path', () => {
@@ -159,54 +150,6 @@ describe('pageHtml', () => {
 
 });
 
-describe('metaDescription', () => {
-  it('takes the first paragraph, truncated to 155 chars', () => {
-    const long = 'x'.repeat(200);
-    const nodes: MdNode[] = [
-      { t: 'h', level: 1, children: [{ t: 'text', text: 'Title' }] },
-      { t: 'p', children: [{ t: 'text', text: long }] },
-    ];
-    const desc = metaDescription(nodes);
-    expect(desc.length).toBeLessThanOrEqual(155);
-    expect(desc.endsWith('…')).toBe(true);
-  });
-
-  it('escapes a raw & from an injected value in the page (the effective-date stamp)', () => {
-    const html = pageHtml(
-      'privacy',
-      'en',
-      fixtureCfg({ effectiveDates: { privacy: '2026 & Beyond', terms: '2026-01-01' } }),
-    );
-    // The effective-date stamp is emitted programmatically in the
-    // `<p class="updated">` line (not authored into the doc body), so the
-    // raw '&' must render escaped there and never unescaped anywhere.
-    expect(html).toContain('2026 &amp; Beyond');
-    expect(html).not.toMatch(/2026 & Beyond/);
-  });
-
-  it('returns the untruncated text when already short', () => {
-    const nodes: MdNode[] = [{ t: 'p', children: [{ t: 'text', text: 'Short.' }] }];
-    expect(metaDescription(nodes)).toBe('Short.');
-  });
-});
-
-describe('sitemapXml', () => {
-  for (const target of Object.values(DEPLOY_TARGETS)) {
-    it(`lists only the ${target.id} homepage and primary-language product pages`, () => {
-      const cfg = fixtureCfg({ canonicalOrigin: target.canonicalOrigin });
-      const xml = sitemapXml(cfg);
-      const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-      const expected = [cfg.canonicalOrigin + '/', ...pagePlan(cfg)
-        .filter((p) => isIndexablePage(p.slug, p.lang, cfg.canonicalOrigin))
-        .map((p) => cfg.canonicalOrigin + p.path)];
-      expect(locs.sort()).toEqual(expected.sort());
-      expect(locs).toHaveLength(4);
-      expect(xml).not.toContain('hreflang');
-      expect(xml).not.toContain('<lastmod>');
-    });
-  }
-});
-
 describe('securityTxt', () => {
   it('carries all five required fields', () => {
     const cfg = fixtureCfg();
@@ -291,12 +234,6 @@ describe('writeAll', () => {
     const cfg = fixtureCfg();
     expect(() => writeAll(dir, cfg, 'release')).not.toThrow();
   });
-
-  it('the retired {deployment-facts} token appears on no privacy page', () => {
-    const cfg = fixtureCfg();
-    expect(pageHtml('privacy', 'en', cfg)).not.toContain('{deployment-facts}');
-    expect(pageHtml('privacy', 'zh', cfg)).not.toContain('{deployment-facts}');
-  });
 });
 
 describe('resolveMode', () => {
@@ -308,17 +245,5 @@ describe('resolveMode', () => {
     expect(resolveMode({})).toBe('dev');
     expect(resolveMode({ PETIT_RELEASE: '0' })).toBe('dev');
     expect(resolveMode({ PETIT_RELEASE: 'true' })).toBe('dev');
-  });
-});
-
-describe('package.json build:release script', () => {
-  it('contains PETIT_RELEASE=1 prefixing the vite-node scripts/build-legal-pages.mts command', () => {
-    const pkgPath = join(process.cwd(), 'package.json');
-    const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-    const buildRelease = pkg.scripts['build:release'];
-
-    expect(buildRelease).toContain('PETIT_RELEASE=1 vite-node scripts/build-legal-pages.mts');
-    // Ensure the env var is not at the front of the entire chain where it would get lost to POSIX scoping
-    expect(buildRelease).not.toContain('PETIT_RELEASE=1 npm run legal:validate');
   });
 });

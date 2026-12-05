@@ -52,7 +52,7 @@ function headerRoom(area: Area, margin = CARD_MARGIN): number {
   return area.right - area.left - 2 * margin;
 }
 
-export function placeSelectionCard(
+function placeSelectionCard(
   bounds: ScreenBounds,
   size: CardSize,
   viewport: ViewportSize,

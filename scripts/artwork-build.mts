@@ -18,7 +18,8 @@ export async function losslessArtwork(source: Uint8Array): Promise<Uint8Array | 
   return webp;
 }
 
-/** JS artwork imports share one format choice across DOM, Pixi, 3D and preloading. */
+/** JS artwork imports ship as lossless WebP, which every engine the web build targets decodes; artwork
+ *  WebP would not shrink keeps its PNG. */
 export function artworkBuildPlugin(): Plugin {
   let config: ResolvedConfig;
   let pending = Promise.resolve();
@@ -34,7 +35,7 @@ export function artworkBuildPlugin(): Plugin {
     },
     async load(id) {
       const [file, query = ''] = id.split('?');
-      if (!file || !file.startsWith(resolve(config.root, 'src/assets') + '/') || !/\/(?:icons|shell)\/.*\.png$/.test(file)) return null;
+      if (!file || !file.startsWith(resolve(config.root, 'src/assets') + '/') || !/\/(?:icons|shell|surfaces)\/.*\.png$/.test(file)) return null;
       if (query && query !== 'url') return null;
       const source = await readFile(file);
       // Preserve Vite's small, inline assets and their existing cache granularity.
@@ -46,12 +47,9 @@ export function artworkBuildPlugin(): Plugin {
       pending = work.catch(() => {});
       await work;
       if (!optimized) return null;
-      const png = this.emitFile({ type: 'asset', name: basename(file), source });
       const webp = this.emitFile({ type: 'asset', name: basename(file, '.png') + '.webp', source: optimized });
-      assets.add(png);
       assets.add(webp);
-      const runtime = resolve(config.root, 'src/assets/image-format.ts');
-      return `import { supportsLosslessWebp } from ${JSON.stringify(runtime)};\nexport default supportsLosslessWebp ? import.meta.ROLLUP_FILE_URL_${webp} : import.meta.ROLLUP_FILE_URL_${png};`;
+      return `export default import.meta.ROLLUP_FILE_URL_${webp};`;
     },
     resolveFileUrl({ referenceId, fileName, relativePath }) {
       if (!assets.has(referenceId)) return null;

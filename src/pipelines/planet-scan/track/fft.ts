@@ -35,28 +35,6 @@ class Plan {
   }
 }
 
-/** One-dimensional transform of length `n` over `re[offset .. offset + n)`. */
-export class Fft {
-  private readonly plan: Plan;
-
-  constructor(readonly n: number) {
-    this.plan = new Plan(n);
-  }
-
-  forward(re: Float64Array, im: Float64Array, offset = 0): void {
-    transform1d(this.plan, re, im, offset, -1);
-  }
-
-  inverse(re: Float64Array, im: Float64Array, offset = 0): void {
-    transform1d(this.plan, re, im, offset, 1);
-    const s = 1 / this.n;
-    for (let i = offset; i < offset + this.n; i++) {
-      re[i]! *= s;
-      im[i]! *= s;
-    }
-  }
-}
-
 function transform1d(plan: Plan, re: Float64Array, im: Float64Array, off: number, sign: number): void {
   const { n, rev, cos, sin } = plan;
   for (let i = 0; i < n; i++) {

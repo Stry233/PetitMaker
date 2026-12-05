@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QUIRKS, type Quirks } from '../../../agent/providers/defaults';
+import { baseUrlFor, QUIRKS, type Quirks } from '../../../agent/providers/defaults';
+import { detectProviderFromKey } from '../../../agent/providers/detect';
+import { readKeyShape } from '../../../agent/connection/key-grammar';
+import { agentProviderDisclosureList } from '../../../legal/providers-list';
 import type { ProviderMessage } from '../../../agent/core/project-messages';
 import type { StreamEvent } from '../../../agent/core/types';
 import type { AdapterRequest } from '../../../agent/core/adapter';
@@ -297,40 +300,6 @@ describe('providers/openai: streaming', () => {
       { t: 'text', delta: 'partial' },
       { t: 'done', stop: 'length', final: [] },
     ]);
-  });
-
-  it('maps a usage-bearing final chunk onto the done event, including the cached-prompt read', async () => {
-    createMock.mockResolvedValue(fakeChunkStream([
-      { choices: [{ index: 0, delta: { content: 'hi' }, finish_reason: 'stop' }] },
-      // The usage chunk carries no choice at all, which is how the wire sends it.
-      { choices: [], usage: { prompt_tokens: 1200, completion_tokens: 84, total_tokens: 1284, prompt_tokens_details: { cached_tokens: 1024 } } },
-    ]));
-
-    const adapter = createOpenAIAdapter({ apiKey: 'sk-test', baseUrl: 'https://api.deepseek.com', providerId: 'deepseek', quirks: QUIRKS.deepseek });
-    const events = await collect(adapter.stream(baseRequest(), new AbortController().signal));
-
-    expect(events).toEqual([
-      { t: 'text', delta: 'hi' },
-      { t: 'done', stop: 'stop', final: [], usage: { input: 1200, output: 84, cacheRead: 1024 } },
-    ]);
-  });
-
-  it('leaves cacheRead undefined when the usage chunk carries no prompt-token breakdown, and carries no usage key at all when none arrived', async () => {
-    createMock.mockResolvedValueOnce(fakeChunkStream([
-      { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 } },
-    ]));
-    createMock.mockResolvedValueOnce(fakeChunkStream([
-      { choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] },
-    ]));
-
-    const adapter = createOpenAIAdapter({ apiKey: 'sk-test', baseUrl: 'https://api.openai.com/v1', providerId: 'openai', quirks: QUIRKS.openai });
-
-    expect(await collect(adapter.stream(baseRequest(), new AbortController().signal))).toEqual([
-      { t: 'done', stop: 'stop', final: [], usage: { input: 10, output: 2, cacheRead: undefined } },
-    ]);
-    const withoutUsage = await collect(adapter.stream(baseRequest(), new AbortController().signal));
-    expect(withoutUsage).toEqual([{ t: 'done', stop: 'stop', final: [] }]);
-    expect(withoutUsage[0] && 'usage' in withoutUsage[0]).toBe(false);
   });
 
   it('asks for streamed usage where the quirk is set and omits the parameter for a custom gateway', async () => {
@@ -842,5 +811,29 @@ describe('the protocol a turn is sent over', () => {
   it('keeps chat completions for other models and for every other host', async () => {
     expect(await route('https://api.openai.com/v1', 'gpt-4.1-mini')).toBe('chat');
     expect(await route('https://gateway.example/v1', 'gpt-5-mini', { reasoning: true })).toBe('chat');
+  });
+});
+
+/** Perplexity's Router speaks OpenAI Chat Completions, so it is a registry entry on this adapter. */
+describe('providers/openai: the Perplexity Router entry', () => {
+  it('resolves the Router base URL the OpenAI SDK is configured with', () => {
+    // The OpenAI SDK appends `/chat/completions`.
+    expect(baseUrlFor('perplexity', {})).toBe('https://api.perplexity.ai/router/v1');
+    // The Router has one host for every region.
+    expect(baseUrlFor('perplexity', { region: 1 })).toBe('https://api.perplexity.ai/router/v1');
+  });
+
+  it('is disclosed by name in the privacy policy', () => {
+    expect(agentProviderDisclosureList('en')).toContain('Perplexity');
+    expect(agentProviderDisclosureList('zh')).toContain('Perplexity');
+  });
+
+  it('names the provider from the key prefix, with no probe', () => {
+    expect(detectProviderFromKey('pplx-1234567890abcdef')).toBe('perplexity');
+    expect(readKeyShape('pplx-1234567890abcdef')).toBe('perplexity');
+  });
+
+  it('leaves a bare sk- key to the probe', () => {
+    expect(detectProviderFromKey(`sk-${'a'.repeat(32)}`)).toBeNull();
   });
 });

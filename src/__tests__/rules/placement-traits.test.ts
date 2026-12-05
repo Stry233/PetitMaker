@@ -3,8 +3,8 @@ import { traitPlacementRule } from '../../rules/placement';
 import { objectBlocksTerrainRule } from '../../rules/object-blocks-terrain';
 import { CommandType, TerrainType, type GridState, type Rotation } from '../../core/model/types';
 import type { PlaceObjectCommand, PaintTerrainCommand, EraseTerrainCommand } from '../../core/model/types';
-import { makeState, setTerrain } from '../_support/map-state';
-import { __setCatalogItem } from '../../state/catalog';
+import { makeState, setTerrain, placeCmd, makeObject } from '../_support/map-state';
+import { __setCatalogItem, getCatalogItem } from '../../state/catalog';
 import { ItemCategory } from '../../config/catalog/categories';
 
 // 2x2 flat-trait fixture; the shipped catalog has no 2x2 building.
@@ -368,5 +368,64 @@ describe('V-PLACE-BLOCK: mountain over roads', () => {
     const state = makeState();
     addHouse(state, 5, 5);
     expect(objectBlocksTerrainRule.validate(paint(5, 5, TerrainType.Mountain), state).length).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * Γ-patches (patchOnly fillets) are cosmetic: per the silhouette kernel a patch at tier N holds
+ * real mass only to N-1. Placement validity must read the real surface, or fillets phantom-block
+ * and phantom-allow placements.
+ */
+describe('placement vs edge-cut patches', () => {
+  it('a tier-1 fillet on ground does not block a flower next to it (patch is cosmetic)', () => {
+    const state = makeState(20, 20);
+    // tier-1 Γ patch at (6,6): real surface = bare ground
+    setTerrain(state, 6, 6, TerrainType.Mountain, 1);
+    state.cells[6]![6]!.terrain!.patchOnly = true;
+    state.cells[6]![6]!.terrain!.corners = ['tri-NW', 'square', 'square', 'square'];
+    // flower at (5,5): flat trait checks footprint + 1 right/bottom → includes (6,6)
+    const cmd = placeCmd(makeObject('flower-rose', 5, 5));
+    expect(traitPlacementRule.validate(cmd, state)).toHaveLength(0);
+  });
+
+  it('a fillet on a plateau does not COUNT as the plateau level (no floating placements)', () => {
+    const state = makeState(20, 20);
+    for (let y = 4; y <= 9; y++) for (let x = 4; x <= 9; x++) setTerrain(state, x, y, TerrainType.Mountain, 2);
+    // one interior cell is only a tier-2 fillet over a real tier-1 base
+    setTerrain(state, 6, 6, TerrainType.Mountain, 2);
+    state.cells[6]![6]!.terrain!.patchOnly = true;
+    // flower anchored on the fillet cell: raw reads say "flat at 2", but the real surface is a
+    // 1-level step, so placement must be rejected
+    const cmd = placeCmd(makeObject('flower-rose', 6, 6));
+    expect(traitPlacementRule.validate(cmd, state).length).toBeGreaterThan(0);
+  });
+
+  it('noFloat-style support: a road tile cannot ride on a fillet-only column', () => {
+    const state = makeState(20, 20);
+    for (let y = 4; y <= 9; y++) for (let x = 4; x <= 9; x++) setTerrain(state, x, y, TerrainType.Mountain, 1);
+    setTerrain(state, 6, 6, TerrainType.Mountain, 2);
+    state.cells[6]![6]!.terrain!.patchOnly = true; // a tier-2 fillet over a real tier-1 base
+    const cmd = placeCmd(makeObject('tree-apple', 6, 6));
+    // real surface at (6,6) is 1, same as the plateau → placement is legal
+    expect(traitPlacementRule.validate(cmd, state)).toHaveLength(0);
+  });
+});
+
+const ramp = getCatalogItem('ramp-plank')!;
+__setCatalogItem({ ...ramp, id: 'test-ramp-coated', traits: [...ramp.traits, { type: 'surfaceCoating' }] });
+
+describe('V-PLACE-TRAIT: traits after a snapping trait', () => {
+  it('judge the footprint the snap produced, not the one at the press', () => {
+    // A layer-1 plateau over x <= 9 and one water cell at (10, 6): the press's upright footprint
+    // covers the water, and the ramp it snaps to turns across the cliff and clears it.
+    const state = makeState(20, 20);
+    for (let y = 0; y < 20; y++) for (let x = 0; x <= 9; x++) setTerrain(state, x, y, TerrainType.Mountain, 1);
+    setTerrain(state, 10, 6, TerrainType.Water, 0);
+    const cmd = traitPlacementRule.resolve!({
+      type: CommandType.PlaceObject,
+      object: { id: 'ramp', catalogId: 'test-ramp-coated', position: { x: 10, y: 4.5 }, rotation: 0, elevation: 0 },
+    }, state) as PlaceObjectCommand;
+    expect(traitPlacementRule.validate(cmd, state)).toEqual([]);
+    expect(cmd.object.rotation).toBe(90);
   });
 });

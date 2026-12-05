@@ -19,6 +19,7 @@ import { COMPRESS_RECORD_AT, fitsRecordRestoreLimit, decodeRecord, encodeRecord 
 import { encodeRecordInWorker } from './record-compress';
 import { AUTOSAVE_DEBOUNCE_MS, autosaveWorthy } from './facts';
 import { debouncedWrite } from '../../platform/async/debounced-write';
+import { keepStorage } from '../../platform/storage/keep';
 
 const HISTORY_STEPS = 60;
 type AutosaveFile = SaveFile & { autosave: 1; history?: HistorySection };
@@ -91,7 +92,7 @@ export function createAutosave(sources: AutosaveSources): Autosave {
     }
     const store = (record: string) => {
       if (current !== revision) return;
-      if (writeSnapshot(record)) return;
+      if (writeSnapshot(record)) { keepStorage(); return; }
       // Preserve the map if storage cannot hold history, then try without provenance as a last resort.
       const { history: _history, ...map } = JSON.parse(json) as AutosaveFile;
       if (writeSnapshot(encodeRecord(JSON.stringify(map)))) return;

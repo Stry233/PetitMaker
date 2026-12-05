@@ -1,5 +1,6 @@
 /**
- * Half-step span items at the detection level: bridge-span and heightDrop walking the half grid.
+ * Half-step span items: the off-grid guard and the half-anchored footprint that overlap and terrain
+ * paint read, and detection, bridge-span and heightDrop walking the half grid.
  * The cases are (a) a ramp that only fits flush at a half anchor beside a mountain edge and
  * (b) the 0.5 + 1 + 0.5 gap (half a block of mountain either side of a one-block gap), which the
  * whole-cell grid cannot express.
@@ -10,13 +11,17 @@
  */
 import { describe, it, expect } from 'vitest';
 import { traitPlacementRule } from '../../rules/placement';
+import { placementOverlapRule } from '../../rules/placement-overlap';
+import { objectBlocksTerrainRule } from '../../rules/object-blocks-terrain';
 import { createDefaultRegistry } from '../../rules/index';
 import { detectBridgeSpan } from '../../core/domain/terrain/bridge-span';
 import { CommandType, TerrainType } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
-import type { GridState, PlaceObjectCommand } from '../../core/model/types';
-import { makeState, setTerrain, setZone } from '../_support/map-state';
-import { __setCatalogItem } from '../../state/catalog';
+import type { GridState, PaintTerrainCommand, PlaceObjectCommand } from '../../core/model/types';
+import { makeState, placeCmd, setTerrain, setZone } from '../_support/map-state';
+import { getCatalogItem, __setCatalogItem } from '../../state/catalog';
+import { hasHalfStep } from '../../state/object-geometry';
+import { ANCHOR_LANDMARK } from '../_support/anchor';
 import { ItemCategory } from '../../config/catalog/categories';
 
 // A bridge without the halfStep trait. Its detection must answer exactly as the shipped (halfStep)
@@ -25,6 +30,12 @@ __setCatalogItem({
   id: 'hsd-plain-bridge', category: ItemCategory.Bridge, name: { en: 'Plain Bridge' },
   width: 1, height: 1, loadValue: 0, rotatable: false, placementMode: 'point',
   traits: [{ type: 'waterSpan', min: 3, max: 6 }],
+});
+
+__setCatalogItem({
+  id: 'hs-slab', category: ItemCategory.Facility, name: { en: 'HalfStep Slab' },
+  width: 2, height: 1, loadValue: 0, rotatable: false, placementMode: 'point',
+  traits: [{ type: 'halfStep' }],
 });
 
 function place(id: string, x: number, y: number): PlaceObjectCommand {
@@ -361,5 +372,85 @@ describe('whole-anchor placements remain legal', () => {
     expect(snap('ramp-teak-stair', 10, 10, build(2))).toEqual({
       position: { x: 9, y: 10 }, rotation: 90, elevation: 2, spanLength: undefined,
     });
+  });
+});
+
+describe('V-PLACE-TRAIT: off-grid guard', () => {
+  it('refuses a fractional position on an item without the halfStep trait', () => {
+    const state = makeState();
+    const errors = traitPlacementRule.validate(place('tree-apple', 5.5, 5), state);
+    expect(errors.some((e) => e.message === 'error.placement_off_grid')).toBe(true);
+  });
+
+  it('refuses a fractional Y even when X is whole', () => {
+    const state = makeState();
+    const errors = traitPlacementRule.validate(place('tree-apple', 5, 5.5), state);
+    expect(errors.some((e) => e.message === 'error.placement_off_grid')).toBe(true);
+  });
+
+  it('does not gate a whole-integer position', () => {
+    const state = makeState();
+    const errors = traitPlacementRule.validate(place('tree-apple', 5, 5), state);
+    expect(errors.some((e) => e.message === 'error.placement_off_grid')).toBe(false);
+  });
+
+  it('lets a halfStep item reach its own trait validation at a fractional position', () => {
+    const state = makeState();
+    for (const x of [7, 8, 9]) setTerrain(state, x, 5, TerrainType.Mountain, 1);
+    const errors = traitPlacementRule.validate(place('hs-slab', 7.5, 5), state);
+    expect(errors).toHaveLength(0);
+  });
+});
+
+describe('the plaza anchors on the half-cell grid', () => {
+  const plazaAt = (x: number, y: number) => placeCmd(
+    { id: ANCHOR_LANDMARK.id, catalogId: ANCHOR_LANDMARK.id, position: { x, y }, width: 3, height: 4, rotation: 0, elevation: 1 },
+  );
+
+  it('carries the halfStep trait', () => {
+    expect(hasHalfStep(getCatalogItem(ANCHOR_LANDMARK.id)!)).toBe(true);
+  });
+
+  it('passes the off-grid guard at a half-cell position on both axes', () => {
+    const errors = traitPlacementRule.validate(plazaAt(5.5, 6.5), makeState());
+    expect(errors.some((e) => e.message === 'error.placement_off_grid')).toBe(false);
+  });
+
+  it('refuses a position off the half-cell grid', () => {
+    const errors = traitPlacementRule.validate(plazaAt(5.25, 6), makeState());
+    expect(errors.some((e) => e.message === 'error.placement_off_grid')).toBe(true);
+  });
+});
+
+describe('V-PLACE-OVERLAP: float-rect intersection at a half offset', () => {
+  it('refuses an object touching the edge of a half-offset footprint', () => {
+    const state = makeState();
+    state.objects.set('slab', { id: 'slab', catalogId: 'hs-slab', position: { x: 7.5, y: 5 }, rotation: 0, elevation: 0 });
+    // hs-slab covers world [7.5, 9.5) x [5, 6); a tree at (9,5) overlaps it.
+    expect(placementOverlapRule.validate(place('tree-apple', 9, 5), state).length).toBeGreaterThan(0);
+  });
+
+  it('allows an object one cell further away', () => {
+    const state = makeState();
+    state.objects.set('slab', { id: 'slab', catalogId: 'hs-slab', position: { x: 7.5, y: 5 }, rotation: 0, elevation: 0 });
+    expect(placementOverlapRule.validate(place('tree-apple', 10, 5), state)).toHaveLength(0);
+  });
+});
+
+describe('V-PLACE-BLOCK: terrain paint under a half-anchored deck', () => {
+  function paint(x: number, y: number): PaintTerrainCommand {
+    return { type: CommandType.PaintTerrain, cells: [{ x, y }], terrainType: TerrainType.Mountain, elevation: 1 };
+  }
+
+  it('blocks paint on the two cells the half-anchored deck actually covers, none beyond', () => {
+    const state = makeState();
+    state.objects.set('slab', { id: 'slab', catalogId: 'hs-slab', position: { x: 7.5, y: 5 }, rotation: 0, elevation: 0 });
+    // A half anchor lines up exactly with the terrain grid: hs-slab (width 2) at x=7.5
+    // covers terrain cells 8 and 9 only, no bleed onto 7 or 10 (contrast the integer
+    // case, where the same footprint would extend the block by one cell).
+    expect(objectBlocksTerrainRule.validate(paint(8, 5), state).length).toBeGreaterThan(0);
+    expect(objectBlocksTerrainRule.validate(paint(9, 5), state).length).toBeGreaterThan(0);
+    expect(objectBlocksTerrainRule.validate(paint(7, 5), state)).toHaveLength(0);
+    expect(objectBlocksTerrainRule.validate(paint(10, 5), state)).toHaveLength(0);
   });
 });

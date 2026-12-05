@@ -15,7 +15,7 @@ import { maxRampRun } from '../ramps';
 import { anchorTier, coastDistance, landBox, landCentroid, landMask, hubCentre, hubRect, TIER_PER_CELL } from '../planet';
 import { directionOf, TRUNK_W, type Direction, type SeedInfo } from '../types';
 import { BASE_SUPPORT, ELEVATION_MAX } from '../../../../core/game/profile';
-import { PLATE_COUNT_BAND, type Plate, clampInt, cutPlates, nearestPlateTo, plateAdjacency, plateTarget } from './plates';
+import { type Plate, clampInt, cutPlates, nearestPlateTo, plateAdjacency, plateTarget } from './plates';
 
 // --- what a composition is -----------------------------------------------------------------------
 
@@ -129,8 +129,6 @@ const CROWN_RING_MIN = (BASE_SUPPORT.window - 1) / 2;
  *  flight climbs. */
 const crownInset = (tiers: number): number => maxRampRun() * tiers + CROWN_INSET_MARGIN;
 
-/** Maximum base plates plus the additional nested summit terraces. */
-export const PLATE_TOTAL_MAX = PLATE_COUNT_BAND.max + CROWN_STEPS_MAX;
 /**
  * The potential every buildable cell carries whatever the archetype says, at richness 0 and 1: on
  * a terraced planet the side away from the mass is the bottom terrace, not sea level, which

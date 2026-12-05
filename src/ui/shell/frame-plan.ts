@@ -18,7 +18,7 @@ import { EDGE, EDGE_LEFT, EDGE_RIGHT, EDGE_TOP, LABEL_BOX_DEPTH, MODE, PLATE_BAN
 const foldedHeight = (n: number, files: number) => railStack(Math.ceil(n / files));
 
 /** Fold order for fitting the view kit, history pair, and optional layer panel into one lane. */
-export const RAIL_FOLDS: readonly RailFold[] = [
+const RAIL_FOLDS: readonly RailFold[] = [
   { kit: 1, history: 1 },
   { kit: 2, history: 1 },
   { kit: 2, history: 2 },
@@ -78,7 +78,7 @@ function railMode(inputMode?: InputMode): { touch: boolean; kitButtons: number; 
 }
 
 /** Fold and lower the controls before yielding the right lane to a scrollable layer panel. */
-export function planRail(vh: number, opts: {
+function planRail(vh: number, opts: {
   open: boolean; plateDepth: number; plateMinDepth?: number; top?: number; inputMode?: InputMode; railFold?: RailFold;
 }): RailPlan {
   const top = opts.top ?? RAIL_TOP;

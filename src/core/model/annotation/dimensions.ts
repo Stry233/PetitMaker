@@ -15,7 +15,7 @@ export interface DimensionDrawing {
 
 /** The fixed endpoint and original axis survive a drag through a one-cell span. `pointer` is the
  *  moved endpoint's cell corner, rounded to the half-cell lattice. */
-export function resizeMeasurement(points: readonly [MacroCoord, MacroCoord], endpoint: 0 | 1, pointer: MacroCoord): [MacroCoord, MacroCoord] {
+function resizeMeasurement(points: readonly [MacroCoord, MacroCoord], endpoint: 0 | 1, pointer: MacroCoord): [MacroCoord, MacroCoord] {
   const next: [MacroCoord, MacroCoord] = [{ ...points[0] }, { ...points[1] }];
   const fixed = points[endpoint === 0 ? 1 : 0];
   next[endpoint] = points[0].y === points[1].y

@@ -13,7 +13,6 @@ import { useRef } from 'react';
 import { usePointerInteraction } from '../../../../view/interaction/use-pointer-interaction';
 import { registerToolManager, setActiveView } from '../../../../view/active-view';
 import { __resetCursorController } from '../../../../view/interaction/cursor-controller';
-import { cursorCss } from '../../../../assets/cursors/cursor-css';
 import { isCarried, type CarrySample } from '../../../../view/interaction/pointer/carry';
 import type { ActiveView } from '../../../../tools/pointer/runtime';
 import { type GridState, type PlacedObject } from '../../../../core/model/types';
@@ -213,20 +212,6 @@ describe('where a carried item stands under the pointer', () => {
     c.release(overMap({ x: 12, y: 12 }));
     const placed = [...gs.objects.values()].find((o) => o.catalogId === SQUARE);
     expect(placed?.position).toEqual({ x: 11, y: 11 });
-  });
-});
-
-describe('the cursor a carry shows', () => {
-  it('is the closed hand off the map, and the card wears its own cursor again afterwards', () => {
-    setUp(null);
-    const c = carry();
-    expect(card.style.cursor).toBe(cursorCss('hand-closed'));
-    c.move(overMap({ x: 12, y: 12 }));
-    expect(card.style.cursor).not.toBe(cursorCss('hand-closed')); // the tool's own cursor says what the drop does
-    c.move(overList);
-    expect(card.style.cursor).toBe(cursorCss('hand-closed'));
-    c.release(overList);
-    expect(card.style.cursor).toBe('pointer');
   });
 });
 

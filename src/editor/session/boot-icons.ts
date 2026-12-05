@@ -21,3 +21,10 @@ export function bootIconUrls(): string[] {
   const later = new Set([...handPlaced].map(pictureOf).filter((url) => !early.has(url)));
   return allIconUrls().filter((url) => !later.has(url));
 }
+
+/** The icon pictures the first screens leave out (decorations' only), which the warm schedule fetches
+ *  after the first screens' so the shelf never waits on a picture. */
+export function laterIconUrls(): string[] {
+  const early = new Set(bootIconUrls());
+  return allIconUrls().filter((url) => !early.has(url) && !url.startsWith('data:'));
+}

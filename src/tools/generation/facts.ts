@@ -11,5 +11,5 @@ export { MAZE_MAX_ELEVATION, RECIPE_RANGES } from './recipe';
 export { STENCIL_MIN_SIDE, tilesAShape } from './stencil/stencil';
 export { limitTextGraphemes } from './stencil/stencil-text-segments';
 export { LETTER_SAMPLES } from './stencil/letter-samples';
-export { SCOPE_TOOLS_FOR, scopeFallsShort, scopeRequestFor } from './scope';
+export {  scopeFallsShort, scopeRequestFor } from './scope';
 export type { StencilFillKind } from './stencil/fill-recipes';

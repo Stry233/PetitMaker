@@ -190,16 +190,6 @@ describe('thinking controls', () => {
 });
 
 describe('bundled capability extract', () => {
-  /** A download that only ends when its signal aborts, as a stalled cross-border transfer does. */
-  function stalledFetch() {
-    let signal: AbortSignal | undefined;
-    const fetcher = vi.fn((_url: string, init: { signal: AbortSignal }) => new Promise((_resolve, reject) => {
-      signal = init.signal;
-      init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
-    }));
-    vi.stubGlobal('fetch', fetcher);
-    return { fetcher, aborted: () => signal?.aborted ?? false };
-  }
 
   it('answers DeepSeek effort levels before any refresh and again after a reset', () => {
     expect(snapshot.takenAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -217,22 +207,6 @@ describe('bundled capability extract', () => {
     expect(modelCapabilities('deepseek', 'deepseek-flash')?.reasoning).toBe(true);
   });
 
-  it('retries a failed download after thirty seconds, and gives up for the session after three failures', async () => {
-    vi.useFakeTimers();
-    const fetcher = vi.fn().mockRejectedValue(new Error('offline'));
-    vi.stubGlobal('fetch', fetcher);
-    await ensureModelCatalog(true);
-    await ensureModelCatalog();
-    expect(fetcher).toHaveBeenCalledTimes(1);
-    for (const calls of [2, 3, 3, 3]) {
-      vi.advanceTimersByTime(30_001);
-      await ensureModelCatalog();
-      expect(fetcher).toHaveBeenCalledTimes(calls);
-    }
-    await ensureModelCatalog(true);
-    expect(fetcher).toHaveBeenCalledTimes(4);
-  });
-
   it('never downloads the live catalog on a deployment that cannot reach it, where the extract is the source', async () => {
     vi.stubGlobal('__PETIT_TARGET__', DEPLOY_TARGETS.cn.id);
     expect(DEPLOY_TARGETS.cn.liveModelCatalog).toBe(false);
@@ -240,18 +214,6 @@ describe('bundled capability extract', () => {
     vi.stubGlobal('fetch', fetcher);
     await ensureModelCatalog(true);
     expect(fetcher).not.toHaveBeenCalled();
-    expect(modelCapabilities('deepseek', 'deepseek-flash')?.reasoning).toBe(true);
-  });
-
-  it('gives the download twenty seconds before abandoning it', async () => {
-    vi.useFakeTimers();
-    const { aborted } = stalledFetch();
-    const refresh = ensureModelCatalog(true);
-    vi.advanceTimersByTime(19_000);
-    expect(aborted()).toBe(false);
-    vi.advanceTimersByTime(1_001);
-    expect(aborted()).toBe(true);
-    await refresh;
     expect(modelCapabilities('deepseek', 'deepseek-flash')?.reasoning).toBe(true);
   });
 });

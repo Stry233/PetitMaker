@@ -23,7 +23,7 @@ export type Axis = 'v' | 'h';
  *  runs between two cells) and even for an odd-width one (it runs down the middle column). */
 export interface Mirror { axis: Axis; twice: number }
 
-export interface Mark { x: number; y: number; catalogId: string }
+interface Mark { x: number; y: number; catalogId: string }
 
 /**
  * The mirror through a box's centre, snapped so that the doubled coordinate is even.

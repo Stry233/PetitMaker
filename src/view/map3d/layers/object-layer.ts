@@ -66,7 +66,7 @@ function writeHiddenInstance(group: InstanceGroup, slot: number): void {
  * the two faded materials; ground surfaces keep their floor through their geometry's
  * persistent-ground marker, never through a material of their own.
  */
-export function makeInstancedMesh(
+function makeInstancedMesh(
   key: string, geo: THREE.BufferGeometry, capacity: number, materials: { sharedMat: THREE.Material; modelMat: THREE.Material },
 ): THREE.InstancedMesh {
   const isModel = key.startsWith('m:') || key.startsWith('d:');

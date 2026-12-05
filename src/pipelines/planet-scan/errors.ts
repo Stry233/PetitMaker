@@ -28,7 +28,7 @@ export type ScanFailure =
   | 'no-ground';
 
 /** Every failure, in the order the import checks them. */
-export const SCAN_FAILURES: readonly ScanFailure[] = [
+const SCAN_FAILURES: readonly ScanFailure[] = [
   'framing', 'zoom-changed', 'not-map-view', 'not-max-zoom', 'region-load-off', 'too-little', 'too-long', 'too-fast', 'blurry', 'too-large', 'no-ground',
 ];
 

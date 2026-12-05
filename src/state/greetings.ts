@@ -19,7 +19,7 @@ import type { EditorStore } from './store';
 import type { TourStanding } from './tour-offer';
 
 /** What a greeting waits on that the store does not hold. */
-export interface GreetingOutside {
+interface GreetingOutside {
   /** The boot splash still covers the app. */
   splashActive: boolean;
   /** The offer of this build's tour has been answered: the tour started, or it was waived. Until
@@ -142,7 +142,7 @@ export function bubblesReleased(
 }
 
 /** What each bubble is owed. */
-export interface BubbleOwed {
+interface BubbleOwed {
   load: boolean;
   /** A tour has just ended. */
   help: boolean;

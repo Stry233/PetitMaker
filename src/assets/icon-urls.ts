@@ -6,6 +6,7 @@
  * folders).
  */
 import { CATALOG_PICTURES } from './catalog-icons';
+import { decodesAvif } from '../platform/device/image-format';
 
 /** Where a packed icon stands in its atlas, in the atlas's pixels, with the atlas's own size. */
 export interface IconFrame {
@@ -39,19 +40,30 @@ const whole = (url: string): IconArt => {
 };
 for (const path in uiModules) ARTS.set(path.slice(path.lastIndexOf('/') + 1, -'.png'.length), whole(uiModules[path]!));
 for (const name in CATALOG_PICTURES.files) ARTS.set(name, whole(CATALOG_PICTURES.files[name]!));
-for (const name in CATALOG_PICTURES.frames) {
-  const [sheet, x, y, w, h] = CATALOG_PICTURES.frames[name]!;
-  const { url, w: sheetW, h: sheetH } = CATALOG_PICTURES.sheets[sheet]!;
-  ARTS.set(name, { url, frame: { x, y, w, h, sheetW, sheetH } });
+/** Whether the atlases' frames are in `ARTS`: added at the first lookup, after the boot's AVIF probe has
+ *  answered (`main.tsx`), so every frame draws from the one format this engine reads. */
+let framed = false;
+
+function arts(): Map<string, IconArt> {
+  if (framed) return ARTS;
+  framed = true;
+  const avif = decodesAvif();
+  for (const name in CATALOG_PICTURES.frames) {
+    const [sheet, x, y, w, h] = CATALOG_PICTURES.frames[name]!;
+    const { url, avif: avifUrl, w: sheetW, h: sheetH } = CATALOG_PICTURES.sheets[sheet]!;
+    ARTS.set(name, { url: avif && avifUrl ? avifUrl : url, frame: { x, y, w, h, sheetW, sheetH } });
+  }
+  return ARTS;
 }
 
 /** What the icon `name` draws: a whole picture, or a frame of an atlas. */
 export function iconArt(name: string): IconArt | undefined {
-  return ARTS.get(name);
+  return arts().get(name);
 }
 
 /** The address of an icon that is a whole picture, for an element that shows it as one; undefined for
- *  a packed icon, which only `iconArt` draws. Chrome icons are never packed. */
+ *  a packed icon, which only `iconArt` draws. Chrome icons are never packed, so this reads no frame and
+ *  may run as a module loads, before the AVIF probe answers. */
 export function iconUrl(name: string): string | undefined {
   const art = ARTS.get(name);
   return art && !art.frame ? art.url : undefined;
@@ -59,5 +71,5 @@ export function iconUrl(name: string): string | undefined {
 
 /** Every picture an icon draws from, each once: whole icons and atlases alike. */
 export function allIconUrls(): string[] {
-  return [...new Set([...ARTS.values()].map((art) => art.url))];
+  return [...new Set([...arts().values()].map((art) => art.url))];
 }

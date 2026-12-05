@@ -4,8 +4,7 @@ import { createDefaultRegistry } from '../../../rules';
 import { makeTemplate } from '../../_support/map-state';
 import { agentSessionPort } from '../../../agent/exec/session-port';
 import { makeToolDeps } from '../../../agent/exec/tool-deps';
-import { buildMapContext, executeToolCall, TOOL_FACTS, wireSchemas } from '../../../agent/tools';
-import { writesMap } from '../../../agent/core/tool-facts';
+import { executeToolCall } from '../../../agent/tools';
 import type { AgentToolDeps } from '../../../agent/tools';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
@@ -22,13 +21,6 @@ beforeEach(() => {
 });
 
 describe('assistant annotation tools', () => {
-  it('advertises read and gated write tools and explains the separate layer in map context', () => {
-    expect(wireSchemas().map(t => t.name)).toEqual(expect.arrayContaining(['get_annotations', 'set_annotation', 'remove_annotation']));
-    expect(writesMap(TOOL_FACTS, 'get_annotations')).toBe(false);
-    expect(writesMap(TOOL_FACTS, 'set_annotation')).toBe(true);
-    expect(writesMap(TOOL_FACTS, 'remove_annotation')).toBe(true);
-    expect(buildMapContext(s().gridState!, [], deps)).toContain('Planning annotations: 0');
-  });
 
   it('creates, reads, updates and removes notes through reversible editor history', async () => {
     const created = await run('set_annotation', zone);

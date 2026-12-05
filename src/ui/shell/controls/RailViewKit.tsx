@@ -84,6 +84,7 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
       <RailButton
         morph="view-toggle"
         label={t('a11y.toggle_view')}
+        spoken={t('a11y.toggle_view_shown', { view: viewMode.toUpperCase() })}
         helpTarget="camera"
         on={viewMode === '3d'}
         files={plan.kitFiles}

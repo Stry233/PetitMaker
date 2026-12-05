@@ -86,14 +86,4 @@ describe('V-PLACE-COATED: nothing stands on a road', () => {
     expect(state.objects.has('t')).toBe(false);
     expect(state.objects.has('r')).toBe(true);
   });
-
-  it('answers firstOnly without sweeping the whole map', () => {
-    const state = withObjects(
-      at('r1', 'path-cobblestone', 1, 1), at('t1', 'tree-apple', 1, 1),
-      at('r2', 'path-cobblestone', 9, 9), at('t2', 'tree-apple', 9, 9),
-    );
-    expect(objectOnCoatingRule.validate(state, { firstOnly: true })).toHaveLength(1);
-    // The full sweep still names every offending cell, so the flash covers both.
-    expect(objectOnCoatingRule.validate(state)[0]!.cells).toHaveLength(2);
-  });
 });

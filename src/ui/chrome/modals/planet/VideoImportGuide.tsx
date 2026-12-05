@@ -25,7 +25,7 @@ import { openHelp } from '../../../session/help-targets';
 import { VIDEO_GUIDE_HELP, VIDEO_STEPS, videoFixAnchor } from '../../../../editor/help/video-guide';
 
 /** Each refusal's copy key; every locale defines each (`planet-import-window.test.tsx`). */
-export const FAILURE_COPY = {
+const FAILURE_COPY = {
   framing: 'planet.scan_failed_framing',
   'not-map-view': 'planet.scan_failed_not_map_view',
   'not-max-zoom': 'planet.scan_failed_zoom',
@@ -72,7 +72,7 @@ function ExampleVideo() {
   const t = useT();
   return (
     <LoopVideo style={frameStyle} testId="scan-example" label={t('planet.scan_example')} playLabel={t('planet.scan_play')} poster={SCAN_EXAMPLE.poster}
-      sources={[{ src: SCAN_EXAMPLE.webm, type: 'video/webm' }, { src: SCAN_EXAMPLE.mp4, type: 'video/mp4' }]} />
+      sources={[{ src: SCAN_EXAMPLE.mp4, type: 'video/mp4' }]} />
   );
 }
 

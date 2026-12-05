@@ -1,10 +1,10 @@
 /** Smart Build builders, scratch execution and previews. Pointer tools register through runtime. */
 export {
-  MACRO_IDS, SHELF_MACRO_IDS, macroForShelfCategory, macroForSurface, macroLabel, applyMacro, buildMacroRun,
+   SHELF_MACRO_IDS, macroForShelfCategory, macroForSurface, macroLabel, applyMacro, buildMacroRun,
   MacroRunnerUnavailable,
   type MacroBuild, type MacroId, type MacroOpts,
 } from './run';
-export type { MacroContext, MacroOffThread } from './context';
+export type {  MacroOffThread } from './context';
 
 // The bodies the agent's terraform tools call.
 export { buildRiver, RIVER_WIDTH_MAX } from './terrain/river';

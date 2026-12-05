@@ -115,8 +115,9 @@ export const EDGE_VIGNETTE = `linear-gradient(to top, ${VIGNETTE_INK}, transpare
  *  (a planet preview's name), so the light words hold against pale sand. Size the box it fills. */
 export const CORNER_VIGNETTE = `radial-gradient(farthest-side at top left, ${VIGNETTE_INK}, transparent)`;
 
-/** Ink for text that is not yet real: the search field's placeholder. */
-export const MUTED_INK = '#747474';
+/** Ink for text that is not yet real, the search field's placeholder, and for quiet names on the plate,
+ *  4.7:1 against it (WCAG AA). */
+export const MUTED_INK = '#707070';
 
 /*
  * The cream ramp — how deep a surface sits. `PLATE` is the top; the three below are its own colour

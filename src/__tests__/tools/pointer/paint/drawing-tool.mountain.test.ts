@@ -1,8 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { DrawingTool } from '../../../../tools/pointer/paint/drawing-tool';
-import type { MacroCoord } from '../../../../core/model/types';
+import { finishPaintStroke } from '../../../../tools/pointer/paint/stroke-finish';
+import type { EdgeCutCtx } from '../../../../tools/trim/auto-edge-cut';
+import { CommandType, TerrainType, type Command, type GridState, type MacroCoord } from '../../../../core/model/types';
+import type { CommandExecutor } from '../../../../core/commands/command-executor';
 import { line4 } from '../../../../core/grid/shapes';
-import { makeState, makeExecutor } from '../../../_support/map-state';
+import { roadLookup } from '../../../../state/object-index';
+import { makeState, makeExecutor, setTerrain } from '../../../_support/map-state';
 import { makeToolCtx, arm } from '../../../_support/tool-ctx';
 import { cell, point } from '../../../_support/grid';
 
@@ -41,5 +45,44 @@ describe('DrawingTool: auto-trim undo folding (ATOMIC UNDO)', () => {
     expect(ex.historyDepth(), 'paint + trims = one history entry').toBe(1);
     ex.undo();
     expect(state.cells[5]![5]!.terrain ?? null, 'one undo removes the block (and its trims)').toBeNull();
+  });
+});
+
+function ctxOf(state: GridState, ex: CommandExecutor): EdgeCutCtx {
+  return {
+    state,
+    roads: roadLookup(state),
+    execute: (cmd) => ex.execute(cmd),
+  };
+}
+
+const paint = (cells: MacroCoord[], terrainType: TerrainType, elevation: number): Command =>
+  ({ type: CommandType.PaintTerrain, cells, terrainType, elevation } as Command);
+
+describe('the trim sweep and locked layers', () => {
+  it.each(['round', 'rect'] as const)('leaves a neighbour standing on a locked layer unreshaped with %s', mode => {
+    const state = makeState(10, 10);
+    setTerrain(state, 7, 2, TerrainType.Mountain, 3);
+    state.lockedLayers.add(2);
+    const locked = structuredClone(state.cells[2]![7]!.terrain);
+    const ex = makeExecutor(state);
+    const start = ex.beginStroke();
+    const cells: MacroCoord[] = [{ x: 6, y: 3 }, { x: 5, y: 3 }];
+    ex.execute(paint(cells, TerrainType.Water, 0));
+    const outcome = finishPaintStroke(ctxOf(state, ex), { stroke: start, terrainCells: cells, trim: mode });
+    expect(outcome.committed).toBe(true);
+    expect(state.cells[2]![7]!.terrain).toEqual(locked);
+  });
+
+  it('leaves a neighbour standing on a hidden layer unreshaped', () => {
+    const state = makeState(10, 10);
+    setTerrain(state, 7, 2, TerrainType.Mountain, 3);
+    const hidden = structuredClone(state.cells[2]![7]!.terrain);
+    const ex = makeExecutor(state);
+    const start = ex.beginStroke();
+    const cells: MacroCoord[] = [{ x: 6, y: 3 }, { x: 5, y: 3 }];
+    ex.execute(paint(cells, TerrainType.Water, 0));
+    finishPaintStroke(ctxOf(state, ex), { stroke: start, terrainCells: cells, trim: 'round', layerVisibility: { 3: false } });
+    expect(state.cells[2]![7]!.terrain).toEqual(hidden);
   });
 });

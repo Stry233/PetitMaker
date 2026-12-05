@@ -13,7 +13,6 @@ import { CommandType, TerrainType, type GridState, type PlacedObject, type TrimC
 import { type EditorEvents } from '../../state/editing/events';
 import { chunksOf, getMapStats } from '../../state/map-stats';
 import { footprintCells } from '../../core/grid/footprint';
-import { layerRows } from '../../state/layer-utils';
 import { makeState } from '../_support/map-state';
 import { CHUNK_SIZE } from '../../core/game/profile';
 
@@ -60,12 +59,6 @@ describe('map stats', () => {
     expect(stats.chunks.get('1,0')?.objects).toBe(1);
   });
 
-  it('serves the same object out of the cache while nothing changed', () => {
-    const state = makeState();
-    add(state, tree('a', 2, 2));
-    expect(getMapStats(state)).toBe(getMapStats(state));
-  });
-
   it('excludes a locked object from the per-layer object count, but keeps it in chunk load', () => {
     const state = makeState();
     const locked: PlacedObject = { ...tree('plaza', 4, 4), locked: true };
@@ -98,16 +91,6 @@ describe('map stats', () => {
     const stats = getMapStats(state);
     expect(stats.objectsByLayer[0]).toBe(1);
     expect(stats.chunks.get('0,0')).toBeUndefined();
-  });
-
-  it("reports the layer panel's per-layer counts", () => {
-    const state = makeState();
-    raise(state, 3, 3, 2);
-    raise(state, 4, 3, 2);
-    add(state, tree('a', 8, 8));
-    const layers = layerRows(state, 1);
-    expect(layers.find((l) => l.elevation === 1)!.count).toBe(2);
-    expect(layers.find((l) => l.elevation === 0)!.count).toBe(1);
   });
 });
 

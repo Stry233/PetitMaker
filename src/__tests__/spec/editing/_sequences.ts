@@ -1,10 +1,11 @@
 /**
- * Random editing sessions over the headless editor: a seeded run of the gestures a person makes
+ * Random editing sessions over the headless editor: fast-check draws of the gestures a person makes
  * (strokes, roads, erasing, corner cuts, placements, selection, moves, turns, deletes, copy and
  * paste, layer locks) mixed with undo and redo, every step driven through `SandboxWorld`'s pointer
- * and keys. A run checks the history and file properties as it goes and, on a failure, shrinks the
- * step list to a minimal one that still fails, so the seed and the steps reproduce it.
+ * and keys. A run checks the history and file properties as it goes; fast-check shrinks a failing
+ * step list to a minimal one that still fails and prints it.
  */
+import fc from 'fast-check';
 import { SandboxWorld } from '../../../editor/sandbox/demo-world';
 import { mapFingerprint } from '../../../core/model/fingerprint';
 import type { GridState, MacroCoord, Rotation } from '../../../core/model/types';
@@ -15,19 +16,8 @@ import { serialize } from '../../../io/save/json-codec';
 import { openSave } from '../../../io/import/open-save';
 import { canonicalize } from '../../../io/save/canonical';
 import { spec } from '../../_support/spec';
+import { runs, steps as stepLists } from '../../_support/property';
 import { SpecWorld } from '../_world';
-
-/** mulberry32: a small seeded generator, so a seed names one run exactly. */
-export function seeded(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 type Cell = readonly [number, number];
 
@@ -73,42 +63,39 @@ function areaOf(templateId: string): Area {
   return a;
 }
 
-/** A random list of `length` steps on `templateId`'s working area. */
-export function randomSteps(seed: number, length: number, templateId: string): Step[] {
-  const r = seeded(seed);
+/** Lists of `length` steps on `templateId`'s working area, each kind at its share of a session. */
+function sessionSteps(length: number, templateId: string): fc.Arbitrary<Step[]> {
   const a = areaOf(templateId);
-  const int = (n: number) => Math.floor(r() * n);
-  const of = <T>(xs: readonly T[]): T => xs[int(xs.length)]!;
-  const cell = (): Cell => [a.x0 + int(a.size), a.y0 + int(a.size)];
-  const near = (c: Cell, reach: number): Cell => [c[0] + int(2 * reach + 1) - reach, c[1] + int(2 * reach + 1) - reach];
-  const path = (): Cell[] => {
-    const first = cell();
+  const cell = fc.tuple(fc.integer({ min: a.x0, max: a.x0 + a.size - 1 }), fc.integer({ min: a.y0, max: a.y0 + a.size - 1 }));
+  const offset = fc.integer({ min: -3, max: 3 });
+  // A path's first cell and up to three more, each within three cells of the one before.
+  const moves = fc.array(fc.tuple(offset, offset), { maxLength: 3 });
+  const walk = (first: Cell, by: readonly Cell[]): Cell[] => {
     const out = [first];
-    for (let i = int(4); i > 0; i--) out.push(near(out[out.length - 1]!, 3));
+    for (const [dx, dy] of by) out.push([out[out.length - 1]![0] + dx, out[out.length - 1]![1] + dy]);
     return out;
   };
-  const steps: Step[] = [];
-  for (let i = 0; i < length; i++) {
-    const roll = r();
-    let s: Step;
-    if (roll < 0.16) s = { k: 'paint', surface: r() < 0.75 ? 'mountain' : 'water', thickness: 1 + int(3), shape: of(SHAPES), size: 1 + int(2), path: path() };
-    else if (roll < 0.24) s = { k: 'road', material: of(ROADS), shape: of(SHAPES), path: path() };
-    else if (roll < 0.30) s = { k: 'erase', pick: int(256), path: path().map(([x, y], _, all) => [x - all[0]![0], y - all[0]![1]] as const) };
-    else if (roll < 0.35) s = { k: 'cut', pick: int(256), corner: [of([-0.45, 0.45]), of([-0.45, 0.45])] };
-    else if (roll < 0.50) s = { k: 'place', item: of(ITEMS), at: cell(), rotation: of(ROTATIONS) };
-    else if (roll < 0.58) s = { k: 'select', pick: int(64), add: r() < 0.3 };
-    else if (roll < 0.61) s = { k: 'band', from: cell(), to: cell() };
-    else if (roll < 0.67) s = { k: 'move', pick: int(64), by: [int(7) - 3, int(7) - 3] };
-    else if (roll < 0.71) s = { k: 'rotate', pick: int(64), turn: r() < 0.5 ? 90 : -90 };
-    else if (roll < 0.75) s = { k: 'delete', pick: int(64) };
-    else if (roll < 0.78) s = { k: 'copy', pick: int(64) };
-    else if (roll < 0.81) s = { k: 'paste', pick: int(64), fresh: r() < 0.6 };
-    else if (roll < 0.84) s = { k: 'lock', floor: 1 + int(3), locked: r() < 0.6 };
-    else if (roll < 0.94) s = { k: 'undo' };
-    else s = { k: 'redo' };
-    steps.push(s);
-  }
-  return steps;
+  const path = fc.tuple(cell, moves).map(([first, by]) => walk(first, by));
+  const shape = fc.constantFrom(...SHAPES);
+  const pick = fc.nat(63);
+  const kind = <S extends Step>(weight: number, arbitrary: fc.Arbitrary<S>) => ({ weight, arbitrary });
+  return stepLists(fc.oneof(
+    kind(16, fc.record({ k: fc.constant('paint' as const), surface: fc.oneof({ weight: 3, arbitrary: fc.constant('mountain' as const) }, { weight: 1, arbitrary: fc.constant('water' as const) }), thickness: fc.integer({ min: 1, max: 3 }), shape, size: fc.integer({ min: 1, max: 2 }), path })),
+    kind(8, fc.record({ k: fc.constant('road' as const), material: fc.constantFrom(...ROADS), shape, path })),
+    kind(6, fc.record({ k: fc.constant('erase' as const), pick: fc.nat(255), path: moves.map((by) => walk([0, 0], by)) })),
+    kind(5, fc.record({ k: fc.constant('cut' as const), pick: fc.nat(255), corner: fc.tuple(fc.constantFrom(-0.45, 0.45), fc.constantFrom(-0.45, 0.45)) })),
+    kind(15, fc.record({ k: fc.constant('place' as const), item: fc.constantFrom(...ITEMS), at: cell, rotation: fc.constantFrom(...ROTATIONS) })),
+    kind(8, fc.record({ k: fc.constant('select' as const), pick, add: fc.oneof({ weight: 3, arbitrary: fc.constant(true) }, { weight: 7, arbitrary: fc.constant(false) }) })),
+    kind(3, fc.record({ k: fc.constant('band' as const), from: cell, to: cell })),
+    kind(6, fc.record({ k: fc.constant('move' as const), pick, by: fc.tuple(offset, offset) })),
+    kind(4, fc.record({ k: fc.constant('rotate' as const), pick, turn: fc.constantFrom(90 as const, -90 as const) })),
+    kind(4, fc.record({ k: fc.constant('delete' as const), pick })),
+    kind(3, fc.record({ k: fc.constant('copy' as const), pick })),
+    kind(3, fc.record({ k: fc.constant('paste' as const), pick, fresh: fc.oneof({ weight: 6, arbitrary: fc.constant(true) }, { weight: 4, arbitrary: fc.constant(false) }) })),
+    kind(3, fc.record({ k: fc.constant('lock' as const), floor: fc.integer({ min: 1, max: 3 }), locked: fc.oneof({ weight: 6, arbitrary: fc.constant(true) }, { weight: 4, arbitrary: fc.constant(false) }) })),
+    kind(10, fc.record({ k: fc.constant('undo' as const) })),
+    kind(6, fc.record({ k: fc.constant('redo' as const) })),
+  ), length);
 }
 
 /** The point at the centre of terrain cell `c`, the grid the brushes read. */
@@ -364,54 +351,36 @@ export function check(templateId: string, steps: readonly Step[], only?: Propert
   return [...failures.values()];
 }
 
-/** The shortest sublist of `steps` found that still fails `property` (delta debugging over
- *  contiguous chunks, then single steps). */
-export function shrink(templateId: string, steps: readonly Step[], property: Property): Step[] {
-  let current = [...steps];
-  for (let chunk = Math.max(1, Math.floor(current.length / 2)); chunk >= 1; chunk = Math.floor(chunk / 2)) {
-    let i = 0;
-    while (i < current.length) {
-      const candidate = [...current.slice(0, i), ...current.slice(i + chunk)];
-      if (candidate.length < current.length && check(templateId, candidate, property).length > 0) current = candidate;
-      else i += chunk;
-    }
-    if (chunk === 1) break;
+/** The four properties as tests over one batch of `count` sessions, the templates sharing them
+ *  evenly. The batch runs once, when the first test asks; a property that failed in it runs again
+ *  on its own, so fast-check shrinks the session to the fewest steps that still break it. */
+export function sessionProperties(opts: { count: number; length: number; templates: readonly string[] }): void {
+  const each = Math.ceil(opts.count / opts.templates.length);
+  // Each template draws from its own seed; one seed would give every template the same gesture order.
+  const over = (templateId: string, body: (steps: Step[]) => void) =>
+    fc.assert(fc.property(sessionSteps(opts.length, templateId), body), runs(each, opts.templates.indexOf(templateId)));
+  let failed: Set<Property> | null = null;
+  const batch = (): Set<Property> => {
+    if (failed) return failed;
+    const found = new Set<Property>();
+    for (const templateId of opts.templates) over(templateId, (steps) => { for (const f of check(templateId, steps)) found.add(f.property); });
+    return (failed = found);
+  };
+  for (const property of ['undo-to-start', 'undo-redo', 'save-load', 'legal'] as const) {
+    declareSessionProperty(property, () => {
+      if (!batch().has(property)) return;
+      for (const templateId of opts.templates) {
+        over(templateId, (steps) => {
+          const f = check(templateId, steps, property)[0];
+          if (f) throw new Error(`${property} failed on ${templateId} at step ${f.step}: ${f.detail}`);
+        });
+      }
+    });
   }
-  return current;
-}
-
-/** Runs `count` random sessions of `length` steps from `firstSeed`, the templates taken in turn,
- *  and reports each failure by property: the seed, the minimal step list and what broke. */
-export function sessions(opts: { firstSeed: number; count: number; length: number; templates: readonly string[] }): Record<Property, string[]> {
-  const reports: Record<Property, string[]> = { 'undo-to-start': [], 'undo-redo': [], 'save-load': [], legal: [] };
-  for (let n = 0; n < opts.count; n++) {
-    const seed = opts.firstSeed + n;
-    const templateId = opts.templates[n % opts.templates.length]!;
-    const steps = randomSteps(seed, opts.length, templateId);
-    for (const failed of check(templateId, steps)) {
-      const minimal = shrink(templateId, steps, failed.property);
-      const again = check(templateId, minimal, failed.property)[0] ?? failed;
-      reports[failed.property].push([
-        `seed ${seed} on ${templateId}: ${failed.property} failed at step ${again.step}: ${again.detail}`,
-        `minimal steps (${minimal.length} of ${steps.length}):`,
-        ...minimal.map((st, i) => `  ${i}. ${JSON.stringify(st)}`),
-      ].join('\n'));
-    }
-  }
-  return reports;
-}
-
-/** The four properties as tests over one batch of sessions, run once when the first test asks. */
-export function sessionProperties(
-  opts: { firstSeed: number; count: number; length: number; templates: readonly string[] },
-  declare: (property: Property, failures: () => readonly string[]) => void,
-): void {
-  let reports: Record<Property, string[]> | null = null;
-  for (const p of ['undo-to-start', 'undo-redo', 'save-load', 'legal'] as const) declare(p, () => (reports ??= sessions(opts))[p]);
 }
 
 /** Declares the test of `property`, titled by the requirement it proves. */
-export function declareSessionProperty(property: Property, run: () => void): void {
+function declareSessionProperty(property: Property, run: () => void): void {
   switch (property) {
     case 'undo-to-start': spec('EDIT-21', 'undoing every step of a random session gives back the map it started from', run); break;
     case 'undo-redo': spec('EDIT-22', 'at every step of a random session, undo then redo gives back exactly the map after the step', run); break;

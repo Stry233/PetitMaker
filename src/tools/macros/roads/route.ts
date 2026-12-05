@@ -304,7 +304,7 @@ const MIN_EDGE_COST = 0.01;
 /** Caps a profile's raw (possibly very negative) discount so `baseStepCost(i) + capped` never drops
  *  to or below zero, the invariant `astar`'s optimization needs, for any `raw` and not only today's
  *  bonus values. */
-export function capEnter(world: RouteWorld, i: number, raw: number): number {
+function capEnter(world: RouteWorld, i: number, raw: number): number {
   const base = world.road.has(i) ? TUNING.roadReuseCost : TUNING.roadCost;
   return Math.max(raw, MIN_EDGE_COST - base);
 }

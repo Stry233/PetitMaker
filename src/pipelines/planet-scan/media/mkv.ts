@@ -252,7 +252,7 @@ function videoTrackOf(p: Payload): TrackHead {
 }
 
 /** The profile and bit depth in a VP9 key frame's uncompressed header, null if it shows none. */
-export function vp9FrameProfile(frame: Uint8Array): { profile: number; depth: number } | null {
+function vp9FrameProfile(frame: Uint8Array): { profile: number; depth: number } | null {
   let bit = 0;
   const read = (n: number) => {
     let v = 0;

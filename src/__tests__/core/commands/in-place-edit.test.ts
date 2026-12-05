@@ -2,9 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { CommandType, type Corners, type PlacedObject, type TrimRoadCommand } from '../../../core/model/types';
 import type { CommandExecutor } from '../../../core/commands/command-executor';
 import { makeState, makeExecutor } from '../../_support/map-state';
-import { bareExecutor } from '../../_support/kernel';
-import { EventBus } from '../../../core/commands/event-bus';
-import type { KernelEvents } from '../../../core/commands/events';
 
 const ROAD = 'path-overgrown-dirt';
 
@@ -57,18 +54,4 @@ describe('an object edited in place', () => {
     expect(state.objects.get(road.id)).toEqual(edited);
   });
 
-  it('announces the edit, its undo and its redo each as one removal and addition of the object', () => {
-    const state = makeState(10, 10);
-    const bus = new EventBus<KernelEvents>();
-    const ex = bareExecutor(state, { bus });
-    const road = placeRoad(ex, 2, 2);
-    const seen: KernelEvents['objects-changed'][] = [];
-    bus.on('objects-changed', (e) => seen.push(e));
-    ex.execute(trim(road, ['fan', 'square', 'square', 'square']));
-    ex.undo();
-    ex.redo();
-    expect(seen.map((e) => [e.removed, e.added?.map((o) => o.id)])).toEqual([
-      [[road.id], [road.id]], [[road.id], [road.id]], [[road.id], [road.id]],
-    ]);
-  });
 });

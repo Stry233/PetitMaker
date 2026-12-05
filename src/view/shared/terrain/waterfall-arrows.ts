@@ -9,7 +9,7 @@ import { cellKey, parseCellKey } from '../../../core/grid/rect';
 import { touchesWaterfallDependency, waterfallFaceMap } from '../../../core/domain/terrain/waterfall-geometry';
 
 /** `cellKey` of a terrain cell → the directions its faces flow. */
-export type WaterfallFaces = ReadonlyMap<string, readonly Direction[]>;
+type WaterfallFaces = ReadonlyMap<string, readonly Direction[]>;
 
 /** An arrow's half width and half length, in cells. */
 const HALF = 1 / 6;

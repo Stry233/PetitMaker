@@ -119,7 +119,8 @@ export function ItemCard({ item, placed, selected, onToggle, onReach, carries, p
       {...tourTargetAttr('shelf-card')}
       {...presence}
       interaction="action"
-      aria-label={name}
+      // The name holds the count the card shows (WCAG 2.5.3).
+      aria-label={placed > 0 ? t('shelf.card_placed', { name, n: placed }) : name}
       aria-pressed={selected}
       onClick={(e) => { if (!carry.takesClick()) onToggle(e.ctrlKey || e.metaKey); }}
       {...reveal}

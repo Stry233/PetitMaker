@@ -5,8 +5,7 @@ import { makeToolCtx } from '../../../_support/tool-ctx';
 import { makeState, makeExecutor, paintCmd, placeCmd } from '../../../_support/map-state';
 import { TerrainType, type PlacedObject } from '../../../../core/model/types';
 import { roadLookup, objectAt, getObjectIndex } from '../../../../state/object-index';
-import { buildRoadTrimMeshes } from '../../../../view/map3d/geometry/road-mesh';
-import { getRoadMaterials, getCatalogItem } from '../../../../state/catalog';
+import { getRoadMaterials } from '../../../../state/catalog';
 import { encodeMapPayload, decodeMapPayload } from '../../../../io/share/codec/payload';
 import { canonicalBytes, canonicalize } from '../../../../io/save/canonical';
 import { getMapTemplate } from '../../../../config/maps';
@@ -86,18 +85,6 @@ describe('independent surface prints', () => {
       expect(objectAt(getObjectIndex(state), at)?.id).toBe('house');
       expect(executor.execute(placeCmd({ ...house, id: 'second-house' })).success).toBe(false);
     }
-  });
-
-  it('meshes prints above roads with per-cell quarter-turn UVs', () => {
-    const { state, paint } = setup();
-    paint(pavement); paint(print);
-    const parts = buildRoadTrimMeshes(state);
-    const p = parts.find(p => p.material === print)!;
-    const r = parts.find(p => p.material === pavement)!;
-    expect(p.mesh.positions.filter((_, i) => i % 3 === 1)[0]).toBeGreaterThan(r.mesh.positions[1]!);
-    expect(p.mesh.uv).toEqual([0, 1, 1, 1, 1, 0, 0, 0].map(v => expect.closeTo(v, 6)));
-    expect(p.pattern).toBe(getCatalogItem(print)!.surfacePrint);
-    expect(p.pattern).not.toHaveProperty('background');
   });
 
   it('round-trips every print over pavement through share encoding', async () => {

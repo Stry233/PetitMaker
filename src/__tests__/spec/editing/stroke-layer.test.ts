@@ -1,6 +1,7 @@
 /** One stroke, one layer: the brush, the eraser and the water brush take their layer from the cell
  *  the press starts on and work on that layer alone, and the layer panel shows it. */
 import { describe, expect } from 'vitest';
+import fc from 'fast-check';
 import { spec } from '../../_support/spec';
 import { rect, TerrainType, world, type SpecWorld } from '../_world';
 import { brush, eraser, type Pointer } from './_editing';
@@ -8,7 +9,7 @@ import type { MacroCoord } from '../../../core/model/types';
 import type { BuildShape } from '../../../state/editing/vocabulary';
 import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
 import { isLegalMap } from '../../../rules/legality';
-import { seeded } from './_sequences';
+import { runs, steps } from '../../_support/property';
 
 const at = (o: MacroCoord, dx: number, dy: number): MacroCoord => ({ x: o.x + dx, y: o.y + dy });
 
@@ -272,22 +273,24 @@ describe('one stroke, one layer', () => {
   });
 
   spec('EDIT-05', 'whatever the strokes, the map stays within the rules', () => {
-    const shapes: BuildShape[] = ['free', 'line', 'rect', 'circle'];
-    for (let seed = 1; seed <= 4; seed++) {
-      const r = seeded(seed);
-      const int = (n: number) => Math.floor(r() * n);
+    const shape = fc.constantFrom<BuildShape>('free', 'line', 'rect', 'circle');
+    const size = fc.integer({ min: 1, max: 2 });
+    const cells = fc.tuple(...[0, 1, 2].map(() => fc.tuple(fc.nat(9), fc.nat(9))));
+    const stroke = fc.oneof(
+      { weight: 55, arbitrary: fc.record({ tool: fc.constant('mountain' as const), shape, size: fc.integer({ min: 1, max: 3 }), cells }) },
+      { weight: 20, arbitrary: fc.record({ tool: fc.constant('water' as const), shape, size, cells }) },
+      { weight: 25, arbitrary: fc.record({ tool: fc.constant('eraser' as const), shape, size, cells, contentType: fc.oneof({ weight: 4, arbitrary: fc.constant('mountain' as const) }, { weight: 1, arbitrary: fc.constant('water' as const) }) }) },
+    );
+    fc.assert(fc.property(steps(stroke, 30), (strokes) => {
       const w = world();
       const o = w.openGround(10, 10);
-      const cell = () => at(o, int(10), int(10));
-      for (let i = 0; i < 30; i++) {
-        const shape = shapes[int(shapes.length)]!;
-        const roll = r();
-        const p = roll < 0.55 ? brush(w, { shape, brushSize: 1 + int(3) })
-          : roll < 0.75 ? brush(w, { shape, contentType: 'water', brushSize: 1 + int(2) })
-          : eraser(w, { eraserShape: shape, contentType: r() < 0.8 ? 'mountain' : 'water', brushSize: 1 + int(2) });
-        p.drag(cell(), cell(), cell());
-        expect(isLegalMap(w.state, w.sandbox.executor.getRegistry()), `seed ${seed}, stroke ${i}`).toBe(true);
-      }
-    }
+      strokes.forEach((s, i) => {
+        const p = s.tool === 'mountain' ? brush(w, { shape: s.shape, brushSize: s.size })
+          : s.tool === 'water' ? brush(w, { shape: s.shape, contentType: 'water', brushSize: s.size })
+          : eraser(w, { eraserShape: s.shape, contentType: s.contentType, brushSize: s.size });
+        p.drag(...s.cells.map(([dx, dy]) => at(o, dx, dy)) as [MacroCoord, MacroCoord, MacroCoord]);
+        expect(isLegalMap(w.state, w.sandbox.executor.getRegistry()), `stroke ${i}`).toBe(true);
+      });
+    }), runs(4));
   });
 });

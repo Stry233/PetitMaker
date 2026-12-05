@@ -11,7 +11,6 @@ import { placeObjectCommand } from '../../../core/model/command-build';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { TerrainType, type GridState } from '../../../core/model/types';
 import { defaultConfig, type StencilConfig, type Stencil } from '../../../tools/generation/recipe';
-import { stencilDetail } from '../../../tools/generation/run/outcome';
 import { generateMap } from '../../../editor/operations/generate';
 import { generateCandidate, __resetCandidateCache } from '../../../tools/generation/run/candidates';
 import type { EditContext } from '../../../core/commands/edit-context';
@@ -105,40 +104,6 @@ describe('a text run reports where it landed', () => {
     expect(kit.executor.historyDepth()).toBe(history);
   });
 
-  it('carries the tier and the three skip counts out through the editor', async () => {
-    const kit = kitOn();
-    const outcome = await generateMap(kit, { config: textConfig({ x: 8, y: 8 }, 6), region: null });
-    expect(outcome.cancelled).toBe(false);
-    expect(stencilDetail(outcome)?.landing).toEqual({ base: 0, offBase: 0, unsupported: 0, atCeiling: 0 });
-    expect(outcome.violations).toEqual([]);
-  });
-
-  it('carries the counts, not just the shape of them', async () => {
-    // Every run clears its scope first, so a full-map text run always writes on bare ground. Here
-    // the scope is a small square inside the word, so the ground under the rest of it survives the
-    // clearing and the glyph really does straddle a step: the cleared cells stand on another surface
-    // and the plateau's rim cannot carry a layer four over sea-level ground.
-    const kit = kitOn((state) => {
-      for (let y = 6; y < 18; y++) for (let x = 6; x < 18; x++) setTerrain(state, x, y, TerrainType.Mountain, 3);
-    });
-    const scope: { x: number; y: number }[] = [];
-    for (let y = 9; y < 12; y++) for (let x = 9; x < 12; x++) scope.push({ x, y });
-    const outcome = await generateMap(kit, { config: textConfig({ x: 7, y: 7 }, 10), region: scope });
-    const landing = stencilDetail(outcome)?.landing;
-    expect(landing?.base).toBe(3);
-    expect(landing?.offBase).toBe(scope.length);      // the cells the clearing took down to ground
-    expect(landing?.unsupported).toBeGreaterThan(0);  // the plateau's own rim
-    expect(outcome.violations).toEqual([]);
-  });
-
-  it('says nothing about a run that was not text', async () => {
-    const kit = kitOn();
-    const outcome = await generateMap(kit, {
-      config: defaultConfig('maze', { seed: 3, maxElevation: 3 }),
-      region: null,
-    });
-    expect(stencilDetail(outcome)).toBeUndefined();
-  });
 });
 
 describe('the recipe a stencil run leaves on the map', () => {

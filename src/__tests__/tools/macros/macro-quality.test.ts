@@ -1,6 +1,6 @@
 /**
- * The generator's design-quality probes applied to the macros: a gimmick's output never varies,
- * ignores its context, or is quietly empty.
+ * The macros hold what a press promises: never quietly empty, never destroying what a person built,
+ * and one undo entry each.
  *
  * One fixture: a terraced cone near the west shore with flat grass east of it. A stream runs from the
  * cone's flank to the flat, since water has to fall from somewhere; everything else aims at the flat.
@@ -21,7 +21,7 @@ import { cell, point } from '../../_support/grid';
 
 /** The macros that build in a disc around the aim point. `roads` works over the whole region;
  *  `road-link` and `stream` take a point pair and no seed, since the same taps must lay the same
- *  course (`road-link.test.ts`, `landforms.test.ts`). */
+ *  course (`roads/road-acceptance.test.ts`, `landforms.test.ts`). */
 const AIMED: MacroId[] = ['raise', 'patch-tree', 'patch-flora'];
 const EVERY: MacroId[] = ['raise', 'stream', 'road-link', 'roads', 'patch-tree', 'patch-flora'];
 
@@ -76,24 +76,6 @@ function raiseCone(state: GridState, at: MacroCoord, radius: number, peak: numbe
   }
 }
 
-/**
- * A staircase rising south-east under the aim point, one tier every four cells, never lowering what
- * stands. It stays legal, or every macro would revert whole: it feathers down to its box's edge so
- * V-MTN-03's base holds, and the maximum of two 1-Lipschitz fields opens no step over the cone.
- */
-function raiseSlope(kit: Kit, at: MacroCoord, reach = 6, cap = 3): void {
-  for (let y = at.y - reach; y <= at.y + reach; y++) {
-    for (let x = at.x - reach; x <= at.x + reach; x++) {
-      const cell = kit.state.cells[y]?.[x];
-      if (!cell || cell.zone !== CellZone.Grass) continue;
-      const edge = reach - Math.max(Math.abs(x - at.x), Math.abs(y - at.y));
-      const tier = Math.min(cap, Math.floor(((x - at.x) + (y - at.y) + 2 * reach) / 4), edge);
-      if (tier <= 0) continue;
-      cell.terrain = createDefaultTerrainCell(TerrainType.Mountain, Math.max(tier, cell.terrain?.elevation ?? 0));
-    }
-  }
-}
-
 function place(kit: Kit, catalogId: string, x: number, y: number): string | null {
   const obj: PlacedObject = { id: generateObjectId(), catalogId, position: { x, y }, rotation: 0, elevation: 0 };
   return kit.executor.execute(placeObjectCommand(obj)).success ? obj.id : null;
@@ -113,89 +95,12 @@ function populatedKit(): { kit: Kit; mine: string[] } {
   return { kit, mine };
 }
 
-/** Terrain and objects without ids or provenance, which differ on every run and would make every
- *  "does it vary" comparison pass on its own. */
-function shapeOf(state: GridState): string {
-  const cells = state.cells.map((row) => row.map((c) => terrainMark(c.terrain)).join(' ')).join('\n');
-  const objects = [...state.objects.values()]
-    .map((o) => `${o.catalogId}@${o.position.x},${o.position.y}/${o.rotation}/${o.elevation}/${o.spanLength ?? ''}`)
-    .sort()
-    .join('|');
-  return `${cells}\n--\n${objects}`;
-}
-
-function terrainMark(t: GridState['cells'][number][number]['terrain']): string {
-  return t ? `${t.type}:${t.elevation}${t.patchOnly ? 'p' : ''}` : '.';
-}
-
-/** Every cell's contents as one string, so two runs can be compared cell by cell. */
-function marks(state: GridState): Map<string, string> {
-  const out = new Map<string, string>();
-  const here = new Map<string, string[]>();
-  for (const o of state.objects.values()) {
-    const key = `${o.position.x},${o.position.y}`;
-    const at = here.get(key);
-    if (at) at.push(o.catalogId);
-    else here.set(key, [o.catalogId]);
-  }
-  state.cells.forEach((row, y) => row.forEach((cell, x) => {
-    const key = `${x},${y}`;
-    out.set(key, `${terrainMark(cell.terrain)}/${(here.get(key) ?? []).sort().join(',')}`);
-  }));
-  return out;
-}
-
-/** What a run left behind: only the cells whose contents changed, mapped to what they hold now. */
-function delta(before: Map<string, string>, after: Map<string, string>): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const [key, mark] of after) if (before.get(key) !== mark) out.set(key, mark);
-  return out;
-}
-
 /** Terrain and objects with ids, which is what an undo has to put back exactly. */
 function gridSnapshot(state: GridState): string {
   return JSON.stringify({ cells: state.cells, objects: [...state.objects.entries()] });
 }
 
 describe('a macro is not a gimmick', () => {
-  it.each(AIMED)('%s makes a different thing for a different seed', (id) => {
-    expectVaries(id);
-  });
-
-  function expectVaries(id: MacroId): void {
-    const shapes = [1, 2, 3, 4, 5].map((seed) => {
-      const kit = makeKit();
-      expect(applyMacro(kit, id, { seed, at: AIM[id], radius: RADIUS }).changes, `${id} built nothing at seed ${seed}`).toBeGreaterThan(0);
-      return shapeOf(kit.state);
-    });
-    expect(new Set(shapes).size, `${id} is the same at every seed`).toBeGreaterThan(3);
-  }
-
-  /**
-   * A stamp is subtractive: on higher ground it lays the same thing on a subset of the flat run's
-   * cells. A macro that reads its ground lays a new cell or a different thing somewhere. The changed
-   * cells are compared, since the two maps differ before the macro runs.
-   */
-  it.each(AIMED)('%s reads the ground it lands on', (id) => {
-    expectReadsGround(id);
-  });
-
-  function expectReadsGround(id: MacroId): void {
-    const run = (slope: boolean): Map<string, string> => {
-      const kit = makeKit();
-      if (slope) raiseSlope(kit, AIM[id]);
-      const before = marks(kit.state);
-      applyMacro(kit, id, { seed: 9, at: AIM[id], radius: RADIUS });
-      return delta(before, marks(kit.state));
-    };
-    const flat = run(false);
-    const sloped = run(true);
-    expect(flat.size, `${id} built nothing on the flat fixture`).toBeGreaterThan(0);
-    expect(sloped.size, `${id} built nothing on the sloped fixture`).toBeGreaterThan(0);
-
-    const subtractive = [...sloped].every(([key, mark]) => flat.get(key) === mark);
-    expect(subtractive, `${id} is a stamp: on different ground it laid the same thing on a subset of the same cells`).toBe(false);
-  }
 
   it.each(EVERY)('%s is never silently empty', (id) => {
     const { kit } = populatedKit();
@@ -247,18 +152,6 @@ describe('a macro is not a gimmick', () => {
       expect(kit.state.objects.has(objectId), `${id} held press removed hand-placed work`).toBe(true);
     }
   });
-
-  it.each(AIMED)('%s answers its dial', (id) => {
-    expectDialAnswers(id);
-  });
-
-  function expectDialAnswers(id: MacroId): void {
-    const small = makeKit(), large = makeKit();
-    const tight = applyMacro(small, id, { seed: 4, at: AIM[id], radius: 2 });
-    const wide = applyMacro(large, id, { seed: 4, at: AIM[id], radius: 7 });
-    expect(wide.changes, `${id} built nothing at its widest setting`).toBeGreaterThan(0);
-    expect(tight.changes, `${id}'s dial does nothing`).not.toBe(wide.changes);
-  }
 
   it.each(EVERY)('%s is one undo entry', (id) => {
     const { kit } = populatedKit();

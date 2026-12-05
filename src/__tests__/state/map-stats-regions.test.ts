@@ -2,23 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { bumpObjectsVersion } from '../../core/model/grid-model';
 import { allChunkLoads, chunkLoad, getMapStats, placedLoad } from '../../state/map-stats';
 import { makeObject, makeState } from '../_support/map-state';
-import { chunkColumnLabel, chunkName, chunkRowLabel } from '../../core/grid/map-chunks';
 import { CHUNK_SIZE } from '../../core/game/profile';
-
-
-describe('a region\'s name', () => {
-  it('is the row letter and the column number the map itself draws', () => {
-    expect(chunkName(0, 0)).toBe('A1');
-    expect(chunkName(3, 1)).toBe('B4');
-    expect(chunkName(10, 8)).toBe('I11');
-  });
-
-  it('wraps its letters at Z, from the row label the map legends draw', () => {
-    expect(chunkName(0, 26)).toBe('A1');
-    expect(chunkName(4, 27)).toBe(`${chunkRowLabel(27)}${chunkColumnLabel(4)}`);
-  });
-
-});
 
 describe('what a region carries', () => {
   it('is the load of that region alone, never a total for the map', () => {

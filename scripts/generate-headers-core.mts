@@ -12,6 +12,7 @@ import {
   toCspMeta,
   type HeadersPolicy,
 } from '../security/headers-policy';
+import { DEPLOY_TARGETS } from '../src/platform/build/deploy-targets';
 
 /** Matches the CSP-explanation HTML comment immediately followed by the CSP
  *  `<meta http-equiv="Content-Security-Policy" ...>` tag — the only two things
@@ -62,6 +63,9 @@ export function toHeadersFile(policy: HeadersPolicy = HEADERS_POLICY): string {
     '/*',
     ...headerEntries(policy).map(([key, value]) => `  ${key}: ${value}`),
     '',
+    '# Headers one origin adds; a rule naming another host never matches here.',
+    ...policy.originRules.flatMap((rule) => [`${rule.origin}/*`, ...Object.entries(rule.headers).map(([key, value]) => `  ${key}: ${value}`)]),
+    '',
     '# Fingerprinted assets are immutable; files under a stable name re-validate so new builds ship.',
     ...policy.cacheRules.flatMap((rule) => [rule.path, `  Cache-Control: ${rule.cacheControl}`]),
   ];
@@ -105,6 +109,7 @@ export function toEsaDoc(policy: HeadersPolicy = HEADERS_POLICY): string {
     '|---|---|',
     ...policy.cacheRules.map((rule) => `| \`${rule.path}\` | \`${rule.cacheControl}\` |`),
     '',
+    ...esaOriginSection(policy),
     '## Notes',
     '',
     '- The `Content-Security-Policy` value above is the FULL policy, including `frame-ancestors` — ESA sets it as a real response header, so it isn\'t subject to the `<meta>` tag\'s limitations (a `<meta http-equiv="Content-Security-Policy">` cannot express `frame-ancestors` or `Strict-Transport-Security` at all; see `security/headers-policy.ts`\'s `toCspMeta()`).',
@@ -118,6 +123,41 @@ export function toEsaDoc(policy: HeadersPolicy = HEADERS_POLICY): string {
     '- [ ] Re-run this check after any ESA rule change; the release checklist gates launch on this being green.',
   ];
   return lines.join('\n') + '\n';
+}
+
+/** The site ESA serves. */
+const ESA_TARGET = DEPLOY_TARGETS.cn;
+/** The response-header rule that carries the table above, and the one each origin's own headers get. */
+const ESA_HEADER_RULE = 'petitmaker_response_security_headers';
+const ESA_ORIGIN_RULE = 'petitmaker_candidate_noindex';
+
+/** ESA host-set expression syntax: `(http.host in {"a" "b"})`. */
+function hostSet(hosts: readonly string[]): string {
+  return `(http.host in {${hosts.map((host) => `"${host}"`).join(' ')}})`;
+}
+
+/** The ESA rule changes for the candidate host: the policy headers reach it too, then its own. */
+function esaOriginSection(policy: HeadersPolicy): string[] {
+  const rules = policy.originRules.filter((rule) => rule.origin === ESA_TARGET.candidateOrigin);
+  if (rules.length === 0) return [];
+  const production = new URL(ESA_TARGET.canonicalOrigin).hostname;
+  const productionHosts = [production, `www.${production}`];
+  const candidate = new URL(ESA_TARGET.candidateOrigin).hostname;
+  return [
+    '## Candidate host',
+    '',
+    `The publication deploys each release to \`${candidate}\` before production. It serves every header above and adds its own:`,
+    '',
+    `1. Response-header rule \`${ESA_HEADER_RULE}\`: change its match from \`${hostSet(productionHosts)}\` to \`${hostSet([...productionHosts, candidate])}\`, values unchanged.`,
+    `2. A new response-header rule \`${ESA_ORIGIN_RULE}\`, after it, matching \`(http.host eq "${candidate}")\`, operation \`add\`:`,
+    '',
+    '| Header | Value |',
+    '|---|---|',
+    ...rules.flatMap((rule) => Object.entries(rule.headers)).map(([key, value]) => `| \`${key}\` | \`${value}\` |`),
+    '',
+    `3. A cache rule whose match names hosts takes \`${candidate}\` beside the production hosts the same way.`,
+    '',
+  ];
 }
 
 /** The ESA operator copy, written only where its folder exists. */

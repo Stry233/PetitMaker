@@ -47,14 +47,58 @@ function connection(): { saveData?: boolean; effectiveType?: string } | undefine
 
 /** Whether the visitor asked the browser to save data: nothing is fetched ahead of use, and nothing
  *  large plays before it is asked for. */
-export function asksToSaveData(): boolean {
+function asksToSaveData(): boolean {
   return connection()?.saveData === true;
+}
+
+/** Below this rate, in bytes a second (about 1 Mbps), the page's own downloads mark a connection slow. */
+const SLOW_BYTES_PER_SECOND = 125_000;
+
+/** Fewer bytes than this downloaded so far say nothing about the connection. */
+const MEASURABLE_BYTES = 100_000;
+
+/**
+ * The rate the page has downloaded its own files at so far, in bytes a second, from Resource Timing:
+ * their bytes over the time any of them was arriving, so files arriving side by side count once.
+ * Null where too little has come over the network to tell, as when the files came from the cache.
+ */
+function measuredRate(): number | null {
+  if (typeof performance === 'undefined' || typeof location === 'undefined') return null;
+  const spans: [number, number][] = [];
+  let bytes = 0;
+  for (const e of performance.getEntriesByType('resource') as PerformanceResourceTiming[]) {
+    if (!e.name.startsWith(location.origin) || !(e.transferSize > 0) || !(e.responseEnd > e.responseStart)) continue;
+    bytes += e.transferSize;
+    spans.push([e.responseStart, e.responseEnd]);
+  }
+  if (bytes < MEASURABLE_BYTES) return null;
+  spans.sort((a, b) => a[0] - b[0]);
+  let busy = 0, to = -Infinity;
+  for (const [a, b] of spans) {
+    busy += Math.max(0, b - Math.max(a, to));
+    to = Math.max(to, b);
+  }
+  return busy > 0 ? bytes / (busy / 1000) : null;
+}
+
+/** Whether the connection is slow: the browser reports a 3G or slower link, or, where it reports
+ *  none (Safari, Firefox), the page's own files came in slower than about 1 Mbps. */
+function isSlowConnection(): boolean {
+  if (SLOW_CONNECTION.test(connection()?.effectiveType ?? '')) return true;
+  const rate = measuredRate();
+  return rate !== null && rate < SLOW_BYTES_PER_SECOND;
+}
+
+/** Whether a large picture in motion waits for the reader to ask for it: the browser saves data or
+ *  the connection is slow. */
+export function holdsLargeMedia(): boolean {
+  return asksToSaveData() || isSlowConnection();
 }
 
 export function warmTier(): WarmTier {
   if (IS_LITE) return 'none';
   if (asksToSaveData()) return 'none';
-  if (SLOW_CONNECTION.test(connection()?.effectiveType ?? '')) return 'minimal';
+  if (isSlowConnection()) return 'minimal';
   return isLowEndDevice() ? 'core' : 'full';
 }
 

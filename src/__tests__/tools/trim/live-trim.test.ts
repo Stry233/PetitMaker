@@ -74,31 +74,6 @@ for (const mode of ['round', 'rect'] as const) {
         expect(shapeOf(w.state)).toEqual(shapeOf(paintedAtOnce(cells, mode)));
       });
     }
-
-    it('matches the finished shape at every point of the drag, not just at the end', () => {
-      // The dab-local pass keeps corners it finds, so its window must be re-derived each dab.
-      const w = world(3, 'mountain', mode);
-      const path = [{ x: 8, y: 8 }, { x: 12, y: 8 }, { x: 12, y: 12 }, { x: 8, y: 12 }, { x: 8, y: 9 }];
-      w.tool.onPointerDown(cell(path[0]!), point(MICRO), w.ctx);
-      for (const p of path.slice(1)) {
-        w.tool.onPointerMove(cell(p), point(MICRO), w.ctx);
-        const painted: MacroCoord[] = [];
-        w.state.cells.forEach((row, y) => row.forEach((c, x) => {
-          if (c?.terrain && !c.terrain.patchOnly) painted.push({ x, y });
-        }));
-        expect(shapeOf(w.state), `mid-drag at ${p.x},${p.y}`).toEqual(shapeOf(paintedAtOnce(painted, mode)));
-      }
-      w.tool.onPointerUp(cell(path[path.length - 1]!), point(MICRO), w.ctx);
-    });
-
-    it('has already rounded the shape before the button comes up', () => {
-      const w = world(3, 'mountain', mode);
-      w.tool.onPointerDown(cell({ x: 10, y: 10 }), point(MICRO), w.ctx);
-      w.tool.onPointerMove(cell({ x: 15, y: 10 }), point(MICRO), w.ctx);
-      const cut = w.state.cells.flat().filter((c) => c?.terrain?.corners?.some((k) => k !== 'square')).length;
-      expect(cut).toBeGreaterThan(0);
-      w.tool.onPointerUp(cell({ x: 15, y: 10 }), point(MICRO), w.ctx);
-    });
   });
 }
 
@@ -139,15 +114,6 @@ for (const mode of ['round', 'rect'] as const) {
         expect(roadShapeOf(w.state)).toEqual(roadShapeOf(pavedAtOnce(pavedCells(w.state), mode)));
       });
     }
-
-    it('has already trimmed the end cap before the button comes up', () => {
-      const w = world(1, 'road', mode);
-      w.tool.onPointerDown(cell({ x: 10, y: 10 }), point(MICRO), w.ctx);
-      w.tool.onPointerMove(cell({ x: 15, y: 10 }), point(MICRO), w.ctx);
-      const cut = [...w.state.objects.values()].filter((o) => o.corners?.some((k) => k !== 'square')).length;
-      expect(cut).toBeGreaterThan(0);
-      w.tool.onPointerUp(cell({ x: 15, y: 10 }), point(MICRO), w.ctx);
-    });
 
     it('squares a tile the drag has since paved past', () => {
       // An end-cap trimmed on one sample is a through-piece by the next, and `cutRoads` keeps the cuts

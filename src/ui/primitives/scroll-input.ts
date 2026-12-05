@@ -10,7 +10,7 @@ function toLocal(delta: number, mode: number, page: number, zoom: number): numbe
 }
 
 /** A vertical-dominant gesture redirected into sideways travel. */
-export function wheelPush(event: WheelInput, page: number, zoom: number): WheelPush | null {
+function wheelPush(event: WheelInput, page: number, zoom: number): WheelPush | null {
   if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return null;
   const by = toLocal(event.deltaY, event.deltaMode, page, zoom);
   return by === 0 ? null : { by };

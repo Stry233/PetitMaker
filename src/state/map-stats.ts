@@ -66,9 +66,15 @@ interface MapStats {
 interface FoldedObject { obj: PlacedObject; layer: number }
 type Folded = Map<string, FoldedObject>;
 
-interface Cached { stats: MapStats; folded: Folded; objectsVersion: number; cellsVersion: number }
+/** `derived`: the stats were copied from another map's (`statsWithout`) and share its folded
+ *  snapshots, so they are never patched; a change rebuilds them. */
+interface Cached { stats: MapStats; folded: Folded; objectsVersion: number; cellsVersion: number; derived?: true }
 
 const cache = new WeakMap<GridState, Cached>();
+
+/** A probe's objects as its source's with some taken off (`noteStatsWithout`), read on a miss. */
+interface Derivation { base: GridState; objectsVersion: number; cellsVersion: number; version: number; off: readonly PlacedObject[] }
+const derivations = new WeakMap<GridState, Derivation>();
 
 /** The load a placed object adds to the map: a patch-only object is a cosmetic corner-cut re-index
  *  of a road already on the map and adds none. */
@@ -220,14 +226,55 @@ function rebuild(state: GridState): { stats: MapStats; folded: Folded } {
   return { stats, folded };
 }
 
+/** The stats of a probe noted by `noteStatsWithout`, folded out of its source's while neither changed;
+ *  null when one of `off` is not counted there. */
+function statsWithout(state: GridState, d: Derivation): Cached | null {
+  if (state.objectsVersion !== d.version || state.cellsVersion !== d.cellsVersion) return null;
+  if (d.base.objectsVersion !== d.objectsVersion || d.base.cellsVersion !== d.cellsVersion) return null;
+  const base = getMapStats(d.base);
+  const folded = new Map(cache.get(d.base)!.folded);
+  const stats: MapStats = {
+    ...base,
+    cellsByLayer: [...base.cellsByLayer], waterByLayer: [...base.waterByLayer], cellsAtElevation: [...base.cellsAtElevation],
+    cellsByTerrain: { ...base.cellsByTerrain }, objectsByLayer: [...base.objectsByLayer],
+    chunks: new Map([...base.chunks].map(([k, c]) => [k, { ...c }])),
+  };
+  for (const o of d.off) {
+    const entry = folded.get(o.id);
+    if (!entry) return null;
+    applyObject(stats, entry, -1, state.template);
+    folded.delete(o.id);
+  }
+  stats.maxElevation = deriveMaxElevation(stats);
+  return { stats, folded, objectsVersion: state.objectsVersion, cellsVersion: state.cellsVersion, derived: true };
+}
+
+/**
+ * Notes `view`, a probe of `base` sharing its cells whose objects are `base`'s with `off` taken off,
+ * so its stats fold `off` out of `base`'s instead of counting the whole map again.
+ */
+export function noteStatsWithout(view: GridState, base: GridState, off: readonly PlacedObject[]): void {
+  derivations.set(view, { base, objectsVersion: base.objectsVersion, cellsVersion: base.cellsVersion, version: view.objectsVersion, off });
+}
+
 export function getMapStats(state: GridState): MapStats {
   const objectsVersion = state.objectsVersion;
   const cellsVersion = state.cellsVersion;
-  const cached = cache.get(state);
+  let cached = cache.get(state);
 
   if (cached && cached.objectsVersion === objectsVersion && cached.cellsVersion === cellsVersion) {
     return cached.stats;
   }
+  const noted = cached ? undefined : derivations.get(state);
+  if (noted) {
+    derivations.delete(state);
+    const derived = statsWithout(state, noted);
+    if (derived) {
+      cache.set(state, derived);
+      return derived.stats;
+    }
+  }
+  if (cached?.derived) cached = undefined;
 
   // Objects moving zero steps (only cells changed) needs no delta at all — the cached object
   // arrays are still exactly right. Otherwise a step since the cache without a delta, or a

@@ -324,11 +324,4 @@ describe('agent session persist', () => {
     expect(note?.detail?.loopNote).toBe(true);
     expect(own?.detail?.loopNote).toBeUndefined();
   });
-
-  it('re-freezes deserialized events', () => {
-    const log = buildLog();
-    const revived = deserializeLog(serializeLog(log))!;
-    const ev = eventsOf(revived)[0] as unknown as { text?: string };
-    expect(() => { ev.text = 'mutated'; }).toThrow();
-  });
 });

@@ -13,7 +13,7 @@ import {
   type PoseKeyframe, type PoseName, type PoseTimer, type PoseTrack,
 } from './poses';
 
-export interface PoseParts {
+interface PoseParts {
   root: HTMLElement;
   flip: HTMLElement;
   pose: HTMLElement;
@@ -24,7 +24,7 @@ export interface PoseParts {
 }
 
 /** Timers the engine schedules on, injectable for a test's clock. */
-export interface PoseClock {
+interface PoseClock {
   set(fn: () => void, ms: number): unknown;
   clear(handle: unknown): void;
   now(): number;

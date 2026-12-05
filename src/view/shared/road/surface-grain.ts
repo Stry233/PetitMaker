@@ -3,7 +3,7 @@ import { makeRng } from '../../../core/base/rng';
 import { smoothLattice } from '../../../core/base/noise';
 
 /** Periodic value noise keeps independently rasterized repeats seamless. */
-export function periodicGrain(frequency: number, seed: number): (x: number, y: number) => number {
+function periodicGrain(frequency: number, seed: number): (x: number, y: number) => number {
   const rng = makeRng(seed);
   const grid = Float32Array.from({ length: frequency * frequency }, () => rng.float() - .5);
   const wrap = (v: number) => ((v % frequency) + frequency) % frequency;

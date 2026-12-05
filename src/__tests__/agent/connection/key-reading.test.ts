@@ -106,16 +106,6 @@ describe('the key reading', () => {
     expect(onLeave).toHaveBeenCalledTimes(1);
     stop();
   });
-
-  it('starts no timer in a pictured screen', async () => {
-    const { listModels } = held();
-    const reading = createKeyReading({ entry: 'key', listModels, pictured: true });
-    const stop = reading.start();
-    reading.editKey(KEY);
-    await vi.advanceTimersByTimeAsync(IDLE_MS * 2);
-    expect(listModels).not.toHaveBeenCalled();
-    stop();
-  });
 });
 
 describe('where setup opens', () => {

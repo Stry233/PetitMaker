@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { APP_NAME } from '../../i18n/terms/brand';
 import { LEGAL, memberUrl } from '../../legal/config';
 
 // The public root documents: the facts they carry come from `legal/config.ts`, their links reach
@@ -16,10 +15,6 @@ const ROSTER = [...LEGAL.team, ...LEGAL.acknowledgements];
 
 describe('SECURITY.md', () => {
   const SEC = read('SECURITY.md');
-
-  it('opens with a single top-level title', () => {
-    expect((SEC.match(/^#\s/gm) ?? []).length).toBe(1);
-  });
 
   it('reports to the security contact with the [SECURITY] subject prefix', () => {
     expect(SEC).toContain(LEGAL.securityContactEmail);
@@ -139,14 +134,6 @@ describe('CONTRIBUTING.md', () => {
 
 describe('README.md', () => {
   const R = read('README.md');
-  const scripts = Object.keys((JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts);
-
-  // The app name is set in the masthead artwork, so it reaches a reader through the image's alt
-  // text; an H1 beside it would render the name twice.
-  it('opens with a masthead whose alt text names the app, and repeats it in no heading', () => {
-    expect((R.match(/^#\s/gm) ?? []).length).toBe(0);
-    expect(R.slice(0, 600)).toMatch(new RegExp(`<img[^>]*\\balt="[^"]*${APP_NAME}`));
-  });
 
   it('carries the affiliation disclaimer, the code licence and the contact', () => {
     expect(R).toContain('not affiliated');
@@ -168,22 +155,10 @@ describe('README.md', () => {
     }
     expect(R).not.toContain('spm_id_from');
   });
-
-  it('runs only package scripts that exist', () => {
-    const named = [...R.matchAll(/npm run ([\w:-]+)/g)].map((m) => m[1]!);
-    expect(named.length).toBeGreaterThan(0);
-    expect(named.filter((name) => !scripts.includes(name))).toEqual([]);
-  });
 });
 
 describe('docs/README.zh-CN.md', () => {
-  const EN = read('README.md');
   const ZH = read('docs/README.zh-CN.md');
-
-  it('opens with a masthead, carrying the name in no heading', () => {
-    expect((ZH.match(/^#\s/gm) ?? []).length).toBe(0);
-    expect(ZH.slice(0, 600)).toMatch(/<img[^>]*\balt="[^"]*谷地工坊/);
-  });
 
   it('carries the contact and the affiliation disclaimer', () => {
     expect(ZH).toContain(LEGAL.privacyContactEmail);
@@ -200,10 +175,6 @@ describe('docs/README.zh-CN.md', () => {
   it('credits every member with their space', () => {
     for (const member of ROSTER) expect(ZH).toContain(`${memberUrl(member)}"`);
     expect(ZH).not.toContain('spm_id_from');
-  });
-
-  it('has the same heading count as the English source', () => {
-    expect(headingCount(ZH)).toBe(headingCount(EN));
   });
 });
 

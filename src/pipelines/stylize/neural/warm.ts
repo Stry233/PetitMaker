@@ -1,5 +1,5 @@
-/** What the page prefetches for the on-device illustration: its worker's entry in the build's
- *  worker manifest, and the runtime and weights its first take loads in this browser. */
+/** What the illustration window prefetches for the on-device illustration as it opens: its worker's
+ *  entry in the build's worker manifest, and the runtime and weights its first take loads in this browser. */
 import { PROC_PACK_META } from '../proc/packs/manifest';
 import { neuralBackendGuess } from './backend';
 import { MODEL_URLS } from './models';

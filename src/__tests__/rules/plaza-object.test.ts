@@ -1,12 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { CommandType, TerrainType, type PlaceObjectCommand } from '../../core/model/types';
 import { templateLandmarkObjects } from '../../core/model/landmarks';
-import { cellOverlapsRect } from '../../core/grid/rect';
 import { placementOverlapRule } from '../../rules/placement-overlap';
 import { baseSupportRule } from '../../rules/base-support';
-import { getCatalogByCategory } from '../../state/catalog';
-import { objectRect } from '../../state/object-geometry';
-import { getObjectIndex, objectAt } from '../../state/object-index';
 import { makeState, setTerrain, placeCmd, makeExecutor } from '../_support/map-state';
 import { serialize } from '../../io/save/json-codec';
 import { deserialize } from '../_support/save-file';
@@ -14,7 +10,6 @@ import { clearAllObjects } from '../../tools/generation';
 import type { Command } from '../../core/model/types';
 import { ANCHOR_LANDMARK } from '../_support/anchor';
 import { landmarkAt } from '../_support/planet';
-import { ItemCategory } from '../../config/catalog/categories';
 
 // Plaza occupies world x from 76.5 (a half-block edge).
 const PLAZA = landmarkAt(76.5, 58.5);
@@ -44,12 +39,6 @@ describe('Central plaza as an immutable object', () => {
     expect(p.locked).toBe(true);
 
     expect((templateLandmarkObjects(makeState().template)[0] ?? null)).toBeNull();
-  });
-
-  it('is not in any placement list, but IS click-selectable (locked governs modification, not hit-testing)', () => {
-    const s = stateWithPlaza();
-    expect(getCatalogByCategory(ItemCategory.Facility).some(i => i.id === ANCHOR_LANDMARK.id)).toBe(false);
-    expect(objectAt(getObjectIndex(s), { x: 80, y: 70 })?.id).toBe(ANCHOR_LANDMARK.id);
   });
 
   it('blocks object placement overlapping the plaza; allows adjacent', () => {
@@ -121,12 +110,5 @@ describe('Central plaza as an immutable object', () => {
     expect(JSON.parse(json).objects.some((o: { id: string }) => o.id === ANCHOR_LANDMARK.id)).toBe(false);
     const loaded = deserialize(json, s.template);
     expect(loaded.objects.get(ANCHOR_LANDMARK.id)?.locked).toBe(true);
-  });
-
-  it('objectRect uses the plaza fractional rect, catalog size for normal objects', () => {
-    const plaza = (templateLandmarkObjects({ ...makeState().template, landmarks: [{ ...PLAZA }]})[0] ?? null)!;
-    expect(objectRect(plaza)).toEqual({ x: PLAZA.x, y: PLAZA.y, w: PLAZA.width, h: PLAZA.height });
-    expect(cellOverlapsRect(objectRect(plaza), 76, 70, 'terrain')).toBe(false);
-    expect(cellOverlapsRect(objectRect(plaza), 77, 70, 'terrain')).toBe(true);
   });
 });

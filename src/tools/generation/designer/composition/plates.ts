@@ -27,7 +27,7 @@ export interface Plate {
  *  coarser than a block, because the streets of stage B cut plates into blocks. */
 const PLATE_COUNT = { low: 9, high: 24 } as const;
 /** Plates a map may hold whatever the seed drew: the count band the tests hold this planner to. */
-export const PLATE_COUNT_BAND = { min: 8, max: 29 } as const;
+const PLATE_COUNT_BAND = { min: 8, max: 29 } as const;
 /** The shortest side a plate may be cut to. A composed place is 7x7 to 10x10 and a street runs
  *  beside it, so a narrower plate could hold neither. */
 const PLATE_MIN_SIDE = 12;

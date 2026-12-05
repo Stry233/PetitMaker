@@ -28,7 +28,7 @@ interface MazeEndsView {
 }
 
 /** `scope` is the painted region or null for the whole map. */
-export interface MazeEndsInputs { maze: boolean; gridState: GridState | null; scope: MacroCoord[] | null; corridorWidth: number }
+interface MazeEndsInputs { maze: boolean; gridState: GridState | null; scope: MacroCoord[] | null; corridorWidth: number }
 
 interface MazeEndsController {
   subscribe(listener: () => void): () => void;

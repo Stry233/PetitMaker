@@ -1,0 +1,17 @@
+{
+  // Cloudflare Workers static-asset hosting for the candidate site, where the publication deploys each
+  // release before production. It serves the build `wrangler.jsonc` serves, so its assets settings
+  // match that file's. `name` must equal the Worker's name in the Cloudflare dashboard; that Worker
+  // builds the `candidate` branch of a private repository and deploys with
+  // `npx wrangler deploy -c wrangler.candidate.jsonc`.
+  "name": "petitmaker-candidate",
+  "compatibility_date": "2026-07-30",
+  "routes": [
+    { "pattern": "candidate.petitmaker.cc", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

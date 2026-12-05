@@ -1,8 +1,8 @@
 /**
  * Every push reads one export of every kind each released version wrote (JSON with every section,
- * minimal JSON, the share-code payload, a glyph image, the autosave record and a planet file), from
- * hand-made maps, each held to that release's own reading as `io/released-exports.slow.test.ts` holds
- * the whole corpus.
+ * minimal JSON, the share-code payload, a glyph image, the autosave record, a planet file and a
+ * blueprint file), from hand-made maps, each held to that release's own reading as
+ * `io/released-exports-<n>.test.ts` hold the whole corpus.
  */
 import { describe, expect, it } from 'vitest';
 import { expectAsReleased, manifestOf, readExports, releases, holdCompatClock } from '../../_support/released-exports';

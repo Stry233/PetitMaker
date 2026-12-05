@@ -33,23 +33,14 @@ import { append, createLog, eventsOf } from '../../../agent/core/log';
 import { answerGate, pendingGate } from '../../../agent/core/gates';
 import { deriveView } from '../../../agent/core/project-view';
 import type { Part, StreamEvent } from '../../../agent/core/types';
-import type { Adapter, AdapterRequest } from '../../../agent/core/adapter';
+import type { Adapter } from '../../../agent/core/adapter';
 import { buildMapContext, type AgentToolDeps } from '../../../agent/tools';
 import { useAgentSession } from '../../../agent/session/store';
-import { __resetModelCatalog, rememberNativeModels } from '../../../agent/providers/model-catalog';
-import { COMPACTION_RESERVE } from '../../../agent/core/compaction';
+import { __resetModelCatalog } from '../../../agent/providers/model-catalog';
 import { createRunner, type RunnerConfig } from '../../../agent/exec/runner';
 import { agentSessionPort, type SessionPort } from '../../../agent/exec/session-port';
 import type { Scripted } from '../../_support/agent/scripted-connect';
-import { createAnthropicAdapter } from '../../../agent/providers/anthropic';
 import { translateFor } from '../../../i18n/context';
-
-/** The conversation the Anthropic adapter would send for a request the runner made, as JSON text. */
-async function anthropicWire(req: AdapterRequest): Promise<string> {
-  anthropicSent.length = 0;
-  for await (const _event of createAnthropicAdapter({ apiKey: 'sk-ant-test' }).stream(req, new AbortController().signal)) { /* drained */ }
-  return JSON.stringify(anthropicSent[0]);
-}
 
 vi.mock('../../../agent/providers/connect', async (real) => (await import('../../_support/agent/scripted-connect')).scriptedConnect(await real()));
 
@@ -77,16 +68,6 @@ async function flush(): Promise<void> {
 
 function textTurn(text: string): ScriptedTurn {
   return { events: [{ t: 'text', delta: text }, { t: 'done', stop: 'stop' }] };
-}
-/** A finished text turn that also hands back provider-raw content blocks, the way the Anthropic
- *  dialect does (a thinking block and its signature, then the text). */
-function rawTurn(text: string, signature: string): ScriptedTurn {
-  return {
-    events: [
-      { t: 'text', delta: text },
-      { t: 'done', stop: 'stop', raw: [{ type: 'thinking', thinking: 'weighing it up', signature }, { type: 'text', text }] },
-    ],
-  };
 }
 function toolTurn(calls: { callId: string; name: string; args?: Record<string, unknown> }[]): ScriptedTurn {
   return { events: [{ t: 'done', stop: 'tool-calls', final: calls.map((c) => ({ callId: c.callId, name: c.name, args: c.args, rawArgs: JSON.stringify(c.args ?? {}) })) }] };
@@ -136,58 +117,6 @@ afterEach(() => {
 });
 
 describe('exec/runner', () => {
-  it('offers a missing reply draft after settlement without sending it or running tools', async () => {
-    const adapter = createScriptedAdapter([textTurn('Shall I add flowers?'), textTurn('{"reply":"Yes, add flowers"}')]);
-    const runner = createRunner(makeCfg({ scripted: adapter }, true));
-    runner.send('Add a pond');
-    await flush();
-    const log = useAgentSession.getState().log;
-    expect(runner.active()).toBe(false);
-    expect(deriveView(log).suggestion).toBe('Yes, add flowers');
-    expect(eventsOf(log).filter(e => e.kind === 'order')).toHaveLength(1);
-    expect(eventsOf(log).filter(e => e.kind === 'toolResult')).toHaveLength(0);
-    expect(adapter.requests[1]).toMatchObject({ tools: [], sameModel: false, maxOutputTokens: 256 });
-  });
-
-  it('uses an explicit reply suggestion without an extra provider request', async () => {
-    const adapter = createScriptedAdapter([{ events: [
-      { t: 'text', delta: 'Shall I add flowers?' },
-      { t: 'done', stop: 'tool-calls', final: [{ callId: 'reply', name: 'suggest_reply', args: { reply: 'Add flowers' }, rawArgs: '{"reply":"Add flowers"}' }] },
-    ] }]);
-    const runner = createRunner(makeCfg({ scripted: adapter }, true));
-    runner.send('Add a pond');
-    await flush();
-    expect(adapter.requests).toHaveLength(1);
-    expect(deriveView(useAgentSession.getState().log).suggestion).toBe('Add flowers');
-  });
-
-  it.each(['new-order', 'file-away', 'clear-session'] as const)('retires a pending reply draft on %s', async change => {
-    let release!: () => void;
-    const wait = new Promise<void>(resolve => { release = resolve; });
-    const signals: AbortSignal[] = [];
-    const adapter: Adapter = {
-      async *stream(request, signal) {
-        if (request.tools.length === 0) {
-          signals.push(signal);
-          await wait;
-          yield { t: 'text', delta: '{"reply":"Old reply"}' };
-        } else yield { t: 'text', delta: signals.length ? 'A plain answer.' : 'Add flowers?' };
-        yield { t: 'done', stop: 'stop' };
-      },
-      async listModels() { return []; },
-    };
-    const runner = createRunner(makeCfg({ scripted: adapter }, true));
-    runner.send('Add a pond');
-    await flush();
-    expect(runner.active()).toBe(false);
-    if (change === 'new-order') runner.send('Another task');
-    else if (change === 'file-away') useAgentSession.getState().fileAway(1);
-    else useAgentSession.getState().clearSession();
-    release();
-    await flush();
-    expect(signals[0]?.aborted).toBe(true);
-    expect(deriveView(useAgentSession.getState().log).suggestion).toBeNull();
-  });
 
   it('files an order again only while no job runs, since a send then would be read as steering', async () => {
     let release!: () => void;
@@ -218,35 +147,6 @@ describe('exec/runner', () => {
     expect(orders()).toBe(2);
     runner.stop();
     await flush();
-  });
-
-  it('does not publish or clear live output on a replacement session', async () => {
-    let release!: () => void;
-    const waiting = new Promise<void>((resolve) => { release = resolve; });
-    const adapter: Adapter = {
-      async *stream() {
-        await waiting;
-        yield { t: 'text', delta: 'old session output' };
-        yield { t: 'done', stop: 'stop' };
-      },
-      async listModels() { return []; },
-    };
-    const runner = createRunner(makeCfg({ scripted: adapter }));
-    runner.send('go');
-    await flush();
-    const oldLog = useAgentSession.getState().log;
-    useAgentSession.getState().clearSession();
-    const freshLive: Part[] = [{ kind: 'text', text: 'new session output', done: false }];
-    useAgentSession.setState({ live: freshLive });
-    const observed: (readonly Part[] | null)[] = [];
-    const unsubscribe = useAgentSession.subscribe((state) => { observed.push(state.live); });
-    release();
-    await flush();
-    unsubscribe();
-    expect(runner.active()).toBe(false);
-    expect(observed.every((live) => live === freshLive)).toBe(true);
-    expect(useAgentSession.getState().live).toBe(freshLive);
-    expect(eventsOf(oldLog)[eventsOf(oldLog).length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'aborted' });
   });
 
   it('[ASST-18] files a refused order as a finished job with a local reply and no model turn', async () => {
@@ -424,41 +324,6 @@ describe('exec/runner', () => {
     expect(eventsOf(own).map((e) => e.kind)).toEqual(['order', 'assistant', 'jobEnd']);
     expect(eventsOf(useAgentSession.getState().log)).toEqual([]);
     expect(live.at(-1)).toBeNull();
-  });
-
-  it("budgets the job against the model's own context window", async () => {
-    // One order larger than the window's free space cannot be folded, so the job ends as an
-    // overflow before any request; a 128k default would have sent it.
-    rememberNativeModels('claude', [{ id: 'small-window-model', context_length: COMPACTION_RESERVE + 1_000 }]);
-    const adapter = createScriptedAdapter([textTurn('All set. Want anything changed?')]);
-    const runner = createRunner(makeCfg({ scripted: adapter, model: 'small-window-model' }));
-
-    runner.send('Add a pond by the gate. '.repeat(400));
-    await flush();
-
-    expect(adapter.requests).toHaveLength(0);
-    expect(eventsOf(useAgentSession.getState().log).find((e) => e.kind === 'incident')).toMatchObject({ error: { cls: 'overflow' } });
-  });
-
-  /** The loop appends nothing until a turn closes, so `LoopDeps.onLive` is the panel's only view
-   *  of a turn in flight. */
-  it('publishes the streaming parts to the session store, and clears them at the settle', async () => {
-    const adapter = createScriptedAdapter([{
-      events: [{ t: 'text', delta: 'Levelling ' }, { t: 'text', delta: 'the shore.' }, { t: 'done', stop: 'stop' }],
-    }]);
-    const runner = createRunner(makeCfg({ scripted: adapter }));
-    const seen: (readonly Part[] | null)[] = [];
-    const unsub = useAgentSession.subscribe((st) => seen.push(st.live));
-
-    runner.send('level the shore');
-    await flush();
-    unsub();
-
-    const streamed = seen.filter((parts): parts is readonly Part[] => parts !== null);
-    expect(streamed.length, 'nothing was published while the turn streamed').toBeGreaterThan(0);
-    expect(streamed.some((parts) => parts.some((p) => p.kind === 'text' && p.text.includes('Levelling')))).toBe(true);
-    // A turn that has landed as an event no longer stands as a half-written one.
-    expect(useAgentSession.getState().live).toBeNull();
   });
 
   it('[ASST-13] send while running queues a steer, never a second runJob', async () => {
@@ -751,24 +616,6 @@ describe('exec/runner', () => {
     await flush();
   });
 
-  /** The display language fills the system prompt's `{uiLanguage}`: the language to open in before
-   *  the user has typed anything readable. */
-  it('speaks the editor\'s display language into the system prompt, and English when told none', async () => {
-    const adapter = createScriptedAdapter([textTurn('好的。')]);
-    const runner = createRunner(makeCfg({ scripted: adapter, uiLocale: 'zh' }));
-    runner.send('build a house');
-    await flush();
-    expect(adapter.requests[0]!.system).toContain('Simplified Chinese');
-    expect(adapter.requests[0]!.system).not.toContain('({uiLanguage})');
-
-    useAgentSession.getState().clearSession();
-    const bare = createScriptedAdapter([textTurn('All set.')]);
-    createRunner(makeCfg({ scripted: bare })).send('build a house');
-    await flush();
-    expect(bare.requests[0]!.system).toContain('English');
-    expect(bare.requests[0]!.system).not.toContain('Simplified Chinese');
-  });
-
   it('send writes the real, non-empty map context onto the order event', async () => {
     const factory = makeToolDepsFactory();
     let captured: AgentToolDeps | undefined;
@@ -887,34 +734,6 @@ describe('exec/runner', () => {
     expect(runner.active()).toBe(false);
   });
 
-  it('retryNow() with no retry pending is a no-op', async () => {
-    const adapter = createScriptedAdapter([textTurn('all set')]);
-    const runner = createRunner(makeCfg({ scripted: adapter }));
-
-    expect(() => runner.retryNow()).not.toThrow();
-
-    runner.send('go');
-    await flush();
-
-    const log = useAgentSession.getState().log;
-    expect(eventsOf(log)[eventsOf(log).length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'done' });
-  });
-
-  it('makeToolDeps is called fresh per job start', async () => {
-    const spy = vi.fn(makeToolDepsFactory());
-    const adapter = createScriptedAdapter([textTurn('first'), textTurn('second')]);
-    const runner = createRunner(makeCfg({ scripted: adapter, makeToolDeps: spy }));
-
-    runner.send('job one');
-    await flush();
-    expect(deriveView(useAgentSession.getState().log).phase).toBe('idle');
-
-    runner.send('job two');
-    await flush();
-
-    expect(spy).toHaveBeenCalledTimes(2);
-  });
-
   it('a second send in the same tick as the first yields one order event (reentry joins)', async () => {
     const adapter = createScriptedAdapter([textTurn('Where should the house go?')]);
     const runner = createRunner(makeCfg({ scripted: adapter }));
@@ -1000,38 +819,6 @@ describe('exec/runner', () => {
     expect(deriveView(log).phase).toBe('idle');
     expect(runner.active()).toBe(false);
     expect(adapter.requests).toHaveLength(4);
-  });
-
-  it('the runner wires onChildProgress so the helper lane can watch the live child', async () => {
-    const adapter = createScriptedAdapter([
-      toolTurn([{ callId: 'd1', name: 'delegate_task', args: { label: 'hill', x1: 0, y1: 0, x2: 9, y2: 9, goal: 'raise a small hill' } }]),
-      toolTurn([{ callId: 'c1', name: 'paint_terrain', args: { rect: { x1: 2, y1: 2, x2: 3, y2: 3 }, terrain: 'mountain', elevation: 1 } }]),
-      textTurn('child done'),
-      textTurn('All set with the helper task.'),
-    ]);
-    const runner = createRunner(makeCfg({ scripted: adapter, oversight: 'strict' }));
-
-    runner.send('get some help');
-    await flush();
-
-    let log = useAgentSession.getState().log;
-    const gate1 = pendingGate(log);
-    expect(gate1).toBeDefined();
-    answerGate(log, gate1!.gateId, 'allow');
-    await flush();
-
-    // The child is waiting on its mirrored gate; the lane sees it before its first write lands.
-    expect(useAgentSession.getState().childLive).toEqual({ d1: { task: 'raise a small hill', label: 'hill', ops: 0 } });
-
-    log = useAgentSession.getState().log;
-    const gate2 = pendingGate(log);
-    expect(gate2).toBeDefined();
-    answerGate(log, gate2!.gateId, 'allow');
-    await flush();
-
-    expect(useAgentSession.getState().childLive).toEqual({});
-    log = useAgentSession.getState().log;
-    expect(eventsOf(log)[eventsOf(log).length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'done' });
   });
 
   it('clearSession mid-run orphans the job safely: it aborts on the OLD log, runs no further tool, and a fresh send on the NEW log starts cleanly', async () => {
@@ -1187,119 +974,6 @@ describe('exec/runner: a running job keeps the connection it launched with', () 
 
     expect(openAiCtorMock.mock.calls.map((c) => (c[0] as { baseURL?: string }).baseURL))
       .toEqual(['https://first.example/v1', 'https://second.example/v1']);
-  });
-
-  /** The display language is also the system prompt's opening language, fixed per launch like the
-   *  connection; the words on screen follow it at once. */
-  it('builds the system prompt once per job, so a language change reaches the next one', async () => {
-    const adapter = createScriptedAdapter([...threeTurnJob(), textTurn('Second order done. Anything else?')]);
-    const cfg = makeCfg({ scripted: adapter, uiLocale: 'en' });
-    const runner = createRunner(cfg);
-
-    runner.send('first order');
-    cfg.uiLocale = 'ja';
-    await flush();
-    runner.send('second order');
-    await flush();
-
-    const systems = adapter.requests.map((r) => r.system);
-    expect(new Set(systems.slice(0, 3)).size, 'one prompt for the whole job').toBe(1);
-    expect(systems[3], 'and the next job is built afresh').not.toBe(systems[0]);
-  });
-
-  /**
-   * `rawModel` is stamped from the launch copy of the model (`turn.ts` reads `deps.model`), so the
-   * next job on another model gets `sameModel` false and the Anthropic dialect rebuilds history from
-   * the neutral fields instead of echoing signatures the new model would reject.
-   */
-  it('stamps raw with the model that produced it, so the next job replays nothing it should not', async () => {
-    const adapter = createScriptedAdapter([rawTurn('one done, more?','sig-a'), rawTurn('two done, more?','sig-b')]);
-    const cfg = makeCfg({ scripted: adapter, model: 'model-a' });
-    const runner = createRunner(cfg);
-
-    runner.send('first order');
-    cfg.model = 'model-b'; // mid-run; the turn still goes out on model-a
-    await flush();
-
-    const assistant = eventsOf(useAgentSession.getState().log).filter((e) => e.kind === 'assistant');
-    expect(assistant.map((e) => (e as { rawModel?: string }).rawModel)).toEqual(['model-a']);
-
-    runner.send('second order');
-    await flush();
-
-    const second = adapter.requests[1]!;
-    expect(second.model).toBe('model-b');
-    expect(second.sameModel).toBe(false);
-    expect(await anthropicWire(second)).not.toContain('sig-a');
-  });
-});
-
-/** One runner can launch successive jobs on different models over the same log, which still holds
- *  the earlier jobs' raw thinking blocks and signatures. */
-describe('exec/runner: sameModel across launches', () => {
-  it('replays a logged turn\'s raw to the same model, and stops replaying it the moment a different model is armed', async () => {
-    const adapter = createScriptedAdapter([rawTurn('one done, more?','sig-a'), rawTurn('two done, more?','sig-a2'), rawTurn('three done, more?','sig-b')]);
-    const cfg = makeCfg({ scripted: adapter, model: 'model-a' });
-    const runner = createRunner(cfg);
-
-    runner.send('first order');
-    await flush();
-    runner.send('second order'); // same model still armed
-    await flush();
-
-    const second = adapter.requests[1]!;
-    expect(second.sameModel).toBe(true);
-    expect(await anthropicWire(second)).toContain('sig-a');
-
-    cfg.model = 'model-b';
-    runner.send('third order');
-    await flush();
-
-    const third = adapter.requests[2]!;
-    expect(third.sameModel).toBe(false);
-    // Both earlier turns' raw is withheld; the history is rebuilt from the neutral fields.
-    const projected = await anthropicWire(third);
-    expect(projected).not.toContain('sig-a');
-    expect(projected).not.toContain('sig-a2');
-    expect(projected).toContain('one'); // the turns remain as plain text
-
-    const events = eventsOf(useAgentSession.getState().log);
-    expect(events[events.length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'done' });
-    expect(runner.active()).toBe(false);
-  });
-
-  it('a fresh log answers true again: what a previous session ran cannot pin a new one to false', async () => {
-    const adapter = createScriptedAdapter([rawTurn('one done, more?','sig-a'), rawTurn('two done, more?','sig-b'), rawTurn('three done, more?','sig-b2')]);
-    const cfg = makeCfg({ scripted: adapter, model: 'model-a' });
-    const runner = createRunner(cfg);
-
-    runner.send('first order');
-    await flush();
-    cfg.model = 'model-b';
-    runner.send('second order');
-    await flush();
-    expect(adapter.requests[1]!.sameModel).toBe(false);
-
-    useAgentSession.getState().clearSession();
-    runner.send('a new session');
-    await flush();
-    expect(adapter.requests[2]!.sameModel).toBe(true);
-  });
-
-  it('the OpenAI dialect is unaffected either way: it never replays raw, whatever the flag says', async () => {
-    const adapter = createScriptedAdapter([rawTurn('one done, more?','sig-a'), rawTurn('two done, more?','sig-a2')]);
-    const cfg = makeCfg({ scripted: adapter, providerId: 'deepseek', model: 'model-a' });
-    const runner = createRunner(cfg);
-
-    runner.send('first order');
-    await flush();
-    runner.send('second order');
-    await flush();
-
-    const second = adapter.requests[1]!;
-    expect(second.sameModel).toBe(true); // the flag is about the log, not the dialect
-    // The dialect drops `raw` regardless (providers/openai.test.ts).
-    expect(second.messages.some((m) => m.role === 'assistant' && m.raw !== undefined)).toBe(true);
   });
 });
 

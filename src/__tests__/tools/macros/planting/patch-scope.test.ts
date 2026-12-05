@@ -5,7 +5,6 @@ import { createDefaultRegistry } from '../../../../rules';
 import type { GridState } from '../../../../core/model/types';
 import { categoryOf } from '../../../../state/catalog';
 import { applyMacro } from '../../../../tools/macros';
-import { previewMacro } from '../../../../tools/macros/runtime/preview';
 import type { EditContext } from '../../../../core/commands/edit-context';
 import { makeState, makeExecutor } from '../../../_support/map-state';
 import { ItemCategory } from '../../../../config/catalog/categories';
@@ -70,25 +69,6 @@ describe('the flora-led card (patch-flora)', () => {
     }
     // Over the sweep it plants something.
     expect(anyPlanted).toBe(true);
-  });
-});
-
-describe('the ghost and the preview cache', () => {
-  it('answers the two cards as two different plantings, and caches each on its own', () => {
-    const kit = setup();
-    const opts = { seed: 4, at: AT, radius: RADIUS };
-
-    const treeCells = previewMacro(kit, 'patch-tree', opts).added;
-    const floraCells = previewMacro(kit, 'patch-flora', opts).added;
-    expect(treeCells.length).toBeGreaterThan(0);
-    expect(floraCells.length).toBeGreaterThan(0);
-    // Everything but the id is the same.
-    const key = (cells: typeof treeCells) => cells.map((c) => `${c.x},${c.y}`).sort().join('|');
-    expect(key(treeCells)).not.toBe(key(floraCells));
-
-    // The same question again is a cache hit: the identical array.
-    expect(previewMacro(kit, 'patch-tree', opts).added).toBe(treeCells);
-    expect(previewMacro(kit, 'patch-flora', opts).added).toBe(floraCells);
   });
 });
 

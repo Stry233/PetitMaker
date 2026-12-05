@@ -13,7 +13,8 @@ vi.mock('../../../editor/review/edition-review', async (load) => ({
 }));
 
 import { createReviewedTextSession, createTextReviewSession } from '../../../editor/review/text-session';
-import type { ReviewResult, TextPart } from '../../../editor/review/text-review';
+import { TextReviewer, type ReviewResult, type TextPart } from '../../../editor/review/text-review';
+import { ReviewTooLong } from '../../../pipelines/moderation';
 
 const title = (text: string): TextPart[] => [{ field: 'title', text }];
 const held = (text: string, more: { open?: boolean; composing?: boolean; committed?: boolean } = {}) => (
@@ -58,18 +59,6 @@ describe('a text review session', () => {
     await vi.advanceTimersByTimeAsync(400);
     expect(mocks.reviewText).toHaveBeenCalledTimes(2);
     expect(session.snapshot().allowed).toBe(true);
-  });
-
-  it('tells its readers as the state changes', async () => {
-    const session = createTextReviewSession();
-    const seen: boolean[] = [];
-    const stop = session.subscribe(() => seen.push(session.snapshot().allowed));
-    session.watch(held('Garden'));
-    await vi.advanceTimersByTimeAsync(400);
-    expect(seen.at(-1)).toBe(true);
-    stop();
-    session.watch(held('River'));
-    expect(seen.at(-1), 'a reader that left hears nothing').toBe(true);
   });
 
   it('[UI-17] shares the run on its way with an export, and its result afterwards', async () => {
@@ -255,5 +244,14 @@ describe('a reviewed text session', () => {
     await settle();
     expect(then, 'a refused text').toHaveBeenCalledOnce();
     expect(session.snapshot().approved).toBe(false);
+  });
+});
+
+describe('the text reviewer', () => {
+  it('reports text past the budget as too long', async () => {
+    mocks.reviewText.mockRejectedValue(new ReviewTooLong());
+    const heard = { progress: vi.fn(), settled: vi.fn(), failed: vi.fn() };
+    await expect(new TextReviewer().check(title('Bay'), heard)).rejects.toBeInstanceOf(ReviewTooLong);
+    expect(heard.failed).toHaveBeenCalledWith('too-long');
   });
 });

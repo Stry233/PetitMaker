@@ -6,11 +6,8 @@
  * back rewinds to.
  */
 import { describe, it, expect } from 'vitest';
-import {
-  editCount, jobStanding, jobTotals, keyGone, readCount, rewindBlock, rollbackCost, rolledBackSeqs, stageTotals, takeBackStanding,
-  type StandingInputs,
-} from '../../../agent/core/job-readings';
-import type { JobView, OpRow, PanelView } from '../../../agent/core/view-types';
+import { jobStanding, keyGone, rewindBlock, rollbackCost, rolledBackSeqs, takeBackStanding, type StandingInputs } from '../../../agent/core/job-readings';
+import type { JobView, PanelView } from '../../../agent/core/view-types';
 
 /** A job with checkpoints at these undo watermarks. */
 const job = (orderSeq: number, ...marks: number[]) => ({ orderSeq, checkpoints: marks.map((undoIndex) => ({ undoIndex })) }) as unknown as JobView;
@@ -148,29 +145,6 @@ describe('jobStanding: where each job of the session stands', () => {
     expect([standing.incident, standing.standingTrouble]).toEqual([{ cls: 'network', seq: 4 }, true]);
   });
 
-});
-
-describe('jobTotals and stageTotals: what a job and each of its stages amounted to', () => {
-  const op = (over: Partial<OpRow>): OpRow => ({ callId: 'c', name: 'build_road', status: 'ok', summary: '', isRead: false, ...over });
-  const built = jobOf({
-    ops: [
-      op({ isRead: true, stageIndex: 0 }),
-      op({ detail: { cells: 118 }, stageIndex: 0 }),
-      op({ detail: { cells: 4, objects: 6 }, stageIndex: 1 }),
-      op({ isRead: true, stageIndex: 1 }),
-    ],
-  });
-
-  it('sums the cells and objects the results report and counts the reads, over the whole job', () => {
-    expect(jobTotals(built)).toEqual({ cells: 122, objects: 6, reads: 2 });
-    expect([editCount(built), readCount(built)]).toEqual([128, 2]);
-  });
-
-  it('gives a stage the figures of the operations filed under it, and none to a stage with no work', () => {
-    expect(stageTotals(built, 0)).toEqual({ cells: 118, objects: 0, reads: 1 });
-    expect(stageTotals(built, 1)).toEqual({ cells: 4, objects: 6, reads: 1 });
-    expect(stageTotals(built, 2)).toEqual({ cells: 0, objects: 0, reads: 0 });
-  });
 });
 
 describe('keyGone: the key went missing under a job that needed it', () => {

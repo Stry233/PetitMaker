@@ -52,7 +52,7 @@ const STYLE_MIN_ROADS = 12;
 /** Fraction of paved cells whose two paved neighbours are not collinear: 0 = a grid, 1 = a ramble.
  *  Cells with fewer than two paved orthogonal neighbours (ends, isolated tiles) are not counted —
  *  an end-cap has no direction to keep or break. */
-export function bendDensity(roadCells: ReadonlySet<number>, W: number, H: number): number {
+function bendDensity(roadCells: ReadonlySet<number>, W: number, H: number): number {
   let bends = 0, eligible = 0;
   for (const i of roadCells) {
     const x = i % W, y = (i / W) | 0;

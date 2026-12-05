@@ -17,8 +17,3 @@ export function readJsonOnce(url: string): Promise<unknown> {
   }
   return read;
 }
-
-/** Test-only: forget every read. */
-export function __resetJsonReads(): void {
-  reads.clear();
-}

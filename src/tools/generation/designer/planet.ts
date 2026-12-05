@@ -81,7 +81,7 @@ export function anchorTier(template: MapTemplate): number {
  * Every stage that asks how high the ground stands reads this, so the plan and the commit cannot
  * disagree about the shoreline.
  */
-export function paintableMask(template: MapTemplate): Uint8Array {
+function paintableMask(template: MapTemplate): Uint8Array {
   const W = template.width, H = template.height;
   const out = new Uint8Array(W * H);
   const grass = (x: number, y: number): boolean => planBuildableAt(template, x, y);

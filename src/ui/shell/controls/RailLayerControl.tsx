@@ -77,7 +77,8 @@ export function LayerControl({ panelOpen, onOpen, veiled }: { panelOpen: boolean
           <ActionButton
             ref={countRef}
             interaction="tile"
-            aria-label={t('layer.title')}
+            // The name holds the word the button shows, as a spoken command must (WCAG 2.5.3).
+            aria-label={t('layer.title_shown', { layer: word })}
             aria-expanded={false}
             onClick={onOpen}
             // A stadium, which is the yellow pill this count wears once the panel is open: focus

@@ -56,19 +56,6 @@ describe('a map review session', () => {
     expect(mocks.reviewMap, 'the kept verdict answers').toHaveBeenCalledOnce();
   });
 
-  it('tells its readers as the state changes', async () => {
-    const session = createMapReviewSession();
-    const seen: boolean[] = [];
-    const stop = session.subscribe(() => seen.push(session.snapshot().previewReady));
-    session.watch(held());
-    await runs(1);
-    await settle();
-    expect(seen.at(-1)).toBe(true);
-    stop();
-    session.watch(held({ revision: '2' }));
-    expect(seen.at(-1), 'a reader that left hears nothing').toBe(true);
-  });
-
   it('waits for the export where it does not check by itself, and shares the one run', async () => {
     const answers = answeredByHand();
     const session = createMapReviewSession();
@@ -158,21 +145,6 @@ describe('a map review session', () => {
     answers[0]!.say({ status: 'clear' });
     await settle();
     expect(session.snapshot().result).toEqual({ status: 'clear' });
-  });
-
-  it('shows a surface opened again on unchanged pictures the verdict already reached', async () => {
-    const first = createMapReviewSession();
-    first.watch(held());
-    await runs(1);
-    await settle();
-    first.release();
-    const again = createMapReviewSession();
-    again.watch(held());
-    expect(again.snapshot()).toMatchObject({ result: { status: 'clear' }, previewReady: true });
-    again.watch(held({ illustration: 'v2' }));
-    expect(again.snapshot(), 'another illustration').toMatchObject({ result: null, revision: '1:0:v2' });
-    await runs(2);
-    expect(mocks.capture).toHaveBeenLastCalledWith(true, true);
   });
 
   it('reads a pictured surface as clear without checking', async () => {

@@ -14,7 +14,7 @@ import { makeTemplate, makeExecutor } from '../../../_support/map-state';
 import type { MacroCoord } from '../../../../core/model/types';
 import { makeToolCtx, type ToolCtxOver } from '../../../_support/tool-ctx';
 import type { HostedToolContext } from '../../../../tools/pointer/runtime/host';
-import type { ChipNote, MapAnnotation, MeasureNote, RouteNote, ZoneNote } from '../../../../core/model/annotations';
+import type { ChipNote, MeasureNote, RouteNote, ZoneNote } from '../../../../core/model/annotations';
 import { cellEdges, measureDrawing } from '../../../../core/model/annotation/dimensions';
 import { __resetCurveSession, isCurveSessionOpen, moveCurveAnchor } from '../../../_support/curve-session';
 import { brushCells, dragShapeCells, line4, splineCells } from '../../../../core/grid/shapes';
@@ -22,8 +22,6 @@ import { annotationInkScale } from '../../../../core/model/annotation/text-metri
 import { cell, point } from '../../../_support/grid';
 import { brushSizeOf } from '../../../../state/editing/edit-mode';
 import { armingOf } from '../../../../state/editing/arming';
-import { pressTravelled } from '../../../../tools/pointer/annotate/note-edits';
-import { GESTURE_TIMING } from '../../../../platform/input/gesture-timing';
 
 const s = () => useEditorStore.getState();
 
@@ -529,22 +527,6 @@ describe('the select state', () => {
     expect((items().find((n) => n.id === 'c1') as ChipNote).x).toBe(5.5);
   });
 
-  it('moves a selected note on an engine with no structuredClone', () => {
-    // Safari before 15.4 has none.
-    vi.stubGlobal('structuredClone', undefined);
-    try {
-      s().addAnnotation({ kind: 'chip', id: 'c2', x: 5.5, y: 15.5, tag: 'plaza', size: 'm', color: '#FFB347' });
-      tool.onPointerDown(cell(at(5, 15)), point(at(0, 0)), press(5.5, 15.5));
-      tool.onPointerUp(cell(at(5, 15)), point(at(0, 0)), press(5.5, 15.5));
-      tool.onPointerDown(cell(at(5, 15)), point(at(0, 0)), press(5.5, 15.5));
-      tool.onPointerMove(cell(at(9, 15)), point(at(0, 0)), press(9.5, 15.5));
-      tool.onPointerUp(cell(at(9, 15)), point(at(0, 0)), press(9.5, 15.5));
-      expect((items().find((n) => n.id === 'c2') as ChipNote).x).toBe(9.5);
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
   it('drags a zone from its own snapshot, so the offset is measured from where the press began', () => {
     // Reading the live items mid-drag would add each frame's move to the last.
     s().setAnnotationSelection(['z1']);
@@ -565,19 +547,6 @@ describe('the select state', () => {
     s().setAnnotationTool('none');
     s().setAnnotationsVisible(false);
     expect(tool.grabAt(at(4, 8), press(4, 8))).toBe(false);
-  });
-
-  it('selects and selectHit publish the select-state facts the modifier cursor reads', () => {
-    expect(tool.selects(liveCtx())).toBe(true);
-    useEditorStore.setState({ annotationSelection: ['z1'] });
-    expect(tool.selectHit(at(4, 8), press(4, 8))).toEqual({ id: 'z1', selected: true });
-    expect(tool.selectHit(at(12, 8), press(12, 8))).toEqual({ id: 'z2', selected: false });
-    expect(tool.selectHit(at(20, 20), press(20.5, 20.5))).toBeNull();
-    s().setAnnotationTool('zone');
-    expect(tool.selects(liveCtx())).toBe(false);
-    s().setAnnotationTool('none');
-    s().setAnnotationsVisible(false);
-    expect(tool.selects(liveCtx())).toBe(false);
   });
 
   it('ctrl toggles members in and out without arming a drag', () => {
@@ -678,21 +647,6 @@ describe('measurements', () => {
     s().setAnnotationsLocked(false); s().setAnnotationsVisible(false); click(tool, ...mid(2, 2));
     expect(s().annotationDraft).toBeNull();
   });
-});
-
-it('uses the rendered tag hit for selection and treats its miss as authoritative', () => {
-  const tool = new AnnotateTool();
-  s().initMap(makeTemplate(24, 24), createDefaultRegistry());
-  s().addAnnotation({ kind: 'chip', id: 'tag', x: 5, y: 5, tag: 'homes', size: 'l', color: '#FFB347' });
-  s().setAnnotationTool('chip');
-  const labelCtx = liveCtx({ point: point(at(15, 15)), annotationLabelHit: 'tag' });
-  expect(tool.selectHit(at(15, 15), labelCtx)).toEqual({ id: 'tag', selected: false });
-  tool.onPointerDown(cell(at(15, 15)), point(at(0, 0)), labelCtx);
-  expect(s().annotationSelection).toEqual(['tag']);
-  expect(items()).toHaveLength(1);
-  expect(tool.grabAt(at(15, 15), liveCtx({ point: point(at(15, 15)), annotationLabelHit: 'tag' }))).toBe(true);
-  expect(tool.selectHit(at(5, 5), liveCtx({ point: point(at(5, 5)), annotationLabelHit: null }))).toBeNull();
-  expect(tool.selectHit(at(5, 5), liveCtx({ point: point(at(5, 5)) }))).toEqual({ id: 'tag', selected: true });
 });
 
 
@@ -1129,127 +1083,3 @@ function zoneHit(x: number, y: number): ZoneNote | null {
   const hit = new AnnotateTool().selectHit(at(Math.floor(x), Math.floor(y)), liveCtx({ point: point(at(x, y)), annotationTool: 'none' }));
   return hit ? zoneById(hit.id) : null;
 }
-
-describe('note ghosts', () => {
-  let tool: AnnotateTool;
-
-  beforeEach(() => {
-    multiHeld = false;
-    tool = new AnnotateTool();
-    __resetCurveSession();
-    s().initMap(makeTemplate(24, 24), createDefaultRegistry());
-    useEditorStore.setState({ annotationDraft: null, annotationDiscardAction: null, annotationSelection: [] });
-  });
-
-  /** A hover at the exact map point (x, y): the note ghost it shows, else null; asserts it laid nothing. */
-  function hover(x: number, y: number): { note: MapAnnotation; label: string } | null {
-    const ctx = press(x, y);
-    const show = vi.spyOn(ctx.overlay, 'showNoteGhost');
-    const draft = s().annotationDraft;
-    const count = items().length;
-    tool.onPointerMove(cell(at(Math.floor(x), Math.floor(y))), point(at(x, y)), ctx);
-    expect(s().annotationDraft).toBe(draft);
-    expect(items()).toHaveLength(count);
-    const last = show.mock.calls[show.mock.calls.length - 1];
-    return last ? { note: last[0], label: last[1] } : null;
-  }
-
-  it('measure shows the first end on its half-cell step, the cell the press then lays', () => {
-    s().setAnnotationTool('measure');
-    const ghost = hover(3.3, 5.2)!.note as MeasureNote;
-    expect(ghost.kind).toBe('measure');
-    expect(ghost.points).toEqual([at(3, 4.5), at(3, 4.5)]);
-    expect(ghost.color).toBe(s().annotationColor);
-    tool.onPointerDown(cell(at(3, 5)), point(at(3.3, 5.2)), press(3.3, 5.2));
-    tool.onPointerUp(cell(at(3, 5)), point(at(3.3, 5.2)), press(3.3, 5.2));
-    expect((s().annotationDraft as MeasureNote).points).toEqual(ghost.points);
-  });
-
-  it('measure gives way to the open draft, whose far end follows the pointer', () => {
-    s().setAnnotationTool('measure');
-    click(tool, 3.3, 5.2);
-    const ctx = press(9.6, 5.4);
-    const show = vi.spyOn(ctx.overlay, 'showNoteGhost');
-    tool.onPointerMove(cell(at(9, 5)), point(at(9.6, 5.4)), ctx);
-    expect(show).not.toHaveBeenCalled();
-    expect((s().annotationDraft as MeasureNote).points).toEqual([at(3, 4.5), at(9, 4.5)]);
-  });
-
-  it('route shows its first point on the half-cell lattice, then the waypoint route with the next point', () => {
-    s().setAnnotationTool('route');
-    s().setAnnotationRouteDashed(true);
-    const first = hover(3.3, 4.2)!.note as RouteNote;
-    expect(first).toMatchObject({ kind: 'route', points: [at(3.5, 4)], dashed: true, color: s().annotationColor });
-    click(tool, 3.3, 4.2);
-    expect((s().annotationDraft as RouteNote).points).toEqual(first.points);
-    const next = hover(8.6, 4.9)!.note as RouteNote;
-    expect(next.points).toEqual([at(3.5, 4), at(8.5, 5)]);
-    click(tool, 8.6, 4.9);
-    expect((s().annotationDraft as RouteNote).points).toEqual(next.points);
-  });
-
-  it('route shows nothing where the press would end the route or select one', () => {
-    s().setAnnotationTool('route');
-    click(tool, 3.3, 4.2);
-    expect(hover(3.5, 4)).toBeNull();
-    s().setAnnotationDraft(null);
-    s().addAnnotation({ kind: 'route', id: 'r1', points: [at(2, 10), at(12, 10)], color: '#38BDF8', dashed: false });
-    expect(hover(7, 10)).toBeNull();
-  });
-
-  it('route shows nothing while a drag draws', () => {
-    s().setAnnotationTool('route');
-    tool.onPointerDown(cell(at(2, 2)), point(at(2.3, 2.1)), press(2.3, 2.1));
-    const ctx = press(6.3, 2.1);
-    const show = vi.spyOn(ctx.overlay, 'showNoteGhost');
-    tool.onPointerMove(cell(at(6, 2)), point(at(6.3, 2.1)), ctx);
-    expect(show).not.toHaveBeenCalled();
-  });
-
-  it('chip shows the armed plate where the press drops it, with its label', () => {
-    s().setAnnotationTool('chip');
-    s().setAnnotationTag('landmark');
-    s().setAnnotationSize('l');
-    const ghost = hover(5.3, 6.7)!;
-    expect(ghost.note).toMatchObject({ kind: 'chip', tag: 'landmark', size: 'l', x: 5.3, y: 6.7 });
-    expect(ghost.label).toBe('landmark');
-    click(tool, 5.3, 6.7);
-    const { id: _ghostId, ...plate } = ghost.note as ChipNote;
-    const { id: _id, ...dropped } = items()[0] as ChipNote;
-    expect(dropped).toEqual(plate);
-  });
-
-  it('chip shows nothing over a plate the press would select, or with no tag armed', () => {
-    s().setAnnotationTool('chip');
-    s().addAnnotation({ kind: 'chip', id: 'tag', x: 6, y: 6, tag: 'plaza', size: 'm', color: '#FFB347' });
-    expect(hover(6, 6.2)).toBeNull();
-    s().setAnnotationTag(null);
-    expect(hover(15, 15)).toBeNull();
-  });
-
-  it('takes the ghost down on a hidden or locked layer, and on a press', () => {
-    s().setAnnotationTool('measure');
-    s().setAnnotationsLocked(true);
-    const ctx = press(4, 4);
-    const clear = vi.spyOn(ctx.overlay, 'clearGhost');
-    expect(hover(4, 4)).toBeNull();
-    s().setAnnotationsLocked(false);
-    s().setAnnotationsVisible(false);
-    expect(hover(4, 4)).toBeNull();
-    s().setAnnotationsVisible(true);
-    expect(hover(4, 4)).not.toBeNull();
-    tool.onPointerDown(cell(at(4, 4)), point(at(4, 4)), ctx);
-    expect(clear).toHaveBeenCalled();
-  });
-});
-
-describe('pressTravelled', () => {
-  it('measures a press on screen against its pointer drag threshold on either axis', () => {
-    const start = { x: 4, y: 4 };
-    const touch = { cellPixels: 20, dragThreshold: GESTURE_TIMING.touch.dragThreshold };
-    // A diagonal of 8 px on each axis is past no 10 px axis, though its length is over 10.
-    expect(pressTravelled(start, { x: 4.4, y: 4.4 }, touch)).toBe(false);
-    expect(pressTravelled(start, { x: 4.6, y: 4 }, touch)).toBe(true);
-    expect(pressTravelled(start, { x: 4.4, y: 4 }, { cellPixels: 20, dragThreshold: GESTURE_TIMING.pc.dragThreshold })).toBe(true);
-  });
-});

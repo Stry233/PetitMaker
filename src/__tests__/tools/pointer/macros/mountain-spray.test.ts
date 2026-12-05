@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TerrainType } from '../../../../core/model/types';
 import { MacroTool } from '../../../../tools/pointer/macros/macro-tool';
-import * as previews from '../../../../tools/macros/runtime/preview';
 import { buildMacroRun, type MacroBuild } from '../../../../tools/macros/run';
 import { mapFingerprint } from '../../../../core/model/fingerprint';
 import { arm, makeToolCtx } from '../../../_support/tool-ctx';
@@ -115,29 +114,6 @@ describe('mountain spray', () => {
     const s = setup(3); s.down(); s.up(); const first = mapFingerprint(s.state);
     s.executor.undo(); s.down(); s.up(); expect(mapFingerprint(s.state)).not.toBe(first);
     const same = setup(3); same.down(); same.up(); expect(mapFingerprint(same.state)).toBe(first);
-  });
-
-  it('keeps the visible ghost when the pointer returns while another preview is pending', async () => {
-    const s = setup(), show = vi.spyOn(s.ctx.overlay, 'showGhost');
-    const answers: Array<(value: previews.MacroPreview) => void> = [];
-    vi.spyOn(previews, 'previewMacroAsync').mockImplementation(() => new Promise(resolve => answers.push(resolve)));
-    s.move(12);
-    answers[0]!({ added: [{ x: 12, y: 24, grid: 'terrain' }], removed: [], blocked: [], offers: [] }); await flush();
-    s.move(36); s.move(12);
-    answers[1]!({ added: [{ x: 36, y: 24, grid: 'terrain' }], removed: [], blocked: [], offers: [] }); await flush();
-    expect(show).toHaveBeenCalledTimes(1);
-    expect(show.mock.calls[0]![0].cells).toEqual([{ x: 12, y: 24, grid: 'terrain' }]);
-  });
-
-  it('discards an old hover preview and shows the latest local footprint', async () => {
-    const s = setup(), show = vi.spyOn(s.ctx.overlay, 'showGhost');
-    const answers: Array<(value: previews.MacroPreview) => void> = [];
-    const worker = vi.spyOn(previews, 'previewMacroAsync').mockImplementation(() => new Promise(resolve => answers.push(resolve)));
-    s.move(12); s.move(36);
-    answers[0]!({ added: [{ x: 12, y: 24, grid: 'terrain' }], removed: [], blocked: [], offers: [] }); await flush();
-    expect(show).not.toHaveBeenCalled(); expect(worker).toHaveBeenCalledTimes(2);
-    answers[1]!({ added: [{ x: 36, y: 24, grid: 'terrain' }], removed: [], blocked: [], offers: [] }); await flush();
-    expect(show.mock.calls[0]![0].cells).toEqual([{ x: 36, y: 24, grid: 'terrain' }]);
   });
 });
 

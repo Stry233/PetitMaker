@@ -3,7 +3,7 @@
  * declared here is a preference nothing can enumerate, reset, or reason about.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { clampUiZoom, jsonObject, jsonPref, PREFS, prefStorageAvailable, readPref, readStoredPref, removePref, writeJsonPref, writePref } from '../../../platform/storage/prefs';
+import { jsonObject, jsonPref, PREFS, prefStorageAvailable, readPref, readStoredPref, removePref, writeJsonPref, writePref } from '../../../platform/storage/prefs';
 import { posix, sourceFiles as listSources, sourceText } from '../../_support/source-graph';
 
 /** Every source file under src/, tests excluded, as { path, text }. */
@@ -144,29 +144,5 @@ describe('json record prefs', () => {
     expect(jsonObject(null)).toBeNull();
     expect(jsonObject(3)).toBeNull();
     expect(jsonObject({ v: 1 })).toEqual({ v: 1 });
-  });
-});
-
-describe('clampUiZoom', () => {
-  it('leaves an in-range, already-2dp value untouched', () => {
-    expect(clampUiZoom(1.05)).toBe(1.05);
-  });
-
-  it('rounds to 2 decimals then clamps to the 1.8 ceiling', () => {
-    expect(clampUiZoom(1.834)).toBe(1.8);
-  });
-
-  it('clamps below the floor up to 0.6 and above the ceiling down to 1.8', () => {
-    expect(clampUiZoom(0.4)).toBe(0.6);
-    expect(clampUiZoom(2.5)).toBe(1.8);
-  });
-
-  it('accumulates against the target without float drift', () => {
-    let t = 1.0;
-    for (let i = 0; i < 5; i++) t = clampUiZoom(t + 0.1);
-    expect(t).toBe(1.5);
-    const result = Array.from({ length: 10 }).reduce<number>((acc) => clampUiZoom(acc + 0.1), 1.0);
-    expect(result).toBeLessThanOrEqual(1.8);
-    expect(result).toBe(+result.toFixed(2));
   });
 });

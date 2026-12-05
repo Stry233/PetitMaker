@@ -13,6 +13,7 @@ import { useEditorStore } from './state/store';
 import { preloadScene3D } from './view/map3d/scene/preload';
 import { registerFontsIfWarm } from './editor/session/boot-assets';
 import { watchInstallOffer } from './platform/device/app-install';
+import { probeAvif } from './platform/device/image-format';
 
 // The browser's install offer can come before anything mounts, so it is held from the entry's first statement.
 watchInstallOffer();
@@ -44,5 +45,6 @@ document.documentElement.style.fontFamily = APP_FONT_FAMILY;
 // The ground beyond the page's box: the safe areas an installed app draws under where no plane reaches.
 document.documentElement.style.background = PLATE;
 // A visit with this build's files cached registers the faces before the first render, decided while
-// the locale loads; a cold visit's asset run registers them once its art has arrived.
-mountApp(document.getElementById('root')!, <App />, registerFontsIfWarm());
+// the locale loads; a cold visit's asset run registers them once its art has arrived. The AVIF probe
+// answers before the first render too, so the item pictures' atlases load in the one format this engine reads.
+mountApp(document.getElementById('root')!, <App />, Promise.all([registerFontsIfWarm(), probeAvif()]));

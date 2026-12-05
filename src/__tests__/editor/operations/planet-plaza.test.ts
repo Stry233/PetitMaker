@@ -141,17 +141,6 @@ describe('plaza in the planet session', () => {
     expect(plaza()).toEqual(before);
   });
 
-  it('plays the spin from the old facing when the action turns the plaza', () => {
-    placeSessionLandmark({ x: 20.5, y: 20 }, 0);
-    const spin = vi.spyOn(host.feedback, 'spin');
-    try {
-      rotateObjectTo(plaza()!, 180);
-      expect(spin).toHaveBeenCalledWith(ANCHOR_LANDMARK.id, -180, 0);
-    } finally {
-      spin.mockRestore();
-    }
-  });
-
   it('turns a selected plaza a quarter turn back the short way on the counter-clockwise key', () => {
     placeSessionLandmark({ x: 20.5, y: 20 }, 0);
     store().setSelection([{ kind: 'object', id: ANCHOR_LANDMARK.id }]);

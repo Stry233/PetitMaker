@@ -4,11 +4,12 @@
  * legal drop lands, through the same `moveObject` the pointer drop commits by.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { moveObject } from '../../../tools/objects/actions';
+import { moveObject, removeObject, rotateObject } from '../../../tools/objects/actions';
 import { CommandExecutor } from '../../../core/commands/command-executor';
 import { CommandType, TerrainType, type GridState, type PlacedObject } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import { makeState, setTerrain, setZone, makeExecutor } from '../../_support/map-state';
+import { ANCHOR_LANDMARK } from '../../_support/anchor';
 
 const exec = (s: GridState) => makeExecutor(s);
 
@@ -114,5 +115,48 @@ describe('moving one object', () => {
     expect(state.objects.get(tree.id)?.position).toEqual({ x: 6, y: 6 });
     expect(ex.historyDepth()).toBe(depth + 1);
     expect(moveObject(ex, state, state.objects.get(tree.id)!, 6, 6)).toEqual({ ok: false, refusal: null });
+  });
+});
+
+const house = (id: string): PlacedObject => ({
+  id, catalogId: 'building-cabin', position: { x: 6, y: 6 }, rotation: 0, elevation: 0,
+});
+
+const plaza = (): PlacedObject => ({
+  id: ANCHOR_LANDMARK.id, catalogId: ANCHOR_LANDMARK.id, position: { x: 4.5, y: 4.5 }, width: 3, height: 3,
+  rotation: 0, elevation: 0, locked: true,
+});
+
+describe('object actions', () => {
+  it('removes an object as one undo step', () => {
+    const state = makeState();
+    const ex = makeExecutor(state);
+    const obj = house('h1');
+    state.objects.set(obj.id, obj);
+    const before = ex.historyDepth();
+
+    expect(removeObject(ex, obj).ok).toBe(true);
+    expect(state.objects.has('h1')).toBe(false);
+    expect(ex.historyDepth()).toBe(before + 1);
+  });
+
+  it('refuses to remove a locked structure and reports why', () => {
+    const state = makeState();
+    const ex = makeExecutor(state);
+    state.objects.set(ANCHOR_LANDMARK.id, plaza());
+
+    const result = removeObject(ex, state.objects.get(ANCHOR_LANDMARK.id)!);
+    expect(result.ok).toBe(false);
+    expect(state.objects.has(ANCHOR_LANDMARK.id)).toBe(true);
+  });
+
+  it('leaves the object untouched when the rotated footprint is refused', () => {
+    const state = makeState();
+    const ex = makeExecutor(state);
+    state.objects.set(ANCHOR_LANDMARK.id, plaza());
+
+    const result = rotateObject(ex, state, state.objects.get(ANCHOR_LANDMARK.id)!, 90, { from: 0, to: 90 });
+    expect(result.ok).toBe(false);
+    expect(state.objects.get(ANCHOR_LANDMARK.id)!.rotation).toBe(0);
   });
 });

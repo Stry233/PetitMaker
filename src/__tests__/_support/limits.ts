@@ -1,12 +1,12 @@
 /**
  * The test system's time limits. Each only catches a hang: a busy machine runs a test many times
- * slower than an idle one, and a correct test must pass there too. Speed is the perf project's.
+ * slower than an idle one, and a correct test must pass there too. No test measures speed.
  */
 
-/** A test or hook of the ordinary tiers: about twenty times the slowest one on the workstation runner (5.6 s). */
+/** A test or hook of the product tier and the contracts: about twenty times the slowest one on the workstation runner (5.6 s). */
 export const HANG_MS = 120_000;
 
-/** A test or hook of the slow tier: about twenty times the slowest one there (44 s). */
+/** A test or hook of the tooling project (`npm run test:tooling`), whose slowest tests run far longer than the product's. */
 export const SLOW_HANG_MS = 900_000;
 
 /** One wait for a condition (Testing Library's waits, `vi.waitFor`, `vi.waitUntil`). It stays below

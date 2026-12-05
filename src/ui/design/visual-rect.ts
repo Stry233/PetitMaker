@@ -18,15 +18,26 @@ export interface VisualRect {
   height: number;
 }
 
-/** The product of the element's own and every ancestor's computed `zoom`, and whether any of them is transformed. */
+/**
+ * The element's own CSS `zoom`, 1 where it sets none. The root counts as 1: the app never zooms it, and
+ * older Android Chromium builds (vivo's browser on Chromium 87) report the screen's pixel ratio as the
+ * root's computed zoom. An engine that computes no zoom (jsdom) falls back to the inline one.
+ */
+export function ownZoom(el: Element): number {
+  if (el === el.ownerDocument.documentElement) return 1;
+  const value = getComputedStyle(el).zoom || (el as HTMLElement).style?.zoom || '';
+  const factor = value.endsWith('%') ? parseFloat(value) / 100 : parseFloat(value);
+  return Number.isFinite(factor) && factor > 0 ? factor : 1;
+}
+
+/** The product of the element's own and every ancestor's `zoom`, and whether any of them is transformed. */
 function zoomChain(el: Element): { zoom: number; transformed: boolean } {
   let zoom = 1;
   let transformed = false;
   for (let node: Element | null = el; node; node = node.parentElement) {
-    const style = getComputedStyle(node);
-    const own = parseFloat(style.zoom);
-    if (own > 0) zoom *= own;
-    if (style.transform && style.transform !== 'none') transformed = true;
+    zoom *= ownZoom(node);
+    const transform = getComputedStyle(node).transform;
+    if (transform && transform !== 'none') transformed = true;
   }
   return { zoom, transformed };
 }

@@ -119,13 +119,13 @@ export const DOCK_CHROME_FILE_H = DOCK_CHROME.size * 2 + DOCK_CHROME.stack;
 
 /** The docked column's own width in frame px: the free column plus the gutter its controls stand in.
  *  Below the dock band the content spans the whole of it. */
-export const PINNED_COLUMN_W = PANEL_COLUMN_W + DOCK_CHROME_W;
+const PINNED_COLUMN_W = PANEL_COLUMN_W + DOCK_CHROME_W;
 
 /**
  * The dock's width in the fit's reference px (what `refWiden` measures), and in every chrome surface's own
  * units whatever the window (`--pin-dock-left`/`--pin-dock-right`).
  */
-export const PINNED_DOCK_REF_W = PINNED_COLUMN_W * ZOOM;
+const PINNED_DOCK_REF_W = PINNED_COLUMN_W * ZOOM;
 
 /**
  * How far the ground drifts under the sliding sheet, as a share of the dock's width: a quarter is a visible
@@ -134,7 +134,7 @@ export const PINNED_DOCK_REF_W = PINNED_COLUMN_W * ZOOM;
 const DOCK_PARALLAX_SHARE = 1 / 4;
 
 /** That share as a distance, in the frame's own px. */
-export const DOCK_PARALLAX = PINNED_COLUMN_W * DOCK_PARALLAX_SHARE;
+const DOCK_PARALLAX = PINNED_COLUMN_W * DOCK_PARALLAX_SHARE;
 
 /** Whether this window has room for the dock at `uiZoom` (`design/scale-model.ts:sideDockFits`). */
 export function hasPinRoom(vw: number, uiZoom = 1): boolean {
@@ -179,7 +179,7 @@ interface FrameSizing { touch?: boolean; upright?: boolean }
 
 /** The frame's zoom: `ZOOM` times the one scale (`design/scale-model.ts:uiScaleOf`) for a `vw` by
  *  `vh` window whose reference is widened by `refWiden`, at `sizing`. */
-export function frameZoomFor(vw: number, vh: number, uiZoom: number, refWiden = 0, { touch = false, upright = false }: FrameSizing = {}): number {
+function frameZoomFor(vw: number, vh: number, uiZoom: number, refWiden = 0, { touch = false, upright = false }: FrameSizing = {}): number {
   return ZOOM * uiScaleOf({ vw, vh, dock: { axis: 'x', size: refWiden }, touch, upright, uiZoom, room: touch ? ARRANGEMENT_ROOM : null });
 }
 

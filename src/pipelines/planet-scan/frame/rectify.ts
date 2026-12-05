@@ -8,15 +8,9 @@ function project(h: Homography, x: number, y: number): { a: number; b: number } 
 }
 
 /** Ground point (rectified pixels from the calibration origin) to its screen pixel. */
-export function groundToScreen(cal: Rectification, x: number, y: number): { u: number; v: number } {
+function groundToScreen(cal: Rectification, x: number, y: number): { u: number; v: number } {
   const p = project(cal.toScreen, x, y);
   return { u: p.a, v: p.b };
-}
-
-/** Screen pixel to its ground point (rectified pixels from the calibration origin). */
-export function screenToGround(cal: Rectification, u: number, v: number): { x: number; y: number } {
-  const p = project(cal.toGround, u, v);
-  return { x: p.a, y: p.b };
 }
 
 /**
@@ -34,11 +28,6 @@ export interface SampleMap {
   readonly index: Int32Array;
   readonly fx: Float32Array;
   readonly fy: Float32Array;
-}
-
-/** Ground point of an output pixel of a sample map built with `step` over `tile`. */
-export function tileToGround(tile: TileSpec, step: number, col: number, row: number): { x: number; y: number } {
-  return { x: col * step - tile.originX, y: row * step - tile.originY };
 }
 
 /**

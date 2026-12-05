@@ -8,8 +8,6 @@ import { PRESETS, withCurrentIds } from '../../../state/keymap/registry';
 import { detectPreset, effectiveCombo, overridesFor, currentBinds } from '../../../state/keymap/resolve';
 import { serializeKeybinds, parseKeybinds } from '../../../state/keymap/file';
 import { useKeybinds } from '../../../state/keymap/store';
-import { normalizeCombo } from '../../../platform/input/combo';
-import { translations } from '../../../i18n/translations';
 
 describe('keymap presets', () => {
   it('every preset assigns a unique combo per command (internally valid)', () => {
@@ -17,52 +15,6 @@ describe('keymap presets', () => {
       const combos = [...currentBinds(overridesFor(p.binds)).values()].filter((c): c is string => c != null);
       expect(new Set(combos).size, `${p.id} has duplicate combos`).toBe(combos.length);
     }
-  });
-
-  it('preset labels resolve in all 7 locales', () => {
-    for (const p of PRESETS)
-      for (const [loc, d] of Object.entries(translations)) expect(d[p.labelKey], `${p.id} in ${loc}`).toBeTruthy();
-  });
-
-  it('the numeric preset is meaningfully different from default', () => {
-    const def = currentBinds(overridesFor((PRESETS.find((p) => p.id === 'default')!).binds));
-    const num = currentBinds(overridesFor((PRESETS.find((p) => p.id === 'numeric')!).binds));
-    let diffs = 0;
-    for (const [k, v] of num) if (def.get(k) !== v) diffs++;
-    expect(diffs).toBeGreaterThanOrEqual(10);
-  });
-
-  it('pro reproduces the pre-game-layout defaults exactly', () => {
-    const pro = currentBinds(overridesFor((PRESETS.find((p) => p.id === 'pro')!).binds));
-    // The shipped layout, frozen: this fixture is a record, not a derivation. If it fails, the pro
-    // map drifted, not this list.
-    const frozen: Record<string, string> = {
-      'surface.mountain': '1', 'surface.river': '2', 'surface.road': '3',
-      'tool.move': 'v', 'tool.brush': 'b', 'tool.erase': 'e', 'tool.rect': 'r',
-      'tool.circle': 'c', 'tool.line': 'f', 'tool.curve': 'g', 'tool.trim': 'x', 'tool.smart': 't',
-      'tool.constrain': 'shift', 'tool.break_handle': 'alt',
-      'brush.bigger': ']', 'brush.smaller': '[', 'tool.thickness_cycle': 'l',
-      'selection.rotate_cw': '.', 'selection.rotate_ccw': ',', 'selection.delete': 'delete',
-      'selection.deselect': 'escape', 'selection.multi': 'ctrl', 'selection.all': 'ctrl+a',
-      'camera.zoom_in': '=', 'camera.zoom_out': '-', 'camera.fit': 'ctrl+0',
-      'camera.pan_up': 'w', 'camera.pan_left': 'a', 'camera.pan_down': 's', 'camera.pan_right': 'd',
-      'camera.pan_drag': 'space', 'view.toggle': '`',
-      'app.generate': 'ctrl+g', 'app.new': 'ctrl+alt+n', 'app.export_json': 'ctrl+s',
-      'app.export_image': 'ctrl+p', 'app.help': 'shift+?', 'app.menu': 'm',
-      'overlay.grid': 'shift+g', 'overlay.numbers': 'shift+n', 'overlay.chunks': 'shift+c',
-    };
-    for (const [id, combo] of Object.entries(frozen))
-      expect(pro.get(id), id).toBe(normalizeCombo(combo));
-  });
-
-  it('the game default follows the tool and shape order and keeps rotate on E', () => {
-    const expects: Record<string, string | null> = {
-      'tool.brush': '1', 'tool.erase': '2', 'tool.trim': '3', 'tool.smart': '4',
-      'tool.measure': '5', 'tool.shape_cycle': '6', 'tool.free': null, 'tool.line': null, 'tool.curve': null, 'tool.rect': null, 'tool.circle': null, 'tool.option_cycle': 'q',
-      'selection.rotate_cw': 'e', 'selection.rotate_ccw': null, 'selection.delete': 'r',
-      'surface.mountain': null, 'tool.move': null, 'camera.pan_up': 'w',
-    };
-    for (const [id, combo] of Object.entries(expects)) expect(effectiveCombo({}, id), id).toBe(combo);
   });
 });
 

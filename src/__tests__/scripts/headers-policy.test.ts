@@ -7,7 +7,6 @@ import {
   HEADERS_POLICY,
   headerEntries,
   NETWORK_SOURCES,
-  parseExtraConnectSrc,
   toCspMeta,
   withExtraConnectSrc,
   withExtraFontSrc,
@@ -20,6 +19,7 @@ import {
 } from '../../../scripts/generate-headers-core.mts';
 import { MODEL_CATALOG_URL, PROVIDER_IDS, providerBaseUrls } from '../../agent/providers/defaults';
 import { STYLIZE_PROVIDERS } from '../../pipelines/stylize/providers';
+import { DEPLOY_TARGETS } from '../../platform/build/deploy-targets';
 
 // The canonical headers policy and its platform adapters reproduce the live protections exactly,
 // with no external font hosts.
@@ -81,19 +81,6 @@ describe('HEADERS_POLICY — shape', () => {
 });
 
 describe('dev-only connect-src extension (VITE_EXTRA_CONNECT_SRC) — never in the canonical policy', () => {
-  it('parses space- and comma-separated origins, ignoring blanks', () => {
-    expect(parseExtraConnectSrc(undefined)).toEqual([]);
-    expect(parseExtraConnectSrc('   ')).toEqual([]);
-    expect(parseExtraConnectSrc('https://a.example.edu https://b.example.edu')).toEqual([
-      'https://a.example.edu',
-      'https://b.example.edu',
-    ]);
-    expect(parseExtraConnectSrc('https://a.example.edu, https://b.example.edu')).toEqual([
-      'https://a.example.edu',
-      'https://b.example.edu',
-    ]);
-  });
-
   it('withExtraConnectSrc appends only to connect-src, and is a no-op when empty', () => {
     expect(withExtraConnectSrc(HEADERS_POLICY, [])).toBe(HEADERS_POLICY);
     const extended = withExtraConnectSrc(HEADERS_POLICY, ['https://x.example.edu']);
@@ -164,25 +151,6 @@ describe('fullCspString() / headerEntries() — the header-adapter view', () => 
   });
 });
 
-describe('toEsaDoc()', () => {
-  const doc = toEsaDoc();
-
-  it('documents every header name/value as a table row', () => {
-    for (const [key, value] of headerEntries()) {
-      expect(doc).toContain(`| \`${key}\` |`);
-      expect(doc).toContain(value.replace(/\|/g, '\\|'));
-    }
-  });
-
-  it('has a verify-live-post-deploy section', () => {
-    expect(doc).toMatch(/Verify live post-deploy/i);
-  });
-
-  it('has no Google Fonts host', () => {
-    expect(doc).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
-  });
-});
-
 describe('toHeadersFile()', () => {
   const out = toHeadersFile();
 
@@ -213,6 +181,15 @@ describe('toHeadersFile()', () => {
     for (const rule of HEADERS_POLICY.cacheRules) {
       expect(out).toContain(`${rule.path}\n  Cache-Control: ${rule.cacheControl}\n`);
     }
+  });
+
+  it('keeps every candidate site out of search engines and leaves the release site indexable', () => {
+    for (const target of Object.values(DEPLOY_TARGETS)) {
+      expect(out).toContain(`${target.candidateOrigin}/*\n  X-Robots-Tag: noindex, nofollow\n`);
+      expect(headerEntries(HEADERS_POLICY, target.candidateOrigin)).toContainEqual(['X-Robots-Tag', 'noindex, nofollow']);
+      expect(headerEntries(HEADERS_POLICY, target.canonicalOrigin).map(([name]) => name)).not.toContain('X-Robots-Tag');
+    }
+    expect(out.split('\n\n')[0]).not.toContain('X-Robots-Tag');
   });
 });
 

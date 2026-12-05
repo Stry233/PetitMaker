@@ -20,6 +20,9 @@ export interface DeployTarget {
   bootBanner: string;
   /** Canonical HTTPS origin without a trailing slash. */
   canonicalOrigin: string;
+  /** The HTTPS origin the publication deploys each release to before production, from the same
+   *  build bytes: the page signposts itself as a pre-release there (`onCandidateSite`). */
+  candidateOrigin: string;
   /** Former deployment domains that receive permanent redirects to the canonical origin. */
   legacyOrigins: readonly string[];
   /** Mainland filing rows; each number and URL are either both present or both null. */
@@ -37,6 +40,9 @@ export interface DeployTarget {
   /** The assistant provider this deployment's visitors can sign in with instead of pasting a key:
    *  one whose sign-in and models they reach reliably. */
   signInProvider: 'openrouter' | 'modelscope';
+  /** The most files the host takes in one deployment (Cloudflare Workers static assets 20,000, ESA
+   *  Pages 2,000); the web build fails above it. */
+  fileCountLimit: number;
 }
 
 export const DEPLOY_TARGETS: Record<DeployTargetId, DeployTarget> = {
@@ -49,6 +55,7 @@ export const DEPLOY_TARGETS: Record<DeployTargetId, DeployTarget> = {
     title: 'PetitMaker - Petit Planet Map Editor & Planet Planner',
     bootBanner: 'banner.svg',
     canonicalOrigin: 'https://petitmaker.cc',
+    candidateOrigin: 'https://candidate.petitmaker.cc',
     browserDownloads: { chrome: 'https://www.google.com/chrome/', firefox: 'https://www.mozilla.org/firefox/new/' },
     legacyOrigins: ['https://petit-maker.com'],
     icpNumber: null,
@@ -58,6 +65,7 @@ export const DEPLOY_TARGETS: Record<DeployTargetId, DeployTarget> = {
     verificationMetas: [],
     liveModelCatalog: true,
     signInProvider: 'openrouter',
+    fileCountLimit: 20_000,
   },
   cn: {
     id: 'cn',
@@ -68,6 +76,7 @@ export const DEPLOY_TARGETS: Record<DeployTargetId, DeployTarget> = {
     title: '谷地工坊 - 星布谷地地图编辑器｜星球规划与 2D/3D 预览',
     bootBanner: 'banner-zh.svg',
     canonicalOrigin: 'https://petitmaker.com.cn',
+    candidateOrigin: 'https://candidate.petitmaker.com.cn',
     browserDownloads: { chrome: 'https://www.google.cn/chrome/', firefox: 'https://www.firefox.com.cn/' },
     legacyOrigins: [],
     icpNumber: '浙ICP备2026062928号-1',
@@ -82,6 +91,7 @@ export const DEPLOY_TARGETS: Record<DeployTargetId, DeployTarget> = {
     verificationMetas: [{ name: 'baidu-site-verification', content: 'codeva-jY3ZDA0Q7F' }],
     liveModelCatalog: false,
     signInProvider: 'modelscope',
+    fileCountLimit: 2000,
   },
 };
 
@@ -103,4 +113,16 @@ export function activeTarget(): DeployTarget {
 /** The deployment serving `origin`; an origin no deployment owns reads as the global one. */
 export function targetOfOrigin(origin: string): DeployTarget {
   return Object.values(DEPLOY_TARGETS).find((t) => t.canonicalOrigin === origin) ?? DEPLOY_TARGETS.global;
+}
+
+/** Whether `hostname` is a deployment's candidate host, where a release is checked before it reaches
+ *  production. Read at run time, since one build serves both the candidate and the production host. */
+function isCandidateHost(hostname: string): boolean {
+  return Object.values(DEPLOY_TARGETS).some((t) => new URL(t.candidateOrigin).hostname === hostname);
+}
+
+/** Whether this page is served from a candidate host; false outside a browser. */
+export function onCandidateSite(): boolean {
+  const host = typeof location === 'undefined' ? '' : location.hostname;
+  return isCandidateHost(host);
 }

@@ -34,12 +34,6 @@ function neighbourhood(templateId: string | undefined): { base: GridState; plots
   return entry;
 }
 
-/** Test seam: the identity kept worlds are keyed by, null to keep none; drops the worlds held here. */
-export function __setSceneCacheIdentity(id: string | null): void {
-  __setKeptWorldIdentity(id);
-  neighbourhoods.clear();
-}
-
 /** Makes the world asked for ready for `sceneBase` without building it on this thread: read back
  *  from what an earlier session of this build kept, or built by the worker. Resolves at once for
  *  worlds already here. */

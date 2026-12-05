@@ -73,6 +73,29 @@ describe('corner cuts', () => {
     expect(w.terrainAt(at), 'the step undone was the block itself').toBeNull();
   });
 
+  spec('EDIT-16', 'the ground between two ponds touching at a corner cannot be cut, while an islet\'s corner can', () => {
+    const w = world();
+    const at = w.openGround(5, 5);
+    const gap = shift(at, 1, 1);
+    expect(w.stroke([shift(gap, 1, 0)], TerrainType.Water, 0).ok).toBe(true);
+    expect(w.stroke([shift(gap, 0, 1)], TerrainType.Water, 0).ok).toBe(true);
+    // A click there may round a pond's own corner; the ground on either side of the meeting stays square.
+    const tool = cornerTool(w);
+    for (let i = 0; i < 3; i++) {
+      tool.clickSE(gap);
+      expect(cornerOf(w, gap, SE), `click ${i + 1}: the ground corner between the ponds`).toBe('square');
+      expect(cornerOf(w, shift(gap, 1, 1), NW), `click ${i + 1}: the ground corner across the meeting`).toBe('square');
+    }
+
+    const islet = shift(at, 2, 2);
+    const ring = rect(shift(islet, -1, -1), 3, 3).filter((c) => c.x !== islet.x || c.y !== islet.y);
+    const isle = world();
+    isle.openGround(5, 5);
+    expect(isle.stroke(ring, TerrainType.Water, 0).ok).toBe(true);
+    cornerTool(isle).clickSE(islet);
+    expect(cornerOf(isle, islet, SE), 'the islet\'s corner into the water is cut').not.toBe('square');
+  });
+
   spec('EDIT-17', 'a click in an L-shaped notch rounds it with a fillet as high as the walls, and cycling it away restores the cell', () => {
     const w = world();
     const at = w.openGround(4, 4);

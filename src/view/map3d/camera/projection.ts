@@ -16,7 +16,7 @@ import { cellCentre } from '../../../core/grid/grid-convert';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { cloneCell } from '../../../core/model/grid-model';
 
-export interface CameraHost {
+interface CameraHost {
   readonly camera: THREE.PerspectiveCamera;
   readonly canvas: HTMLCanvasElement;
   state(): GridState;

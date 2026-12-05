@@ -13,7 +13,7 @@ import { FORBIDDABLE, type CursorId } from '../../assets/cursors/cursor-spec';
 /** What the pointer is doing, when that outranks the tool. */
 export type DragKind = 'none' | 'pan' | 'orbit' | 'object';
 
-export interface CursorState {
+interface CursorState {
   /** The active tool's cursor, or 'marquee' while region-selecting. */
   tool: CursorId;
   /** The active tool says the hovered cell would be refused. */

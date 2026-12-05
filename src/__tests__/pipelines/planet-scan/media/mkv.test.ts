@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { VideoUnsupported, type ByteSource } from '../../../../pipelines/planet-scan/media/container';
 import { readVideoTrack } from '../../../../pipelines/planet-scan/media/demux';
-import { readMkvVideoTrack, SCAN_WINDOW, vp9FrameProfile } from '../../../../pipelines/planet-scan/media/mkv';
+import { readMkvVideoTrack, SCAN_WINDOW } from '../../../../pipelines/planet-scan/media/mkv';
 import {
   blockGroup, claimed, cluster, el, float64, frame, ID, mkvFile, open, openCluster, simpleBlock, str, trackEntry, uint, vint, type Bytes,
 } from '../ebml';
@@ -133,44 +133,6 @@ describe('reading Matroska blocks', () => {
     });
     const t = await read(source(bytes.slice(0, bytes.byteLength - 10)).src);
     expect(table(t).map((s) => s.time)).toEqual([0, 17000]);
-  });
-});
-
-describe('Matroska codecs', () => {
-  const one = (track: Partial<Parameters<typeof trackEntry>[0]>, data: Bytes = frame(1), docType?: string) =>
-    read(source(mkvFile({ ...(docType ? { docType } : {}), tracks: [{ number: 1, ...track }], clusters: [cluster(0, simpleBlock(1, 0, true, data))] })).src);
-
-  it('names H.264 from its avcC record, and an avcC without parameter sets avc3 without a description', async () => {
-    const empty = await one({ codecPrivate: [1, 0x42, 0xc0, 0x1e, 0xff, 0xe0, 0] });
-    expect(empty.codec).toBe('avc3.42C01E');
-    expect(empty.description).toBeUndefined();
-  });
-
-  it('names HEVC from its hvcC record, hvc1 with parameter sets and hev1 without', async () => {
-    const hvcC = (arrays: number) => [1, 0x01, 0x60, 0, 0, 0, 0x90, 0, 0, 0, 0, 0, 120, 0xf0, 0, 0xfc, 0xfd, 0xf8, 0xf8, 0, 0, 0x0f, arrays];
-    const withSets = await one({ codec: 'V_MPEGH/ISO/HEVC', codecPrivate: [...hvcC(1), 0x20, 0, 1, 0, 2, 0x40, 1] });
-    expect(withSets.codec).toBe('hvc1.1.6.L120.90');
-    expect(withSets.description).toBeDefined();
-    const without = await one({ codec: 'V_MPEGH/ISO/HEVC', codecPrivate: hvcC(0) });
-    expect(without.codec).toBe('hev1.1.6.L120.90');
-    expect(without.description).toBeUndefined();
-  });
-
-  it('names AV1 from its av1C record', async () => {
-    const t = await one({ codec: 'V_AV1', codecPrivate: [0x81, 0x08, 0x0c, 0] }, frame(1), 'webm');
-    expect(t.codec).toBe('av01.0.08M.08');
-    expect(Array.from(t.description!)).toEqual([0x81, 0x08, 0x0c, 0]);
-  });
-
-  it('names VP9 from CodecPrivate features, else from the first key frame\'s header', async () => {
-    expect((await one({ codec: 'V_VP9', codecPrivate: [1, 1, 1, 2, 1, 31, 3, 1, 8] }, frame(1), 'webm')).codec).toBe('vp09.01.31.08');
-    expect((await one({ codec: 'V_VP9' }, [0x82, 0x49, 0x83, 0x42, 0], 'webm')).codec).toBe('vp09.00.10.08');
-    expect((await one({ codec: 'V_VP9' }, [0x92, 0x49, 0x83, 0x42, 0], 'webm')).codec).toBe('vp09.02.10.10');
-    expect(vp9FrameProfile(new Uint8Array([0x86, 0x49, 0x83, 0x42]))).toBeNull();
-  });
-
-  it('names VP8', async () => {
-    expect((await one({ codec: 'V_VP8' }, frame(1), 'webm')).codec).toBe('vp8');
   });
 });
 

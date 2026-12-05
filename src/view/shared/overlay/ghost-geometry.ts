@@ -22,7 +22,7 @@ import { cellKey } from '../../../core/grid/rect';
  * A quadrant side is drawn when the quadrant across does not also fill it. Corners are
  * [TL, TR, BL, BR].
  */
-export interface TrimmedGhostCell { x: number; y: number; corners: readonly string[]; patch: boolean }
+interface TrimmedGhostCell { x: number; y: number; corners: readonly string[]; patch: boolean }
 
 /** A plain-tint ghost's wash and loss wash alpha in each view; a preview card brings its own. The
  *  views keep their own tuned values. */
@@ -148,7 +148,7 @@ const ON_EDGE = 1e-9;
  * neighbour across it is interior and everything else is outline; a trimmed neighbour counts as
  * inside.
  */
-export function roadTrimmedOutline(
+function roadTrimmedOutline(
   cells: readonly { x: number; y: number }[],
   trims: readonly RoadTrimmedGhostCell[],
   inShape: (x: number, y: number) => boolean = () => false,
@@ -197,7 +197,7 @@ export function roadTrimmedOutline(
  * So a preview that draws all four quadrants hangs a square box off every step of the shape, which
  * the map does not have.
  */
-export function filletOnly(corners: readonly string[], patch: boolean): readonly string[] {
+function filletOnly(corners: readonly string[], patch: boolean): readonly string[] {
   return patch ? corners.map((c) => (c === 'square' ? 'empty' : c)) : corners;
 }
 

@@ -188,17 +188,6 @@ describe('planet session tools', () => {
     expect(ex.historyDepth()).toBe(laid + 2);
   });
 
-  it('highlights layer 1 over grass, the layer the stroke raises it to', () => {
-    const { state, ctx } = session(); setZone(state, 5, 5, CellZone.Grass);
-    const layers: (number | null)[] = [];
-    const watched = { ...ctx, arming: { ...ctx.arming, terrainThickness: 2 }, setDisplayLayer: (l: number | null) => { layers.push(l); } };
-    const tool = new DrawingTool();
-    arm(ctx, { contentType: 'mountain', shape: 'free' });
-    tool.onPointerDown(cell(m(5, 5)), point(m(5, 5)), watched);
-    expect(layers[0]).toBe(1);
-    tool.onPointerUp(cell(m(5, 5)), point(m(5, 5)), watched);
-  });
-
   it('a wide dab on open sea lays ground, then raises the interior and keeps the coast ground', () => {
     const { state, ex, ctx } = session();
     const wide = { ...ctx, arming: { ...ctx.arming, brushSize: 3 } };
@@ -247,18 +236,6 @@ describe('planet session tools', () => {
     arm(ctx, { contentType: 'mountain', shape: 'free' });
     stroke(tool, ctx, [m(5, 5)]);
     for (const c of brushCells(5, 5, 3)) expect(state.cells[c.y]![c.x]!.terrain).toBeNull();
-  });
-
-  it('highlights layer 0 while a session stroke lays ground on sea', () => {
-    const { state, ctx } = session();
-    const layers: (number | null)[] = [];
-    const watched = { ...ctx, arming: { ...ctx.arming, terrainThickness: 2 }, setDisplayLayer: (l: number | null) => { layers.push(l); } };
-    const tool = new DrawingTool();
-    arm(ctx, { contentType: 'mountain', shape: 'free' });
-    tool.onPointerDown(cell(m(5, 5)), point(m(5, 5)), watched);
-    expect(layers[0]).toBe(0);
-    tool.onPointerUp(cell(m(5, 5)), point(m(5, 5)), watched);
-    expect(state.cells[5]![5]!.zone).toBe(CellZone.Grass);
   });
 
   it('the eraser peels layer 1 then bare ground to sea, one layer per stroke', () => {

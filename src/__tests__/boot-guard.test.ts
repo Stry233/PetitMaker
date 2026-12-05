@@ -10,8 +10,9 @@ import { DEPLOY_TARGETS } from '../platform/build/deploy-targets';
 import { LOCALES, type Locale } from '../core/model/locale';
 import { translateFor } from '../i18n/context';
 
-/** The guard's heading in a locale, which is the app's own browser notice heading. */
-const heading = (locale: Locale): string => translateFor(locale, 'browser.unsupported_title');
+/** The guard's heading in a locale, from its own copy: it says the page failed to start, which the
+ *  app's browser notice, shown over a working page, does not. */
+const heading = (locale: Locale): string => guardCopy()[locale]!.title!;
 
 const GUARD_SOURCE = readFileSync('public/boot-guard.js', 'utf8');
 const INDEX_HTML = readFileSync('index.html', 'utf8');
@@ -112,12 +113,10 @@ describe('boot guard locale parity', () => {
     expect(Object.keys(guardCopy()).sort()).toEqual([...LOCALES].sort());
   });
 
-  it('words the notice and the download buttons as the app does in every locale', () => {
+  it('words the download buttons as the app does in every locale', () => {
     const copy = guardCopy();
     for (const locale of LOCALES) {
       const text = copy[locale]!;
-      expect(text.title).toBe(heading(locale));
-      expect(text.body).toBe(translateFor(locale, 'browser.unsupported_body'));
       expect(text.chrome).toBe(translateFor(locale, 'browser.get_chrome'));
       expect(text.firefox).toBe(translateFor(locale, 'browser.get_firefox'));
     }

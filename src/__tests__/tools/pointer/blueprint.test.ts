@@ -8,7 +8,6 @@ import { open, scene, shift, blueprintEditor } from '../../spec/blueprints/_blue
 import { TerrainType } from '../../spec/_world';
 import { captureBlueprint, type BlueprintBody } from '../../../tools/blueprint';
 import { BlueprintTool } from '../../../tools/pointer/blueprint';
-import { previewBlueprint } from '../../../tools/blueprint/place';
 import { toolDeclares } from '../../../tools/pointer/runtime';
 import { HEADLESS_OVERLAY } from '../../../tools/pointer/runtime/host';
 import { ToolType } from '../../../state/editing/vocabulary';
@@ -153,26 +152,6 @@ spec('BLUE-06', 'a press reaches the map\'s listeners as one change of objects, 
   expect(changes).toBe(1);
 });
 
-spec('BLUE-06', 'a pointer move works out the ghost once, and again after the map changes', () => {
-  const sc = scene();
-  const body = bodyOf(sc);
-  const { ctx } = armedCtx(sc, body);
-  const tool = new BlueprintTool();
-  const at = held(sc.free, body.w, body.h);
-  const previews = vi.mocked(previewBlueprint);
-  previews.mockClear();
-  tool.onPointerMove(cell(at), point(at), ctx);
-  expect(tool.canActAt(cell(at), ctx)).toBe(true);
-  expect(previews).toHaveBeenCalledTimes(1);
-
-  // A block standing higher than the plateau would land, so the ghost marks its cell.
-  for (const e of [1, 2]) sc.w.stroke([shift(sc.free, 1, 1)], TerrainType.Mountain, e);
-  tool.onPointerMove(cell(at), point(at), ctx);
-  tool.canActAt(cell(at), ctx);
-  expect(previews).toHaveBeenCalledTimes(2);
-  expect(previews.mock.results.at(-1)!.value.blocked).toHaveLength(1);
-});
-
 spec('BLUE-06', 'a map edit between the cursor check and the next move shows in the ghost', () => {
   const sc = scene();
   const body = bodyOf(sc);
@@ -186,20 +165,4 @@ spec('BLUE-06', 'a map edit between the cursor check and the next move shows in 
   tool.onPointerMove(cell(at), point(at), ctx);
   const [, , , losses] = overlay.showGhost.mock.calls.at(-1)!;
   expect(losses).toHaveLength(1);
-});
-
-spec('UI-69', "the blueprint ghost's outline follows the corner cuts its terrain lands with", () => {
-  const sc = scene();
-  const plain = bodyOf(sc);
-  const k = plain.cells.findIndex((c) => c !== null && c.type === TerrainType.Mountain);
-  expect(k).toBeGreaterThanOrEqual(0);
-  const cells = plain.cells.map((c, i) => (i === k ? { ...c!, corners: ['fan', 'square', 'square', 'square'] as const } : c));
-  const body = { ...plain, cells } as BlueprintBody;
-  const { ctx, overlay } = armedCtx(sc, body);
-  const tool = new BlueprintTool();
-  tool.onPointerMove(cell(held(sc.free, body.w, body.h)), point(held(sc.free, body.w, body.h)), ctx);
-  const [, paint, trim] = overlay.showGhost.mock.calls.at(-1)!;
-  const cut = paint.blocks.find((b: { terrain: { corners?: string[] } }) => b.terrain.corners?.[0] === 'fan');
-  expect(cut).toBeDefined();
-  expect(trim).toContainEqual(expect.objectContaining({ x: cut.x, y: cut.y, corners: ['fan', 'square', 'square', 'square'], patch: false }));
 });

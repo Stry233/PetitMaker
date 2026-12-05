@@ -21,7 +21,7 @@ export const TOUCH_LINE = FIT_FLOOR;
 
 /** The touch line at which a surface lifted for a fingertip draws each control `TOUCH_TARGET` across:
  *  the line at 125% UI scale (`liftOf`). */
-export const FINGERTIP_SCALE = 0.75;
+const FINGERTIP_SCALE = 0.75;
 
 /** A fingertip's hit area, in visual px. */
 export const TOUCH_TARGET = 44;
@@ -68,7 +68,7 @@ export function besideDock(vw: number, vh: number, dock: DockRef): { vw: number;
  * upright arrangement was not judged at the reference's width, so `upright` fits the height alone and
  * leaves the width to the workspace minimum (`fittedUiScale`).
  */
-export function frameFit(vw: number, vh: number, refWiden = 0, upright = false): number {
+function frameFit(vw: number, vh: number, refWiden = 0, upright = false): number {
   const across = upright ? 1 : vw / (FIT_REF.w + refWiden);
   return Math.max(FIT_FLOOR, Math.min(1, across, vh / FIT_REF.h));
 }
@@ -122,13 +122,13 @@ export function liftOf(view: ScaleView, control?: number, touch = view.touch): n
 }
 
 /** The multiple of the touch line a surface of `control`-px controls is lifted to in touch mode. */
-export function fingertipLift(control: number): number {
+function fingertipLift(control: number): number {
   return Math.max(1, TOUCH_TARGET / (control * FINGERTIP_SCALE));
 }
 
 /** The scale at the UI zoom's 100% in this view, which every surface spaces its controls a fingertip
  *  apart for. */
-export function spacedOf(view: ScaleView): number {
+function spacedOf(view: ScaleView): number {
   return uiScaleOf({ ...view, uiZoom: 1 });
 }
 

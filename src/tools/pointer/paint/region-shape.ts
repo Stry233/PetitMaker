@@ -3,7 +3,7 @@ import type { RegionTool } from '../../../state/editing/vocabulary';
 import { brushCells, circleCells, lineCells, rectCells, snapShapeEnd, splineCells } from '../../../core/grid/shapes';
 
 /** How big the map is, for the two helpers below. */
-export interface MapExtent { w: number; h: number }
+interface MapExtent { w: number; h: number }
 
 /**
  * A dragged box slid back onto the map, keeping the size it was grown to.

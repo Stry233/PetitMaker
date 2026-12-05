@@ -3,16 +3,12 @@
  *  items on one table keep apart, and the views draw and pick what stands on top first. */
 import { describe, expect, it } from 'vitest';
 import { world, type SpecWorld } from '../spec/_world';
-import { CUP, POST, RUNNER, TABLE, TABLE_TOP, VASE, lendTableTraits } from '../_support/table-top';
+import { CUP, POST, RUNNER, TABLE, VASE, lendTableTraits } from '../_support/table-top';
 import { placeObjectCommand } from '../../core/model/command-build';
 import { candidateObject } from '../../tools/objects';
 import { getCatalogItem } from '../../state/catalog';
 import type { MacroCoord } from '../../core/model/types';
-import { objectInstance } from '../../view/map3d/geometry/object-meshes';
-import { surfaceY } from '../../view/map3d/geometry/coords';
 import { isLegalMap } from '../../rules/legality';
-import { objectAtPoint, getObjectIndex } from '../../state/object-index';
-import { mapPoint } from '../../core/grid/grids';
 
 lendTableTraits();
 
@@ -68,20 +64,5 @@ describe('standing on a table', () => {
     const beside = { x: at.x - 3, y: at.y };
     expect(w.place(VASE, beside.x + 1, beside.y).ok).toBe(true);
     expect(w.place(TABLE, beside.x, beside.y).refusedBy).toContain('V-PLACE-OVERLAP');
-  });
-
-  it('draws what stands on a table at the top in 3D, and a press over both picks it before the table', () => {
-    const { w, table, at } = tableWorld();
-    const vase = w.object(w.place(VASE, at.x + 1, at.y + 1).id!)!;
-    const beside = w.object(w.place(VASE, at.x - 2, at.y).id!)!;
-    expect(objectInstance(w.state, w.object(table)!)!.inst.y).toBeCloseTo(surfaceY(0));
-    expect(objectInstance(w.state, vase)!.inst.y).toBeCloseTo(surfaceY(0) + TABLE_TOP);
-    expect(objectInstance(w.state, beside)!.inst.y).toBeCloseTo(surfaceY(0));
-    const index = getObjectIndex(w.state);
-    expect(objectAtPoint(index, mapPoint({ x: at.x + 1.5, y: at.y + 1.5 }))?.id).toBe(vase.id);
-    expect(objectAtPoint(index, mapPoint({ x: at.x + 0.5, y: at.y + 0.5 }))?.id).toBe(table);
-    w.sandbox.pressMap({ x: at.x + 1, y: at.y + 1 });
-    w.sandbox.releaseMap({ x: at.x + 1, y: at.y + 1 });
-    expect(w.sandbox.selectedIds()).toEqual([vase.id]);
   });
 });

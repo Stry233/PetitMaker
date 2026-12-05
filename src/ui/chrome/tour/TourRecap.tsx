@@ -13,7 +13,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import { makeRng } from '../../../core/base/rng';
-import { useLocale } from '../../../i18n/context';
 import { useReadingT } from '../../design/reading';
 import { cursors, interactionProfilesFor, radii, type InteractionProfile } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
@@ -219,7 +218,6 @@ const TILE_NAME_H = 60;
 
 export function TourRecap({ tour, layout }: { tour: TourController; layout: ReturnType<typeof useDeckLayout> }) {
   const t = useReadingT();
-  const locale = useLocale();
   // A narrow upright sheet or a short wide card pads its tiles' names closer.
   const compact = layout.narrow || layout.short;
   const gap = layout.tall ? 10 : 12;
@@ -227,8 +225,8 @@ export function TourRecap({ tour, layout }: { tour: TourController; layout: Retu
   const inRow = !layout.tall && layout.short;
   const aspect = TILE_ASPECT[layout.tall ? 'tall' : 'wide'];
   const tiles = useMemo(() => tour.cards.flatMap((card, i) => (card.tileKey
-    ? [{ i, card, tileKey: card.tileKey, poster: reelFiles(locale, layout.form, card.kind)?.poster ?? null }] : [])),
-  [tour.cards, locale, layout.form]);
+    ? [{ i, card, tileKey: card.tileKey, poster: reelFiles(layout.form, card.kind)?.poster ?? null }] : [])),
+  [tour.cards, layout.form]);
   const across = inRow ? Math.max(1, tiles.length) : columnsOf(layout, gap);
   const tileW = Math.max(inRow ? TILE_MIN_W : 0, (innerOf(layout) - gap * (across - 1)) / across);
   const bleed = hoverBleed(tileW, tileW / aspect + TILE_NAME_H);

@@ -142,7 +142,7 @@ html[data-input-mode='touch'] *::-webkit-scrollbar-thumb {
    ellipsis, the grey text obeys the field's own line rules instead of rewriting them. Harmless on a
    single-line input, which never wrapped. */
 .pw-search-field::placeholder {
-  color: var(--pw-placeholder, #747474);
+  color: var(--pw-placeholder, #707070);
   opacity: 1;
   white-space: nowrap;
   overflow: hidden;

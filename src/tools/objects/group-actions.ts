@@ -27,7 +27,7 @@ import type { FlipTurn } from '../../core/base/coords';
 import { orientedFacing } from '../../core/domain/terrain/facing';
 
 /** Group membership and bounds live with the selection; the group's callers read them here too. */
-export { groupBounds, groupMembers };
+export { groupBounds,  };
 
 /** The objects `ids` names that still stand, with everything standing on a table among them: the body
  *  every group edit moves, turns, flips or deletes. */

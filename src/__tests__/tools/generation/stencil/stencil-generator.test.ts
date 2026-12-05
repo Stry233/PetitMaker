@@ -6,13 +6,11 @@ import { placeObjectCommand } from '../../../../core/model/command-build';
 import { describe, it, expect } from 'vitest';
 import { TerrainType, type Command, type GridState, type PlacedObject, type ValidationResult } from '../../../../core/model/types';
 import { CellZone } from '../../../../core/game/zones';
-import { makeState, makeExecutor } from '../../../_support/map-state';
+import { makeState, makeExecutor, setTerrain } from '../../../_support/map-state';
 import { FLAT_SAFE_ELEVATION, type StencilPlan } from '../../../../tools/generation/recipe';
 import { ELEVATION_MAX } from '../../../../core/game/profile';
-import { COVERAGE_ON, covered, nearestTerrain, relaxHeights, STENCIL_MIN_SIDE, terrainPalette, textMinBox, type Stencil, tilesAShape } from '../../../../tools/generation/stencil/stencil';
-import { finishGlyph } from '../../../../tools/generation/stencil/stencil-stroke';
+import { COVERAGE_ON, nearestTerrain, relaxHeights, STENCIL_MIN_SIDE, terrainPalette, textMinBox, type Stencil, tilesAShape } from '../../../../tools/generation/stencil/stencil';
 import { layStencilColor, runStencilPlan } from '../../../../tools/generation/stencil/stencil-generator';
-import { stencilChooser } from '../../../../tools/generation/stencil/stencil-trim';
 import { getAllItems } from '../../../../state/catalog';
 import { ELEVATION_COLORS, WATER_COLOR } from '../../../../core/model/palette';
 import { hexStringToNumber } from '../../../../core/base/color';
@@ -47,6 +45,14 @@ function stencilOf(rows: string[], color = 0x000000): Stencil {
 }
 
 const at = (state: GridState, x: number, y: number) => state.cells[y]?.[x]?.terrain ?? null;
+
+/** A solid block, whose interior ring-by-ring terracing would climb. */
+const slab = (n: number): Stencil => stencilOf(Array.from({ length: n }, () => '#'.repeat(n)));
+
+function plateau(state: GridState, rect: { x0: number; y0: number; w: number; h: number }, elevation: number): void {
+  const { x0, y0, w, h } = rect;
+  for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) setTerrain(state, x, y, TerrainType.Mountain, elevation);
+}
 
 describe('stencil: the palette a picture is matched against', () => {
   it('offers water plus one green per available layer', () => {
@@ -123,114 +129,6 @@ describe('stencil as SHAPE (the text mode)', () => {
     // A single covered cell cannot hold a 2x2 item whole.
     const res = layObjects(state, { origin: { x: 5, y: 5 }, stencil: stencilOf(['#...', '....']) }, 'building-myhouse', (c) => e.execute(c));
     expect(res.placed).toBe(0);
-  });
-});
-
-describe('a rasterized shape is repaired before it is built', () => {
-  /** Coverage rows from characters: '#' 255, '~' just under threshold, '.' 0. */
-  function cov(rows: string[]): Stencil {
-    const s = stencilOf(rows.map((r) => r.replace(/~/g, '.')));
-    rows.forEach((row, y) => {
-      [...row].forEach((ch, x) => {
-        if (ch === '~') s.coverage[y * row.length + x] = 100;   // near, below COVERAGE_ON
-      });
-    });
-    return s;
-  }
-
-  it('joins a spotty diagonal back into one stroke', () => {
-    // A 45-degree stroke whose alternate cells fell just under the threshold.
-    const s = cov([
-      '#~..',
-      '~#~.',
-      '.~#~',
-      '..~#',
-    ]);
-    finishGlyph(s);
-    // Each near cell between two covered cells joins, making the stroke 4-connected.
-    expect(covered(s, 1, 0)).toBe(true);
-    expect(covered(s, 0, 1)).toBe(true);
-    expect(covered(s, 2, 1)).toBe(true);
-  });
-
-  it('preserves a one-cell counter and leaves unrelated ground open', () => {
-    const s = cov([
-      '###',
-      '#.#',
-      '###',
-    ]);
-    finishGlyph(s);
-    expect(covered(s, 1, 1)).toBe(false);
-    const open = cov(['#..', '...', '..#']);
-    finishGlyph(open);
-    expect(covered(open, 1, 1)).toBe(false);
-  });
-});
-
-describe('the trim chooses each corner from the source', () => {
-  /** A stencil whose one cell carries chosen quadrant coverages, in corner order [TL, TR, BL, BR]. */
-  function withQuads(q: [number, number, number, number]): Stencil {
-    const s = stencilOf(['#']);
-    s.quad = new Uint8Array(q.map((v) => Math.round(v * 255)));
-    return s;
-  }
-  const at0 = { x: 0, y: 0 };
-
-  it('is not offered at all without quadrant detail, so the blanket mode takes over', () => {
-    expect(stencilChooser(at0, stencilOf(['#']))).toBeNull();
-  });
-
-  it('keeps a corner the source fills, and cuts by nearest area below that', () => {
-    const pick = stencilChooser(at0, withQuads([1, 0.8, 0.55, 0.2]))!;
-    expect(pick(0, 0, 0, 'outer')).toBeNull();   // filled: stays square
-    expect(pick(0, 0, 1, 'outer')).toBe('fan');  // near π/4: the quarter round
-    expect(pick(0, 0, 2, 'outer')).toBe('tri');  // near half: the bevel
-    expect(pick(0, 0, 3, 'outer')).toBe('tri');  // the deepest cut on offer
-  });
-
-  it('always fills an offered notch, sized by how far the source bulges into it', () => {
-    // A notch lies outside the glyph, so it usually carries almost no ink; a fillet adds no mass, so
-    // only its size is chosen.
-    const pick = stencilChooser(at0, withQuads([0.05, 0.2, 0.45, 0]))!;
-    expect(pick(0, 0, 0, 'inner')).toBe('fan');  // inkless notch: the small smoothing fillet
-    expect(pick(0, 0, 1, 'inner')).toBe('fan');  // the concave fillet's own area
-    expect(pick(0, 0, 2, 'inner')).toBe('tri');  // a real bulge: the bigger fillet
-    expect(pick(0, 0, 3, 'inner')).toBe('fan');
-  });
-
-  it('chamfers a staircase, whatever the quadrants say', () => {
-    // Bevels chain into one straight line on a quantised diagonal, where fans would scallop. The edge
-    // direction comes from the coverage gradient, since the quad values are noisy there.
-    const s = stencilOf([
-      '#....',
-      '##...',
-      '###..',
-      '####.',
-      '#####',
-    ]);
-    s.quad = new Uint8Array(s.width * s.height * 4).fill(Math.round(0.7 * 255));   // would pick a fan
-    const pick = stencilChooser({ x: 0, y: 0 }, s)!;
-    expect(pick(1, 1, 1, 'outer')).toBe('tri');   // a step corner
-    expect(pick(2, 1, 0, 'inner')).toBe('tri');   // the notch beside it
-  });
-
-  it('keeps rounding a corner where the edge runs with the axes', () => {
-    const s = stencilOf([
-      '###..',
-      '###..',
-      '###..',
-      '###..',
-      '###..',
-    ]);
-    s.quad = new Uint8Array(s.width * s.height * 4).fill(Math.round(0.7 * 255));
-    const pick = stencilChooser({ x: 0, y: 0 }, s)!;
-    expect(pick(2, 2, 1, 'outer')).toBe('fan');
-  });
-
-  it('has no opinion outside the stencil', () => {
-    const pick = stencilChooser({ x: 5, y: 5 }, withQuads([0, 0, 0, 0]))!;
-    expect(pick(4, 5, 0, 'outer')).toBeNull();
-    expect(pick(5, 5, 0, 'outer')).toBe('tri');
   });
 });
 
@@ -426,5 +324,121 @@ describe('stencil as COLOUR (the image mode)', () => {
     layStencilColor(state, { origin: { x: 8, y: 8 }, stencil }, (c) => e.execute(c), { maxElevation: 8 });
     expect(at(state, 8, 8)).not.toBeNull();
     expect(at(state, 9, 8)).toBeNull();
+  });
+});
+
+describe('text stands one layer above the surface it is written on', () => {
+  it('writes ON a raised region rather than carving into it', () => {
+    const state = makeState(24, 24);
+    plateau(state, { x0: 4, y0: 4, w: 14, h: 14 }, 2);
+    const e = exec(state);
+    const whole = e.beginStroke();
+    const res = layTerrain(state, { origin: { x: 8, y: 8 }, stencil: slab(6) }, TerrainType.Mountain, (c) => e.execute(c));
+    expect(res.base).toBe(2);
+    expect(state.cells[10]![10]!.terrain?.elevation).toBe(3);
+    expect(whole.commit()).toEqual([]);
+  });
+
+  it('leaves no hollow gap: every covered cell it may write is written', () => {
+    const state = makeState(24, 24);
+    const e = exec(state);
+    const whole = e.beginStroke();
+    // A 1-cell stem, a 2-cell bar and a wide blob, which ring-by-ring terracing lays at three tiers.
+    const stencil = stencilOf([
+      '#.####',
+      '#.####',
+      '#.####',
+      '######',
+      '#.....',
+      '#.....',
+    ]);
+    const res = layTerrain(state, { origin: { x: 6, y: 6 }, stencil }, TerrainType.Mountain, (c) => e.execute(c));
+    let covered = 0;
+    for (let y = 0; y < stencil.height; y++) {
+      for (let x = 0; x < stencil.width; x++) {
+        if (stencil.coverage[y * stencil.width + x]! < 128) continue;
+        covered++;
+        expect(state.cells[6 + y]![6 + x]!.terrain?.elevation).toBe(1);
+      }
+    }
+    expect(res.placed).toBe(covered);
+    expect(res.skipped).toBe(0);
+    expect(whole.commit()).toEqual([]);
+  });
+
+  it('takes the majority surface and skips the cells standing on another', () => {
+    const state = makeState(24, 24);
+    plateau(state, { x0: 4, y0: 4, w: 16, h: 16 }, 1);
+    // A ground shelf under the right-hand three columns of the glyph.
+    for (let y = 4; y < 20; y++) for (let x = 13; x < 20; x++) state.cells[y]![x]!.terrain = null;
+    const e = exec(state);
+    const whole = e.beginStroke();
+    const res = layTerrain(state, { origin: { x: 8, y: 8 }, stencil: slab(8) }, TerrainType.Mountain, (c) => e.execute(c));
+    expect(res.base).toBe(1);
+    expect(res.offBase).toBe(8 * 3);              // the three columns on the ground shelf
+    expect(state.cells[10]![10]!.terrain?.elevation).toBe(2);
+    expect(state.cells[10]![13]!.terrain).toBeNull();
+    expect(whole.commit()).toEqual([]);
+  });
+
+  it('refuses to write where the surface cannot carry the layer', () => {
+    // A rim cell raised to 4 beside the drop to the ground would break V-MTN-03, which runs after
+    // the stroke, so an unchecked lay would revert the whole run.
+    const state = makeState(24, 24);
+    plateau(state, { x0: 8, y0: 8, w: 8, h: 8 }, 3);
+    const e = exec(state);
+    const whole = e.beginStroke();
+    const res = layTerrain(state, { origin: { x: 8, y: 8 }, stencil: slab(8) }, TerrainType.Mountain, (c) => e.execute(c));
+    expect(res.base).toBe(3);
+    expect(res.placed).toBe(6 * 6);              // the interior; the rim is left standing at 3
+    // Reaching the edge of the ground is counted apart from crossing a step.
+    expect(res.unsupported).toBe(8 * 8 - 6 * 6);
+    expect(res.offBase).toBe(0);
+    expect(whole.commit()).toEqual([]);
+  });
+
+  it('says a word had nowhere above to go, rather than writing nothing quietly', () => {
+    const state = makeState(24, 24);
+    plateau(state, { x0: 4, y0: 4, w: 16, h: 16 }, ELEVATION_MAX);
+    const e = exec(state);
+    const res = layTerrain(state, { origin: { x: 8, y: 8 }, stencil: slab(6) }, TerrainType.Mountain, (c) => e.execute(c));
+    expect(res.base).toBe(ELEVATION_MAX);
+    expect(res.atCeiling).toBe(6 * 6);
+    expect(res.placed).toBe(0);
+    expect(res.offBase).toBe(0);
+    expect(res.unsupported).toBe(0);
+  });
+
+  it('steps over a pond rather than painting a hill into it', () => {
+    const state = makeState(24, 24);
+    for (let y = 9; y < 12; y++) for (let x = 9; x < 12; x++) setTerrain(state, x, y, TerrainType.Water, 0);
+    const e = exec(state);
+    const whole = e.beginStroke();
+    const res = layTerrain(state, { origin: { x: 6, y: 6 }, stencil: slab(9) }, TerrainType.Mountain, (c) => e.execute(c));
+    expect(res.base).toBe(0);
+    expect(res.offBase).toBe(9);                          // the pond's cells
+    expect(state.cells[10]![10]!.terrain?.type).toBe(TerrainType.Water);
+    expect(state.cells[7]![7]!.terrain?.elevation).toBe(1);
+    expect(whole.commit()).toEqual([]);
+  });
+
+  it('sinks water at the surface itself, where a body has no exposed face', () => {
+    const state = makeState(24, 24);
+    const e = exec(state);
+    const whole = e.beginStroke();
+    layTerrain(state, { origin: { x: 8, y: 8 }, stencil: slab(4) }, TerrainType.Water, (c) => e.execute(c));
+    expect(state.cells[9]![9]!.terrain?.type).toBe(TerrainType.Water);
+    expect(state.cells[9]![9]!.terrain?.elevation).toBe(0);
+    expect(whole.commit()).toEqual([]);
+  });
+
+  it('is deterministic: the same glyph on the same ground twice over', () => {
+    const run = (): number[] => {
+      const state = makeState(24, 24);
+      const e = exec(state);
+      layTerrain(state, { origin: { x: 6, y: 6 }, stencil: slab(7) }, TerrainType.Mountain, (c) => e.execute(c));
+      return state.cells.flatMap((row) => row.map((c) => c.terrain?.elevation ?? -1));
+    };
+    expect(run()).toEqual(run());
   });
 });

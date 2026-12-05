@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cloneGridState } from '../../../../core/model/grid-model';
-import { TerrainType, type GridState, type Command } from '../../../../core/model/types';
+import { bumpCellsVersion, cloneGridState } from '../../../../core/model/grid-model';
+import { TerrainType, type GridState, type Command, type MacroCoord } from '../../../../core/model/types';
+import { type EraserShape } from '../../../../state/editing/vocabulary';
+import { placeTileCell } from '../../../../tools/pointer/paint/tile-coating';
 import { createDefaultRegistry } from '../../../../rules';
 import { EraserTool } from '../../../../tools/pointer/paint/eraser';
 import { applyAutoEdgeCut } from '../../../../tools/trim/auto-edge-cut';
@@ -260,5 +262,212 @@ describe('curve adjustment transactions', () => {
     expect(adjusted.cells).not.toEqual(first.cells);
     executor.undo(); expect(state.cells).toEqual(first.cells);
     executor.redo(); expect(state.cells).toEqual(adjusted.cells);
+  });
+});
+
+function world(shape: EraserShape, width = 1, elevation = 1) {
+  const state = makeState(24, 24);
+  for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) setTerrain(state, x, y, TerrainType.Mountain, elevation);
+  const executor = makeExecutor(state);
+  const ctx = makeToolCtx(state, executor, width, { eraserShape: shape });
+  const tool = new EraserTool();
+  const drag = (x1 = 4, y1 = 8, x2 = 16, y2 = 8) => {
+    tool.onPointerDown(cell({ x: x1, y: y1 }), point({ x: 0, y: 0 }), ctx);
+    tool.onPointerMove(cell({ x: x2, y: y2 }), point({ x: 0, y: 0 }), ctx);
+    tool.onPointerUp(cell({ x: x2, y: y2 }), point({ x: 0, y: 0 }), ctx);
+    if (shape === 'curve') {
+      const end = { x: x2, y: y2 };
+      for (let i = 0; i < 2; i++) { tool.onPointerDown(cell(end), point(end), ctx); tool.onPointerUp(cell(end), point(end), ctx); }
+    }
+  };
+  const height = (x: number, y: number) => state.cells[y]![x]!.terrain?.elevation ?? 0;
+  return { state, executor, ctx, tool, drag, height };
+}
+
+describe('eraser paths', () => {
+  it('erases a line with the selected width in one undoable stroke', () => {
+    const { state, executor, drag, height } = world('line', 3);
+    const before = mapFingerprint(state);
+    drag();
+    expect(height(10, 7)).toBe(0);
+    expect(height(10, 9)).toBe(0);
+    expect(height(10, 6)).toBe(1);
+    const after = mapFingerprint(state);
+    expect(executor.historyDepth()).toBe(1);
+    executor.undo(); expect(mapFingerprint(state)).toBe(before);
+    executor.redo(); expect(mapFingerprint(state)).toBe(after);
+  });
+
+  it('connects sparse freehand samples and lowers overlapping cells once', () => {
+    const { tool, ctx, height } = world('free', 1, 2);
+    tool.onPointerDown(cell({ x: 4, y: 8 }), point({ x: 0, y: 0 }), ctx);
+    tool.onPointerMove(cell({ x: 16, y: 8 }), point({ x: 0, y: 0 }), ctx);
+    tool.onPointerUp(cell({ x: 4, y: 8 }), point({ x: 0, y: 0 }), ctx);
+    for (let x = 4; x <= 16; x++) expect(height(x, 8)).toBe(1);
+  });
+
+  it('rolls back an interrupted freehand gesture', () => {
+    const { tool, ctx, state, executor } = world('free');
+    const before = mapFingerprint(state);
+    tool.onPointerDown(cell({ x: 4, y: 8 }), point({ x: 0, y: 0 }), ctx);
+    tool.onPointerMove(cell({ x: 16, y: 8 }), point({ x: 0, y: 0 }), ctx);
+    tool.onPointerCancel(ctx);
+    expect(mapFingerprint(state)).toBe(before);
+    expect(executor.historyDepth()).toBe(0);
+  });
+
+  it.each(['line', 'curve'] as const)('%s respects hidden layers and the selected surface', shape => {
+    const { state, ctx, drag } = world(shape);
+    const before = mapFingerprint(state);
+    arm(ctx, { layerVisibility: { 1: false } }); drag();
+    expect(mapFingerprint(state)).toBe(before);
+    if (shape === 'curve') expect(getCurveSession()?.footprint).toBe(true);
+    __resetCurveSession();
+    arm(ctx, { layerVisibility: {} }); arm(ctx, { contentType: 'water' }); drag();
+    expect(mapFingerprint(state)).toBe(before);
+    if (shape === 'curve') expect(getCurveSession()?.footprint).toBe(true);
+  });
+});
+
+describe('curve eraser adjustment', () => {
+  it('closes the session when layer locks change', () => {
+    const { state, executor, drag } = world('curve', 1, 2);
+    drag();
+    state.lockedLayers.add(2);
+    const before = mapFingerprint(state), history = executor.historyDepth();
+    moveCurveAnchor(1, 16, 16, true);
+    expect(mapFingerprint(state)).toBe(before);
+    expect(executor.historyDepth()).toBe(history);
+    expect(getCurveSession()).toBeNull();
+  });
+
+  it('closes the session without restoring hidden terrain when visibility changes', () => {
+    const { state, executor, ctx, drag } = world('curve');
+    const visibility: Record<number, boolean> = {};
+    arm(ctx, { layerVisibility: visibility });
+    drag();
+    const before = mapFingerprint(state), history = executor.historyDepth();
+    visibility[1] = false;
+    moveCurveAnchor(1, 16, 16, true);
+    expect(mapFingerprint(state)).toBe(before);
+    expect(executor.historyDepth()).toBe(history);
+    expect(getCurveSession()).toBeNull();
+  });
+
+  it('restores erased paving with its original object identity', () => {
+    const { state, ctx, drag } = world('curve');
+    arm(ctx, { contentType: 'road' });
+    placeTileCell({ x: 14, y: 8 }, ctx, new Set());
+    const original = [...state.objects.values()].map(obj => structuredClone(obj));
+    expect(original).toHaveLength(1);
+    placeTileCell({ x: 16, y: 16 }, ctx, new Set());
+    drag();
+    expect(state.objects.has(original[0]!.id)).toBe(false);
+    moveCurveAnchor(1, 16, 16, true);
+    expect(state.objects.get(original[0]!.id)).toEqual(original[0]);
+    expect(state.objects.size).toBe(1);
+  });
+
+  it('closes the session after an unrelated map change', () => {
+    const { state, drag } = world('curve');
+    drag();
+    setTerrain(state, 22, 22, TerrainType.Water, 1);
+    bumpCellsVersion(state); // as every command that writes cells does
+    const before = mapFingerprint(state);
+    moveCurveAnchor(1, 16, 16, true);
+    expect(getCurveSession()).toBeNull();
+    expect(mapFingerprint(state)).toBe(before);
+  });
+});
+
+const exec = (state: GridState) => makeExecutor(state);
+const m = (x: number, y: number): MacroCoord => ({ x, y });
+
+/** A flat field of layer-1 mountain, so every cell is erasable and nothing is refused for support. */
+function field(w = 16, h = 16): GridState {
+  const state = makeState(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) setTerrain(state, x, y, TerrainType.Mountain, 1);
+  return state;
+}
+
+const cleared = (state: GridState): number => {
+  let n = 0;
+  for (const row of state.cells) for (const cell of row) if (!cell?.terrain) n++;
+  return n;
+};
+
+/** Drive one gesture: press at `from`, drag to `to`, release. */
+function dragShape(state: GridState, shape: 'free' | 'rect' | 'circle', from: MacroCoord, to: MacroCoord, constrain = false) {
+  const ctx = makeToolCtx(state, exec(state), 1, { eraserShape: shape, modifiers: { constrain, multiSelect: false } });
+  const eraser = new EraserTool();
+  eraser.onPointerDown(cell(from), point(from), ctx);
+  eraser.onPointerMove(cell(to), point(to), ctx);
+  eraser.onPointerUp(cell(to), point(to), ctx);
+}
+
+describe('EraserTool: batch shapes', () => {
+  it('takes back the whole rectangle a drag encloses', () => {
+    const state = field();
+    dragShape(state, 'rect', m(3, 3), m(7, 6));
+    expect(cleared(state)).toBe(5 * 4); // inclusive of both corners
+    expect(state.cells[3]![3]!.terrain).toBeNull();
+    expect(state.cells[6]![7]!.terrain).toBeNull();
+    expect(state.cells[2]![3]!.terrain).not.toBeNull(); // outside
+  });
+
+  it('takes back a circle, and nothing outside it', () => {
+    const state = field();
+    dragShape(state, 'circle', m(8, 8), m(11, 11));
+    const n = cleared(state);
+    expect(n).toBeGreaterThan(0);
+    expect(state.cells[8]![8]!.terrain).toBeNull();  // the centre
+    expect(state.cells[8]![12]!.terrain).not.toBeNull(); // past the radius on the axis
+    // A disc, not the square it was dragged out of: its corner cell survives.
+    expect(state.cells[11]![11]!.terrain).not.toBeNull();
+    expect(n).toBeLessThan(7 * 7);
+  });
+
+  it('is not committed until the release, so a drag can still be re-aimed', () => {
+    const state = field();
+    const ctx = makeToolCtx(state, exec(state), 1, { eraserShape: 'rect' });
+    const eraser = new EraserTool();
+    eraser.onPointerDown(cell(m(3, 3)), point(m(3, 3)), ctx);
+    eraser.onPointerMove(cell(m(9, 9)), point(m(9, 9)), ctx);
+    expect(cleared(state)).toBe(0); // still only a ghost
+    eraser.onPointerUp(cell(m(5, 5)), point(m(5, 5)), ctx);
+    expect(cleared(state)).toBe(3 * 3); // the release decides, not the travel
+  });
+
+  it('Shift squares a rectangle off, exactly as it does for the brush', () => {
+    const state = field();
+    dragShape(state, 'rect', m(2, 2), m(8, 4), true);
+    // The longer leg wins: a 7x7 square, not the 7x3 the pointer described.
+    expect(cleared(state)).toBe(7 * 7);
+    expect(state.cells[8]![8]!.terrain).toBeNull();
+  });
+
+  it('the dab is untouched: it erases as it travels, under the brush', () => {
+    const state = field();
+    const ctx = makeToolCtx(state, exec(state), 1, { eraserShape: 'free' });
+    const eraser = new EraserTool();
+    eraser.onPointerDown(cell(m(4, 4)), point(m(4, 4)), ctx);
+    expect(cleared(state)).toBe(1); // taken on the press, not held for the release
+    eraser.onPointerMove(cell(m(5, 4)), point(m(5, 4)), ctx);
+    expect(cleared(state)).toBe(2);
+    eraser.onPointerUp(cell(m(5, 4)), point(m(5, 4)), ctx);
+    expect(cleared(state)).toBe(2);
+  });
+
+  it('a whole shape is ONE undo step', () => {
+    const state = field();
+    const e = exec(state);
+    const ctx = makeToolCtx(state, e, 1, { eraserShape: 'rect' });
+    const before = e.historyDepth();
+    const eraser = new EraserTool();
+    eraser.onPointerDown(cell(m(3, 3)), point(m(3, 3)), ctx);
+    eraser.onPointerMove(cell(m(6, 6)), point(m(6, 6)), ctx);
+    eraser.onPointerUp(cell(m(6, 6)), point(m(6, 6)), ctx);
+    expect(cleared(state)).toBe(16);
+    expect(e.historyDepth()).toBe(before + 1);
   });
 });

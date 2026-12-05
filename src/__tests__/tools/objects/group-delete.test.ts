@@ -7,19 +7,16 @@
  * is a normal partial outcome (a calm toast); nothing removed at all is a refusal of the whole
  * request, reported the same way a single blocked removal always has (`validation-failed`).
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { CommandExecutor } from '../../../core/commands/command-executor';
-import { EventBus } from '../../../core/commands/event-bus';
 import { __setCatalogItem } from '../../../state/catalog';
 import { CommandType } from '../../../core/model/types';
 import type { GridState, PlacedObject } from '../../../core/model/types';
-import type { EditorEvents } from '../../../state/editing/events';
 import { makeState, makeExecutor } from '../../_support/map-state';
 import { deleteGroup } from '../../../tools/objects/group-actions';
-import { deleteSelection } from '../../../editor/editing/group-edit';
 import { useEditorStore } from '../../../state/store';
 import { COMMAND_BY_ID } from '../../../editor/commands/commands';
-import { resetStore, setStoreState } from '../../_support/store';
+import { resetStore } from '../../_support/store';
 import { ItemCategory } from '../../../config/catalog/categories';
 
 beforeEach(resetStore);
@@ -103,76 +100,6 @@ describe('deleteGroup', () => {
     expect(res).toEqual({ deleted: 2, kept: 0, refusal: null });
     expect(gs.objects.size).toBe(0);
     expect(deleteGroup(exec, gs, ['ghost'])).toEqual({ deleted: 0, kept: 0, refusal: null });
-  });
-
-  describe('the onWillRemove hook (widened from the single-object trigger)', () => {
-    it('fires for every member actually removed, not for a kept (locked) one', () => {
-      const { gs, exec } = mapWith([
-        { id: 'a', x: 4, y: 4 }, { id: 'b', x: 6, y: 4 }, { id: 'plaza', x: 10, y: 10, locked: true },
-      ]);
-      const animated: string[] = [];
-      const result = deleteGroup(exec, gs, ['a', 'b', 'plaza'], (obj) => animated.push(obj.id));
-      expect(result).toEqual({ deleted: 2, kept: 1, refusal: null });
-      expect(animated.sort()).toEqual(['a', 'b']);
-    });
-
-    it('never fires when nothing is removed (a locked-only selection refuses outright)', () => {
-      const { gs, exec } = mapWith([{ id: 'plaza', x: 10, y: 10, locked: true }]);
-      const animated: string[] = [];
-      expect(deleteGroup(exec, gs, ['plaza'], (obj) => animated.push(obj.id)).deleted).toBe(0);
-      expect(animated).toEqual([]);
-    });
-  });
-});
-
-describe('the report a selection delete gives', () => {
-  it('a refusal (nothing removed) fires validation-failed, never the calm toast', () => {
-    const { gs, exec } = mapWith([{ id: 'plaza', x: 10, y: 10, locked: true }]);
-    const bus = new EventBus<EditorEvents>();
-    const seen: { cmd: unknown; errors: { ruleId: string }[] }[] = [];
-    bus.on('validation-failed', (payload) => seen.push(payload));
-    const t = vi.fn((key: string) => key);
-    setStoreState({ gridState: gs, commandExecutor: exec, eventBus: bus });
-    deleteSelection(t, ['plaza']);
-    expect(seen).toHaveLength(1);
-    expect(seen[0]?.errors[0]?.ruleId).toBe('V-LOCK-02');
-    expect(t).not.toHaveBeenCalled();
-  });
-
-  it('a partial result (one kept among several) shows the SINGULAR kept toast, not an error', () => {
-    const { gs, exec } = mapWith([{ id: 'a', x: 4, y: 4 }, { id: 'plaza', x: 10, y: 10, locked: true }]);
-    const bus = new EventBus<EditorEvents>();
-    let failed = false;
-    bus.on('validation-failed', () => { failed = true; });
-    const t = vi.fn((key: string, params?: Record<string, string | number>) => `${key}:${params?.n}`);
-    setStoreState({ gridState: gs, commandExecutor: exec, eventBus: bus });
-    deleteSelection(t, ['a', 'plaza']);
-    expect(failed).toBe(false);
-    expect(t).toHaveBeenCalledWith('toast.group_delete_kept', { n: 1 });
-  });
-
-  it('a partial result with more than one kept member shows the PLURAL kept toast', () => {
-    const { gs, exec } = mapWith([
-      { id: 'a', x: 4, y: 4 },
-      { id: 'p1', x: 10, y: 10, locked: true }, { id: 'p2', x: 12, y: 10, locked: true },
-    ]);
-    const bus = new EventBus<EditorEvents>();
-    const t = vi.fn((key: string, params?: Record<string, string | number>) => `${key}:${params?.n}`);
-    setStoreState({ gridState: gs, commandExecutor: exec, eventBus: bus });
-    deleteSelection(t, ['a', 'p1', 'p2']);
-    expect(t).toHaveBeenCalledWith('toast.group_delete_kept', { n: 2 });
-  });
-
-  it('everything removed reports nothing at all', () => {
-    const { gs, exec } = mapWith([{ id: 'a', x: 4, y: 4 }, { id: 'b', x: 6, y: 4 }]);
-    const bus = new EventBus<EditorEvents>();
-    let firedAnything = false;
-    bus.on('validation-failed', () => { firedAnything = true; });
-    const t = vi.fn();
-    setStoreState({ gridState: gs, commandExecutor: exec, eventBus: bus });
-    deleteSelection(t, ['a', 'b']);
-    expect(firedAnything).toBe(false);
-    expect(t).not.toHaveBeenCalled();
   });
 });
 

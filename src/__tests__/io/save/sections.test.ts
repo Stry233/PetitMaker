@@ -2,11 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { carrying, serializeWithSections, sectionSizeFormats, verifyIntegrity, type ExportJsonOptions, type SectionKey } from '../../../io/save/sections';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
-import { makeState } from '../../_support/map-state';
+import { makeState, makeExecutor } from '../../_support/map-state';
 import { roundLoad } from '../../../core/model/load';
 import { catalogLoadValue } from '../../../state/catalog';
 import { placedLoad } from '../../../state/map-stats';
-import { TerrainType } from '../../../core/model/types';
+import { CommandType, TerrainType } from '../../../core/model/types';
+import type { PersistedCamera } from '../../../io/save/format';
+import { applyOptionalSections } from '../../../io/import/sections-restore';
 import { defaultConfig } from '../../../tools/generation/recipe';
 import { exportable } from '../../_support/exportable';
 
@@ -175,5 +177,88 @@ describe('the statistics section', () => {
     expect(stats.objects.total).toBe(2);
     expect(stats.load.total).toBe(catalogLoadValue('tree-apple'));
     expect(stats.load.total).toBe(placedLoad(s.objects.get('apple')!) + placedLoad(s.objects.get('patch')!));
+  });
+});
+
+/** The whole loop: real edits, an export carrying every section, a plain load, the sections restored
+ *  over a fresh executor, then an undo that reverts the imported stroke. */
+describe('a sectioned save, exported and opened again', () => {
+  it('round-trips cells/objects/notes and restores an undoable history', () => {
+    // Five PaintTerrain commands, then commitStroke.
+    const state = makeState(16, 16);
+    const exec = makeExecutor(state);
+    const startSize = exec.beginStroke();
+    for (let i = 0; i < 5; i++) {
+      const result = exec.execute({
+        type: CommandType.PaintTerrain,
+        cells: [{ x: 2 + i, y: 3 }],
+        terrainType: TerrainType.Mountain,
+        elevation: 1,
+      });
+      expect(result.success).toBe(true);
+    }
+    const violations = startSize.commit();
+    expect(violations).toEqual([]);
+    // commitStroke folds the five paints into one undo entry: a gesture is one atomic undo step.
+    expect(exec.historyDepth()).toBe(1);
+
+    state.notes = { title: 'E2E Island', description: 'built by the e2e test' };
+    state.generation = defaultConfig('designed', { maxElevation: 8, seed: 123 });
+
+    const entries = exec.getUndoEntries();
+    expect(entries.length).toBe(1);
+    const json = serializeWithSections(exportable(state), {
+      carry: carrying('annotations', 'notes', 'generation', 'provenance', 'history', 'session', 'stats', 'catalog'),
+      notes: state.notes,
+      history: { entries, depth: 'all' },
+      session: { lockedLayers: [2, 4], camera: { view2d: { x: 10, y: 20, zoom: 1.5 }, view3d: { az: 15, el: 35, dist: 1.2 } } },
+      pretty: false,
+    });
+
+    const raw = JSON.parse(json) as Record<string, unknown>;
+    expect(raw.generation).toBeDefined();
+    expect(raw.history).toBeDefined();
+    expect(raw.session).toBeDefined();
+    expect(raw.stats).toBeDefined();
+    expect(raw.catalogInfo).toBeDefined();
+    expect(raw.manifest).toBeDefined();
+    expect(raw.provenance).toBeDefined();
+
+    // A plain deserialize ignores every extra top-level key; cells, objects and notes match the source.
+    const back = deserialize(json, state.template);
+    expect(back.notes).toEqual(state.notes);
+    expect(back.cells[3]![2]!.terrain).toEqual({ type: TerrainType.Mountain, elevation: 1 });
+    expect(back.cells[3]![6]!.terrain).toEqual({ type: TerrainType.Mountain, elevation: 1 });
+    expect(back.objects.size).toBe(state.objects.size);
+    for (const [id, obj] of state.objects) {
+      if (obj.locked) continue; // the plaza is recreated fresh from the template, not round-tripped
+      expect(back.objects.get(id)).toEqual(obj);
+    }
+
+    // applyOptionalSections restores generation, session and history on a fresh executor.
+    const freshExec = makeExecutor(back);
+    const locked: number[] = [];
+    let camera: PersistedCamera | null = null;
+    expect(freshExec.canUndo()).toBe(false);
+
+    const result = applyOptionalSections(raw, {
+      executor: freshExec,
+      state: back,
+      setLayerLocked: (layer) => locked.push(layer),
+      setCamera: (c) => { camera = c; },
+    });
+
+    expect(result.restored.sort()).toEqual(['generation', 'history', 'session']);
+    expect(result.dropped).toEqual([]);
+    expect(back.generation?.seed).toBe(123);
+    expect(locked).toEqual([2, 4]);
+    expect(camera).toEqual({ view2d: { x: 10, y: 20, zoom: 1.5 }, view3d: { az: 15, el: 35, dist: 1.2 } });
+    expect(raw.session).toEqual({ v: 1, lockedLayers: [2, 4] });
+
+    expect(freshExec.canUndo()).toBe(true);
+    freshExec.undo();
+    // The stroke is one undo entry, so a single undo reverts every painted cell, including the last (x=6, y=3).
+    expect(back.cells[3]![6]!.terrain).toBeNull();
+    expect(back.cells[3]![2]!.terrain).toBeNull();
   });
 });

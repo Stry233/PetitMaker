@@ -69,7 +69,7 @@ export interface VideoFrames {
 }
 
 /** The parts of a video element playback reads; an `HTMLVideoElement` is one. */
-export interface PlaybackElement extends EventTarget {
+interface PlaybackElement extends EventTarget {
   readonly duration: number;
   readonly ended: boolean;
   readonly readyState: number;
@@ -98,7 +98,7 @@ const DROP_WINDOW = 120;
 const DROP_SHARE = 0.05;
 const MIN_RATE = 0.125;
 /** A video whose first frame has not loaded within this long cannot be read here, in ms. */
-export const OPEN_TIMEOUT_MS = 15_000;
+const OPEN_TIMEOUT_MS = 15_000;
 /** A seek that does not land within this long fetches nothing, in ms. */
 const SEEK_TIMEOUT_MS = 4000;
 
@@ -130,7 +130,7 @@ function once(
  * decoded (`decoded`), that count says how many went unpresented whatever the frame rate; the gaps
  * say where. Pure, so it is tested on its own.
  */
-export class FramePacer {
+class FramePacer {
   private readonly gaps: number[] = [];
   private last = -1;
   private seen = 0;
@@ -233,7 +233,7 @@ async function seekTo(el: PlaybackElement, time: number, interval: number, signa
  * one is handed over, unless `wanted` filters the frames; when more than `DROP_SHARE` of the
  * frames could be neither presented nor fetched, it rejects with `VideoBusyError`.
  */
-export function playFrames(
+function playFrames(
   el: PlaybackElement, draw: () => VideoFrameImage, sink: FrameSink, options: PlayOptions, pacer = new FramePacer(options.rate),
 ): Promise<void> {
   const request = el.requestVideoFrameCallback!.bind(el);

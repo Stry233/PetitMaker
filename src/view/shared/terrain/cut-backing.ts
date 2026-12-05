@@ -103,7 +103,7 @@ export function cutBackingByCorner(
  *  two blocks that touch only at a point, and you could then walk between them), which is a question about
  *  a fillet. A corner already cut asks a different one — what shows behind it — and answering it adds
  *  nothing, so the pinch has no say. */
-export function cornerEdgeCoverTier(
+function cornerEdgeCoverTier(
   neighborAt: (dx: number, dy: number) => TerrainCell | null | undefined,
   i: number, type: TerrainType,
 ): number {
@@ -123,7 +123,7 @@ export function cornerEdgeCoverTier(
  *     (an elevated pool's rim at the same level, or a wall the water laps). A mountain that doesn't reach
  *     the water's layer (e.g. an L2 cliff beside an L0 river) is not its bank — the cut reveals ground.
  *  0 = nothing meets it; the cut falls through to bare ground (the BaseLayer zone shows — a shore/bank). */
-export function cornerRevealTier(
+function cornerRevealTier(
   neighborAt: (dx: number, dy: number) => TerrainCell | null | undefined,
   i: number, type: TerrainType, top: number,
 ): number {

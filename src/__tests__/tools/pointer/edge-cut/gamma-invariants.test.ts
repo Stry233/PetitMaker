@@ -5,6 +5,7 @@
  * and editing must not remove a cell's structural terrain.
  */
 import { describe, it, expect } from 'vitest';
+import fc from 'fast-check';
 import { readFileSync } from 'node:fs';
 import { deserialize } from '../../../_support/save-file';
 import { getMapTemplate } from '../../../../config/maps';
@@ -20,6 +21,7 @@ import { makeState, makeExecutor, reconcileArgs } from '../../../_support/map-st
 import { makeToolCtx, arm } from '../../../_support/tool-ctx';
 import { roadLookup } from '../../../../state/object-index';
 import { cell, point } from '../../../_support/grid';
+import { runs, steps } from '../../../_support/property';
 
 const FIXTURES = 'src/__tests__/fixtures/gamma-maps';   // vitest runs from the repo root
 const MAPS = ['report-1.json', 'report-2.json', 'report-3.json', 'report-4.json'];
@@ -115,16 +117,6 @@ describe('the maps that were reported broken', () => {
 
 const MICRO = { x: 0, y: 0 };
 
-/** mulberry32: the repo's seeded generator, so a failure replays exactly. */
-function rng(seed: number): () => number {
-  return () => {
-    seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /** The structural surface of every cell, fillets discounted: decoration is not mass. */
 function massOf(state: GridState): Map<string, number> {
   const out = new Map<string, number>();
@@ -137,54 +129,44 @@ function massOf(state: GridState): Map<string, number> {
 
 describe('random painting and cutting', () => {
   it('never leaves a violation behind, and never loses a block', () => {
-    const failures: string[] = [];
-    for (let seed = 1; seed <= 80 && failures.length < 5; seed++) {
-      const rand = rng(seed);
-      // The mode is drawn before the brush size, which `makeToolCtx`'s argument order would reverse.
-      const autoEdgeCut = rand() < 0.5 ? 'round' : 'rect';
+    const at = fc.integer({ min: 6, max: 17 });
+    const stroke = fc.oneof(
+      { arbitrary: fc.record({ k: fc.constant('paint' as const), x: at, y: at, thickness: fc.integer({ min: 1, max: 3 }), shape: fc.constantFrom('free' as const, 'rect' as const), dx: fc.nat(4), dy: fc.nat(4) }), weight: 7 },
+      { arbitrary: fc.record({ k: fc.constant('cut' as const), x: at, y: at }), weight: 3 },
+    );
+    const session = fc.record({ autoEdgeCut: fc.constantFrom('round' as const, 'rect' as const), brushSize: fc.integer({ min: 1, max: 3 }), strokes: steps(stroke, 14) });
+    fc.assert(fc.property(session, ({ autoEdgeCut, brushSize, strokes }) => {
       const state = makeState(24, 24);
       const ex = makeExecutor(state);
-      const ctx = makeToolCtx(state, ex, 1 + Math.floor(rand() * 3), { autoEdgeCut });
+      const ctx = makeToolCtx(state, ex, brushSize, { autoEdgeCut });
       const paint = new DrawingTool();
       arm(ctx, { contentType: 'mountain' });
       const cut = new EdgeCutTool();
-      const log: string[] = [];
       let mass = massOf(state);
 
-      for (let step = 0; step < 14; step++) {
-        const x = 6 + Math.floor(rand() * 12), y = 6 + Math.floor(rand() * 12);
-        if (rand() < 0.7) {
-          const thickness = 1 + Math.floor(rand() * 3);
-          arm(ctx, { terrainThickness: thickness, shape: rand() < 0.5 ? 'free' : 'rect' });
+      strokes.forEach((s, step) => {
+        const { x, y } = s;
+        if (s.k === 'paint') {
+          arm(ctx, { terrainThickness: s.thickness, shape: s.shape });
           paint.onActivate(ctx);
-          const to = { x: Math.min(20, x + Math.floor(rand() * 5)), y: Math.min(20, y + Math.floor(rand() * 5)) };
+          const to = { x: Math.min(20, x + s.dx), y: Math.min(20, y + s.dy) };
           paint.onPointerDown(cell({ x, y }), point(MICRO), ctx);
           paint.onPointerMove(cell(to), point(MICRO), ctx);
           paint.onPointerUp(cell(to), point(MICRO), ctx);
-          log.push(`paint ${ctx.arming.shape} T${thickness} ${x},${y}->${to.x},${to.y}`);
         } else {
           cut.onActivate(ctx);
           cut.onPointerDown(cell({ x, y }), point({ x, y }), ctx);
-          log.push(`cut ${x},${y}`);
         }
 
         const bad = violations(state);
-        const lost: MacroCoord[] = [];
         const now = massOf(state);
         // Painting only adds height, so a cell whose surface dropped lost a block.
-        for (const [k, h] of mass) {
-          if ((now.get(k) ?? 0) < h) lost.push({ x: Number(k.split(',')[0]), y: Number(k.split(',')[1]) });
-        }
-        if (bad.length > 0 || lost.length > 0) {
-          failures.push(`seed ${seed} step ${step}: `
-            + (bad.length ? `${bad[0]!.why} at ${bad[0]!.x},${bad[0]!.y}` : `lost mass at ${lost.map((c) => `${c.x},${c.y}`).join(' ')}`)
-            + `\n      ${log.join('\n      ')}`);
-          break;
-        }
+        const lost = [...mass].filter(([k, h]) => (now.get(k) ?? 0) < h).map(([k]) => k);
+        expect(bad.slice(0, 1), `step ${step}: a violation`).toEqual([]);
+        expect(lost, `step ${step}: lost mass`).toEqual([]);
         mass = now;
-      }
-    }
-    expect(failures.join('\n---\n')).toBe('');
+      });
+    }), runs(80));
   });
 });
 

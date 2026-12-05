@@ -193,7 +193,7 @@ describe('landMacroRun', () => {
     expect(terrainAt(w.state, 7, 7)).toBe(TerrainType.Mountain);
     expect(after(w, sources)).toMatchInlineSnapshot(`
       {
-        "events": "cells-changed history-changed cells-changed history-changed",
+        "events": "cells-changed history-changed cells-changed history-changed*2",
         "ran": "Procedural",
         "stack": "Human",
         "undo": 1,
@@ -249,7 +249,7 @@ describe('agent stroke runners', () => {
     expect(terrainAt(w.state, 7, 7)).toBe(TerrainType.Mountain);
     expect(after(w, sources)).toMatchInlineSnapshot(`
       {
-        "events": "cells-changed history-changed cells-changed history-changed",
+        "events": "cells-changed history-changed cells-changed history-changed*2",
         "ran": "AiWrite",
         "stack": "Human",
         "undo": 1,
@@ -334,7 +334,7 @@ describe('generation landing and clearing', () => {
     expect(terrainAt(w.state, 7, 7)).toBe(TerrainType.Mountain);
     expect(after(w, sources)).toMatchInlineSnapshot(`
       {
-        "events": "cells-changed history-changed cells-changed history-changed cells-changed history-changed",
+        "events": "cells-changed history-changed cells-changed history-changed cells-changed history-changed*2",
         "ran": "Procedural",
         "stack": "Human",
         "undo": 1,
@@ -504,7 +504,7 @@ describe('group transform', () => {
     expect(res.moved).toBe(2);
     expect(after(w)).toMatchInlineSnapshot(`
       {
-        "events": "cells-changed history-changed cells-changed history-changed cells-changed history-changed cells-changed history-changed objects-changed",
+        "events": "cells-changed history-changed cells-changed history-changed cells-changed history-changed cells-changed history-changed*2 objects-changed",
         "stack": "Human",
         "undo": 1,
       }
@@ -654,7 +654,7 @@ describe('planet-session plaza edits', () => {
     expect(removeSessionLandmark().success).toBe(true);
     expect(left(w)).toMatchInlineSnapshot(`
       {
-        "events": "cells-changed history-changed objects-changed validation-failed cells-changed history-changed cells-changed history-changed objects-changed cells-changed history-changed objects-changed",
+        "events": "cells-changed history-changed objects-changed validation-failed cells-changed history-changed cells-changed history-changed*2 objects-changed cells-changed history-changed objects-changed",
         "stack": "Human",
         "undo": 3,
       }

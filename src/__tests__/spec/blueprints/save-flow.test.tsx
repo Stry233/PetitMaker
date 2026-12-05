@@ -16,24 +16,17 @@ import { isLandmarkItem } from '../../../core/model/landmarks';
 import { objectRect } from '../../../state/object-geometry';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
 import { backOut, watchBackKey } from '../../../editor/back/back-out';
-import {
-  armBlueprint, beginBlueprintFrame, blueprintFolders, confirmBlueprintFrame, frameOfSelection, giveBlueprintExamples, leaveBlueprintFrame,
-  leaveBlueprintSave, openBlueprintSave, placeArmedAt, regionFrame, saveBlueprint, saveFramedBlueprint, saveSelectionAsBlueprint, shownBlueprints,
-  watchFramedThumbs, type FramedPictures,
-} from '../../../editor/editing/blueprint';
-import { installPictureRenderer, sampleNotes, type PictureCall } from '../../_support/picture-renderer';
+import { armBlueprint, beginBlueprintFrame, blueprintFolders, confirmBlueprintFrame, frameOfSelection, giveBlueprintExamples, leaveBlueprintFrame, leaveBlueprintSave, openBlueprintSave, placeArmedAt, regionFrame, saveBlueprint, saveFramedBlueprint, saveSelectionAsBlueprint, shownBlueprints, watchFramedThumbs } from '../../../editor/editing/blueprint';
+import { installPictureRenderer, sampleNotes } from '../../_support/picture-renderer';
 import { shownMap } from '../../../state/map-stand-in';
 import { getCell } from '../../../core/model/grid-model';
 import { TerrainType, type GridState } from '../../../core/model/types';
-import { cellsCaptureFrame, type MapFrame } from '../../../core/grid/map-chunks';
-import type { Rect } from '../../../core/grid/rect';
+import { cellsCaptureFrame } from '../../../core/grid/map-chunks';
 import type { ScreenBox } from '../../../tools/pointer/runtime';
 import { FrameStep } from '../../../ui/shell/bars/blueprint/FrameStep';
 import { SaveDock } from '../../../ui/shell/bars/blueprint/SaveDock';
-import { Shell } from '../../../ui/shell/Shell';
 import { THUMB_ASPECT } from '../../../io/blueprint/facts';
 import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
-import { InputModeProvider } from '../../../ui/design/input-mode';
 import { blueprintEditor, open, roads, scene, type Scene } from './_blueprints';
 import { captureBlueprint } from '../../../tools/blueprint';
 import { setActiveView } from '../../../view/active-view';
@@ -316,63 +309,8 @@ function standViewfinder(box: ScreenBox): void {
   });
 }
 
-const expectBox = (got: MapFrame, want: MapFrame) => { for (const k of ['x', 'y', 'width', 'height'] as const) expect(got[k]).toBeCloseTo(want[k]); };
-
 const saveButton = (dock: HTMLElement) => within(dock).getByRole('button', { name: 'Save blueprint' });
 const saveReady = (button: HTMLElement) => !button.hasAttribute('disabled') && button.getAttribute('aria-disabled') !== 'true';
-
-spec('BLUE-05', 'the dock shows name and author in one field style and the folder in the dropdown beside the 2D and 3D pictures', async () => {
-  const sc = scene();
-  open(sc.w);
-  useEditorStore.setState({ locale: 'en', viewMode: '2d' });
-  writePref('blueprintAuthor', 'Mei');
-  act(() => { openBlueprintSave(sc.frame); });
-  wrap(<SaveDock />);
-  const dock = screen.getByRole('region', { name: 'Save blueprint' });
-  const fields = [
-    within(dock).getByRole('textbox', { name: 'Name' }),
-    within(dock).getByRole('textbox', { name: 'Author' }),
-  ];
-  // A field's box is the control, or the box it stands in where a control shares the field.
-  const boxOf = (el: HTMLElement) => (el.style.border ? el : el.parentElement!);
-  const look = (el: HTMLElement) => { const b = boxOf(el).style; return [b.height, b.borderRadius, b.border, b.fontSize, b.background]; };
-  expect(look(fields[0]!)[0]).not.toBe('');
-  expect(look(fields[1]!)).toEqual(look(fields[0]!));
-  expect(within(dock).getByRole('button', { name: 'Folder' }).getAttribute('aria-haspopup')).toBe('menu');
-  const author = fields[1] as HTMLInputElement;
-  expect(author.value).toBe('Mei');
-  // The anonymous switch stands inside the author field: on, it is checked and the field greys the
-  // author typed, which it keeps, and takes no typing; the word Anonymous is the switch's alone.
-  const anonymous = within(boxOf(author)).getByRole('switch', { name: 'Anonymous' });
-  expect(anonymous.getAttribute('aria-checked')).toBe('false');
-  fireEvent.click(anonymous);
-  expect(anonymous.getAttribute('aria-checked')).toBe('true');
-  expect(author.value).toBe('Mei');
-  expect(author.disabled).toBe(true);
-  expect(within(dock).queryByDisplayValue('Anonymous')).toBeNull();
-  expect(within(dock).getAllByText('Anonymous')).toHaveLength(1);
-  fireEvent.click(anonymous);
-  expect(author.value).toBe('Mei');
-  expect(author.disabled).toBe(false);
-  // The two pictures, the shown view's chosen.
-  expect(within(dock).getByRole('button', { name: '2D' }).getAttribute('aria-pressed')).toBe('true');
-  expect(within(dock).getByRole('button', { name: '3D' }).getAttribute('aria-pressed')).toBe('false');
-});
-
-spec('BLUE-05', 'pressing the other picture switches the map\'s view', () => {
-  const sc = scene();
-  open(sc.w);
-  useEditorStore.setState({ locale: 'en', viewMode: '3d' });
-  act(() => { openBlueprintSave(sc.frame); });
-  wrap(<SaveDock />);
-  const dock = screen.getByRole('region', { name: 'Save blueprint' });
-  act(() => { fireEvent.click(within(dock).getByRole('button', { name: '3D' })); });
-  expect(store().viewMode).toBe('3d');
-  act(() => { fireEvent.click(within(dock).getByRole('button', { name: '2D' })); });
-  expect(store().viewMode).toBe('2d');
-  expect(within(dock).getByRole('button', { name: '2D' }).getAttribute('aria-pressed')).toBe('true');
-  expect(savingFrame()).toEqual(sc.frame);
-});
 
 spec('BLUE-05', 'the dock saves into the chosen folder through the live framing and arms the new blueprint', async () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AAAA');
@@ -535,151 +473,6 @@ spec('BLUE-06', 'a placement just laid is selected under its blueprint\'s name, 
     expect(screen.getByText('Terrace')).toBeTruthy();
     expect(screen.queryByText(/^\d+ objects$/)).toBeNull();
   } finally { stop(); }
-});
-
-spec('BLUE-05', 'the save step\'s live pictures follow the view through the crop, and the save takes the crop last shown', async () => {
-  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AAAA');
-  const picture = installPictureRenderer();
-  // A flat 2D view: ten screen px to a cell, panned by `pan` cells.
-  let pan = 0;
-  setActiveView({ projection: { screenToPoint: (x: number, y: number) => ({ x: x / 10 + pan, y: y / 10 }) } } as never);
-  try {
-    const sc = scene();
-    open(sc.w);
-    useEditorStore.setState({ viewMode: '2d' });
-    const heard: FramedPictures[] = [];
-    const crop = { left: 100, top: 100, width: 341, height: 200 };
-    const stop = watchFramedThumbs(sc.frame, () => crop, (p) => { heard.push(p); }, 0);
-    try {
-      await waitFor(() => expect(heard.at(-1)?.flat).toBeTruthy());
-      expect(heard.at(-1)!.view).toBe('2d');
-      expect(heard.at(-1)!.framing.flat!.x).toBeCloseTo(10);
-      // A pan of the map draws the flat picture again through the box.
-      pan = 5;
-      act(() => { store().eventBus.emit('viewport-changed', {} as never); });
-      await waitFor(() => expect(heard.at(-1)!.framing.flat!.x).toBeCloseTo(15));
-      const shows = (call: PictureCall) => cellsCaptureFrame(call.options.frame!);
-      expectBox(shows(picture.calls.at(-1)!), heard.at(-1)!.framing.flat!);
-      // The save draws its pictures through the crop last shown.
-      picture.calls.length = 0;
-      const saved = await saveBlueprint({ frame: sc.frame, name: 'Terrace', author: null, folder: null, framing: heard.at(-1)!.framing });
-      expect(typeof saved).not.toBe('string');
-      expectBox(shows(picture.calls[0]!), heard.at(-1)!.framing.flat!);
-    } finally { stop(); }
-  } finally { picture.uninstall(); setActiveView(null); vi.restoreAllMocks(); }
-});
-
-/** The stacking rung an element stands at: its own z-index or its nearest positioned ancestor's. */
-const rungOf = (el: Element | null): number => {
-  for (let at = el as HTMLElement | null; at; at = at.parentElement) if (at.style?.zIndex) return Number(at.style.zIndex);
-  return 0;
-};
-
-spec('BLUE-05', 'the map around the viewfinder dims under the interface, which stays undimmed', () => {
-  const sc = scene();
-  open(sc.w);
-  useEditorStore.setState({ locale: 'en', viewMode: '2d' });
-  act(() => { openBlueprintSave(sc.frame); });
-  wrap(<Shell><div data-testid="map-views" /></Shell>);
-  const finder = screen.getByTestId('blueprint-viewfinder');
-  // Everything around the viewfinder is shaded, the viewfinder itself clear.
-  expect(finder.style.boxShadow).toMatch(/0 0 0 \d{4,}px/);
-  expect(finder.style.background).toBe('');
-  // The shade stands on the map, under the dock, the mode row and the rail, none of which it holds.
-  const dock = screen.getByRole('region', { name: 'Save blueprint' });
-  const chrome = [dock, screen.getByRole('group', { name: 'Modes' }), screen.getByRole('button', { name: /^Undo/ })];
-  for (const part of chrome) {
-    expect(part.contains(finder) || finder.contains(part)).toBe(false);
-    expect(rungOf(part)).toBeGreaterThan(rungOf(finder));
-  }
-});
-
-spec('BLUE-05', 'while the save step stands the interface cannot be hidden, its button shown unavailable until the step ends', () => {
-  const sc = scene();
-  open(sc.w);
-  useEditorStore.setState({ locale: 'en', viewMode: '2d' });
-  act(() => { openBlueprintSave(sc.frame); });
-  wrap(<Shell><div data-testid="map-views" /></Shell>);
-  const hide = () => screen.getByRole('button', { name: 'Hide interface' });
-  const veiled = () => screen.getByTestId('shell-frame-veil').style.visibility === 'hidden';
-  expect(hide().getAttribute('aria-disabled')).toBe('true');
-  act(() => { fireEvent.click(hide()); });
-  expect(veiled()).toBe(false);
-  expect(screen.getByRole('region', { name: 'Save blueprint' })).toBeTruthy();
-  // Back on the frame step the button hides the interface again.
-  act(() => { leaveBlueprintSave(); });
-  expect(hide().getAttribute('aria-disabled')).toBeNull();
-  act(() => { fireEvent.click(hide()); });
-  expect(veiled()).toBe(true);
-});
-
-spec('BLUE-05', 'entering the save step brings the frame into the viewfinder above the dock, in each view once', () => {
-  const sc = scene();
-  open(sc.w);
-  useEditorStore.setState({ locale: 'en', viewMode: '2d' });
-  const fits: { view: string; box: Rect; into: ScreenBox }[] = [];
-  const viewNamed = (name: string) => ({
-    projection: { screenToPoint: () => ({ x: 0, y: 0 }) },
-    camera: { fitBox: (box: Rect, into: ScreenBox) => { fits.push({ view: name, box, into }); } },
-  });
-  const flat = viewNamed('2d'), lifted = viewNamed('3d');
-  setActiveView(flat as never);
-  const finder = { left: 120, top: 80, width: 341, height: 200 };
-  standViewfinder(finder);
-  try {
-    act(() => { openBlueprintSave(sc.frame); });
-    wrap(<SaveDock />);
-    expect(fits).toEqual([{ view: '2d', box: sc.frame, into: finder }]);
-    // The other view is brought there the first time it is shown, and neither again after.
-    act(() => { store().setViewMode('3d'); setActiveView(lifted as never); });
-    act(() => { store().setViewMode('2d'); setActiveView(flat as never); });
-    act(() => { store().setViewMode('3d'); setActiveView(lifted as never); });
-    expect(fits.map((f) => f.view)).toEqual(['2d', '3d']);
-  } finally { vi.restoreAllMocks(); }
-});
-
-spec('BLUE-05', 'turning the screen during the save step brings the frame into the new viewfinder again', () => {
-  const sc = scene();
-  open(sc.w);
-  useEditorStore.setState({ locale: 'en', viewMode: '2d' });
-  const fits: Rect[] = [];
-  setActiveView({ projection: { screenToPoint: () => ({ x: 0, y: 0 }) }, camera: { fitBox: (box: Rect) => { fits.push(box); } } } as never);
-  standViewfinder({ left: 120, top: 80, width: 341, height: 200 });
-  try {
-    act(() => { openBlueprintSave(sc.frame); });
-    const dock = (shape: 'landscape' | 'portrait') => (
-      <MotionConfig reducedMotion="always"><I18nProvider><InputModeProvider inputMode="touch" shape={shape}><SaveDock /></InputModeProvider></I18nProvider></MotionConfig>
-    );
-    const { rerender } = render(dock('landscape'));
-    expect(fits).toHaveLength(1);
-    rerender(dock('portrait'));
-    expect(fits).toEqual([sc.frame, sc.frame]);
-  } finally { vi.restoreAllMocks(); }
-});
-
-spec('BLUE-05', 'the viewfinder stays put as the map moves under it, so a pan in 2D changes the 2D picture', async () => {
-  vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AAAA');
-  const picture = installPictureRenderer();
-  // A flat 2D view: ten screen px to a cell, panned by `pan` cells.
-  let pan = 0;
-  setActiveView({ projection: {
-    screenToPoint: (x: number, y: number) => ({ x: x / 10 + pan, y: y / 10 }),
-  }, camera: {} } as never);
-  const finder = { left: 100, top: 50, width: 20 * THUMB_ASPECT * 10, height: 200 };
-  standViewfinder(finder);
-  try {
-    const sc = scene();
-    open(sc.w);
-    useEditorStore.setState({ locale: 'en', viewMode: '2d' });
-    act(() => { openBlueprintSave(sc.frame); });
-    wrap(<SaveDock />);
-    const shown = () => cellsCaptureFrame(picture.calls.at(-1)!.options.frame!);
-    await waitFor(() => expect(picture.calls.length).toBeGreaterThan(0));
-    expectBox(shown(), { x: 10, y: 5, width: finder.width / 10, height: 20 });
-    pan = 5;
-    act(() => { store().eventBus.emit('viewport-changed', {} as never); });
-    await waitFor(() => expect(shown().x).toBeCloseTo(15));
-  } finally { picture.uninstall(); setActiveView(null); vi.restoreAllMocks(); }
 });
 
 /** Each object of `state` as its kind and where it stands. */

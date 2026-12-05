@@ -1,20 +1,30 @@
-/** Road drag and network acceptance: complete previews, connectivity, materials, widths and undo. */
+/** Road drag and network acceptance: complete previews, connectivity, materials, widths, refusals and undo. */
 import { placeObjectCommand } from '../../../../core/model/command-build';
 import { describe, expect, it } from 'vitest';
 import { CommandExecutor } from '../../../../core/commands/command-executor';
-import { categoryOf } from '../../../../state/catalog';
+import { categoryOf, getCatalogByCategory } from '../../../../state/catalog';
+import { getObjectIndex } from '../../../../state/object-index';
 import { objectRect } from '../../../../state/object-geometry';
 import { generateObjectId } from '../../../../core/model/object-id';
 import { MacroTool } from '../../../../tools/pointer/macros/macro-tool';
 import { applyMacro, type MacroOpts } from '../../../../tools/macros';
 import { previewMacro } from '../../../../tools/macros/runtime/preview';
 import { gateTerminalCells } from '../../../../tools/macros/roads/route';
+import { crossingExitCells } from '../../../../tools/macros/roads/network';
+import { layRoadNetwork, type RoadNetworkResult } from '../../../../tools/macros/roads/roads';
+import type { MacroContext } from '../../../../tools/macros/context';
+import { buildingGate } from '../../../../tools/placement/object';
+import { crossingEnds } from '../../../../tools/placement/crossings';
+import { NEIGHBORS4 } from '../../../../core/grid/directions';
+import { cellKey } from '../../../../core/grid/rect';
+import { templateLandmarkObjects } from '../../../../core/model/landmarks';
+import { ANCHOR_LANDMARK } from '../../../_support/anchor';
 import { clearAllObjects } from '../../../../tools/generation';
-import { cloneGridState } from '../../../../core/model/grid-model';
+import { bumpObjectsVersion, cloneGridState } from '../../../../core/model/grid-model';
 import { makeState, setTerrain, makeExecutor } from '../../../_support/map-state';
 import { makeToolCtx, type ToolCtxOver } from '../../../_support/tool-ctx';
 import type { HostedToolContext } from '../../../../tools/pointer/runtime/host';
-import { TerrainType, type Command, type GridState, type MacroCoord, type PlacedObject, type Rotation } from '../../../../core/model/types';
+import { CommandType, TerrainType, type Command, type GridState, type MacroCoord, type PlacedObject, type Rotation } from '../../../../core/model/types';
 import { defaultConfig, type GenerateConfig } from '../../../../tools/generation/recipe';
 import { CellZone } from '../../../../core/game/zones';
 import { cell, point } from '../../../_support/grid';
@@ -60,8 +70,7 @@ function generatedIsland(seed: number): Kit {
   return { state, executor, registry: executor.getRegistry() };
 }
 
-/** A 4-wide water strip capped top and bottom by mountain, so the only way across is a bridge
- *  (the ford of `road-contract.test.ts`). */
+/** A 4-wide water strip capped top and bottom by mountain, so the only way across is a bridge. */
 function ford(kit: Kit): void {
   for (let y = 0; y < SIZE; y++) {
     for (let x = 20; x <= 23; x++) {
@@ -241,6 +250,46 @@ function pairOverACrossing(): { from: MacroCoord; to: MacroCoord } {
   throw new Error('the fixture no longer offers a pair whose route takes a crossing');
 }
 
+/** Standable cells on a coarse lattice of a generated planet, paired east-west at link range, each
+ *  pair tried on its own copy until `want` holds. Throws when none does, so a fixture that cannot
+ *  pose the question fails rather than passing quietly. */
+function pairWhere(
+  seed: number,
+  want: (outcome: ReturnType<typeof applyMacro>, state: GridState) => boolean,
+): { from: MacroCoord; to: MacroCoord } {
+  const probe = generatedIsland(seed);
+  const { width: W, height: H } = probe.state.template;
+  const standable = (x: number, y: number): boolean => {
+    const c = probe.state.cells[y]?.[x];
+    if (!c || c.zone !== CellZone.Grass) return false;
+    return !c.terrain || c.terrain.type === TerrainType.Mountain;
+  };
+  for (let y = 8; y < H - 8; y += 8) {
+    for (let x = 8; x < W - 26; x += 8) {
+      if (!standable(x, y)) continue;
+      for (const span of [18, 22, 26]) {
+        if (!standable(x + span, y)) continue;
+        const trial = generatedIsland(seed);
+        const from: MacroCoord = { x, y }, to: MacroCoord = { x: x + span, y };
+        if (want(applyMacro(trial, 'road-link', { seed: 1, from, at: to }), trial.state)) return { from, to };
+      }
+    }
+  }
+  throw new Error('the fixture no longer offers a pair this case can be asked about');
+}
+
+/** Pavement stands at or beside both of a deck's entrances; the `flat` trait may leave one bare
+ *  doorstep, but a road never within a cell of the deck does not use it. */
+function expectPavementAtDeck(state: GridState, deck: PlacedObject): void {
+  const paved = new Set(roadObjects(state).map((o) => key(o.position)));
+  const near = (c: MacroCoord): boolean => paved.has(key(c))
+    || NEIGHBORS4.some(([dx, dy]) => paved.has(key({ x: c.x + dx, y: c.y + dy })));
+  const [exitA, exitB] = crossingExitCells(deck);
+  for (const end of [exitA, exitB]) {
+    expect(end.some(near), `no pavement at the deck end near ${key(end[0]!)}`).toBe(true);
+  }
+}
+
 function laidBy(kit: Kit, body: () => void): Set<string> {
   const before = new Set(kit.state.objects.keys());
   body();
@@ -331,7 +380,7 @@ describe('acceptance: the contract, through the tool', () => {
   it('a planting on the only way through is SHOWN as a loss, and the press refuses rather than laying half a road', async () => {
     const kit = makeKit();
     // A land bridge at x = 21 to 23 across a void band wider than any catalog bridge spans, so every
-    // route north to south crosses it (the bottleneck of `road-contract.test.ts`).
+    // route north to south crosses it.
     for (let y = 12; y <= 33; y++) for (let x = SHORE; x <= SIZE - 1 - SHORE; x++) {
       if (x >= 21 && x <= 23) continue;
       kit.state.cells[y]![x]!.zone = CellZone.Void;
@@ -586,24 +635,381 @@ describe('acceptance: the same taps lay the same road', () => {
     expect(first.length, 'the fixture laid nothing to compare').toBeGreaterThan(0);
     for (let n = 0; n < 9; n++) expect(shot()).toBe(first);
   });
+});
 
-  it('the offers come back in the drafting order, every time', () => {
+describe('acceptance: a press never deletes what a hand placed', () => {
+  it('the whole-map press leaves a flower standing in a house\'s gate strip', () => {
     const kit = makeKit();
-    // A lake between the taps gives more than one offer.
-    for (let y = 15; y <= 25; y++) for (let x = 18; x <= 26; x++) setTerrain(kit.state, x, y, TerrainType.Water, 0);
-    const opts: MacroOpts = { seed: 1, from: at(10, 20), at: at(34, 20) };
+    const house = place(kit, 'building-myhouse', { x: 20, y: 20 });
+    const rect = objectRect(house);
+    const { clear } = buildingGate(rect, house.rotation);
+    // A flower, since a tree keeps a cell from a house (exclusionRadius).
+    const outsideFootprint = (c: MacroCoord): boolean => !(c.x >= rect.x && c.x < rect.x + rect.w && c.y >= rect.y && c.y < rect.y + rect.h);
+    const stripCell = clear.find((c) => outsideFootprint(c) && kit.state.cells[c.y]?.[c.x])!;
+    const plant = place(kit, 'flower-rose', stripCell);
+    const flower = place(kit, 'flower-daisy', { x: 20, y: 30 });
 
-    const offers = previewMacro(kit, 'road-link', opts).offers;
-    expect(offers.length).toBeGreaterThan(1);
-    // The map's own style first, then its two alternatives.
-    const drafting = ['short', 'straight', 'scenic'];
-    const order = [...offers].sort((a, b) => drafting.indexOf(a) - drafting.indexOf(b));
-    expect(offers, 'the offers came back out of the drafting order').toEqual(order);
+    const outcome = applyMacro(kit, 'roads', { seed: 1 });
+    expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);
+    expect(kit.state.objects.has(plant.id), 'the gate-strip flower was swept').toBe(true);
+    expect(kit.state.objects.has(flower.id), 'the flower on open ground was swept').toBe(true);
+  });
 
-    for (let n = 0; n < 3; n++) {
-      const again = makeKit();
-      for (let y = 15; y <= 25; y++) for (let x = 18; x <= 26; x++) setTerrain(again.state, x, y, TerrainType.Water, 0);
-      expect(previewMacro(again, 'road-link', opts).offers).toEqual(offers);
+  it('a flower bed at a crossing\'s own 3x3 end clearance survives the press', () => {
+    const kit = makeKit();
+    ford(kit);
+    // x=18, not 19: the flat trait refuses a cell whose right neighbour is water.
+    const flowers: PlacedObject[] = [];
+    for (const y of [16, 18, 20, 22, 24]) flowers.push(place(kit, 'flower-daisy', { x: 18, y }));
+    for (const y of [16, 18, 20, 22, 24]) flowers.push(place(kit, 'flower-daisy', { x: 24, y }));
+
+    const outcome = applyMacro(kit, 'road-link', { seed: 1, from: at(10, 19), at: at(33, 19) });
+    expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);
+    const bridge = crossings(kit.state).find((o) => categoryOf(o) === ItemCategory.Bridge);
+    expect(bridge, 'a bridge stands over the ford').toBeTruthy();
+
+    const clearance = new Set<string>();
+    for (const e of crossingEnds(bridge!)) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      clearance.add(`${e.x + dx},${e.y + dy}`);
     }
+    expect(flowers.some((f) => clearance.has(key(f.position))), 'the fixture missed the reserved clearance').toBe(true);
+    for (const f of flowers) expect(kit.state.objects.has(f.id), `flower@${key(f.position)} was swept`).toBe(true);
+  });
+
+  it('a standing deck is not reported as a cell a planting holds', () => {
+    const kit = makeKit();
+    ford(kit);
+    const bridge = place(kit, 'bridge-plank', { x: 20, y: 19 });
+    const deck = objectRect(bridge);
+
+    const outcome = applyMacro(kit, 'road-link', { seed: 1, from: at(10, 19), at: at(33, 19) });
+    expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);
+    const onDeck = (outcome.blocked ?? []).filter((c) => c.x >= deck.x && c.x < deck.x + deck.w && c.y >= deck.y && c.y < deck.y + deck.h);
+    expect(onDeck, 'the bridge the route crossed came back as something in its way').toEqual([]);
+  });
+
+  it('the whole-map press crosses a standing deck too, rather than routing round it', () => {
+    const kit = makeKit();
+    ford(kit);
+    const bridge = place(kit, 'bridge-plank', { x: 20, y: 19 });
+    const west = place(kit, 'building-myhouse', { x: 8, y: 8 });
+    const east = place(kit, 'building-bamboo-cabin', { x: 30, y: 30 });
+
+    const outcome = applyMacro(kit, 'roads', { seed: 1 });
+    expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);
+    expect(crossings(kit.state).length, 'a second crossing was built beside the one already there').toBe(1);
+    const comps = components(roadWalk(kit.state));
+    const a = pieceAt(comps, west.position, 4), b = pieceAt(comps, east.position, 4);
+    expect(a, 'no street reached the west house').toBeGreaterThanOrEqual(0);
+    expect(b, 'no street reached the east house').toBeGreaterThanOrEqual(0);
+    expect(a, `the two banks came out in pieces of ${comps.map((c) => c.length).join(',')} cells`).toBe(b);
+    expectPavementAtDeck(kit.state, bridge);
+  });
+
+  it('a two-tap press lays roads, bridges and ramps, and nothing else', () => {
+    const kit = makeKit();
+    ford(kit);
+    const before = new Set(kit.state.objects.keys());
+    const outcome = applyMacro(kit, 'road-link', { seed: 1, from: at(10, 19), at: at(33, 19), width: 1 });
+    expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);
+    for (const [id, o] of kit.state.objects) {
+      if (before.has(id)) continue;
+      expect([ItemCategory.Road, ItemCategory.Bridge, ItemCategory.Ramp], `${o.catalogId} is not a road/bridge/ramp`)
+        .toContain(categoryOf(o));
+    }
+  });
+});
+
+describe('acceptance: a press that cannot route names its reason', () => {
+  it('a house on an islet too far to bridge reports "unrouted", not "place some buildings"', () => {
+    const kit = makeKit();
+    // A moat no catalog bridge or ramp spans isolates the islet's house from the strip at x<15.
+    for (let y = 3; y <= 41; y++) {
+      for (let x = 15; x <= 41; x++) {
+        if (x >= 28 && x <= 41 && y >= 10 && y <= 30) continue;
+        kit.state.cells[y]![x]!.zone = CellZone.Void;
+      }
+    }
+    place(kit, 'building-myhouse', { x: 31, y: 18 });
+
+    const outcome = applyMacro(kit, 'roads', { seed: 1 });
+    expect(outcome.changes).toBe(0);
+    expect(outcome.code, outcome.reason ?? '').toBe('unrouted');
+  });
+
+  it('a route that cannot be joined lays nothing and names where it stopped', () => {
+    // The router found a line, but the traits would not seat a crossing where the plan wanted it.
+    const { from, to } = pairWhere(7, (outcome) => outcome.changes === 0 && outcome.code === 'unjoined');
+    const kit = generatedIsland(7);
+    const before = roadObjects(kit.state).length;
+
+    const outcome = applyMacro(kit, 'road-link', { seed: 1, from, at: to });
+    expect(outcome.changes, 'a route that does not connect kept its pavement').toBe(0);
+    expect(outcome.code).toBe('unjoined');
+    expect(outcome.at, 'the refusal does not say where the road stopped').toBeTruthy();
+    expect(roadObjects(kit.state).length, 'pavement was left standing after the refusal').toBe(before);
+  });
+
+  it('one tap lays nothing without a start point, even on a building', () => {
+    const kit = makeKit();
+    const house = place(kit, 'building-myhouse', { x: 18, y: 20 }, 0);
+    const before = [...kit.state.objects.keys()].sort();
+    const outcome = applyMacro(kit, 'road-link', { seed: 1, at: { x: house.position.x + 3, y: house.position.y + 1 } });
+    expect(outcome.changes).toBe(0);
+    expect(outcome.code).toBe('no-route');
+    expect([...kit.state.objects.keys()].sort()).toEqual(before);
+  });
+});
+
+describe('acceptance: the painted region binds the press', () => {
+  it('every object a two-tap press lays lands inside the painted region', () => {
+    const kit = makeKit();
+    place(kit, 'building-myhouse', { x: 30, y: 30 });
+    const region: MacroCoord[] = [];
+    for (let y = 5; y <= 16; y++) for (let x = 5; x <= 16; x++) region.push({ x, y });
+
+    const before = new Set(kit.state.objects.keys());
+    const outcome = applyMacro(kit, 'road-link', { seed: 1, from: at(6, 10), at: at(14, 10), region });
+    expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);
+
+    const fresh = [...kit.state.objects.values()].filter((o) => !before.has(o.id));
+    expect(fresh.length).toBeGreaterThan(0);
+    for (const o of fresh) {
+      expect(o.position.x, `${o.catalogId}@${key(o.position)} strayed out of the region`).toBeGreaterThanOrEqual(5);
+      expect(o.position.x).toBeLessThanOrEqual(16);
+      expect(o.position.y).toBeGreaterThanOrEqual(5);
+      expect(o.position.y).toBeLessThanOrEqual(16);
+    }
+  });
+});
+
+describe('acceptance: a link between buildings', () => {
+  it.each([0, 90, 180, 270] as const)('resolves rotated buildings to their entrances before routing (%i°)', rotation => {
+    const kit = makeKit();
+    const from = place(kit, 'building-forest-cabin', { x: 10, y: 10 }, rotation);
+    const to = place(kit, 'building-sunset-cabin', { x: 28, y: 26 }, rotation);
+    const outcome = applyMacro(kit, 'road-link', {
+      seed: 1, from: { x: 11, y: 11 }, at: { x: 29, y: 27 }, width: 2,
+    });
+    expect(outcome.changes, JSON.stringify(outcome)).toBeGreaterThan(0);
+    for (const [i, building] of [from, to].entries()) {
+      expect(gateTerminalCells(objectRect(building), rotation)).toContainEqual(outcome.ends?.[i]);
+      expect(kit.state.objects.get(building.id)).toEqual(building);
+    }
+    expect(kit.registry.validatePostStroke(kit.state)).toEqual([]);
+  });
+});
+
+/** Where each house stands. The seaward three face the lagoon (rotation 90 = the door faces -x);
+ *  the inland two face the upland step (rotation 270 = +x). */
+const SEAWARD: readonly [string, number, number][] = [
+  ['building-forest-cabin', 8, 5], ['building-sunset-cabin', 8, 12], ['building-wave-cabin', 8, 19],
+];
+const INLAND: readonly [string, number, number][] = [
+  ['building-boat-cabin', 16, 6], ['building-starbay-cabin', 16, 18],
+];
+
+/**
+ * A lagoon down the west edge, flat shore, and an upland step from x = 22 east. Three cabins stand
+ * on the shore with their doors to the water and two on the flat with their doors to the step, as a
+ * map saved before V-PLACE-DOOR holds them: the rule refuses both doorsteps, so they are laid
+ * straight onto the map.
+ */
+function shoreBench(): { kit: Kit; seaward: PlacedObject[]; inland: PlacedObject[] } {
+  const state = makeState(SIZE, SIZE);
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    if (x < 2 || y < 2 || x >= SIZE - 2 || y >= SIZE - 2) state.cells[y]![x]!.zone = CellZone.Void;
+  }
+  const executor = makeExecutor(state);
+  const kit: Kit = { state, executor, registry: executor.getRegistry() };
+  for (let y = 4; y < SIZE - 4; y++) for (let x = 3; x <= 7; x++) setTerrain(state, x, y, TerrainType.Water, 0);
+  for (let y = 2; y < SIZE - 2; y++) for (let x = 22; x < SIZE - 2; x++) setTerrain(state, x, y, TerrainType.Mountain, 1);
+  const put = (spec: readonly [string, number, number], rotation: 90 | 270): PlacedObject => {
+    const [catalogId, x, y] = spec;
+    const obj: PlacedObject = { id: generateObjectId(), catalogId, position: { x, y }, rotation, elevation: 0 };
+    const errors = kit.registry.validatePreCommand(placeObjectCommand(obj), state).filter((e) => e.ruleId !== 'V-PLACE-DOOR');
+    expect(errors, `${catalogId}@${x},${y}`).toEqual([]);
+    state.objects.set(obj.id, obj);
+    bumpObjectsVersion(state, { added: [obj] });
+    return obj;
+  };
+  return {
+    kit,
+    seaward: SEAWARD.map((s) => put(s, 90)),
+    inland: INLAND.map((s) => put(s, 270)),
+  };
+}
+
+const nameOf = (o: PlacedObject): string => `${o.catalogId}@${o.position.x},${o.position.y}`;
+
+/** What the rules say about a road tile at one cell, without placing one. */
+function roadRefusals(kit: Kit, c: MacroCoord): string[] {
+  const obj: PlacedObject = { id: generateObjectId(), catalogId: 'path-overgrown-dirt', position: c, rotation: 0, elevation: 0 };
+  return kit.registry.validatePreCommand(placeObjectCommand(obj), kit.state).map((e) => e.ruleId);
+}
+
+/** Chebyshev distance from a house's gate to the nearest cell carrying a coating. */
+function pavementGap(state: GridState, o: PlacedObject): number {
+  const { roadByCell } = getObjectIndex(state);
+  const { gate } = buildingGate(objectRect(o), o.rotation);
+  let best = Infinity;
+  for (const k of roadByCell.keys()) {
+    const [x, y] = k.split(',').map(Number);
+    best = Math.min(best, Math.max(Math.abs(x! - gate.x), Math.abs(y! - gate.y)));
+  }
+  return best;
+}
+
+const doorPaved = (state: GridState, o: PlacedObject): boolean => {
+  const { roadByCell } = getObjectIndex(state);
+  return gateTerminalCells(objectRect(o), o.rotation).some((c) => roadByCell.has(cellKey(c.x, c.y)));
+};
+
+describe('acceptance: a doorstep on a terrace edge', () => {
+  it('refuses paving over the lagoon while allowing the inland approaches and building floors', () => {
+    const { kit, seaward, inland } = shoreBench();
+    for (const h of seaward) {
+      for (const c of gateTerminalCells(objectRect(h), h.rotation).slice(0, 3)) {
+        expect(roadRefusals(kit, c), `${nameOf(h)} gate cell ${c.x},${c.y} should refuse a tile`).not.toEqual([]);
+      }
+    }
+    for (const h of inland) {
+      // Approach cells precede the gate row inside the building footprint.
+      for (const c of gateTerminalCells(objectRect(h), h.rotation).slice(0, 3)) {
+        expect(roadRefusals(kit, c), `${nameOf(h)} approach ${c.x},${c.y} should take a tile`).toEqual([]);
+      }
+    }
+  });
+
+  it('a door the rules WILL pave gets its street, joined to the network', () => {
+    const { kit, inland } = shoreBench();
+    const before = kit.executor.historyDepth();
+    applyMacro(kit, 'roads', { seed: 1, material: 'path-overgrown-dirt', width: 1, trim: 'off' });
+    expect(kit.executor.historyDepth(), 'one gesture, one undo entry').toBe(before + 1);
+
+    const paved = new Set(getObjectIndex(kit.state).roadByCell.keys());
+    const comps = components(paved);
+    for (const h of inland) {
+      expect(doorPaved(kit.state, h), `${nameOf(h)}: no pavement at its door`).toBe(true);
+      const terminal = gateTerminalCells(objectRect(h), h.rotation).find((c) => paved.has(key(c)))!;
+      expect(comps[0]!.includes(key(terminal)), `${nameOf(h)}: its doorstep tile is a lone tile, not a street`).toBe(true);
+    }
+  });
+
+  it('a door the rules will NOT pave gets the street beside it, and is named', () => {
+    const { kit, seaward } = shoreBench();
+    const out = applyMacro(kit, 'roads', { seed: 1, material: 'path-overgrown-dirt', width: 1, trim: 'off' });
+    for (const h of seaward) {
+      expect(doorPaved(kit.state, h), `${nameOf(h)}: its doorstep is over water, nothing may pave it`).toBe(false);
+      // The lagoon blocks the west face; pedestrian access stays outside the building footprint.
+      expect(pavementGap(kit.state, h), `${nameOf(h)}: the street stopped short of the house`).toBeLessThanOrEqual(3);
+    }
+    expect(out.code, 'a door no run can pave is named').toBe('door-unreachable');
+    expect(out.at, 'and named AT the door').toBeDefined();
+  });
+
+  it('the press removes nothing that was standing', () => {
+    const { kit } = shoreBench();
+    const before = [...kit.state.objects.values()].map((o) => o.id);
+    applyMacro(kit, 'roads', { seed: 1, material: 'path-overgrown-dirt', width: 1, trim: 'off' });
+    for (const id of before) expect(kit.state.objects.has(id), `${id} was removed by the press`).toBe(true);
+  });
+});
+
+/**
+ * A planting standing in a widened corridor necks it and stays, whoever placed it: a press builds on
+ * a clone with an empty provenance ledger, so authorship cannot decide. A one-cell landmark hub and a
+ * stall 6 cells apart (seed 3) pave a short vertical street; (10,13) is a cell the width-3 dilation
+ * reaches but the width-1 core path does not.
+ */
+const floraId = getCatalogByCategory(ItemCategory.Flora)[0]!.id;
+const WIDEN_ONLY_CELL = { x: 10, y: 13 };
+
+function hubAndStall(): { state: GridState; ctx: MacroContext; plant: (catalogId: string, x: number, y: number) => void } {
+  const state = makeState(30, 30);
+  const exec = makeExecutor(state);
+  const ctx: MacroContext = { state, executor: exec, registry: exec.getRegistry() };
+  const plant = (catalogId: string, x: number, y: number): void => {
+    const obj = { id: generateObjectId(), catalogId, position: { x, y }, rotation: 0 as const, elevation: 0 };
+    const r = exec.execute({ type: CommandType.PlaceObject, object: obj });
+    expect(r.success, `place ${catalogId}@${x},${y}`).toBe(true);
+  };
+  const hub = templateLandmarkObjects({ landmarks: [{ id: ANCHOR_LANDMARK.id, x: 10, y: 10, width: 1, height: 1 }] })[0]!;
+  state.objects.set(hub.id, hub);
+  plant('other-medium-trading-rack', 10, 16);
+  return { state, ctx, plant };
+}
+
+const objectAt = (state: GridState, c: MacroCoord): PlacedObject | undefined =>
+  [...state.objects.values()].find((o) => o.position.x === c.x && o.position.y === c.y);
+
+describe('acceptance: a wide road necks around a planting rather than mowing it', () => {
+  it('leaves a planting with no authorship on record standing, and counts the cell', () => {
+    const { state, ctx } = hubAndStall();
+    // Set straight into state.objects, so the ledger has no authorship for it.
+    const obj = { id: generateObjectId(), catalogId: floraId, position: WIDEN_ONLY_CELL, rotation: 0 as const, elevation: 0 };
+    state.objects.set(obj.id, obj);
+
+    const outcome: RoadNetworkResult = layRoadNetwork(ctx, { seed: 3, width: 3 });
+    expect(outcome.laid, outcome.reason ?? '').toBeGreaterThan(0);
+    expect(outcome.narrowedByPlanting).toBe(1);
+    expect(state.objects.has(obj.id), 'an unauthored planting was swept').toBe(true);
+  });
+
+  it('keeps a hand-placed planting standing and reports the narrowed cell', () => {
+    const { state, ctx, plant } = hubAndStall();
+    plant(floraId, WIDEN_ONLY_CELL.x, WIDEN_ONLY_CELL.y);
+
+    const outcome: RoadNetworkResult = layRoadNetwork(ctx, { seed: 3, width: 3 });
+    expect(outcome.laid, outcome.reason ?? '').toBeGreaterThan(0);
+    expect(outcome.narrowedByPlanting).toBe(1);
+    expect(objectAt(state, WIDEN_ONLY_CELL)?.catalogId, 'the hand-placed flora was removed').toBe(floraId);
+  });
+
+  it('the whole-map press leaves a hand-placed planting standing at width 3, and carries the count out', () => {
+    const { state, ctx, plant } = hubAndStall();
+    plant(floraId, WIDEN_ONLY_CELL.x, WIDEN_ONLY_CELL.y);
+    const before = state.objects.size;
+
+    const outcome = applyMacro(ctx, 'roads', { seed: 3, width: 3 });
+    expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);
+    expect(outcome.narrowedByPlanting, 'the press knew the corridor narrowed and said nothing').toBe(1);
+    expect(objectAt(state, WIDEN_ONLY_CELL)?.catalogId, 'the press deleted a hand-placed plant').toBe(floraId);
+    expect([...state.objects.values()].filter((o) => categoryOf(o) === ItemCategory.Flora).length).toBe(1);
+    expect(state.objects.size).toBeGreaterThan(before);
+  });
+
+  it('a width-1 press has nothing to report', () => {
+    const { ctx, plant } = hubAndStall();
+    plant(floraId, WIDEN_ONLY_CELL.x, WIDEN_ONLY_CELL.y);
+
+    const outcome = applyMacro(ctx, 'roads', { seed: 3 });
+    expect(outcome.changes, outcome.reason ?? '').toBeGreaterThan(0);
+    expect(outcome.narrowedByPlanting).toBeUndefined();
+  });
+});
+
+describe('acceptance: which surface the drag lays', () => {
+  /** The store arms a default `tileMaterial` for the tile brush; `tileMaterialPicked` says whether anyone chose it. */
+  const stoneStreet = (): Kit => {
+    const kit = makeKit();
+    for (let x = 8; x <= 34; x++) place(kit, 'path-park-stone', { x, y: 10 });
+    return kit;
+  };
+  const laidMaterials = async (kit: Kit, over: ToolCtxOver): Promise<string[]> => {
+    const before = new Set(kit.state.objects.keys());
+    await dragRoad(linkTool(kit, over), at(12, 20), at(30, 20));
+    return [...new Set([...kit.state.objects.values()]
+      .filter((o) => !before.has(o.id) && categoryOf(o) === ItemCategory.Road).map((o) => o.catalogId))];
+  };
+
+  it('matches the street already standing when nobody has picked one', async () => {
+    const laid = await laidMaterials(stoneStreet(), { tileMaterial: 'path-overgrown-dirt', tileMaterialPicked: false });
+    expect(laid.length, 'the route laid nothing to read a material off').toBeGreaterThan(0);
+    expect(laid).toEqual(['path-park-stone']);
+  });
+
+  it('takes the bar\'s own surface once a hand has picked one', async () => {
+    expect(await laidMaterials(stoneStreet(), { tileMaterial: 'path-simple-brick', tileMaterialPicked: true })).toEqual(['path-simple-brick']);
   });
 });

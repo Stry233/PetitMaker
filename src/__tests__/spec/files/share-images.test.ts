@@ -90,6 +90,20 @@ describe('share images', () => {
     expect(original.state.objects.size).toBeGreaterThan(1000);
   });
 
+  spec('FILE-38', 'import exactly with a solid block about 6% of the code wide and 40% of its height painted over it', async () => {
+    const w = builtMap();
+    const code = await shareCode(w.state);
+    const covered = new Uint8Array(code.rgba);
+    const bw = Math.round(code.width * 0.06);
+    const bh = Math.round(code.height * 0.4);
+    const x0 = Math.round((code.width - bw) / 2);
+    const y0 = Math.round((code.height - bh) / 2);
+    for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) covered.set([40, 40, 40, 255], (y * code.width + x) * 4);
+    const result = await importCode({ rgba: covered, width: code.width, height: code.height });
+    if (!result.ok) throw new Error(result.error.code);
+    expect(seen(result.state)).toBe(seen(w.state));
+  });
+
   spec('FILE-25', 'import a code made against another object set and planet template, warning that the result may differ', async () => {
     const result = await imported(RECOMPRESSED);
     expect(result.warnings).toEqual([{ kind: 'template-drift' }, { kind: 'catalog-drift' }]);

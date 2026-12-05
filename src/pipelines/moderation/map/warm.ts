@@ -1,5 +1,5 @@
-/** What the page prefetches for the content check: its workers' entries in the build's worker
- *  manifest, and the runtime binaries and data the map check loads in this browser. */
+/** What Save and share prefetches for the content check as it opens: its workers' entries in the
+ *  build's worker manifest, and the runtime binaries and data the map check loads in this browser. */
 import { MAP_CHECK_DATA, mapCheckAssetBase, mapCheckRuntimeUrls } from './assets';
 
 /** The map check's and the text check's worker modules, as the build's worker manifest names them. */

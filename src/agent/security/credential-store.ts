@@ -13,7 +13,7 @@ import { loadAgentSettings, saveAgentSettings, type AgentSettings } from './sett
 type Keyring = Partial<Record<ProviderId, string>>;
 
 /** The non-secret part of the record a write persists. */
-export type SettingsFields = Omit<AgentSettings, 'keys' | 'customAuth'>;
+type SettingsFields = Omit<AgentSettings, 'keys' | 'customAuth'>;
 
 interface CredentialStoreOptions {
   /** Stops the running job; called before the armed provider's key disappears. */

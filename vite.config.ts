@@ -1,7 +1,7 @@
 import { LITE_HOST_ALIASES, liteAliases, liteLocalePlugin, webEditionBoundary } from './scripts/edition-build.mts';
 import { liteBuildFolder } from './scripts/lite-package-core.mts';
 import { liteCompatibilityPlugin } from './scripts/lite-compat-build.mts';
-import { liteBuildPlugin } from './scripts/lite-build-plugin.mts';
+import { CATALOG_PICTURES_MODULE, catalogAtlases, liteBuildPlugin } from './scripts/lite-build-plugin.mts';
 import { artworkBuildPlugin } from './scripts/artwork-build.mts';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundleReportPlugin } from './scripts/bundle-report-plugin.mts';
+import { catalogInlinePlugin } from './scripts/catalog-inline-plugin.mts';
 import { WORKER_FILES_TOKEN, assetSizeManifest, moderationDir, moderationFingerprint, ocrCoreFiles, workerFileCollector, workerFileInjector } from './scripts/warm-build.mts';
 import {
   HEADERS_POLICY,
@@ -185,6 +186,37 @@ function dropUnusedOrtBinariesPlugin(): Plugin {
   };
 }
 
+/** Packs the web build's catalog icons into atlases at each icon's own size, which `assets/icon-urls.ts`
+ *  draws frames from as Lite's do: a few dozen files instead of one per item (ESA Pages takes 2,000 files a
+ *  deployment). Each sheet ships as quality-60 AVIF, about 43% fewer bytes than quality-90 WebP and closer
+ *  to the source, and as that WebP for engines that decode no AVIF. */
+function packedCatalogIcons(): Plugin {
+  let atlases: ReturnType<typeof catalogAtlases> | undefined;
+  return {
+    name: 'petit:packed-catalog-icons',
+    apply: 'build',
+    enforce: 'pre',
+    async load(id) {
+      if (!CATALOG_PICTURES_MODULE.test(id.split('?')[0]!.replace(/\\/g, '/'))) return null;
+      atlases ??= catalogAtlases({
+        pxPerCell: null, sheetPx: 2048, gutter: 4,
+        webp: { quality: 90, alphaQuality: 100, effort: 4 }, avif: { quality: 60, effort: 4, chromaSubsampling: '4:4:4' },
+      });
+      const { sheets, frames } = await atlases;
+      const asset = (name: string, source: Buffer) => `import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', name, source })}`;
+      const entries = sheets.map(({ webp, avif, w, h }) => `{ url: ${asset('catalog-atlas.webp', webp)}, avif: ${asset('catalog-atlas.avif', avif!)}, w: ${w}, h: ${h} }`);
+      return `export const CATALOG_PICTURES = { files: {}, sheets: [${entries.join(', ')}], frames: ${JSON.stringify(frames)} };`;
+    },
+  };
+}
+
+/** The web build's chunk for a catalog category's 3D model sidecars, one per category in place of one
+ *  per item, for the host file limits; null for every other module. */
+function packedModelChunk(id: string): string | null {
+  const category = /\/src\/config\/catalog\/([^/]+)\/[^/]+\.model\.json$/.exec(id.replace(/\\/g, '/'))?.[1];
+  return category ? `models-${category}` : null;
+}
+
 export default defineConfig(({ mode, command }) => {
   const lite = mode === 'lite';
   const viteEnv = loadEnv(mode, process.cwd(), 'VITE_');
@@ -216,8 +248,10 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       ...(lite ? [liteCompatibilityPlugin(), liteLocalePlugin(LITE_HOST)] : []),
       react(),
+      catalogInlinePlugin(),
       ...(!lite ? [signInDevEndpoint(loadEnv(mode, process.cwd(), ['MODELSCOPE_', 'SIGN_IN_']))] : []),
       ...(!lite ? [artworkBuildPlugin(), bundleReportPlugin(), webEditionBoundary()] : []),
+      ...(webBuild ? [packedCatalogIcons()] : []),
       ...(!lite ? [ocrCoreFiles()] : []),
       ...(webBuild ? [workerFileInjector(), moderationFingerprint(moderationFolder)] : []),
       ...(!lite ? [assetSizeManifest()] : []),
@@ -286,6 +320,7 @@ export default defineConfig(({ mode, command }) => {
       rolldownOptions: {
         output: {
           ...(lite ? { format: 'iife' as const, inlineDynamicImports: true } : {}),
+          ...(webBuild ? { codeSplitting: { groups: [{ debugName: 'models', test: /\.model\.json$/, name: packedModelChunk }] } } : {}),
           minify,
         },
       },

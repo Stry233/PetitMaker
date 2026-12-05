@@ -41,10 +41,11 @@ function rememberedPart({ title: _title, description: _description, ...rest }: E
   return rest;
 }
 
-/** Remember everything about the options except the map's own words; with `opened`, only once the
- *  remembered part differs from what the window opened with. */
-export function rememberExportOptions(options: ExportOptions, opened?: ExportOptions): void {
+/** Remember everything about the options except the map's own words, unless that is already what is
+ *  stored, or the defaults where nothing is, so a window opened and left as it was writes nothing. */
+export function rememberExportOptions(options: ExportOptions): void {
   const rest = rememberedPart(options);
-  if (opened && JSON.stringify(rest) === JSON.stringify(rememberedPart(opened))) return;
+  const stored = jsonPref('exportOptions', (data) => data) ?? rememberedPart(DEFAULT_EXPORT_OPTIONS);
+  if (JSON.stringify(rest) === JSON.stringify(stored)) return;
   writeJsonPref('exportOptions', rest);
 }

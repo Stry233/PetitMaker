@@ -4,6 +4,7 @@
  * The host renderers live in `scripts/generate-headers-core.mts`; run
  * `npx vite-node scripts/generate-headers.mts` after changing this policy or either provider registry.
  */
+import { DEPLOY_TARGETS } from '../src/platform/build/deploy-targets';
 
 /** Every HTTPS origin, which custom endpoints need and which covers every built-in provider host, and
  *  HTTP loopback gateways. Listing the built-in hosts beside `https:` would restrict nothing. */
@@ -23,6 +24,14 @@ export interface HeadersPolicy {
   staticHeaders: Record<string, string>;
   /** Cache-Control per served path, in `_headers` path syntax. */
   cacheRules: readonly CacheRule[];
+  /** Headers one origin adds to every response beside the static ones. */
+  originRules: readonly OriginRule[];
+}
+
+export interface OriginRule {
+  /** HTTPS origin without a trailing slash. */
+  origin: string;
+  headers: Record<string, string>;
 }
 
 export interface CacheRule {
@@ -75,6 +84,11 @@ export const HEADERS_POLICY: HeadersPolicy = {
     // The sign-in return page and its script keep their names across builds.
     { path: '/connect/*', cacheControl: REVALIDATE },
   ],
+  // A candidate site serves the release before production does, and no search engine may list it.
+  originRules: Object.values(DEPLOY_TARGETS).map((target) => ({
+    origin: target.candidateOrigin,
+    headers: { 'X-Robots-Tag': 'noindex, nofollow' },
+  })),
 };
 
 function buildCspString(policy: HeadersPolicy, opts: { includeHeaderOnly: boolean }): string {
@@ -119,9 +133,10 @@ export function toDocumentCspMeta(
     .join('; ');
 }
 
-/** Ordered response-header entries, with CSP first. */
-export function headerEntries(policy: HeadersPolicy = HEADERS_POLICY): Array<[string, string]> {
-  return [['Content-Security-Policy', fullCspString(policy)], ...Object.entries(policy.staticHeaders)];
+/** Ordered response-header entries, with CSP first, then those `origin` adds when one is named. */
+export function headerEntries(policy: HeadersPolicy = HEADERS_POLICY, origin?: string): Array<[string, string]> {
+  const added = policy.originRules.filter((rule) => rule.origin === origin).flatMap((rule) => Object.entries(rule.headers));
+  return [['Content-Security-Policy', fullCspString(policy)], ...Object.entries(policy.staticHeaders), ...added];
 }
 
 // ---------------------------------------------------------------------------

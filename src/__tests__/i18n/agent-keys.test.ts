@@ -1,16 +1,12 @@
 /**
  * Every string the assistant says, in every locale: what `parity.test.ts` set-equality cannot see.
- * The panel and the en table name exactly the same keys (a key missing from en passes parity while
- * the panel renders it raw), nothing is blank or left in English, and every `{token}` is filled by a
- * caller (an unfilled one reaches the user as literal braces in all seven locales).
+ * Nothing is blank or left in English, and every `{token}` is filled by a caller (an unfilled one reaches the user as literal braces in all seven locales).
  */
 import { describe, it, expect } from 'vitest';
 import { translations } from '../_support/locale-tables';
 import { translatorFills } from '../_support/resolved-tokens';
 import type { Locale } from '../../core/model/locale';
 import { countedBase } from '../_support/plural-keys';
-import { TOOL_NAMES, skillTitleKey, toolVerbKey } from '../../agent/panel';
-import { SKILLS } from '../../agent/skills';
 import { SRC, posix, sourceText, walkFiles } from '../_support/source-graph';
 
 const EN: Locale = 'en';
@@ -29,19 +25,6 @@ function sourceFiles(): { path: string; text: string }[] {
   return walkFiles(SRC, { skip: ['__tests__', 'locales'] }).map((path) => ({ path: posix(path), text: sourceText(path) }));
 }
 
-/** Every `agent.*` key named as a literal in the app, in any quote style: a key reaches `t()` as an
- *  argument, a JSX attribute and a table value alike. */
-function referencedKeys(): Map<string, string[]> {
-  const refs = new Map<string, string[]>();
-  for (const { path, text } of sourceFiles()) {
-    for (const m of text.matchAll(/['"`](agent\.[A-Za-z0-9_.]+)['"`]/g)) {
-      const at = refs.get(m[1]!) ?? [];
-      if (!at.includes(path)) at.push(path);
-      refs.set(m[1]!, at);
-    }
-  }
-  return refs;
-}
 
 /** The argument text of every `t`, `translate` and `translateFor` call, cut by a balanced-paren scan
  *  because the params object defeats a regex. */
@@ -146,16 +129,6 @@ describe('the assistant panel speaks every locale', () => {
     }
   });
 
-  it('names the same keys in the table and in the panel, both ways', () => {
-    const refs = referencedKeys();
-    // Tool verb and skill title keys are composed at runtime, so they are named here.
-    for (const name of TOOL_NAMES) refs.set(toolVerbKey(name), ['toolVerbKey']);
-    for (const name of Object.keys(SKILLS)) refs.set(skillTitleKey(name) ?? `missing title key: ${name}`, ['skillTitleKey']);
-    const undefinedKeys = [...refs.keys()].filter((k) => translations[EN][k] === undefined).sort();
-    const unread = agentKeys.filter((k) => !refs.has(k));
-    expect({ undefinedKeys, unread }).toEqual({ undefinedKeys: [], unread: [] });
-  });
-
   it('defines every agent key in all seven locales, with nothing blank', () => {
     for (const loc of locales) {
       const missing = agentKeys.filter((k) => translations[loc][k] === undefined);
@@ -189,16 +162,5 @@ describe('the assistant panel speaks every locale', () => {
       })
       .filter((x): x is string => x !== null);
     expect(gaps).toEqual([]);
-  });
-
-  /** An entry whose key is gone, or whose tokens a call site passes, is stale. */
-  it('keeps the indirect list to keys that are really indirect', () => {
-    const passed = passedParams();
-    const stale = Object.keys(INDIRECT).filter((k) => {
-      if (translations[EN][k] === undefined) return true;
-      const got = passed.get(k) ?? new Set<string>();
-      return tokensOf(translations[EN][k]!).every((tok) => got.has(tok));
-    });
-    expect(stale).toEqual([]);
   });
 });

@@ -113,11 +113,6 @@ export function decodeImage(url: string): Promise<boolean> {
   return job;
 }
 
-/** Test hook: forget every decode. */
-export function __resetDecodes(): void {
-  decoded.clear();
-}
-
 /**
  * Whether the browser's HTTP cache held `url` when this page loaded: one fetch, then every
  * resource-timing entry for it. `transferSize` 0 is a pure cache hit and a few hundred bytes a
