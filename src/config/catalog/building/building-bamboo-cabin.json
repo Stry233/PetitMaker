@@ -16,7 +16,7 @@
   ],
   "icon": "building-bamboo-cabin",
   "width": 5,
-  "height": 5,
+  "height": 4,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,

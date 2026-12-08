@@ -7,7 +7,7 @@ import { visualRect } from '../../design/visual-rect';
 import { radii } from '../../design/styles';
 import { DARK_PLATE, INSET, PANEL_EDGE, PANEL_EDGE_WIDTH, PLATE } from '../../design/tokens';
 import { useFrameLayout, usePlanGlide } from '../frame-layout';
-import { useMorph } from '../../primitives/morph';
+import { MORPHING_ATTR, useMorph } from '../../primitives/morph';
 import { LANDSCAPE_BAR } from '../frame-plan';
 import { PLATE_BAND } from '../units';
 
@@ -31,26 +31,32 @@ const CLIP_OUTSET = 48;
 const clipping = new WeakMap<HTMLElement, () => void>();
 
 /**
- * Clips `root`, a panel standing on the upright band, at the band's top edge on every frame while the
- * band glides (`shell.bar.expand`), growing or shrinking, so what the panel holds, still arriving or
- * leaving, never stands over the map past the band. A held WAAPI effect, so it applies from this
- * frame's paint and outranks the inline clip Framer keeps for a panel's rise; let go once the band no
- * longer glides and the grace a band that never starts waits is past, so nothing is clipped at rest. Callers skip it under reduced motion, where the
- * band steps.
+ * Holds `root`, a panel standing on the upright band, to the band's top edge on every frame while the
+ * band glides (`shell.bar.expand`), growing or shrinking: where the band stands lower than the panel's
+ * top the panel is clipped there, so what it holds, still arriving or leaving, never stands over the map
+ * past the band; where the band stands higher, the panel rides its top edge down (`translate`), so a
+ * panel that shrank at once moves with the band rather than leaving it empty above. A held WAAPI
+ * effect, so it applies from this frame's paint and outranks the inline clip Framer keeps for a panel's
+ * rise; let go once the band no longer glides and the grace a band that never starts waits is past, so
+ * nothing is clipped or moved at rest. A panel whose pieces travel as this starts is clipped but never
+ * moved, since its travelling copies land where it stands unmoved. Callers skip it under reduced motion,
+ * where the band steps.
  */
 export function clipToBand(root: HTMLElement): void {
   if (typeof root.animate !== 'function') return;
   const band = document.querySelector<HTMLElement>(`[${BAR_BAND_ATTR}]`);
   if (!band) return;
   clipping.get(root)?.();
-  const clipAt = (top: number) => {
-    const at = `inset(${top}px -${CLIP_OUTSET}px -${CLIP_OUTSET}px -${CLIP_OUTSET}px)`;
-    return [{ clipPath: at }, { clipPath: at }];
+  const holdAt = (top: number, ride: number) => {
+    const at = { clipPath: `inset(${top}px -${CLIP_OUTSET}px -${CLIP_OUTSET}px -${CLIP_OUTSET}px)`, translate: `0 ${ride}px` };
+    return [at, at];
   };
   const span = seconds('shell.bar.expand') * 1000;
-  const held = root.animate(clipAt(-CLIP_OUTSET), { duration: span, fill: 'forwards' });
+  const held = root.animate(holdAt(-CLIP_OUTSET, 0), { duration: span, fill: 'forwards' });
   const until = performance.now() + span + CLIP_GRACE_MS;
   let frame = 0;
+  let ride = 0;
+  const rides = root.querySelector(`[${MORPHING_ATTR}]`) === null && !root.hasAttribute(MORPHING_ATTR);
   const stop = () => { cancelAnimationFrame(frame); held.cancel(); if (clipping.get(root) === stop) clipping.delete(root); };
   clipping.set(root, stop);
   const follow = () => {
@@ -58,8 +64,10 @@ export function clipToBand(root: HTMLElement): void {
     if (!root.isConnected || !band.isConnected || (performance.now() > until && !gliding)) { stop(); return; }
     const box = visualRect(root);
     const scale = root.offsetHeight > 0 ? box.height / root.offsetHeight : 1;
-    const above = (visualRect(band).top - box.top) / scale;
-    if (held.effect instanceof KeyframeEffect) held.effect.setKeyframes(clipAt(above > 0.5 ? above : -CLIP_OUTSET));
+    // Read against where the panel stands unmoved, the ride this effect gives it taken out.
+    const above = (visualRect(band).top - box.top) / scale + ride;
+    ride = rides && above < -0.5 ? above : 0;
+    if (held.effect instanceof KeyframeEffect) held.effect.setKeyframes(holdAt(above > 0.5 ? above : -CLIP_OUTSET, ride));
     frame = requestAnimationFrame(follow);
   };
   follow();
@@ -81,7 +89,7 @@ function clipTenants(e: TransitionEvent): void {
  */
 export function ShelfBand({ tone = 'dark', height, upright = false, bare = false, held = false, testId = 'bar-plate', morph, piece, pull }: {
   tone?: 'dark' | 'cream'; height?: number; upright?: boolean; bare?: boolean; morph?: string;
-  /** What it wears as a piece of a re-arrangement inside its surface (`primitives/morph.ts:morphScope`). */
+  /** What it wears as a piece of a re-arrangement inside its surface (`primitives/morph:morphScope`). */
   piece?: Record<string, string>;
   /** Pointer handlers for a band a finger pulls to resize what stands on it. */
   pull?: Pick<DOMAttributes<HTMLSpanElement>, 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel'>;

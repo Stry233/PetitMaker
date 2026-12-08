@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type RefObject } from 'react';
+import { useMemo, useRef, type ReactNode, type RefObject } from 'react';
 import type { JobView, PanelView, RepairAct, TakeBackFacts } from '../../../agent/panel';
 import { useT } from '../../../i18n/context';
 import type { RegionBounds } from '../../../core/grid/rect';
@@ -56,12 +56,12 @@ export function SessionRecord({
   const holdAfterAsk = PHASE[view.phase].onHold && hasAsk && offered === undefined;
   const current = view.current;
   /** What every take-back in the record is read against. */
-  const takeBack: TakeBackFacts = {
+  const takeBack = useMemo((): TakeBackFacts => ({
     running: busy,
     ...(undoDepth !== undefined ? { undoDepth } : {}),
     ...(otherMap ? { otherMap } : {}),
     ...(unknownMap ? { unknownMap } : {}),
-  };
+  }), [busy, undoDepth, otherMap, unknownMap]);
   return (
     <>
       {/* Discard clears corrupt bytes; export keeps both the bytes and their notice. */}

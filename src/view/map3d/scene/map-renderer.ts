@@ -18,15 +18,16 @@ import { hideLoupe, loupeFramePainted, releaseLoupeSource, showLoupe, type Loupe
 import { dirtyChunksFor } from '../geometry/chunk-dirty';
 import { bodyRoute } from '../geometry/object-meshes';
 import { visibilityView } from '../geometry/visibility-view';
-import { pickSurface } from '../geometry/pick';
+import { pickSurface, surfaceHeightAt } from '../geometry/pick';
 import type { GroupRotation } from '../../../tools/objects';
 import { isMotionReduced } from '../../../platform/channels/motion-state';
 import { OverlayLayer3D } from '../layers/overlay-layer';
 import { AnnotationLayer3D, type AnnotationLayer3DOpts } from '../layers/annotation-layer';
 import type { AnnotationsState } from '../../../core/model/annotations';
 import { Projection3D } from '../camera/projection';
+import { screenRay } from '../camera/screen-ray';
 import type { ActiveView, GhostPrior, ScreenBox, ViewCamera } from '../../../tools/pointer/runtime';
-import { scratchGrid } from '../../../core/model/grid-model';
+import { scratchWithTerrain } from '../../../core/model/grid-model';
 import { cellsAffectedByLayerToggle, hiddenSetFrom } from '../../shared/terrain/layer-visibility';
 import type { PassiveOverlays, ViewSettingsTarget } from '../../shared/viewport/view-settings';
 import type { EventBus } from '../../../core/commands/event-bus';
@@ -34,6 +35,7 @@ import type { EditorEvents } from '../../../state/editing/events';
 import { leaseModelCaches } from '../models/cache-lease';
 import { loadMapModels } from '../models/registry';
 import type { CameraAngle } from '../../../state/view-camera';
+import { fenceJoins, joinPreviewOf, type JoinPreview } from '../../../state/fence-joins';
 import type { SeenView } from '../camera/camera-pose';
 import { islandBounds } from '../camera/controls';
 import { SceneCamera, maxHeight } from '../camera/scene-camera';
@@ -201,6 +203,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
       viewportChanged: () => this.emitViewportChanged(),
       template: () => this.liveState.template,
       viewHeight: () => this.container.clientHeight,
+      groundAt: (x, z) => surfaceHeightAt(this.meshState(), x, z),
     });
     this.camera = this.cam.camera;
     this.controls = this.cam.controls;
@@ -260,9 +263,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
           if (data.added) this.instances.prefetch(data.added);
           return;
         }
-        let roads = false;
-        for (const id of data.removed ?? []) roads = this.instances.remove(id) || roads;
-        for (const obj of data.added ?? []) roads = this.instances.add(obj) || roads;
+        const roads = this.instances.applyChange(data);
         if (roads) this.objectDirty.mark('roads');
         if (data.added?.length) this.objectDirty.mark('icons');
         this.recastShadows();
@@ -327,6 +328,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.objectDirty.flush();
     this.flushAnnotations();
     this.overlayLayer?.flush();
+    this.overlayLayer?.renderPasses(this.renderer, this.presenter.frameSize());
     this.presenter.present(this.scene, this.camera);
     loupeFramePainted(this.loupeSource);
     this.frames.painted();
@@ -413,6 +415,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.raf = 0;
     if (!this.running || this.contextLost) return;
     if (!this.frames.advance(now)) return;
+    this.cam.keepAboveGround();
     const follow = this.cam.followControls();
     if (follow?.more) this.frames.keepOpen(MOVE_WINDOW_FRAMES);
     if (follow?.moving) this.emitViewportChanged();
@@ -473,11 +476,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
   /** Meshes `prior` cells as they stood before a placement until the returned release, which remeshes
    *  the map's own. */
   private holdTerrain(prior: readonly GhostPrior[]): () => void {
-    const held = scratchGrid(this.liveState, prior);
-    for (const p of prior) {
-      const cell = held.cells[p.y]?.[p.x];
-      if (cell) cell.terrain = p.terrain;
-    }
+    const held = scratchWithTerrain(this.liveState, prior);
     const { width, height } = this.liveState.template;
     const remesh = (): void => {
       for (const k of dirtyChunksFor(prior, width, height)) this.terrain.dirty.add(k);
@@ -510,7 +509,6 @@ export class MapRenderer3D implements ViewSettingsTarget {
     // The arrows are scanned from the meshed map, which a toggle peels anew.
     this.arrows.invalidate();
     this.arrows.flush(this.meshState(), this.hiddenLayers);
-    this.requestRender();
     this.recastShadows();
     this.requestRender();
   }
@@ -525,11 +523,9 @@ export class MapRenderer3D implements ViewSettingsTarget {
   private flushAnnotations(): void {
     const pending = this.pendingAnnotations;
     this.pendingAnnotations = null;
-    if (pending) this.annotationLayer.update(this.meshState(), pending.data, pending.opts);
-    else if (this.annotationsTerrainDirty) {
-      const dirty = this.annotationsTerrainDirty;
-      this.annotationLayer.refresh(this.meshState(), dirty === 'all' ? undefined : dirty);
-    }
+    const dirty = this.annotationsTerrainDirty;
+    if (pending) this.annotationLayer.update(this.meshState(), pending.data, pending.opts, dirty ?? undefined);
+    else if (dirty) this.annotationLayer.refresh(this.meshState(), dirty === 'all' ? undefined : dirty);
     this.annotationsTerrainDirty = null;
   }
 
@@ -594,6 +590,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     const w = this.container.clientWidth || 1, h = this.container.clientHeight || 1;
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    this.cam.fitDollyRange();
     this.presenter.resize(w, h, this.frameBudget.scale);
     this.requestRender();
     this.renderFrame();
@@ -609,10 +606,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
    *  not the ground cell under it. Terrain closer than the mesh occludes (null
    *  falls back to footprint hit-testing on the picked cell). */
   pickObjectAt(sx: number, sy: number): string | null {
-    const rect = viewportRect((this.renderer.domElement as HTMLCanvasElement));
-    const ndc = new THREE.Vector2(((sx - rect.left) / rect.width) * 2 - 1, -((sy - rect.top) / rect.height) * 2 + 1);
-    const rc = new THREE.Raycaster();
-    rc.setFromCamera(ndc, this.camera);
+    const rc = screenRay(this.camera, sx, sy, viewportRect((this.renderer.domElement as HTMLCanvasElement)));
     const best = this.instances.pick(rc);
     if (!best) return null;
     // Terrain in front of the mesh wins (a hill hides the tree behind it).
@@ -626,8 +620,10 @@ export class MapRenderer3D implements ViewSettingsTarget {
     return best.id;
   }
 
-  /** Preview matrices never replace canonical instance metadata or map objects. */
-  private previewObjectMove(destinations: readonly PlacedObject[]): void {
+  /** Preview matrices never replace map objects; the fences the move touches show the shapes it
+   *  would give them until the preview ends, while its drop would be accepted (`valid`). */
+  private previewObjectMove(destinations: readonly PlacedObject[], valid: boolean): void {
+    this.instances.previewJoins(joinPreviewOf(this.liveState, destinations), valid);
     const next = new Map(destinations.map(obj => [obj.id, obj]));
     const ids = new Set([...this.movePreviewIds, ...next.keys()]);
     let roads = false;
@@ -649,6 +645,13 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.requestRender();
   }
 
+  /** Shows the placed fences as a placement ghost would leave them (null: as they stand). */
+  private previewGhostJoins(preview: JoinPreview | null): void {
+    if (!this.instances.previewJoins(preview)) return;
+    this.recastShadows();
+    this.requestRender();
+  }
+
   /** This scene as the tool layer's active view: surface-pick projection +
    *  the decal overlay. Created on first request; the overlay group joins the
    *  scene then (the read-only preview never pays for it). */
@@ -656,9 +659,11 @@ export class MapRenderer3D implements ViewSettingsTarget {
     if (!this.editorView) {
       const overlay = new OverlayLayer3D({
         state: () => this.meshState(),
+        liveState: () => this.liveState,
         requestRender: this.requestRender,
+        previewJoins: (preview) => this.previewGhostJoins(preview),
         objectBox: (id) => this.objectBoundingBox(id),
-        moveObjects: (destinations) => this.previewObjectMove(destinations),
+        moveObjects: (destinations, valid) => this.previewObjectMove(destinations, valid),
         camera: this.camera,
         viewport: () => viewportRect(this.renderer.domElement),
         modelQuality: this.modelQuality,
@@ -695,7 +700,9 @@ export class MapRenderer3D implements ViewSettingsTarget {
           this.requestRender();
         },
         animateRotation: (id: string, fromDeg: number, toDeg: number, onFrame?: (eased: number) => void) => {
-          if (isMotionReduced()) this.recastShadows();
+          // A joined fence takes its shape from its neighbours as well as its turn, so it switches at once.
+          const obj = this.liveState.objects.get(id);
+          if (isMotionReduced() || (obj && fenceJoins(this.liveState, obj) !== 0)) this.recastShadows();
           else this.motion.spins.set(id, { from: fromDeg, to: toDeg, born: performance.now(), onFrame });
           this.requestRender();
         },

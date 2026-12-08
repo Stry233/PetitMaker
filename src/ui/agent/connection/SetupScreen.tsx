@@ -27,7 +27,7 @@ import {
   FOOT_STYLE, GROUP_STYLE, NOTE_STYLE, SAY_STYLE, stepSlide, WRAP_STYLE,
   type SetupFace,
 } from './setup-parts';
-import { endpointUrlLooksUsable } from '../../../platform/remote/endpoint-url';
+import { endpointUrlLooksUsable, endpointUrlProblem } from '../../../platform/remote/endpoint-url';
 
 export { type ListModels } from '../../../agent/panel';
 
@@ -193,7 +193,7 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
               data-testid="setup-endpoint-note"
               style={url.bad ? { ...NOTE_STYLE, color: DANGER_INK } : NOTE_STYLE}
             >
-              {t(url.bad ? 'agent.setup_endpoint_invalid' : 'agent.setup_note_custom')}
+              {t(!url.bad ? 'agent.setup_note_custom' : endpointUrlProblem(url.value) === 'http' ? 'agent.setup_endpoint_http' : 'agent.setup_endpoint_invalid')}
             </p>
           </div>
           <div style={FOOT_STYLE}>

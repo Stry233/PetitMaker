@@ -133,4 +133,20 @@ describe('a windows host that throws', () => {
     expect(screen.getByTestId('windows')).toBeTruthy();
     expect(screen.queryByText(SURFACE_FAILED)).toBeNull();
   });
+
+  it('puts its error in the visitor\'s console in a build, where no console call survives', () => {
+    vi.stubEnv('DEV', false);
+    const reported: unknown[] = [];
+    const reportError = vi.fn((error: unknown) => { reported.push(error); });
+    vi.stubGlobal('reportError', reportError);
+    try {
+      broken.windows = true;
+      mount();
+      expect(screen.getByText(SURFACE_FAILED)).toBeTruthy();
+      expect(reported.some((e) => e instanceof Error && e.message === 'the windows broke')).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
 });

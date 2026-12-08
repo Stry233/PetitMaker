@@ -4,12 +4,16 @@
  * listen globally or keep singletons consult to hold still. The surface draws at its live size, shrunk
  * to the column by the figure rule (`figure-scale.ts`) and cropped about its centre past it.
  */
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { UiPreviewProvider, type UiPreviewPose } from '../../../design/preview';
 import { radii } from '../../../design/styles';
 import { useObservedSize } from '../../../primitives/use-observed-size';
 import { useFigureReady } from '../figure-ready';
-import { cutShare, useFigureRoom } from '../figure-scale';
+import { FIGURE_LEAST, cutShare, useFigureRoom } from '../figure-scale';
+import { FIT_REF } from '../../../design/scale-model';
+import { useViewportSize } from '../../../design/scale';
+import { useLayoutShape } from '../../../design/input-mode';
+import { useEditorStore } from '../../../../state/store';
 import { useMapBackdrop } from './map-backdrop';
 
 // React 18 has no typed `inert` prop; the empty-string spread is the codebase's idiom for it.
@@ -89,13 +93,40 @@ export function PreviewFrame({ width = '100%', height, align = 'center', fit = f
   );
 }
 
-/** A live window, posed open, in a screen of `width` by `height` px that it centres itself in as it
- *  does over the editor: the figure shows the whole window at live size, its top kept where the
- *  column crops it. */
-export function PicturedWindow({ width, height, children }: { width: number; height: number; children: ReactNode }) {
+/** The pictured window: the reader's own, so the shell lays itself out exactly as their screen
+ *  shows it; where a figure poses the other shape (`HelpFigure.form`), a window of that shape (a
+ *  phone held upright, or the reference window). The pose hands it to `useViewportSize`. */
+export function useWindowSnapshot(): { w: number; h: number } {
+  const shape = useLayoutShape();
+  const own = useEditorStore((s) => s.layoutShape);
+  const live = useViewportSize();
+  if (shape === own) return live;
+  return shape === 'portrait' ? PICTURE_WIN_UPRIGHT : FIT_REF;
+}
+
+const PICTURE_WIN_UPRIGHT = { w: 390, h: 844 };
+
+/** A live window, posed open, in a screen it centres itself in as it does over the editor, `below` px of
+ *  the frame kept under it: `width` by `height` px wide, and upright the reader's phone, no wider than
+ *  the column holds at the figure rule's least share and no taller than `height`, posed as the window
+ *  the card measures, so the figure shows the window as an upright screen lays it out, its whole width
+ *  in the column, rather than a cut of its wide layout. */
+export function PicturedWindow({ width, height, below = 0, wideOnly = false, children }: {
+  width: number; height: number; below?: number;
+  /** Stand in the `width` by `height` screen in every form, cut to the column upright: for a window
+   *  whose content sizes itself to the screen and would draw too small in a phone's. */
+  wideOnly?: boolean;
+  children: ReactNode;
+}) {
+  const room = useFigureRoom();
+  const upright = useLayoutShape() === 'portrait' && !wideOnly;
+  const win = useWindowSnapshot();
+  const w = upright ? Math.min(width, win.w, room > 0 ? Math.floor(room / FIGURE_LEAST) : win.w) : width;
+  const h = upright ? Math.min(win.h, height) : height;
+  const pose = useMemo<UiPreviewPose | undefined>(() => (upright ? { viewport: { w, h }, windowInViewport: true } : undefined), [upright, w, h]);
   return (
-    <PreviewFrame width={width} height={height} align="top">
-      <div style={{ position: 'relative', width, height }}>{children}</div>
+    <PreviewFrame width={w} height={h + below} align="top" {...(pose ? { pose } : {})}>
+      <div style={{ position: 'relative', width: w, height: h }}>{children}</div>
     </PreviewFrame>
   );
 }

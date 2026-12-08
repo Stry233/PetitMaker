@@ -17,6 +17,7 @@ import type { EditorEvents } from '../state/editing/events';
 import type { ActiveView, ToolManager } from '../tools/pointer/runtime';
 import { createSignal } from '../core/base/signal';
 import { anyOverlayOpen } from '../platform/channels/overlay-state';
+import { subscribeViewportSize } from '../platform/device/viewport-space';
 import { pinchZoom } from './interaction/camera-gestures';
 import { reachesMap } from './interaction/map-wheel';
 
@@ -71,13 +72,13 @@ export function onProjectionChange(
   bus.on('viewport-changed', run);
   if (cells) bus.on('cells-changed', runEdit);
   if (objects) bus.on('objects-changed', runEdit);
-  window.addEventListener('resize', run);
+  const offSize = subscribeViewportSize(run);
   const offView = onActiveViewChange(run);
   return () => {
     bus.off('viewport-changed', run);
     bus.off('cells-changed', runEdit);
     bus.off('objects-changed', runEdit);
-    window.removeEventListener('resize', run);
+    offSize();
     offView();
   };
 }

@@ -26,8 +26,9 @@ export interface SectionRestoreDeps {
 interface SectionRestoreResult { restored: SectionKey[]; dropped: SectionKey[] }
 
 /** Best-effort restore of the optional top-level sections a "keep everything" export may
- *  carry. Each section is independent: a throw or shape mismatch drops just that section. */
-export function applyOptionalSections(raw: unknown, deps: SectionRestoreDeps): SectionRestoreResult {
+ *  carry. Each section is independent: a throw or shape mismatch drops just that section, and the
+ *  history is dropped when `historyHolds` is false (`open-save.ts:loadParsedSave`). */
+export function applyOptionalSections(raw: unknown, deps: SectionRestoreDeps, historyHolds = true): SectionRestoreResult {
   const restored: SectionKey[] = [];
   const dropped: SectionKey[] = [];
   if (!raw || typeof raw !== 'object') return { restored, dropped };
@@ -69,7 +70,9 @@ export function applyOptionalSections(raw: unknown, deps: SectionRestoreDeps): S
     }
   }
 
-  if ('history' in obj) {
+  if ('history' in obj && !historyHolds) {
+    dropped.push('history');
+  } else if ('history' in obj) {
     try {
       const entries = decodeHistory(obj.history, deps.state.template, writtenFootprints(obj.footprints), deps.state.objects);
       if (entries && deps.executor) {

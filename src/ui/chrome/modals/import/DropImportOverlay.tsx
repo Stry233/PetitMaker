@@ -1,6 +1,7 @@
 /**
  * Window-level file import: a dropped file is decoded first, then the shared confirmation card asks
- * before the map is replaced, then the decoded map is installed. A planet file or a game video goes
+ * before the map is replaced, then the decoded map is installed; several dropped at once are taken
+ * as blueprints (`editor/session/import-flow.ts:routeImports`). A planet file or a game video goes
  * straight to Import planet with the file handed to it, since a drop on the page is not a map
  * import of its own. Nested drag targets are tracked with a depth counter. Blur or a hidden tab
  * clears only a hover overlay; a pending confirmation and a running import remain intact.
@@ -40,7 +41,7 @@ export function DropImportOverlay() {
   const setHovering = (on: boolean) => { hoverRef.current = on; setHover(on); };
   const depthRef = useRef(0); // net dragenter - dragleave over the window, incl. all children
   const flow = useImportFlow({ routing: ROUTING });
-  const { take, idle } = flow;
+  const { takeAll, idle } = flow;
 
   const asking = flow.pending !== null;
   const open = hover || flow.busy || asking;
@@ -69,8 +70,8 @@ export function DropImportOverlay() {
       depthRef.current = 0;
       setHovering(false);
       if (importModalOpen || held() || !idle()) return;
-      const file = e.dataTransfer?.files?.[0];
-      if (file) void take(file, file.name); // decode on release; the card asks before anything is replaced
+      const files = Array.from(e.dataTransfer?.files ?? []);
+      if (files.length > 0) void takeAll(files); // decode on release; the card asks before anything is replaced
     };
 
     window.addEventListener('dragenter', onDragEnter);
@@ -83,7 +84,7 @@ export function DropImportOverlay() {
       window.removeEventListener('dragleave', onDragLeave);
       window.removeEventListener('drop', onDrop);
     };
-  }, [importModalOpen, take, idle]);
+  }, [importModalOpen, takeAll, idle]);
 
   // A hover left standing by a drag that ended outside the window goes when the app loses focus.
   useEffect(() => {

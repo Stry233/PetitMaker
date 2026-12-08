@@ -4,11 +4,11 @@
   "name": {
     "en": "Fluffnest House (Medowlyn)",
     "zh": "毛绒小息小屋（绵朵莉）",
-    "ja": "ふわもこの川辺の家（メードリン）",
+    "ja": "ふわもこの家（メードリン）",
     "ru": "Пушистый домик (Мэдоулин)",
     "th": "บ้านพักปุยนุ่ม (เมโดว์ลิน)",
     "id": "Fluffnest House (Medowlyn)",
-    "fr": "Maison doudouce de repos (Medowlyn)"
+    "fr": "Maison doudouce (Medowlyn)"
   },
   "aliases": [
     "紫",
@@ -21,7 +21,7 @@
   ],
   "icon": "building-plush-cabin",
   "width": 5,
-  "height": 5,
+  "height": 4,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,

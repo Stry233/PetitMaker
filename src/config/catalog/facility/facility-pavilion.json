@@ -16,8 +16,8 @@
   ],
   "icon": "facility-pavilion",
   "width": 6,
-  "height": 5,
-  "loadValue": 551.7,
+  "height": 4,
+  "loadValue": 575,
   "maxCount": 1,
   "rotatable": true,
   "placementMode": "point",
@@ -27,6 +27,10 @@
     },
     {
       "type": "coatingSupport"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1
     },
     {
       "type": "groundZones",

@@ -366,6 +366,7 @@ export function publicGitignore(): string {
     '# Build output',
     'dist/',
     'dist-lite/',
+    'dist-taptap/',
     'artifacts/',
     '*.zip',
     '',

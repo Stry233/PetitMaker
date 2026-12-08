@@ -9,38 +9,56 @@ import { TOUCH_TARGET } from '../design/scale';
 import { useUiPreview } from '../design/preview';
 import { useChromeLift } from './chrome-layer';
 import { useFloatingPosition } from './use-floating-position';
+import { CalloutOutline } from './CalloutOutline';
+import { arrowInset, calloutArrow } from './callout-shape';
+import { ShapeEdge, isWebKitEngine } from '../design/shape-edge';
 
 /** The air between a bubble and its control, in the bubble's px. */
 const GAP = 8;
 
+/** The arrow at the bubble's size, and the least distance its aim keeps from either end of the edge. */
+const ARROW = calloutArrow(0.62);
+const ARROW_INSET = arrowInset(radii.md, ARROW);
+
+/** The plate is drawn by `CalloutOutline`; the clear border keeps the box the edge's width. */
 const face: CSSProperties = {
-  background: skin.plate, color: skin.ink, border: `1px solid ${skin.line}`, borderRadius: radii.md,
-  padding: '4px 10px', fontFamily: font.family, ...roleFont('label'), whiteSpace: 'nowrap', boxShadow: shadows.float,
-  pointerEvents: 'none',
+  color: skin.ink, border: '1px solid transparent', padding: '4px 10px', fontFamily: font.family, ...roleFont('label'),
+  whiteSpace: 'nowrap', pointerEvents: 'none', isolation: 'isolate', minWidth: 2 * ARROW_INSET, textAlign: 'center',
 };
 
 const bubble: CSSProperties = { ...face, position: 'absolute', left: '50%' };
 
-/** Half the tail's side, in the bubble's px. */
-const TAIL_HALF = 5;
+/** The word stands over the plate, which a map edge draws as a positioned layer. */
+const WORD: CSSProperties = { position: 'relative' };
 
-/** A square turned to a point; `left` is where the point falls, its one drawn side border included. */
-const tail: CSSProperties = {
-  position: 'absolute', left: '50%', marginLeft: -TAIL_HALF - 1, width: 2 * TAIL_HALF, height: 2 * TAIL_HALF,
-  background: skin.plate, border: `1px solid ${skin.line}`, transform: 'rotate(45deg)',
-};
+/** How a bubble's plate is edged: as a window's float, a line and a shadow, or as the map's chrome
+ *  it hangs from, the map's hairline and no shadow (`ShapeEdge`). */
+export type BubbleEdge = 'float' | 'map';
+
+function Plate({ above, at, edge }: { above: boolean; at: number | 'centre'; edge: BubbleEdge }) {
+  const aim = { side: above ? 'down' as const : 'up' as const, at };
+  if (edge === 'map') {
+    return (
+      <ShapeEdge style={{ position: 'absolute', inset: 0 }}>
+        <CalloutOutline aim={aim} radius={radii.md} arrow={ARROW} fill={skin.plate} scale={isWebKitEngine() ? 2 : 1} />
+      </ShapeEdge>
+    );
+  }
+  return <CalloutOutline aim={aim} radius={radii.md} arrow={ARROW} fill={skin.plate} stroke={skin.line} filter={shadows.floatDrop} />;
+}
 
 /**
- * A short word hung from a control: above it (`side="above"`, tail down) or below it. Place it
+ * A short word hung from a control: above it (`side="above"`, arrow down) or below it. Place it
  * inside a positioned element around the control that does not clip. `announce` makes it a polite
  * status, for a word that reports what just happened; without it the bubble is hidden from
  * assistive technology, for a word the control's own label already says. Centring rides Framer's
  * `x`, so the element carries no CSS transform of its own.
  */
-export function ControlBubble({ show, side, announce = false, style, children }: {
+export function ControlBubble({ show, side, announce = false, edge = 'float', style, children }: {
   show: boolean;
   side: 'above' | 'below';
   announce?: boolean;
+  edge?: BubbleEdge;
   style?: CSSProperties;
   children: ReactNode;
 }) {
@@ -55,11 +73,8 @@ export function ControlBubble({ show, side, announce = false, style, children }:
           style={{ ...bubble, ...(above ? { bottom: '100%', marginBottom: GAP } : { top: '100%', marginTop: GAP }), ...style }}
           {...presence('surface.arrive', { opacity: 0, y: travel, scale: 0.9 }, { hold: { x: '-50%' }, leave: 'surface.leave' })}
         >
-          {children}
-          <span
-            style={{ ...tail, ...(above ? { bottom: -5, borderTop: 'none', borderLeft: 'none' } : { top: -5, borderBottom: 'none', borderRight: 'none' }) }}
-            aria-hidden
-          />
+          <Plate above={above} at="centre" edge={edge} />
+          <span style={WORD}>{children}</span>
         </motion.div>
       )}
     </AnimatePresence>
@@ -74,25 +89,22 @@ const layer: CSSProperties = { position: 'fixed', inset: 0, zIndex: z.heldName, 
  * that side has room, and draws at the chrome's touch lift on the `heldName` rung, above any window
  * that holds the control. A pictured subtree hangs it in place.
  */
-export function FloatingControlBubble({ show, side, anchor, children }: {
+export function FloatingControlBubble({ show, side, anchor, edge = 'float', children }: {
   show: boolean;
   side: 'above' | 'below';
   anchor: RefObject<HTMLElement | null>;
+  edge?: BubbleEdge;
   children: ReactNode;
 }) {
   const { zoom, weights } = useChromeLift(TOUCH_TARGET);
   const pictured = useUiPreview();
-  const { ref, piece, placement, style } = useFloatingPosition({ open: show && !pictured, anchor, zoom, gap: GAP, align: 'center', prefer: side });
+  const { ref, piece, placement, style } = useFloatingPosition({ open: show && !pictured, anchor, zoom, gap: GAP, align: 'center', prefer: side, arrow: { inset: ARROW_INSET } });
   // The full-window layer stands only while the bubble shows or leaves.
   const [present, setPresent] = useState(show);
   if (show && !present) setPresent(true);
-  if (pictured || typeof document === 'undefined') return <ControlBubble show={show} side={side}>{children}</ControlBubble>;
+  if (pictured || typeof document === 'undefined') return <ControlBubble show={show} side={side} edge={edge}>{children}</ControlBubble>;
   if (!present) return null;
   const above = placement ? placement.above : side === 'above';
-  // The tail aims at the control's centre, which a window edge may have pushed off the bubble's
-  // centre, and stays clear of the rounded corners.
-  const inset = radii.md + TAIL_HALF;
-  const tailLeft = placement ? `clamp(${inset}px, ${placement.anchorX}px, calc(100% - ${inset}px))` : '50%';
   return createPortal(
     <div style={{ ...layer, zoom, ...weights }}>
       <AnimatePresence onExitComplete={() => setPresent(false)}>
@@ -102,15 +114,13 @@ export function FloatingControlBubble({ show, side, anchor, children }: {
             ref={ref}
             {...piece}
             aria-hidden
-            // A long word wraps within the window's width rather than running off it.
-            style={{ ...face, whiteSpace: 'normal', overflowWrap: 'break-word', ...style }}
+            // A long word wraps within the window's width rather than running off it; the arrow stands
+            // outside the box, so the box never clips.
+            style={{ ...face, whiteSpace: 'normal', overflowWrap: 'break-word', ...style, overflowY: 'visible' }}
             {...presence('surface.arrive', { opacity: 0, y: above ? 6 : -6, scale: 0.9 }, { leave: 'surface.leave' })}
           >
-            {children}
-            <span
-              style={{ ...tail, left: tailLeft, ...(above ? { bottom: -5, borderTop: 'none', borderLeft: 'none' } : { top: -5, borderBottom: 'none', borderRight: 'none' }) }}
-              aria-hidden
-            />
+            <Plate above={above} at={placement ? placement.aim : 'centre'} edge={edge} />
+            <span style={WORD}>{children}</span>
           </motion.div>
         )}
       </AnimatePresence>

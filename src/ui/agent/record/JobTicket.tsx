@@ -11,6 +11,7 @@ import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { Stamp, TapeBar, type TapeMode } from '../parts/panel-parts';
 import { HoldActions } from '../parts/HoldActions';
 import { ActionButton } from '../../primitives/ActionButton';
+import { useSizeGlide } from '../../primitives/use-size-glide';
 import { ThoughtRow, ThoughtsBox } from './ThoughtsBox';
 import { Icon, type IconId } from '../parts/sprite';
 import { inlineProseRuns, INLINE_PROSE_STYLE } from '../parts/model-prose';
@@ -158,6 +159,8 @@ export function JobTicket({
   const t = useT();
   const reduced = useReducedMotionConfig() === true;
   const [saysOpen, setSaysOpen] = useState(false);
+  // A measured glide, not Framer's `height: 'auto'`, which misreads the panel's CSS zoom.
+  const { ref: saysBox } = useSizeGlide({ axis: 'height', motionId: 'panel.detail.unfold', change: saysOpen });
   // The says line re-renders on every epoch bump while a job streams; the markdown parse only
   // owes the renders where the text itself moved.
   const saysRuns = useMemo(() => (job.says === undefined ? null : inlineProseRuns(job.says, t)), [job.says, t]);
@@ -236,12 +239,7 @@ export function JobTicket({
                 {/* The unclamp unfolds on the shared beat (`panel.detail.unfold`): the wrapper's height
                     opens to the whole text and closes back to the two-line cap, which is the same cut
                     the clamp makes — the clamp only adds the ellipsis on top. */}
-                <motion.div
-                  initial={false}
-                  animate={{ height: saysOpen ? 'auto' : SAYS_CLOSED_H }}
-                  transition={framerMotion('panel.detail.unfold')}
-                  style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}
-                >
+                <div ref={saysBox} style={{ flex: 1, minWidth: 0, overflow: 'hidden', height: saysOpen ? undefined : SAYS_CLOSED_H }}>
                 <span
                   data-testid="says-line"
                   data-open={saysOpen}
@@ -281,7 +279,7 @@ export function JobTicket({
                     />
                   )}
                 </span>
-                </motion.div>
+                </div>
                 {/* The whole line is one press away, since a clamped two lines can end mid-clause. */}
                 <ActionButton
                   data-testid="says-expand"

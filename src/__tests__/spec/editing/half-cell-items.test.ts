@@ -139,6 +139,7 @@ describe('items with a half-cell side', () => {
 
     const shared = await importCode(await shareCode(w.state));
     if (!shared.ok) throw new Error(shared.error.code);
+    if (shared.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(where(shared.state.objects.values())).toEqual(stood);
 
     const ids = objectsOf(w, HALF).map((o) => o.id);

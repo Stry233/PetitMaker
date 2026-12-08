@@ -1,6 +1,8 @@
-import { forwardRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { forwardRef, useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { LoadingDots } from './LoadingDots';
-import { motion, type HTMLMotionProps, type TargetAndTransition, type Transition } from 'framer-motion';
+import { ProgressRing } from './ProgressRing';
+import { motion, useReducedMotionConfig, type HTMLMotionProps, type TargetAndTransition, type Transition } from 'framer-motion';
+import { followToward, frameDt } from '../design/motion';
 import { cursors, UNAVAILABLE, type InteractionProfile } from '../design/styles';
 import { useHover, useInteractionProfiles, useTouchMode } from '../design/input-mode';
 import { TouchReach } from './TouchReach';
@@ -16,6 +18,9 @@ export interface ActionButtonProps extends Omit<HTMLMotionProps<'button'>, 'whil
   /** A run in flight: the label gives way to the loading dots in the same box, the button keeps its
    *  colour and focus, wears the busy cursor and refuses presses until the run ends. */
   busy?: boolean;
+  /** While `busy`, how far the run stands, 0 to 1, read at each frame from `performance.now()`: the
+   *  dots give way to a ring filling to it. */
+  progress?: (now: number) => number;
   /** Refuses its action but stays focusable and named (`aria-disabled`), for a control whose press would only say why. */
   unavailable?: boolean;
   /** Where the dimming is drawn: on the button, or by the caller on a part of its drawing. */
@@ -31,7 +36,7 @@ export interface ActionButtonProps extends Omit<HTMLMotionProps<'button'>, 'whil
 
 /** Layout and action order belong to the surface; input feedback and unavailable states belong here. */
 export const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function ActionButton({
-  appearance = 'plain', interaction = 'action', busy = false, disabled = false, unavailable: refusing, dim = 'self',
+  appearance = 'plain', interaction = 'action', busy = false, progress, disabled = false, unavailable: refusing, dim = 'self',
   hoverFill, fill, fillTransition, style, onClick, children, ...props
 }, ref) {
   const refused = !busy && (disabled || !!refusing);
@@ -61,15 +66,41 @@ export const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(fun
     whileTap={unavailable || !('whileTap' in profile) ? undefined : profile.whileTap}
     onClick={unavailable ? undefined : onClick}
     style={owned ? undrawn : drawn}>
-    {busy ? (
-      <>
-        {/* The hidden label keeps the button's size, so nothing around it moves while it waits. */}
-        <span style={{ display: 'contents', visibility: 'hidden' }}>{children as ReactNode}</span>
-        <span aria-hidden style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <LoadingDots color="currentColor" />
-        </span>
-      </>
-    ) : children as ReactNode}
+    {/* The label stands in one span busy or not, so turning busy never removes a text node, which a
+        page translator may have replaced; hidden, it keeps the button's size while it waits. */}
+    <span style={{ display: 'contents', ...(busy ? { visibility: 'hidden' } : null) }}>{children as ReactNode}</span>
+    {busy && (
+      <span aria-hidden style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        {progress ? <BusyRing read={progress} /> : <LoadingDots color="currentColor" />}
+      </span>
+    )}
     {reach && <TouchReach />}
   </motion.button>;
 });
+
+/** A busy button's ring, about a line of its label across, in its label's colour. */
+const BUSY_RING_PX = 18;
+
+/** The ring a busy button shows for `read`, its arc following the reading on `button.progress.ring`
+ *  and landing on it at once under reduced motion; it redraws only when the arc has moved. */
+function BusyRing({ read }: { read: (now: number) => number }) {
+  const reduced = useReducedMotionConfig() === true;
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const arc = useRef(read(performance.now()));
+  useEffect(() => {
+    let frame = 0;
+    let last: number | undefined;
+    let drawn = arc.current.toFixed(3);
+    const tick = (at: number) => {
+      const target = read(performance.now());
+      arc.current = reduced ? target : followToward(arc.current, target, frameDt(last, at), 'button.progress.ring');
+      last = at;
+      const now = arc.current.toFixed(3);
+      if (now !== drawn) { drawn = now; redraw(); }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [read, reduced]);
+  return <ProgressRing value={arc.current} size={BUSY_RING_PX} color="currentColor" trackColor="color-mix(in srgb, currentColor 30%, transparent)" />;
+}

@@ -1,7 +1,7 @@
 /** The Help Center's Generate scenes, with the section figures for scope, ground and maze width. */
 import { TerrainType, type MacroCoord, type Command } from '../../../../core/model/types';
 import { SandboxWorld, defaultConfig, type GenerateConfig, type MazeGates } from '../../../../editor/sandbox/demo-world';
-import { mazeFootprintOn, mazeMarks, type MazeMarks } from '../../../../editor/editing/generate-batch';
+import { mazeFootprintOn, mazeMarks, type MazeMarks } from '../../../../editor/editing/maze-ends';
 import { LETTER_SAMPLES } from '../../../../tools/generation/facts';
 import {
   Hand, UNDO_KEYS, macroArming, pickTool, rect, timed, CABIN, CABIN2, INTERIOR, COAST, type DemoCtx, type HelpScene, type SceneStep,
@@ -164,7 +164,7 @@ const maze: HelpScene = {
     const zone = rect(63, 97, 84, 107);
     let walk: MacroCoord[] | null = null;
     // The marks the shelf stands over a landed run: each end read off the maze's lattice
-    // (`generate-batch.ts:mazeMarks`), a hole on its wall or a destination inside it.
+    // (`maze-ends.ts:mazeMarks`), a hole on its wall or a destination inside it.
     const runMaze = (gates?: { entrance?: MacroCoord | null; exit?: MacroCoord | null }): MazeMarks => {
       world.beginStroke();
       const out = world.generateTerrain(mazeRecipe(1, zone, gates));
@@ -339,4 +339,4 @@ const mazew1 = mazeWidth(1);
 const mazew2 = mazeWidth(2);
 
 
-export const GENERATE_SCENES: Record<string, HelpScene> = { smart1, stream, smart2, generate, region, maze, stencil, scope, ground, mazew1, mazew2 };
+export const GENERATE_SCENES = { smart1, stream, smart2, generate, region, maze, stencil, scope, ground, mazew1, mazew2 } satisfies Record<string, HelpScene>;

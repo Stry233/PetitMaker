@@ -14,7 +14,7 @@ import type { BlueprintBody } from '../../core/model/blueprint';
 import type { GroupSeed } from '../../core/model/placed-group';
 import type { Rect } from '../../core/grid/rect';
 import type { MacroCoord } from '../../core/model/types';
-import { flipPress, thenOrient, type FlipStep } from '../../core/base/coords';
+import { flipPress, normQuarters, thenOrient, type FlipStep } from '../../core/base/coords';
 import { terrainCellsUnder } from '../../core/grid/footprint';
 import type { BlockRef } from '../selection';
 import { DEFAULT_REGION_REQUEST, type RegionRequest } from '../editing/vocabulary';
@@ -274,7 +274,7 @@ export function armedUi(
 
 /** `ui`'s armed blueprint turned `quarters` more clockwise quarters; `ui` itself with nothing armed. */
 export function turnedUi(ui: BlueprintUi, quarters: number): BlueprintUi {
-  return ui.armed === null ? ui : { ...ui, quarters: (((ui.quarters + quarters) % 4) + 4) % 4 };
+  return ui.armed === null ? ui : { ...ui, quarters: normQuarters(ui.quarters + quarters) };
 }
 
 /** `ui`'s armed blueprint at the next place in Flip's cycle, as the screen shows it; `ui` itself with

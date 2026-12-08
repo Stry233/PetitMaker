@@ -29,16 +29,22 @@ export const layerLockRule = definePreRule({
         ? [fail('error.layer_locked', evidenceOn(cmd.layer === 'road' ? PLACEMENT_GRID : TERRAIN_GRID, [{ x: cmd.x, y: cmd.y }]))]
         : [];
     }
-    const targetLocked = cmd.type === CommandType.PaintTerrain && state.lockedLayers.has(cmd.elevation);
+    const target = cmd.type === CommandType.PaintTerrain ? cmd.elevation : undefined;
     const errors: ValidationError[] = [];
     for (const coord of cmd.cells) {
-      if (targetLocked || isOccupyingLockedLayer(state, coord)) {
+      if (terrainEditMeetsLock(state, coord, target)) {
         errors.push(fail('error.layer_locked', evidenceOn(TERRAIN_GRID, [coord])));
       }
     }
     return errors;
   },
 });
+
+/** Whether V-LOCK-01 refuses a terrain paint to `elevation` (an erase without one) at `coord`: the
+ *  target layer is locked, or a layer the cell's terrain stands on is. */
+export function terrainEditMeetsLock(state: GridState, coord: MacroCoord, elevation?: number): boolean {
+  return (elevation !== undefined && state.lockedLayers.has(elevation)) || isOccupyingLockedLayer(state, coord);
+}
 
 function isOccupyingLockedLayer(state: GridState, coord: MacroCoord): boolean {
   const cell = getCell(state.cells, coord.x, coord.y);

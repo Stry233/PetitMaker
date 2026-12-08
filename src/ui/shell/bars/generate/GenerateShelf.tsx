@@ -27,10 +27,8 @@ import { RAIL, SHELF_SCALE, UPRIGHT_SPACE } from '../../units';
 import { ShelfAction } from './generate-controls';
 import { GenerateCards } from './GenerateCards';
 import { GenerateStrip } from './GenerateStrip';
-import {
-  BATCH, CARD, CHOSEN, bodyHeight, cardHeight, GAP, PAD, PAIR_GAP, STENCIL_MIN_SIDE, STRIP, TABS,
-  GENERATE_KIND, type GenerateKind,
-} from './generate-shelf';
+import { STENCIL_MIN_SIDE, TABS, GENERATE_KIND, type GenerateKind } from './generate-shelf';
+import { BATCH, CARD, CHOSEN, bodyHeight, cardHeight, GAP, PAD, PAIR_GAP, STRIP } from '../shelf-card';
 import { ItemPickScreen } from './ItemPickScreen';
 import { MazeEndpoints } from './MazeEndpoints';
 import { useFrameZoom } from '../../use-frame-zoom';

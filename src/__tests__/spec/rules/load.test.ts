@@ -78,12 +78,14 @@ describe('chunk load', () => {
     expect(w.place(PAVILION, inside.x, inside.y).refusedBy).toContain('V-CHUNK-01');
     setLoadCheck(w, false);
     const pavilion = placed(w, PAVILION, inside.x, inside.y);
-    const tree = placed(w, TREE, a.x + 12, a.y);
+    // The chunk's last columns, clear of the crowd and the light tree.
+    const free = a.x + CHUNK_SIZE - 2;
+    const tree = placed(w, TREE, free, a.y + 4);
     setLoadCheck(w, true);
     const before = w.fingerprint();
-    expect(w.place(FLOWER, a.x + 14, a.y + 2).refusedBy).toContain('V-CHUNK-01');
+    expect(w.place(FLOWER, free, a.y + 6).refusedBy).toContain('V-CHUNK-01');
     expect(w.fingerprint()).toBe(before);
     expect(turn(w, pavilion, 90).ok).toBe(true);
-    expect(move(w, tree, a.x + 14, a.y).ok).toBe(true);
+    expect(move(w, tree, free, a.y + 2).ok).toBe(true);
   });
 });

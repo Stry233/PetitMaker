@@ -2,19 +2,19 @@
   "id": "flower-violet",
   "category": "flora",
   "name": {
-    "en": "Violet",
+    "en": "Purple Stock",
     "zh": "紫罗兰",
-    "ja": "スミレ",
+    "ja": "ストック",
     "ru": "Фиалка",
     "th": "ไวโอเล็ต",
-    "id": "Violet",
+    "id": "Purple Stock",
     "fr": "Violette"
   },
   "icon": "flower-violet",
   "iconColor": "#c492d1",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 75,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

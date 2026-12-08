@@ -2,13 +2,13 @@
   "id": "building-fluorite-cabin",
   "category": "building",
   "name": {
-    "en": "Fluorite House (Rebella)",
-    "zh": "萤石小屋（热贝尔）",
-    "ja": "フローライトの家（リベーラ）",
+    "en": "Fluorite Wilds House (Rebella)",
+    "zh": "萤石旷野小屋（热贝尔）",
+    "ja": "フローライトの荒野の家（リベーラ）",
     "ru": "Флюоритовый домик (Ребелла)",
-    "th": "บ้านหินฟลูออไรต์ (เรเบลล่า)",
-    "id": "Fluorite House (Rebella)",
-    "fr": "Maison fluorite (Rebella)"
+    "th": "บ้านหินฟลูออไรต์กลางทุ่ง (เรเบลล่า)",
+    "id": "Fluorite Wilds House (Rebella)",
+    "fr": "Maison sauvage fluorite (Rebella)"
   },
   "aliases": [
     "蓝",

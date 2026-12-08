@@ -1,13 +1,14 @@
 /** Where a 1x1 flat object may stand on a map's terrain, read back from the cells. */
 import { flatIndex } from '../../core/grid/rect';
+import { terrainCellsUnder } from '../../core/grid/footprint';
 import { realSurface } from '../../core/domain/terrain/terrain-surface';
 import { TerrainType, type GridState } from '../../core/model/types';
 
 /**
  * Where a 1x1 `flat` object may stand on the finished terrain, and at what elevation.
  *
- * A plant validates its own cell plus one column right and one row bottom (the dual-grid margin), so
- * a cell one step north or west of a terrace step or a pool cannot carry one however level it is
+ * A plant validates the terrain cells its footprint rests on (`terrainCellsUnder`): its own cell
+ * plus one column right and one row bottom (the dual-grid margin), so a cell one step north or west of a terrace step or a pool cannot carry one however level it is
  * itself. -1 says the cell is unplantable; anything else is the elevation the whole sweep stands at,
  * which is what cuts the map into the runs a place is composed on, and what insets a bed between two
  * water bars from the water on the sides that margin reaches.
@@ -21,12 +22,12 @@ export function plantableSurface(state: GridState): Int8Array {
     if (!surf) return 0;
     return surf.type === TerrainType.Water ? -1 : surf.elevation;
   };
+  // The terrain cells the flat rule reads under a 1x1 footprint, as offsets from its own cell.
+  const under = terrainCellsUnder({ x: 0, y: 0, w: 1, h: 1 });
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const e = level(x, y);
-      if (e >= 0 && level(x + 1, y) === e && level(x, y + 1) === e && level(x + 1, y + 1) === e) {
-        out[flatIndex(x, y, W)] = e;
-      }
+      if (e >= 0 && under.every((o) => level(x + o.x, y + o.y) === e)) out[flatIndex(x, y, W)] = e;
     }
   }
   return out;

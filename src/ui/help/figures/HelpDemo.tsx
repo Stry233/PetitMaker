@@ -7,12 +7,12 @@
  * Pixi loads only when canvas exists. Reduced motion renders the settled end state once.
  */
 import { useReducedMotionConfig } from 'framer-motion';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useKeybinds } from '../../../state/keymap/store';
 import { useObservedSize } from '../../primitives/use-observed-size';
 import { TILE_SIZE, ZOOM_MIN } from '../../../view/map2d/geometry/world';
 import { useLocale } from '../../../i18n/context';
-import { useReadingT } from '../../design/reading';
+import { useReadingT } from '../../session/use-reading';
 import { useLayoutShape, useTouchMode } from '../../design/input-mode';
 import { resolveTokenSpecs } from '../../../editor/help/key-tokens';
 import { HintTokens } from '../hints/hint-marks';
@@ -20,6 +20,7 @@ import { readerFacts } from '../facts';
 import { EDGE_VIGNETTE, INK, OVERLAY_DIM, PLATE, PLATE_INK, VIGNETTE_DEPTH } from '../../design/tokens';
 import { font, radii } from '../../design/styles';
 import { LoadingDots } from '../../primitives/LoadingDots';
+import { ChunkNotice } from '../../chrome/guards/FailureNotice';
 import { CurveHandleLayer, type CurveHandleSource } from '../../chrome/floating/CurveHandles';
 import { MazeEndpoints } from '../../shell/bars/generate/MazeEndpoints';
 import { LoadMeter } from '../../shell/controls/LoadMeter';
@@ -38,6 +39,9 @@ import { useFigureRoom, useLiveFrameZoom } from './figure-scale';
 import { waapiTiming } from '../../design/motion';
 
 const noop = () => {};
+
+/** A failed demo's notice stands in its box, whose paint containment holds fixed descendants. */
+const IN_BOX: CSSProperties = { width: '92%', maxWidth: 520 };
 
 /** The load meter's art, the corner's own disc (`frame.ts:cornerArt`). */
 const LOAD_ART = cornerArt('map').find((art) => art.src === undefined);
@@ -81,6 +85,8 @@ export function HelpDemo({ scene }: { scene: HelpScene }) {
    *  starts as the reader arrives (`use-in-view`) has a beat of import and world-building first,
    *  and an empty box for that beat reads as a figure that failed. */
   const [ready, setReady] = useState(false);
+  /** The renderer or the world failed to load: only a reload brings the figure back. */
+  const [failed, setFailed] = useState(false);
   const [map, setMap] = useState<DemoMap | null>(null);
 
   // The map shrinks to a narrow column, cells and all; the interface over it keeps its live size
@@ -133,7 +139,7 @@ export function HelpDemo({ scene }: { scene: HelpScene }) {
     return standUpDemo({
       scene: fitted, W, H, barH, outer, canvasHost, cursorEl, fingerEl, pulseEl, form,
       strip: () => stripRef.current, stripPan: () => stripPanRef.current, box: () => boxRef.current,
-      t: (key, params) => tRef.current(key, params), onFurniture: setFurniture, onReady: setReady, onMap: setMap,
+      t: (key, params) => tRef.current(key, params), onFurniture: setFurniture, onReady: setReady, onFailed: () => setFailed(true), onMap: setMap,
     });
   }, [fitted, scene.strip, W, H, barH, inView, touch, upright]);
 
@@ -188,7 +194,7 @@ export function HelpDemo({ scene }: { scene: HelpScene }) {
         }}
       >
         <div ref={canvasHostRef} style={{ position: 'absolute', inset: 0 }} />
-        {!ready && (
+        {failed ? <ChunkNotice width={IN_BOX} /> : !ready && (
           <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
             <LoadingDots color={PLATE_INK} />
           </div>

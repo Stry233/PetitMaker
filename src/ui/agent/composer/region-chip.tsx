@@ -17,6 +17,7 @@ import { amplitude, framerMotion } from '../../design/motion';
 import { edge } from '../panel-skin';
 import { useAway } from '../../primitives/away';
 import type { Translate } from '../../../i18n/keys';
+import { DOOR_SIZE } from './metrics';
 
 /** Composer-chip vignette size in CSS pixels. */
 export const CHIP_VIGNETTE = { width: 34, height: 25 } as const;
@@ -55,8 +56,8 @@ export function RegionVignette({ bounds, width, height }: {
 
 const BUTTON_BASE: CSSProperties = {
   position: 'relative',
-  width: 30,
-  height: 30,
+  width: DOOR_SIZE,
+  height: DOOR_SIZE,
   borderRadius: radii.pill,
   flex: '0 0 auto',
   border: 'none',

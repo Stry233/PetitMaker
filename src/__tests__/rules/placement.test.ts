@@ -87,8 +87,8 @@ describe('V-PLACE-TRAIT heightDrop: a ramp on each edge of a mountain block', ()
   // a validator sweeping the terrain-grid bleed on one axis only misses, accepting an illegal ramp.
   // The low run and its trailing bleed must all be clear.
   it('rejects ramp when a mountain intrudes on the trailing/bottom edge of the low run (no leak)', () => {
-    const state = makeRampState();         // 10x10 elev-1 block [5,14]; south ramp at (8,14) spans y=14..15
-    setTerrain(state, 8, 16, TerrainType.Mountain, 1); // the trailing bleed row that must be swept
+    const state = makeRampState();         // 10x10 elev-1 block [5,14]; south ramp at (8,14) spans y=14..16
+    setTerrain(state, 8, 17, TerrainType.Mountain, 1); // the trailing bleed row that must be swept
     const cmd = placeRamp(8, 14);
     const errors = createDefaultRegistry().validatePreCommand(cmd, state);
     expect(errors.length, 'a mountain at the ramp foot must block it').toBeGreaterThan(0);
@@ -112,7 +112,7 @@ describe('V-PLACE-TRAIT heightDrop: a ramp between two tiers', () => {
   }
 
   it('a 2->1 ramp validates on a wide shelf from ALL FOUR edges of the inner block', () => {
-    const { state, c0, c1, mid } = twoTier(2); // Two rows provide the 1.5-cell lower support.
+    const { state, c0, c1, mid } = twoTier(3); // Three rows provide the 2.5-cell lower support.
     expect(legal(state, mid, c1), 'south').toBe(true);
     expect(legal(state, c1, mid), 'east').toBe(true);
     expect(legal(state, mid, c0), 'north').toBe(true);
@@ -120,7 +120,7 @@ describe('V-PLACE-TRAIT heightDrop: a ramp between two tiers', () => {
   });
 
   it('a too-narrow shelf rejects CONSISTENTLY in all 4 directions (no N/W vs S/E asymmetry)', () => {
-    const { state, c0, c1, mid } = twoTier(1); // One row cannot provide the 1.5-cell lower support.
+    const { state, c0, c1, mid } = twoTier(2); // Two rows cannot provide the 2.5-cell lower support.
     expect(legal(state, mid, c1), 'south').toBe(false);
     expect(legal(state, c1, mid), 'east').toBe(false);
     expect(legal(state, mid, c0), 'north').toBe(false);

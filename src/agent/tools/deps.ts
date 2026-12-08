@@ -27,6 +27,9 @@ export interface AgentToolDeps {
   /** Undo-stack size recorded when the running job's first write committed. `undo` stops there, so
    *  the assistant cannot reverse edits the user made before the job started. Absent means 0. */
   undoFloor?(): number;
+  /** The undo depth the running job's own undos started from; `undo` raises it and `redo` climbs no
+   *  higher, so the assistant never brings back an edit undone before its job. Absent means no ceiling. */
+  redoCeiling?: { depth: number };
   /** Visual acknowledgment hook — flashes the edited cells on the canvas, each set on the grid the
    *  tool names (wired to the renderer's commit flash; absent in headless tests). */
   onFlash?(sets: readonly CellSet[]): void;

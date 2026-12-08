@@ -4,6 +4,79 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.568] - 2026-12-08
+
+### Added
+
+- Added joined fences to the 3D view: fences, railings and hedges of the same kind placed side by side or corner to corner on the same layer connect into one fence, with its corners, ends and crossings, as they do in the game.
+- Added the Rustic Wooden Fence and the Stone Garden Basic Wall to the Outdoor tab of the Objects shelf.
+- Added automatic merging when pasting: pasted objects, or a copy dragged with Ctrl, that land on the same items already there, facing the same way on the same layer, merge with them, so only the other objects are placed and a message says how many merged.
+- Added names to the buttons on the selection card: in PC mode, resting the mouse on one of them, such as rotate or delete, shows its name under it.
+- Added scroll bars to the Objects and Blueprint shelves once expanded, beside the list of categories or folders and beside the cards, which can be dragged or clicked to scroll.
+- Added Share for blueprints, as maps have it: in the expanded Blueprint shelf, or in a folder's or a blueprint's menu, it saves the blueprints as a file or as images, each image previewed first, or copies their build checklist. Several images save together as one zip. Share takes the place of Export, which saved only the file.
+- Added importing several blueprint files at once, and blueprints from a share image or a zip of share images: drop them on the page, or choose them in Import map or in Blueprint's Import, and the blueprints land in the library in their order. A map among several files is left out with a message.
+
+### Changed
+
+- Changed fences, railings, hedges and walls in the Objects shelf to be laid with Paint: with one armed, Paint lays a piece on every cell along the brush shape with no gaps, so the pieces join into one fence, and a Rectangle or Circle lays only its outline. Before, they could only be placed one at a time.
+- Changed the 3D view to zoom in much closer, to about seven cells across the narrower side of the screen on phones and computers alike, also after the window is resized or the phone is turned. Close to the ground the view tilts to look down on the map and rises over mountains instead of passing into them. Before, the closest zoom stopped several times farther out.
+- Changed how Planet in Generate furnishes its places: besides dining tables, lounges and picnics, a place can now be a row of market stalls, a reading corner, tea tables, seats round a fire, swings, sun loungers, a playground, workbenches or planters, and a house can have a swing, a tea table or a desk beside it as well as seats. Before, places came in six kinds and houses had only seats beside them.
+- Changed deleting one selected object, or one mountain or water cell, with the Delete key or the selection card's delete button to happen at once, as deleting several objects does. Undo brings it back, selected again. Before, a card asked you to confirm first.
+- Changed the loads of trees, flowers, bushes, the Cozy Villa, the Omni-Gallery and Glenn's Goods to those of the game's public release. Most trees, flowers and bushes are lighter, so a region holds more of them, and the Omni-Gallery and Glenn's Goods are slightly heavier. Before, they carried the loads of the game's last closed beta.
+- Changed the names of some flowers, bushes and houses, and of the bamboo, to those the game's public release gives them in each language. Before, they carried the names of the game's last closed beta.
+- Changed the footprints of three houses and the Omni-Gallery to those of the game's public release: the Cozy Villa is 5 by 5, the Bamboo Harvest House (Yunguo) and the Fluffnest House (Medowlyn) are 5 by 4, and the Omni-Gallery is 6 by 4. Maps and blueprints made before open with these buildings moved so their doors stay where they were, and a map with something right behind the Cozy Villa asks to be repaired as it opens. Before, the Cozy Villa was 5 by 4, the other two houses 5 by 5 and the Omni-Gallery 6 by 5.
+- Changed ramps to three cells long: two and a half cells over the lower ground and half a cell onto the level above. Maps and blueprints made before open with each ramp against the cliff it climbs, its lower end a cell further out, and a map where a ramp no longer fits asks to be repaired as it opens. Before, ramps were two cells long.
+- Changed the layer panel in touch mode: each layer has round buttons to show and lock it in both the single-column list and the grid, the list's rows are larger, the panel's header buttons are larger, and the Layer numbers button shows its name. On an upright screen the single-column list shows every layer without scrolling where space allows. Before, it showed only a few layers at a time, with wide gaps between them.
+- Changed the handle of the Objects and Blueprint panels on an upright screen to move as a phone's own panels do: a swipe carries the panel on to the next height at the speed of your finger, pulled past either end it springs back, and a tap on the handle raises it a step. Before, a swipe did not carry the panel on, and it stopped hard at its ends.
+- Changed the Objects and Blueprint shelves to expand and fold at the pace of the app's other panels. Before, they moved noticeably faster.
+- Changed the cards in the expanded Blueprint shelf to stay about one size on every screen: a wider window fits more cards in each row, with even gaps between them, instead of making them larger. Before, each row held four cards, two on an upright phone, stretched to the window's width.
+- Changed New folder in the Blueprint shelf to grow into a button with its name while the mouse rests on it, as the brush button in the Objects shelf does. Once the shelf is expanded, New folder and Share show their names under them instead. Before, only the browser's own tooltip named them.
+- Changed the tool buttons and options in the toolbars to switch highlight in place: the newly chosen one lights up as the one chosen before fades, at the same time. Before, one highlight slid from button to button.
+- Changed how selected objects are marked in the 3D view: each now has a solid outline around its shape, hidden where something stands in front of it, which turns dashed where the object stood when you drag it. Zoomed far out, a ring marks each object instead. Before, objects selected together were each marked by a ring.
+- Changed most item pictures in the Objects shelf to download the first time their tab opens, so a first visit downloads less. On a slow connection their cards show a faint block for a moment, and each picture fades in as it arrives. Before, every first visit downloaded them all.
+- Changed the two choices in Choose how the map starts, Change a planet, Import planet and Repair this map to stand one above the other on a phone held upright, each across the window with a larger picture. Before, they stood side by side.
+- Changed Import from a game video on a phone held upright to show the example recording first, across the window, then the steps and the drop area. Before, the steps stood beside a small example.
+- Changed About on a tablet held upright to show its two-column layout, as on a computer. Before, it stood in one long column.
+- Changed the title of What's new to name the window alone, with the version centred under it at the top of the notes, so the title fits on one line. Before, the title carried the version and could take two lines on a phone.
+- Changed blueprint files to keep the camera angle of each blueprint's thumbnails instead of the pictures themselves: a blueprint saved from now on, exported and imported again, shows its thumbnails from the angle it was saved with, and its file is much smaller. Before, an imported blueprint always showed its thumbnails from the default angle.
+
+### Fixed
+
+- Fixed the assistant not connecting to many OpenAI-compatible relay services through Custom endpoint when their address was entered without /v1. Such an address is now tried again with /v1 added, and the address that answers is saved and shown. When an address cannot be used, the panel now says why: it is an http address of another computer, or the server does not allow connections from web pages.
+- Fixed windows such as Export and Import map closing suddenly, with a notice that this part of the interface could not be shown, after the browser translated the page. The browser no longer translates the page.
+- Fixed trees and houses being allowed right up against Glenn's Goods and the Omni-Gallery. As in the game, these two buildings now keep at least one cell of open ground from trees, houses and each other, as houses do.
+- Fixed objects next to higher ground, such as a street lamp at the foot of a cliff, sometimes being treated as standing on that higher ground: they floated in the 3D view, counted as on the wrong layer, and floated when placed from a blueprint. They now stand on the ground under them, in maps and blueprints made before as well.
+- Fixed cards on the Objects and Blueprint panels on an upright screen jumping or showing above the panel as it opens, folds or switches between one row and the grid.
+- Fixed the 3D models of 42 furnishings and decorations differing from the game's: some had the wrong shape or proportions, some flickered where two parts overlapped, and some had parts standing apart. They now follow the game's models.
+- Fixed the logs laid across the Simple Wooden Ramp and the posts under it looking flattened in the 3D view. They are now round.
+- Fixed the map stuttering on slower phones while you move it or pinch to zoom in 2D, most of all in the first minute of a first visit.
+- Fixed the preview under the pointer turning red right after placing an item with Place or Paint, over what was just laid, while the pointer stayed where it was released. The preview now appears again once the pointer moves to another cell.
+- Fixed the assistant's undo and redo sometimes taking back edits you made before giving it a task, or bringing back edits you had undone yourself.
+- Fixed the assistant refusing to turn a table with items on its top, or turning a square one and leaving its items behind. The items now turn with the table, as they do when you turn it yourself.
+- Fixed the assistant refusing to pave over a road with another material. The new paving now replaces the old, as it does when you paint it yourself.
+- Fixed the scroll bar under the Objects and Blueprint shelves showing no change when hovered or pressed.
+- Fixed the mode buttons doing nothing while the Objects shelf was expanded. The shelf now folds and the chosen mode opens.
+- Fixed the expanded Blueprint shelf jumping when another mode was chosen. It now folds back first, and the next mode's shelf comes in after it.
+- Fixed the Objects and Blueprint shelves not moving smoothly as they expand or fold: they paused briefly before moving, as they did before another mode opened from the expanded shelf, the category and folder names jumped, and the cards at their faded edges flickered.
+- Fixed the brush button in the expanded Objects shelf not widening to name the way to place when the mouse rests on it, as it does on the folded shelf.
+- Fixed the pointers on the selection card and on hint and name bubbles looking blunt and, near the window edge, slipping onto a corner or coming away from their bubble. They now point cleanly at their object or control.
+- Fixed ramps in the 2D view showing layer numbers one lower than the cells at their ends when Layer numbers is on.
+- Fixed clicks on the roof or crown of a newly placed object in the 3D view selecting whatever stood on the ground under the pointer instead of the object.
+- Fixed objects selected in the 3D view staying marked after a click on open ground cleared the selection.
+- Fixed measurements in the 3D view being hidden where the Neighbor Center, a building or a hill stood over them. Their lines and numbers now show over the map, as other annotations do.
+- Fixed Help search missing a word in a page's headings and text when it was typed without its accents or in full-width letters, while the same word in a page title was found.
+- Fixed the demonstrations in Help loading forever when part of the app failed to download. They now offer a reload.
+- Fixed the Regional load disc and window reading a region of the previous map after another planet or map opened, until the pointer crossed the new map.
+- Fixed Import from a game video refusing some recordings of the Map, saying they did not show the Map.
+- Fixed Import from a game video refusing some recordings panned at an even pace, saying the camera moved too fast.
+- Fixed Import from a game video reading most of the grass as sea on some recordings that stop short of the planet's coast.
+- Fixed Import from a game video not saying how much of the coast a recording covered when the recording showed part of the coast only at the edge of the screen.
+- Fixed a scroll bar showing in the Import from a game video window as it opened, and the window's contents jumping when it went away.
+- Fixed the file sizes in Save and share ignoring the chosen language's decimal mark and unit names.
+- Fixed a blueprint showing no preview at all when held, or dragged after placing it, where none of it can be placed. It now shows in red, as any placement that would be refused does.
+- Fixed the 3D thumbnails of some blueprints staying blank on high-resolution screens.
+- Fixed the preview of a Paint stroke sometimes showing more items than the stroke laid when let go, where the regional load was close to its limit. The preview now shows the items the stroke lays.
+
 ## [2.2.1219] - 2026-12-04
 
 ### Changed

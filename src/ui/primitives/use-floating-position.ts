@@ -10,7 +10,7 @@ import { onMorph, onMorphLayout, useMorph, type MorphRun } from './morph';
 /** Whether two placements would draw the card identically: the per-frame follow compares every
  *  frame, so this is a field walk rather than a serialisation. */
 function samePlacement(a: FloatingPlacement, b: FloatingPlacement): boolean {
-  if (a.above !== b.above || a.anchorX !== b.anchorX || a.room !== b.room || a.anchorWidth !== b.anchorWidth) return false;
+  if (a.above !== b.above || a.anchorX !== b.anchorX || a.aim !== b.aim || a.room !== b.room || a.anchorWidth !== b.anchorWidth) return false;
   const ka = Object.keys(a.box) as (keyof CSSProperties)[];
   if (ka.length !== Object.keys(b.box).length) return false;
   return ka.every((k) => a.box[k] === b.box[k]);
@@ -35,7 +35,7 @@ function surfaceRung(el: Element | null): number {
 
 export type FloatingTarget = RefObject<HTMLElement | null> | { x: number; y: number };
 
-export function useFloatingPosition({ open, anchor, zoom, width, maxHeight = Infinity, gap = 0, align = 'start', prefer = 'below', lockSide = false, overlap = false }: {
+export function useFloatingPosition({ open, anchor, zoom, width, maxHeight = Infinity, gap = 0, align = 'start', prefer = 'below', lockSide = false, overlap = false, arrow }: {
   open: boolean;
   anchor: FloatingTarget;
   /** The card's css `zoom`; `'anchor'` reads it off an element anchor as the card is placed
@@ -53,14 +53,16 @@ export function useFloatingPosition({ open, anchor, zoom, width, maxHeight = Inf
   lockSide?: boolean;
   /** Stand the card whole over its anchor where neither side holds it (`floating-position.ts`). */
   overlap?: boolean;
+  /** The card's arrow stands on the straight part of its edge (`floating-position.ts`). */
+  arrow?: { inset: number };
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const piece = useMorph(`floating-${useId()}`);
   const [placement, setPlacement] = useState<FloatingPlacement | null>(null);
   const [rung, setRung] = useState(0);
   const [readZoom, setReadZoom] = useState(1);
-  const options = useRef({ anchor, zoom, width, maxHeight, gap, align, prefer, lockSide, overlap });
-  options.current = { anchor, zoom, width, maxHeight, gap, align, prefer, lockSide, overlap };
+  const options = useRef({ anchor, zoom, width, maxHeight, gap, align, prefer, lockSide, overlap, arrow });
+  options.current = { anchor, zoom, width, maxHeight, gap, align, prefer, lockSide, overlap, arrow };
   useLayoutEffect(() => {
     if (!open) return;
     let first = true;
@@ -80,7 +82,7 @@ export function useFloatingPosition({ open, anchor, zoom, width, maxHeight = Inf
       const gliding = !first && scaleMovingNow();
       if (gliding) flushSync(() => {});
       const card = ref.current;
-      const { anchor, zoom: asked, width, maxHeight, gap, align, prefer, lockSide, overlap } = options.current;
+      const { anchor, zoom: asked, width, maxHeight, gap, align, prefer, lockSide, overlap, arrow } = options.current;
       const target = 'current' in anchor ? anchor.current : null;
       // An anchor's zoom changes only with the scale or the chrome's morph, so it is read then, not every frame.
       if (asked === 'anchor' && (first || gliding || force || read === undefined)) { read = target ? effectiveZoom(target) : 1; setReadZoom(read); }
@@ -90,7 +92,7 @@ export function useFloatingPosition({ open, anchor, zoom, width, maxHeight = Inf
         const rect = target ? visualRect(target) : { left: point.x, right: point.x, top: point.y, bottom: point.y, width: 0, height: 0 };
         const next = placeFloating({ anchor: rect, zoom, width: width === 'anchor' ? rect.width / zoom : width ?? card.offsetWidth,
           height: card.scrollHeight + card.offsetHeight - card.clientHeight, viewport: viewportSize(), maxHeight, gap: typeof gap === 'function' ? gap(rect) : gap, align, prefer, overlap,
-          ...(lockSide && side ? { side } : {}) });
+          ...(arrow ? { arrow } : {}), ...(lockSide && side ? { side } : {}) });
         side ??= next.above ? 'above' : 'below';
         if (width === undefined) {
           // Preserve the caller's natural width so a viewport cap can shrink and later release it.

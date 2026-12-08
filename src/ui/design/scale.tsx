@@ -8,8 +8,7 @@ import { createContext, useContext, useSyncExternalStore, type CSSProperties } f
 import { useUiPreviewPose } from './preview';
 import { touchSizing, useLayoutShape, useTouchMode } from './input-mode';
 import { onUiZoomSpan, uiZoomLive, uiZoomSpan, useSettledUiZoom } from './ui-zoom-anim';
-import { isDenseScript, readableWeight, weightVars } from './text-weight';
-import { useLocale } from '../../i18n/context';
+import { readableWeight, weightVars } from './text-weight';
 import {
   NO_DOCK, reachOf, uiScaleOf,
   type ArrangementRoom, type DockRef, type ScaleView,
@@ -259,9 +258,15 @@ export function useDevicePixelRatio(): number {
   return useSyncExternalStore(subscribeDpr, readDpr, serverDpr);
 }
 
+/** Whether the live locale is written in a script that fills its em (`text-weight.ts:isDenseScript`),
+ *  provided by the app root; a subtree mounted without it reads as a Latin script. */
+const DenseScriptContext = createContext<boolean>(false);
+
+export const DenseScriptProvider = DenseScriptContext.Provider;
+
 /** Whether the live locale is written in a script that fills its em (the dense weight floors). */
 export function useDenseScript(): boolean {
-  return isDenseScript(useLocale());
+  return useContext(DenseScriptContext);
 }
 
 /**

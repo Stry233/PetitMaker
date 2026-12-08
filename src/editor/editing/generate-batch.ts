@@ -25,9 +25,6 @@ import {
   LETTER_SAMPLES, buildStencilPlan, ensureGlyphFonts, glyphFontsReady, peekStencilPlan, planInputsFor, regionAllow, stencilBoxFor,
   stencilFrame, textFitsBox, regionBox, type PlanInputs, type StencilBox, type StencilFillKind, type StencilSource,
 } from '../../tools/generation/stencil';
-import {
-  defaultMazeGates, latticeField, mazeFootprint, onRing, resolveEnd, type MazeEnd, type MazeFootprint,
-} from '../../tools/generation/maze';
 import { focusFrame, renderThumbnail } from '../../view/map2d/capture/thumbnail';
 import { clearGenerated, generateCandidate, generateMap, peekCandidate, type Candidate, type Outcome } from '../operations';
 import { host } from '../host/host';
@@ -834,32 +831,4 @@ export function stencilFontsReady(text: string): boolean {
 /** Fetches the faces a letter card draws `text` in; resolves once each arrived or failed. */
 export function loadStencilFonts(text: string): Promise<void> {
   return ensureGlyphFonts(text);
-}
-
-/** The maze's two marks over the map, each a hole on the outer ring or a target inside. */
-export interface MazeMarks { entrance: MazeEnd | null; exit: MazeEnd | null }
-
-/** Where a maze over `scope` lays its lattice; null where none fits. */
-export function mazeFootprintOn(grid: GridState | null, scope: MacroCoord[] | null, corridorWidth: number): MazeFootprint | null {
-  return grid ? mazeFootprint(grid, scope, corridorWidth) : null;
-}
-
-/** The pair a maze opens by default on its footprint. */
-export function defaultGatesOn(footprint: MazeFootprint): ResolvedMazeGates {
-  return defaultMazeGates(footprint);
-}
-
-/** The marks `gates` stand at on the footprint. */
-export function mazeMarks(grid: GridState, footprint: MazeFootprint, gates: ResolvedMazeGates): MazeMarks {
-  const field = latticeField(grid, footprint);
-  const endOf = (c: MacroCoord | null): MazeEnd | null => (c ? { cell: c, kind: onRing(field, c.x, c.y) ? 'hole' : 'target' } : null);
-  return { entrance: endOf(gates.entrance), exit: endOf(gates.exit) };
-}
-
-/** Where a mark dragged to `cell` snaps on the live map's lattice; null where it cannot stand. */
-export function snapMazeEnd(scope: MacroCoord[] | null, corridorWidth: number, cell: MacroCoord): MazeEnd | null {
-  const kit = currentEditor();
-  if (!kit) return null;
-  const fp = mazeFootprint(kit.state, scope, corridorWidth);
-  return fp ? resolveEnd(latticeField(kit.state, fp), cell) : null;
 }

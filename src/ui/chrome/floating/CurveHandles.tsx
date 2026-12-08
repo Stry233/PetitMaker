@@ -127,11 +127,8 @@ export function CurveHandles() {
   const [, bump] = useState(0);
   useEffect(() => editorCurves.subscribe(() => bump((n) => n + 1)), []);
   const anchored = (editorCurves.get()?.anchors.length ?? 0) > 0;
-  const watch = useCallback((tell: () => void) => {
-    const offView = onActiveViewChange(tell);
-    const offProjection = anchored ? onProjectionChange(eventBus, tell) : () => {};
-    return () => { offView(); offProjection(); };
-  }, [eventBus, anchored]);
+  // The projection's watch hears a view swap too.
+  const watch = useCallback((tell: () => void) => (anchored ? onProjectionChange(eventBus, tell) : onActiveViewChange(tell)), [eventBus, anchored]);
   const source = useMemo<CurveHandleSource>(
     () => ({ sessions: editorCurves, view: getActiveView, watch, zoom: chrome }),
     [watch, chrome],

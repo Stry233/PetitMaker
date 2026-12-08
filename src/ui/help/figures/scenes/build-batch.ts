@@ -238,4 +238,4 @@ const objlimit: HelpScene = {
   },
 };
 
-export const BUILD_BATCH_SCENES: Record<string, HelpScene> = { copypaste, pasteblock, copydrag, objpaint, objmix, objlimit };
+export const BUILD_BATCH_SCENES = { copypaste, pasteblock, copydrag, objpaint, objmix, objlimit } satisfies Record<string, HelpScene>;

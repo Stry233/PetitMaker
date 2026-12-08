@@ -1,4 +1,6 @@
+import { byBasename } from './by-basename';
+
 const modules = import.meta.glob('./surfaces/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const urls = new Map(Object.entries(modules).map(([path, url]) => [path.split('/').pop()!.replace('.png', ''), url]));
+const urls = byBasename(modules, '.png');
 
 export const surfaceUrl = (name: string): string | undefined => urls.get(name);

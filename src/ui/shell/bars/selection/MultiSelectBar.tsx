@@ -21,13 +21,14 @@ import { ACTIVE, DANGER_INK, INSET, PLATE, PLATE_INK } from '../../../design/tok
 import { ActionButton } from '../../../primitives/ActionButton';
 import { CheckIcon, DuplicateIcon, FlipIcon, MoveIcon, RotateIcon, SelectAllIcon, TrashIcon } from '../../../primitives/line-glyphs';
 import { mapEdgeAttr } from '../../../primitives/map-edge';
-import { fadeMask, SCROLL_FADE } from '../../../primitives/scroll-fade';
+import { fadeMask, maskStyleOf, SCROLL_FADE } from '../../../primitives/scroll-fade';
 import { helpTargetAttr } from '../../../session/help-targets';
 import { useMapRevision } from '../../../session/use-map-revision';
 import { TouchReach } from '../../../primitives/TouchReach';
 import { plateButton, plateLabel, plateRule } from '../../planet/MapPlate';
 import { useScrollRow } from '../../../primitives/use-scroll-row';
 import { useRunCommand } from '../../use-shell-commands';
+import type { CommandId } from '../../../../state/keymap/registry';
 import { useFrameZoom } from '../../use-frame-zoom';
 import { EDGE, PLATE_BAND, SHELF_TABS } from '../../units';
 import { useFrameLayout } from '../../frame-layout';
@@ -113,6 +114,11 @@ const rowRule: CSSProperties = { ...plateRule, margin: `${SPACE[4]}px 0` };
 
 type ActionId = 'rotate' | 'flip' | 'move' | 'select-all' | 'copy' | 'delete';
 
+/** The command each tile but Move presses. */
+const TILE_COMMANDS = {
+  rotate: 'selection.rotate_cw', flip: 'selection.flip', 'select-all': 'selection.all', copy: 'selection.copy', delete: 'selection.delete',
+} as const satisfies Record<Exclude<ActionId, 'move'>, CommandId>;
+
 /** What a selection can do, as the row greys by it (`editor/editing/object-menu.ts:selectionTarget`). */
 type Abilities = Pick<SelectionTarget, 'rotatable' | 'flippable' | 'copyable' | 'deletable'>;
 
@@ -182,7 +188,7 @@ export function MultiSelectBar() {
   const press = (id: ActionId) => {
     // Move latches the next one-finger drag, a touch gesture's own state that no other caller means.
     if (id === 'move') setMoveLatched(!moving);
-    else run(id === 'rotate' ? 'selection.rotate_cw' : id === 'flip' ? 'selection.flip' : id === 'select-all' ? 'selection.all' : id === 'copy' ? 'selection.copy' : 'selection.delete');
+    else run(TILE_COMMANDS[id]);
   };
 
   const count = selectedObjectIds(selection).length;
@@ -266,7 +272,7 @@ export function PicturedMultiSelect({ count, zoom, rowAttrs }: {
       </div>
       {/* The row's still box: unpanned, it fades the end a wider row runs past, as a scrolling row does;
           the figure's pan then sets both sides. */}
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, ...(rowEnd ? { maskImage: rowEnd, WebkitMaskImage: rowEnd } : null) }}>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, ...maskStyleOf(rowEnd) }}>
         <div ref={rowRef} {...rowAttrs} style={{ position: 'relative', width: 'max-content', minWidth: '100%', display: 'flex', justifyContent: 'center' }}>
           <div style={{ width: 'max-content' }}>
             <div style={{ ...rowStyle(PLATE_BAND.top), zoom }}>

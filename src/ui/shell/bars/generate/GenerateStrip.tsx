@@ -10,8 +10,9 @@ import { BarSlider } from '../BarSlider';
 import { Knob, StripChip, StripSwitch } from './generate-controls';
 import { FacingChoice } from './FacingChoice';
 import {
-  CONTRAST, CORRIDOR, GENERATE_KIND, RICHNESS, SLIDERS, STRIP, fillKindsFor, fillLabelKey, fillTakesElevation, fillTakesItem,
+  CONTRAST, CORRIDOR, GENERATE_KIND, RICHNESS, SLIDERS, fillKindsFor, fillLabelKey, fillTakesElevation, fillTakesItem,
 } from './generate-shelf';
+import { STRIP } from '../shelf-card';
 import type { GenerateRecipe } from './use-generate-recipe';
 import type { MazeEndsState } from './use-maze-ends';
 

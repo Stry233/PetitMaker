@@ -18,7 +18,6 @@
  * follows it, written past React on every move.
  */
 import { cloneElement, useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type RefObject } from 'react';
-import { useReducedMotionConfig } from 'framer-motion';
 import { listMove } from '../../../../core/base/list-move';
 import {
   blueprintOrderShifts, carryBlueprint, dropBlueprints, watchBlueprintLibrary, type BlueprintDrop,
@@ -29,7 +28,7 @@ import { useUiPreview } from '../../../design/preview';
 import type { Carry, CarrySample } from '../../../../view/interaction/pointer/carry';
 import { visualRect, type VisualRect } from '../../../design/visual-rect';
 import type { CarryHold } from '../use-list-carry';
-import { CARD } from '../generate/generate-shelf';
+import { CARD } from '../shelf-card';
 import { BLUEPRINT_ID_ATTR } from './use-explorer-selection';
 
 /** The attribute naming the folder a tab or a folder-list entry stands for, which takes dropped cards. */
@@ -339,9 +338,7 @@ export function useBlueprintCarry({ unfolded, selectedNow, foldAside, unfoldAgai
 export function useReorderGlide(carry: BlueprintCarry, layout: CardsLayout, sort: unknown, root: RefObject<HTMLElement>): {
   change: string; measure: () => MorphFirst | null; play: (first: MorphFirst) => void;
 } {
-  const reduced = useReducedMotionConfig() === true;
   const preview = useUiPreview();
-  const still = reduced || preview;
   const [glide] = useState(() => morphScope());
   useEffect(() => () => glide.stop(), [glide]);
   const at = carry.slot?.layout === layout ? carry.slot.at : '';
@@ -350,8 +347,9 @@ export function useReorderGlide(carry: BlueprintCarry, layout: CardsLayout, sort
   return {
     change: `${at}|${moves}|${carry.carrying ? String(sort) : ''}`,
     measure: () => {
-      if (still || !root.current) return null;
+      if (preview || !root.current) return null;
       const first = glide.measure(root.current);
+      if (!first) return null;
       // What a release dropped here sets off from its copy, a card's picture or a row's from the picture
       // of the card the copy draws. Where the copy shows more than the card it held takes on (a row's
       // picture, a stack), it travels around that one as it fades.

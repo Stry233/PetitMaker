@@ -32,14 +32,14 @@ import { FIT_FLOOR, MIN_UI_ROOM } from '../../../design/scale';
 import { PlanetStep } from './PlanetStep';
 import { VideoImportGuide } from './VideoImportGuide';
 import { VideoImportProgress } from './VideoImportProgress';
-import { useRoomColumns } from '../use-window-columns';
+import { PAIR_STACKS_BELOW, useRoomColumns, useWindowColumns } from '../use-window-columns';
 
 /** Where the visitor stands before a read: the two ways to import, or the video's guide. */
 type Entry = 'choose' | 'guide';
 
 const ROUTING: ImportRouting = { map: 'card', planet: 'hand', video: 'read', unknown: 'refuse' };
 
-/** The room, in card px, below which the guide stands its protocol above the example: what the least
+/** The room, in card px, below which the guide stands its example above its steps: what the least
  *  workspace at the chrome fit's floor gives this window's card less its padding, the frame ModalShell
  *  measures for a card with no border. The least workspace and every wider window keep two columns; a
  *  narrower one stacks. */
@@ -70,15 +70,43 @@ interface PlanetImportWindowProps extends WindowProps {
 /** Stops the read `session` has under way; a planet it holds stays. */
 const stopReading = (session: PlanetScan): void => { if (session.snapshot().reading) session.cancel(); };
 
-function Choice(
-  { testId, icon, label, tag, disabled, onClick }: { testId: string; icon: ReactNode; label: string; tag?: string; disabled?: boolean; onClick: () => void },
-) {
+function Choice({ testId, icon, label, tag, disabled, stacked, onClick }: {
+  testId: string; icon: ReactNode; label: string; tag?: string; disabled?: boolean;
+  /** Standing across the body above the other way rather than beside it. */
+  stacked: boolean;
+  onClick: () => void;
+}) {
   return (
-    <ActionButton interaction="row" data-testid={testId} disabled={disabled} onClick={onClick} style={choiceStyle}>
+    <ActionButton interaction="row" data-testid={testId} disabled={disabled} onClick={onClick} style={stacked ? { ...choiceStyle, flex: 'none' } : choiceStyle}>
       <span aria-hidden style={choiceArt}>{icon}</span>
       <span>{label}</span>
       {tag && <span data-testid={`${testId}-tag`} style={choiceTag}>{tag}</span>}
     </ActionButton>
+  );
+}
+
+/** The ways to import, side by side or, on a body narrower than `PAIR_STACKS_BELOW`, one above the other. */
+function Choices({ children }: { children: (stacked: boolean) => ReactNode }) {
+  const [columns, rowRef] = useWindowColumns(PAIR_STACKS_BELOW);
+  const stacked = columns === 1;
+  return <div ref={rowRef} style={{ display: 'flex', gap: 14, ...(stacked ? { flexDirection: 'column' } : null) }}>{children(stacked)}</div>;
+}
+
+/** The card's content, which reads the room `ModalShell` gives it (`useRoomColumns`) and so stands
+ *  inside it: the guide and the progress stand their two parts one above the other in one column. */
+function ImportCard({ change, onDragOver, onDrop, children }: {
+  /** What the card's height glides on besides its column count. */
+  change: string;
+  onDragOver: (e: DragEvent) => void;
+  onDrop: (e: DragEvent) => void;
+  children: (fit: { stacked: boolean; gliding: boolean }) => ReactNode;
+}) {
+  const stacked = useRoomColumns(STACK_BELOW_ROOM) === 1;
+  const body = useSizeGlide<HTMLDivElement>({ change: `${change}|${stacked}`, axis: 'height', motionId: 'modal.resize' });
+  return (
+    <div ref={body.ref} data-testid="planet-import" style={body.gliding ? { ...windowColumn, overflow: 'hidden' } : windowColumn} onDragOver={onDragOver} onDrop={onDrop}>
+      {children({ stacked, gliding: body.gliding })}
+    </div>
   );
 }
 
@@ -88,8 +116,6 @@ export function PlanetImportWindow(
   const t = useT();
   const { open, close: closeWindow } = useWindow('planetImport', { open: openProp, onClose });
   const locale = useLocale();
-  // The guide and the progress stand their two parts one above the other in one column.
-  const stacked = useRoomColumns(STACK_BELOW_ROOM) === 1;
   const scan = useSyncExternalStore(session.subscribe, session.snapshot);
   const [entry, setEntry] = useState<Entry>('choose');
   /** The planet read stands in the progress picture for a moment before the editor opens. */
@@ -114,8 +140,6 @@ export function PlanetImportWindow(
     stopStanding();
   }, [open, session]);
   useEffect(() => () => { stopReading(session); if (finishing.current !== null) clearTimeout(finishing.current); }, [session]);
-
-  const body = useSizeGlide<HTMLDivElement>({ change: `${open}|${step}|${failure}|${locale}|${stacked}`, axis: 'height', motionId: 'modal.resize' });
 
   // The editor opens before the window closes, so a refusal keeps the planet for another try.
   const hand = () => {
@@ -156,10 +180,10 @@ export function PlanetImportWindow(
   const lastRedirect = useRef<HandedImport | null>(null);
   if (redirect) lastRedirect.current = redirect;
 
-  /** Only the chooser and the guide take a file; the session reads one at a time. */
-  const route = async (file: File) => {
+  /** Only the chooser and the guide take files; the session reads one video at a time. */
+  const route = async (files: File[]) => {
     if (step !== 'choose' && step !== 'guide') return;
-    await flow.take(file);
+    await flow.takeAll(files);
   };
 
   // A video handed over by the page's drop or by Import map starts reading at once.
@@ -174,10 +198,10 @@ export function PlanetImportWindow(
   /** Drops anywhere on the window; the guide's drop zone hands its own to `route` too. */
   const dragOver = (e: DragEvent) => { if (carriesFiles(e)) e.preventDefault(); };
   const drop = (e: DragEvent) => {
-    const file = e.dataTransfer.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.dataTransfer.files ?? []);
+    if (files.length === 0) return;
     e.preventDefault();
-    void route(file);
+    void route(files);
   };
 
   // While the video is read the backdrop drops its blur for a deeper dim: the blur is redrawn with
@@ -193,7 +217,7 @@ export function PlanetImportWindow(
   return (
     <>
     <ModalShell helpTarget={{ page: 'planet' }} open={open} onClose={close} size="panel" width={width} cardStyle={cardStyle} backdropStyle={backdropStyle} ariaLabel={title}>
-      <div ref={body.ref} data-testid="planet-import" style={body.gliding ? { ...windowColumn, overflow: 'hidden' } : windowColumn} onDragOver={dragOver} onDrop={drop}>
+      <ImportCard change={`${open}|${step}|${failure}|${locale}`} onDragOver={dragOver} onDrop={drop}>{({ stacked, gliding }) => (<>
         <div style={{ ...windowColumn, position: 'relative' }}>
           <AnimatePresence mode="popLayout" initial={false}>
             <PlanetStep key={step}>
@@ -202,16 +226,18 @@ export function PlanetImportWindow(
                 close={{ label: t('hint.close'), onPress: close }}>
                 {step !== 'choose' && step !== 'scanning' && <span data-testid="planet-import-beta" style={titleTag}>{t('app.beta')}</span>}
               </WindowHeader>
-              <WindowBody>
+              <WindowBody clipped={gliding}>
                 {step === 'choose' && (
-                  <div style={{ display: 'flex', gap: 14 }}>
+                  <Choices>{(pairStacked) => (<>
                     {SUPPORTS_JSON_FILES && onPickFile && (
-                      <Choice testId="planet-import-file" icon={<ImportFileIcon />} label={t('planet.import_file')} onClick={() => { closeWindow(); onPickFile(); }} />
+                      <Choice testId="planet-import-file" icon={<ImportFileIcon />} label={t('planet.import_file')} stacked={pairStacked}
+                        onClick={() => { closeWindow(); onPickFile(); }} />
                     )}
-                    <Choice testId="planet-import-video" icon={<VideoIcon />} label={t('planet.import_video')} tag={t('app.beta')} disabled={!canEdit} onClick={() => setEntry('guide')} />
-                  </div>
+                    <Choice testId="planet-import-video" icon={<VideoIcon />} label={t('planet.import_video')} tag={t('app.beta')} disabled={!canEdit}
+                      stacked={pairStacked} onClick={() => setEntry('guide')} />
+                  </>)}</Choices>
                 )}
-                {step === 'guide' && <VideoImportGuide failure={failure} stacked={stacked} onFile={(f) => { void route(f); }} />}
+                {step === 'guide' && <VideoImportGuide failure={failure} stacked={stacked} onFile={(f) => { void route([f]); }} />}
                 {step === 'scanning' && <VideoImportProgress progress={scan.progress} finished={standing ? scan.held?.template ?? null : null} stacked={stacked} />}
                 {step === 'read' && (
                   <div role="alert" data-testid="scan-open-failed" style={{ ...roleFont('label'), color: skin.plateInk, textAlign: 'center', lineHeight: 1.45 }}>
@@ -234,7 +260,7 @@ export function PlanetImportWindow(
             </ActionButton>
           ) : undefined}
         />
-      </div>
+      </>)}</ImportCard>
     </ModalShell>
     <ConfirmationModal open={open && redirect !== null} helpTarget={{ page: 'planet' }} {...redirectContent} />
     </>

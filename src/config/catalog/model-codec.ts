@@ -29,6 +29,8 @@ type EncodedSpec<S extends ModelSpec> = Omit<S, 'parts'> & { parts: EncodedPart[
 export interface EncodedModel {
   model3d?: EncodedSpec<ModelSpec>;
   deckModel3d?: EncodedSpec<DeckModelSpec>;
+  joinParts?: EncodedPart[];
+  joinShapes?: CatalogModel['joinShapes'];
 }
 
 /** A mesh by its index in the table. */
@@ -43,7 +45,7 @@ const BOX_MIN: Vertex = [-0.5, 0, -0.5];
 /** The decimals `size` and `pos` keep, in cells. */
 const PLACEMENT_DECIMALS = 4;
 /** The sidecar fields that hold a spec; an encoded sidecar holds no other. */
-const SPEC_KEYS = ['model3d', 'deckModel3d'] as const;
+const SPEC_KEYS = ['model3d', 'deckModel3d', 'joinParts', 'joinShapes'] as const;
 
 const integers = (field: string): number[] => (field === '' ? [] : field.split(',').map(Number));
 /** Each value's change from the one before, the first's from zero, comma-separated. */
@@ -90,11 +92,13 @@ export function meshTable(text: string): MeshLookup {
 
 /** The sidecar `encoded` was encoded from, its meshes taken from `mesh`. */
 export function decodeModel(encoded: EncodedModel, mesh: MeshLookup): CatalogModel {
-  const parts = (spec: EncodedSpec<ModelSpec>): ModelPart[] =>
-    spec.parts.map((part) => (typeof part.mesh === 'number' ? { ...part, mesh: mesh(part.mesh) } : part as ModelPart));
-  const out: { model3d?: ModelSpec; deckModel3d?: DeckModelSpec } = {};
-  if (encoded.model3d) out.model3d = { ...encoded.model3d, parts: parts(encoded.model3d) };
-  if (encoded.deckModel3d) out.deckModel3d = { ...encoded.deckModel3d, parts: parts(encoded.deckModel3d) };
+  const parts = (list: readonly EncodedPart[]): ModelPart[] =>
+    list.map((part) => (typeof part.mesh === 'number' ? { ...part, mesh: mesh(part.mesh) } : part as ModelPart));
+  const out: { -readonly [K in keyof CatalogModel]: CatalogModel[K] } = {};
+  if (encoded.model3d) out.model3d = { ...encoded.model3d, parts: parts(encoded.model3d.parts) };
+  if (encoded.deckModel3d) out.deckModel3d = { ...encoded.deckModel3d, parts: parts(encoded.deckModel3d.parts) };
+  if (encoded.joinParts) out.joinParts = parts(encoded.joinParts);
+  if (encoded.joinShapes) out.joinShapes = encoded.joinShapes;
   return out;
 }
 
@@ -136,6 +140,8 @@ export function encodeModels(models: readonly CatalogModel[]): { table: string; 
     const out: EncodedModel = {};
     if (model.model3d) out.model3d = encodeSpec(model.model3d);
     if (model.deckModel3d) out.deckModel3d = encodeSpec(model.deckModel3d);
+    if (model.joinParts) out.joinParts = model.joinParts.map(encodePart);
+    if (model.joinShapes) out.joinShapes = model.joinShapes;
     return out;
   });
   const records = [...entries].sort(([, a], [, b]) => a.list - b.list || a.first - b.first);

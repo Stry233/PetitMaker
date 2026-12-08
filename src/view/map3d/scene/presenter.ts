@@ -59,6 +59,13 @@ export class Presenter {
       : this.renderer.getPixelRatio();
   }
 
+  /** The device px size of the buffer the scene draws into. */
+  frameSize(): { width: number; height: number } {
+    if (this.msaaTarget) return { width: this.msaaTarget.width, height: this.msaaTarget.height };
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    return { width: size.x, height: size.y };
+  }
+
   /** Draws one frame: the scene into the MSAA target, then the resolved copy to the canvas. */
   present(scene: THREE.Scene, camera: THREE.Camera): void {
     if (this.msaaTarget && this.copyScene) {

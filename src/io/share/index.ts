@@ -5,4 +5,5 @@ export { buildShareCode } from './export';
 export { pngSize } from './raster/png-chunks';
 export { importFromRaster, importFromPayload } from './import';
 export type { ImportResult } from './import';
+export { encodeBlueprintPayload } from './codec/blueprint-payload';
 export { mapLinkFor, mapLinkCode, withoutMapLink } from './link';

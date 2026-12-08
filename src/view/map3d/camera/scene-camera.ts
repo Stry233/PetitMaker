@@ -21,9 +21,17 @@ import { animConfig, easeOutCubic } from '../../shared/motion/anim-config';
 import { ZOOM_STEP, TURN_RAD_PER_PX, TURN_STEP_PX } from '../../shared/viewport/view-constants';
 import { introStartOffset, reportedCameraAngle, type SeenView, type WorldPoint } from './camera-pose';
 import { mapCenterOffset } from '../geometry/coords';
-import { makeCamera, makeControls, frameBounds, type MapBounds } from './controls';
+import { makeCamera, makeControls, frameBounds, closestDistance, type MapBounds } from './controls';
 import { CameraInertia } from './inertia';
 import { CameraRestDetector } from './rest';
+import { liftOrbit } from './ground-lift';
+import { screenRay, worldToScreen } from './screen-ray';
+
+/** Scratch for the per-pointer-move camera verbs; none outlives its call. */
+const scratchOffset = new THREE.Vector3();
+const scratchForward = new THREE.Vector3();
+const scratchRight = new THREE.Vector3();
+const scratchSpherical = new THREE.Spherical();
 
 /** Max mountain height present, for camera framing. */
 export function maxHeight(state: GridState): number {
@@ -48,6 +56,8 @@ interface SceneCameraHost {
   template(): MapTemplate;
   /** The view's css height, which scales a pan's screen px to the ground. */
   viewHeight(): number;
+  /** The drawn ground's height at world (x, z), in world units. */
+  groundAt(x: number, z: number): number;
 }
 
 export class SceneCamera {
@@ -70,6 +80,9 @@ export class SceneCamera {
     fromTgt: THREE.Vector3; toTgt: THREE.Vector3;
   } | null = null;
   private readonly rest = new CameraRestDetector();
+  /** What keeping above the ground took off the user's pose: radians of tilt and units of distance,
+   *  both zero away from high ground, so the user's own tilt comes back as the camera leaves it. */
+  private lift = { phi: 0, radius: 0 };
   private verbs: ViewCamera | null = null;
   private readonly inertia = new CameraInertia();
   private inertiaMode: 'orbit' | 'pan' = 'pan';
@@ -91,6 +104,39 @@ export class SceneCamera {
   /** Frames `bounds` as the resting view, which also sets the controls' dolly range. */
   frame(bounds: MapBounds): void {
     frameBounds(this.camera, this.controls, bounds);
+  }
+
+  /** Follows the view's shape: the closest zoom spans the same cells across the view's shorter side
+   *  after a resize or a turn of the device, and a camera now closer than that steps back to it. */
+  fitDollyRange(): void {
+    const rest = this.introTo.distanceTo(this.introTarget);
+    if (rest <= 0) return;
+    this.controls.minDistance = closestDistance(this.camera, rest);
+    if (!this.introActive && this.controls.getDistance() < this.controls.minDistance) this.dollyBy(1);
+  }
+
+  /** Keeps the camera a few cells above the ground under it by steepening its tilt, and backing out
+   *  where that is not enough (`ground-lift.ts`); the user's own pose comes back away from high ground.
+   *  Returns whether it moved. */
+  keepAboveGround(): boolean {
+    if (this.introActive) return false;
+    const t = this.controls.target;
+    const offset = scratchOffset.subVectors(this.camera.position, t);
+    const sph = scratchSpherical.setFromVector3(offset);
+    const want = {
+      theta: sph.theta,
+      phi: Math.min(this.controls.maxPolarAngle, sph.phi + this.lift.phi),
+      radius: Math.max(this.controls.minDistance, sph.radius - this.lift.radius),
+    };
+    const shown = liftOrbit(t, want, this.host.groundAt, { minPolar: this.controls.minPolarAngle, maxRadius: this.controls.maxDistance });
+    this.lift = { phi: want.phi - shown.phi, radius: shown.radius - want.radius };
+    if (Math.abs(shown.phi - sph.phi) < 1e-9 && Math.abs(shown.radius - sph.radius) < 1e-9) return false;
+    sph.phi = shown.phi;
+    sph.radius = shown.radius;
+    offset.setFromSpherical(sph);
+    this.camera.position.copy(t).add(offset);
+    this.camera.lookAt(t);
+    return true;
   }
 
   /** Records the current pose as the resting frame, then (when `animate`) starts the fly-in from
@@ -126,6 +172,7 @@ export class SceneCamera {
    *  and restoring one verbatim lands the user out in the fog. */
   applyCameraAngle(angle: CameraAngle): void {
     this.introActive = false;
+    this.lift = { phi: 0, radius: 0 };
     const baseDist = this.introTo.distanceTo(this.introTarget);
     const tgt = this.introTarget.clone();
     tgt.x += angle.tx ?? 0; tgt.z += angle.tz ?? 0;
@@ -143,6 +190,7 @@ export class SceneCamera {
    *  position and orbit target in the world, with no fly-in or glide left running. */
   adopt(other: SceneCamera): void {
     this.introActive = false;
+    this.lift = { ...other.lift };
     this.camTween = null;
     this.cancelGlides();
     this.camera.position.copy(other.introActive ? other.introTo : other.camera.position);
@@ -296,8 +344,8 @@ export class SceneCamera {
   orbitBy(dYaw: number, dPitch: number): void {
     this.landIntro();
     const t = this.controls.target;
-    const offset = new THREE.Vector3().subVectors(this.camera.position, t);
-    const sph = new THREE.Spherical().setFromVector3(offset);
+    const offset = scratchOffset.subVectors(this.camera.position, t);
+    const sph = scratchSpherical.setFromVector3(offset);
     sph.theta -= dYaw;
     sph.phi = Math.max(this.controls.minPolarAngle, Math.min(this.controls.maxPolarAngle, sph.phi - dPitch));
     sph.makeSafe();
@@ -310,7 +358,7 @@ export class SceneCamera {
   /** Scale the orbit distance (factor > 1 moves away), clamped to the controls' range. */
   dollyBy(factor: number): void {
     const t = this.controls.target;
-    const offset = new THREE.Vector3().subVectors(this.camera.position, t);
+    const offset = scratchOffset.subVectors(this.camera.position, t);
     const d = Math.max(this.controls.minDistance, Math.min(this.controls.maxDistance, offset.length() * factor));
     offset.setLength(d);
     this.camera.position.copy(t).add(offset);
@@ -325,12 +373,11 @@ export class SceneCamera {
     const dist = this.camera.position.distanceTo(this.controls.target);
     const h = this.host.viewHeight() || 1;
     const worldPerPx = (2 * dist * Math.tan((this.camera.fov * Math.PI) / 360)) / h;
-    const fwd = new THREE.Vector3();
-    this.camera.getWorldDirection(fwd);
+    const fwd = this.camera.getWorldDirection(scratchForward);
     fwd.y = 0;
     if (fwd.lengthSq() < 1e-8) fwd.set(0, 0, -1); else fwd.normalize();
-    const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
-    const move = new THREE.Vector3()
+    const right = scratchRight.set(-fwd.z, 0, fwd.x);
+    const move = scratchOffset.set(0, 0, 0)
       .addScaledVector(right, dx * worldPerPx)
       .addScaledVector(fwd, -dy * worldPerPx);
     this.camera.position.add(move);
@@ -405,10 +452,8 @@ export class SceneCamera {
       probe.lookAt(target);
       probe.updateMatrixWorld();
     };
-    const onScreen = (p: THREE.Vector3) => {
-      const v = p.clone().project(probe);
-      return { x: ((v.x + 1) / 2) * view.width, y: ((1 - v.y) / 2) * view.height };
-    };
+    const frame = { left: 0, top: 0, width: view.width, height: view.height };
+    const onScreen = (p: THREE.Vector3) => worldToScreen(probe, p.x, p.y, p.z, frame);
     /** The middle of the corners' bounds on the canvas, and their width and height there. */
     const bounds = () => {
       const pts = corners.map(onScreen), xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
@@ -416,9 +461,7 @@ export class SceneCamera {
       return { x: left + w / 2, y: top + h / 2, w, h };
     };
     const groundAt = (x: number, y: number): THREE.Vector3 | null => {
-      const ray = new THREE.Raycaster();
-      ray.setFromCamera(new THREE.Vector2((x / view.width) * 2 - 1, 1 - (y / view.height) * 2), probe);
-      return ray.ray.intersectPlane(plane, new THREE.Vector3());
+      return screenRay(probe, x, y, frame).ray.intersectPlane(plane, new THREE.Vector3());
     };
     const want = { x: into.left + into.width / 2 - view.left, y: into.top + into.height / 2 - view.top };
     for (let pass = 0; pass < 3; pass++) {
@@ -503,6 +546,8 @@ export class SceneCamera {
    *  goal — the toolkit zoom/tilt/fit buttons use this so the view slides instead
    *  of jumping. A new glide replaces any in flight (held buttons chase smoothly). */
   private startCamTween(toPos: THREE.Vector3, toTgt: THREE.Vector3, dur = animConfig.cameraGlide.map3dMs): void {
+    // A glide's goal is a pose of its own, which keeping above the ground lifts afresh.
+    this.lift = { phi: 0, radius: 0 };
     // Reduced motion: land on the goal pose immediately instead of gliding. One chokepoint, so every
     // toolkit glide (zoom steppers, tilt steppers, fit-to-map) is covered.
     if (isMotionReduced()) {

@@ -4,27 +4,25 @@
  * sample comes from the tuning rig and a local pack's is baked from the showcase map, so no
  * thumbnail is rendered at run time. Both resolvers answer null until the file exists.
  */
+import { byBasename } from './by-basename';
+
 const modules = import.meta.glob('./stylize/*.webp', {
   eager: true,
   query: '?url',
   import: 'default',
 }) as Record<string, string>;
 
-const URLS: Record<string, string> = {};
-for (const path in modules) {
-  const name = path.split('/').pop()!.replace('.webp', '');
-  URLS[name] = modules[path]!;
-}
+const URLS = byBasename(modules, '.webp');
 
 /** The samples' own ratio, in capture px of the built-in planet they picture. */
 export const STYLE_SAMPLE_ASPECT = 10848 / 8992;
 
 /** The pack's full illustrated sample (`<id>.webp`), or null until it exists. */
 export function packSampleUrl(id: string): string | null {
-  return URLS[id] ?? null;
+  return URLS.get(id) ?? null;
 }
 
 /** The pack's cropped style-swatch condition image (`<id>-swatch.webp`), or null until it exists. */
 export function packSwatchUrl(id: string): string | null {
-  return URLS[`${id}-swatch`] ?? null;
+  return URLS.get(`${id}-swatch`) ?? null;
 }

@@ -11,7 +11,11 @@ import { animConfig } from '../../shared/motion/anim-config';
 import { arcMotion, arcOffset, flipOffset, flipSquash, groupEase, spinOffset, type ArcMotion } from '../../shared/motion/group-arc';
 import { plopScale, spinEase } from '../../shared/motion/object-beats';
 import { bodyRoute } from '../geometry/object-meshes';
-import { UP_AXIS, writeInstance, type DrawnSlot } from './object-layer';
+import { composeInstance, writeInstance, writeMatrix, type DrawnSlot } from './object-layer';
+
+/** Scratch for one tween frame's instance matrix; three copies it into the instance buffer. */
+const frameMatrix = new THREE.Matrix4();
+const squashMatrix = new THREE.Matrix4();
 
 /** What the tweens read from the scene that holds them. */
 interface ObjectMotionHost {
@@ -95,15 +99,7 @@ export class ObjectMotion {
       const body = drawn[0]!.inst;
       const { across: sxz, up: sy } = plopScale(t, Math.max(body.scaleX, body.scaleZ, 1));
       for (const { group, slot, inst } of drawn) {
-        const m = new THREE.Matrix4();
-        const q = new THREE.Quaternion().setFromAxisAngle(UP_AXIS, inst.rotationY);
-        m.compose(
-          new THREE.Vector3(inst.x, inst.y, inst.z),
-          q,
-          new THREE.Vector3(inst.scaleX * sxz, inst.scaleY * sy, inst.scaleZ * sxz),
-        );
-        group.mesh.setMatrixAt(slot, m);
-        group.mesh.instanceMatrix.needsUpdate = true;
+        writeMatrix(group, slot, composeInstance(frameMatrix, inst, inst.rotationY, sxz, sy));
       }
     }
     return this.plops.size > 0;
@@ -128,15 +124,12 @@ export class ObjectMotion {
       const ease = spinEase(t);
       const deg = spin.from + (spin.to - spin.from) * ease;
       for (const { group, slot, inst } of drawn) {
-        const m = new THREE.Matrix4();
         // Yaw = rot(deg) = restYaw + (to − deg)·π/180 (rot's slope is −π/180). At
         // deg=from this is exactly the previous rotation's yaw (correct first frame);
         // as deg climbs to `to` the yaw decreases to restYaw — a CW turn from above,
         // matching the 2D sprite.
-        const q = new THREE.Quaternion().setFromAxisAngle(UP_AXIS, inst.rotationY + ((spin.to - deg) * Math.PI) / 180);
-        m.compose(new THREE.Vector3(inst.x, inst.y, inst.z), q, new THREE.Vector3(inst.scaleX, inst.scaleY, inst.scaleZ));
-        group.mesh.setMatrixAt(slot, m);
-        group.mesh.instanceMatrix.needsUpdate = true;
+        const yaw = inst.rotationY + ((spin.to - deg) * Math.PI) / 180;
+        writeMatrix(group, slot, composeInstance(frameMatrix, inst, yaw));
       }
       spin.onFrame?.(ease);
     }
@@ -164,7 +157,7 @@ export class ObjectMotion {
     const e = groupEase(t);
     const offset = (m: (typeof arc.members)[number]) => (flip ? flipOffset(flip.pivot, m.from, flip.axes, e) : arcOffset(m.motion, arc.sweepRad, e));
     // A flip squashes each body along the flipped ground axes, applied after its own yaw.
-    const squash = flip ? new THREE.Matrix4().makeScale(flip.axes.x ? flipSquash(e) : 1, 1, flip.axes.y ? flipSquash(e) : 1) : null;
+    const squash = flip ? squashMatrix.makeScale(flip.axes.x ? flipSquash(e) : 1, 1, flip.axes.y ? flipSquash(e) : 1) : null;
     const roadOffsets = arc.hasRoadTrim ? new Map<string, { dx: number; dz: number }>() : null;
     for (const m of arc.members) {
       if (m.roadTrim) {
@@ -180,15 +173,11 @@ export class ObjectMotion {
         // Yaw runs opposite the screen-space spin offset (rot's slope is −π/180, as in tickSpins), so
         // a member back-dated by a clockwise-from-above turn settles onto its stored rotation.
         const yaw = inst.rotationY - (m.spun ? spinOffset(arc.sweepRad, e) : 0);
-        const mat = new THREE.Matrix4().compose(
-          new THREE.Vector3(),
-          new THREE.Quaternion().setFromAxisAngle(UP_AXIS, yaw),
-          new THREE.Vector3(inst.scaleX, inst.scaleY, inst.scaleZ),
-        );
+        // The squash scales the composed translation too; setPosition then overwrites it.
+        const mat = composeInstance(frameMatrix, inst, yaw);
         if (squash) mat.premultiply(squash);
         mat.setPosition(inst.x + dx, inst.y, inst.z + dy);
-        group.mesh.setMatrixAt(slot, mat);
-        group.mesh.instanceMatrix.needsUpdate = true;
+        writeMatrix(group, slot, mat);
       }
     }
     if (roadOffsets) this.host.rebuildRoads(roadOffsets.size > 0 ? roadOffsets : undefined);

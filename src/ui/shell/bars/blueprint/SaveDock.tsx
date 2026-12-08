@@ -18,7 +18,7 @@ import { useT } from '../../../../i18n/context';
 import { BLUEPRINT_NAME_MAX, THUMB_ASPECT } from '../../../../io/blueprint/facts';
 import { SUPPORTS_TYPED_AUTHOR } from '../../../../platform/build/edition';
 import {
-  adaptedFrom, authorAllowed, blueprintFolderName, blueprintFolders, defaultSaveFolder, fieldsAuthor, fitFrameToViewfinder, knownAuthor,
+  adaptedFrom, askBlankThumbs, authorAllowed, blueprintFolderName, blueprintFolders, defaultSaveFolder, fieldsAuthor, fitFrameToViewfinder, knownAuthor,
   lastBlueprintAuthor, newBlueprintPlaceholderName, originFor, platformAuthor, saveAllowed, shownBlueprints, watchFramedThumbs,
   type FramedPictures,
 } from '../../../../editor/editing/blueprint';
@@ -26,7 +26,7 @@ import { backOut } from '../../../../editor/back/back-out';
 import type { ViewMode } from '../../../../state/slices/prefs';
 import type { ScreenBox } from '../../../../tools/pointer/runtime';
 import { REGION_EDGE } from '../../../../view/shared/overlay/region-edge';
-import { blueprintSavable } from '../../../../state/slices/shell';
+import { blueprintSavable } from '../../../../state/tour-gates';
 import { useEditorStore } from '../../../../state/store';
 import { arrangementFades } from '../../../design/motion';
 import { btnReset, cursors, shadows } from '../../../design/styles';
@@ -103,10 +103,14 @@ export function SaveDock() {
 const PICTURED_FRAME: Rect = { x: 0, y: 0, w: 1, h: 1 };
 
 /** A pictured dock's two pictures: the library's first blueprint that has both, read again when the
- *  library changes; null outside a picture. */
+ *  library changes, both pictures of the first blueprint asked for while none has them, the 3D one
+ *  in a 2D session too; null outside a picture. */
 function usePicturedShots(pictured: boolean): { flat: string; lifted: string } | null {
   const first = () => shownBlueprints().find((r) => r.thumbs.flat && r.thumbs.lifted)?.thumbs ?? null;
-  return useVersioned(() => (pictured ? first() : null), [pictured, useBlueprintLibraryVersion()]);
+  const shots = useVersioned(() => (pictured ? first() : null), [pictured, useBlueprintLibraryVersion()]);
+  const owed = pictured && !shots ? shownBlueprints()[0]?.id ?? null : null;
+  useEffect(() => (owed ? askBlankThumbs(owed, ['flat', 'lifted']) : undefined), [owed]);
+  return shots;
 }
 
 /** The library's folders, read again whenever it changes. */

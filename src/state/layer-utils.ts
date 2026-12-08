@@ -1,6 +1,7 @@
 /** The layer panel's per-layer cell/object counts, read from `state/map-stats`, and whether the map numbers its layers. */
 import type { GridState } from '../core/model/types';
 import { getMapStats } from './map-stats';
+import { standInShown, type MapStandIn } from './map-stand-in';
 import { ELEVATION_MAX } from '../core/game/profile';
 
 interface LayerInfo {
@@ -41,7 +42,9 @@ export function layerRows(state: GridState, activeLayer = ELEVATION_MAX): { elev
   }));
 }
 
-/** Whether the map shows its layer numbers: as toggled, in the planet editor as on a map. */
-export function layerNumbersShown(s: { showLayerNumbers: boolean }): boolean {
-  return s.showLayerNumbers;
+/** Whether the map draws its layer numbers: as toggled, in the planet editor as on a map, and none
+ *  over a stand-in, whose pictures carry none; a selection labels its own layer only where they are
+ *  not drawn. */
+export function layerNumbersDrawn(s: { showLayerNumbers: boolean; gridState: GridState | null; mapStandIn: MapStandIn | null }): boolean {
+  return s.showLayerNumbers && !standInShown(s);
 }

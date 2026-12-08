@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { placeOnEdge } from './callout-shape';
 
 interface FloatingAnchor { left: number; top: number; right: number; bottom: number; width: number }
 export interface FloatingPlacement {
@@ -11,13 +12,15 @@ export interface FloatingPlacement {
   room: number;
   /** The anchor's width, in the card's px. */
   anchorWidth: number;
+  /** Where the anchor's centre falls along the card's width, in the card's px: the point its arrow aims at. */
+  aim: number;
 }
 
 /** The least air a floating card keeps from the window's edges, in visual px. */
 export const FLOATING_MARGIN = 8;
 
 /** Anchors and viewport dimensions are visual pixels; returned lengths belong to the zoomed card. */
-export function placeFloating({ anchor, width, height, zoom, viewport, gap = 0, align = 'start', maxHeight = Infinity, margin = FLOATING_MARGIN, prefer = 'below', side, overlap = false }: {
+export function placeFloating({ anchor, width, height, zoom, viewport, gap = 0, align = 'start', maxHeight = Infinity, margin = FLOATING_MARGIN, prefer = 'below', side, overlap = false, arrow }: {
   anchor: FloatingAnchor;
   width: number;
   height: number;
@@ -35,6 +38,9 @@ export function placeFloating({ anchor, width, height, zoom, viewport, gap = 0, 
   /** Where neither side holds the whole card, centre it over the anchor instead of capping it to
    *  one side; a card taller than the window is then capped to the window. */
   overlap?: boolean;
+  /** The card carries an arrow at the anchor's centre on its top or bottom edge: it moves along so
+   *  the anchor's centre stays `inset` card px from both ends (`callout-shape.ts:placeOnEdge`). */
+  arrow?: { inset: number };
 }): FloatingPlacement {
   const availableWidth = Math.max(0, viewport.width - 2 * margin);
   const drawnWidth = Math.min(width * zoom, availableWidth);
@@ -49,7 +55,10 @@ export function placeFloating({ anchor, width, height, zoom, viewport, gap = 0, 
   const cap = Math.min(maxHeight * zoom, room);
   const drawnHeight = Math.min(desiredHeight, cap);
   const wantedLeft = align === 'center' ? (anchor.left + anchor.right - drawnWidth) / 2 : align === 'end' ? anchor.right - drawnWidth : anchor.left;
-  const left = Math.max(margin, Math.min(wantedLeft, viewport.width - drawnWidth - margin));
+  const centre = (anchor.left + anchor.right) / 2;
+  const left = arrow
+    ? placeOnEdge({ target: centre, start: wantedLeft, size: drawnWidth, inset: arrow.inset * zoom, min: margin, max: viewport.width - margin })
+    : Math.max(margin, Math.min(wantedLeft, viewport.width - drawnWidth - margin));
   const wantedTop = overlaps ? (anchor.top + anchor.bottom - drawnHeight) / 2
     : above ? anchor.top - gap * zoom - drawnHeight : anchor.bottom + gap * zoom;
   const top = Math.max(margin, Math.min(wantedTop, viewport.height - drawnHeight - margin));
@@ -59,6 +68,7 @@ export function placeFloating({ anchor, width, height, zoom, viewport, gap = 0, 
     anchorX: Math.max(0, Math.min(drawnWidth, anchorPoint - left)) / zoom,
     room: room / zoom,
     anchorWidth: anchor.width / zoom,
+    aim: (centre - left) / zoom,
     box: {
       position: 'fixed', boxSizing: 'border-box', left: left / zoom, top: top / zoom,
       width: drawnWidth / zoom, maxWidth: availableWidth / zoom, maxHeight: cap / zoom,

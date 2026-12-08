@@ -28,9 +28,9 @@ import type { MacroRefusal } from '../run';
 import { objectsChanged } from '../runtime/measure';
 import { networkCells } from './walkable';
 import { floodFrom } from '../../../core/grid/cell-sets';
-import { beautifyRoads, claimHubRegion, ensureGateTerminals, ringCells, standingNodes, widenRoads } from './road-paving';
+import { beautifyRoads, claimHubRegion, ensureGateTerminals, standingNodes, widenRoads } from './road-paving';
 import { isCoating, isCoatingItem } from '../../../core/model/traits';
-import { cellKey, mapGrid } from '../../../core/grid/rect';
+import { cellKey, mapGrid, ringAround } from '../../../core/grid/rect';
 
 
 /** Candidate crossing sites kept per region pair. The scan's default cap is 2 and the cap is taken in
@@ -251,7 +251,7 @@ export function layRoadNetwork(ctx: MacroContext, input: RoadNetworkInput): Road
   // a one-cell pocket the flood cannot enter, so a door facing a terrace step reads as unreached.
   const connected = gated
     .filter((g) => reach[g.approach.y * W + g.approach.x] === 1
-      || ringCells(objectRect(g.obj)).some((c) => inB(c.x, c.y) && reach[idx(c.x, c.y)] === 1))
+      || ringAround(objectRect(g.obj)).some((c) => inB(c.x, c.y) && reach[idx(c.x, c.y)] === 1))
     .map((g) => g.obj);
   const unreachedDoors = materialId && hub
     ? ensureGateTerminals(ctx, place, materialId, connected).unreached

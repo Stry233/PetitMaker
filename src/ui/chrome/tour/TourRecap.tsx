@@ -13,7 +13,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import { makeRng } from '../../../core/base/rng';
-import { useReadingT } from '../../design/reading';
+import { useReadingT } from '../../session/use-reading';
 import { cursors, interactionProfilesFor, radii, type InteractionProfile } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
 import { skin, windowTitle } from '../../design/window-skin';

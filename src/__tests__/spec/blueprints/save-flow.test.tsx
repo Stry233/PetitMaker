@@ -229,7 +229,6 @@ spec('BLUE-04', 'New blueprint clears the selection, so the keys no longer act o
   expect(store()).toMatchObject({ selectingRegion: true, regionSelectionOwner: 'blueprint', selection: [] });
   key('selection.rotate_cw');
   key('selection.delete');
-  expect(store().deletePopover).toBeNull();
   expect(sc.w.fingerprint()).toBe(before);
 });
 
@@ -348,6 +347,10 @@ spec('BLUE-05', 'the dock saves into the chosen folder through the live framing 
     expect(crop.y).toBeCloseTo(finder.top / 10);
     expect(crop.width).toBeCloseTo(finder.width / 10);
     expect(crop.height).toBeCloseTo(finder.height / 10);
+    // The blueprint keeps that framing, on the planet it was framed on.
+    const { framing } = editor.lib().records()[0]!;
+    expect(framing).toMatchObject({ template: sc.w.state.template.id, at: { x: sc.frame.x, y: sc.frame.y } });
+    expect(framing!.flat!.x).toBeCloseTo(finder.left / 10);
     // The step ends and the new card stands armed in its folder's tab.
     await waitFor(() => expect(savingFrame()).toBeNull());
     expect(store().blueprint).toMatchObject({ armed: editor.lib().records()[0]!.id, folder: 'Gardens' });

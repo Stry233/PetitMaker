@@ -19,6 +19,9 @@ import type { BuildMode } from '../../state/editing/edit-mode';
 export interface UiPreviewPose {
   /** The window the pictured shell lays itself out for, instead of the live one. */
   viewport?: { w: number; h: number };
+  /** A window in the picture sizes itself for `viewport` as a live one does for the live window:
+   *  capped to it, and filling it upright. Absent, a pictured window draws at the size it asks. */
+  windowInViewport?: true;
   /** The UI zoom the pictured subtree lays out at; absent, `ui-zoom-anim.ts:PICTURED_UI_ZOOM`. */
   uiZoom?: number;
   /** The mode the picture holds armed. Absent means at rest, whatever the live editor holds. */

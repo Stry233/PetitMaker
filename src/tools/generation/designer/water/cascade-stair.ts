@@ -87,7 +87,7 @@ export interface CascadeStair {
 
 interface StairInput {
   t: TerrainPlan;
-  grass: Uint8Array;
+  paintable: Uint8Array;
   flat: Uint8Array;
   richness: number;
   /** The walk, so a stair stands on the flank a visitor climbs where the ground offers one there. */
@@ -176,7 +176,7 @@ function runStair(
 ): CascadeStair | null {
   const { at: start, dir } = lip;
   const { width, depth, steps } = shape;
-  const { t, grass, flat } = input;
+  const { t, paintable, flat } = input;
   const p = perp(dir);
   const half = (width - 1) >> 1;
   const at = (row: MacroCoord, k: number): MacroCoord => ({ x: row.x + p[0] * k, y: row.y + p[1] * k });
@@ -191,7 +191,7 @@ function runStair(
   // lower band would flood it a second time and leave the band above uncapped.
   const free = (c: MacroCoord, tier: number): boolean => {
     const i = flatIndex(c.x, c.y, t.width);
-    return (mine.has(i) && t.water[i] === tier) || freeAt({ t, grass, flat }, c.x, c.y, tier);
+    return (mine.has(i) && t.water[i] === tier) || freeAt({ t, paintable, flat }, c.x, c.y, tier);
   };
   let tier = surfaceOf(t, start.x, start.y);
   let span: Span = { lo: -half, hi: width - 1 - half };
@@ -305,14 +305,14 @@ interface BandInput {
  */
 function cutBand(inp: BandInput): Band | null {
   const { input, free, at, rowOf, row, dir, span, tier, depth } = inp;
-  const { t, grass, flat } = input;
+  const { t, paintable, flat } = input;
   if (tier < 1) return null;
   const ahead = { x: row.x + dir[0], y: row.y + dir[1] };
   // A cheap gate before the run search: somewhere across the strip the ground ahead has to fall away.
   if (!rowOf(ahead, span).some((c) => { const s = surfaceOf(t, c.x, c.y); return s >= 0 && s < tier; })) {
     return null;
   }
-  const found = widestCapped({ t, grass }, free, at, { row, span }, tier);
+  const found = widestCapped({ t, paintable }, free, at, { row, span }, tier);
   if (!found) return null;
 
   const mid = at(ahead, (found.lo + found.hi) >> 1);
@@ -344,8 +344,8 @@ function cutBand(inp: BandInput): Band | null {
 
   const landing = rowOf(ahead, found);
   const apron = boundsOfCells([...landing, at(ahead, found.lo - 1), at(ahead, found.hi + 1)]);
-  if (!uniform(t, grass, apron)) return null;
-  if (!cellsFit(t, grass, flat, landing, landsAt)) return null;
+  if (!uniform(t, paintable, apron)) return null;
+  if (!cellsFit(t, paintable, flat, landing, landsAt)) return null;
   return { band: deep.flat(), landing, landsAt, rows: deep.length, span: found };
 }
 
@@ -358,10 +358,10 @@ function cutBand(inp: BandInput): Band | null {
  * a built planet: the band takes what the row offers rather than the width the strip started with.
  */
 function widestCapped(
-  ground: { t: TerrainPlan; grass: Uint8Array }, free: (c: MacroCoord, tier: number) => boolean,
+  ground: { t: TerrainPlan; paintable: Uint8Array }, free: (c: MacroCoord, tier: number) => boolean,
   at: (row: MacroCoord, k: number) => MacroCoord, strip: { row: MacroCoord; span: Span }, tier: number,
 ): Span | null {
-  const { t, grass } = ground;
+  const { t, paintable } = ground;
   const { row, span } = strip;
   let best: Span | null = null;
   let open: number | null = null;
@@ -369,8 +369,8 @@ function widestCapped(
   for (let k = span.lo - 1; k <= span.hi + 2; k++) {
     if (k <= span.hi + 1 && free(at(row, k), tier)) { open ??= k; continue; }
     if (open === null) continue;
-    const lo = Math.max(span.lo, capsAt(t, grass, at(row, open - 1), tier) ? open : open + 1);
-    const hi = Math.min(span.hi, capsAt(t, grass, at(row, k), tier) ? k - 1 : k - 2);
+    const lo = Math.max(span.lo, capsAt(t, paintable, at(row, open - 1), tier) ? open : open + 1);
+    const hi = Math.min(span.hi, capsAt(t, paintable, at(row, k), tier) ? k - 1 : k - 2);
     if (hi - lo + 1 >= STAIR_WIDTH.min && (!best || hi - lo > best.hi - best.lo)) best = { lo, hi };
     open = null;
   }
@@ -398,7 +398,7 @@ function flanksStand(
  */
 function joinRows(inp: JoinInput): MacroCoord[] | null {
   const { input, free, at, rowOf, landed, atRow, dir, cut, tier } = inp;
-  const { t, grass, flat } = input;
+  const { t, paintable, flat } = input;
   if (!landed) return [];
   const gap = Math.abs(atRow.x - landed.x) + Math.abs(atRow.y - landed.y) - (cut.rows - 1);
   if (gap < 0 || gap > STAIR_JOIN) return null;
@@ -421,11 +421,11 @@ function joinRows(inp: JoinInput): MacroCoord[] | null {
   }
   const out: MacroCoord[] = [];
   for (const row of rows) {
-    for (const c of rowOf(row, chute)) if (freeAt({ t, grass, flat }, c.x, c.y, tier)) out.push(c);
+    for (const c of rowOf(row, chute)) if (freeAt({ t, paintable, flat }, c.x, c.y, tier)) out.push(c);
   }
   // The crossing is judged as one body at the tread's level: everything around it stands at least that
   // high, which is what the landing above and the band below already do, so it shows no face.
-  if (out.length > 0 && !cellsFit(t, grass, flat, out, tier)) return null;
+  if (out.length > 0 && !cellsFit(t, paintable, flat, out, tier)) return null;
   return out;
 }
 
@@ -470,7 +470,7 @@ interface Lip { at: MacroCoord; dir: Vec; run: number; score: number }
  * `WALK_PULL`, so the first stair stands beside the climb.
  */
 function lips(input: StairInput): Lip[] {
-  const { t, grass, flat, line } = input;
+  const { t, paintable, flat, line } = input;
   const asked = (line?.waterWants ?? []).filter((w): w is WaterWant => w.kind === 'cascade');
   const walk = line?.trace ?? [];
   const nearWalk = (x: number, y: number): number => {
@@ -482,11 +482,11 @@ function lips(input: StairInput): Lip[] {
   const isLip = (x: number, y: number, dir: Vec, tier: number): boolean => {
     if (x < 1 || y < 1 || x >= t.width - 1 || y >= t.height - 1) return false;
     const i = flatIndex(x, y, t.width);
-    if (t.tier[i] !== tier || !grass[i] || flat[i] || t.water[i]! >= 0) return false;
+    if (t.tier[i] !== tier || !paintable[i] || flat[i] || t.water[i]! >= 0) return false;
     const nx = x + dir[0], ny = y + dir[1];
     if (nx < 0 || ny < 0 || nx >= t.width || ny >= t.height) return false;
     const below = surfaceOf(t, nx, ny);
-    return below >= 0 && below < tier && grass[flatIndex(nx, ny, t.width)] === 1;
+    return below >= 0 && below < tier && paintable[flatIndex(nx, ny, t.width)] === 1;
   };
   const seen = new Set<number>();
   const found: Lip[] = [];

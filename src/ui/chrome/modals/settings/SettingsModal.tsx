@@ -14,17 +14,18 @@ import { useOpenCount } from '../../../primitives/use-open-count';
 import { pressCommand } from '../../../../editor/commands/run';
 import { ConfirmationModal } from '../../../primitives/ConfirmationModal';
 import { useEditorStore } from '../../../../state/store';
-import { tourOpenable } from '../../../../state/slices/shell';
+import { useOfferedCommands } from '../../../session/use-offered-commands';
 import { useWindow, type WindowProps } from '../use-window';
 import { KeymapMiniature } from '../keyboard/KeymapMiniature';
 import { useFullscreen } from '../../../primitives/use-fullscreen';
 import { helpTargetAttr } from '../../../session/help-targets';
 import { DANGER_INK, DANGER_SURFACE, HAIRLINE, SEA, WASH } from '../../../design/tokens';
 import { ChevronRightIcon } from '../../../primitives/line-glyphs';
-import { NEW_MAP_STARTS, QUALITIES_3D, nextGridMode } from '../../../../platform/storage/facts';
-import type { GridMode } from '../../../../platform/storage/prefs';
+import { GRID_MODES, NEW_MAP_STARTS, QUALITIES_3D } from '../../../../platform/storage/facts';
+import { stepIn } from '../../../../core/base/cycle';
+import type { GridMode, MotionPref } from '../../../../platform/storage/prefs';
 import type { I18nKey } from '../../../../i18n/keys';
-import { QualityShot, picStyle, tileStyle, capStyle, MapTile, GridOverlay, ChunkOverlay, stepStyle, stepName, MotionPref, MotionDemo, choiceStyle, SYSTEM_ARROW, PAINTED_ARROW_URL } from './settings-pictures';
+import { QualityShot, picStyle, tileStyle, capStyle, MapTile, GridOverlay, ChunkOverlay, stepStyle, stepName, MotionDemo, choiceStyle, SYSTEM_ARROW, PAINTED_ARROW } from './settings-pictures';
 import { PlanetStill } from '../planet/PlanetStill';
 import { DEFAULT_MAP } from '../../../../config/maps';
 import { createGridState } from '../../../../core/model/template';
@@ -61,6 +62,8 @@ const bodyStyle = (columns: 1 | 2): CSSProperties => ({
   alignItems: 'stretch',
 });
 
+/** The command the tips control presses, read for whether it stands. */
+const TOUR_COMMAND = ['tour.start'];
 /** The body's width, in css px, below which the two groups stack. */
 const SETTINGS_TWO_COLUMNS_FROM = 500;
 
@@ -211,7 +214,8 @@ export function SettingsModal(props: WindowProps) {
   );
 }
 
-const motionOptions: MotionPref[] = ['reduced', 'system', 'full'];
+/** The motion tiles left to right: reduced, then the device's own setting, then full. */
+const motionOptions = ['reduced', 'system', 'full'] as const satisfies readonly MotionPref[];
 
 function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () => void }) {
   const t = useT();
@@ -227,7 +231,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
   // The original terrain's fresh map, made once: the flat start is the still's own fresh map.
   const originalStart = useMemo(() => createGridState(DEFAULT_MAP, 'original'), []);
   const onAbout = () => pressCommand('window.open', { window: 'about' });
-  const tourShut = !useEditorStore(tourOpenable);
+  const tourShut = !useOfferedCommands(TOUR_COMMAND).has('tour.start');
   // The cursor and the keyboard are a mouse's and a keyboard's settings.
   const touch = useTouchMode();
   // Shown in PC mode only, so a switch fades them out or in within the window.
@@ -263,7 +267,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
           <div {...helpTargetAttr('settings', 'settings-map')} style={cellAt('tiles', columns, touch)}>
             <div style={rowOfTiles}>
               {/* Each press moves to the next grid mode. */}
-              <MapTile on={gridMode !== 'off'} onPress={() => pressCommand('overlay.grid', { value: nextGridMode(gridMode) })} announce
+              <MapTile on={gridMode !== 'off'} onPress={() => pressCommand('overlay.grid', { value: stepIn(GRID_MODES, gridMode, 1) })} announce
                 name={t('modal.settings_grid')} state={t(GRID_MODE_LABELS[gridMode])}>
                 <GridOverlay mode={gridMode} shown={gridMode === 'off' ? lastGridMode : gridMode} />
               </MapTile>
@@ -354,7 +358,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
                 style={{ ...choiceStyle(!systemCursors), ...pairPill }}
                 onClick={() => pressCommand('settings.system_cursors', { on: false })}
              >
-                {PAINTED_ARROW_URL ? <img src={PAINTED_ARROW_URL} alt="" width={24} height={24} /> : null}
+                {PAINTED_ARROW}
                 {t('modal.settings_cursor_painted')}
               </ActionButton>
               <ActionButton interaction="pill"

@@ -16,7 +16,7 @@ export const MISC_PAGES: readonly HelpPage[] = [
       { kind: 'prose', anchor: 'settings-language', titleKey: 'help.settings.language_t', bodyKeys: ['help.settings.language_b1'] },
       { kind: 'prose', anchor: 'settings-map', titleKey: 'help.settings.map_t', bodyKeys: ['help.settings.map_b1'], lite: { bodyKeys: ['lite.help_settings_map'] } },
       { kind: 'prose', anchor: 'settings-scale', titleKey: 'help.settings.scale_t', bodyKeys: ['help.settings.scale_b1'] },
-      { kind: 'prose', anchor: 'settings-immersive', titleKey: 'help.settings.immersive_t', bodyKeys: ['help.settings.immersive_b1', 'help.settings.install_b1'], lite: false },
+      { kind: 'prose', anchor: 'settings-immersive', titleKey: 'help.settings.immersive_t', bodyKeys: ['help.settings.immersive_b1', 'help.settings.install_b1'], lite: false, lacking: { appInstall: { bodyKeys: ['help.settings.immersive_hosted_b1'] } } },
       { kind: 'prose', anchor: 'settings-feel', titleKey: 'help.settings.feel_t', bodyKeys: ['help.settings.feel_b1'] },
       { kind: 'prose', anchor: 'settings-keyboard', titleKey: 'help.settings.keyboard_t', bodyKeys: ['help.settings.keyboard_b1'] },
       { kind: 'prose', anchor: 'settings-about', titleKey: 'help.settings.about_t', bodyKeys: ['help.settings.about_b1'], lite: false },

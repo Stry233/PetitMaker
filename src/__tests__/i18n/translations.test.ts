@@ -17,7 +17,7 @@ describe('the locale tables', () => {
     await registry.loadLocale('ru');
     stop();
     expect(registry.localeLoaded('ru')).toBe(true);
-    expect(registry.translations.ru?.['delete.confirm_btn']).toBeTruthy();
+    expect(registry.translations.ru?.['delete.cancel']).toBeTruthy();
     expect(registry.localeTablesVersion()).toBe(before + 1);
     expect(heard).toHaveBeenCalledTimes(1);
   });

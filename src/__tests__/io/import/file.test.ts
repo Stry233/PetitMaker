@@ -32,7 +32,7 @@ vi.mock('../../../io/share', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../io/share')>();
   return { ...actual, importFromRaster: vi.fn() };
 });
-import { importFromRaster } from '../../../io/share';
+import { encodeBlueprintPayload, importFromPayload, importFromRaster } from '../../../io/share';
 import { stubCanvasContext } from '../../_support/canvas-context';
 
 function makeDeps(): ImportFileDeps & { loadMap: ReturnType<typeof vi.fn> } {
@@ -170,7 +170,7 @@ describe('importFile routing', () => {
       drawImage: vi.fn(), getImageData: getImageDataMock,
     });
     const state = makeState();
-    vi.mocked(importFromRaster).mockResolvedValue({ ok: true, state, warnings: [{ kind: 'template-drift' }], provenance: null } as unknown as RasterImportResult);
+    vi.mocked(importFromRaster).mockResolvedValue({ ok: true, kind: 'map', state, warnings: [{ kind: 'template-drift' }], provenance: null } as unknown as RasterImportResult);
 
     const deps = makeDeps();
     const outcome = await importFile(new File(['x'], 'map.jpg', { type: 'image/jpeg' }), 'map.jpg', deps);
@@ -192,7 +192,7 @@ describe('importFile routing', () => {
       state.notes = { title: 'Garden' };
       if (own) (await prepareOwnImageReceipt(state))();
       state.imageAttribution = captureImageAttribution(state);
-      vi.mocked(importFromRaster).mockResolvedValue({ ok: true, state, warnings: [], provenance: { aiUsed: false, proceduralUsed: false, appVersion: 'test', saveVersion: 1 } });
+      vi.mocked(importFromRaster).mockResolvedValue({ ok: true, kind: 'map', state, warnings: [], provenance: { aiUsed: false, proceduralUsed: false, appVersion: 'test', saveVersion: 1 } });
       const inspection = await inspectImportFile(new File(['x'], 'map.png', { type: 'image/png' }), 'map.png');
       expect(inspection.status).toBe('ready');
       if (inspection.status === 'ready') expect(!!inspection.preview.state.imageAttribution).toBe(!own);
@@ -200,6 +200,26 @@ describe('importFile routing', () => {
       ctx.mockRestore();
       vi.unstubAllGlobals();
       localStorage.clear();
+    }
+  });
+
+  it('[FILE-23] refuses an image whose code carries blueprints as holding no map, never opening it as one', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 2, height: 2 } as unknown as ImageBitmap));
+    const ctx = stubCanvasContext({ drawImage: vi.fn(), getImageData: () => ({ data: new Uint8ClampedArray(16) }) });
+    try {
+      const record = {
+        id: 'bench', name: 'Bench', folder: null, author: null, origin: null, savedAt: 1, appVersion: '',
+        body: { w: 1, h: 1, cells: [null, null, null, null], objects: [] }, thumbs: { flat: '', lifted: '' },
+      };
+      const { payload } = await encodeBlueprintPayload([record], { appVersion: 'test' });
+      vi.mocked(importFromRaster).mockResolvedValue(await importFromPayload(payload));
+      const deps = makeDeps();
+      const outcome = await importFile(new File(['x'], 'bench.png', { type: 'image/png' }), 'bench.png', deps);
+      expect(outcome).toEqual({ status: 'failed', code: 'no-payload', source: 'raster' });
+      expect(deps.loadMap).not.toHaveBeenCalled();
+    } finally {
+      ctx.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 

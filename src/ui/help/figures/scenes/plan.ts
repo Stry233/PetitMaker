@@ -283,4 +283,4 @@ const noteselect: HelpScene = {
 };
 
 
-export const PLAN_SCENES: Record<string, HelpScene> = { notes, undo, load, notetext, notezone, notegrow, measurement, noteroute, noteselect };
+export const PLAN_SCENES = { notes, undo, load, notetext, notezone, notegrow, measurement, noteroute, noteselect } satisfies Record<string, HelpScene>;

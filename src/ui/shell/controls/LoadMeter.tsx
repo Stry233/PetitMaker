@@ -1,8 +1,7 @@
 /*
  * The corner disc: how full the chunk under the pointer is, as the game's Regional load reads per chunk.
  * It holds the last chunk once the pointer leaves the map (to pick an item) and reads the map's middle
- * before it has been over it. No text: the press opens `ChunkLoadWindow`. The pointer is sampled on a
- * timer, a 3D pick being a ray-march.
+ * before it has been over it. No text: the press opens `ChunkLoadWindow`.
  */
 import { ActionButton } from '../../primitives/ActionButton';
 import { TouchReach } from '../../primitives/TouchReach';
@@ -10,19 +9,16 @@ import { useFrameZoom } from '../use-frame-zoom';
 import { tourTargetAttr } from '../../chrome/tour/steps';
 import { formatLoad } from '../../../i18n/load';
 import { cssMotion } from '../../design/motion';
-import { clientPoint } from '../../../platform/device/viewport-space';
-import { useEffect, useSyncExternalStore, type CSSProperties } from 'react';
+import { useSyncExternalStore, type CSSProperties } from 'react';
 import { helpTargetAttr } from '../../session/help-targets';
-import { useUiPreview } from '../../design/preview';
 import { formatNumber, useLocale, useT } from '../../../i18n/context';
 import { chunkLoad, getMapStats } from '../../../state/map-stats';
 import { useEditorStore } from '../../../state/store';
 import { btnReset, cursors, radii } from '../../design/styles';
 import { topRightHeight, type FrameArt } from '../frame';
-import { getPointerRegion, setPointerRegion, subscribePointerRegion } from '../../chrome/modals/load/map-load';
+import { getPointerRegion, subscribePointerRegion } from '../../../editor/session/pointer-region';
 import { CHUNK_LOAD_LIMIT } from '../../../core/game/profile';
 import { mapChunkAt } from '../../../core/grid/map-chunks';
-import { chunkAtClient } from '../../../editor/host/map-pointer';
 import { INK, LOAD_FILL, MASK_CUT, MASK_KEEP } from '../../design/tokens';
 import { useMapRevision } from '../../session/use-map-revision';
 import type { GridState } from '../../../core/model/types';
@@ -38,10 +34,6 @@ const TRACK_ALPHA = 0.44;
 /** Unique per document, and there is one of these. */
 const HOLE_MASK = 'shell-load-hole';
 
-/** How often the pointer is turned into a region. Fast enough that crossing a boundary reads as
- *  immediate, slow enough that a 3D surface pick is not run every frame. */
-const SAMPLE_MS = 100;
-
 /** A map the meter reads other than the live one: a Help figure's world and the region its pictured
  *  pointer last stood over. */
 interface LoadReading { state: GridState; region: { cx: number; cy: number } | null }
@@ -49,38 +41,18 @@ interface LoadReading { state: GridState; region: { cx: number; cy: number } | n
 export function LoadMeter({ art, reading }: { art: FrameArt; reading?: LoadReading }) {
   const t = useT();
   const locale = useLocale();
-  // A pictured meter shows the reading and samples nothing (`ui/design/preview.tsx`): its global
-  // pointermove would be a second surface pick per pointer step for a figure that cannot be hovered.
-  const preview = useUiPreview();
   // The grid is mutated in place, so this is not an edit signal — it is which map is loaded, and a
   // map that arrives after the frame is mounted has to be read once without waiting for an edit.
   const liveState = useEditorStore((s) => s.gridState);
   const gridState = reading ? reading.state : liveState;
   const run = useRunCommand();
   const zoom = useFrameZoom();
-  /** The region under the pointer, held in `map-load.ts` because the window reads it too. Null
-   *  until the pointer has been over the map at all. */
+  /** The region under the pointer (`editor/session/pointer-region.ts`); null until the pointer has
+   *  been over the map since it opened. */
   const liveAt = useSyncExternalStore(subscribePointerRegion, getPointerRegion, getPointerRegion);
   const at = reading ? reading.region : liveAt;
   // The stats are a live view mutated in place, so the map revision re-renders this once a frame at most.
   useMapRevision(!!gridState && !reading, 'frame');
-
-  useEffect(() => {
-    if (preview) return undefined;
-    let last = 0;
-    const onMove = (e: PointerEvent) => {
-      // Only a pointer over the map canvas points at a region; the panels over it do not.
-      if (!(e.target instanceof HTMLCanvasElement)) return;
-      const now = performance.now();
-      if (now - last < SAMPLE_MS) return;
-      last = now;
-      const { x, y } = clientPoint(e);
-      const at = chunkAtClient(x, y);
-      if (at) setPointerRegion(at.cx, at.cy);
-    };
-    window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
-  }, [preview]);
 
   if (!gridState) return null;
   const { width, height } = gridState.template;

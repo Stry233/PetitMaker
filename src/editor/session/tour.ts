@@ -1,6 +1,6 @@
 /** The welcome tips as the session runs them: this build's tour started, and a visit's one offer of it. */
 import { hasAutosave } from '../../io/storage/facts';
-import { tourOpenable } from '../../state/slices/shell';
+import { tourOpenable } from '../../state/slices/tour';
 import { useEditorStore } from '../../state/store';
 import { TOUR_VERSION, recordTourOffered, takeVisitStart } from '../../state/tour-offer';
 

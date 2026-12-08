@@ -147,7 +147,7 @@ describe('dragging a snapping item', () => {
     release({ x: 120, y: 140 });
 
     const moved = gs.objects.get(RAMP.id)!;
-    expect(moved.position).toEqual({ x: 10, y: 14 });
+    expect(moved.position).toEqual({ x: 9, y: 14 });
     expect(moved.rotation).toBe(270);
     expect(moved.elevation).toBe(1);
   });
@@ -171,7 +171,7 @@ describe('dragging a snapping item', () => {
     }
     // The snap range reaches a whole cell onto the plateau, and every accepted drop is one placement.
     expect(seen.filter((s) => s.green).map((s) => s.px)).toEqual([110, 115, 120, 125]);
-    expect(new Set(seen.filter((s) => s.green).map((s) => s.ghostX))).toEqual(new Set([10]));
+    expect(new Set(seen.filter((s) => s.green).map((s) => s.ghostX))).toEqual(new Set([9]));
   });
 
   it('lands a north-facing ramp the same way — the other axis that subtracts the span', () => {
@@ -182,7 +182,7 @@ describe('dragging a snapping item', () => {
     release({ x: 140, y: 120 });
 
     const moved = gs.objects.get(RAMP_N.id)!;
-    expect(moved.position).toEqual({ x: 14, y: 10 });
+    expect(moved.position).toEqual({ x: 14, y: 9 });
     expect(moved.rotation).toBe(180);
     expect(moved.elevation).toBe(1);
   });

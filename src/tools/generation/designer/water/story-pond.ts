@@ -19,13 +19,13 @@ const POND_MIN = 4;
 const POND_BACKTRACK = 24;
 
 /** Whether the head stands at ground level against the coast: the course has arrived at the sea. */
-export function touchesSea(t: TerrainPlan, grass: Uint8Array, at: MacroCoord, tier: number): boolean {
+export function touchesSea(t: TerrainPlan, paintable: Uint8Array, at: MacroCoord, tier: number): boolean {
   if (tier !== 0) return false;
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
       const x = at.x + dx, y = at.y + dy;
       if (x < 0 || y < 0 || x >= t.width || y >= t.height) continue;
-      if (!grass[flatIndex(x, y, t.width)]) return true;
+      if (!paintable[flatIndex(x, y, t.width)]) return true;
     }
   }
   return false;
@@ -67,7 +67,7 @@ export function arrive(
  * box shrinks a cell at a time until the terrace carries it.
  */
 function cutPond(input: StoryInput, at: MacroCoord, dir: Vec, tier: number): StoryPond | null {
-  const { t, grass, flat, richness, seed } = input;
+  const { t, paintable, flat, richness, seed } = input;
   const first = Math.floor(seedHash01(seed ^ 0x9d13, tier + 1) * POND_SHAPES.length);
   const span = Math.round(lerpClamped(POND_SPAN.min, POND_SPAN.max, richness));
   for (let w = span; w >= POND_MIN; w--) {
@@ -83,7 +83,7 @@ function cutPond(input: StoryInput, at: MacroCoord, dir: Vec, tier: number): Sto
         : { x: at.x - ((w - 1) >> 1), y: dir[1] > 0 ? at.y + 1 : at.y - h, w, h };
       const cells = pondCells(shape, rect);
       if (cells.length < POND_MIN * 2) continue;
-      if (!cellsFit(t, grass, flat, cells, tier)) continue;
+      if (!cellsFit(t, paintable, flat, cells, tier)) continue;
       if (!cells.some((c) => touchesCourse(t, c, tier))) continue;
       floodCells(t, cells, tier);
       return { shape, rect: boundsOfCells(cells), tier, cells };

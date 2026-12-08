@@ -20,21 +20,17 @@ import {
 import { preparedExportRevision, subscribePreparedExport, takePreparedFileChoices } from '../../../../editor/export/prepared';
 import { exportUnavailable, exportWords } from '../../../../editor/export/availability';
 import { skin } from '../../../design/window-skin';
-import { roleFont } from '../../../design/text-weight';
 import { ActionButton } from '../../../primitives/ActionButton';
 import { Expand } from '../../../primitives/Expand';
 import { SegmentedControl } from '../../../primitives/SegmentedControl';
-import { Spinner } from '../../../primitives/Spinner';
-import { Switch } from '../../../primitives/Switch';
 import { WindowBody, WindowFooter } from '../../../primitives/Window';
-import { HelpBubble } from './HelpBubble';
 import { setMapNotes, useAttribution } from './use-attribution';
 import { MapReviewStatus } from './review/MapReviewStatus';
 import { useExportNotice } from './review/ExportNotice';
 import { useMapReview } from './review/use-map-review';
 import { useTextReview } from './review/use-text-review';
 import { REVIEW_FIELD_LABEL } from './review/review-fields';
-import { AnimatedTotal, NotesFields, rowDesc, SectionRow } from './json/JsonParts';
+import { NotesFields, PrettyAndTotal, rowDesc, SectionRow } from './json/JsonParts';
 import type { I18nKey } from '../../../../i18n/keys';
 import { useSettledValue } from '../../../primitives/use-settled-value';
 
@@ -56,7 +52,8 @@ const LATE_ROWS: readonly RowSpec[] = [
 ];
 
 /** The save-file panel. Expensive section measurement runs only while open. */
-export function ExportJsonPanel({ open, onDone }: { open: boolean; onDone: () => void }) {
+/** `onCheck` hears each save press that runs the map check, before the check starts. */
+export function ExportJsonPanel({ open, onDone, onCheck }: { open: boolean; onDone: () => void; onCheck?: () => void }) {
   const t = useT();
   const gridState = useEditorStore((s) => s.gridState);
   const commandExecutor = useEditorStore((s) => s.commandExecutor);
@@ -72,7 +69,6 @@ export function ExportJsonPanel({ open, onDone }: { open: boolean; onDone: () =>
   const attribution = useAttribution(open);
   const sections = effectiveSections(chosen, attribution.locked);
   // The title and description are the map's own, shared with the image export and the share code.
-  useEditorStore((s) => s.gridState?.notes);
   const notesVal: MapNotes = useSettledValue(attribution.notes);
   const fileNotes = useMemo(() => clampNotes(notesVal), [notesVal]);
 
@@ -123,6 +119,7 @@ export function ExportJsonPanel({ open, onDone }: { open: boolean; onDone: () =>
     if (!open || exportDisabled || exportRun.current) return;
     const controller = new AbortController();
     exportRun.current = controller;
+    onCheck?.();
     try {
       const outcome = await exportJson({ sections, notes: fileNotes ?? null }, {
         signal: controller.signal,
@@ -191,23 +188,7 @@ export function ExportJsonPanel({ open, onDone }: { open: boolean; onDone: () =>
         <MapReviewStatus result={mapReview.result} pending={mapReview.pending} onRetry={() => { mapReview.retry(); }} />
       </WindowBody>
       <WindowFooter style={{ marginTop: TOTAL_RULE_GAP, paddingTop: 12, borderTop: `1.5px solid ${skin.line}`, rowGap: 12 }}
-        lead={(
-          <span style={{ flex: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ ...roleFont('caption'), color: skin.ink, whiteSpace: 'nowrap' }}>{t('export.json_pretty')}</span>
-                <HelpBubble text={t('export.json_pretty_help')} />
-              </span>
-              <Switch on={sections.pretty} onClick={() => dispatch({ type: 'toggle', key: 'pretty' })} label={t('export.json_pretty')} />
-            </span>
-            {total == null
-              ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ ...roleFont('small'), color: skin.plateInk }}>{t('export.json_total')}:</span>
-                  <Spinner size={13} />
-                </span>
-              : <AnimatedTotal bytes={total} label={t('export.json_total')} />}
-          </span>
-        )}
+        lead={<PrettyAndTotal pretty={sections.pretty} onToggle={() => dispatch({ type: 'toggle', key: 'pretty' })} total={total} />}
         cancel={<ActionButton appearance="secondary" onClick={() => { cancelExport(); textReview.cancel(); onDone(); }}>{t('export.json_btn_cancel')}</ActionButton>}
         primary={(
           <ActionButton appearance="primary" onClick={handleExportClick} disabled={exportDisabled} busy={exporting}>

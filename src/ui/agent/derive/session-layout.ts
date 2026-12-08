@@ -1,7 +1,8 @@
 /* Which surfaces the job zone stands: where each job stands (`agent/panel.ts:jobStanding`), shown
  * through the zone and the panel's own marks. */
 import {
-  type JobStanding, type JobView, type PanelView, type PanelZone, type TroubleStanding, jobStanding, rewindBlock, troubleStanding,
+  type JobStanding, type JobView, type PanelView, type PanelZone, type StorageNotice, type TroubleStanding, jobStanding, rewindBlock,
+  troubleStanding,
 } from '../../../agent/panel';
 import type { BannerClass } from './repair';
 
@@ -15,7 +16,7 @@ interface SessionInputs {
   unknownMap?: ReadonlySet<number>;
   /** The session is an untouched restoration. */
   restored: boolean;
-  storageNotice?: 'pruned' | 'lost' | 'corrupt' | null;
+  storageNotice?: StorageNotice | undefined;
   /** The incident the user demoted, by its job's order seq. */
   dismissed: number | null;
   /** When the held key came from a sign-in, where it did. */

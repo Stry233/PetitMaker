@@ -44,7 +44,7 @@ describe('PetitGlyph raster-first import/export', () => {
 
     const result = await importFromRaster(code!.rgba, code!.width, code!.height);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok || result.kind !== 'map') return;
     expect(result.warnings).toEqual([]);
     expect(canonicalBytes(canonicalize(result.state))).toEqual(canonicalBytes(canonicalize(state)));
   });
@@ -58,7 +58,7 @@ describe('PetitGlyph raster-first import/export', () => {
 
     const result = await importFromRaster(code!.rgba, code!.width, code!.height);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok || result.kind !== 'map') return;
     expect(result.state.generation).toBeUndefined();
   });
 
@@ -81,14 +81,15 @@ describe('PetitGlyph raster-first import/export', () => {
 
     const tampered = tamperDataRegion(code!, 40, 0xC0FFEE);
     const result = await importFromRaster(tampered, code!.width, code!.height);
-    if (result.ok) {
+    expect(result.ok && result.kind).not.toBe('blueprints');
+    if (result.ok && result.kind === 'map') {
       // RS/hash self-correction: the recovered canonical must be identical to the original, never
       // a plausible-but-different map.
       expect(canonicalBytes(canonicalize(result.state))).toEqual(canonicalBytes(canonicalize(state)));
     } else {
       // Uncorrectable: readGlyph rejects before decodeMapPayload's hash gate (no-payload) or after
       // it (corrupt, decode-failed), and never returns a different map.
-      expect(['no-payload', 'corrupt', 'decode-failed']).toContain(result.error.code);
+      expect(['no-payload', 'corrupt', 'decode-failed']).toContain(!result.ok && result.error.code);
     }
   });
 });

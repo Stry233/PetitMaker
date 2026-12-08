@@ -8,7 +8,7 @@ import { ActionButton } from '../../primitives/ActionButton';
 import { useT } from '../../../i18n/context';
 import { openHelp } from '../../session/help-targets';
 import { useEditorStore } from '../../../state/store';
-import { notesOpenable } from '../../../state/slices/shell';
+import { notesOpenable } from '../../../state/tour-gates';
 import { btnReset, cursors, font, UNAVAILABLE } from '../../design/styles';
 import { roleFont, roleSize } from '../../design/text-weight';
 import { ACTIVE, INK, INSET, PLATE_INK } from '../../design/tokens';
@@ -45,7 +45,7 @@ export function NotesRow({ lane, selected }: { lane: number; selected: boolean }
     <div
       style={{
         position: 'relative', display: 'flex', alignItems: 'center', gap: tileM.readingGap,
-        padding: `${padY}px ${tileM.padX}px`, pointerEvents: 'none',
+        padding: `${padY}px ${tileM.padEnd ?? tileM.padX}px ${padY}px ${tileM.padX}px`, pointerEvents: 'none',
         whiteSpace: 'nowrap',
         ...(measurer ? { visibility: 'hidden' as const } : {}),
       }}
@@ -79,14 +79,20 @@ export function NotesRow({ lane, selected }: { lane: number; selected: boolean }
           icon={`${visible ? 'eye-open' : 'eye-closed'}-selected`}
           label={t('a11y.toggle_visibility')}
           testId={measurer ? 'shell-layer-annotation-eye-width' : 'shell-layer-annotation-eye'}
+          pair="right"
           size={tileM.icon}
+          disc={tileM.disc}
+          on={selected}
           onPress={measurer || posed ? () => {} : () => run('view.annotations', { on: !visible })}
         />
         <TileToggle
           icon={`${locked ? 'lock' : 'unlock'}-selected`}
           label={t('a11y.toggle_lock')}
           testId={measurer ? 'shell-layer-annotation-lock-width' : 'shell-layer-annotation-lock'}
+          pair="left"
           size={tileM.icon}
+          disc={tileM.disc}
+          on={selected}
           onPress={measurer || posed ? () => {} : () => run('view.annotations_locked', { on: !locked })}
         />
       </div>

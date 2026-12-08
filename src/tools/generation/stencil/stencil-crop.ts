@@ -5,6 +5,7 @@
 import { channelLuma } from '../../../core/base/color';
 import { boundsWhere } from '../../../core/grid/rect';
 import type { SourcePixels } from './stencil-sample';
+import { ALPHA_DRAWN } from './stencil';
 
 /** A rectangle of a source picture, in its own pixels. */
 export interface SourceRect { x: number; y: number; width: number; height: number }
@@ -30,12 +31,12 @@ export function salientCrop(
   const lumaAt = (x: number, y: number): number => {
     if (x < 0 || y < 0 || x >= src.width || y >= src.height) return 0;
     const i = (y * src.width + x) * 4;
-    if (keyed?.[y * src.width + x] || (src.data[i + 3] ?? 0) < 128) return 0;
+    if (keyed?.[y * src.width + x] || (src.data[i + 3] ?? 0) < ALPHA_DRAWN) return 0;
     return channelLuma(src.data[i]!, src.data[i + 1]!, src.data[i + 2]!);
   };
   const inked = (x: number, y: number): boolean => {
     const i = (y * src.width + x) * 4;
-    return !keyed?.[y * src.width + x] && (src.data[i + 3] ?? 0) >= 128;
+    return !keyed?.[y * src.width + x] && (src.data[i + 3] ?? 0) >= ALPHA_DRAWN;
   };
 
   // The subject's own frame: a crop is a choice inside it, never a way of finding it.

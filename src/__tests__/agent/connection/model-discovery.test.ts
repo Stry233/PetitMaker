@@ -67,7 +67,6 @@ describe('what counts as the endpoint failing its check', () => {
   const UNREACHABLE: [string, unknown][] = [
     ['a fetch that failed', new Error('Failed to fetch')],
     ['a check the deadline ended', new Error('The endpoint answered nothing in 8s; the request timed out.')],
-    ['a CORS-shaped opaque refusal', Object.assign(new Error('blocked'), { status: 0 })],
     ['a request that could not be built', new Error(NO_ENDPOINT_ADDRESS)],
   ];
   const ANSWERED: [string, unknown][] = [
@@ -79,6 +78,10 @@ describe('what counts as the endpoint failing its check', () => {
 
   it.each(UNREACHABLE)('%s is the endpoint failing', (_name, err) => {
     expect(endpointCheckVerdict(err)).toBe('unreachable');
+  });
+
+  it('a server that answered but lets no web page read it is the endpoint blocking the page', () => {
+    expect(endpointCheckVerdict(Object.assign(new Error('blocked'), { status: 0 }))).toBe('blocked');
   });
 
   it.each(ANSWERED)('%s is a server that answered, so only the list is unavailable', (_name, err) => {

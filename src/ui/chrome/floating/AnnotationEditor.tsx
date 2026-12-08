@@ -16,8 +16,8 @@ import { helpTargetAttr } from '../../session/help-targets';
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getActiveView, onProjectionChange } from '../../../view/active-view';
-import { zoneCellCentre, zoneGrid, type MapAnnotation } from '../../../core/model/annotations';
-import { zoneLabelAnchor } from '../../../core/model/annotation/geometry';
+import type { MapAnnotation } from '../../../core/model/annotations';
+import { noteAnchor } from '../../../core/model/annotation/geometry';
 import { useT } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import { pressCommand } from '../../../editor/commands/run';
@@ -36,13 +36,6 @@ import { useVersioned } from '../../primitives/use-versioned';
 /** Between the verb row and the note it stands over, in the row's px. */
 const ROW_GAP = 16;
 
-/** Where a note's chrome stands: the note's own anchor, projected. */
-function anchorOf(note: MapAnnotation): { x: number; y: number } {
-  if (note.kind === 'zone') return zoneLabelAnchor(note.cells, zoneGrid(note));
-  if (note.kind === 'chip') return { x: note.x, y: note.y };
-  return note.kind === 'measure' ? zoneCellCentre(note.points[0]) : { x: note.points[0]!.x, y: note.points[0]!.y };
-}
-
 export function AnnotationEditor() {
   const mode = useEditorStore((s) => s.editMode.mode);
   const eventBus = useEditorStore((s) => s.eventBus);
@@ -51,9 +44,11 @@ export function AnnotationEditor() {
   const data = useEditorStore((s) => s.gridState?.annotations);
   // The notes are edited in place, so they are read again on each annotation epoch.
   const epoch = useEditorStore((s) => s.annotationsEpoch);
-  // The projection is not reactive, so the camera and the view render the editor again through a tick.
+  // The projection is not reactive, so while a note's chrome can stand the camera and the view
+  // render the editor again through a tick.
+  const tracking = mode === 'annotate' && selection.length > 0;
   const [, setTick] = useState(0);
-  useEffect(() => onProjectionChange(eventBus, () => setTick((n) => n + 1)), [eventBus]);
+  useEffect(() => (tracking ? onProjectionChange(eventBus, () => setTick((n) => n + 1)) : undefined), [eventBus, tracking]);
 
   const picked = useVersioned(() => {
     const items = data?.items ?? [];
@@ -79,7 +74,7 @@ function screenAnchor(note: MapAnnotation): { x: number; y: number; behind: bool
   if (!proj) return null;
   const label = proj.annotationLabelBox?.(note.id);
   if (label) return { x: label.x + label.w / 2, y: label.y, behind: false };
-  const a = anchorOf(note);
+  const a = noteAnchor(note);
   const s = proj.cellToScreen(a.x, a.y);
   return { x: s.x, y: s.y, behind: s.behind === true };
 }

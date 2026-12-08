@@ -11,7 +11,7 @@
     "fr": "Marches verdoyantes"
   },
   "width": 2,
-  "height": 2,
+  "height": 3,
   "loadValue": 148.2,
   "rotatable": false,
   "placementMode": "point",
@@ -28,6 +28,6 @@
   "footprintColor": "#95c58e",
   "mainColors": [
     "green",
-    "brown"
+    "orange"
   ]
 }

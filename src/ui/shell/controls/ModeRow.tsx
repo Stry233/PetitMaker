@@ -16,7 +16,7 @@ import { ActionButton } from '../../primitives/ActionButton';
 import { useSurfaceScope } from '../../primitives/surface-scope';
 import { mapEdgeAttr } from '../../primitives/map-edge';
 import { MapCaption } from '../bars/MapCaption';
-import { ASSISTANT_BLOCK, ASSISTANT_ROW_TOP, MODE_PLATE, MODE_PLATE_ID, MODE_ROW_LEFT, blockCentre, type BlockArt, type ModeArt } from '../frame';
+import { ASSISTANT_BLOCK, ASSISTANT_ROW_TOP, MODE_DECK_ATTR, MODE_PLATE, MODE_PLATE_ID, MODE_ROW_LEFT, blockCentre, type BlockArt, type ModeArt } from '../frame';
 import { ShelfBand } from '../bars/ShelfBand';
 import { panelInk } from '../bars/bar-panel';
 import { useFrameLayout, useScaleGlideLine, type BarPanel } from '../frame-layout';
@@ -362,6 +362,7 @@ export function ModeRow({ modes, mode, swap, dimmed = false, onPick }: {
         {...rowGroup}
         role="group"
         aria-label={t('mode.deck')}
+        {...{ [MODE_DECK_ATTR]: '' }}
         {...tourTargetAttr('modes')}
         {...mapEdgeAttr(row.placement)}
         data-placement={row.placement}

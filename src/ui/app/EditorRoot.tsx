@@ -10,9 +10,10 @@ import { Shell } from '../shell/Shell';
 import { ArrangementRoomProvider, DockRefProvider, type DockRef } from '../design/scale';
 import { ARRANGEMENT_ROOM } from '../shell/panel-frame';
 import { InputModeProvider } from '../design/input-mode';
-import { useCursorVars } from '../design/cursors/cursor-vars';
+import { useCursorVars } from '../session/cursor-preference';
 import { useMotionEnabled } from '../session/use-motion-enabled';
 import { useInputMode, useStoredLayoutShape } from '../session/use-input-mode';
+import { StoredFactsProvider } from '../session/stored-facts';
 import { ToastContainer } from '../chrome/floating/Toast';
 import { CurveHandles } from '../chrome/floating/CurveHandles';
 import { SelectionMarks } from '../chrome/floating/SelectionMarks';
@@ -21,7 +22,6 @@ import { SelectionCard } from '../chrome/floating/SelectionCard';
 import { AnnotationEditor } from '../chrome/floating/AnnotationEditor';
 import { ContextMenu } from '../chrome/floating/ContextMenu';
 import { HoldRing } from '../chrome/floating/HoldRing';
-import { DeletePopover } from '../chrome/floating/DeletePopover';
 import { installEditorSession } from '../../editor/session/install';
 import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
 import { assistantJobRunning, clearAssistantSession, watchRestoredSession } from '../shell/edition-surfaces';
@@ -91,7 +91,6 @@ export function EditorRoot({ dockRef, splashActive, plane, beforeToasts, notices
       <AnnotationEditor />
       <HoldRing />
       <ContextMenu />
-      <DeletePopover />
       {DevBadge && <DevBadge />}
     </>
   );
@@ -99,17 +98,19 @@ export function EditorRoot({ dockRef, splashActive, plane, beforeToasts, notices
     <MotionConfig reducedMotion={reducedMotion ? 'always' : 'never'}>
       <I18nProvider>
         <InputModeProvider inputMode={inputMode} shape={shape}>
-          <DockRefProvider value={dockRef}>
-            <ArrangementRoomProvider value={ARRANGEMENT_ROOM}>
-              <UiZoomShortcut />
-              {plane ? (
-                <HandoffStageProvider value={plane.handoff}>
-                  <div style={planeStyle(plane.handoff)}>{content}</div>
-                </HandoffStageProvider>
-              ) : content}
-              {after}
-            </ArrangementRoomProvider>
-          </DockRefProvider>
+          <StoredFactsProvider>
+            <DockRefProvider value={dockRef}>
+              <ArrangementRoomProvider value={ARRANGEMENT_ROOM}>
+                <UiZoomShortcut />
+                {plane ? (
+                  <HandoffStageProvider value={plane.handoff}>
+                    <div style={planeStyle(plane.handoff)}>{content}</div>
+                  </HandoffStageProvider>
+                ) : content}
+                {after}
+              </ArrangementRoomProvider>
+            </DockRefProvider>
+          </StoredFactsProvider>
         </InputModeProvider>
       </I18nProvider>
     </MotionConfig>

@@ -7,7 +7,7 @@ import type { EditContext } from '../../../../core/commands/edit-context';
 import { createGenerateBatch } from '../../../../editor/editing/generate-batch';
 import type { GenerateRecipeController } from '../../../../editor/editing/generate-recipe';
 import { regionOf } from '../../../../state/editing/region';
-import { CARD } from './generate-shelf';
+import { CARD } from '../shelf-card';
 import type { MazeEndsState } from './use-maze-ends';
 import { useStencilFonts } from './use-stencil-fonts';
 

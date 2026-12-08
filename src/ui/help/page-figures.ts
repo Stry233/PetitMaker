@@ -9,6 +9,8 @@ import type { InputMode } from '../../platform/device/input-mode';
 import type { LayoutShape } from '../../platform/device/layout-shape';
 import type { TourKind } from '../chrome/tour/deck';
 import { editionFigure } from './edition-help';
+import type { HelpSceneId } from './figures/scenes';
+import type { HelpSurfaceId } from './figures/surfaces';
 
 /** The input mode and shape a figure pictures where it is not the reader's own: a figure about touch
  *  mode or the upright layout. Absent, a figure pictures the reader's form. */
@@ -17,13 +19,13 @@ interface FigureForm { inputMode?: InputMode; shape?: LayoutShape }
 /** A demo narrates itself (the animated caption inside the canvas), so only a surface figure
  *  carries a static caption — a second line under a demo said the same thing twice. */
 export type HelpFigure = (
-  | { kind: 'demo'; scene: string }
+  | { kind: 'demo'; scene: HelpSceneId }
   /** The welcome tips' recording of `reel`, in the reader's locale and form, where it shows exactly
    *  what the section explains; `fallback` stands where no recording ships (the offline edition). */
   | { kind: 'reel'; reel: TourKind; fallback?: Exclude<HelpFigure, { kind: 'reel' }> }
   /** Several small demos side by side, each with its own label line. */
-  | { kind: 'demos'; scenes: readonly { scene: string; labelKey: TextKey }[] }
-  | { kind: 'surface'; surface: string; captionKey: TextKey }
+  | { kind: 'demos'; scenes: readonly { scene: HelpSceneId; labelKey: TextKey }[] }
+  | { kind: 'surface'; surface: HelpSurfaceId; captionKey: TextKey }
 ) & { form?: FigureForm };
 
 /** One page's figures: the one under its summary and those of its prose sections, by anchor. */
@@ -126,7 +128,6 @@ const WRITTEN: readonly (PageFigures & EditionVariant<PageFigures>)[] = [
     sections: {
       'select-rotate': { kind: 'demo', scene: 'grouprotate' },
       'select-menu': { kind: 'surface', surface: 'context-menu', captionKey: 'help.select.menu_figcap' },
-      'select-confirm': { kind: 'surface', surface: 'delete-confirm', captionKey: 'help.select.confirm_figcap' },
       'select-locked': { kind: 'demo', scene: 'locked' },
     },
   },
@@ -194,8 +195,9 @@ const WRITTEN: readonly (PageFigures & EditionVariant<PageFigures>)[] = [
   },
   {
     id: 'blueprint-files',
-    figure: { kind: 'surface', surface: 'blueprint-export', captionKey: 'help.bpfiles.export_figcap' },
+    figure: { kind: 'surface', surface: 'blueprint-share', captionKey: 'help.bpfiles.share_figcap' },
     sections: {
+      'bpfiles-image': { kind: 'surface', surface: 'blueprint-share-window', captionKey: 'help.bpfiles.image_figcap' },
       'bpfiles-import': { kind: 'surface', surface: 'import', captionKey: 'help.bpfiles.import_figcap' },
     },
   },

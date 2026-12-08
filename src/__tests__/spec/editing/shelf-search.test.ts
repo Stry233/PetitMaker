@@ -5,7 +5,7 @@
  */
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
-import { foldedIncludes, fuzzyScore, writtenWithoutSpaces } from '../../../state/fuzzy';
+import { foldedIncludes, fuzzyScore, writtenWithoutSpaces } from '../../../core/base/fuzzy';
 import { getAllItems } from '../../../state/catalog';
 import { shelfItems } from '../../../state/object-shelf-view';
 import { catalogSearchTerms } from '../../../i18n/terms/search-terms';

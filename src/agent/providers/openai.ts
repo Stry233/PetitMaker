@@ -7,7 +7,7 @@
  * Neutral history retains recognized thinking fields and tool signatures for same-model replay.
  */
 import OpenAI from 'openai';
-import { classify, NO_ENDPOINT_ADDRESS, PROVIDER_SILENCE } from '../core/errors';
+import { classify, CROSS_ORIGIN_REFUSAL, NO_ENDPOINT_ADDRESS, PROVIDER_SILENCE } from '../core/errors';
 import { parseArgs } from '../core/json';
 import type { ProviderMessage } from '../core/project-messages';
 import type { FinalToolCall, StopReason, StreamEvent, TurnQuirk, Usage } from '../core/types';
@@ -32,6 +32,24 @@ const NO_TELEMETRY_HEADERS: Record<string, null> = Object.fromEntries(
   ['arch', 'lang', 'os', 'package-version', 'retry-count', 'runtime', 'runtime-version', 'timeout']
     .map((n) => [`x-stainless-${n}`, null]),
 );
+
+/**
+ * A custom endpoint's request that got no answer, read again. Fetch rejects with a TypeError, which
+ * the SDK keeps as the `cause` of a status-less error, both where no server answered and where one
+ * answered without letting web pages read it; a `no-cors` request to the same address (no key, an
+ * answer the page cannot read) tells the two apart. Where it is answered, the failure becomes a
+ * refusal of status 0, which classifies as `cors`.
+ */
+async function connectionFailure(err: unknown, probeUrl: string | undefined, signal: AbortSignal): Promise<unknown> {
+  const failed = err as { status?: unknown; cause?: unknown } | null;
+  if (probeUrl === undefined || signal.aborted || failed?.status !== undefined || !(failed?.cause instanceof TypeError)) return err;
+  try {
+    await fetch(probeUrl, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal });
+  } catch {
+    return err;
+  }
+  return Object.assign(new Error(CROSS_ORIGIN_REFUSAL), { status: 0 });
+}
 
 function userContent(text: string, images: string[] | undefined): OpenAI.ChatCompletionUserMessageParam['content'] {
   if (!images || images.length === 0) return text;
@@ -297,6 +315,8 @@ export function createOpenAIAdapter(opts: { apiKey: string; baseUrl?: string; pr
   let usageParamRefused = false;
   /** This adapter's row in `PROSE_ENDPOINTS`; the SDK's default endpoint keys on the empty string. */
   const endpointKey = opts.baseUrl ?? '';
+  /** Where a custom endpoint's bare connection failure is asked again (`connectionFailure`). */
+  const probeUrl = providerId === 'custom' && opts.baseUrl ? `${opts.baseUrl.replace(/\/+$/, '')}/models` : undefined;
 
   function requestBody(req: AdapterRequest, capabilities: ModelCapabilities | undefined): OpenAI.ChatCompletionCreateParamsNonStreaming {
     return {
@@ -436,14 +456,18 @@ export function createOpenAIAdapter(opts: { apiKey: string; baseUrl?: string; pr
         if (PROSE_ENDPOINTS.has(endpointKey)) yield* unstreamed(body, toolNames, signal);
         else yield* streamed({ ...body, stream: true }, toolNames, signal);
       } catch (err) {
-        yield streamFailureEvent(err, signal.aborted, [opts.apiKey]);
+        yield streamFailureEvent(await connectionFailure(err, probeUrl, signal), signal.aborted, [opts.apiKey]);
       }
     },
 
     async listModels(signal: AbortSignal): Promise<string[]> {
       const ids: string[] = [];
       const rows: unknown[] = [];
-      for await (const m of client.models.list({ signal })) { ids.push(m.id); rows.push(m); }
+      try {
+        for await (const m of client.models.list({ signal })) { ids.push(m.id); rows.push(m); }
+      } catch (err) {
+        throw await connectionFailure(err, probeUrl, signal);
+      }
       rememberNativeModels(providerId, rows, opts.baseUrl);
       return ids;
     },

@@ -44,6 +44,7 @@ describe('a rug in files', () => {
 
     const shared = await importCode(await shareCode(w.state));
     if (!shared.ok) throw new Error(shared.error.code);
+    if (shared.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(standing(shared.state)).toEqual(stood);
     expect(isLegalMap(shared.state, createDefaultRegistry())).toBe(true);
   });

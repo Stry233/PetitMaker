@@ -9,7 +9,7 @@ import type { KernelEvents } from './events';
 import type { EventBus } from './event-bus';
 
 /** Calls `fn` after every edit. Returns the unsubscribe. A listener that wants one call per frame
- *  wraps `fn` in `platform/async/after-paint.ts:coalesceToFrame`. */
+ *  subscribes through `platform/async/after-paint.ts:onMapEditedPerFrame`. */
 export function onMapEdited(bus: EventBus<KernelEvents>, fn: () => void): () => void {
   const run = () => { fn(); };
   bus.on('cells-changed', run);

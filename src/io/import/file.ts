@@ -1,4 +1,5 @@
-/** Shared JSON, PetitGlyph and map-link import path. Inspection decodes without replacing the live map; callers present the returned outcomes. */
+/** Shared JSON, PetitGlyph and map-link import path. Inspection decodes without replacing the live map; callers present the returned outcomes.
+ *  A share image whose code holds blueprints yields them unstored, for the library's import to file. */
 import { isOwnImageExport } from '../export/own-image-receipts';
 import { parseSave } from '../save/parse';
 import type { CompatibilityReport } from '../../core/model/compatibility';
@@ -15,6 +16,7 @@ import { readRasterImage } from './raster';
 import { readBlob } from './read-blob';
 import { adoptInstalledPlanet } from '../storage/planet-library';
 import type { GridState, MapNotes } from '../../core/model/types';
+import type { BlueprintFile } from '../blueprint/codec';
 
 export type { ImportWarning } from '../save/import-error';
 
@@ -34,7 +36,6 @@ export interface ImportPreview {
   report?: CompatibilityReport;
 }
 
-/** The result of reading a file without touching the editor; `commit` installs the decoded map. */
 /** Why a file was not read: neither a map save nor a share image, over the import limit, or refused
  *  by the reader of `source` (absent when no reader was reached). */
 export type ImportRefusal =
@@ -42,13 +43,19 @@ export type ImportRefusal =
   | { status: 'too-large' }
   | { status: 'failed'; code?: ImportErrorCode; source?: ImportPreview['source'] };
 
+/** Blueprints a file or a share image brought, not yet stored: what it holds, how many objects its
+ *  reader passed over as items newer than this build, and the reader's warnings. */
+export interface ReceivedBlueprints { file: BlueprintFile; unknownItems: number; warnings: ImportWarning[] }
+
+/** The result of reading a file without touching the editor; `commit` installs the decoded map, and a
+ *  share image of blueprints installs nothing. */
 export type ImportInspection =
   | { status: 'ready'; preview: ImportPreview; commit: (deps: ImportFileDeps) => FileImportOutcome }
+  | { status: 'blueprints'; received: ReceivedBlueprints }
   | ImportRefusal;
 
 export type FileImportOutcome =
-  | { status: 'imported'; source: 'json'; warnings: ImportWarning[]; notes?: MapNotes }
-  | { status: 'imported'; source: 'raster' | 'link'; warnings: ImportWarning[]; notes?: MapNotes }
+  | { status: 'imported'; source: ImportPreview['source']; warnings: ImportWarning[]; notes?: MapNotes }
   | ImportRefusal;
 
 export interface ImportFileDeps {
@@ -63,7 +70,7 @@ export interface ImportFileDeps {
 function readyImport(
   source: ImportPreview['source'], state: GridState, warnings: ImportWarning[],
   settle: (deps: ImportFileDeps) => ImportWarning[], report: CompatibilityReport | undefined,
-): ImportInspection {
+): Extract<ImportInspection, { status: 'ready' }> {
   return {
     status: 'ready',
     preview: { source, state, warnings, ...(state.notes ? { notes: state.notes } : {}), ...(report ? { report } : {}) },
@@ -98,9 +105,9 @@ export async function inspectImportFile(file: File | Blob, name: string, classif
       const parsed = parseSave(parseJson(text));
       // Modified exports remain importable with a warning; files without a checksum stay silent.
       const integrity = verifyIntegrity(parsed.raw);
-      const { state, cleared } = loadParsedSave(parsed);
+      const { state, cleared, historyHolds } = loadParsedSave(parsed);
       return readyImport('json', state, [], (deps) => {
-        const sections = applyOptionalSections(parsed.file, deps.getSectionDeps());
+        const sections = applyOptionalSections(parsed.file, deps.getSectionDeps(), historyHolds);
         const warnings: ImportWarning[] = sections.dropped.map((section) => ({ kind: 'dropped-section' as const, section }));
         warnings.push(...clearanceWarnings(cleared));
         if (integrity === 'modified') warnings.push({ kind: 'modified-after-export' });
@@ -118,6 +125,7 @@ export async function inspectImportFile(file: File | Blob, name: string, classif
       recoverPixels: async () => (await readRasterImage(file)).pixels,
     });
     if (!result.ok) return { status: 'failed', code: result.error.code, source: reader };
+    if (result.kind === 'blueprints') return { status: 'blueprints', received: { file: result.file, unknownItems: result.unknownItems, warnings: result.warnings } };
     if (result.state.imageAttribution && await isOwnImageExport(result.state)) delete result.state.imageAttribution;
     const warnings: ImportWarning[] = [...result.warnings];
     if (result.cleared) warnings.push(...clearanceWarnings(result.cleared));
@@ -130,12 +138,14 @@ export async function inspectImportFile(file: File | Blob, name: string, classif
 }
 
 /** Decodes the map a link's code carries, without installing it. */
-export async function inspectMapLink(code: string): Promise<ImportInspection> {
+export async function inspectMapLink(code: string): Promise<Exclude<ImportInspection, { status: 'blueprints' }>> {
   const payload = decodeMapLinkCode(code);
   if (!payload) return { status: 'failed', code: 'malformed', source: 'link' };
   try {
     const result = await importFromPayload(payload);
     if (!result.ok) return { status: 'failed', code: result.error.code, source: 'link' };
+    // Links carry maps only; a blueprint set's payload is not a map link.
+    if (result.kind === 'blueprints') return { status: 'failed', code: 'malformed', source: 'link' };
     const warnings: ImportWarning[] = [...result.warnings];
     if (result.cleared) warnings.push(...clearanceWarnings(result.cleared));
     return readyImport('link', result.state, warnings, () => warnings, result.cleared?.report);
@@ -146,8 +156,10 @@ export async function inspectMapLink(code: string): Promise<ImportInspection> {
   }
 }
 
-/** Inspect and install in one step, for callers that need no confirmation. */
+/** Inspect and install in one step, for callers that need no confirmation; a share image of
+ *  blueprints holds no map to install. */
 export async function importFile(file: File | Blob, name: string, deps: ImportFileDeps): Promise<FileImportOutcome> {
   const inspection = await inspectImportFile(file, name);
+  if (inspection.status === 'blueprints') return { status: 'failed', code: 'no-payload', source: 'raster' };
   return inspection.status === 'ready' ? inspection.commit(deps) : inspection;
 }

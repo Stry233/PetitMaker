@@ -1,14 +1,14 @@
-import { installLiteSafeArea } from '../ui/lite/safe-area';
+import { fitToContainer } from '../platform/device/container-fit';
 import { installArtRecovery } from '../platform/async/art-recovery';
 import { APP_FONT_FAMILY } from '../assets/fonts/family';
 import '../ui/design/animations.css';
 import '../ui/design/cursors/cursors.css';
 import LiteApp from '../ui/lite/LiteApp';
 import { mountApp } from '../ui/app/boot';
-import { publishCursorPreference } from '../ui/design/cursors/cursor-vars';
+import { publishStoredCursorPreference } from '../ui/session/cursor-preference';
 
-installLiteSafeArea();
+fitToContainer();
 installArtRecovery();
-publishCursorPreference();
+publishStoredCursorPreference();
 document.documentElement.style.fontFamily = APP_FONT_FAMILY;
 mountApp(document.getElementById('root')!, <LiteApp />);

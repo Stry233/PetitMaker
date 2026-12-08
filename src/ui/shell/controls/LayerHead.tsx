@@ -18,7 +18,8 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../../primitives/line-glyphs'
 import { stepLayerMode, type LayerMode } from '../frame';
 import { roleSize } from '../../design/text-weight';
 import { useFrameReadableWeight, useFrameZoom, useZoomedLayoutTransform } from '../use-frame-zoom';
-import { LEAD_X, PANEL, tileOf } from './layer-plate';
+import { LEAD_X, PANEL, headDepth, headOf, tileOf } from './layer-plate';
+import { useTouchMode } from '../../design/input-mode';
 import { TouchReach } from '../../primitives/TouchReach';
 import { useRunCommand } from '../use-shell-commands';
 
@@ -34,6 +35,8 @@ function SizeArrow({ dir, mode, onMode }: { dir: -1 | 1; mode: LayerMode; onMode
   const spent = next === mode;
   const label = t(dir < 0 ? 'a11y.layer_smaller' : 'a11y.layer_bigger');
   const name = useNameReveal(label);
+  const touch = useTouchMode();
+  const { headPadX, headPadY, headGlyph } = headOf(touch);
   return (
     <ActionButton
       interaction="tile"
@@ -44,7 +47,7 @@ function SizeArrow({ dir, mode, onMode }: { dir: -1 | 1; mode: LayerMode; onMode
       onClick={() => onMode(next)}
       style={{
         ...btnReset, position: 'relative', display: 'flex', alignItems: 'center',
-        padding: `${PANEL.headPadY}px ${PANEL.headPadX}px`, borderRadius: radii.pill,
+        padding: `${headPadY}px ${headPadX}px`, borderRadius: radii.pill,
         background: ACTIVE, color: INK,
         opacity: spent ? UNAVAILABLE : 1,
         cursor: spent ? cursors.blocked : cursors.clickable,
@@ -52,15 +55,19 @@ function SizeArrow({ dir, mode, onMode }: { dir: -1 | 1; mode: LayerMode; onMode
         lineHeight: 1, height: roleSize('head'), boxSizing: 'content-box',
       }}
     >
-      {dir < 0 ? <ChevronRightIcon size={PANEL.headGlyph} /> : <ChevronLeftIcon size={PANEL.headGlyph} />}
+      {dir < 0 ? <ChevronRightIcon size={headGlyph} /> : <ChevronLeftIcon size={headGlyph} />}
       {/* The pair touch, so each grows away from the other. */}
-      <TouchReach h={2 * PANEL.headPadY + roleSize('head')} zoom={zoom} sides={dir > 0 ? { right: false } : { left: false }} />
+      <TouchReach h={headDepth(touch)} zoom={zoom} sides={dir > 0 ? { right: false } : { left: false }} />
       {name.bubble}
     </ActionButton>
   );
 }
 
-/** The layer numbers switch; its name opens rightward when reached for (`useReveal`), into the row's free space, without moving the arrows. */
+/**
+ * The layer numbers switch; its name opens rightward when reached for (`useReveal`), into the row's
+ * free space, without moving the arrows. In touch mode, where nothing hovers, the name stands beside
+ * the mark at all times and the switch is as wide as both.
+ */
 function NumbersToggle({ mode }: { mode: LayerMode }) {
   const t = useT();
   const fw = useFrameReadableWeight();
@@ -73,14 +80,45 @@ function NumbersToggle({ mode }: { mode: LayerMode }) {
   const { shown: reached, bind: reach } = useReveal();
   const zoom = useFrameZoom();
   const [numbers, setNumbers] = useState({ box: 0, name: 0 });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- measures after every render; the setter keeps an equal reading
+  const label = t('a11y.toggle_layer_numbers');
+  const markWeight = fw(900, roleSize('small'));
+  const nameWeight = fw(800, roleSize('label'));
+  const touch = useTouchMode();
+  const { headPadX, headPadY, headGlyph } = headOf(touch);
+  // Measured again whenever what sizes the mark or the name changes, and at each reach, which shows the
+  // name at the width it has then (a web font can land after the first reading).
   useLayoutEffect(() => {
     const box = buttonRef.current?.offsetWidth ?? 0;
     const name = nameRef.current?.scrollWidth ?? 0;
     // Under a fractional ancestor zoom (a Help figure shrunk to its column) a reading can step a px
     // back and forth between renders; a px either way is the same reading, so the loop settles.
     setNumbers((was) => (Math.abs(was.box - box) <= 1 && Math.abs(was.name - name) <= 1 ? was : { box, name }));
-  });
+  }, [label, markWeight, nameWeight, showLayerNumbers, mode, zoom, reached]);
+  const frame = {
+    ...btnReset, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
+    padding: `${headPadY}px ${headPadX}px`, borderRadius: radii.pill, minWidth: headGlyph,
+    fontSize: roleSize('small'), fontWeight: markWeight, color: showLayerNumbers ? INK : PLATE_INK,
+    lineHeight: 1, height: roleSize('head'), boxSizing: 'content-box', transformOrigin: 'left center', cursor: cursors.clickable,
+  } as const;
+  if (touch) {
+    return (
+      <ActionButton
+        interaction="tap"
+        layout="position"
+        layoutDependency={mode}
+        transformTemplate={zoomed}
+        aria-label={label}
+        aria-pressed={showLayerNumbers}
+        data-testid="shell-layer-numbers"
+        onClick={() => run('overlay.numbers')}
+        style={{ ...frame, gap: PANEL.headNameGap, background: showLayerNumbers ? ACTIVE : INSET }}
+      >
+        <span aria-hidden style={{ minWidth: headGlyph, textAlign: 'center' }}>#</span>
+        <span aria-hidden data-testid="shell-layer-numbers-name" style={{ whiteSpace: 'nowrap', fontSize: roleSize('label'), fontWeight: nameWeight }}>{label}</span>
+        <TouchReach zoom={zoom} />
+      </ActionButton>
+    );
+  }
   return (
     <ActionButton
       ref={buttonRef}
@@ -88,17 +126,12 @@ function NumbersToggle({ mode }: { mode: LayerMode }) {
       layout="position"
       layoutDependency={mode}
       transformTemplate={zoomed}
-      aria-label={t('a11y.toggle_layer_numbers')}
+      aria-label={label}
       aria-pressed={showLayerNumbers}
       data-testid="shell-layer-numbers"
       onClick={() => run('overlay.numbers')}
       {...reach}
-      style={{
-        ...btnReset, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
-        padding: `${PANEL.headPadY}px ${PANEL.headPadX}px`, borderRadius: radii.pill, minWidth: PANEL.headGlyph,
-        fontSize: roleSize('small'), fontWeight: fw(900, roleSize('small')), color: showLayerNumbers ? INK : PLATE_INK,
-        lineHeight: 1, height: roleSize('head'), boxSizing: 'content-box', transformOrigin: 'left center', cursor: cursors.clickable,
-      }}
+      style={frame}
     >
       {/* The mark in flow sizes the button; the one seen rides the plate over it. */}
       <span style={{ visibility: 'hidden' }}>#</span>
@@ -113,8 +146,8 @@ function NumbersToggle({ mode }: { mode: LayerMode }) {
         }}
       >
         <span style={{ width: numbers.box, flex: 'none', textAlign: 'center' }}>#</span>
-        <span ref={nameRef} style={{ flex: 'none', whiteSpace: 'nowrap', fontSize: roleSize('label'), fontWeight: fw(800, roleSize('label')), paddingRight: PANEL.headPadX }}>
-          {t('a11y.toggle_layer_numbers')}
+        <span ref={nameRef} style={{ flex: 'none', whiteSpace: 'nowrap', fontSize: roleSize('label'), fontWeight: nameWeight, paddingRight: PANEL.headPadX }}>
+          {label}
         </span>
       </motion.span>
       <TouchReach zoom={zoom} />
@@ -125,6 +158,8 @@ function NumbersToggle({ mode }: { mode: LayerMode }) {
 export function LayerHead({ mode, onMode }: { mode: LayerMode; onMode: (mode: LayerMode) => void }) {
   const resize = useTransition('layer.mode.resize');
   const zoomed = useZoomedLayoutTransform();
+  const touch = useTouchMode();
+  const tile = tileOf(mode, touch);
   return (
     <motion.div
       data-testid="shell-layer-head"
@@ -135,8 +170,9 @@ export function LayerHead({ mode, onMode }: { mode: LayerMode; onMode: (mode: La
       style={{
         flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: PANEL.headSplitGap,
         // The left pill stands on the leading column at both sizes; the height is declared for `plateDepth`.
-        padding: `0 ${tileOf(mode).padX}px ${PANEL.headGap}px ${LEAD_X}px`,
-        height: 2 * PANEL.headPadY + roleSize('head'), boxSizing: 'content-box',
+        // The arrows end where the tiles' toggles do.
+        padding: `0 ${tile.padEnd ?? tile.padX}px ${PANEL.headGap}px ${LEAD_X}px`,
+        height: headDepth(touch), boxSizing: 'content-box',
       }}
     >
       <NumbersToggle mode={mode} />

@@ -53,7 +53,7 @@ export const getObjectsTool = defineTool({
     const objs = [...deps.getState().objects.values()]
       .filter((o) => (!category || getCatalogItem(o.catalogId)?.category === category) && inRect(o));
     if (objs.length === 0) return { isError: false, content: given === 0 && !category ? 'No objects placed.' : 'No objects match.' };
-    const listed = objs.slice(0, OBJECT_LIST_CAP).map(objectLine).join('\n');
+    const listed = objs.slice(0, OBJECT_LIST_CAP).map((o) => objectLine(deps.getState(), o)).join('\n');
     if (objs.length <= OBJECT_LIST_CAP) return { isError: false, content: listed };
     return { isError: false, content: `${listed}\n${unlistedObjects(objs.slice(OBJECT_LIST_CAP))}` };
   },
@@ -195,7 +195,7 @@ function selectedBlockContext(deps: AgentToolDeps): string {
   }
   const found = deps.getState().objects.get(sel.id);
   return found
-    ? `Clicked block: object ${objectLine(found)}. "This/it" likely refers to it.`
+    ? `Clicked block: object ${objectLine(deps.getState(), found)}. "This/it" likely refers to it.`
     : 'Clicked block: none.';
 }
 

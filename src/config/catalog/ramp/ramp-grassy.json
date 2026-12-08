@@ -11,7 +11,7 @@
     "fr": "Pente herbeuse naturelle"
   },
   "width": 2,
-  "height": 2,
+  "height": 3,
   "loadValue": 150,
   "rotatable": false,
   "placementMode": "point",

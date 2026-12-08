@@ -2,23 +2,24 @@
  * The placer with Paint chosen (EDIT-65 to EDIT-67): the brush shapes' own gesture lays the armed items
  * along a path or over an area, each spot placed as one placement is and a spot the rules refuse
  * skipped, the whole stroke one undo step. A freehand drag lays as it goes; a line, rectangle or
- * circle on release; a curve once a double-click finishes it.
+ * circle on release; a curve once a double-click finishes it. A joining fence is laid one piece per
+ * whole cell along the shape's trace, a rectangle or circle its outline alone (EDIT-69).
  */
 import type { Stroke } from '../../../core/commands/command-executor';
-import { placeObjectCommand, removeObjectCommand } from '../../../core/model/command-build';
 import type { CatalogItem, MacroCoord, PlacedObject, Rotation, ValidationError } from '../../../core/model/types';
 import { cellSet } from '../../../core/grid/grids';
 import { getFootprint, getRotatedSize } from '../../../core/grid/footprint';
-import { dragShapeCells, splineCells, type DragShapeKind } from '../../../core/grid/shapes';
+import { dragShapeCells, splineCells, type CellLink, type DragShapeKind } from '../../../core/grid/shapes';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
+import { joinsSidesOnly } from '../../../core/model/traits';
 import { getCatalogItem } from '../../../state/catalog';
 import type { ToolArming } from '../../../state/editing/arming';
 import type { BuildShape } from '../../../state/editing/vocabulary';
-import { placesOneAtATime } from '../../../state/object-geometry';
+import { paintsJoined, placesOneAtATime } from '../../../state/object-geometry';
 import { violationToast } from '../../../i18n/terms/rule-copy';
 import { BatchSlots, type BatchLayout, type BatchSlot } from '../../objects/batch-slots';
 import { candidateObject } from '../../objects/candidate';
-import { coatingStripFor } from '../../placement/coatings';
+import { landingPlan, landPlacement } from '../../placement/land';
 import { ShapeGesture } from '../paint/gestures';
 import type { ToolContext } from '../runtime/types';
 import { ghostParts } from '../runtime/placement-ghost';
@@ -35,30 +36,6 @@ function kindsOf(arming: ToolArming): CatalogItem[] {
   return arming.picks.map((id) => getCatalogItem(id)).filter((item): item is CatalogItem => !!item);
 }
 
-/** What placing one spot came to: the object placed, or the rules' refusal. */
-type Landing = { placed: PlacedObject } | { refused: ValidationError[] };
-
-/** Lays `obj` as a click places it: refused before anything changes, else the coatings its footprint
- *  replaces come off and it is placed, the two undoing together inside the caller's stroke. */
-export function landPlacement(ctx: ToolContext, obj: PlacedObject, item: CatalogItem): Landing {
-  const cmd = placeObjectCommand(obj);
-  const errors = ctx.validateCommand(cmd);
-  if (errors.length > 0) return { refused: errors };
-  const spot = ctx.beginStroke();
-  try {
-    for (const coating of coatingStripFor(ctx.state, obj, item)) ctx.execute(removeObjectCommand(coating));
-    // Requested before the command runs: `objects-changed` fires inside it and takes the plop.
-    ctx.plopObject(obj.id);
-    const result = ctx.execute(cmd);
-    if (!result.success) { spot.rollback(); return { refused: result.errors }; }
-  } catch (err) {
-    spot.rollback();
-    throw err;
-  }
-  spot.collapse();
-  return { placed: obj };
-}
-
 /** A spot's object, standing on the ground under its anchor; `id` names a preview's. */
 const slotObject = (slot: BatchSlot, ctx: ToolContext, id?: string): PlacedObject =>
   candidateObject(slot.item, slot.anchor, slot.rotation, ctx.state, id ? { id } : {});
@@ -68,9 +45,22 @@ const slotCells = (slot: BatchSlot): MacroCoord[] => {
   return getFootprint(slot.anchor.x, slot.anchor.y, w, h);
 };
 
-/** Where an area figure lays from: a rectangle's dragged corner, a circle's top-left. */
-function areaLayout(shape: DragShapeKind, origin: MacroCoord, cells: readonly MacroCoord[]): BatchLayout {
-  if (shape === 'line') return { kind: 'path' };
+/** How a joining fence's pieces link (EDIT-94): along sides alone for one that joins only there,
+ *  else across corners too; null when the armed items are not laid joined. */
+function joinedLink(arming: ToolArming): CellLink | null {
+  const first = kindsOf(arming)[0];
+  if (!first || !paintsJoined(first)) return null;
+  return joinsSidesOnly(first) ? 'sides' : 'corners';
+}
+
+/** How a path lays: joined along its trace for a joining fence, else spaced along it. */
+const pathLayout = (link: CellLink | null): BatchLayout => (link ? { kind: 'joined', link, outline: false } : { kind: 'path' });
+
+/** How a figure lays: a line as a path; a rectangle or circle, for a joining fence, on its outline,
+ *  else over its area from a rectangle's dragged corner or a circle's top-left. */
+function figureLayout(shape: DragShapeKind, origin: MacroCoord, cells: readonly MacroCoord[], link: CellLink | null): BatchLayout {
+  if (shape === 'line') return pathLayout(link);
+  if (link) return { kind: 'joined', link, outline: true };
   if (shape === 'rect') return { kind: 'area', from: origin };
   return { kind: 'area', from: { x: Math.min(...cells.map((c) => c.x)), y: Math.min(...cells.map((c) => c.y)) } };
 }
@@ -100,8 +90,11 @@ export class ObjectPaint {
   down(coord: MacroCoord, ctx: ToolContext): void {
     const shape = ctx.arming.objectPaintShape;
     this.previewed = null;
+    // A new stroke's ghost replaces the hover's, whose lone item would otherwise stand at the press
+    // cell for the whole drag (EDIT-65); a pending curve already shows its own.
+    if (!this.pending(ctx)) ctx.overlay.clearGhost();
     if (shape === 'free') {
-      this.open(ctx, { kind: 'path' });
+      this.open(ctx, pathLayout(joinedLink(ctx.arming)));
       this.gesture.beginFree(coord);
       this.lay([coord], ctx);
       return;
@@ -113,6 +106,7 @@ export class ObjectPaint {
     }
     this.origin = coord;
     this.gesture.drag.begin(coord);
+    this.move(coord, ctx);
   }
 
   move(coord: MacroCoord, ctx: ToolContext): void {
@@ -136,39 +130,38 @@ export class ObjectPaint {
     const key = `${shape}|${end.x},${end.y}|${placementRotation}|${objectPaintSpacing}|${picks.join(',')}`;
     if (key === this.previewed) return;
     this.previewed = key;
-    const cells = dragShapeCells(shape, this.origin, end, 1);
-    this.preview(this.slotsFor(ctx, areaLayout(shape, this.origin, cells)).add(cells), ctx);
+    const link = joinedLink(ctx.arming);
+    const cells = dragShapeCells(shape, this.origin, end, 1, link ?? undefined);
+    this.preview(this.planned(ctx, figureLayout(shape, this.origin, cells, link), cells), ctx);
   }
 
-  up(coord: MacroCoord, ctx: ToolContext): void {
+  /** Ends the press; true when it closed a stroke that laid something. */
+  up(coord: MacroCoord, ctx: ToolContext): boolean {
     const shape: BuildShape = ctx.arming.objectPaintShape;
-    if (shape === 'free') {
-      if (this.gesture.endFree()) this.finish(ctx);
-      return;
-    }
+    if (shape === 'free') return this.gesture.endFree() !== null && this.finish(ctx);
     if (shape === 'curve') {
       const chain = this.gesture.chain;
       if (chain.up(coord, ctx.eventTime, ctx.doubleTapMs) !== 'finish') {
         this.previewPath(splineCells([...chain.points, coord], 1), ctx);
-        return;
+        return false;
       }
       const cells = splineCells(chain.points, 1);
       chain.clear();
       ctx.overlay.clearGhost();
-      this.open(ctx, { kind: 'path' });
+      this.open(ctx, pathLayout(joinedLink(ctx.arming)));
       this.lay(cells, ctx);
-      this.finish(ctx);
-      return;
+      return this.finish(ctx);
     }
     const origin = this.origin;
-    const figure = this.gesture.releaseFigure(coord, shape, 1, ctx.modifiers.constrain);
+    const link = joinedLink(ctx.arming);
+    const figure = this.gesture.releaseFigure(coord, shape, 1, ctx.modifiers.constrain, link ?? undefined);
     this.origin = null;
     this.previewed = null;
-    if (!figure || !origin) return;
+    if (!figure || !origin) return false;
     ctx.overlay.clearGhost();
-    this.open(ctx, areaLayout(shape, origin, figure.cells));
+    this.open(ctx, figureLayout(shape, origin, figure.cells, link));
     this.lay(figure.cells, ctx);
-    this.finish(ctx);
+    return this.finish(ctx);
   }
 
   /** The press never happened: what it laid goes without a redo step, and a curve keeps the anchors
@@ -218,25 +211,32 @@ export class ObjectPaint {
   }
 
   private lay(cells: readonly MacroCoord[], ctx: ToolContext): void {
-    if (!this.slots) return;
-    for (const slot of this.slots.add(cells)) {
+    if (this.slots) this.land(this.slots.add(cells), ctx);
+  }
+
+  private land(slots: readonly BatchSlot[], ctx: ToolContext): void {
+    for (const slot of slots) {
       const landing = landPlacement(ctx, slotObject(slot, ctx), slot.item);
       if ('placed' in landing) this.placed++;
       else this.refusals.push(landing.refused);
     }
   }
 
-  /** Closes the stroke into one undo step under the map's post-stroke rules and says what it skipped:
-   *  how many spots, or, where nothing was laid, why the first was refused. */
-  private finish(ctx: ToolContext): void {
+  /** Lays what the spots still hold back, then closes the stroke into one undo step under the map's
+   *  post-stroke rules and says what it skipped: how many spots, or, where nothing was laid, why the
+   *  first was refused. True when it laid something. */
+  private finish(ctx: ToolContext): boolean {
     const stroke = this.stroke;
-    if (!stroke) return;
+    if (!stroke) return false;
+    if (this.slots) this.land(this.slots.flush(), ctx);
     const violations = this.placed > 0 ? stroke.commit() : [];
     if (this.placed === 0) stroke.rollback();
     const first = this.refusals[0]?.[0] ?? violations[0];
     if (this.placed === 0 && first) ctx.notify(violationToast(ctx.t, first), 'warning');
     else if (this.refusals.length > 0) ctx.notify(ctx.t('objects.paint_skipped', { n: this.refusals.length }), 'info');
+    const laid = this.placed > 0;
     this.reset();
+    return laid;
   }
 
   private reset(): void {
@@ -247,19 +247,25 @@ export class ObjectPaint {
   }
 
   private previewPath(cells: readonly MacroCoord[], ctx: ToolContext): void {
-    this.preview(this.slotsFor(ctx, { kind: 'path' }).add(cells), ctx);
+    this.preview(this.planned(ctx, pathLayout(joinedLink(ctx.arming)), cells), ctx);
+  }
+
+  /** Every spot a stroke of `cells` would lay under `layout`. */
+  private planned(ctx: ToolContext, layout: BatchLayout, cells: readonly MacroCoord[]): BatchSlot[] {
+    const slots = this.slotsFor(ctx, layout);
+    return [...slots.add(cells), ...slots.flush()];
   }
 
   /** The figure's spots over the map: the ones the rules take washed and standing, the refused ones
-   *  in the warning tint. */
+   *  in the warning tint, judged in the order the release lands them, each with those before it laid. */
   private preview(slots: readonly BatchSlot[], ctx: ToolContext): void {
     const taken: PlacedObject[] = [];
     const refused: MacroCoord[] = [];
-    for (const slot of slots) {
-      const obj = slotObject(slot, ctx, `__paint_${taken.length + refused.length}__`);
-      if (ctx.validateCommand(placeObjectCommand(obj)).length === 0) taken.push(obj);
-      else refused.push(...slotCells(slot));
-    }
+    const landings = landingPlan(ctx, slots.map((slot, i) => ({ obj: slotObject(slot, ctx, `__paint_${i}__`), item: slot.item })));
+    landings.forEach((landing, i) => {
+      if ('placed' in landing) taken.push(landing.placed);
+      else refused.push(...slotCells(slots[i]!));
+    });
     const cells = taken.flatMap((obj) => slotCells({ item: getCatalogItem(obj.catalogId)!, anchor: obj.position, rotation: obj.rotation as Rotation }));
     if (taken.length === 0) {
       ctx.overlay.showGhost(cellSet(PLACEMENT_GRID, refused), { placement: true, valid: false });

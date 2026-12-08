@@ -19,7 +19,7 @@ import { helpTargetAttr } from '../../../session/help-targets';
 import { useScrollRow } from '../../../primitives/use-scroll-row';
 import { WindowBody, WindowHeader, windowColumn, windowFrame } from '../../../primitives/Window';
 import { useSurfaceZoom } from '../../../design/scale';
-import { getPointerRegion } from './map-load';
+import { getPointerRegion } from '../../../../editor/session/pointer-region';
 import { CHUNK_LOAD_LIMIT } from '../../../../core/game/profile';
 import { mapChunkAxes } from '../../../../core/grid/map-chunks';
 import { ACTIVE, INSET, LOAD_FILL, PLATE_INK, TRACK } from '../../../design/tokens';

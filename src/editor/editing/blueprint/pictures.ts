@@ -2,9 +2,10 @@
  *  the save step's live pictures of its frame, laid alone on one stage the step's map shows too. */
 import type { Rect } from '../../../core/grid/rect';
 import type { GridState, MapTemplate } from '../../../core/model/types';
-import { blueprintThumbPreview, blueprintThumbs, stageBlueprint, type BlueprintRecord, type Staged, type ThumbView } from '../../../io/blueprint';
+import { blueprintThumbPreview, blueprintThumbs, framingOn, stageBlueprint, type BlueprintRecord, type Staged, type ThumbKind, type ThumbView } from '../../../io/blueprint';
 import { THUMB_ASPECT } from '../../../io/blueprint/facts';
 import type { BlueprintLibrary } from '../../../io/storage/blueprint-library';
+import { nextIdle } from '../../../platform/async/idle';
 import type { ViewMode } from '../../../platform/storage/prefs';
 import { useEditorStore } from '../../../state/store';
 import { captureBlueprint } from '../../../tools/blueprint';
@@ -19,52 +20,104 @@ const store = () => useEditorStore.getState();
 /** A record's two pictures. */
 export type BlueprintThumbs = BlueprintRecord['thumbs'];
 
-/** Per library, the ids whose blank pictures this page has drawn or is drawing, with the template
- *  each is drawn on, so none is drawn twice on one template. */
+/** Per library, the pictures (`id:kind`) this page has drawn or is drawing, with the template each
+ *  is drawn on, so none is drawn twice on one template. */
 const redrawnIn = new WeakMap<BlueprintLibrary, Map<string, MapTemplate>>();
-/** The redraws, one after another. */
-let redraws: Promise<void> = Promise.resolve();
+/** What the cards in or near view ask for: a record's id, and the pictures asked for, those the map's
+ *  view shows (`thumbKindsNow`) where none are named. */
+const asks = new Set<{ id: string; kinds?: readonly ThumbKind[] }>();
+/** The redraws under way, one record per idle moment; null when none is owed. */
+let redraws: Promise<void> | null = null;
+/** The longest a redraw waits for an idle moment before it draws anyway, in ms. */
+const IDLE_WAIT_MS = 2000;
+
+/** The pictures a blueprint brought in now gets: the lifted one only while the map shows 3D, since
+ *  drawing it fetches the 3D models of what it holds, which a session staying in 2D never needs. */
+export function thumbKindsNow(): ThumbKind[] {
+  return store().viewMode === '3d' ? ['flat', 'lifted'] : ['flat'];
+}
+
+/** Asks for the record `id`'s blank pictures while its card stands in or near view: the `kinds`
+ *  given, else those the map's view shows, drawn at an idle moment (`redrawBlankThumbs`). Returns
+ *  the release, for when the card leaves. */
+export function askBlankThumbs(id: string, kinds?: readonly ThumbKind[]): () => void {
+  const ask = kinds ? { id, kinds } : { id };
+  asks.add(ask);
+  void redrawBlankThumbs();
+  return () => { asks.delete(ask); };
+}
+
+/** The asked record owed a picture not yet drawn on `template`, the smallest first, with the kinds owed. */
+function nextOwed(lib: BlueprintLibrary, redrawn: Map<string, MapTemplate>, template: MapTemplate): { record: BlueprintRecord; kinds: ThumbKind[] } | null {
+  const now = thumbKindsNow();
+  const wanted = new Map<string, Set<ThumbKind>>();
+  for (const ask of asks) {
+    const kinds = wanted.get(ask.id) ?? new Set<ThumbKind>();
+    for (const kind of ask.kinds ?? now) kinds.add(kind);
+    wanted.set(ask.id, kinds);
+  }
+  let best: { record: BlueprintRecord; kinds: ThumbKind[] } | null = null;
+  for (const r of lib.records()) {
+    const kinds = [...wanted.get(r.id) ?? []].filter((kind) => !r.thumbs[kind] && redrawn.get(`${r.id}:${kind}`) !== template);
+    if (kinds.length === 0) continue;
+    if (!best || r.body.w * r.body.h < best.record.body.w * best.record.body.h) best = { record: r, kinds };
+  }
+  return best;
+}
 
 /**
- * Draws the pictures of every record holding a blank one (imported or saved where none could be
- * drawn) on the open map's template and stores them back, once per record a page; nothing without
- * a map or a renderer. A redraw whose template is no longer open by its turn or its landing is
- * dropped and drawn again once that template is open again. Resolves when every redraw asked so far has landed.
+ * Draws the blank pictures of each record holding one (imported or saved where none could be drawn,
+ * or an example as given) whose card asks for them (`askBlankThumbs`), on the open map's template
+ * with the record's own framing where it fits there, and stores them back, once per picture a page: one record per idle moment, the smallest first, so
+ * drawing never holds up a frame the person is waiting on, and the lifted picture only once the map
+ * shows 3D unless the ask names it; nothing without a map or a renderer. A redraw whose template is
+ * no longer open by its landing is dropped and drawn again on the template open then. Resolves when
+ * no asked record is owed a picture.
  */
 export function redrawBlankThumbs(): Promise<void> {
-  const template = store().gridState?.template;
-  if (!template || !getMapRenderer()) return redraws;
-  const lib = editorBlueprintLibrary();
-  const redrawn = redrawnIn.get(lib) ?? new Map<string, MapTemplate>();
-  redrawnIn.set(lib, redrawn);
-  const shown = (): boolean => store().gridState?.template === template;
-  for (const r of lib.records()) {
-    if ((r.thumbs.flat && r.thumbs.lifted) || redrawn.get(r.id) === template) continue;
-    redrawn.set(r.id, template);
-    const drop = (): void => { if (redrawn.get(r.id) === template) redrawn.delete(r.id); };
-    redraws = redraws.then(async () => {
-      const held = lib.records().find((x) => x.id === r.id);
-      if (!held || (held.thumbs.flat && held.thumbs.lifted)) return;
-      if (!shown()) { drop(); return; }
-      const drawn = await blueprintThumbs(held.body, template);
-      if (!shown()) { drop(); return; }
-      const thumbs = { flat: held.thumbs.flat || drawn.flat, lifted: held.thumbs.lifted || drawn.lifted };
-      if (thumbs.flat !== held.thumbs.flat || thumbs.lifted !== held.thumbs.lifted) await lib.setThumbs(r.id, thumbs);
-    }).catch(() => {});
-  }
+  redraws ??= (async () => {
+    for (;;) {
+      await nextIdle(IDLE_WAIT_MS);
+      const template = store().gridState?.template;
+      const lib = editorBlueprintLibrary();
+      const redrawn = redrawnIn.get(lib) ?? new Map<string, MapTemplate>();
+      redrawnIn.set(lib, redrawn);
+      const next = template && getMapRenderer() ? nextOwed(lib, redrawn, template) : null;
+      // Nothing between this read and the reset lets another ask in, so none is missed.
+      if (!next || !template) { redraws = null; return; }
+      const { record, kinds } = next;
+      for (const kind of kinds) redrawn.set(`${record.id}:${kind}`, template);
+      try {
+        const drawn = await blueprintThumbs(record.body, template, framingOn(record.framing, record.body, template), kinds);
+        if (store().gridState?.template !== template) {
+          for (const kind of kinds) if (redrawn.get(`${record.id}:${kind}`) === template) redrawn.delete(`${record.id}:${kind}`);
+          continue;
+        }
+        const held = lib.records().find((x) => x.id === record.id);
+        if (!held) continue;
+        const thumbs = { flat: held.thumbs.flat || drawn.flat, lifted: held.thumbs.lifted || drawn.lifted };
+        if (thumbs.flat !== held.thumbs.flat || thumbs.lifted !== held.thumbs.lifted) await lib.setThumbs(record.id, thumbs);
+      } catch {
+        // A picture that cannot be drawn stays blank, as one drawn empty does.
+      }
+    }
+  })();
   return redraws;
 }
 
-/** Redraws blank pictures whenever the library, the open map's template or the renderer changes; returns the stop. */
+/** Redraws blank pictures whenever the library, the open map's template, the view or the renderer
+ *  changes; returns the stop. */
 export function watchBlankThumbs(): () => void {
   let template = store().gridState?.template;
+  let view = store().viewMode;
   const redraw = (): void => { void redrawBlankThumbs(); };
   const stops = [
     editorBlueprintLibrary().subscribe(redraw),
     onMapRenderer(redraw),
     useEditorStore.subscribe((s) => {
-      if (s.gridState?.template === template) return;
+      if (s.gridState?.template === template && s.viewMode === view) return;
       template = s.gridState?.template;
+      view = s.viewMode;
       redraw();
     }),
   ];

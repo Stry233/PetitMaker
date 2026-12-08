@@ -1,6 +1,9 @@
 /** The blueprint file's wire contract: one JSON shape for a library record and an exported file. */
 import { clampText } from '../../core/base/text';
 import type { BlueprintBody } from '../../tools/blueprint';
+import type { CellFrame } from '../../view/map2d/capture/thumbnail';
+import type { SeenView } from '../../view/map3d/camera/camera-pose';
+import type { CameraAngle } from '../../state/view-camera';
 
 export const BLUEPRINT_FILE_FORMAT = 'petitmaker.blueprint';
 /** Append-only: a breaking change adds a reader for the older version and raises this. Version 1
@@ -74,6 +77,22 @@ export function folderReviewText(folder: string | null): string {
  *  adapts, and its folder. */
 export type BlueprintTextPart = 'name' | 'author' | 'folder';
 
+/** How the pictures look at the body, as framed on the live map: `at` is the body's frame top-left
+ *  there, where it is laid on the empty map so the crop and camera keep their aim. */
+export interface ThumbView {
+  at: { x: number; y: number };
+  /** The flat picture's crop in map cells, at `THUMB_ASPECT`, turned by `turn` radians about its
+   *  centre as a turned 2D view showed it; the body's own frame where absent. */
+  flat?: CellFrame & { turn?: number };
+  /** The lifted picture's camera: the part of the live 3D view the person framed it in, or an angle
+   *  in the scene's terms; the default aim at the body where absent. */
+  lifted?: CameraAngle | SeenView;
+}
+
+/** The framing a blueprint was saved with, on the template named by its id, which pictures drawn on
+ *  another template leave for the default framing. */
+export interface BlueprintFraming extends ThumbView { readonly template: string }
+
 export interface BlueprintRecord {
   readonly id: string;
   readonly name: string;
@@ -85,8 +104,12 @@ export interface BlueprintRecord {
   readonly savedAt: number;
   readonly appVersion: string;
   readonly body: BlueprintBody;
-  /** Data URLs of the flat (2D) and lifted (3D) views; empty strings until rendered. */
+  /** Data URLs of the flat (2D) and lifted (3D) views; empty strings until rendered. Kept in the
+   *  library only: a file carries `framing` instead. */
   readonly thumbs: { readonly flat: string; readonly lifted: string };
+  /** How the save step framed the two pictures; absent for a blueprint saved before framings were
+   *  kept, an example, or one whose file carried none, whose pictures frame the body by themselves. */
+  readonly framing?: BlueprintFraming;
   /** The texts still waiting for the background text review; absent once none is. Kept in the
    *  library only: a file neither carries nor can claim it. */
   readonly unreviewed?: readonly BlueprintTextPart[];

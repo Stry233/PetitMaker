@@ -10,6 +10,7 @@
  */
 import type { NeuralBackend, NeuralProgress } from './neural.worker';
 import type { NeuralStyle } from './models';
+import { median } from '../../../core/base/math';
 
 /** How many of an aspect's last takes its estimate reads. */
 const HISTORY = 5;
@@ -20,12 +21,6 @@ const RING_AT_ESTIMATE = 0.95;
 const OVERRUN = 1.25;
 
 interface Measured { rate: number | null; byAspect: Map<string, number[]> }
-
-const median = (values: readonly number[]): number => {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
-};
 
 /** What this page has measured of its on-device takes. */
 class NeuralTimes {
@@ -63,7 +58,7 @@ class NeuralTimes {
     const m = this.measured.get(`${backend}:${style}`);
     if (!m) return null;
     const runs = m.byAspect.get(aspectId);
-    if (runs?.length) return median(runs);
+    if (runs?.length) return median(runs, 'mean');
     return m.rate === null ? null : m.rate * pixels;
   }
 

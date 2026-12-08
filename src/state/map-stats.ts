@@ -11,14 +11,12 @@
  *
  * Anything the cache cannot trust falls back to a rebuild, so it can be slow but never stale.
  */
-import type { EventBus } from '../core/commands/event-bus';
 import { roundLoad } from '../core/model/load';
 import { chunkKey } from '../core/grid/rect';
 import { isBuildableZone } from '../core/game/zones';
 import { chunkName, mapChunkAt, mapChunkAxes } from '../core/grid/map-chunks';
 import { objectDeltasSince } from '../core/model/grid-model';
 import { TerrainType, type GridState, type MapTemplate, type ObjectsDelta, type PlacedObject } from '../core/model/types';
-import { type EditorEvents } from './editing/events';
 import { catalogLoadValue, getCatalogItem } from './catalog';
 import { getPlacedObjectSize, objectElevation } from './object-geometry';
 import { ELEVATION_MAX } from '../core/game/profile';
@@ -149,9 +147,6 @@ function recountObjectLayers(state: GridState, stats: MapStats, folded: Folded):
   }
 }
 
-/** True if every `removed` id is actually folded in — the precondition for patching a removal
- *  at all. Checked before any mutation (not learned by attempting it and giving up midway),
- *  so a rejected delta never leaves `stats`/`folded` partially folded. */
 /** Whether each removal in `deltas`, taken in order, takes an object the fold holds by then. */
 function deltasAreFoldable(folded: Folded, deltas: readonly ObjectsDelta[]): boolean {
   const present = new Map<string, boolean>();
@@ -336,40 +331,4 @@ export function allChunkLoads(stats: MapStats, template: MapTemplate): ChunkLoad
     for (let cx = 0; cx < axes.columns.length; cx++) rows.push(chunkLoad(stats, cx, cy));
   }
   return rows;
-}
-
-/**
- * One rAF-coalesced subscription to whole-map stats, for a consumer (the layer panel, the shell's
- * load gauge) that must track edits live without rolling its own coalescing loop. `cells-changed`
- * and `objects-changed` fire once per command — a stroke or a generate issues dozens in one
- * frame — so this collapses a burst to a single `cb` call carrying the state as of the frame it
- * fires in.
- *
- * `getState` is read at fire time, since `initMap`/`loadMap` install a new grid; a `null` return
- * (no map loaded) skips that frame. Two subscribers in one frame cost one derivation walk, because
- * `getMapStats` is memoized per `GridState`.
- */
-export function subscribeMapStats(
-  bus: EventBus<EditorEvents>,
-  getState: () => GridState | null,
-  cb: (stats: MapStats) => void,
-): () => void {
-  let raf = 0;
-  const fire = () => {
-    raf = 0;
-    const state = getState();
-    if (!state) return;
-    cb(getMapStats(state));
-  };
-  const onChange = () => {
-    if (raf) return;
-    raf = requestAnimationFrame(fire);
-  };
-  bus.on('cells-changed', onChange);
-  bus.on('objects-changed', onChange);
-  return () => {
-    bus.off('cells-changed', onChange);
-    bus.off('objects-changed', onChange);
-    if (raf) cancelAnimationFrame(raf);
-  };
 }

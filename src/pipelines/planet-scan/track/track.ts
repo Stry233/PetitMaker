@@ -186,7 +186,7 @@ export interface ClosureStats {
    *  which say nothing about the path and are left out of `agreeing`. */
   readonly ambiguous: number;
   /** The most gated matches agreeing on one offset from the predicted path that none agrees on
-   *  the opposite of (`agreeingOffsets`). */
+   *  the opposite of, counted by the fewer distinct frames at either end (`agreeingOffsets`). */
   readonly agreeing: number;
   /** Agreeing gated matches say the predicted path is wrong. */
   readonly failed: boolean;
@@ -198,20 +198,35 @@ export interface ClosureStats {
  * revisits one way; aliases of periodic ground verify on either side of the true shift. On
  * re-encoded reference recordings, whose compression flattens the unique detail, the sea's
  * texture verified at offsets of 127 to 129 pixels on both sides, three on one side and one on
- * the other.
+ * the other. Agreeing offsets count as many as the fewer distinct frames at either end of their
+ * revisits: a path wrong from some frame on moves the revisits between many frames, while one
+ * frame whose lines alias over ground with nothing else to match gates every revisit it takes part
+ * in on one offset.
  */
-function agreeingOffsets(offsets: readonly (readonly [number, number])[], agreement: number): number {
+function agreeingOffsets(offsets: readonly GatedOffset[], agreement: number): number {
   let best = 0;
-  for (const [ox, oy] of offsets) {
-    let same = 0;
+  for (const o of offsets) {
+    const from = new Set<number>();
+    const to = new Set<number>();
     let mirrored = 0;
-    for (const [px, py] of offsets) {
-      if (Math.hypot(px - ox, py - oy) <= agreement) same++;
-      if (Math.hypot(px + ox, py + oy) <= agreement) mirrored++;
+    for (const p of offsets) {
+      if (Math.hypot(p.dx - o.dx, p.dy - o.dy) <= agreement) {
+        from.add(p.a);
+        to.add(p.b);
+      }
+      if (Math.hypot(p.dx + o.dx, p.dy + o.dy) <= agreement) mirrored++;
     }
-    if (mirrored === 0) best = Math.max(best, same);
+    if (mirrored === 0) best = Math.max(best, Math.min(from.size, to.size));
   }
   return best;
+}
+
+/** A gated revisit from frame `a` to the later frame `b`, and its offset from the predicted path. */
+interface GatedOffset {
+  readonly a: number;
+  readonly b: number;
+  readonly dx: number;
+  readonly dy: number;
 }
 
 /** A frame's high-passed tile and its direct match against the last pushed frame, made by
@@ -404,7 +419,7 @@ export class Tracker {
     let added = 0;
     let gated = 0;
     let ambiguous = 0;
-    const offsets: [number, number][] = [];
+    const offsets: GatedOffset[] = [];
     const overlap = new Float64Array(n);
     const { edges } = this;
     for (let e = 0; e < edges.count; e++) if (edges.kind[e] === EDGE_CLOSURE) this.matched.add(edges.a[e]! * PAIR_KEY + edges.b[e]!);
@@ -434,7 +449,7 @@ export class Tracker {
           // tell the path from its alias, so it is no evidence that the path is wrong.
           const shift = { dx: Math.round(est.dx), dy: Math.round(est.dy) };
           if (this.matcher.nccNearPrediction(a, b, predX / s, predY / s, shift) >= est.ncc - T.recoveryMargin) ambiguous++;
-          else offsets.push([dx - predX, dy - predY]);
+          else offsets.push({ a, b, dx: dx - predX, dy: dy - predY });
           const at = this.gatedAt.get(key);
           if (at === undefined) {
             this.gatedAt.set(key, edges.count);

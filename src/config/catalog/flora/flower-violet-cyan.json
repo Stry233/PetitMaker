@@ -2,12 +2,12 @@
   "id": "flower-violet-cyan",
   "category": "flora",
   "name": {
-    "en": "Teal Violet",
+    "en": "Teal Stock",
     "zh": "青紫罗兰",
-    "ja": "青いスミレ",
+    "ja": "青いストック",
     "ru": "Бирюзовая фиалка",
     "th": "ไวโอเล็ตสีเขียวอมฟ้า",
-    "id": "Teal Violet",
+    "id": "Teal Stock",
     "fr": "Violette turquoise"
   },
   "aliases": [
@@ -18,7 +18,7 @@
   "iconColor": "#86b4d8",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 75,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

@@ -55,7 +55,7 @@ const useRailReflow = (x: number, y: number, place: string) => useLocalReflow(x,
 export function RailButton({
   morph, label, spoken, onPress, disabled, on, files, grow, repeat, cell, veiled, dim, unavailable, tourTarget, helpTarget, children,
 }: {
-  /** Its piece of the chrome's morph (`primitives/morph.ts`), unique on the page: a rail button moves
+  /** Its piece of the chrome's morph (`primitives/morph`), unique on the page: a rail button moves
    *  on its own, its group drawing nothing, so a refold carries each button to its new cell. */
   morph: string;
   label: string;

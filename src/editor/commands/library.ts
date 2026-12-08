@@ -10,11 +10,11 @@ import { BLUEPRINT_NAME_MAX } from '../../io/blueprint';
 import { PLANET_NAME_MAX } from '../../io/save/planet-codec';
 import type { TextField } from '../../pipelines/moderation/facts';
 import { regionOf } from '../../state/editing/region';
-import { blueprintSavable } from '../../state/slices/shell';
+import { blueprintSavable } from '../../state/tour-gates';
 import { useEditorStore } from '../../state/store';
 import {
-  addBlueprintFolder, arrangeBlueprints, blueprintFolderName, blueprintFolders, exportBlueprints, fileBlueprints, renameBlueprint,
-  renameBlueprintFolder, setAsideBlueprints, shownBlueprints,
+  addBlueprintFolder, arrangeBlueprints, blueprintFolderName, blueprintFolders, blueprintsGoingOut, exportBlueprints, fileBlueprints,
+  renameBlueprint, renameBlueprintFolder, setAsideBlueprints, shownBlueprints, SHARES_BLUEPRINTS,
 } from '../editing/blueprint';
 import {
   BLUEPRINT_MAX_SIDE, armBlueprint, authorAllowed, beginBlueprintFrame, confirmBlueprintFrame, foldBlueprintLibraryForFrame, frameRefusal,
@@ -25,7 +25,7 @@ import { givenNameIssue } from '../review/text-review';
 import {
   finishPlanetEditing, leavingLosesWork, openPlanetEditor, planetEditingRefusal, sessionPlanetName, stopPlanetEditing,
 } from '../session/planet-editing';
-import { renamePlanetEntry, shownPlanetEntries } from '../session/planet-library';
+import { duplicatePlanetEntry, removePlanetEntry, renamePlanetEntry, shownPlanetEntries } from '../session/planet-library';
 import { shownPlanetName } from '../session/planet-names';
 import { changePlanet, defaultStart, planetPick, startsOffered, type PlanetChoice } from '../session/planet-switch';
 import { answerStartChoice } from '../session/start-choice';
@@ -102,6 +102,20 @@ const FRAME_REFUSALS: Readonly<Record<CaptureRefusal, string>> = {
   landmark: 'The frame includes a fixed building, which a blueprint cannot hold.',
   empty: 'There is nothing to save inside the frame.',
 };
+
+/** The blueprints exactly one of `ids` and `folder` names, or why they name none. */
+function scopeNamed(
+  ids: CommandValue | undefined, folder: CommandValue | undefined,
+): { scope: readonly string[] | { folder: string } } | { refusal: CommandRefusal } {
+  if ((ids === undefined) === (folder === undefined)) return { refusal: refuse('Give exactly one of ids and folder.') };
+  if (folder !== undefined) {
+    const from = folderNamed(folder);
+    return from === undefined ? { refusal: noFolder(String(folder)) } : { scope: { folder: from } };
+  }
+  const named = blueprintsNamed(ids);
+  if ('unknown' in named) return { refusal: noBlueprint(named.unknown) };
+  return named.ids.length === 0 ? { refusal: noBlueprint('') } : { scope: named.ids };
+}
 
 const IDS_ARG: CommandArg = { name: 'ids', kind: 'string', shown: blueprintNames, description: 'One blueprint id from blueprints.list, or several separated by commas.' };
 const FOLDER_ID = 'A folder id from blueprints.list.';
@@ -231,26 +245,39 @@ const BLUEPRINT_COMMANDS: readonly Command[] = [
     args: [
       { ...IDS_ARG, optional: true },
       { name: 'folder', kind: 'string', optional: true, shown: folderShown, description: `${FOLDER_ID} Exports every blueprint in it.` },
+      { name: 'authors', kind: 'boolean', optional: true, description: 'Whether the file names each blueprint\'s author; left out, it does.' },
+      { name: 'folders', kind: 'boolean', optional: true, description: 'Whether the file names each blueprint\'s folder, so importing it recreates them; left out, it does.' },
+      { name: 'pictures', kind: 'boolean', optional: true, description: 'Whether the file carries the library\'s pictures, which an import draws again; left out, it does.' },
+      { name: 'pretty', kind: 'boolean', optional: true, description: 'Whether the file is indented for reading; left out, it is compact.' },
     ],
-    async invoke({ ids, folder }, ctx) {
-      if ((ids === undefined) === (folder === undefined)) return refuse('Give exactly one of ids and folder.');
-      let which: readonly string[] | { folder: string };
-      if (folder !== undefined) {
-        const from = folderNamed(folder);
-        if (from === undefined) return noFolder(String(folder));
-        which = { folder: from };
-      } else {
-        const named = blueprintsNamed(ids);
-        if ('unknown' in named) return noBlueprint(named.unknown);
-        if (named.ids.length === 0) return noBlueprint('');
-        which = named.ids;
-      }
+    async invoke({ ids, folder, authors, folders, pictures, pretty }, ctx) {
+      const which = scopeNamed(ids, folder);
+      if ('refusal' in which) return which.refusal;
       if (!ctx.exportNotice) return refuse('The export notice cannot be shown here, so no file is written.');
-      const outcome = await exportBlueprints(which, { confirmNotice: ctx.exportNotice });
+      const outcome = await exportBlueprints(which.scope, { confirmNotice: ctx.exportNotice }, {
+        authors: authors !== false, folders: folders !== false, pictures: pictures !== false, pretty: pretty === true,
+      });
       if (outcome === 'no-files') return refuse('This edition writes no files.');
       if (outcome === 'none') return refuse('That folder holds no blueprint.');
       if (outcome === 'declined') return refuse('The user did not accept the export notice, so no file was written.');
       return `${counted(outcome.exported)} written to one file, which the browser downloaded.`;
+    },
+  },
+  {
+    id: 'blueprints.share', effect: 'change', target: 'app', labelKey: 'blueprint.share',
+    description: 'Opens the blueprint share window on blueprints, as Share in the library does: the ones ids names, in that order, or every blueprint of a folder. Give exactly one of ids and folder. The window offers the file, the share images and the checklist; nothing is saved until the user exports there and accepts the export notice.',
+    args: [
+      { ...IDS_ARG, optional: true },
+      { name: 'folder', kind: 'string', optional: true, shown: folderShown, description: `${FOLDER_ID} Shares every blueprint in it.` },
+    ],
+    invoke({ ids, folder }) {
+      if (!SHARES_BLUEPRINTS) return refuse('This edition writes no files, so it shares no blueprints.');
+      const which = scopeNamed(ids, folder);
+      if ('refusal' in which) return which.refusal;
+      const { scope } = which;
+      if (blueprintsGoingOut(scope).records.length === 0) return refuse('That folder holds no blueprint.');
+      store().openBlueprintShare({ which: scope });
+      return 'The blueprint share window is open; nothing was saved.';
     },
   },
   {
@@ -356,6 +383,9 @@ const planetShown = (id: string): string | undefined => {
   const { builtin, mine } = planets();
   return [...builtin, ...mine].find((choice) => choice.key === id)?.name;
 };
+/** The saved planet `id` names, which Change planet lists among the player's own. */
+const savedPlanet = (id: CommandValue | undefined) => planets().mine.find((choice) => choice.key === id)?.entry;
+const NO_SAVED_PLANET = (id: CommandValue | undefined): string => `No saved planet has the id ${String(id)}; planets.list gives the ids.`;
 const shownChoice = ({ key, name }: PlanetChoice): { id: string; name: string } => ({ id: key, name });
 const tally = ({ cells, objects }: { cells: number; objects: number }): string => `${cells} terrain cells and ${objects} objects`;
 
@@ -383,12 +413,33 @@ const PLANET_COMMANDS: readonly Command[] = [
       { name: 'name', kind: 'string', description: `The new name, at most ${PLANET_NAME_MAX} characters.` },
     ],
     invoke({ planet, name }) {
-      const entry = planets().mine.find((choice) => choice.key === planet)?.entry;
-      if (!entry) return refuse(`No saved planet has the id ${String(planet)}; planets.list gives the ids.`);
+      const entry = savedPlanet(planet);
+      if (!entry) return refuse(NO_SAVED_PLANET(planet));
       const next = trimmed(name);
       return withName(next, entry.name, 'planet', PLANET_NAME_MAX, () => (
         renamePlanetEntry(entry, next) ? `The planet ${quoted(entry.name)} is now named ${quoted(next)}.` : refuse(NOT_SAVED)
       ));
+    },
+  },
+  {
+    id: 'planets.duplicate', effect: 'change', target: 'app', labelKey: 'planet.duplicate',
+    description: 'Saves a copy of one saved planet under the copy name, as Duplicate in Change planet does.',
+    args: [{ name: 'planet', kind: 'string', shown: planetShown, description: `${PLANETS_LIST}, among the saved ones.` }],
+    invoke({ planet }) {
+      const entry = savedPlanet(planet);
+      if (!entry) return refuse(NO_SAVED_PLANET(planet));
+      const copy = duplicatePlanetEntry(entry);
+      return copy ? `The copy ${quoted(copy.name)} is saved with the id ${copy.entryId}.` : refuse(NOT_SAVED);
+    },
+  },
+  {
+    id: 'planets.remove', effect: 'destroy', target: 'app', labelKey: 'planet.delete',
+    description: 'Deletes one saved planet from the library, as Delete in Change planet does once confirmed. A built-in planet stays.',
+    args: [{ name: 'planet', kind: 'string', shown: planetShown, description: `${PLANETS_LIST}, among the saved ones.` }],
+    invoke({ planet }) {
+      const entry = savedPlanet(planet);
+      if (!entry) return refuse(NO_SAVED_PLANET(planet));
+      return removePlanetEntry(entry) ? `The planet ${quoted(entry.name)} is deleted.` : refuse(NOT_SAVED);
     },
   },
   {

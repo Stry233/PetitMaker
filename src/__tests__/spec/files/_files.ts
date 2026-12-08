@@ -15,8 +15,10 @@ import { createExecutor } from '../../../state/executor';
 import { createDefaultRegistry } from '../../../rules';
 import type { CommandExecutor } from '../../../core/commands/command-executor';
 import type { PersistedCamera } from '../../../io/save/format';
-import type { GridState } from '../../../core/model/types';
+import type { GridState, MacroCoord } from '../../../core/model/types';
 import { exportable } from '../../_support/exportable';
+import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
+import { objectRect } from '../../../state/object-geometry';
 import { TerrainType, rect, world, type SpecWorld } from '../_world';
 
 /** The map as a person sees it: every cell and every object where it stands, runtime ids aside. */
@@ -30,6 +32,70 @@ export function builtMap(templateId?: string): SpecWorld {
   if (!w.stroke(rect(at, 4, 4), TerrainType.Mountain, 1).ok) throw new Error('the mountain stroke was refused');
   for (const dx of [6, 8]) if (!w.place('tree-apple', at.x + dx, at.y + 2).ok) throw new Error('the tree was refused');
   w.sandbox.addNote({ kind: 'zone', id: 'zone-1', cells: rect({ x: at.x + 6, y: at.y }, 3, 2), color: '#FF8A7A', tag: null, num: 1, size: 'm' });
+  return w;
+}
+
+/** The built map with the player's house on open ground ringed by gems; `grow` widens the house by a
+ *  cell each side and deepens it by two, so a file read afterwards stands it on some of the gems, and
+ *  returns the restore of the catalog. */
+export function houseInGems(): { w: SpecWorld; grow: () => () => void } {
+  const w = builtMap();
+  const at = w.openGround(14, 13);
+  const placed = w.place('building-myhouse', at.x + 4, at.y + 4);
+  if (!placed.ok) throw new Error(`the house was refused: ${placed.refusedBy.join(', ')}`);
+  const r = objectRect(w.state.objects.get(placed.id!)!);
+  const [x0, y0, x1, y1] = [Math.floor(r.x) - 1, Math.floor(r.y) - 1, Math.ceil(r.x + r.w), Math.ceil(r.y + r.h)];
+  for (let x = x0; x <= x1; x++) {
+    for (let y = y0; y <= y1; y++) if (x === x0 || x === x1 || y === y0 || y === y1) w.place('decoration-amberfall-blue-gems', x, y);
+  }
+  const house = getCatalogItem('building-myhouse')!;
+  return { w, grow: () => { __setCatalogItem({ ...house, width: house.width + 2, height: house.height + 2 }); return () => __setCatalogItem(house); } };
+}
+
+/** The ramps `rampsOnCliffs` lays, one climbing each side of the plateau: rotations 0, 90, 180 and 270,
+ *  the one-cell-wide ramp on a half cell. */
+export const CLIFF_RAMPS = ['ramp-grassy', 'ramp-park-steps', 'ramp-plank', 'ramp-teak-stair'] as const;
+
+/** A one-level plateau on open ground with five cells of low ground on every side, and a ramp
+ *  climbing each of its four sides. */
+export function rampsOnCliffs(): SpecWorld {
+  const w = world();
+  const at = w.openGround(16, 16);
+  const top = { x: at.x + 5, y: at.y + 5 };
+  if (!w.stroke(rect(top, 6, 6), TerrainType.Mountain, 1).ok) throw new Error('the plateau stroke was refused');
+  const anchors = [[top.x + 2, top.y + 6], [top.x + 6, top.y + 2], [top.x + 2.5, top.y - 1], [top.x - 1, top.y + 2]] as const;
+  CLIFF_RAMPS.forEach((id, i) => {
+    const placed = w.place(id, anchors[i]![0], anchors[i]![1]);
+    if (!placed.ok) throw new Error(`the ramp ${id} was refused: ${placed.refusedBy.join(', ')}`);
+  });
+  return w;
+}
+
+/** Two ramps climbing a two-level staircase on open ground, one above the other, facing `down` (the
+ *  way down, a unit step): the lower from the ground to level 1, the upper from level 1 to level 2
+ *  across a tread as deep as it needs. */
+export function rampStaircase(down: MacroCoord = { x: 0, y: 1 }): SpecWorld {
+  const w = world();
+  const at = w.openGround(20, 20);
+  const tread = Math.ceil(getCatalogItem('ramp-teak-stair')!.height - 0.5);
+  const side = 6, c = { x: at.x + 10, y: at.y + 10 };
+  // The level 2 block is `side` square around the centre; level 1 reaches `tread` further toward `down`.
+  const block = (reach: number) => {
+    const x0 = c.x - side / 2 + Math.min(0, down.x) * reach, y0 = c.y - side / 2 + Math.min(0, down.y) * reach;
+    return rect({ x: x0, y: y0 }, side + Math.abs(down.x) * reach, side + Math.abs(down.y) * reach);
+  };
+  if (!w.stroke(block(tread), TerrainType.Mountain, 1).ok) throw new Error('the level 1 stroke was refused');
+  if (!w.stroke(block(0), TerrainType.Mountain, 2).ok) throw new Error('the level 2 stroke was refused');
+  // The first low cell past each cliff, two cells off the centre line.
+  const foot = (reach: number) => ({
+    x: down.x === 0 ? c.x - 1 : down.x > 0 ? c.x + side / 2 + reach : c.x - side / 2 - reach - 1,
+    y: down.y === 0 ? c.y - 1 : down.y > 0 ? c.y + side / 2 + reach : c.y - side / 2 - reach - 1,
+  });
+  for (const reach of [0, tread]) {
+    const p = foot(reach);
+    const placed = w.place('ramp-teak-stair', p.x, p.y);
+    if (!placed.ok) throw new Error(`the ramp at ${p.x},${p.y} was refused: ${placed.refusedBy.join(', ')}`);
+  }
   return w;
 }
 

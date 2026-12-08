@@ -4,7 +4,8 @@ import { raiseBottomUp, type MapWriter, type RaiseTarget } from '../terrain-plan
 import { getCell } from '../../../core/model/grid-model';
 import { NEIGHBORS4 } from '../../../core/grid/directions';
 import { isBuildableZone } from '../../../core/game/zones';
-import { buildObjectOccupancy } from '../../../state/object-geometry';
+import { objectOccupancyMask } from '../../../state/object-geometry';
+import { makeScope } from '../terrain-plan/scope';
 import { landmarkCells } from '../../../core/model/landmarks';
 import { makeRng } from '../../../core/base/rng';
 import { defaultEnds, mainland, resolveEnd, routeBetween, type MazeEnd, type MazeField } from './maze-endpoints';
@@ -34,14 +35,16 @@ export function defaultMazeGates({ origin: o, dims: d }: MazeFootprint): Resolve
  * where the maze goes without generating it, and so a test measures the same rectangle the generator does.
  * Null when the space is too small to hold a maze at all.
  */
-export function mazeFootprint(state: GridState, region: MacroCoord[] | null, corridorWidth: number): MazeFootprint | null {
+export function mazeFootprint(
+  state: GridState, region: MacroCoord[] | null, corridorWidth: number,
+  occ: Uint8Array = objectOccupancyMask(state),
+): MazeFootprint | null {
   const { width, height } = state.template;
-  const occ = buildObjectOccupancy(state);
   const box = region && region.length > 0
     ? cellsBounds(region)
     : boundsWhere(width, height, (x, y) => {
       const cell = getCell(state.cells, x, y);
-      return !!cell && isBuildableZone(cell.zone) && !occ.has(cellKey(x, y));
+      return !!cell && isBuildableZone(cell.zone) && !occ[y * width + x];
     });
   // No free cell leaves the box inverted, so the lattice below falls to its two-room minimum.
   const minX = box?.x ?? width, minY = box?.y ?? height;
@@ -232,14 +235,10 @@ export function generateMaze(
   { seed, maxElevation, corridorWidth, region, mazeGates: gates }: MazeRecipe,
 ): { placed: number; skipped: number; gates: ResolvedMazeGates; walk: MacroCoord[] | null } {
   const rand = makeRng(seed).float;
-  const occ = buildObjectOccupancy(state);
+  const occ = objectOccupancyMask(state);
+  const scope = makeScope(region, state.template.width, state.template.height);
 
-  // Build region membership set (if region provided) to filter placement
-  const regionSet: Set<string> | null = region && region.length > 0
-    ? new Set(region.map(c => cellKey(c.x, c.y)))
-    : null;
-
-  const footprint = mazeFootprint(state, region, corridorWidth);
+  const footprint = mazeFootprint(state, region, corridorWidth, occ);
   if (!footprint) return { placed: 0, skipped: 0, gates: { entrance: null, exit: null }, walk: null };
   const { origin, dims } = footprint;
   const { x: minX, y: minY } = origin;
@@ -327,8 +326,8 @@ export function generateMaze(
   // does not bleed off grass (V-ZONE-01's own test), so each layer lands as one batch.
   const buildable = (x: number, y: number): boolean => {
     const cell = getCell(state.cells, x, y);
-    if (!cell || !isBuildableZone(cell.zone) || occ.has(cellKey(x, y))) return false;
-    if (regionSet && !regionSet.has(cellKey(x, y))) return false;
+    if (!cell || !isBuildableZone(cell.zone) || occ[y * state.template.width + x]) return false;
+    if (!scope.cell(x, y)) return false;
     return !paintBleedsOffBuildable(state, { x, y });
   };
 

@@ -1,6 +1,6 @@
 /** The files a window's first run needs that the cold visit leaves out, fetched into the HTTP cache as
- *  the window opens: Save and share runs the content check, the illustration window the on-device
- *  illustration. */
+ *  the run comes near: the content check's as the share picture shows or a save first runs the check,
+ *  the on-device illustration's as its window opens. */
 import { warmTier, type WarmTier } from '../../../platform/device/device-quality';
 import { prefetchIntoCache } from '../../../platform/async/http-cache';
 import { CONTENT_CHECK_WORKER_ENTRIES, mapCheckWarmUrls } from '../../../pipelines/moderation/map-facts';
@@ -22,7 +22,7 @@ async function windowFileUrls(kind: WindowFiles, tier: WarmTier): Promise<string
   return neural.length > 0 ? [...chunksOf(NEURAL_WORKER_ENTRY), ...neural] : [];
 }
 
-/** Fetches `kind`'s files as its window opens, one at a time, once per page, so its first run seldom
+/** Fetches `kind`'s files ahead of its first run, one at a time, once per page, so that run seldom
  *  waits; nothing where the warm schedule fetches nothing (saved data, a slow link). */
 export function prefetchWindowFiles(kind: WindowFiles): void {
   const tier = warmTier();
@@ -31,4 +31,9 @@ export function prefetchWindowFiles(kind: WindowFiles): void {
   void windowFileUrls(kind, tier).then(async (urls) => {
     for (const url of new Set(urls)) if (!url.startsWith('data:')) await prefetchIntoCache(url);
   }).catch(() => {});
+}
+
+/** Forgets which files were fetched, as a new page would. */
+export function __resetWindowFiles(): void {
+  windowFilesAsked.clear();
 }

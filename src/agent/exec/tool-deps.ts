@@ -49,6 +49,8 @@ export function makeToolDeps(opts: { vision: boolean; session: SessionPort }): A
     getSelectedBlock: () => singleSelection(useEditorStore.getState().selection),
     // The running job's own floor, read live: the checkpoint is appended when its first write runs.
     undoFloor: () => jobUndoFloor(session.log()),
+    // Fresh per launch, so a resumed job redoes nothing undone before it resumed.
+    redoCeiling: { depth: 0 },
     // Its cells flash only while the job's map is the one shown.
     onFlash: (sets) => { if (shownMap(useEditorStore.getState()) === gridState) host.feedback.flash(sets); },
     onMapLeft: (listener) => {

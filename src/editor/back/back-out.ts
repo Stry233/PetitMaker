@@ -89,9 +89,8 @@ export function closeBrushBar(armed: 'keep' | 'put-down'): void {
   });
 }
 
-/** The ids of the map's menu and the delete question, whose surfaces take their rows' place while they show. */
+/** The id of the map's menu, whose surface takes its row's place while it shows. */
 export const MAP_MENU_ENTRY = 'map-menu';
-export const DELETE_QUESTION_ENTRY = 'delete-question';
 
 const BACKABLES: readonly Backable[] = [
   // Hidden, the interface is the newest state: the back key and Android's back show it again first.
@@ -168,10 +167,6 @@ const BACKABLES: readonly Backable[] = [
   },
   // A menu or question keeps Delete to itself.
   { id: MAP_MENU_ENTRY, key: (s) => (s.contextMenu ? JSON.stringify(s.contextMenu.target) : null), back: (s) => s.setContextMenu(null), deletes: () => null },
-  {
-    id: DELETE_QUESTION_ENTRY, key: (s) => (s.deletePopover ? JSON.stringify(s.deletePopover) : null),
-    back: (s) => s.setDeletePopover(null), deletes: () => null,
-  },
   { id: 'note-discard', key: (s) => (s.annotationDiscardAction ? 'asked' : null), back: (s) => s.cancelAnnotationDiscard(), deletes: () => null },
   {
     id: 'gesture',

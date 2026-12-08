@@ -18,15 +18,15 @@
  */
 import type { CornerTrim, Corners, MacroCoord, Rotation } from '../../core/model/types';
 import { clampText } from '../../core/base/text';
-import { isRecord, isValidId } from '../../core/base/guards';
+import { ID_MAX_LENGTH, isRecord, isValidId } from '../../core/base/guards';
 import { currentCatalogId } from '../../config/catalog/retired-ids';
 import { getCatalogItem } from '../../state/catalog';
-import { resizedPosition } from '../../state/object-geometry';
 import type { Arrangement, CopiedGroup, CopiedMember } from '../../state/clipboard';
 import { arrangementOf } from '../../tools/objects';
 import { admitBlueprintBody } from '../blueprint/codec';
 import { isValidCorners, isValidRotation } from '../save/admission';
-import { recordFootprints, writtenFootprints, type WrittenFootprints } from '../save/footprints';
+import { recordFootprints, standAtWrittenFootprint, writtenFootprints, type WrittenFootprints } from '../save/footprints';
+import { SPAN_MAX_LENGTH } from '../save/limits';
 import { isValidElevation } from '../../core/model/terrain-text';
 import { BLUEPRINT_NAME_MAX } from '../blueprint/facts';
 
@@ -38,7 +38,6 @@ const VERSION = 2;
 const MAX_MEMBERS = 4096;
 /** The widest offset a member may sit at, in placement cells. */
 const MAX_OFFSET = 1024;
-const MAX_SPAN = 64;
 
 interface WireMember { id: string; x: number; y: number; r: Rotation; z: number; span?: number; corners?: CornerTrim[] }
 
@@ -81,18 +80,17 @@ function readOrigin(v: unknown): MacroCoord | null {
 /** One wire member as a copied member, or null when any field is malformed; a member `written`
  *  names another footprint for stands where it stood at that one. */
 function readMember(v: unknown, written: WrittenFootprints): CopiedMember | null {
-  if (!isRecord(v) || typeof v.id !== 'string' || v.id.length === 0 || v.id.length > 128) return null;
+  if (!isRecord(v) || typeof v.id !== 'string' || v.id.length === 0 || v.id.length > ID_MAX_LENGTH) return null;
   if (!isOffset(v.x) || !isOffset(v.y) || !isValidElevation(v.z) || !isValidRotation(v.r)) return null;
-  if (v.span !== undefined && !(Number.isInteger(v.span) && (v.span as number) > 0 && (v.span as number) <= MAX_SPAN)) return null;
+  if (v.span !== undefined && !(Number.isInteger(v.span) && (v.span as number) > 0 && (v.span as number) <= SPAN_MAX_LENGTH)) return null;
   if (v.corners !== undefined && !isValidCorners(v.corners)) return null;
   const member: CopiedMember = {
     catalogId: currentCatalogId(v.id), x: v.x, y: v.y, rotation: v.r, rise: v.z,
     ...(v.span !== undefined ? { spanLength: v.span as number } : null),
     ...(v.corners !== undefined ? { corners: [...v.corners] as Corners } : null),
   };
-  const was = written(v.id);
-  const at = was && resizedPosition({ ...member, position: { x: member.x, y: member.y } }, was);
-  return at && isOffset(at.x) && isOffset(at.y) ? { ...member, x: at.x, y: at.y } : member;
+  const at = standAtWrittenFootprint({ ...member, writtenId: v.id, position: { x: member.x, y: member.y } }, written, (p) => isOffset(p.x) && isOffset(p.y));
+  return { ...member, x: at.x, y: at.y };
 }
 
 /** The wire's `group` as a copied group and its frame, or null when any part is malformed: its

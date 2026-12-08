@@ -1,7 +1,7 @@
 /** The window and the UI scale a rendered surface stands in, set through the seams the app reads. */
 import { act } from '@testing-library/react';
 import { useEditorStore } from '../../state/store';
-import { __resetUiZoomAnim } from '../../ui/design/ui-zoom-anim';
+import { __resetUiZoomAnim } from '../../ui/session/stored-facts';
 
 /** jsdom's own window, which every test leaves behind. */
 export const JSDOM_WINDOW = { w: 1024, h: 768 } as const;

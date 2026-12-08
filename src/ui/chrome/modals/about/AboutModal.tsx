@@ -32,6 +32,9 @@ type View = { kind: 'about' } | { kind: 'doc'; id: DocId };
 /** The stacked About column, the wide brand-band layout, and the document reader, in css px. */
 const ABOUT_WIDTH = 440;
 const ABOUT_WIDE_WIDTH = 800;
+/** The least room, in css px, the wide layout takes, standing narrower than `ABOUT_WIDE_WIDTH` there:
+ *  an upright tablet's card, just under 800, takes it. */
+const ABOUT_WIDE_FROM = 720;
 const DOC_WIDTH = 640;
 /** A document opened straight from another window, before About has stood once. */
 const DOC_FIRST_HEIGHT = 480;
@@ -69,7 +72,7 @@ function AboutBody({ titleId, onClose }: { titleId: string; onClose: () => void 
   };
   const isDoc = view.kind === 'doc';
   // About sizes its card to the layout it picks, so the choice reads the room the card may take.
-  const wide = useRoomColumns(ABOUT_WIDE_WIDTH) === 2;
+  const wide = useRoomColumns(ABOUT_WIDE_FROM) === 2;
   const room = useWindowRoom() ?? Infinity;
   const fixed = useWindowFixedWidth();
 

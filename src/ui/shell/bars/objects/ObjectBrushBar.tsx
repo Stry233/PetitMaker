@@ -5,6 +5,8 @@
  */
 import { useT } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
+import { spacingApplies } from '../../../../state/object-shelf-view';
+import { useNameReveal } from '../../../primitives/use-name-reveal';
 import { useUiPreviewPose } from '../../../design/preview';
 import { OBJECT_SPACING } from '../../../../state/editing/vocabulary';
 import { contextKeysDoing, toolbarLabel } from '../../../../state/keymap/toolbar';
@@ -46,7 +48,6 @@ export function ObjectBrushBar({ onDone }: { onDone: () => void }) {
     frameAttrs: helpTargetAttr('objects', 'objects-batch'),
     rows: [],
     pills,
-    activePill: `brush-${brush}`,
     options: painting ? [{ id: 'shape', node: <ShapeOptions value={shape} onChange={(next) => run('tool.shape', { value: next })} /> }] : [],
     trailing: [
       { id: 'brush-done', node: <span style={{ display: 'flex', alignItems: 'center', marginLeft: 22 - QUAD.gap }}>
@@ -57,17 +58,24 @@ export function ObjectBrushBar({ onDone }: { onDone: () => void }) {
   }} />;
 }
 
-/** The spacing slider, in the size slider's place and on its stops, named under it as the shape group is. */
+/** The spacing slider, in the size slider's place and on its stops, named under it as the shape group
+ *  is. With a joining fence armed, which Paint lays with no gaps (EDIT-69), it stands unavailable at
+ *  none and its name says so. */
 function Spacing() {
   const t = useT();
   const posed = useUiPreviewPose()?.objectBrush;
   const liveSpacing = useEditorStore((s) => s.objectPaintSpacing);
-  const spacing = posed?.spacing ?? liveSpacing;
+  const applies = useEditorStore(spacingApplies);
+  const spacing = !applies ? OBJECT_SPACING.min : posed?.spacing ?? liveSpacing;
   const run = useRunCommand();
   const label = t('objects.spacing');
+  const reason = applies ? null : t('objects.spacing_joined');
+  const name = useNameReveal(reason ?? label, 'above', reason ?? '');
   // A root of its own, so the slider's lift stays inside the box the caption is measured from.
-  return <div style={{ position: 'relative', width: '100%', display: 'flow-root' }}>
-    <BrushSizeControl value={spacing} onChange={(next) => run('brush.size', { value: next })} of={{ ...OBJECT_SPACING, label }} />
+  return <div {...(reason ? name.bind : {})} style={{ position: 'relative', width: '100%', display: 'flow-root' }}>
+    <BrushSizeControl value={spacing} disabled={!applies} onChange={(next) => run('brush.size', { value: next })}
+      of={{ ...OBJECT_SPACING, label: reason ?? label }} />
     <MapCaption top={CAPTION_TOP}><BarText onMap role="chip">{label}</BarText></MapCaption>
+    {reason ? name.bubble : null}
   </div>;
 }

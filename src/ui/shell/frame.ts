@@ -15,7 +15,7 @@ import {
   MODE_SCALE, RAIL,
 } from './units';
 
-import { MODE_ICONS } from '../design/mode-icons';
+import { MODE_ICONS } from '../chrome/mode-icons';
 import modePlate from '../../assets/shell/mode-selected-plate.svg';
 import assistantCharacter from '../../assets/shell/assistant/character.png';
 import shareButton from '../../assets/shell/share/button.svg';
@@ -30,6 +30,7 @@ import railZoomOutMark from '../../assets/shell/rail/zoom-out/roundrect.svg';
 import railHideEye from '../../assets/shell/rail/hide-ui/ellipse-2.svg';
 import layersStack from '../../assets/shell/rail/layers/polygon.svg';
 import type { I18nKey } from '../../i18n/keys';
+import type { GlyphInk } from './glyph-metrics';
 
 /** A drawing: how big it is in design px, and what it is called. */
 export interface FrameArt {
@@ -139,6 +140,10 @@ export const MODE_PLATE = { src: modePlate, w: MODE_PLATE_W, h: 196, drop: 32 } 
 
 /** The splat's one identity across the five mode blocks, so a switch moves it rather than drawing another. */
 export const MODE_PLATE_ID = 'shell-mode-plate';
+
+/** On the root of the deck of mode tiles, which a surface that a press elsewhere puts away lets a
+ *  press reach (`primitives/surface-scope.tsx:useSurfaceScope`'s `passOn`). */
+export const MODE_DECK_ATTR = 'data-mode-deck';
 
 /** The character, at the size the design draws it: smaller than a mode block, and the same picture
  *  in both states, since the design has no pressed one. */
@@ -289,13 +294,26 @@ export function readoutPressLane(
 /** A file of `n` round rail buttons, in css px, and equally the width of `n` files of them. */
 export const railStack = (n: number) => n * RAIL.button + (n - 1) * RAIL.gap;
 
-/** The view kit at its fullest: the five buttons both views carry, plus the yaw pair 3D adds. The
- *  kit is placed for this so that switching view does not move it. */
-export const KIT_BUTTONS = 7;
-/** Zoom in and zoom out, the kit's fourth and fifth buttons. */
-export const ZOOM_BUTTONS = 2;
-/** The yaw pair, the kit's last two buttons, which only the 3D view shows. */
-export const TURN_BUTTONS = 2;
+/** The view kit's buttons in their cells' order: the five both views carry, then the yaw pair only
+ *  the 3D view shows. `stepper` marks those a touch reader's pinch and twist replace. */
+const VIEW_KIT = [
+  { id: 'view-toggle', stepper: false },
+  { id: 'hide', stepper: false },
+  { id: 'fit', stepper: false },
+  { id: 'zoom-in', stepper: true },
+  { id: 'zoom-out', stepper: true },
+  { id: 'turn-left', stepper: true },
+  { id: 'turn-right', stepper: true },
+] as const;
+export type ViewKitButton = (typeof VIEW_KIT)[number]['id'];
+/** The view kit at its fullest. The kit is placed for this so that switching view does not move it. */
+export const KIT_BUTTONS = VIEW_KIT.length;
+/** The view kit without its steppers. */
+export const KIT_BUTTONS_UNSTEPPED = VIEW_KIT.filter((b) => !b.stepper).length;
+/** Where a button stands in the full kit's order. */
+export function kitIndex(id: ViewKitButton): number {
+  return VIEW_KIT.findIndex((b) => b.id === id);
+}
 /** Undo and redo. */
 export const HISTORY_BUTTONS = 2;
 
@@ -341,28 +359,6 @@ export function stepLayerMode(mode: LayerMode, dir: -1 | 1): LayerMode {
 /** One rail glyph without the design's round plate (the group draws its own), as parts in a shared design-px box. */
 interface GlyphPart { src: string; x: number; y: number; w: number; h: number }
 export interface Glyph { w: number; h: number; ink: GlyphInk; parts: readonly GlyphPart[] }
-
-/** Where a glyph's ink is, measured off a raster, in its own design px; `area` is alpha-weighted coverage. */
-export interface GlyphInk {
-  /** The ink's bounding box inside the glyph box. */
-  x: number; y: number; w: number; h: number;
-  /** The ink's centre of mass. */
-  gx: number; gy: number;
-  /** Covered area, design px squared. */
-  area: number;
-  /** The eye's correction on `apparentSize`, which discounts area and enlarges sparse drawings beside dense ones. */
-  trim?: number;
-}
-
-/** Where a drawing balances: halfway between its ink box's middle and its ink's centre of mass. */
-export function opticalCentre(ink: GlyphInk): { x: number; y: number } {
-  return { x: (ink.x + ink.w / 2 + ink.gx) / 2, y: (ink.y + ink.h / 2 + ink.gy) / 2 };
-}
-
-/** How big a drawing reads: the geometric mean of the ink's diagonal and the square root of its area. */
-export function apparentSize(ink: GlyphInk): number {
-  return Math.sqrt(Math.hypot(ink.w, ink.h) * Math.sqrt(ink.area));
-}
 
 const glyph = (ink: GlyphInk, parts: readonly GlyphPart[]): Glyph => ({
   w: Math.max(...parts.map((p) => p.x + p.w)),

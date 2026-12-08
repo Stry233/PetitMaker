@@ -261,10 +261,12 @@ export class ObjectDragSession {
       const capped = planPaste(door.registry, gs, copy.arrangement, at).capped;
       const res = pasteArrangement(door, copy.arrangement, at, (placed) => view.plopObject(placed.id));
       this.port.report(res.refusal);
-      if (res.placed.length === 0) return;
+      const laid = [...res.placed, ...res.merged];
+      if (laid.length === 0) return;
       reportPaste({ ...res, nearby: false, noRoom: false, capped }, this.port.t, this.port.notify);
-      // The copy becomes the selection, so the next Ctrl+drag carries the pattern on.
-      this.port.setSelection(res.placed.map((id) => ({ kind: 'object', id })));
+      // The copy, with the same objects it merged into, becomes the selection, so the next Ctrl+drag
+      // carries the pattern on.
+      this.port.setSelection(laid.map((id) => ({ kind: 'object', id })));
       return;
     }
 

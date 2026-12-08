@@ -134,7 +134,7 @@ export const z = {
   popover: 400,      // dropdowns/bubbles anchored to a control, above a modal's own content
   tour: 500,         // first-launch tour scrim/spotlight/bubble, above a popover so an open
                      // dropdown can never paint over the tour that is teaching someone to use it
-  contextMenu: 9990, // right-click menu + delete popover, above everything
+  contextMenu: 9990, // right-click menu, above everything
   helpWindow: 9992,  // contextual Help stays above the surface being explained
   helpPicker: 9994,  // picks controls above dialogs and their portaled menus
   heldName: 9996,    // a held control's name bubble: above every surface that can hold a named
@@ -158,10 +158,15 @@ export const zCards = { chosen: 1, over: 2 } as const;
 
 /* ── Shadows (espresso-tinted, no pure black) ────────────── */
 
+/** The floating cozy buttons' (zoom, history) layered shadow, one entry per layer. */
+const FLOAT_LAYERS = ['0 4px 12px rgba(67,65,62,0.18)', '0 1px 3px rgba(67,65,62,0.12)'] as const;
+
 export const shadows = {
   s1: '0px 2px 0px rgba(74, 59, 50, 0.1)',
   s2: '0px 8px 24px rgba(74, 59, 50, 0.08), 0px 2px 8px rgba(74, 59, 50, 0.04)',
-  float: '0 4px 12px rgba(67,65,62,0.18), 0 1px 3px rgba(67,65,62,0.12)', // floating cozy buttons (zoom/history)
+  float: FLOAT_LAYERS.join(', '),
+  /** `float` as a `filter` value, for a drawn outline whose shadow follows its shape. */
+  floatDrop: FLOAT_LAYERS.map((layer) => `drop-shadow(${layer})`).join(' '),
   /** The lift under a switch's knob, which is what says it slides over its track. */
   knob: '0 1px 3px rgba(67,65,62,0.35)',
   // The one shadow a floating choice list casts (`ui/primitives/FloatMenu`). A menu opens over the

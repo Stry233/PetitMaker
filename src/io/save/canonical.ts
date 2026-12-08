@@ -1,7 +1,7 @@
 import type { CatalogItem, GridState, MapTemplate } from '../../core/model/types';
 import type { AnnotationsState } from '../../core/model/annotations';
-import { buildSaveFile } from './json-codec';
-import type { SaveFile, SaveObject } from './format';
+import { saveCellsAndObjects } from './json-codec';
+import { CURRENT_VERSION, type SaveFile, type SaveObject } from './format';
 import type { RecordedFootprints } from './footprints';
 import { fnv1a32, hashJSON32 } from '../../core/base/hash';
 import { getKnownItems } from '../../state/catalog';
@@ -18,7 +18,7 @@ export interface CanonicalSave {
 }
 
 /** Deterministic object sort key independent of runtime ids. */
-export function objKey(o: SaveObject): string {
+function objKey(o: SaveObject): string {
   return [o.x, o.y, o.catalogId, o.rotation, o.elevation ?? '', o.spanLength ?? '', o.corners ?? '', o.patchOnly ? 1 : 0].join('|');
 }
 
@@ -32,15 +32,23 @@ function canonicalObject(o: SaveObject, id: string): SaveObject {
   return r;
 }
 
+/** `objects` in canonical order, by `objKey`; a new array. */
+export function sortCanonicalObjects<T extends SaveObject>(objects: readonly T[]): T[] {
+  // Cache sort keys because dense maps contain thousands of objects.
+  const keyed = objects.map((o) => ({ o, k: objKey(o) }));
+  keyed.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
+  return keyed.map((e) => e.o);
+}
+
 /** Deterministic save view with sorted objects, normalized ids, and no timestamp. */
 export function canonicalize(state: GridState): CanonicalSave {
-  const save = buildSaveFile(state);
-  // Cache sort keys because dense maps contain thousands of objects.
-  const keyed = save.objects.map((o) => ({ o, k: objKey(o) }));
-  keyed.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
-  const sorted = keyed.map((e) => e.o);
-  const objects = sorted.map((o, i) => canonicalObject(o, `o${i}`));
-  return { version: save.version, templateId: save.templateId, cells: save.cells, objects };
+  const { cells, objects } = saveCellsAndObjects(state);
+  return {
+    version: CURRENT_VERSION,
+    templateId: state.template.id,
+    cells,
+    objects: sortCanonicalObjects(objects).map((o, i) => canonicalObject(o, `o${i}`)),
+  };
 }
 
 /** Stable JSON with a fixed key order for hashing and encoding. */

@@ -7,7 +7,7 @@ import { getCatalogItem } from '../../state/catalog';
 import { useEditorStore } from '../../state/store';
 import { macroForShelfCategory } from '../../tools/macros';
 import { armedItemOf, armedMacroOf, armedPicksOf } from '../../state/editing/edit-mode';
-import { placesOneAtATime } from '../../state/object-geometry';
+import { armsAlone } from '../../state/object-geometry';
 import { getObjectIndex } from '../../state/object-index';
 import { tabHolds, tabPatch } from '../../state/object-shelf-view';
 import type { Carry } from '../../view/interaction/pointer/carry';
@@ -83,12 +83,13 @@ export function toggleArmedItem(itemId: string): void {
 /**
  * Ctrl+click on an item card, or a touch long press that never reached the map (EDIT-70): adds the
  * item to the armed ones, after those picked before it, or takes it out. An item placed one at a time
- * never stands beside another, so it, or any item picked beside it, arms alone as a click would.
+ * or a joining fence never stands beside another (`armsAlone`), so it, or any item picked beside it,
+ * arms alone as a click would.
  */
 export function toggleItemPick(itemId: string): void {
   const s = useEditorStore.getState();
   const picks = armedPicksOf(s);
-  const alone = placesOneAtATime(getCatalogItem(itemId)) || picks.some((id) => placesOneAtATime(getCatalogItem(id)));
+  const alone = armsAlone(getCatalogItem(itemId)) || picks.some((id) => armsAlone(getCatalogItem(id)));
   if (picks.length === 0 || alone) { toggleArmedItem(itemId); return; }
   const next = picks.includes(itemId) ? picks.filter((id) => id !== itemId) : [...picks, itemId];
   if (next.length === 0) { s.setEditMode({ mode: 'object', arm: { kind: 'none' } }); return; }

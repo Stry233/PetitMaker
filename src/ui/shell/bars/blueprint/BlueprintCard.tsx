@@ -3,7 +3,7 @@
  * and its name on the card's line. The card's box takes the shape whose picture slot is the
  * thumbnails' own shape (`io/blueprint/facts.ts:THUMB_ASPECT`), so a picture fills it uncropped.
  */
-import { useRef, type RefObject, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type RefObject, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { seconds } from '../../../design/motion';
@@ -18,7 +18,7 @@ import { BarText, CardCount } from '../bar-atoms';
 import { usePanelTone } from '../bar-panel';
 import { MORPH_FACE_ATTR } from '../../../primitives/morph';
 import { CardFace, ChosenPlate, LINE, LinePillText, linePill } from '../generate/CandidateCard';
-import { CARD, CHOSEN, cardHeight } from '../generate/generate-shelf';
+import { CARD, CHOSEN, cardHeight } from '../shelf-card';
 import { ROW, UPRIGHT_GRID, uprightCardFit } from '../objects/object-shelf';
 import { LANDSCAPE_BAR, type FrameLayout } from '../../frame-plan';
 import { LIFT_SCALE } from '../objects/ItemCard';
@@ -26,6 +26,7 @@ import { hoverBleed } from '../swatch-strip';
 import type { Bleed } from '../../../primitives/use-scroll-row';
 import { BLUEPRINT_ID_ATTR } from './use-explorer-selection';
 import { carriedAt, type CarriedCopy } from './use-blueprint-carry';
+import { useAskedPictures } from './use-asked-pictures';
 import { useTransition } from '../../../design/motion/use-motion';
 import { useListCarry, type CarryHold } from '../use-list-carry';
 import type { Carry } from '../../../../view/interaction/pointer/carry';
@@ -69,6 +70,16 @@ export function stripCard(layout: FrameLayout | null, scale: number): { w: numbe
   }
   const h = cardHeight((layout?.bar ?? LANDSCAPE_BAR).tabsTop);
   return { w: h * BLUEPRINT_CARD_ASPECT, h };
+}
+
+/** How much larger the unfolded library's narrowest card stands than the strip's, on every screen. */
+const LIBRARY_GROWS = 1.2;
+
+/** The least size of a card in the unfolded library in frame px: the strip's grown by `LIBRARY_GROWS`;
+ *  a line grows its cards past it to fill its width (`BlueprintExplorer.tsx:libraryLine`). */
+export function libraryCard(layout: FrameLayout | null, scale: number): { w: number; h: number } {
+  const { w, h } = stripCard(layout, scale);
+  return { w: w * LIBRARY_GROWS, h: h * LIBRARY_GROWS };
 }
 
 /** How far a hover grows a pressed action: a card, a pill, a folder entry. */
@@ -148,6 +159,10 @@ export function BlueprintCard({ record, lifted, chosen, onPress, tick, carry, on
 }) {
   const hand = useEntryCarry(record.id, carry);
   const liftMotion = useTransition('item.carry.lift');
+  useAskedPictures(hand.ref, record);
+  const shot = lifted ? record.thumbs.lifted : record.thumbs.flat;
+  // A card drawn before its picture existed shows the picture arriving.
+  const [waited] = useState(() => !shot);
   return (
     <ActionButton
       ref={hand.ref}
@@ -166,7 +181,7 @@ export function BlueprintCard({ record, lifted, chosen, onPress, tick, carry, on
       <motion.span initial={false} animate={{ scale: hand.lifted ? LIFT_SCALE : 1 }} transition={liftMotion}
         style={{ position: 'absolute', inset: 0, display: 'block', pointerEvents: 'none' }}>
         <ChosenPlate chosen={chosen} />
-        <CardFace shot={lifted ? record.thumbs.lifted : record.thumbs.flat} waited={false} face={FACE} />
+        <CardFace shot={shot} waited={waited} face={FACE} />
         <CardLine text={record.name} />
         {tick ? <Tick on={chosen} /> : null}
       </motion.span>

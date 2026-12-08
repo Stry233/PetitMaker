@@ -14,15 +14,22 @@ const byId = new Map<string, CatalogEntry>();
 const byCategory = new Map<string, CatalogEntry[]>();
 const known: CatalogEntry[] = [];
 
-/** The offered items in authored order, rebuilt whenever an item is indexed; a cache of what the
+/** The offered items in authored order, rebuilt whenever the catalog changes; a cache of what the
  *  catalog offers keys on this array's identity. */
 let offered: readonly CatalogEntry[] = [];
+let offeredSet: ReadonlySet<CatalogEntry> = new Set();
 
-/** Puts `item` where `held`, the entry of its id it replaces, stood in `list`, else at the end. */
+function reoffer(): void {
+  offered = [...byCategory.values()].flat();
+  offeredSet = new Set(offered);
+}
+
+/** Puts `item` where `held`, the entry of its id it replaces, stood in `list`, else at the end; an
+ *  item is in a list only through its id's entry, so a new one is in none. */
 function place(list: CatalogEntry[], held: CatalogEntry | undefined, item: CatalogEntry): void {
   const at = held ? list.indexOf(held) : -1;
   if (at >= 0) list[at] = item;
-  else if (!list.includes(item)) list.push(item);
+  else list.push(item);
 }
 
 function index(item: CatalogEntry): void {
@@ -37,10 +44,10 @@ function index(item: CatalogEntry): void {
     place(list, held, item);
     byCategory.set(item.category, list);
   }
-  offered = [...byCategory.values()].flat();
 }
 
 for (const item of catalogData) index(item);
+reoffer();
 
 // Every landmark's item (`config/catalog/landmarks.ts`) takes its footprint from the game profile, and
 // the profile's icon where it names one. It is known, so saves and renderers meet it, but listed in no
@@ -79,7 +86,7 @@ export function getRecordedItem(id: string): CatalogEntry | undefined {
 /** The item only if it may still be placed: known, enabled and not a landmark. */
 export function getOfferedItem(id: string): CatalogEntry | undefined {
   const item = byId.get(id);
-  return item && byCategory.get(item.category)?.includes(item) ? item : undefined;
+  return item && offeredSet.has(item) ? item : undefined;
 }
 
 /** An item's regional load, 0 off-catalog: the one price every load check and display reads. */
@@ -121,9 +128,10 @@ export function isDecoration(obj: { catalogId: string }): boolean {
  */
 export function __setCatalogItem(item: CatalogEntry): void {
   index(item);
+  reoffer();
 }
 
-export function getCatalogByCategory(category: CategoryId): CatalogEntry[] {
+export function getCatalogByCategory(category: CategoryId): readonly CatalogEntry[] {
   return byCategory.get(category) ?? [];
 }
 
@@ -160,6 +168,6 @@ export function getAllItems(): readonly CatalogEntry[] {
 }
 
 /** Every item a save may name, disabled ones included, in authored order. */
-export function getKnownItems(): CatalogEntry[] {
+export function getKnownItems(): readonly CatalogEntry[] {
   return known;
 }

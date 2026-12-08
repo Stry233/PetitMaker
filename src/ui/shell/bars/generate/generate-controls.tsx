@@ -7,7 +7,7 @@ import { btnReset, cursors, UNAVAILABLE, radii } from '../../../design/styles';
 import { ACTIVE, MUTED_INK, ON_DARK, PLATE, PLATE_INK, plateShapeEdge } from '../../../design/tokens';
 import { Switch } from '../../../primitives/Switch';
 import { BarText, Groove } from '../bar-atoms';
-import { GAP, STRIP } from './generate-shelf';
+import { GAP, STRIP } from '../shelf-card';
 
 /**
  * A pill of the strip's height on the cream plate, the one shape the strips' chips and actions take:
@@ -128,7 +128,7 @@ export function ShelfAction({ label, testId, busy, pressed, piece, width, height
   busy: boolean;
   /** For a square that toggles: whether it stands pressed, drawn in the chosen fill. */
   pressed?: boolean;
-  /** What it wears as a piece of a re-arrangement inside its surface (`primitives/morph.ts:morphScope`). */
+  /** What it wears as a piece of a re-arrangement inside its surface (`primitives/morph:morphScope`). */
   piece?: Record<string, string>;
   width: number;
   height: number;

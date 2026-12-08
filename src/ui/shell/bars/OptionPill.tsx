@@ -6,9 +6,9 @@ import { useFrameZoom } from '../use-frame-zoom';
 import { MapCaption } from './MapCaption';
 import { CAPTION_TOP } from './ToolPill';
 import { useRef, useState, type ReactNode } from 'react';
-import { motion, useIsPresent } from 'framer-motion';
+import { motion, useIsPresent, type Transition } from 'framer-motion';
 import { btnReset, cursors, UNAVAILABLE, radii } from '../../design/styles';
-import { INK, INSET, PLATE } from '../../design/tokens';
+import { clearOf, INK, INSET, PLATE } from '../../design/tokens';
 import { useTransition } from '../../design/motion/use-motion';
 import { SCALE } from '../units';
 import { BarText, ShortcutBadge } from './bar-atoms';
@@ -26,7 +26,7 @@ const GAP = 2;
 const PAD = 4;
 const LABEL_PAD = 12;
 
-/** A shared selection plate follows the expanding option in local, unzoomed units. */
+/** Each option wears its own selection plate, which fades in as it is chosen and its name grows, in local, unzoomed units. */
 export function OptionPill<T extends string>({ value, options, label, commandId, disabled = false, onChange, helpTarget }: {
   value: T; options: readonly Option<T>[]; label: string; commandId?: string;
   helpTarget?: HelpTarget; disabled?: boolean; onChange: (value: T) => void;
@@ -44,21 +44,17 @@ export function OptionPill<T extends string>({ value, options, label, commandId,
     const next = options.map((_, i) => words.current[i]?.offsetWidth ?? 0);
     setWidths(current => current.length === next.length && current.every((width, i) => width === next[i]) ? current : next);
   }, [labels, measured]);
-  const selected = options.findIndex(option => option.value === value);
   // How much a chosen option grows past its glyph: nothing without a label, unknown until its label is measured.
   const growth = (index: number) => options[index]?.label === undefined ? 0
     : widths[index] === undefined ? undefined : widths[index] + LABEL_PAD;
-  const chosenGrowth = selected >= 0 ? growth(selected) : undefined;
 
   return <div {...helpAttributes(helpTarget)} style={{ position: 'relative', display: 'flex', alignItems: 'center', flex: 'none', height: CELL_BOX.h }}>
     <div role="group" aria-label={label} style={{ position: 'relative', boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: GAP,
       padding: PAD, borderRadius: radii.pill, height: PILL_H, background: PLATE, opacity: disabled ? UNAVAILABLE : 1 }}>
-      {chosenGrowth !== undefined && <motion.span data-option-plate aria-hidden initial={false}
-        animate={{ left: PAD + selected * (ICON_WIDTH + GAP), width: ICON_WIDTH + chosenGrowth }} transition={transition}
-        style={{ position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: radii.pill, background: INSET, pointerEvents: 'none' }}/>}
       {options.map((option, index) => {
         const active = value === option.value;
-        return <OptionButton key={option.value} option={option} active={active} inactive={inactive} onPress={() => { if (!inactive) onChange(option.value); }}>
+        return <OptionButton key={option.value} option={option} active={active} inactive={inactive} transition={transition}
+          onPress={() => { if (!inactive) onChange(option.value); }}>
           {/* Remount once after layout measurement so every animated width starts in pixels before paint. */}
           {option.label !== undefined && <motion.span key={measured ? 'measured' : 'measuring'} aria-hidden initial={false}
             animate={{ width: active ? growth(index) ?? 0 : 0, opacity: active ? 1 : 0 }} transition={transition}
@@ -79,13 +75,14 @@ export function OptionPill<T extends string>({ value, options, label, commandId,
 
 /** One option: its glyph, then `children` (its label, shown while it is the active one). An option
  *  that shows only its glyph, unchosen or with no label, names itself (`useNameReveal`). */
-function OptionButton<T extends string>({ option, active, inactive, onPress, children }: {
-  option: Option<T>; active: boolean; inactive: boolean; onPress: () => void; children: ReactNode;
+function OptionButton<T extends string>({ option, active, inactive, transition, onPress, children }: {
+  option: Option<T>; active: boolean; inactive: boolean; transition: Transition; onPress: () => void; children: ReactNode;
 }) {
   const called = option.label === undefined ? option.name : option.name ?? option.label;
   const name = useNameReveal(called, 'above', option.title ?? called);
   return <ActionButton interaction="action" dim="caller" disabled={inactive}
     {...name.bind} aria-label={called} aria-pressed={active} onClick={onPress}
+    fill={active ? INSET : clearOf(INSET)} fillTransition={transition}
     style={{ ...btnReset, position: 'relative', display: 'flex', alignItems: 'center', height: PILL_H - 2 * PAD,
       borderRadius: radii.pill, color: INK, pointerEvents: 'auto', cursor: inactive ? cursors.blocked : cursors.clickable }}>
     <span style={{ display: 'grid', placeItems: 'center', width: ICON_WIDTH, flex: 'none' }}>{option.glyph}</span>

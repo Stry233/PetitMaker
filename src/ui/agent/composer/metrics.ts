@@ -16,3 +16,6 @@ export const FIELD_LINE = 1.35;
 /** Well padding and fixed cluster-control size in px. */
 export const WELL_PAD = 6;
 export const CLUSTER_SIZE = 36;
+
+/** The expansion door's width in px, and the box the region chip beside it wears. */
+export const DOOR_SIZE = 30;

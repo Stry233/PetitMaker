@@ -130,6 +130,10 @@ export const saveHostAlbum: typeof Host.saveHostAlbum = async (dataUrl, hint) =>
   await toy()!.saveImageToAlbum!({ base64Data: dataUrl, ...(hint ? { hintMsg: hint } : {}) });
 };
 
+export const postHostNote: typeof Host.postHostNote = null;
+
+export const hostPictureReady: typeof Host.hostPictureReady = null;
+
 export const shareHostPage: typeof Host.shareHostPage = async (path) => {
   if (/^[a-z][a-z0-9+.-]*:|^\/|(?:^|\/)\.\.(?:\/|$)/i.test(path)) throw new Error('Toy paths stay inside the Toy');
   if (!await offers('share')) throw new Error('Toy share unavailable');

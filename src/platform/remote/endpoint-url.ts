@@ -19,7 +19,17 @@ export function sanitizeEndpointUrl(raw: string): string {
   }
 }
 
-/** Gate for a typed endpoint before it is saved: HTTPS anywhere, HTTP only on loopback. */
+const LOOPBACK_HTTP = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\S*)?$/;
+
+/** Why a typed endpoint cannot be saved, or null where it can: HTTPS anywhere, HTTP only on loopback.
+ *  `http` is a plain-HTTP address elsewhere, which an https page is never allowed to fetch (mixed content). */
+export function endpointUrlProblem(raw: string): 'http' | 'invalid' | null {
+  const typed = raw.trim();
+  if (/^https:\/\/\S+/.test(typed) || LOOPBACK_HTTP.test(typed)) return null;
+  return /^http:\/\/[^\s/?#]+/i.test(typed) ? 'http' : 'invalid';
+}
+
+/** Gate for a typed endpoint before it is saved. */
 export function endpointUrlLooksUsable(raw: string): boolean {
-  return /^https:\/\/\S+/.test(raw.trim()) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/\S*)?$/.test(raw.trim());
+  return endpointUrlProblem(raw) === null;
 }

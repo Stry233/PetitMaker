@@ -3,7 +3,9 @@ import * as PIXI from 'pixi.js-legacy';
 import '@pixi/unsafe-eval'; // self-installs on import (7.1+) and keeps strict-CSP shader builds
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import type { EventBus } from '../../../core/commands/event-bus';
-import type { GridState, MacroCoord } from '../../../core/model/types';
+import type { GridState, MacroCoord, PlacedObject } from '../../../core/model/types';
+import { footprintCells } from '../../../core/grid/footprint';
+import { getPlacedObjectSize } from '../../../state/object-geometry';
 import type { EditorEvents } from '../../../state/editing/events';
 import { TILE_SIZE } from '../geometry/world';
 import { Beats, FrameLoop, listenAll, type PlayBeat } from '../../shared/viewport/frame-loop';
@@ -42,6 +44,9 @@ PIXI.settings.ROUND_PIXELS = true;
 // hit-tests through state/object-index. Without its event system Pixi adds no document listeners and
 // keeps no callback on its system ticker, which otherwise requests an animation frame on every frame.
 PIXI.extensions.remove(PIXI.EventSystem);
+
+/** How long a zoom rests, in ms, before the grid's strokes are drawn again at its own scale. */
+const GRID_SETTLE_MS = 120;
 
 export class MapRenderer implements ViewSettingsTarget {
   public readonly app: PIXI.Application;
@@ -258,9 +263,11 @@ export class MapRenderer implements ViewSettingsTarget {
       },
       'objects-changed': (data) => {
         if (this.still) return;
+        const numbers = this.terrainLayer.isShowingNumbers();
+        const masked = numbers ? this.numberCellsMaskedBy(data.removed ?? [], data.added ?? []) : null;
         if (data.removed) this.objectLayer.removeObjects(data.removed);
         if (data.added) this.objectLayer.addObjects(data.added);
-        this.refreshNumbers();
+        if (numbers) this.refreshNumbers(masked ?? undefined);
         this.requestRender();
       },
       'validation-failed': (data) => {
@@ -352,6 +359,25 @@ export class MapRenderer implements ViewSettingsTarget {
     else this.terrainLayer.markNumbersDirty();
     this.numbersOwed = true;
     this.requestRender();
+  }
+
+  /** The cells whose layer numbers an object change can show or hide: where the removed and the
+   *  re-added objects stood as drawn and where the added ones stand. Null when a removed object was
+   *  never drawn, so its footprint is unknown. Read before the object layer forgets them. */
+  private numberCellsMaskedBy(removed: readonly string[], added: readonly PlacedObject[]): MacroCoord[] | null {
+    const cells: MacroCoord[] = [];
+    for (const id of removed) {
+      const was = this.objectLayer.drawnCells(id);
+      if (!was) return null;
+      cells.push(...was);
+    }
+    for (const obj of added) {
+      const was = this.objectLayer.drawnCells(obj.id);
+      if (was) cells.push(...was);
+      const size = getPlacedObjectSize(obj);
+      cells.push(...footprintCells(obj.position.x, obj.position.y, size.w, size.h));
+    }
+    return cells;
   }
 
   /** Repaints the number rasters an edit dirtied, in the frame that draws the edit. */
@@ -449,7 +475,7 @@ export class MapRenderer implements ViewSettingsTarget {
     this.worldContainer.pivot.set(stage.pivot.x, stage.pivot.y);
     this.worldContainer.position.set(stage.position.x, stage.position.y);
     this.worldContainer.rotation = stage.rotation;
-    if (this.currentState) this.gridLayer.follow(zoom);
+    if (this.currentState && this.gridLayer.follow(zoom)) this.settleGridLater();
     const rect = this.cullLayers();
     // The number overlay hides and frees its rasters when zoomed out, builds chunks the camera
     // reaches, and does nothing on a plain pan.
@@ -463,6 +489,19 @@ export class MapRenderer implements ViewSettingsTarget {
     this.annotationLayer.setCellPixels(zoom * TILE_SIZE);
     this.eventBus.emit('viewport-changed', { zoom });
     this.requestRender();
+  }
+
+  private gridSettle: ReturnType<typeof setTimeout> | null = null;
+
+  /** Draws the grid's strokes at the view's own scale once the zoom has rested `GRID_SETTLE_MS`. */
+  private settleGridLater(): void {
+    if (this.gridSettle !== null) clearTimeout(this.gridSettle);
+    this.gridSettle = setTimeout(() => {
+      this.gridSettle = null;
+      if (this.destroyed || !this.currentState) return;
+      this.gridLayer.follow(this.viewport.getZoom(), true);
+      this.requestRender();
+    }, GRID_SETTLE_MS);
   }
 
   /** Shows only the terrain and object chunks the camera rect reaches: Pixi has no culling of its
@@ -578,6 +617,7 @@ export class MapRenderer implements ViewSettingsTarget {
 
   destroy(): void {
     this.destroyed = true;
+    if (this.gridSettle !== null) clearTimeout(this.gridSettle);
     this.beats.clear();
     this.loupeRegion?.release();
     this.glide.cancel?.();

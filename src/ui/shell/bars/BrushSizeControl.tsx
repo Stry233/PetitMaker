@@ -20,7 +20,9 @@ export function useBrushSizeWidths(): { full: number; least: number } {
 }
 
 /** An exiting slider keeps its place but stops accepting input; its toolbar slot fades it. */
-export function BrushSizeControl({ value, onChange, of }: { value: number; onChange: (value: number) => void; of?: SliderMeaning }) {
+export function BrushSizeControl({ value, onChange, of, disabled }: {
+  value: number; onChange: (value: number) => void; of?: SliderMeaning; disabled?: boolean;
+}) {
   const present = useIsPresent();
   const fills = useContext(BrushSizeFills);
   const { full, least } = useBrushSizeWidths();
@@ -46,7 +48,7 @@ export function BrushSizeControl({ value, onChange, of }: { value: number; onCha
       duration: seconds('tool.size.resize') * 1000, easing: easingCss('tool.size.resize'),
     });
   }, [fills, reduced]);
-  const slider = <BrushSizeSlider value={value} onChange={next => { if (present) onChange(next); }} fill={fills} of={of}/>;
+  const slider = <BrushSizeSlider value={value} onChange={next => { if (present) onChange(next); }} fill={fills} of={of} disabled={disabled}/>;
   if (!fills) return <div data-brush-size-control style={{ marginTop: SLIDER_LIFT }}>{slider}</div>;
   return <div ref={box} data-brush-size-control style={{ marginTop: SLIDER_LIFT, width: '100%', minWidth: 0, display: 'flex', justifyContent: 'flex-end' }}>
     <div ref={track} style={{ width: '100%', minWidth: least, maxWidth: full, flex: 'none' }}>{slider}</div>

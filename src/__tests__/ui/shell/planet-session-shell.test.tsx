@@ -21,10 +21,9 @@ import { finishPlanetSession, type PlanetDraft } from '../../../editor/operation
 import { placeSessionLandmark } from '../../_support/session-landmarks';
 import { canStartPlanetEditing, startPlanetEditing, stopPlanetEditing } from '../../../editor/session/planet-editing';
 import { sessionModes } from '../../../ui/shell/frame';
-import { layerNumbersShown } from '../../../state/layer-utils';
+import { layerNumbersDrawn } from '../../../state/layer-utils';
 import { DropImportOverlay } from '../../../ui/chrome/modals/import/DropImportOverlay';
 import { ContextMenu } from '../../../ui/chrome/floating/ContextMenu';
-import { DeletePopover } from '../../../ui/chrome/floating/DeletePopover';
 import { planetFixture } from '../../_support/planet';
 import { setStoreState } from '../../_support/store';
 import { ANCHOR_LANDMARK } from '../../_support/anchor';
@@ -175,9 +174,9 @@ describe('the reduced shell', () => {
   it('shows the layer numbers in the session as on a map', () => {
     act(() => { store().setShowLayerNumbers(true); });
     enter();
-    expect(layerNumbersShown(store())).toBe(true);
+    expect(layerNumbersDrawn(store())).toBe(true);
     act(() => { stopPlanetEditing({ discard: true }); store().setShowLayerNumbers(false); });
-    expect(layerNumbersShown(store())).toBe(false);
+    expect(layerNumbersDrawn(store())).toBe(false);
   });
 
   it('keeps the full shell outside the session', () => {
@@ -222,16 +221,14 @@ describe('keys in the session', () => {
     expect(store().gridState!.objects.get(ANCHOR_LANDMARK.id)!.rotation).toBe(90);
   });
 
-  it('delete the selected session plaza through the delete card', () => {
-    render(<I18nProvider><DeletePopover /></I18nProvider>);
+  it('delete the selected session plaza with the Delete key at once', () => {
     mount();
     enter();
     paintGround(island());
     expect(placeSessionLandmark({ x: 110, y: 105 }, 0).success).toBe(true);
     act(() => { store().setSelection([{ kind: 'object', id: ANCHOR_LANDMARK.id }]); });
     press('Delete');
-    expect(store().deletePopover).toEqual({ kind: 'object', id: ANCHOR_LANDMARK.id });
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: t('delete.confirm_btn') }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(store().gridState!.objects.get(ANCHOR_LANDMARK.id)).toBeUndefined();
     store().commandExecutor!.undo();
     expect(store().gridState!.objects.get(ANCHOR_LANDMARK.id)).toBeTruthy();

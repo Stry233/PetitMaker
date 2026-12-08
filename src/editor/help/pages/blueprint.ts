@@ -121,7 +121,10 @@ export const BLUEPRINT_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.bpfiles.lede',
     entryKey: 'help.bpfiles.entry',
     sections: [
-      { kind: 'prose', anchor: 'bpfiles-export', titleKey: 'help.bpfiles.export_t', bodyKeys: ['help.bpfiles.export_b1'] },
+      { kind: 'prose', anchor: 'bpfiles-share', titleKey: 'help.bpfiles.share_t', bodyKeys: ['help.bpfiles.share_b1'] },
+      { kind: 'prose', anchor: 'bpfiles-file', titleKey: 'help.bpfiles.file_t', bodyKeys: ['help.bpfiles.file_b1'] },
+      { kind: 'prose', anchor: 'bpfiles-image', titleKey: 'help.bpfiles.image_t', bodyKeys: ['help.bpfiles.image_b1'] },
+      { kind: 'prose', anchor: 'bpfiles-list', titleKey: 'help.bpfiles.list_t', bodyKeys: ['help.bpfiles.list_b1'] },
       { kind: 'prose', anchor: 'bpfiles-import', titleKey: 'help.bpfiles.import_t', bodyKeys: ['help.bpfiles.import_b1'] },
       { kind: 'prose', anchor: 'bpfiles-folders', titleKey: 'help.bpfiles.folders_t', bodyKeys: ['help.bpfiles.folders_b1'] },
       { kind: 'prose', anchor: 'bpfiles-review', titleKey: 'help.bpfiles.review_t', bodyKeys: ['help.bpfiles.review_b1'] },

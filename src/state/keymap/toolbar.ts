@@ -7,7 +7,7 @@
 import { isTextEntry } from '../../platform/input/text-entry';
 import { isAnnotating, isContentMode, type BuildMode } from '../editing/edit-mode';
 import type { AnnotationTool, DesignMode, ObjectBrush } from '../editing/vocabulary';
-import { blueprintSaving, type BlueprintStep } from '../slices/blueprint';
+import { blueprintSaving, explorerUnfolded, type BlueprintStep } from '../slices/blueprint';
 import type { I18nKey } from '../../i18n/keys';
 import type { CommandId } from './registry';
 
@@ -36,6 +36,11 @@ interface BarFrontInputs {
  *  is part of its state either way. */
 export const brushBarOpen = (s: Pick<BarFrontInputs, 'objectBrushBar' | 'editMode'>): boolean =>
   s.objectBrushBar && s.editMode.mode === 'object';
+
+/** Whether the open mode's shelf stands unfolded into its explorer, where the shelf can unfold: Blueprint's
+ *  library, or the object shelf's while no brush bar stands in its place. */
+export const barUnfolded = (s: Pick<BarFrontInputs, 'blueprintStep' | 'objectBrushBar' | 'editMode'> & { objectExplorer: boolean }): boolean =>
+  (s.editMode.mode === 'blueprint' && explorerUnfolded(s.blueprintStep)) || (s.editMode.mode === 'object' && s.objectExplorer && !s.objectBrushBar);
 
 /** Which surface stands in the bar's place, or null where the mode's own bar does: the save step,
  *  then a region being painted (Blueprint's as its frame step), then the open brush bar. The screen

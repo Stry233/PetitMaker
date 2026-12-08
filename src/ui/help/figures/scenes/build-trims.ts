@@ -108,4 +108,4 @@ const roadtrim: HelpScene = {
   },
 };
 
-export const BUILD_TRIM_SCENES: Record<string, HelpScene> = { trim, trimmulti, trimnotch, roadtrim };
+export const BUILD_TRIM_SCENES = { trim, trimmulti, trimnotch, roadtrim } satisfies Record<string, HelpScene>;

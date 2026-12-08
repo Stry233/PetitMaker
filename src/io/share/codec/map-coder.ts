@@ -9,7 +9,7 @@ import {
   encodeTree, decodeTree, encodeUint, decodeUint, zigzag, unzigzag,
 } from './bitio';
 import type { CellFields } from './grid-io';
-import { SHARE_CATALOG_ORDER, ESCAPED_INDEX_BITS, writeCatalogIndex, readCatalogIndex } from './catalog-order';
+import { SHARE_CATALOG_ORDER, ESCAPED_INDEX_BITS, writeCatalogIndex, readCatalogIndex, shareCatalogIndex } from './catalog-order';
 import { frozenTemplateMask } from './template-mask';
 import type { MapTemplate } from '../../../core/model/types';
 import type { SaveObject } from '../../save/format';
@@ -18,8 +18,6 @@ import { ROTATIONS, TerrainType } from '../../../core/model/types';
 import { structuralTop } from '../../../core/domain/terrain/terrain-surface';
 import { CORNER_CODE } from '../../../core/model/terrain-text';
 
-/** The encoder's inverse of `SHARE_CATALOG_ORDER[idx]`, asked once per object per pass. */
-const SHARE_CATALOG_INDEX = new Map(SHARE_CATALOG_ORDER.map((id, i) => [id, i]));
 
 /** Corner codes in their persisted index order. */
 const CORNERS = Object.values(CORNER_CODE).join('');
@@ -262,7 +260,7 @@ export function encodeMap(
       const surface = cells[i]?.elevation ?? 0;
       for (let j = 0; j < here.length; j++) {
         const o = here[j]!;
-        const idx = SHARE_CATALOG_INDEX.get(o.catalogId) ?? -1;
+        const idx = shareCatalogIndex(o.catalogId);
         if (idx < 0) throw new Error(`map-coder: unknown catalogId ${o.catalogId}`);
         if (ctxId !== null) {
           const same = o.catalogId === ctxId ? 1 : 0;

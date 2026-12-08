@@ -97,17 +97,17 @@ function freshMap(template: MapTemplate, start: PlanetStart): GridState {
 }
 
 /** The map `input` pictures and the revision it is kept under. */
-function shownMap(input: PlanetPaintInput): { state: GridState; revision: string | undefined } {
+function paintedMap(input: PlanetPaintInput): { state: GridState; revision: string | undefined } {
   return input.state ? { state: input.state, revision: input.revision } : { state: freshMap(input.template, input.start ?? 'flat'), revision: FRESH };
 }
 
 /** The map `input` pictures, which keys its picture. */
 export function picturedMap(input: PlanetPaintInput): GridState {
-  return shownMap(input).state;
+  return paintedMap(input).state;
 }
 
 function landOf(input: PlanetPaintInput): CellExtent | null {
-  const { state, revision } = shownMap(input);
+  const { state, revision } = paintedMap(input);
   const hit = lands.get(state);
   if (hit && revision !== undefined && hit.revision === revision) return hit.land;
   const land = landBounds(state);
@@ -155,7 +155,7 @@ export function planetPictureSide(canvas: HTMLCanvasElement, input: PlanetPaintI
 
 /** The frame `input`'s picture is taken over (`thumbnail.ts:mapPictureFrame`). */
 function pictureFrameOf(input: PlanetPaintInput) {
-  return mapPictureFrame(shownMap(input).state, undefined, input.flagged);
+  return mapPictureFrame(paintedMap(input).state, undefined, input.flagged);
 }
 
 /** Resolves as the next map renderer is installed, or as `signal` aborts. */
@@ -171,7 +171,7 @@ function rendererInstalled(signal: AbortSignal): Promise<void> {
  *  its notes layer shows them and `input.flagged` flagged. Where no renderer stands yet it is taken
  *  once one does; null once `signal` aborts. */
 export async function planetPicture(input: PlanetPaintInput, longSidePx: number, signal: AbortSignal): Promise<HTMLCanvasElement | null> {
-  const { state, revision } = shownMap(input);
+  const { state, revision } = paintedMap(input);
   while (!signal.aborted) {
     const picture = await mapPicture(state, longSidePx, {
       ...(revision !== undefined ? { version: revision } : {}),

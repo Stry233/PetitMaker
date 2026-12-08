@@ -136,6 +136,10 @@ export const INSET = '#EAE8CD';
 export const LINE = '#DEDCC1';
 /** A groove something runs in: a switch or segmented track, a progress bar's unfilled part. */
 export const TRACK = '#D5D3B8';
+/** How much of its surface's ink a picture's waiting block wears, so it follows the surface it stands
+ *  on: on the dark card plate under `ON_DARK` the plate a step lighter, on a pale surface under `INK` a
+ *  step deeper. */
+export const ICON_WAIT_INK = 0.1;
 /** The dark surface: the bottom shelves' bar and the layer control's plate. Ink on it is `ON_DARK`. */
 export const DARK_PLATE = '#43413D';
 /** A groove cut into that surface: the object shelf's scrollbar track, the generate shelf's sliders. */
@@ -259,7 +263,9 @@ export function plateShapeEdge(): string {
  * is the thinnest a border carries this ink at the family's strength.
  */
 export const PANEL_EDGE_WIDTH = 1;
-export const PANEL_EDGE = `${PANEL_EDGE_WIDTH}px solid ${LABEL_EDGE}`;
+/** The panel edge's colour, for an outline drawn as a stroke rather than a border. */
+export const PANEL_EDGE_COLOR = LABEL_EDGE;
+export const PANEL_EDGE = `${PANEL_EDGE_WIDTH}px solid ${PANEL_EDGE_COLOR}`;
 
 /**
  * The fill a top-right control's drawing carries. The design source drew these white because they

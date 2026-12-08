@@ -53,6 +53,16 @@ export function installFontFaces(files: readonly FontFile[] = FONT_FILES): void 
   }
 }
 
+/** Registers `file`'s face from its already downloaded `bytes`, unless it is registered: a face made
+ *  from a URL makes some engines (QQ Browser, Android WebViews, iOS) download the file again rather
+ *  than reuse the copy in the HTTP cache. The engine keeps its own copy, so the caller drops `bytes`. */
+export function installFontFaceFromBytes(file: FontFile, bytes: Uint8Array<ArrayBuffer>): void {
+  if (!fontFacesSupported() || registered.has(file.url)) return;
+  const face = new FontFace(file.family, bytes, { weight: String(file.weight), display: file.display });
+  registered.set(file.url, face);
+  document.fonts.add(face);
+}
+
 /** Whether `file`'s face is registered on the page (and so loads, or has loaded, through the browser). */
 export function fontFaceRegistered(file: FontFile): boolean {
   return registered.has(file.url);

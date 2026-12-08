@@ -1,4 +1,5 @@
-/** Raster-first import: decodes the visible code band, verifies it, and loads it through the save-file loader. */
+/** Raster-first import: decodes the visible code band, verifies it, and reads what it carries: a map,
+ *  loaded through the save-file loader, or a blueprint set, admitted by the blueprint file's rules. */
 import { captureImageAttribution } from '../save/image-attribution';
 import { clampNotes } from '../../core/model/notes';
 import type { GridState } from '../../core/model/types';
@@ -12,11 +13,17 @@ import { decodeGlyphAsync, type PixelOwnership } from './glyph/decode-async';
 import { decodeMapPayload, type ProvenanceInfo } from './codec/payload';
 import { isGenerationConfig } from '../save/generation-record';
 import { toSaveFile } from '../save/canonical';
-import { importDriftWarnings } from './validate';
+import { catalogDriftWarnings, importDriftWarnings } from './validate';
+import { decodeBlueprintPayload, isBlueprintPayload } from './codec/blueprint-payload';
+import type { BlueprintFile } from '../blueprint/codec';
 
-export interface ImportSuccess { ok: true; state: GridState; warnings: ImportWarning[]; provenance: ProvenanceInfo; cleared?: LandmarkClearance }
+export interface MapImport { ok: true; kind: 'map'; state: GridState; warnings: ImportWarning[]; provenance: ProvenanceInfo; cleared?: LandmarkClearance }
+/** A blueprint set code: its records as a version 2 blueprint file holds them, and how many objects
+ *  were passed over because their item is newer than this build. Nothing is stored yet. */
+export interface BlueprintSetImport { ok: true; kind: 'blueprints'; file: BlueprintFile; unknownItems: number; warnings: ImportWarning[]; provenance: ProvenanceInfo }
 export interface ImportFailure { ok: false; error: ImportError }
-export type ImportResult = ImportSuccess | ImportFailure;
+/** What a share code carries, decided by its frame byte alone, so a code is never read as the other kind. */
+export type ImportResult = MapImport | BlueprintSetImport | ImportFailure;
 
 /** The refusal for each way a share image yields no payload. */
 const GLYPH_REFUSALS = {
@@ -37,9 +44,13 @@ export async function importFromRaster(rgba: Uint8Array, width: number, height: 
   }
 }
 
-/** The map a share code's payload carries, however the payload travelled: a picture's band or a link. */
+/** What a share code's payload carries, however the payload travelled: a picture's band or a link. */
 export async function importFromPayload(payload: Uint8Array): Promise<ImportResult> {
   try {
+    if (isBlueprintPayload(payload)) {
+      const set = await decodeBlueprintPayload(payload);
+      return { ok: true, kind: 'blueprints', file: set.file, unknownItems: set.unknownItems, warnings: catalogDriftWarnings(set), provenance: set.provenance };
+    }
     const dec = await decodeMapPayload(payload); // throws corrupt / future-version / decode-failed
     // A carried planet's landmarks take the profile's footprints, and the map the planet's new id.
     const planet = dec.template && upgradeLandmarks(dec.template);
@@ -59,7 +70,7 @@ export async function importFromPayload(payload: Uint8Array): Promise<ImportResu
       state.provenance.summary = null;
     }
     const warnings = importDriftWarnings(state.template, dec);
-    return { ok: true, state, warnings, provenance: dec.provenance, cleared };
+    return { ok: true, kind: 'map', state, warnings, provenance: dec.provenance, cleared };
   } catch (e) {
     // Anything but a reader's refusal is a fault, left to the caller to log.
     if (e instanceof ImportError) return { ok: false, error: e };

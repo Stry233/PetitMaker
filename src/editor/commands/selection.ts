@@ -13,9 +13,11 @@ import { pasteOffered } from '../../state/clipboard';
 import { useEditorStore } from '../../state/store';
 import { flipMeasures, mergeZones, noteSelectionTarget } from '../editing/annotation-edit';
 import { saveSelectionAsBlueprint } from '../editing/blueprint';
-import { pasteAtCell } from '../editing/clipboard';
-import { narrowSelectionTo, peelTerrainAt, rotateObjectTo } from '../editing/group-edit';
-import { liveSelectionTarget, menuTarget, pickObject } from '../editing/object-menu';
+import { copySelection, pasteAtCell } from '../editing/clipboard';
+import { flipSelection, narrowSelectionTo, peelTerrainAt, rotateObjectTo, rotateSelection } from '../editing/group-edit';
+import {
+  deleteMenuObject, latchMove, latchMultiSelect, liveSelectionTarget, menuTarget, pickObject, pressSelectionDelete, turnObjectQuarter,
+} from '../editing/object-menu';
 import { pickSelection } from '../editing/pick-selection';
 import { type Command, type CommandArg, type CommandArgs, type CommandResult, type CommandValue, type OptionalArg, refuse } from './types';
 
@@ -41,6 +43,9 @@ const OBJECT_ARG: OptionalArg = {
   name: 'object', kind: 'string', optional: true, shown: objectName,
   description: 'The id of a placed object to act on in the selection\'s place, as the map\'s menu acts on the object it was opened on.',
 };
+
+/** The placed object a map menu's command acts on, which it must name. */
+const objectNamed = (description: string): CommandArg => ({ name: 'object', kind: 'string', shown: objectName, description });
 
 const NO_OBJECT = 'No object on the map has that id.';
 const FACING_REFUSED = 'The rules refused that facing; the object stands as it was.';
@@ -110,6 +115,78 @@ export const SELECTION_COMMANDS: readonly Command[] = [
       if (!target?.pickable) return refuse(target ? 'That object\'s item cannot be armed again.' : NO_OBJECT);
       pickObject(String(object));
       return 'The object\'s item is armed for placing.';
+    },
+  },
+  {
+    id: 'selection.turn', effect: 'change', target: 'map', labelKey: 'a11y.rotate',
+    description: 'Turns the selection a quarter clockwise as one undo step, as Rotate on the selection card does: several objects or a placed blueprint as one body, one object in place; with an object named, that object selected alone, as Rotate in a finger\'s map menu does. A refused turn leaves everything as it was and a notice says why.',
+    args: [OBJECT_ARG],
+    invoke({ object }) {
+      if (object === undefined) {
+        if (!liveSelectionTarget(store())?.rotatable) return refuse('The selection does not turn.');
+        rotateSelection(90);
+        return 'The selection was turned a quarter clockwise where the rules allowed it.';
+      }
+      const target = menuTarget({ kind: 'object', id: String(object) }, store());
+      if (!target?.rotatable) return refuse(target ? 'That object does not turn.' : NO_OBJECT);
+      turnObjectQuarter(String(object));
+      return 'The object was turned a quarter clockwise where the rules allowed it.';
+    },
+  },
+  {
+    id: 'selection.flip_selected', effect: 'change', target: 'map', labelKey: 'shortcut.flip',
+    description: 'Flips several selected objects or a placed blueprint selected whole as one body, as one undo step, as Flip on the selection card does; each press steps to the next place in the flip\'s cycle.',
+    args: [],
+    invoke() {
+      if (!liveSelectionTarget(store())?.flippable) return refuse('The selection does not flip: select several objects or a placed blueprint.');
+      flipSelection();
+      return 'The selection was flipped where the rules allowed it.';
+    },
+  },
+  {
+    id: 'selection.copy_selected', effect: 'outward', target: 'map', labelKey: 'context.copy',
+    description: 'Copies several selected objects, or a placed blueprint selected whole with its terrain, to the clipboard, as Copy on the selection card does.',
+    args: [],
+    invoke() {
+      if (!liveSelectionTarget(store())?.copyable) return refuse('The selection cannot be copied here.');
+      return copySelection() ? 'The selection is copied.' : refuse('Nothing in the selection could be copied.');
+    },
+  },
+  {
+    id: 'selection.delete_selected', effect: 'change', target: 'map', labelKey: 'a11y.delete',
+    description: 'Deletes the selection at once as one undo step, as Delete on the selection card does: several objects or a placed blueprint go together, one object goes, and one cell of mountain or water loses its top layer. With an object named, that object goes, as Delete in the map\'s menu does.',
+    args: [OBJECT_ARG],
+    invoke({ object }) {
+      if (object === undefined) {
+        const s = store();
+        if (!liveSelectionTarget(s)?.deletable) return refuse('The selection cannot be deleted.');
+        pressSelectionDelete();
+        return 'Delete was pressed on the selection.';
+      }
+      if (!menuTarget({ kind: 'object', id: String(object) }, store())?.object) return refuse(NO_OBJECT);
+      deleteMenuObject(String(object));
+      return 'The object was deleted unless it is locked, which a notice says.';
+    },
+  },
+  {
+    id: 'selection.latch_move', effect: 'change', target: 'map', labelKey: 'menu.move',
+    description: 'Selects one object alone and makes the next one-finger drag move it wherever the drag starts, as Move in a finger\'s map menu does.',
+    args: [objectNamed('The id of the placed object to move.')],
+    invoke({ object }) {
+      const target = menuTarget({ kind: 'object', id: String(object) }, store());
+      if (!target?.movable) return refuse(target ? 'That object cannot be moved.' : NO_OBJECT);
+      latchMove(String(object));
+      return 'The next one-finger drag moves the object.';
+    },
+  },
+  {
+    id: 'selection.latch_multi', effect: 'change', target: 'map', labelKey: 'shortcut.multi_select',
+    description: 'Selects one object alone and turns touch multi-select on, so taps add and remove and a drag bands, as Multi-select in a finger\'s map menu does.',
+    args: [objectNamed('The id of the placed object to start from.')],
+    invoke({ object }) {
+      if (!menuTarget({ kind: 'object', id: String(object) }, store())?.object) return refuse(NO_OBJECT);
+      latchMultiSelect(String(object));
+      return 'Multi-select is on with the object selected.';
     },
   },
   {

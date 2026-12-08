@@ -66,6 +66,8 @@ Turning off Title and description omits only the map's title and description. Th
 
 When Importability is enabled and code generation succeeds, the image includes a PetitGlyph ribbon containing terrain, water, roads, objects and planning annotations, including zones, tags, routes and the annotation layer's visibility and lock state. It may also contain generation parameters, export time, format versions and summary information about AI or procedural generation.
 
+A blueprint exported as a Share Image also includes a PetitGlyph ribbon. Its blueprint code contains each blueprint's name, author, adapted-from credit, folder, library identifier and save time, along with its terrain and objects, the export time and the format version; with Show authors as Anonymous turned on, the code leaves out the author. Anyone with a usable blueprint code can restore the blueprints it contains.
+
 Newly exported codes no longer store the image title; older images may still contain that field. Anyone with a usable code can restore the map data it contains.
 
 **Turning off Show annotations does not remove annotations from the code.** To share just the picture, choose Plain image or turn off Importability. Plain images still display their visible text and designs. Map codes are stored in pixels, so removing ordinary file metadata does not remove them.

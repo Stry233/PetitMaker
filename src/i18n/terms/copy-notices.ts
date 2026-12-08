@@ -20,15 +20,18 @@ export function copyNotices(t: Translate, { copied, leftOut, blueprint = false }
   return out;
 }
 
-/** What placing a copy came to: placed nearby, no room, members left out at their limit, members
- *  this release does not know. */
+/** What placing a copy came to: placed nearby, no room, members merged into the same objects
+ *  standing there (all of them when nothing was `placed`), members left out at their limit,
+ *  members this release does not know. */
 export function pasteNotices(
   t: Translate,
-  { nearby, noRoom, capped, unknown = 0 }: { nearby: boolean; noRoom: boolean; capped: number; unknown?: number },
+  { nearby, noRoom, capped, unknown = 0, placed = [], merged = [] }:
+  { nearby: boolean; noRoom: boolean; capped: number; unknown?: number; placed?: readonly string[]; merged?: readonly string[] },
 ): CopyNotice[] {
   const out: CopyNotice[] = [];
   if (noRoom) out.push({ text: t('paste.no_room'), tone: 'warning' });
   if (nearby) out.push({ text: t('paste.nearby'), tone: 'info' });
+  if (merged.length > 0) out.push({ text: placed.length > 0 ? t('paste.merged', { n: merged.length }) : t('paste.merged_all'), tone: 'info' });
   if (capped > 0) out.push({ text: t('paste.capped', { n: capped }), tone: 'info' });
   if (unknown > 0) out.push({ text: t('paste.unknown', { n: unknown }), tone: 'info' });
   return out;

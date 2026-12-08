@@ -1,10 +1,11 @@
-import { Pill } from '../../primitives/Pill';
-import { providerName } from '../../../i18n/terms/providers';
 /*
  * The post-setup connection surface: provider, custom endpoint, model and oversight, in that
  * dependency order, without changing the session phase. Connection changes apply to the next job;
  * oversight changes apply at the next tool call.
  */
+import { Pill } from '../../primitives/Pill';
+import { providerName } from '../../../i18n/terms/providers';
+import { useSizeGlide } from '../../primitives/use-size-glide';
 import { EffortControl } from './EffortControl';
 import { ModelPicker } from './ModelPicker';
 import {
@@ -13,6 +14,7 @@ import {
 } from '../../../agent/panel';
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { useT } from '../../../i18n/context';
+import type { I18nKey } from '../../../i18n/keys';
 import { FloatMenu, type FloatMenuItem } from '../../primitives/FloatMenu';
 import { InfoLine } from '../../primitives/InfoLine';
 import { ConfirmPill } from '../parts/ConfirmPill';
@@ -23,8 +25,6 @@ import { DANGER_INK, INK, PLATE_INK } from '../../design/tokens';
 import { roleFont } from '../../design/text-weight';
 import { ActionButton } from '../../primitives/ActionButton';
 import { Icon } from '../parts/sprite';
-import { motion } from 'framer-motion';
-import { framerMotion } from '../../design/motion';
 import { connectionGaps, useAgentConnection } from '../../../agent/boot';
 import { useEndpointReading } from './use-endpoint-reading';
 import { EndpointField } from '../parts/EndpointField';
@@ -34,6 +34,14 @@ import {
   PROVIDER_ROSTER, WRAP_STYLE,
 } from './setup-parts';
 import { showToast } from '../../../platform/channels/toast-bus';
+
+/** The verdict line under the address field, by what the endpoint reading found. */
+const ENDPOINT_NOTES: Record<NonNullable<ReturnType<typeof useEndpointReading>['endpointNote']>, I18nKey> = {
+  invalid: 'agent.setup_endpoint_invalid',
+  http: 'agent.setup_endpoint_http',
+  unavailable: 'agent.setup_list_unavailable',
+  blocked: 'agent.banner_cors',
+};
 
 interface ManageScreenProps {
   /** How many settled records the clear verb would take. 0 disables it. */
@@ -95,8 +103,9 @@ export function ManageScreen({
     label: index === 0 ? t('agent.setup_default_model_entry', { name: prettyModel(id) }) : prettyModel(id),
   }));
   /** The verdict under the address field; empty where the address answered. */
-  const endpointNote = endpoint.endpointNote === 'invalid' ? t('agent.setup_endpoint_invalid')
-    : endpoint.endpointNote === 'unavailable' ? t('agent.setup_list_unavailable') : '';
+  const endpointNote = endpoint.endpointNote === null ? '' : t(ENDPOINT_NOTES[endpoint.endpointNote]);
+  // A measured glide, not Framer's `height: 'auto'`, which misreads the panel's CSS zoom.
+  const { ref: noteBox } = useSizeGlide({ axis: 'height', motionId: 'panel.detail.unfold', change: endpointNote });
 
   const clearQuestion = stoppable ? 'agent.setup_manage_clear_pause_q' : 'agent.setup_manage_clear_q';
   const anonymous = provider === 'custom' && settings.customAuth === 'none';
@@ -150,12 +159,7 @@ export function ManageScreen({
             />
             {/* The verdict line opens on the shared unfold beat rather than pushing the model row
                 down in one frame; the node stays mounted either way (the quiet is a verdict). */}
-            <motion.div
-              initial={false}
-              animate={{ height: endpointNote === '' ? 0 : 'auto' }}
-              transition={framerMotion('panel.detail.unfold')}
-              style={{ overflow: 'hidden' }}
-            >
+            <div ref={noteBox} style={{ overflow: 'hidden', height: endpointNote === '' ? 0 : undefined }}>
             <div
               data-testid="manage-endpoint-note"
               style={{
@@ -166,7 +170,7 @@ export function ManageScreen({
             >
               {endpointNote}
             </div>
-            </motion.div>
+            </div>
             </div>
           </>
         )}

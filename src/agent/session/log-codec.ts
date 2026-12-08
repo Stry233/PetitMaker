@@ -1,9 +1,7 @@
 /**
  * The stored session envelope: a versioned copy of the log without provider raw blocks or result
- * images, reasoning kept as bounded digests, rule messages read under their current keys and a
- * loop-authored note marked as one.
+ * images, reasoning kept as bounded digests and a loop-authored note marked as one.
  */
-import { BASE_SUPPORT } from '../../core/game/profile';
 import { deepFreeze, eventsOf, type SessionLog } from '../core/log';
 import { NOTE_MARK } from '../core/nudges';
 import { REASONING_EXCERPT_CHARS, type Part, type SessionEvent } from '../core/types';
@@ -25,32 +23,12 @@ function digestReasoning(p: Part): Part {
   };
 }
 
-/** Rule message keys that 1.4 assistant logs stored under earlier names, with the params their
- *  current copy reads. */
-const RENAMED_RULE_MESSAGES: Readonly<Record<string, { message: string; params?: Record<string, number> }>> = {
-  'error.need_3x3_base': { message: 'error.need_base_support', params: { window: BASE_SUPPORT.window, reach: BASE_SUPPORT.reach } },
-  'error.ground_under_plaza': { message: 'error.ground_under_object' },
-  'error.tree_too_close': { message: 'error.too_close_same_kind' },
-};
-
-type Violation = NonNullable<NonNullable<Extract<SessionEvent, { kind: 'toolResult' }>['detail']>['violations']>[number];
-
-function renameViolation(v: Violation): Violation {
-  const renamed = RENAMED_RULE_MESSAGES[v.message];
-  if (!renamed) return v;
-  const params = renamed.params ? { ...renamed.params, ...v.params } : v.params;
-  return { ruleId: v.ruleId, message: renamed.message, ...(params ? { params } : {}) };
-}
-
-/** A stored event with its rule messages under their current keys, and a failed result that was a
- *  loop-authored note carrying `detail.loopNote`, which results stored before that field lack. */
+/** A stored event with a failed result that was a loop-authored note carrying `detail.loopNote`,
+ *  which results stored before that field lack. */
 function upgradeStored(e: SessionEvent): SessionEvent {
   if (e.kind !== 'toolResult') return e;
-  const violations = e.detail?.violations;
-  const renamed = e.detail && violations?.some((v) => v.message in RENAMED_RULE_MESSAGES)
-    ? { ...e, detail: { ...e.detail, violations: violations.map(renameViolation) } } : e;
-  if (!renamed.isError || renamed.detail?.loopNote || !renamed.content.trimStart().startsWith(NOTE_MARK)) return renamed;
-  return { ...renamed, detail: { ...renamed.detail, loopNote: true } };
+  if (!e.isError || e.detail?.loopNote || !e.content.trimStart().startsWith(NOTE_MARK)) return e;
+  return { ...e, detail: { ...e.detail, loopNote: true } };
 }
 
 function stripForStorage(e: SessionEvent): SessionEvent {
@@ -62,9 +40,22 @@ function stripForStorage(e: SessionEvent): SessionEvent {
   return copy as unknown as SessionEvent;
 }
 
+/** Each frozen event's stored JSON: an event never changes once appended, so a save while a job runs
+ *  encodes only the events appended since the last one. */
+const storedJson = new WeakMap<SessionEvent, string>();
+
+function storedEventJson(e: SessionEvent): string {
+  const hit = storedJson.get(e);
+  if (hit !== undefined) return hit;
+  const json = JSON.stringify(stripForStorage(e));
+  if (Object.isFrozen(e)) storedJson.set(e, json);
+  return json;
+}
+
+/** `JSON.stringify` of the `StoredEnvelope`, assembled from the events' cached encodings. */
 export function serializeLog(log: SessionLog): string {
-  const envelope: StoredEnvelope = { v: LOG_VERSION, events: eventsOf(log).map(stripForStorage), nextSeq: log.nextSeq };
-  return JSON.stringify(envelope);
+  const events = eventsOf(log).map(storedEventJson).join(',');
+  return `{"v":${JSON.stringify(LOG_VERSION)},"events":[${events}],"nextSeq":${JSON.stringify(log.nextSeq)}}`;
 }
 
 /** The log a stored envelope holds, or null when it is unreadable, of another version or invalid. */

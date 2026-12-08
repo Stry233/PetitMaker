@@ -12,7 +12,7 @@ import { SELECTABLE_ANNOTATION_TAGS } from '../../../../config/annotation-tags';
 import { type AnnotationTool } from '../../../../state/editing/vocabulary';
 import { shapeTakesSize } from '../../../../state/editing/edit-mode';
 import { contextKeysDoing, toolbarLabel } from '../../../../state/keymap/toolbar';
-import { approvedTexts, onTextVerdicts, textVerdictsVersion } from '../../../../state/text-verdicts';
+import { onTextVerdicts, shownCustomTags, textVerdictsVersion } from '../../../../state/text-verdicts';
 import { RenderBoundary } from '../../../primitives/RenderBoundary';
 import { ChunkNotice } from '../../../chrome/guards/FailureNotice';
 import { useSurfaceScope } from '../../../primitives/surface-scope';
@@ -177,7 +177,6 @@ export function useNotesToolbar(): ToolbarSpec {
     pills: NOTE_TOOLS.map((cell, i) => ({ id: cell.slot, node: <ToolPill glyph={cell.glyph} label={t(cell.labelKey)}
       helpTarget={{ page: 'notes', anchor: `notes-${cell.tool === 'erase' ? 'edit' : cell.tool}` }} commandId={cell.commandId}
       active={tool === cell.tool} centre={toolPillCentre(i, activeIndex)} onSelect={() => run(cell.commandId)} /> })),
-    activePill: NOTE_TOOLS[activeIndex]?.slot ?? null,
     options, trailing,
   };
 }
@@ -231,9 +230,8 @@ function TagRow() {
   const epoch = useEditorStore((s) => s.annotationsEpoch);
   const map = useEditorStore((s) => s.gridState);
   const verdicts = useSyncExternalStore(onTextVerdicts, textVerdictsVersion);
-  const allCustom = useVersioned(() => [...(map?.annotations?.customTags ?? [])], [map, epoch]);
   // The verdicts version stands in for the store the approval reads.
-  const custom = useVersioned(() => approvedTexts(allCustom), [allCustom, verdicts]);
+  const custom = useVersioned(() => shownCustomTags(map), [map, epoch, verdicts]);
   const [adding, setAdding] = useState(false);
   const [removeAsked, setRemoving] = useState(false);
   const addRef = useRef<HTMLButtonElement>(null);

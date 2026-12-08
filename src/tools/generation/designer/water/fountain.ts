@@ -66,7 +66,7 @@ export interface FountainCourt {
 
 interface FountainInput {
   t: TerrainPlan;
-  grass: Uint8Array;
+  paintable: Uint8Array;
   flat: Uint8Array;
   plan: DesignPlan;
   /** Where the streets are going to be, so a court stands at something a visitor walks to. */
@@ -253,7 +253,7 @@ function search(
 function fits(
   input: FountainInput, centre: MacroCoord, spec: FountainSpec, court: number,
 ): Site | null {
-  const { t, grass, flat, ceiling } = input;
+  const { t, paintable, flat, ceiling } = input;
   const half = spec.radius + court;
   const rect: Rect = { x: centre.x - half, y: centre.y - half, w: 2 * half + 1, h: 2 * half + 1 };
   if (rect.x < 1 || rect.y < 1 || rect.x + rect.w >= t.width || rect.y + rect.h >= t.height) return null;
@@ -261,12 +261,12 @@ function fits(
   if (spec.figure >= 0 && tier + 1 > ceiling) return null;
   for (let y = rect.y; y < rect.y + rect.h; y++) {
     for (let x = rect.x; x < rect.x + rect.w; x++) {
-      if (!freeAt({ t, grass, flat }, x, y, tier)) return null;
+      if (!freeAt({ t, paintable, flat }, x, y, tier)) return null;
     }
   }
   const { water, figure } = fountainCells(spec, centre);
   if (water.length === 0) return null;
-  if (!cellsFit(t, grass, flat, water, tier)) return null;
+  if (!cellsFit(t, paintable, flat, water, tier)) return null;
   // Measured from the water, not from the court around it. A court arrives when pavement stands
   // within its own reach of the body — which is what "composed in relation to the space"
   // means — and the court margin is up to `court` cells wider on every side, so a site satisfied

@@ -3,7 +3,6 @@ import { presence } from '../../design/motion';
 import { helpAttributes, type HelpTarget } from '../../primitives/help-target';
 import { ActionButton } from '../../primitives/ActionButton';
 import { MapCaption } from './MapCaption';
-import { useLayoutEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { useNameReveal } from '../../primitives/use-name-reveal';
 import { TouchReach } from '../../primitives/TouchReach';
@@ -37,31 +36,6 @@ export function toolPillCentre(index: number, activeIndex: number): number {
     + (activeIndex === index ? TOOL_PILL_GROWTH / 2 : 0);
 }
 
-/** The plate an inactive pill stands on, and the same cream with no body, so the armed plate under
- *  the row shows through the armed pill. */
-const PLATE_CLEAR = `${PLATE}00`;
-
-/**
- * The armed tool's plate, one element under the whole pill row, sliding to the pill just chosen.
- * Pills are uniform except the armed one's growth, so its place follows from its index alone.
- */
-export function ToolHighlight({ index }: { index: number }) {
-  const slide = useTransition('tool.highlight.slide');
-  const shown = index >= 0;
-  const wasShown = useRef(shown);
-  const lastAt = useRef(Math.max(0, index));
-  const at = shown ? index : lastAt.current;
-  // Appearing from nothing armed starts on the pill itself rather than sliding in from the last one.
-  const arriving = shown && !wasShown.current;
-  useLayoutEffect(() => { wasShown.current = shown; if (shown) lastAt.current = index; });
-  const place = { duration: 0 };
-  return <motion.span data-tool-highlight aria-hidden initial={false}
-    animate={{ left: at * (TOOL_PILL_WIDTH + TOOL_PILL_GAP), opacity: shown ? 1 : 0 }}
-    transition={arriving ? { ...slide, left: place } : slide}
-    style={{ position: 'absolute', top: -PLATE_PAD.y, height: PILL_H, width: TOOL_PILL_WIDTH + TOOL_PILL_GROWTH,
-      borderRadius: radii.pill, background: ACTIVE, pointerEvents: 'none' }}/>;
-}
-
 /** Where a toolbar control's caption stands, under its plate. */
 export const CAPTION_TOP = CELL_BOX.h + PLATE_PAD.y + 5;
 
@@ -88,6 +62,7 @@ export function ToolPill({ helpTarget, tourTarget, glyph, label, commandId, acti
   glyph: Glyph; label: string; commandId?: string;
   active: boolean; centre: number; onSelect: () => void;
 }) {
+  // The yellow is this pill's own plate: arming another pill turns this one cream as that one turns yellow.
   const transition = useTransition('tool.plate.shape');
   const reduced = useReducedMotionConfig();
   // Unarmed, the pill shows its glyph alone, so it names itself; armed, its caption names it.
@@ -98,7 +73,7 @@ export function ToolPill({ helpTarget, tourTarget, glyph, label, commandId, acti
     style={{ position: 'relative', height: CELL_BOX.h, flex: 'none' }}>
     <ActionButton {...helpAttributes(helpTarget)} {...name.bind} interaction="action" aria-label={label} aria-pressed={active}
       onClick={onSelect}
-      initial={false} animate={{ backgroundColor: active ? PLATE_CLEAR : PLATE }} transition={transition}
+      initial={false} animate={{ backgroundColor: active ? ACTIVE : PLATE }} transition={transition}
       style={{ ...btnReset, position: 'absolute', top: -PLATE_PAD.y, width: '100%', height: PILL_H,
         borderRadius: radii.pill, display: 'grid', placeItems: 'center', pointerEvents: 'auto', cursor: cursors.clickable }}>
       <GlyphSwap glyph={glyph}/>

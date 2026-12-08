@@ -8,7 +8,7 @@
  * the objects: a scratch copy of a map (`scratchGrid`), which shares its source's Map with cells of
  * its own, reads the source's index instead of indexing every object again. A copy with a Map of its
  * own (`cloneGridState`) has an index of its own, except a probe with a few objects taken off
- * (`rules/legality.ts:viewWithout`), whose index is its source's with those entries dropped.
+ * (`state/view-without.ts:viewWithout`), whose index is its source's with those entries dropped.
  *
  * Freshness: keyed on `state.objectsVersion`, bumped at every object mutation
  * site (command-apply and the placer's temporary self-removal). The size check

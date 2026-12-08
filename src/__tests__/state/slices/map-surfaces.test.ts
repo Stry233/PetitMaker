@@ -1,5 +1,5 @@
-/** The map's menu and the delete question stand over what they were opened on: the map as it was,
- *  the mode and arming, and a target the map still holds. Any of them moving closes them. */
+/** The map's menu stands over what it was opened on: the map as it was, the mode and arming, and a
+ *  target the map still holds. Any of them moving closes it. */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useEditorStore } from '../../../state/store';
 import { resetStore } from '../../_support/store';
@@ -23,42 +23,38 @@ beforeEach(() => {
   tree = { kind: 'object', id: 'tree' };
 });
 
-const openBoth = () => {
-  s().setContextMenu({ x: 10, y: 10, target: tree, mode: 'pc' });
-  s().setDeletePopover(tree);
-};
+const openMenu = () => { s().setContextMenu({ x: 10, y: 10, target: tree, mode: 'pc' }); };
 
-describe('the map menu and the delete question', () => {
-  it('[EDIT-78] close as an undo takes their object away, so Delete answers again', () => {
-    openBoth();
+describe('the map menu', () => {
+  it('[EDIT-78] closes as an undo takes its object away, so Delete answers again', () => {
+    openMenu();
     RUN['history.undo'](ctx);
-    expect([s().contextMenu, s().deletePopover]).toEqual([null, null]);
+    expect(s().contextMenu).toBeNull();
     RUN['history.redo'](ctx);
     s().setSelection([tree]);
     RUN['selection.delete'](ctx);
-    expect(s().deletePopover).toEqual(tree);
+    expect(s().gridState!.objects.has('tree')).toBe(false);
   });
 
-  it('[EDIT-78] close as any edit, undo or redo moves the map under them', () => {
-    openBoth();
+  it('[EDIT-78] closes as any edit, undo or redo moves the map under it', () => {
+    openMenu();
     s().commandExecutor!.execute(paintTerrainCommand([{ x: 10, y: 10 }], TerrainType.Mountain, 1));
-    expect([s().contextMenu, s().deletePopover]).toEqual([null, null]);
+    expect(s().contextMenu).toBeNull();
   });
 
-  it('[EDIT-78] close as the mode changes', () => {
-    openBoth();
+  it('[EDIT-78] closes as the mode changes', () => {
+    openMenu();
     s().setEditMode({ mode: 'mountain' });
-    expect([s().contextMenu, s().deletePopover]).toEqual([null, null]);
+    expect(s().contextMenu).toBeNull();
   });
 
-  it('[EDIT-78] stand on a store update that changes none of it', () => {
-    openBoth();
+  it('[EDIT-78] stands on a store update that changes none of it', () => {
+    openMenu();
     s().setShowLayerNumbers(!s().showLayerNumbers);
     expect(s().contextMenu?.target).toEqual(tree);
-    expect(s().deletePopover).toEqual(tree);
   });
 
-  it("[EDIT-42] keep the finger's menu standing through its own quarter turn", () => {
+  it("[EDIT-42] keeps the finger's menu standing through its own quarter turn", () => {
     s().setContextMenu({ x: 10, y: 10, target: tree, mode: 'touch' });
     turnObjectQuarter('tree');
     expect(s().contextMenu?.target).toEqual(tree);
@@ -66,7 +62,7 @@ describe('the map menu and the delete question', () => {
     expect(s().contextMenu, 'an edit of anything else still closes it').toBeNull();
   });
 
-  it("[EDIT-42] keep the finger's menu through the 3D view's re-anchoring after its own turn, never through a pan or zoom", () => {
+  it("[EDIT-42] keeps the finger's menu through the 3D view's re-anchoring after its own turn, never through a pan or zoom", () => {
     s().setContextMenu({ x: 10, y: 10, target: tree, mode: 'touch' });
     turnObjectQuarter('tree');
     // The 3D view re-anchors its chrome a frame after an object edit, its camera standing still.
@@ -76,31 +72,31 @@ describe('the map menu and the delete question', () => {
     expect(s().contextMenu, 'a pan or zoom still closes it').toBeNull();
   });
 
-  it('[EDIT-78] close as a carry of the armed card starts, though their object is not selected', () => {
+  it('[EDIT-78] closes as a carry of the armed card starts, though its object is not selected', () => {
     s().setEditMode({ mode: 'object', arm: { kind: 'item', itemId: 'tree-apple' } });
-    openBoth();
+    openMenu();
     const carry = carryItem('tree-apple', { pointerId: 1, surface: null, onEnd: () => {} });
-    expect([s().contextMenu, s().deletePopover]).toEqual([null, null]);
+    expect(s().contextMenu).toBeNull();
     carry?.cancel();
   });
 
-  it('[EDIT-78] close as Blueprint\'s explorer unfolds', () => {
+  it('[EDIT-78] closes as Blueprint\'s explorer unfolds', () => {
     s().setEditMode({ mode: 'blueprint' });
-    openBoth();
+    openMenu();
     s().unfoldBlueprintExplorer([]);
-    expect([s().contextMenu, s().deletePopover]).toEqual([null, null]);
+    expect(s().contextMenu).toBeNull();
   });
 
-  it('[EDIT-78] close as the view moves or zooms under them, with no surface of theirs mounted', () => {
-    openBoth();
+  it('[EDIT-78] closes as the view moves or zooms under it, with no surface of its own mounted', () => {
+    openMenu();
     s().eventBus.emit('viewport-changed', { zoom: 1.1 });
-    expect([s().contextMenu, s().deletePopover]).toEqual([null, null]);
+    expect(s().contextMenu).toBeNull();
   });
 
-  it('[EDIT-78] close as the floor their object stands on is hidden, though it is not selected', () => {
-    openBoth();
+  it('[EDIT-78] closes as the floor its object stands on is hidden, though it is not selected', () => {
+    openMenu();
     s().setLayerVisibility(0, false);
-    expect([s().contextMenu, s().deletePopover]).toEqual([null, null]);
+    expect(s().contextMenu).toBeNull();
   });
 });
 
@@ -115,7 +111,6 @@ describe('Delete on what is locked', () => {
       for (const press of [() => RUN['selection.delete'](ctx), pressSelectionDelete, () => deleteMenuObject('tree')]) {
         s().setSelection([tree]);
         press();
-        expect(s().deletePopover).toBeNull();
         expect(s().gridState!.objects.has('tree')).toBe(true);
         expect(s().selection).toEqual([tree]);
       }

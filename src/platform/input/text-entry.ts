@@ -12,11 +12,11 @@ export function isTextEntry(el: EventTarget | null | undefined): boolean {
 const TYPED_INPUTS: ReadonlySet<string> = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number']);
 
 /** Whether focusing `el` raises a software keyboard on a touch device: a text entry other than a
- *  select, a slider, a checkbox or a picker. */
+ *  select, a read-only field, a slider, a checkbox or a picker. */
 export function raisesKeyboard(el: EventTarget | null | undefined): boolean {
   if (!isTextEntry(el)) return false;
   const e = el as Partial<HTMLInputElement>;
-  if (e.tagName === 'SELECT') return false;
+  if (e.tagName === 'SELECT' || e.readOnly === true) return false;
   return e.tagName !== 'INPUT' || TYPED_INPUTS.has(e.type ?? 'text');
 }
 

@@ -14,7 +14,7 @@ import { AlertIcon } from '../../../primitives/line-glyphs';
 import { roleSize } from '../../../design/text-weight';
 import { LOADING_DOT, SHELF_SCALE } from '../../units';
 import { BarText, Plate } from '../bar-atoms';
-import { CARD, CHOSEN, PLATE_BOX } from './generate-shelf';
+import { CARD, CHOSEN, PLATE_BOX } from '../shelf-card';
 import { usePanelTone } from '../bar-panel';
 
 import cardPlate from '../../../../assets/shell/shelf-generate/candidates/roundrect-1.svg';
@@ -124,7 +124,7 @@ const CREAM_PLATE: CSSProperties = {
 /** The two plates and the picture between them, filling whatever box the caller gives. */
 export function CardFace({ shot, waited, placeholder, bare = false, face }: {
   shot: string | null | undefined;
-  /** What the picture with its plate wears where a morph finds it as another arrangement's picture (`primitives/morph.ts:MORPH_FACE_ATTR`). */
+  /** What the picture with its plate wears where a morph finds it as another arrangement's picture (`primitives/morph:MORPH_FACE_ATTR`). */
   face?: Record<string, string>;
   /** The picture alone, filling the box with `radii.field` corners, without the two plates. */
   bare?: boolean;

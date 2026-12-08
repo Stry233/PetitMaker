@@ -75,7 +75,7 @@ export const BUILD_PAGES: readonly HelpPage[] = [
       { kind: 'prose', anchor: 'objects-batch', titleKey: 'help.objects.batch_t', bodyKeys: ['help.objects.batch_b1', 'help.objects.batch_b2'] },
       {
         kind: 'prose', anchor: 'objects-brush', titleKey: 'help.objects.brush_t',
-        bodyKeys: ['help.objects.brush_b1', 'help.objects.brush_b2', 'help.objects.brush_b3'],
+        bodyKeys: ['help.objects.brush_b1', 'help.objects.brush_b2', 'help.objects.brush_b3', 'help.objects.brush_b4'],
       },
       { kind: 'keys', anchor: 'objects-brush-keys', titleKey: 'help.share.keys_t', rows: [
         { doKey: 'objects.place', tokens: [{ kind: 'cmd', id: 'tool.brush' }] },
@@ -133,7 +133,7 @@ export const BUILD_PAGES: readonly HelpPage[] = [
       { kind: 'prose', anchor: 'select-kinds', titleKey: 'help.select.kinds_t', bodyKeys: ['help.select.kinds_b1'] },
       { kind: 'prose', anchor: 'select-rotate', titleKey: 'help.select.rotate_t', bodyKeys: ['help.select.rotate_b1'] },
       { kind: 'prose', anchor: 'select-menu', titleKey: 'help.select.menu_t', bodyKeys: ['help.select.menu_b1'] },
-      { kind: 'prose', anchor: 'select-confirm', titleKey: 'help.select.confirm_t', bodyKeys: ['help.select.confirm_b1'] },
+      { kind: 'prose', anchor: 'select-delete', titleKey: 'help.select.delete_t', bodyKeys: ['help.select.delete_b1'] },
       { kind: 'prose', anchor: 'select-locked', titleKey: 'help.select.locked_t', bodyKeys: ['help.select.locked_b1'] },
       { kind: 'keys', anchor: 'select-keys', titleKey: 'help.share.keys_t', rows: [
         { doKey: 'shortcut.rotate_cw', tokens: [{ kind: 'cmd', id: 'selection.rotate_cw' }] },

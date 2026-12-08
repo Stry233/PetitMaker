@@ -19,9 +19,10 @@ import { DEFAULT_MAP } from '../../../../config/maps';
 import { GRIDS, PLACEMENT_GRID, TERRAIN_GRID } from '../../../../core/game/profile';
 import type { GridId } from '../../../../core/grid/grids';
 import { CHUNK_GRID_STYLE } from '../../../../view/shared/grid/reference-grid';
-import type { GridMode } from '../../../../platform/storage/prefs';
+import type { GridMode, MotionPref } from '../../../../platform/storage/prefs';
 import { resolveReducedMotion } from '../../../../platform/storage/facts';
-import { cursorArt } from '../../../../assets/cursors/cursor-art';
+import { CURSOR_SIZE } from '../../../../assets/cursors/cursor-spec';
+import { picturedCursor } from '../../../design/cursors/pictured-cursor';
 import { iconUrl } from '../../../../assets/icon-urls';
 import { useOsReducedMotion } from '../../../session/use-motion-enabled';
 
@@ -296,8 +297,6 @@ export const stepStyle = (on: boolean): CSSProperties => ({
 
 export const stepName: CSSProperties = { ...roleFont('chip'), fontFamily: font.family, color: skin.plateInk };
 
-export type MotionPref = 'system' | 'reduced' | 'full';
-
 /** A map cell as the motion sample: its top face the ground's colour over a band one mountain step
  *  deeper, drawn flat like the map. */
 const CELL = (
@@ -364,12 +363,24 @@ export const choiceStyle = (on: boolean): CSSProperties => ({
   color: skin.plateInk,
 });
 
+/** The square each choice's arrow is drawn in. */
+const ARROW_PICTURE_PX = 24;
+
 /** The OS arrow, drawn — a CSS `cursor` keyword cannot be shown as an image, so the choice shows
  *  a generic arrow silhouette next to the app's real painted art. */
 export const SYSTEM_ARROW = (
-  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden>
+  <svg width={ARROW_PICTURE_PX} height={ARROW_PICTURE_PX} viewBox="0 0 24 24" aria-hidden>
     <path d="M6 3 L6 17.5 L9.8 14.4 L12.2 20 L14.9 18.8 L12.5 13.4 L17.5 13 Z" fill={ON_DARK} stroke={FRAME_INK} strokeWidth={1.4} strokeLinejoin="round" />
   </svg>
 );
 
-export const PAINTED_ARROW_URL = cursorArt('default');
+const painted = picturedCursor('default');
+const paintedScale = ARROW_PICTURE_PX / CURSOR_SIZE;
+
+/** The app's painted arrow in that square, at the share of its live size the square is of the
+ *  32 px tile, so the arrow stands as large as the system one beside it. */
+export const PAINTED_ARROW = painted && (
+  <span aria-hidden style={{ width: ARROW_PICTURE_PX, height: ARROW_PICTURE_PX, flex: 'none' }}>
+    <img src={painted.url} alt="" width={painted.width * paintedScale} height={painted.height * paintedScale} style={{ display: 'block' }} />
+  </span>
+);

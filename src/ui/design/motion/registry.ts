@@ -38,11 +38,15 @@ const TOUR_CROSS_S = DURATIONS.long;
 /** When a re-arrangement's fades run, as shares of its travel (`CHOREOGRAPHY`). */
 const FADE_SHARES = { outShare: 0.4, inAt: 0.6 } as const;
 
-/** How a re-arrangement (`primitives/morph.ts`) travels: the band, every travelling piece and every
+/** How a re-arrangement (`primitives/morph`) travels: the band, every travelling piece and every
  *  fade on this one decelerating curve and duration, with no overshoot; what only the old arrangement
  *  has fades out where it stands over the first `outShare` of the travel, and what only the new has
  *  fades in where it stands after `inAt` of it, both read off the travel's own progress. */
 const CHOREOGRAPHY = { curve: 'punchy', duration: DURATIONS.base, ...FADE_SHARES } as const;
+
+/** A wide shelf unfolding into its explorer and folding back: a re-arrangement (`CHOREOGRAPHY`) that
+ *  moves a whole surface, so on the whole surface's tier, as a layout-shape morph and a panel opening. */
+const UNFOLD = { ...CHOREOGRAPHY, duration: DURATIONS.long } as const;
 
 /** The plain in-place crossfade a control's drawing or wording changes on. */
 const CONTROL_FADE = { tier: 'inform', curve: 'punchy', duration: DURATIONS.short } as const;
@@ -71,7 +75,7 @@ interface Base {
   /** Fraction of duration used for a flip's departure; undefined uses the full duration. */
   outShare?: number;
   /** For a re-arrangement: the share of its travel after which what only the new arrangement has
-   *  fades in where it stands (`primitives/morph.ts`); undefined fades it in as `outShare` ends. */
+   *  fades in where it stands (`primitives/morph`); undefined fades it in as `outShare` ends. */
   inAt?: number;
   /** Optional departure curve when it differs from the landing curve. */
   outCurve?: CurveId;
@@ -86,7 +90,7 @@ interface Base {
 }
 
 /** A pointer-feedback state, as Framer `whileHover`/`whileTap` values. */
-interface PressTarget { scale?: number; y?: number; opacity?: number }
+interface PressTarget { scale?: number; scaleX?: number; scaleY?: number; y?: number; opacity?: number }
 
 /** A motion timed by a curve: a tween with its duration, or a spring carrying its own timing. */
 interface Curved extends Base {
@@ -183,6 +187,10 @@ export const MOTIONS = {
   'press.badge': { ...PRESS, hover: { scale: 1.18 }, press: { scale: 0.9 } },
   /** A control whose feedback is drawn by a part of it (a removal badge) rather than by its own scale. */
   'press.still': { ...PRESS },
+  /** A scrollbar's thumb, across and down: it thickens while the pointer is over its bar and eases back
+   *  part of the way while held, never growing along the track it travels. */
+  'press.scroll-thumb-x': { ...PRESS, hover: { scaleY: 1.3 }, press: { scaleY: 1.15 } },
+  'press.scroll-thumb-y': { ...PRESS, hover: { scaleX: 1.3 }, press: { scaleX: 1.15 } },
   'loading.spinner': { tier: 'inform', curve: 'linear', duration: 0.85, lengthFrom: 'one turn of the ring at a calm working pace', loop: true, says: 'work is in progress' },
   'meter.fill': { tier: 'inform', curve: 'punchy', duration: DURATIONS.base, says: 'the map capacity changed' },
   'modal.dim': { tier: 'inform', curve: 'punchy', duration: DURATIONS.long, says: 'the window is at work and the page waits' },
@@ -219,6 +227,8 @@ export const MOTIONS = {
   'settings.label.morph': { ...CONTROL_FADE, hold: 1.4, says: 'the setting now holds the value the tile names' },
   'control.paint': { tier: 'inform', curve: 'punchy', duration: DURATIONS.quick, says: 'the control state changed' },
   'control.fade': { ...CONTROL_FADE, says: 'the control state changed' },
+  /** An item's picture fading in over the plain block that held its place while its atlas downloaded. */
+  'icon.arrive': { ...CONTROL_FADE, says: 'the picture has arrived' },
   'control.drop': { tier: 'inform', curve: 'punchy', duration: DURATIONS.quick, says: 'the drop target is active' },
   'control.detail': { tier: 'inform', curve: 'punchy', duration: DURATIONS.short, says: 'the selected detail is visible' },
   'control.tint': { tier: 'inform', curve: 'punchy', duration: DURATIONS.quick, says: 'the key state changed' },
@@ -269,7 +279,7 @@ export const MOTIONS = {
    *  time constant; steady play and the loop's restart stand at the clip's own time. */
   'tour.reel.seek': { tier: 'inform', follow: FOLLOW_S, says: 'the reel now plays from here' },
   /** A reel's frame, mark, bars and caption travel from their place in the card to the enlarged plate
-   *  and back (`primitives/morph.ts:morphScope`), the plate growing with them from round the frame; a
+   *  and back (`primitives/morph:morphScope`), the plate growing with them from round the frame; a
    *  caption that re-flows crosses over in `outShare`, and the dim and the mark's glyphs cross over the
    *  whole motion. */
   'tour.reel.enlarge': { tier: 'inform', curve: 'punchy', duration: DURATIONS.long, ...FADE_SHARES, says: 'the demonstration is shown large, or back in its card' },
@@ -296,12 +306,12 @@ export const MOTIONS = {
    *  (a 60 Hz frame closes a fifth of the gap). */
   'ui.zoom.follow': { tier: 'inform', follow: FOLLOW_S, says: 'the interface is resizing to the scale you chose' },
   /** The chrome travels and resizes from its arrangement for the old input mode to the new one's
-   *  (`primitives/morph.ts`), a surface only one mode has fading where it stands (out over `outShare`
+   *  (`primitives/morph`), a surface only one mode has fading where it stands (out over `outShare`
    *  of the travel, in after `inAt`), and content that leaves or re-flows inside a surface crossing
    *  what replaces it over `outShare`; reduced motion steps to the new size. */
   'shell.mode.resize': { tier: 'inform', curve: 'punchy', duration: DURATIONS.long, ...FADE_SHARES, says: 'the interface is sized for the input you are using now' },
   /** The frame's chrome travels from its old arrangement to its new one when the layout shape flips
-   *  (`primitives/morph.ts`), a surface only one arrangement has fading where it stands (out over
+   *  (`primitives/morph`), a surface only one arrangement has fading where it stands (out over
    *  `outShare` of the travel, in after `inAt`), and content that leaves or re-flows inside a surface
    *  crossing what replaces it over `outShare`; reduced motion re-arranges at once. */
   'shell.shape.morph': { tier: 'inform', curve: 'punchy', duration: DURATIONS.long, ...FADE_SHARES, says: 'these are the same controls, standing where the turned screen puts them' },
@@ -329,7 +339,7 @@ export const MOTIONS = {
   /** In a window too narrow for two columns, the page list and the chosen page each fill Help; the
    *  page arrives from the end side and the list from the start side, `amplitude` px away. */
   'help.screen': { tier: 'inform', curve: 'punchy', duration: DURATIONS.base, amplitude: 24, says: 'the window now shows the page list or the chosen page' },
-  'help.highlight': { tier: 'inform', curve: 'punchy', duration: DURATIONS.short, says: 'this is the requested section' },
+  'help.highlight': { tier: 'inform', curve: 'punchy', duration: DURATIONS.short, hold: 0.9, says: 'this is the requested section' },
   'help.highlight.leave': { tier: 'inform', curve: 'punchy', duration: 1.2, lengthFrom: 'the highlight lingers so the eye finds the section after the scroll', says: 'the requested section has been reached' },
   'loading.dots': { tier: 'inform', curve: 'swing', duration: 0.72, lengthFrom: 'one breath of the three dots, the stagger its phase offset', stagger: 0.14, loop: true, says: 'work is in progress' },
   'settings.cell.drop': {
@@ -512,7 +522,8 @@ export const MOTIONS = {
   'item.name.marquee': {
     tier: 'ambient', curve: 'swing', duration: 8, lengthFrom: 'one pass through a long name at a readable pace', loop: true, amplitude: 12,
   },
-  /** A tool plate coordinates its active fill, bounds and optional setting pill. */
+  /** A tool plate coordinates its active fill, bounds and optional setting pill: arming a tool turns
+   *  its own pill yellow and grows it while the pill armed before turns cream and shrinks, in place. */
   'tool.plate.shape': {
     tier: 'inform', curve: 'stiff',
     says: 'this is the tool the map is armed with, and this is what it carries',
@@ -523,35 +534,43 @@ export const MOTIONS = {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
     says: 'this field and the search button are one control',
   },
-  /** The wide object shelf's brush button grows along the names' row into a pill naming the way to
-   *  place while a mouse rests on it, the search field beside it shrinking by as much, and back. */
+  /** A wide shelf's round button beside the search (the object shelf's brush, the Blueprint strip's New
+   *  folder) grows along the names' row into a pill naming what it does while a mouse rests on it, the
+   *  search field beside it shrinking by as much, and back (`shell/bars/use-growing-pill.tsx`). */
   'shelf.brush.expand': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
-    says: 'this is how the next press places',
+    says: 'this is what a press here does',
   },
   /** The upright object shelf's cards travel between its one sideways row and its grid when its room
-   *  crosses two rows (`primitives/morph.ts:morphScope`); a card scrolled out of view fades in over the rest. */
+   *  crosses two rows (`primitives/morph:morphScope`); a card scrolled out of view fades in over the rest. */
   'shelf.layout.morph': {
     tier: 'inform', ...CHOREOGRAPHY,
     says: 'these are the same cards, laid out for the room the panel has now',
   },
-  /** The Blueprint strip unfolds into its library explorer and folds back, wide by its square and
-   *  upright as the panel's handle lets go past the turn, on the band's own curve and duration
-   *  (`CHOREOGRAPHY`): every piece both show travels box to box inside the shelf
-   *  (`primitives/morph.ts:morphScope`) in a lifted layer, a piece of a row rides the piece it stands
+  /** An upright shelf panel's handle let go, tapped or stepped: the panel, its band and what it holds
+   *  settle where the finger set them down or at the stop a throw sent them to, on one spring that sets off at the finger's speed
+   *  (`shell/bars/use-handle-follow.ts`), a turn of the Blueprint strip into its explorer travelling
+   *  on the same clock, with a re-arrangement's fades (`FADE_SHARES`). */
+  'shelf.drawer.settle': {
+    tier: 'inform', curve: 'fling', duration: DURATIONS.long, ...FADE_SHARES,
+    says: 'the panel stands at the height your finger sent it to',
+  },
+  /** The wide Blueprint strip unfolds into its library explorer by its square and folds back, on the
+   *  band's own curve and duration (`UNFOLD`): every piece both show travels box to box inside the shelf
+   *  (`primitives/morph:morphScope`) in a lifted layer, a piece of a row rides the piece it stands
    *  beside, the unfold square rides the band's top right corner, and what only one shows fades where
    *  it stands. */
   'blueprint.library.unfold': {
-    tier: 'inform', ...CHOREOGRAPHY,
+    tier: 'inform', ...UNFOLD,
     says: 'this is the strip, unfolded into the whole library',
   },
   /** The wide object shelf unfolds into its explorer by its square and folds back, as the Blueprint
    *  strip does (`blueprint.library.unfold`, `bars/explorer/UnfoldingShelf.tsx`): the band and every
-   *  piece both show travelling on one curve and duration (`CHOREOGRAPHY`), the category names and
+   *  piece both show travelling on one curve and duration (`UNFOLD`), the category names and
    *  the cards box to box, the square riding the band's top right corner into the fold button, and
    *  what only one shows fading where it stands. */
   'objects.explorer.unfold': {
-    tier: 'inform', ...CHOREOGRAPHY,
+    tier: 'inform', ...UNFOLD,
     says: 'this is the shelf, unfolded to show more of its objects at once',
   },
   /** The open object explorer switches between its grid and its details list, as the Blueprint
@@ -614,15 +633,11 @@ export const MOTIONS = {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
     says: 'this is the same slider, at the length its row has room for',
   },
-  /** The armed tool's plate slides under the row to the tool just chosen. */
-  'tool.highlight.slide': {
-    tier: 'inform', curve: 'stiff',
-    says: 'the map is now armed with this tool instead of that one',
-  },
-  /** The selection plate and option names reshape together without scaling their contents. */
+  /** The chosen option's own plate fades in as its name grows while the option chosen before fades
+   *  its plate out and shrinks its name, in place, without scaling their contents. */
   'tool.option.select': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
-    says: 'this is the selected shape or corner treatment',
+    says: 'this option is now chosen instead of that one',
   },
   /** A custom tag grows into the Notes tag row where it was added. */
   'tag.pill.arrive': {
@@ -877,6 +892,17 @@ export const MOTIONS = {
   'export.preview.swap': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.short,
     says: 'the picture now shows the settings and words you chose',
+  },
+  /** The blueprint share window's plate turns between every image and the one pressed. */
+  'blueprint.share.enlarge': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.short,
+    says: 'the plate shows the one image pressed, or every image again',
+  },
+  /** The ring on a busy button follows how far its run stands: the steps done, and the step running
+   *  against the time it was measured to take. */
+  'button.progress.ring': {
+    tier: 'inform', follow: FOLLOW_S,
+    says: 'the run is this far along',
   },
   /** A refused field shakes horizontally while static error styling preserves the evidence. */
   'stylize.fail.shake': {

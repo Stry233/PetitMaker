@@ -9,7 +9,7 @@ import {
   callFootprint, jobFootprint, PROVIDER_SIGN_INS, type AskRecord, type GateOption, type JobView, type ProviderId, type RepairAct,
 } from '../../agent/panel';
 import {
-  answerStandingGate, clearJobs, gateCellCount, jobsByMap, pickGateOption, recallNote, recordsOf, runRepair, takeBackJob, takeBackTo,
+  answerStandingGate, clearJobs, gateCellCount, jobsByMap, pickGateOption, recallNote, runRepair, takeBackJob, takeBackTo,
 } from '../../agent/panel-runtime';
 import {
   connectionReady, isConnected, panelView, runnerSettings, useAgentConnection, useAgentSession,
@@ -46,9 +46,6 @@ interface PanelColumnProps {
   veiled?: boolean;
 }
 
-/** Hides the panel without pausing or stopping the runner. */
-
-
 /** Renders an option's own footprint when it names a location. */
 function optionThumb(option: GateOption) {
   const box = callFootprint(option.rect);
@@ -76,6 +73,7 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
   const filed = useAgentSession((s) => s.filed);
   // Storage health describes browser persistence rather than a log event.
   const storageNotice = useAgentSession((s) => s.storageNotice);
+  const storageDown = useAgentSession((s) => s.storageNoticeDown);
   // Restored sessions present pending work as a resumption offer.
   const restored = useAgentSession((s) => s.restored);
   const dismissStorageNotice = useAgentSession((s) => s.dismissStorageNotice);
@@ -156,7 +154,12 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
   }, [currentOps]);
 
   /** Separates records from another map from records whose map identity cannot be verified. */
-  const { otherMap, unknownMap } = useMemo(() => jobsByMap(recordsOf(view), liveMapId), [view, liveMapId]);
+  const currentSeq = view.current?.orderSeq;
+  const currentMapId = view.current?.mapId;
+  const { otherMap, unknownMap } = useMemo(() => jobsByMap(
+    currentSeq === undefined ? view.jobs : [...view.jobs, { orderSeq: currentSeq, ...(currentMapId !== undefined ? { mapId: currentMapId } : {}) }],
+    liveMapId,
+  ), [view.jobs, currentSeq, currentMapId, liveMapId]);
 
   /** Compact model and oversight label for the management header. */
   const connectionMeta = joinList(locale, [model === '' ? '' : shortModel(model), t(OVERSIGHT_COPY[settings.oversight].label)]
@@ -192,7 +195,7 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
               ...(liveConnection ? { liveConnection } : {}),
             }}
             records={{
-              filed, cleared, storageNotice, restored,
+              filed, cleared, storageNotice, storageDown, restored,
               ...(undoDepth !== undefined ? { undoDepth } : {}),
               ...(otherMap.size > 0 ? { otherMap } : {}),
               ...(unknownMap.size > 0 ? { unknownMap } : {}),

@@ -5,6 +5,7 @@
  */
 import type { EventBus } from '../../../core/commands/event-bus';
 import type { EditorEvents } from '../../../state/editing/events';
+import { onMapEdited } from '../../../core/commands/map-edits';
 import { useEditorStore } from '../../../state/store';
 import { onCommandHeldChange } from '../../../state/keymap/held';
 import { sameHoverInputs, type HoverProbe } from './hover-probe';
@@ -26,8 +27,7 @@ export function watchResampleTriggers(eventBus: EventBus<EditorEvents>, probe: H
   // Bumped by the map-mutation events, so `hoverInputs` covers them too: they change the answer
   // without changing anything the store subscription can see (the grid mutates in place).
   const onMapChanged = (): void => { probe.mapEpoch++; queueResample(); };
-  eventBus.on('objects-changed', onMapChanged);
-  eventBus.on('cells-changed', onMapChanged);
+  const offMapEdited = onMapEdited(eventBus, onMapChanged);
   // The tool layer once it matches the store, or a brush whose state the store does not show.
   // Straight away, not queued: one mode press is one discrete action, and the store's own
   // subscription has already re-sampled against the tool being left.
@@ -46,8 +46,7 @@ export function watchResampleTriggers(eventBus: EventBus<EditorEvents>, probe: H
   // A held key is not store state, so it announces itself rather than being subscribed to.
   const unsubMultiSelect = onCommandHeldChange('selection.multi', resample);
   return () => {
-    eventBus.off('objects-changed', onMapChanged);
-    eventBus.off('cells-changed', onMapChanged);
+    offMapEdited();
     eventBus.off('tool-synced', onToolSynced);
     eventBus.off('pointer-resample', onToolSynced);
     if (queuedResample) cancelAnimationFrame(queuedResample);

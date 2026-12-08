@@ -7,7 +7,7 @@ import type { MacroCoord } from '../../../core/model/types';
 import type { RowSpan } from '../../../core/grid/cell-spans';
 import type { CurveAnchor } from '../../../core/base/spline';
 import {
-  brushCells, dragShapeCells, dragShapeSpans, expandLine, line4, snapShapeEnd, splineCells, type DragShapeKind,
+  brushCells, dragShapeCells, dragShapeSpans, expandLine, line4, snapShapeEnd, splineCells, type CellLink, type DragShapeKind,
 } from '../../../core/grid/shapes';
 import type { BuildShape } from '../../../state/editing/vocabulary';
 import { GESTURE_TIMING } from '../../../platform/input/gesture-timing';
@@ -131,9 +131,9 @@ class DragShape {
     return this.origin && constrain ? snapShapeEnd(this.origin, pointer, shape) : pointer;
   }
 
-  /** The figure's cells to `end`; `brushSize` widens a line only. */
-  cells(shape: DragShapeKind, end: MacroCoord, brushSize: number): MacroCoord[] {
-    return this.origin ? dragShapeCells(shape, this.origin, end, brushSize) : [];
+  /** The figure's cells to `end`; `brushSize` widens a line only, `outline` keeps an area's edge alone. */
+  cells(shape: DragShapeKind, end: MacroCoord, brushSize: number, outline?: CellLink): MacroCoord[] {
+    return this.origin ? dragShapeCells(shape, this.origin, end, brushSize, outline) : [];
   }
 
   spans(shape: 'rect' | 'circle', end: MacroCoord): RowSpan[] {
@@ -203,12 +203,14 @@ export class ShapeGesture {
     return { cells: shape === 'rect' || shape === 'circle' ? [at] : brushCells(at.x, at.y, brushSize), at };
   }
 
-  /** A dragged figure released at `at`: its cells and its end, the drag cleared; null when no figure
-   *  was being dragged. */
-  releaseFigure(at: MacroCoord, shape: DragShapeKind, brushSize: number, constrain: boolean): { cells: MacroCoord[]; end: MacroCoord } | null {
+  /** A dragged figure released at `at`: its cells (with `outline`, a rectangle's or circle's edge
+   *  alone) and its end, the drag cleared; null when no figure was being dragged. */
+  releaseFigure(
+    at: MacroCoord, shape: DragShapeKind, brushSize: number, constrain: boolean, outline?: CellLink,
+  ): { cells: MacroCoord[]; end: MacroCoord } | null {
     if (!this.drag.active) return null;
     const end = this.drag.end(at, shape, constrain);
-    const cells = this.drag.cells(shape, end, brushSize);
+    const cells = this.drag.cells(shape, end, brushSize, outline);
     this.drag.clear();
     return { cells, end };
   }

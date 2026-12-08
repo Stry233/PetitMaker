@@ -144,6 +144,26 @@ export function islandScene(
   };
 }
 
+/** An island of grass over rows [44, 80) of columns [26, 86) and, across a sand isthmus over rows
+ *  [34, 44) of columns [50, 60), a second lawn over rows [8, 34) of columns [30, 82), each in a
+ *  sand rim three cells wide. */
+export function twoLawnScene(): Scene {
+  const cols = 112;
+  const rows = 96;
+  const ground = new Uint8Array(cols * rows).fill(SEA);
+  const lawns: CellRect[] = [{ x: 26, y: 44, w: 60, h: 36 }, { x: 30, y: 8, w: 52, h: 26 }];
+  const isthmus: CellRect = { x: 50, y: 34, w: 10, h: 10 };
+  const grass = (x: number, y: number) => lawns.some((r) => inRect(r, x, y));
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      let near = inRect(isthmus, x, y);
+      for (let dy = -3; dy <= 3 && !near; dy++) for (let dx = -3; dx <= 3 && !near; dx++) near = grass(x + dx, y + dy);
+      ground[y * cols + x] = grass(x, y) ? GRASS : near ? SAND : SEA;
+    }
+  }
+  return { cols, rows, ground, builds: [], shadows: [], plaza: null, water: [] };
+}
+
 /** A straight south coast: grass over rows [24, 56) of columns [24, 88), a beach down to row 62
  *  and sea beyond, with `deck` standing over the sea. */
 export function coastScene(deck: CellRect | null): Scene {

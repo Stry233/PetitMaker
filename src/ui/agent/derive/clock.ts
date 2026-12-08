@@ -13,9 +13,14 @@ export function fmtClock(secs: number | null): string | null {
 /** What the hero chip says, or null where there is nothing for it to say. */
 interface HeroChipFace { wordKey: I18nKey; clock: string }
 
+/** Whether the folded hero chip has a job to time: one is actively progressing. */
+export function heroChipTimes(view: PanelView): view is PanelView & { current: JobView } {
+  return PHASE[view.phase].running && view.current !== undefined;
+}
+
 /** Folded-character status, only while a job is actively progressing. */
 export function heroChipFace(view: PanelView, now: number): HeroChipFace | null {
-  if (!PHASE[view.phase].running || !view.current) return null;
+  if (!heroChipTimes(view)) return null;
   const clock = fmtClock((now - view.current.orderAt) / 1000);
   if (clock === null) return null;
   return { wordKey: PHASE[view.phase].word, clock };

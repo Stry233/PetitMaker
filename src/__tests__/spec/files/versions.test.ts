@@ -11,13 +11,14 @@ import { placeObjectCommand } from '../../../core/model/command-build';
 import { candidateObject } from '../../../tools/objects';
 import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
 import { doorOf, objectRect } from '../../../state/object-geometry';
-import type { GridState } from '../../../core/model/types';
+import type { GridState, MacroCoord, Rotation } from '../../../core/model/types';
+import { rampOrientation } from '../../../core/domain/terrain/ramp-span';
 import { admitBlueprintRecord, decodeBlueprints, encodeBlueprints, storedBlueprintRecord, type BlueprintRecord } from '../../../io/blueprint';
 import { decodeArrangement, encodeArrangement } from '../../../io/clipboard/payload';
 import { arrangementOf } from '../../../tools/objects';
 import type { BlueprintObject } from '../../../tools/blueprint';
 import { inlandSquare } from '../../_support/legal-maps';
-import { builtMap, exportJson, importCode, importToasts, inspect, installInto, preview, seen, shareCode } from './_files';
+import { CLIFF_RAMPS, builtMap, exportJson, houseInGems, rampStaircase, rampsOnCliffs, importCode, importToasts, inspect, installInto, preview, seen, shareCode } from './_files';
 
 const fixture = (name: string): string => {
   const bytes = readFileSync(`src/__tests__/fixtures/saves/${name}`);
@@ -37,14 +38,91 @@ describe('files from other versions', () => {
   spec('FILE-35', 'opens a map file written before three houses took the game\'s footprints with each door where it stood', async () => {
     const text = fixture('house-footprints-v3.json');
     const { state } = (await preview(text, 'old.json')).preview;
-    // The player's house lost a cell each side of its door, the pine house a row at its back, and the
-    // peach house, turned to face +x, the column away from its door.
-    expect(state.objects.get('my-house')?.position).toEqual({ x: 19, y: 10 });
+    // The player's house lost a cell each side of its door and gained a row at its back, the pine house
+    // lost a row at its back, and the peach house, turned to face +x, the column away from its door.
+    expect(state.objects.get('my-house')?.position).toEqual({ x: 19, y: 9 });
     expect(state.objects.get('pine-house')?.position).toEqual({ x: 29, y: 11 });
     expect(state.objects.get('peach-house')?.position).toEqual({ x: 41, y: 10 });
     expect(state.objects.get('my-door')?.position).toEqual({ x: 21, y: 14 });
     // Saved again, the map opens as it now stands.
     expect(seen((await preview(exportJson(state))).preview.state)).toBe(seen(state));
+  });
+
+  spec('FILE-35', 'opens a map file written with two-cell ramps with each ramp on its cliff and its run a cell further down', async () => {
+    const text = fixture('ramp-footprints-v3.json');
+    const { preview: opened } = await preview(text, 'old.json');
+    // A plateau over rows and columns 75 to 80 and a ramp down each side, written two cells long: the
+    // ramps facing +y and +x stored from their high cells, those facing -y and -x two cells back.
+    const at = (id: string) => opened.state.objects.get(id);
+    expect(at('spec-ramp-grassy-0')).toMatchObject({ rotation: 0, position: { x: 109, y: 80 }, elevation: 1 });
+    expect(at('spec-ramp-park-steps-1')).toMatchObject({ rotation: 90, position: { x: 112, y: 77 }, elevation: 1 });
+    expect(at('spec-ramp-plank-2')).toMatchObject({ rotation: 180, position: { x: 109.5, y: 72 }, elevation: 1 });
+    expect(at('spec-ramp-teak-stair-3')).toMatchObject({ rotation: 270, position: { x: 104, y: 77 }, elevation: 1 });
+    expect(opened.report?.objects ?? []).toEqual([]);
+    for (const o of opened.state.objects.values()) {
+      if (o.id.startsWith('spec-ramp')) expect(objectRect(o)[o.rotation % 180 === 0 ? 'h' : 'w'], o.id).toBe(3);
+    }
+    // Its undo history replays onto the ramps where they now stand.
+    const { deps, installed } = installInto();
+    expect((await preview(text, 'old.json')).commit(deps).status).toBe('imported');
+    let undone = 0;
+    while (installed.executor!.undo()) undone++;
+    expect(undone).toBeGreaterThan(0);
+    for (let i = 0; i < undone; i++) installed.executor!.redo();
+    expect(seen(installed.state!)).toBe(seen(opened.state));
+    expect(seen((await preview(exportJson(opened.state))).preview.state)).toBe(seen(opened.state));
+  });
+
+  spec('FILE-35', 'opens a map file, its undo history, a share code, a blueprint and a copy written before ramps grew with each ramp on its cliff', async () => {
+    const w = rampsOnCliffs();
+    const isRamp = (o: { catalogId: string }) => CLIFF_RAMPS.some((id) => id === o.catalogId);
+    const ends = (objects: Iterable<{ catalogId: string; rotation: Rotation; position: MacroCoord }>) =>
+      [...objects].filter(isRamp).map((o) => {
+        const r = objectRect(o), { spanAxis, highAtStart } = rampOrientation(o.rotation);
+        const [start, len] = spanAxis === 'y' ? [r.y, r.h] : [r.x, r.w];
+        return { id: o.catalogId, cliff: highAtStart ? start : start + len, low: highAtStart ? start + len : start, across: spanAxis === 'y' ? r.x : r.y };
+      }).sort((a, b) => a.id.localeCompare(b.id));
+    const before = ends(w.state.objects.values());
+    // Each ramp a cell longer: its cliff end where it stood, its low end a cell further down.
+    const grown = before.map((e) => ({ ...e, low: e.low + Math.sign(e.low - e.cliff) }));
+    const file = exportJson(w.state, ['annotations', 'history'], { history: { entries: w.sandbox.executor.getUndoEntries(), depth: 'all' } });
+    const code = await shareCode(w.state);
+    const placed = [...w.state.objects.values()].filter(isRamp);
+    const frame = { x: Math.min(...placed.map((o) => Math.floor(o.position.x))) - 2, y: Math.min(...placed.map((o) => Math.floor(o.position.y))) - 2 };
+    const members: BlueprintObject[] = placed.map((o) => ({
+      catalogId: o.catalogId, x: o.position.x - frame.x, y: o.position.y - frame.y, rotation: o.rotation, rise: 0,
+    }));
+    const record: BlueprintRecord = {
+      id: 'ramps', name: 'Ramps', folder: null, author: null, origin: null, savedAt: 1, appVersion: 'spec',
+      body: { w: 16, h: 16, cells: new Array<null>(17 * 17).fill(null), objects: members }, thumbs: { flat: '', lifted: '' },
+    };
+    const blueprint = encodeBlueprints([record]);
+    const copy = encodeArrangement(arrangementOf(members, { x: 0, y: 0 })!);
+    const items = CLIFF_RAMPS.map((id) => getCatalogItem(id)!);
+    for (const item of items) __setCatalogItem({ ...item, height: item.height + 1 });
+    const asMembers = (ms: readonly BlueprintObject[], origin = { x: 0, y: 0 }) =>
+      ms.map((m) => ({ catalogId: m.catalogId, rotation: m.rotation, position: { x: frame.x + origin.x + m.x, y: frame.y + origin.y + m.y } }));
+    try {
+      const { deps, installed } = installInto();
+      expect((await preview(file)).commit(deps).status).toBe('imported');
+      expect(ends(installed.state!.objects.values())).toEqual(grown);
+      let undone = 0;
+      while (installed.executor!.undo()) undone++;
+      for (let i = 0; i < undone; i++) installed.executor!.redo();
+      expect(ends(installed.state!.objects.values())).toEqual(grown);
+      const shared = await importCode(code);
+      if (!shared.ok) throw new Error(shared.error.code);
+      if (shared.kind !== 'map') throw new Error('the code carries blueprints, not a map');
+      expect(ends(shared.state.objects.values())).toEqual(grown);
+      const read = decodeBlueprints(blueprint);
+      if ('error' in read) throw new Error(read.error);
+      expect(ends(asMembers(read.records[0]!.body.objects))).toEqual(grown);
+      const pasted = decodeArrangement(copy);
+      if (pasted.kind !== 'ok' || !pasted.arrangement) throw new Error(pasted.kind);
+      expect(ends(asMembers(pasted.arrangement.members, pasted.arrangement.origin))).toEqual(grown);
+    } finally {
+      for (const item of items) __setCatalogItem(item);
+    }
   });
 
   spec('FILE-35', 'opens a map file, its undo history and a share code written before a house\'s footprint changed with its door where it stood', async () => {
@@ -71,11 +149,82 @@ describe('files from other versions', () => {
       expect(doorOn(installed.state!)).toEqual(door);
       const shared = await importCode(code);
       if (!shared.ok) throw new Error(shared.error.code);
+      if (shared.kind !== 'map') throw new Error('the code carries blueprints, not a map');
       expect(doorOn(shared.state)).toEqual(door);
     } finally {
       __setCatalogItem(house);
     }
   });
+
+  spec('FILE-35', 'opens a map file whose house grew onto what stood around it with the house where its door stood and what it now reaches set aside', async () => {
+    const { w, grow } = houseInGems();
+    const doorOn = (state: GridState) => {
+      const o = [...state.objects.values()].find((v) => v.catalogId === 'building-myhouse')!;
+      return o && doorOf(objectRect(o), o.rotation);
+    };
+    const door = doorOn(w.state);
+    const file = exportJson(w.state);
+    const restore = grow();
+    try {
+      const inspection = await preview(file);
+      expect(doorOn(inspection.preview.state)).toEqual(door);
+      expect(inspection.preview.state.objects.size).toBeLessThan(w.state.objects.size);
+      expect(inspection.preview.report?.objects.map((a) => a.object.catalogId)).not.toContain('building-myhouse');
+    } finally {
+      restore();
+    }
+  });
+
+  for (const down of [{ x: 0, y: 1 }, { x: 1, y: 0 }, { x: 0, y: -1 }, { x: -1, y: 0 }]) {
+    spec('FILE-35', `opens a map file whose upper ramp grew onto the ramp below, facing ${down.x},${down.y}, with one of them on its cliff and only the other set aside`, async () => {
+      const w = rampStaircase(down);
+      const ramps = (state: GridState) => [...state.objects.values()].filter((o) => o.catalogId === 'ramp-teak-stair');
+      const cliff = (o: { position: MacroCoord; rotation: Rotation; catalogId: string }) => {
+        const r = objectRect(o), { spanAxis, highAtStart } = rampOrientation(o.rotation);
+        return spanAxis === 'y' ? (highAtStart ? r.y : r.y + r.h) : (highAtStart ? r.x : r.x + r.w);
+      };
+      const cliffs = new Map(ramps(w.state).map((o) => [o.elevation, cliff(o)]));
+      const file = exportJson(w.state);
+      const item = getCatalogItem('ramp-teak-stair')!;
+      __setCatalogItem({ ...item, height: item.height + 1 });
+      try {
+        const inspection = await preview(file);
+        const standing = ramps(inspection.preview.state);
+        expect(standing).toHaveLength(1);
+        expect(cliff(standing[0]!)).toBe(cliffs.get(standing[0]!.elevation));
+        expect(inspection.preview.report?.objects.map((a) => a.object.elevation)).toEqual([3 - standing[0]!.elevation!]);
+      } finally {
+        __setCatalogItem(item);
+      }
+    });
+  }
+
+  for (const rotation of [0, 90, 180, 270] as const) {
+    spec('FILE-35', `opens a map file written before the Omni-Gallery lost a row, turned ${rotation} degrees, with it on its earlier ground`, async () => {
+      const pavilion = getCatalogItem('facility-pavilion')!;
+      __setCatalogItem({ ...pavilion, width: 6, height: 5 });
+      let file: string, before: ReturnType<typeof objectRect>;
+      try {
+        const w = builtMap();
+        const at = w.openGround(9, 9);
+        const placed = w.place(pavilion.id, at.x + 2, at.y + 2, { rotation });
+        if (!placed.ok) throw new Error(`the Omni-Gallery was refused: ${placed.refusedBy.join(', ')}`);
+        before = objectRect(w.state.objects.get(placed.id!)!);
+        file = exportJson(w.state);
+      } finally {
+        __setCatalogItem(pavilion);
+      }
+      const { preview: opened } = await preview(file);
+      expect(opened.report?.objects ?? []).toEqual([]);
+      const o = [...opened.state.objects.values()].find((v) => v.catalogId === pavilion.id)!;
+      const now = objectRect(o);
+      expect([now.w, now.h]).toEqual(rotation % 180 === 0 ? [pavilion.width, pavilion.height] : [pavilion.height, pavilion.width]);
+      expect(now.x).toBeGreaterThanOrEqual(before.x);
+      expect(now.y).toBeGreaterThanOrEqual(before.y);
+      expect(now.x + now.w).toBeLessThanOrEqual(before.x + before.w);
+      expect(now.y + now.h).toBeLessThanOrEqual(before.y + before.h);
+    });
+  }
 
   spec('FILE-35', 'opens a blueprint file, a stored blueprint and a copy made before a house\'s footprint changed with its door where it stood', () => {
     const house = getCatalogItem('building-myhouse')!;
@@ -133,6 +282,23 @@ describe('files from other versions', () => {
     expect(older.installed.state!.objects.get(plaza.id)?.position).toEqual({ x: plaza.x, y: plaza.y });
   });
 
+  spec('FILE-10', 'opens a map file without its undo history when a house that grew since takes off what stood beside it', async () => {
+    const { w, grow } = houseInGems();
+    const file = exportJson(w.state, ['annotations', 'history'], { history: { entries: w.sandbox.executor.getUndoEntries(), depth: 'all' } });
+    const restore = grow();
+    try {
+      const { deps, installed } = installInto();
+      const outcome = (await preview(file)).commit(deps);
+      if (outcome.status !== 'imported') throw new Error(outcome.status);
+      expect(installed.state!.objects.size).toBeLessThan(w.state.objects.size);
+      expect(outcome.warnings.map((x) => x.kind)).toContain('landmark-cleared');
+      expect(outcome.warnings).toContainEqual({ kind: 'dropped-section', section: 'history' });
+      expect(installed.executor!.canUndo()).toBe(false);
+    } finally {
+      restore();
+    }
+  });
+
   spec('FILE-11', 'refuses a map file written by a newer version, asking the user to update', async () => {
     const file = JSON.parse(exportJson(builtMap().state)) as { version: number };
     file.version = CURRENT_VERSION + 1;
@@ -177,6 +343,7 @@ describe('files from other versions', () => {
     w.state.objects.get(road)!.catalogId = 'road-stone';
     const result = await importCode(await shareCode(w.state));
     if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect([...result.state.objects.values()].filter((o) => o.catalogId === 'path-garden-stone')).toHaveLength(1);
     expect(seen(result.state)).toBe(before);
   });
@@ -219,6 +386,7 @@ describe('files from other versions', () => {
     for (const id of racks) w.state.objects.get(id)!.catalogId = 'building-stall';
     const result = await importCode(await shareCode(w.state));
     if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect([...result.state.objects.values()].filter((o) => o.catalogId === 'other-medium-trading-rack')).toHaveLength(2);
     expect(seen(result.state)).toBe(before);
   });

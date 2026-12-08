@@ -17,6 +17,16 @@ export type RegionCoord = Brand<ChunkXY, 'region'>;
  *  persists a rotation as its index in this order. */
 export const ROTATIONS = [0, 90, 180, 270] as const;
 export type Rotation = typeof ROTATIONS[number];
+/** `q` quarter turns as the 0 to 3 clockwise quarters they come to; negative counts turn back. */
+export function normQuarters(q: number): number {
+  return ((q % 4) + 4) % 4;
+}
+
+/** The clockwise quarter turns from rotation `from` to rotation `to`, 0 to 3. */
+export function quartersBetween(from: Rotation, to: Rotation): number {
+  return normQuarters((to - from) / 90);
+}
+
 /** `r` turned by `quarterTurns` clockwise quarter turns; negative counts turn back. */
 export function turnRotation(r: Rotation, quarterTurns: number): Rotation {
   return ((((r + quarterTurns * 90) % 360) + 360) % 360) as Rotation;
@@ -30,7 +40,7 @@ export interface Orientation { readonly quarters: number; readonly mirror?: bool
  *  turn taken back, so a left-to-right mirror negates the quarters already turned. */
 export function thenOrient(o: Orientation, then: Orientation): Orientation {
   const quarters = then.mirror ? then.quarters - o.quarters : o.quarters + then.quarters;
-  return { quarters: ((quarters % 4) + 4) % 4, mirror: !!o.mirror !== !!then.mirror };
+  return { quarters: normQuarters(quarters), mirror: !!o.mirror !== !!then.mirror };
 }
 
 /** A place in Flip's cycle as the screen shows it: 0 as it began, 1 mirrored left to right, 2 top

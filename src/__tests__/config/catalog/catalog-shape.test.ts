@@ -19,7 +19,7 @@ import { LOCALES } from '../../../core/model/locale';
  *  optional one. */
 const TRAIT_FIELDS: Record<PlacementTrait['type'], readonly string[]> = {
   flat: [], coatingSupport: [], plantable: [], growsOnPlantable: [], terrainBase: [],
-  halfStep: [], footprintTurn: [],
+  halfStep: [], footprintTurn: [], joinsSameItem: ['sidesOnly:boolean?'],
   waterSpan: ['min', 'max'],
   heightDrop: ['layers'],
   surfaceCoating: ['layer?'],

@@ -2,30 +2,30 @@
  * What the strip and the explorer offer on a card or folder itself, in the app's anchored grammar: a
  * name under the text check for a new folder or a rename (`../NameCard.tsx`, shared with Notes), the
  * menu a folder opens on a right press or a hold, the menu a mouse's right press on a card or the
- * selection opens and a touch card's menu button opens, and the question a folder's delete asks. Each
+ * selection opens and a touch card's menu button opens, and the question a folder's delete asks; a
+ * Share there, or the explorer head's, opens the blueprint share window. Each
  * hangs from what was pressed and leaves it as it was. One set stands per shelf (`useLibraryAsks`),
  * which the strip's and the explorer's cards and folders reach by context.
  */
 import { createContext, useContext, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useT } from '../../../../i18n/context';
-import { SUPPORTS_JSON_FILES } from '../../../../platform/build/edition';
-import { blueprintFolderVerbs, blueprintVerbs, folderNameProblem, type BlueprintVerb, type FolderVerb } from '../../../../editor/editing/blueprint';
+import { blueprintFolderVerbs, blueprintVerbs, folderNameProblem, SHARES_BLUEPRINTS, type BlueprintVerb, type FolderVerb } from '../../../../editor/editing/blueprint';
+import { pressCommand } from '../../../../editor/commands/run';
 import type { I18nKey } from '../../../../i18n/keys';
 import { BLUEPRINT_NAME_MAX } from '../../../../io/blueprint/facts';
 import { ControlConfirm } from '../../../primitives/ControlConfirm';
-import { useExportNotice } from '../../../chrome/modals/export/review/ExportNotice';
 import { FloatMenu, type FloatMenuItem } from '../../../primitives/FloatMenu';
 import { ExportFileIcon, MoreIcon, NewFolderIcon } from '../../../primitives/line-glyphs';
 import { useNameReveal } from '../../../primitives/use-name-reveal';
 import { NameCard, type NameCardProps } from '../NameCard';
 import { RoundPlateButton } from '../RoundPlateButton';
+import { useGrowingPill } from '../use-growing-pill';
 import { TOUCH_TARGET } from '../../../design/scale';
 import { zCards } from '../../../design/styles';
 import { ICON_SHARE } from '../objects/ShelfSearchPill';
 import { useHoldMenu } from '../use-list-carry';
 import type { ExportScope } from '../../../../state/blueprint-library-view';
-import { useRunCommandBehindNotice } from '../../use-shell-commands';
 import type { BlueprintShelfModel } from './use-blueprint-shelf';
 import { tourTargetAttr } from '../../../chrome/tour/steps';
 
@@ -60,32 +60,41 @@ function useNewFolderAsk(model: BlueprintShelfModel): {
 }
 
 /** New folder as a round button beside search, where the object shelf has its brush button, in the
- *  brush button's plate: it asks for the name under itself and opens the folder it made. */
-export function NewFolderButton({ model, size, piece, style }: {
+ *  brush button's plate: it asks for the name under itself and opens the folder it made. On the wide
+ *  strip it grows into a pill naming itself as the brush button does (`expands`); in the explorer a
+ *  resting mouse shows its name under it (`named`). */
+export function NewFolderButton({ model, size, piece, style, expands, named = false }: {
   model: BlueprintShelfModel;
   /** The button's side in the row's px: the search's height. */
   size: number;
   piece?: Record<string, string>;
   style?: CSSProperties;
+  /** How far it may grow along the row, in px. */
+  expands?: { room: number };
+  named?: boolean;
 }) {
   const t = useT();
   const ask = useNewFolderAsk(model);
   const label = t('blueprint.new_folder');
-  const name = useNameReveal(label);
+  const pill = useGrowingPill(label, size, expands?.room);
+  const name = useNameReveal(label, named ? 'below' : 'above', pill.grows ? '' : label, { hover: named });
   return (
     <>
       <RoundPlateButton
         ref={ask.ref}
         {...name.bind}
+        {...pill.bind}
         {...piece}
         size={size}
+        width={pill.width}
+        data-expanded={pill.width > size || undefined}
         aria-label={label}
         aria-expanded={ask.asking}
         data-testid="shell-blueprint-new-folder"
         onClick={ask.toggle}
-        style={{ alignItems: 'center', justifyContent: 'center', ...style }}
+        style={{ alignItems: 'center', justifyContent: 'center', transition: pill.transition, ...style }}
       >
-        <NewFolderIcon size={Math.round(size * ICON_SHARE)} />
+        {pill.content(<NewFolderIcon size={Math.round(size * ICON_SHARE)} />)}
         {name.bubble}
       </RoundPlateButton>
       {ask.card}
@@ -93,51 +102,49 @@ export function NewFolderButton({ model, size, piece, style }: {
   );
 }
 
-/** What a press on the head's Export exports, as its name says it. */
-function exportName(t: ReturnType<typeof useT>, scope: ExportScope): string {
+/** What a press on the head's Share shares, as its name says it. */
+function shareName(t: ReturnType<typeof useT>, scope: ExportScope): string {
   const n = scope.ids.length;
-  // Nothing to export: the button stands dimmed under its plain name.
-  if (n === 0) return t('blueprint.export');
+  // Nothing to share: the button stands dimmed under its plain name.
+  if (n === 0) return t('blueprint.share');
   switch (scope.kind) {
-    case 'named': return t('blueprint.export_named', { name: scope.name });
-    case 'selected': return t('blueprint.export_selected', { n });
-    case 'found': return t('blueprint.export_found', { n });
-    case 'folder': return t('blueprint.export_folder', { n, folder: scope.folder });
-    case 'all': return t('blueprint.export_all', { n });
+    case 'named': return t('blueprint.share_named', { name: scope.name });
+    case 'selected': return t('blueprint.share_selected', { n });
+    case 'found': return t('blueprint.share_found', { n });
+    case 'folder': return t('blueprint.share_folder', { n, folder: scope.folder });
+    case 'all': return t('blueprint.share_all', { n });
   }
 }
 
-/** A press of Export for the blueprints `which` names, or a folder's: `blueprints.export` behind
- *  `notice`, the notice the pressed surface shows. */
-function useExportPress(notice: () => Promise<boolean>): (which: readonly string[] | { folder: string }) => void {
-  const run = useRunCommandBehindNotice(notice);
-  return (which) => run('blueprints.export', 'folder' in which ? { folder: which.folder } : { ids: which.join(',') });
+/** A press of Share on what `scope` covers, as the head's name says it, or on a folder or the
+ *  blueprints a menu was opened on: `blueprints.share` opens the share window there. */
+function shareOf(which: ExportScope | readonly string[] | { folder: string }): void {
+  if ('kind' in which) {
+    pressCommand('blueprints.share', which.kind === 'folder' ? { folder: which.folder } : { ids: which.ids.join(',') });
+    return;
+  }
+  pressCommand('blueprints.share', 'folder' in which ? { folder: which.folder } : { ids: which.join(',') });
 }
 
-/** The explorer head's one Export, a round button beside New folder, exporting what the explorer
- *  shows (`BlueprintShelfModel.exportScope`), its name saying which, once the export notice every
- *  export opens is accepted; absent where the edition writes no files. */
-export function ExportButton({ model, size, piece }: { model: BlueprintShelfModel; size: number; piece?: Record<string, string> }) {
+/** The explorer head's one Share, a round button beside New folder, opening the share window on what
+ *  the explorer shows (`BlueprintShelfModel.exportScope`), its name saying which; absent where the
+ *  edition shares no blueprints. */
+export function ShareButton({ model, size, piece }: { model: BlueprintShelfModel; size: number; piece?: Record<string, string> }) {
   const t = useT();
   const scope = model.exportScope;
-  const label = exportName(t, scope.kind === 'folder' ? { ...scope, folder: model.folderName(scope.folder) } : scope);
-  const name = useNameReveal(label, 'below');
-  // A consent given for one scope is retired when the scope changes; the map file's line is the map's own.
-  const notice = useExportNotice(SUPPORTS_JSON_FILES, `${scope.kind}:${scope.ids.join(',')}`, null);
-  const exportOf = useExportPress(notice.request);
-  if (!SUPPORTS_JSON_FILES) return null;
+  const label = shareName(t, scope.kind === 'folder' ? { ...scope, folder: model.folderName(scope.folder) } : scope);
+  // A resting mouse shows its name under it, as New folder's beside it does.
+  const name = useNameReveal(label, 'below', label, { hover: true });
+  if (!SHARES_BLUEPRINTS) return null;
   const press = () => {
-    if (scope.ids.length > 0) exportOf(scope.kind === 'folder' ? { folder: scope.folder } : scope.ids);
+    if (scope.ids.length > 0) shareOf(scope);
   };
   return (
-    <>
-      <RoundPlateButton {...name.bind} {...piece} {...tourTargetAttr('blueprint-export')} size={size} aria-label={label} data-testid="shell-blueprint-export"
-        unavailable={scope.ids.length === 0} onClick={press} style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <ExportFileIcon size={Math.round(size * ICON_SHARE)} />
-        {name.bubble}
-      </RoundPlateButton>
-      {notice.notice}
-    </>
+    <RoundPlateButton {...name.bind} {...piece} {...tourTargetAttr('blueprint-share')} size={size} aria-label={label} data-testid="shell-blueprint-share"
+      unavailable={scope.ids.length === 0} onClick={press} style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <ExportFileIcon size={Math.round(size * ICON_SHARE)} />
+      {name.bubble}
+    </RoundPlateButton>
   );
 }
 
@@ -165,7 +172,7 @@ type Asking =
   | { kind: 'folder'; folder: string; menu: boolean; card: 'rename' | 'delete' | null }
   | { kind: 'items'; ids: readonly string[]; moving: boolean };
 
-const FOLDER_VERB_LABELS = { rename: 'blueprint.rename', export: 'blueprint.export', delete: 'blueprint.delete' } as const satisfies Record<FolderVerb, I18nKey>;
+const FOLDER_VERB_LABELS = { rename: 'blueprint.rename', share: 'blueprint.share', delete: 'blueprint.delete' } as const satisfies Record<FolderVerb, I18nKey>;
 
 /** A folder's menu: what that folder allows (`blueprintFolderVerbs`). */
 export function folderMenuItems(t: ReturnType<typeof useT>, folder: string): FloatMenuItem[] {
@@ -173,7 +180,7 @@ export function folderMenuItems(t: ReturnType<typeof useT>, folder: string): Flo
 }
 
 const BLUEPRINT_VERB_LABELS = {
-  rename: 'blueprint.rename', move: 'blueprint.move', export: 'blueprint.export', delete: 'blueprint.delete',
+  rename: 'blueprint.rename', move: 'blueprint.move', share: 'blueprint.share', delete: 'blueprint.delete',
 } as const satisfies Record<BlueprintVerb, I18nKey>;
 
 /** The menu of `count` blueprints, one or a selection: what they offer (`blueprintVerbs`). */
@@ -190,12 +197,10 @@ export function useLibraryAsks(model: BlueprintShelfModel): { asks: LibraryAsks;
   const anchor = useRef<HTMLElement>(null) as RefObject<HTMLElement> & { current: HTMLElement | null };
   const [asking, setAsking] = useState<Asking | null>(null);
   const close = () => setAsking(null);
-  // A menu's Export asks the notice every export opens, for what it was picked on.
-  const notice = useExportNotice(SUPPORTS_JSON_FILES, 'menu', null);
-  const exportOf = useExportPress(notice.request);
-  const exportAfterNotice = (which: readonly string[] | { folder: string }) => {
+  // A menu's Share opens the share window on what it was picked on.
+  const shareFromMenu = (which: readonly string[] | { folder: string }) => {
     close();
-    exportOf(which);
+    shareOf(which);
   };
   const at = (el: HTMLElement, next: Asking) => { anchor.current = el; setAsking(next); };
   const asks: LibraryAsks = {
@@ -229,7 +234,7 @@ export function useLibraryAsks(model: BlueprintShelfModel): { asks: LibraryAsks;
         items={folder === null ? [] : folderMenuItems(t, folder)}
         onPick={(id) => {
           if (folder === null) return;
-          if (id === 'export') exportAfterNotice({ folder });
+          if (id === 'share') shareFromMenu({ folder });
           else setAsking({ kind: 'folder', folder, menu: false, card: id as 'rename' | 'delete' });
         }}
       />
@@ -244,7 +249,7 @@ export function useLibraryAsks(model: BlueprintShelfModel): { asks: LibraryAsks;
         onPick={(id) => {
           if (id === 'rename') { setAsking({ kind: 'rename', id: items[0]! }); return; }
           if (id === 'move') { setAsking({ kind: 'items', ids: items, moving: true }); return; }
-          if (id === 'export') { exportAfterNotice(items); return; }
+          if (id === 'share') { shareFromMenu(items); return; }
           model.remove(items);
           close();
         }}
@@ -278,7 +283,6 @@ export function useLibraryAsks(model: BlueprintShelfModel): { asks: LibraryAsks;
             onCancel={close} onConfirm={() => { model.removeFolder(asking.folder); close(); }} />
         ) : null}
       </AnimatePresence>
-      {notice.notice}
     </>
   );
   return { asks, node };

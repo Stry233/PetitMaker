@@ -18,6 +18,9 @@ import { ProvSource } from '../../core/provenance/types';
 import { getMapStats } from '../../state/map-stats';
 import { generateObjectId } from '../../core/model/object-id';
 import { serialize } from '../../io/save/json-codec';
+import { getCatalogItem } from '../../state/catalog';
+import { candidateObject } from '../../tools/objects';
+import { executorDoor, landPlacement } from '../../tools/placement';
 import { openSave } from '../../io/import/open-save';
 import { useEditorStore } from '../../state/store';
 
@@ -100,16 +103,19 @@ export class EditorAPI {
     return this.write('api.eraseTerrain', (executor) => executor.execute(cmd));
   }
 
+  /** Places as a click does: the coatings it replaces come off first, in the same step. */
   placeObject(catalogId: string, x: number, y: number, rotation: Rotation = 0): ValidationResult {
-    const id = generateObjectId();
-    const obj: PlacedObject = {
-      id,
-      catalogId,
-      position: { x, y },
-      rotation,
-      elevation: surfaceElevationAt(this.getState(), x, y),
-    };
-    return this.write('api.placeObject', (executor) => executor.execute(placeObjectCommand(obj)));
+    const item = getCatalogItem(catalogId);
+    const state = this.getState();
+    if (!item) {
+      const obj: PlacedObject = { id: generateObjectId(), catalogId, position: { x, y }, rotation, elevation: surfaceElevationAt(state, x, y) };
+      return this.write('api.placeObject', (executor) => executor.execute(placeObjectCommand(obj)));
+    }
+    const obj = candidateObject(item, { x, y }, rotation, state);
+    return this.write('api.placeObject', (executor) => {
+      const landing = landPlacement(executorDoor(executor, state), obj, item, { report: true });
+      return 'placed' in landing ? { success: true, errors: [] } : { success: false, errors: landing.refused };
+    });
   }
 
   removeObject(objectId: string): ValidationResult {

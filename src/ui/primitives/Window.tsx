@@ -143,7 +143,10 @@ export const WindowBody = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   bleed?: number;
   /** Hears the scroller's geometry as it lays out and scrolls. */
   onGeometry?: (geometry: ScrollGeometry) => void;
-}>(function WindowBody({ children, style, contentStyle, surface = skin.plate, bleed = BODY_BLEED, onGeometry, ...props }, ref) {
+  /** While true the body shows no scroll bar: its box travels under a clip (`useSizeGlide`), and a
+   *  classic bar shown mid-travel narrows the text enough to keep itself after the box lands. */
+  clipped?: boolean;
+}>(function WindowBody({ children, style, contentStyle, surface = skin.plate, bleed = BODY_BLEED, onGeometry, clipped = false, ...props }, ref) {
   const parts = useContext(WindowPartsContext);
   const outer = useRef<HTMLDivElement | null>(null);
   const setRefs = useCallback((el: HTMLDivElement | null) => {
@@ -185,12 +188,14 @@ export const WindowBody = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEleme
   return (
     <ScrollArea ref={setRefs} gutter="auto" fade="both" surface={surface} data-window-body=""
       style={{ flex: '1 1 auto', minHeight: 0, margin: -bleed, ...style }}
-      contentStyle={{ padding: bleed, ...contentStyle }} onGeometry={hear} {...props}>
+      contentStyle={{ padding: bleed, ...contentStyle }} {...(clipped ? { viewportStyle: CLIPPED_VIEWPORT } : {})} onGeometry={hear} {...props}>
       {children}
       {parts && <div ref={parts.setSlot} data-window-foot-slot="" />}
     </ScrollArea>
   );
 });
+
+const CLIPPED_VIEWPORT: CSSProperties = { overflowY: 'hidden' };
 
 const titleRow: CSSProperties = { position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 40 };
 /** The head's title and aside: centred on the edge buttons' line, wrapping the aside under the title. */

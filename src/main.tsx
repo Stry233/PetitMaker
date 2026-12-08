@@ -4,7 +4,7 @@ import './ui/design/cursors/cursors.css';
 import App from './ui/app/App';
 import { mountApp } from './ui/app/boot';
 import { printConsoleBanner } from './ui/app/console-banner';
-import { publishCursorPreference } from './ui/design/cursors/cursor-vars';
+import { publishStoredCursorPreference } from './ui/session/cursor-preference';
 import { PLATE } from './ui/design/tokens';
 import { settleViewport } from './platform/device/viewport-meta';
 import { showToast } from './platform/channels/toast-bus';
@@ -28,7 +28,7 @@ window.addEventListener('vite:preloadError', () => {
 // until these properties exist, so writing them here is what stops a start-up flash of the system
 // arrow. The store is already hydrated from localStorage at module load, so a user who opted out
 // never sees a frame of our set either.
-publishCursorPreference();
+publishStoredCursorPreference();
 
 settleViewport(document);
 

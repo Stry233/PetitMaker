@@ -13,6 +13,10 @@ import { debouncedWrite } from '../../platform/async/debounced-write';
 
 const SAVE_DEBOUNCE_MS = 500;
 
+/** The storage condition shown to the user: older history pruned to fit, a save lost, or an
+ *  unreadable stored session set aside. */
+export type StorageNotice = Exclude<StorageHealth, 'saved'> | 'corrupt' | null;
+
 interface AgentSessionState {
   log: SessionLog;
   live: readonly Part[] | null;
@@ -26,9 +30,14 @@ interface AgentSessionState {
   /** Sets or clears one call's helper; a null call clears them all. */
   setChildLive(callId: string | null, p: ChildProgress | null): void;
   /** Storage condition shown to the user. Corruption persists until dismissed or cleared. */
-  storageNotice: 'pruned' | 'lost' | 'corrupt' | null;
+  storageNotice: StorageNotice;
+  /** The pruned or lost notice standing was put down: its fault holds until a save clears it, and a
+   *  notice that changes stands up again. */
+  storageNoticeDown: boolean;
   /** Unreadable stored bytes retained for the recovery export until the notice is cleared. */
   corruptRaw: string | null;
+  /** Dismisses the storage notice: a corrupt notice discards its set-aside bytes with it, and a
+   *  pruned or lost one is put down. */
   dismissStorageNotice(): void;
   /** True until the first append after a log is restored from storage. */
   restored: boolean;
@@ -94,11 +103,15 @@ export function setToolFacts(facts: ProjectionFacts | undefined): void {
   if (facts !== useAgentSession.getState().toolFacts) useAgentSession.setState({ toolFacts: facts });
 }
 
+/** The patch that stands `next` as the storage notice; a changed notice stands up again. */
+function noticePatch(s: AgentSessionState, next: StorageNotice): Partial<AgentSessionState> {
+  return next === s.storageNotice ? {} : { storageNotice: next, storageNoticeDown: false };
+}
+
 /** Updates the storage notice; a successful write clears capacity failures but not corruption. */
 function applyStorageHealth(health: StorageHealth): void {
-  useAgentSession.setState((s) => (health === 'saved'
-    ? (s.storageNotice === 'pruned' || s.storageNotice === 'lost' ? { storageNotice: null } : {})
-    : { storageNotice: health }));
+  useAgentSession.setState((s) => noticePatch(s, health !== 'saved' ? health
+    : s.storageNotice === 'pruned' || s.storageNotice === 'lost' ? null : s.storageNotice));
 }
 
 export const useAgentSession: UseBoundStore<StoreApi<AgentSessionState>> = create<AgentSessionState>((set, get) => {
@@ -152,8 +165,10 @@ export const useAgentSession: UseBoundStore<StoreApi<AgentSessionState>> = creat
       applyStorageHealth(saveLog(retained));
     },
     storageNotice: null,
+    storageNoticeDown: false,
     corruptRaw: null,
-    dismissStorageNotice: () => set({ storageNotice: null, corruptRaw: null }),
+    dismissStorageNotice: () => set((s) => (s.storageNotice === 'corrupt' ? { ...noticePatch(s, null), corruptRaw: null }
+      : s.storageNotice === null ? {} : { storageNoticeDown: true })),
     // Child progress arrives at tool rate and does not need frame coalescing.
     setChildLive: (callId, p) => set((s) => {
       if (callId === null) return { childLive: NO_HELPERS };
@@ -185,7 +200,7 @@ export const useAgentSession: UseBoundStore<StoreApi<AgentSessionState>> = creat
       adopt(log);
       // A fresh session clears notices and record marks owned by the discarded log.
       clearMarks();
-      set({ storageNotice: null, corruptRaw: null, filed: NO_SEQS, cleared: NO_SEQS });
+      set((s) => ({ ...noticePatch(s, null), corruptRaw: null, filed: NO_SEQS, cleared: NO_SEQS }));
       applyStorageHealth(saveLog(log)); // Persist the empty session immediately.
     },
     hydrate: () => {
@@ -194,7 +209,7 @@ export const useAgentSession: UseBoundStore<StoreApi<AgentSessionState>> = creat
       // Rehydration cannot replace a log while its job is still appending.
       if (isJobActive(get().log)) return;
       const { log: loaded, corrupt, corruptRaw } = loadLog();
-      if (corrupt) set({ storageNotice: 'corrupt', corruptRaw: corruptRaw ?? null });
+      if (corrupt) set((s) => ({ ...noticePatch(s, 'corrupt'), corruptRaw: corruptRaw ?? null }));
       // Record marks are valid only with the log whose order sequence they reference.
       if (!loaded) clearMarks();
       const marks = loaded ? loadMarks() : NO_MARKS;

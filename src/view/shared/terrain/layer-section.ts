@@ -5,7 +5,7 @@ import { ELEVATION_COLORS, WATER_COLOR } from '../../../core/model/palette';
 import { ZONES } from '../../../core/game/profile';
 import { fitAspect } from '../../../core/grid/rect';
 import { getCatalogItem } from '../../../state/catalog';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
+import { getPlacedObjectSize, objectElevation } from '../../../state/object-geometry';
 import { CATEGORY_BY_ID } from '../../../config/catalog/categories';
 import { rrPath } from '../viewport/round-rect';
 
@@ -99,7 +99,7 @@ export function paintLayer(
   // Objects belonging to this layer (by their elevation), with real footprint.
   if (state.objects) {
     for (const obj of state.objects.values()) {
-      if ((obj.elevation ?? 0) !== level) continue;
+      if (objectElevation(state, obj) !== level) continue;
       const ox = Math.round(obj.position.x);
       const oy = Math.round(obj.position.y);
       if (ox < 0 || ox >= cols || oy < 0 || oy >= rows) continue;

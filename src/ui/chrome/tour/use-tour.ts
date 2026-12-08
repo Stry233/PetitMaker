@@ -1,7 +1,7 @@
 /*
  * The tour's run. A run is the deck of cards, a Show me standing in for the deck while it rings the
  * live controls, and the recap at the end; the store owns where it stands
- * (`state/slices/shell.ts:tourPhase`), which does not persist, because a tour resumed halfway through
+ * (`state/slices/tour.ts:tourPhase`), which does not persist, because a tour resumed halfway through
  * reads worse than one started again.
  *
  * The offer is recorded as a run starts (`state/tour-offer.ts`), so a reload part-way through does not
@@ -10,7 +10,7 @@
 import { useCallback, useMemo } from 'react';
 import { useEditorStore } from '../../../state/store';
 import { firstLaunchTour, tourVisitStanding } from '../../../state/tour-offer';
-import { FIRST_TOUR_PHASE, type TourPhase } from '../../../state/slices/shell';
+import { FIRST_TOUR_PHASE, type TourPhase } from '../../../state/slices/tour';
 import { hasAutosave } from '../../../io/storage/facts';
 import { TOUR_KINDS, type TourCard } from './deck';
 import { reelFiles, reelForm } from './reels';

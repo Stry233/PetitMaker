@@ -7,9 +7,9 @@
  */
 import { activeTarget } from '../../platform/build/deploy-targets';
 import { INTERFACE_FACE } from '../../assets/fonts/family';
-import { FONT_FILES, fontFaceRegistered, installFontFaces, loadFontFace } from '../../assets/fonts/faces';
+import { FONT_FILES, fontFaceRegistered, installFontFaceFromBytes, installFontFaces, loadFontFace } from '../../assets/fonts/faces';
 import { shouldShowSplash } from '../../io/storage/splash-facts';
-import { cacheHolds, decodeImage, fetchIntoCache } from '../../platform/async/http-cache';
+import { cacheHolds, decodeImage, fetchBytes, fetchIntoCache } from '../../platform/async/http-cache';
 import { bootIconUrls } from './boot-icons';
 import { loadWeights } from './boot-weights';
 import { markSplashDone } from './visit-marks';
@@ -120,43 +120,59 @@ async function runBootAssets(startWarm: () => WarmRun): Promise<boolean> {
     };
     const unsubscribeWarm = warm.subscribe((item) => settle(warmBytes(item)));
     controller.signal.addEventListener('abort', unsubscribeWarm, { once: true });
-    /** Fetches one counted file, moving the bar as its body streams in; returns the bytes its
-     *  weight still owes, which the caller settles once the file is ready. */
-    const fetchCounted = async (url: string, kind: 'art' | 'font', signal?: AbortSignal): Promise<{ ok: boolean; owed: number }> => {
+    /** One counted file's meter: moves the bar as its body streams in, up to its weight; `owed` is
+     *  what the weight still owes, which the caller settles once the file is ready. */
+    const meter = (kind: 'art' | 'font', url: string): { onBytes: (bytes: number) => void; owed: () => number } => {
       let owed = weigh(kind, url);
-      const ok = await fetchIntoCache(url, signal, (bytes) => {
-        const step = Math.min(bytes, owed);
-        if (step <= 0) return;
-        owed -= step;
-        settle(step);
-      });
-      return { ok, owed };
+      return {
+        onBytes: (bytes) => {
+          const step = Math.min(bytes, owed);
+          if (step <= 0) return;
+          owed -= step;
+          settle(step);
+        },
+        owed: () => owed,
+      };
+    };
+    const fetchCounted = async (url: string, signal: AbortSignal): Promise<{ ok: boolean; owed: number }> => {
+      const counted = meter('art', url);
+      const ok = await fetchIntoCache(url, signal, counted.onBytes);
+      return { ok, owed: counted.owed() };
+    };
+    /** Fetches one first-screen font the same way and keeps its bytes, which the face is made from. */
+    const fetchFont = async (url: string): Promise<{ bytes: Uint8Array<ArrayBuffer> | null; owed: number }> => {
+      const counted = meter('font', url);
+      const bytes = await fetchBytes(url, undefined, counted.onBytes);
+      return { bytes, owed: counted.owed() };
     };
     let cursor = 0;
     const worker = async (): Promise<void> => {
       while (!controller.signal.aborted && cursor < urls.length) {
         const url = urls[cursor++]!;
-        const { ok, owed } = await fetchCounted(url, 'art', controller.signal);
+        const { ok, owed } = await fetchCounted(url, controller.signal);
         if (!ok) complete = false;
         else if (!controller.signal.aborted && icons.has(url) && !await decodeImage(url)) complete = false;
         settle(owed);
       }
     };
     await Promise.all(Array.from({ length: FETCH_POOL }, worker));
-    // A face's file reaches the HTTP cache before the face registers: a registered face's file is
-    // requested by the page's own text at once, through a loader this one cannot follow. A face
-    // already registered is loading through the browser, so it is joined, never fetched again.
-    // The fetches outlive the deadline: the face registers from a whole file, not a restarted one.
+    // A face is made from the bytes this run downloaded, so each file is downloaded once on every
+    // engine: a registered face's file is requested by the page's own text at once, through a loader
+    // this one cannot follow. A face already registered is loading through the browser, so it is
+    // joined, never fetched again. The fetches outlive the deadline: the face registers from a whole
+    // file, not a restarted one, and a failed fetch leaves the face to the browser's own load.
     await Promise.all(fonts.map(async (face) => {
       let owed = weigh('font', face.url);
       if (!fontFaceRegistered(face)) {
-        const fetched = fetchCounted(face.url, 'font');
+        const fetched = fetchFont(face.url);
         fontFetches.set(face.url, fetched);
-        const result = await fetched;
+        let { bytes, owed: left } = await fetched;
         fontFetches.delete(face.url);
-        if (!result.ok) complete = false;
-        owed = result.owed;
-        installFontFaces([face]);
+        owed = left;
+        if (bytes) installFontFaceFromBytes(face, bytes);
+        else { complete = false; installFontFaces([face]); }
+        // A weak phone holds no second copy of a 5 MB face while it parses.
+        bytes = null;
       }
       if (!await loadFontFace(face)) complete = false;
       settle(owed);
@@ -171,13 +187,9 @@ async function runBootAssets(startWarm: () => WarmRun): Promise<boolean> {
     clearTimeout(timeout!);
     unrush();
     subscribers.clear();
-    // The hand-off: the faces register now at the latest (one still downloading once its file is
-    // whole), and those the first screen does not show load behind it.
-    for (const face of FONT_FILES) {
-      const fetching = fontFetches.get(face.url);
-      if (fetching) void fetching.then(() => { installFontFaces([face]); });
-      else installFontFaces([face]);
-    }
+    // The hand-off: the faces register now at the latest (one still downloading registers from its
+    // bytes once they are whole), and those the first screen does not show load behind it.
+    for (const face of FONT_FILES) if (!fontFetches.has(face.url)) installFontFaces([face]);
     if (fontsLoadable()) for (const face of LATER_FONTS) void loadFontFace(face);
   }
 }

@@ -82,6 +82,13 @@ export function recentSeries(): { avoid: () => string[]; note: (series: string |
   return { avoid: () => recent.slice(-RECENT_SERIES), note: (series) => { if (series) recent.push(series); } };
 }
 
+/** `kinds` from the one `draw` picks, the rest after it in their own order: the kinds a place or a
+ *  yard tries, the one drawn for it first. */
+export const drawnFirst = <T>(kinds: readonly T[], draw: number): T[] => {
+  const k = draw % kinds.length;
+  return [...kinds.slice(k), ...kinds.slice(0, k)];
+};
+
 /** The first of `tries` that lays whole on the cells `openFor` accepts for it, with a walk round it
  *  that no later set takes; null when none does, and then nothing of it stays on the map. */
 export function layFirst(laying: SetLaying, openFor: (t: SetTry) => Open, tries: readonly SetTry[]): PlacedObject[] | null {

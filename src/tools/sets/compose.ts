@@ -180,6 +180,10 @@ function seedsFor(step: SetStep, item: CatalogEntry, beside: Beside | null, four
       const piece = at(0, (w) => -w / 2, (_, h) => box.minY - gap - h);
       return piece && whole(piece.w) ? [piece] : null;
     }
+    case 'ahead': {
+      const piece = at(faced(180), (w) => -w / 2, () => box.maxY + gap);
+      return piece && whole(piece.w) ? [piece] : null;
+    }
     case 'far-corners': {
       const piece = at(0, (w) => box.minX - gap - w, () => box.minY);
       return piece ? [piece] : null;

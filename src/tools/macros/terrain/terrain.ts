@@ -10,7 +10,6 @@
 import { paintTerrainCommand } from '../../../core/model/command-build';
 import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
 import { getCell } from '../../../core/model/grid-model';
-import { isBuildableZone } from '../../../core/game/zones';
 import { CommandType, TerrainType, type GridState, type MacroCoord } from '../../../core/model/types';
 import type { AutoEdgeCut } from '../../../state/editing/vocabulary';
 import { applyAutoEdgeCut } from '../../trim/auto-edge-cut';
@@ -27,12 +26,6 @@ export function isWaterAt(state: GridState, x: number, y: number, elevation?: nu
   const t = getCell(state.cells, x, y)?.terrain;
   if (!t || t.type !== TerrainType.Water) return false;
   return elevation === undefined || surfaceElevation(t) === elevation;
-}
-
-/** Terrain may be painted here at all. Sea, beach, a landmark and boundary all refuse. */
-export function canBuildAt(state: GridState, x: number, y: number): boolean {
-  const cell = getCell(state.cells, x, y);
-  return !!cell && isBuildableZone(cell.zone);
 }
 
 /** One command, all or nothing. */

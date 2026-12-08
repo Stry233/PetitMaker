@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { GridState, MapTemplate } from '../../../core/model/types';
 import { BUCKET_SIZE, bucketCounts } from '../../../core/grid/buckets';
 import { chunkKey } from '../../../core/grid/rect';
-import { chunkNumberCells, setNumberLabelStyle, drawNumberLabel } from '../../shared/terrain/number-cells';
+import { chunkNumberCells, setNumberLabelStyle, drawNumberLabel, NUMERAL_LOOK } from '../../shared/terrain/number-cells';
 import { buildChunkTerrain, buildSeaFrame } from '../geometry/terrain-geometry';
 import { chunkNumberQuads } from '../geometry/passive-geometry';
 import type { MeshData } from '../geometry/types';
@@ -235,8 +235,8 @@ export class TerrainLayer3D {
     const ctx2d = canvas.getContext('2d')!;
     setNumberLabelStyle(ctx2d);
     for (const { x, y, label } of chunkNumberCells(this.host.meshState(), cx, cy, this.host.hiddenLayers())) {
-      const px = (x - cx * BUCKET_SIZE) * SLOT + 3;
-      const py = (y - cy * BUCKET_SIZE) * SLOT + SLOT - 3;
+      const px = (x - cx * BUCKET_SIZE) * SLOT + NUMERAL_LOOK.inset;
+      const py = (y - cy * BUCKET_SIZE) * SLOT + SLOT - NUMERAL_LOOK.inset;
       drawNumberLabel(ctx2d, label, px, py);
     }
     return canvas;

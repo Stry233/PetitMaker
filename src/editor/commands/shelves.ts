@@ -15,7 +15,7 @@ import { armedItemOf, armedMacroOf, armedPicksOf, isAnnotating } from '../../sta
 import { keyContext } from '../../state/keymap/toolbar';
 import { shelfOffers } from '../../state/object-shelf-view';
 import { useEditorStore } from '../../state/store';
-import { approvedTexts } from '../../state/text-verdicts';
+import { shownCustomTags } from '../../state/text-verdicts';
 import { SHELF_MACRO_IDS, macroLabel, type MacroId } from '../../tools/macros';
 import { ZONE_TEXT_SIZES } from '../../tools/pointer/annotate/index';
 import { addOrArmTag, discardDraft, draftAwaitsDone } from '../editing/annotation-edit';
@@ -35,12 +35,9 @@ const NOTES_SHUT = 'Notes is not open; mode.set opens it.';
 
 const SIZE_LABELS: Readonly<Record<ZoneTextSize, I18nKey>> = { s: 'annot.size_s', m: 'annot.size_m', l: 'annot.size_l', none: 'annot.size_none' };
 
-/** The map's custom tags the tag row shows: those whose text the check approved. */
-const shownCustomTags = () => approvedTexts(store().gridState?.annotations?.customTags ?? []);
-
 /** Whether the tag row offers `tag`: a preset it lists or a custom tag it shows. */
 function tagOffered(tag: string): tag is NoteTag {
-  return SELECTABLE_ANNOTATION_TAGS.some((entry) => entry.id === tag) || shownCustomTags().some((entry) => entry.id === tag);
+  return SELECTABLE_ANNOTATION_TAGS.some((entry) => entry.id === tag) || shownCustomTags(store().gridState).some((entry) => entry.id === tag);
 }
 
 /** The label the tag row shows for `tag`. */
@@ -145,7 +142,7 @@ export const SHELF_COMMANDS: readonly Command[] = [
     invoke({ tag }) {
       if (!isAnnotating(store())) return refuse(NOTES_SHUT);
       const id = String(tag);
-      if (!isCustomTagId(id) || !shownCustomTags().some((entry) => entry.id === id)) return refuse(`The tag row shows no tag of the map's own with the id ${id}.`);
+      if (!isCustomTagId(id) || !shownCustomTags(store().gridState).some((entry) => entry.id === id)) return refuse(`The tag row shows no tag of the map's own with the id ${id}.`);
       store().removeCustomTag(id);
       return `The tag ${id} was removed.`;
     },

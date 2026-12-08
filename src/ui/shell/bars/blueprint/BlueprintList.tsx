@@ -20,6 +20,7 @@ import { NO_MOTION } from '../../../design/motion';
 import { useTransition } from '../../../design/motion/use-motion';
 import { LIFT_SCALE } from '../objects/ItemCard';
 import { entryMenu, useEntryCarry } from './BlueprintCard';
+import { useAskedPictures } from './use-asked-pictures';
 import type { BlueprintShelfModel } from './use-blueprint-shelf';
 import type { Pieces } from '../explorer/unfold-pieces';
 import { DETAIL_INK, HeadLabel, LIST, ListCell, ListHeadRow, ListRowFrame, QUIET_INK, ROW_PADDING } from '../explorer/ExplorerList';
@@ -87,6 +88,7 @@ function ListRow({ model, r, upright, onPress, piece }: {
   const locale = useLocale();
   const sizeOf = useSizeOf();
   const hand = useEntryCarry(r.id, { lift: model.carry.lift, pan: 'y' });
+  useAskedPictures(hand.ref, r);
   const liftMotion = useTransition('item.carry.lift');
   const asks = useAsks();
   const chosen = model.selected.includes(r.id);

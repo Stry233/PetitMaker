@@ -5,14 +5,14 @@
  * grab of one figure each commit once, so each is one entry of the region's own history
  * (the store's region lane, never the map's command history).
  */
-import { getCell } from '../../../core/model/grid-model';
-import { isBuildableZone } from '../../../core/game/zones';
+import { buildableAt } from '../../../core/model/grid-model';
 import type { GridState, MacroCoord } from '../../../core/model/types';
 import type { RegionRequest, RegionTool } from '../../../state/editing/vocabulary';
 import type { RegionBrushHandler } from './channel';
 import { regionShapeCells } from '../paint/region-shape';
 import { AnchorChain } from '../paint/gestures';
 import { cellKey } from '../../../core/grid/rect';
+import { piece8 } from '../../../core/grid/cell-sets';
 
 /** What the brush reads and writes, supplied by the editor that mounts it. */
 interface RegionBrushPort {
@@ -43,32 +43,7 @@ export interface RegionBrush extends RegionBrushHandler {
   redraw(): void;
 }
 
-/** A cell may be scoped when its ground is buildable; a scoped generation replaces what stands there. */
-function holdsRegion(gs: GridState, x: number, y: number): boolean {
-  const cell = getCell(gs.cells, x, y);
-  return !!cell && isBuildableZone(cell.zone);
-}
-
 const key = (c: MacroCoord): string => cellKey(c.x, c.y);
-
-/** The connected piece of `seen` that holds `start`, joined through the 8-neighbourhood. */
-function pieceAt(start: MacroCoord, seen: ReadonlySet<string>): Set<string> {
-  const piece = new Set<string>([key(start)]);
-  const queue: MacroCoord[] = [start];
-  for (let q = 0; q < queue.length; q++) {
-    const c = queue[q]!;
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const next = { x: c.x + dx, y: c.y + dy };
-        const k = key(next);
-        if ((!dx && !dy) || piece.has(k) || !seen.has(k)) continue;
-        piece.add(k);
-        queue.push(next);
-      }
-    }
-  }
-  return piece;
-}
 
 export function createRegionBrush(port: RegionBrushPort): RegionBrush {
   let coords: MacroCoord[] = [];
@@ -120,7 +95,8 @@ export function createRegionBrush(port: RegionBrushPort): RegionBrush {
     return regionShapeCells(port.tool(), coord, port.size(), {
       anchor, curve, constrain: port.constrain(), minSide: port.request().minSide, maxSide: port.request().maxSide,
       map: gs ? { w: gs.template.width, h: gs.template.height } : null,
-    }).filter((c) => !gs || holdsRegion(gs, c.x, c.y));
+    // A cell may be scoped when its ground is buildable; a scoped generation replaces what stands there.
+    }).filter((c) => !gs || buildableAt(gs, c.x, c.y));
   };
 
   const preview = (coord: MacroCoord) => port.ghost(footprint(coord), port.tool() === 'erase');
@@ -129,7 +105,7 @@ export function createRegionBrush(port: RegionBrushPort): RegionBrush {
     const tool = port.tool();
     // A shape press inside the region grabs the figure under it; judged before a single-figure reset.
     if (!stroking && (tool === 'rect' || tool === 'circle') && seen.has(key(coord)) && coords.length > 0) {
-      const piece = pieceAt(coord, seen);
+      const piece = piece8(coord, seen);
       moving = {
         from: coord,
         base: coords.filter((c) => piece.has(key(c))),
@@ -147,7 +123,7 @@ export function createRegionBrush(port: RegionBrushPort): RegionBrush {
       load(rest);
       add(base
         .map((c) => ({ x: c.x + coord.x - from.x, y: c.y + coord.y - from.y }))
-        .filter((m) => !gs || holdsRegion(gs, m.x, m.y)));
+        .filter((m) => !gs || buildableAt(gs, m.x, m.y)));
       port.show(coords);
       return;
     }
@@ -158,7 +134,7 @@ export function createRegionBrush(port: RegionBrushPort): RegionBrush {
       last = coord;
     }
     const cells = footprint(coord);
-    preview(coord);
+    port.ghost(cells, tool === 'erase');
     if (tool === 'erase') {
       const gone = new Set(cells.map(key));
       coords = coords.filter((c) => !gone.has(key(c)));

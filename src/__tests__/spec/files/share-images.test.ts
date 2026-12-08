@@ -2,7 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
-import { importFromBytes } from '../../_support/png-raster';
+import { decodePng, importFromBytes } from '../../_support/png-raster';
+import { readGlyph } from '../../../io/share/glyph/decode';
+import { importFromPayload } from '../../../io/share';
+import { bytesToHex, sha256 } from '../../../core/base/sha256';
+import PAYLOADS from '../../fixtures/glyph/payloads.json';
 import { computeComposition } from '../../../io/export/compose';
 import { createGridState } from '../../../core/model/template';
 import { placeObjectCommand } from '../../../core/model/command-build';
@@ -16,10 +20,9 @@ import { planetFixture } from '../../_support/planet';
 import { TerrainType, rect, world } from '../_world';
 import { builtMap, importCode, importToasts, seen, shareCode } from './_files';
 
-/** The README island's share image, which its writer exports again with the current object set, and
- *  an earlier Standard-size export of that island resized to 1080 pixels tall and saved twice as a
- *  lossy JPEG (`fixtures/glyph/README.md`), frozen with the object set and planet template of its day. */
-const ORIGINAL = 'docs/media/share-map.png';
+/** A Standard-size export of the README island resized to 1080 pixels tall and saved twice as a lossy
+ *  JPEG (`fixtures/glyph/README.md`), frozen with the object set and planet template of its day; its
+ *  code's length and SHA-256 are pinned in `fixtures/glyph/payloads.json`. */
 const RECOMPRESSED = 'src/__tests__/fixtures/glyph/social-1080-double-jpeg.png';
 
 const reads = new Map<string, ReturnType<typeof importFromBytes>>();
@@ -29,6 +32,7 @@ async function imported(path: string) {
   if (!reads.has(path)) reads.set(path, importFromBytes(readFileSync(path)));
   const result = await reads.get(path)!;
   if (!result.ok) throw new Error(`refused: ${result.error.code}`);
+  if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
   return result;
 }
 
@@ -50,6 +54,7 @@ describe('share images', () => {
     expect(Buffer.from(code.rgba).equals(Buffer.from((await shareCode(direct.state)).rgba))).toBe(true);
     const result = await importCode(code);
     if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(seen(result.state)).toBe(seen(stepped.state));
   });
 
@@ -59,6 +64,7 @@ describe('share images', () => {
     w.state.notes = { title: 'Orchard', description: 'Two apple trees by the hill' };
     const result = await importCode(await shareCode(w.state));
     if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(seen(result.state)).toBe(seen(w.state));
     expect(result.state.annotations).toEqual(w.state.annotations);
     expect(result.state.notes).toEqual(w.state.notes);
@@ -69,6 +75,7 @@ describe('share images', () => {
     expect(createExecutor(custom, createDefaultRegistry()).execute(placeObjectCommand(tree)).success).toBe(true);
     const onPlanet = await importCode(await shareCode(custom));
     if (!onPlanet.ok) throw new Error(onPlanet.error.code);
+    if (onPlanet.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(onPlanet.state.template.id).toBe(planet.id);
     expect(onPlanet.state.template.zones).toEqual(planet.zones);
     expect(seen(onPlanet.state)).toBe(seen(custom));
@@ -82,12 +89,18 @@ describe('share images', () => {
   });
 
   spec('FILE-22', 'import exactly after resizing and two rounds of lossy recompression', async () => {
-    const original = await imported(ORIGINAL);
     const recompressed = await imported(RECOMPRESSED);
-    expect(seen(recompressed.state)).toBe(seen(original.state));
-    expect(recompressed.state.annotations).toEqual(original.state.annotations);
-    expect(recompressed.state.notes?.title).toBe(original.state.notes?.title);
-    expect(original.state.objects.size).toBeGreaterThan(1000);
+    const image = await decodePng(new Uint8Array(readFileSync(RECOMPRESSED)));
+    const code = readGlyph(image.data, image.width, image.height).payload!;
+    expect(bytesToHex(await sha256(code))).toBe(PAYLOADS['social-1080-double-jpeg'].sha256);
+    // The code as made, read with no picture in between.
+    const made = await importFromPayload(code);
+    if (!made.ok) throw new Error(made.error.code);
+    if (made.kind !== 'map') throw new Error('the code carries blueprints, not a map');
+    expect(seen(recompressed.state)).toBe(seen(made.state));
+    expect(recompressed.state.annotations).toEqual(made.state.annotations);
+    expect(recompressed.state.notes?.title).toBe(made.state.notes?.title);
+    expect(recompressed.state.objects.size).toBeGreaterThan(1000);
   });
 
   spec('FILE-38', 'import exactly with a solid block about 6% of the code wide and 40% of its height painted over it', async () => {
@@ -101,6 +114,7 @@ describe('share images', () => {
     for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) covered.set([40, 40, 40, 255], (y * code.width + x) * 4);
     const result = await importCode({ rgba: covered, width: code.width, height: code.height });
     if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(seen(result.state)).toBe(seen(w.state));
   });
 

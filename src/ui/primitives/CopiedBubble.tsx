@@ -21,7 +21,7 @@ export function useCopyFeedback<T extends string = 'copied'>(copy: (text: string
 }
 
 /**
- * The "Copied" confirmation hung from the control that copied: above it (`side="above"`, tail
+ * The "Copied" confirmation hung from the control that copied: above it (`side="above"`, arrow
  * down) or below it, announced as a status. Place it inside a positioned wrapper around the control.
  */
 export function CopiedBubble({ show, side, style, children }: {

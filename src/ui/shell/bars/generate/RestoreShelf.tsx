@@ -33,7 +33,7 @@ import { MOTIONS } from '../../../design/motion/registry';
 import { useBeat, useTransition, useMotionAllowed } from '../../../design/motion/use-motion';
 import { BarText } from '../bar-atoms';
 import { CardFace } from './CandidateCard';
-import { CARD, GAP, PAD, STRIP, cardHeight } from './generate-shelf';
+import { CARD, GAP, PAD, STRIP, cardHeight } from '../shelf-card';
 import { useFrameLayout } from '../../frame-layout';
 import { PanelTone, UPRIGHT_FOOT, useBarSurface } from '../bar-panel';
 import { useObservedSize } from '../../../primitives/use-observed-size';

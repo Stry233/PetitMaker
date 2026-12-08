@@ -115,6 +115,11 @@ export const animConfig = {
     delete: { countBase: 5, countPerArea: 1 / 3, countCap: 10, spreadMul: 1.7, lifetimeMs: 340, gravity: 14, arcSpread: 6.28, risePx: 6, maxRadiusPx: 13 },
   },
 
-  /** A body outline (a moved object's origin) fading in or out. */
+  /** A body outline (a selected object, a moved object's origin) fading in or out, and the 3D
+   *  selection's hand-over between body outlines and screen marks. */
   outlineFade: { durationMs: 160 },
+
+  /** A selected object's solid outline opening into the move origin's dashes as a drag starts,
+   *  and closing again when the move ends. */
+  outlineDash: { durationMs: 220 },
 };

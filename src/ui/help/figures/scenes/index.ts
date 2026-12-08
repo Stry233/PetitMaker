@@ -18,7 +18,10 @@ import type { HelpScene } from './common';
 export {  prepareSceneWorld, sceneWorld } from './context';
 export type { DemoCtx, DemoView, HelpScene, SceneForm, SceneStep, Stage } from './common';
 
-export const HELP_SCENES: Record<string, HelpScene> = {
+/** Every demo scene by the id a page's figure names it with. */
+export const HELP_SCENES = {
   ...START_SCENES, ...BUILD_TERRAIN_SCENES, ...BUILD_TRIM_SCENES, ...BUILD_OBJECT_SCENES, ...BUILD_BATCH_SCENES,
   ...BLUEPRINT_SCENES, ...BLUEPRINT_USE_SCENES, ...GENERATE_SCENES, ...PLAN_SCENES, ...MISC_SCENES,
-};
+} satisfies Record<string, HelpScene>;
+
+export type HelpSceneId = keyof typeof HELP_SCENES;

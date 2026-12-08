@@ -366,9 +366,9 @@ const locked: HelpScene = {
       ]
       : [
         hand.glide(plazaAt[0], plazaAt[1], { capKey: 'help.fig.locked_3', dur: 700 }),
-        // Delete on one object unrolls its confirmation, whose press deletes it.
+        // Delete on the plaza alone is refused at once with the lock's notice.
         { keys: DELETE_KEYS, dur: 600 },
-        { press: true, dur: 200, realToast: true, on: ({ world: w }) => { const [id] = w.selectedIds(); if (id) w.deleteConfirmed(id); } },
+        { press: true, dur: 200, realToast: true, on: ({ world: w }) => { const [id] = w.selectedIds(); if (id) w.deleteOne(id); } },
         { press: false, keys: null, dur: 200 },
       ];
     return [
@@ -391,4 +391,6 @@ const locked: HelpScene = {
 };
 
 
-export const BUILD_OBJECT_SCENES: Record<string, HelpScene> = { water, road, objects, rotate, ramp, spacing, smartpatch, delight, select, grouprotate, locked };
+export const BUILD_OBJECT_SCENES = {
+  water, road, objects, rotate, ramp, spacing, smartpatch, delight, select, grouprotate, locked,
+} satisfies Record<string, HelpScene>;

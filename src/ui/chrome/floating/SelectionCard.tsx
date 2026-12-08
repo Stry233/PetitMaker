@@ -14,7 +14,7 @@
  * figure's box, takes no input, and its actions do nothing.
  */
 import { AnimatePresence, PresenceContext, motion } from 'framer-motion';
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { onTextVerdicts, textVerdictsVersion } from '../../../state/text-verdicts';
 import { getCell } from '../../../core/model/grid-model';
 import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
@@ -33,14 +33,15 @@ import { IconImage } from '../../primitives/IconImage';
 import { pressCommand } from '../../../editor/commands/run';
 import { selectedGroup } from '../../../state/placed-groups';
 import { selectedGroupName } from '../../../editor/editing/blueprint';
-import { flipSelection, rotateSelection } from '../../../editor/editing/group-edit';
-import { pressSelectionDelete, selectionTarget, type SelectionTarget as Target } from '../../../editor/editing/object-menu';
+import { selectionTarget, type SelectionTarget as Target } from '../../../editor/editing/object-menu';
 import { useGlidingChromeLift } from '../../primitives/chrome-layer';
 import { useInteractionProfiles, useTouchMode } from '../../design/input-mode';
 import { useSurfaceZoom } from '../../design/scale';
-import { cursors, font, radii, z } from '../../design/styles';
+import { btnReset, font, radii, z } from '../../design/styles';
 import { INK, INSET, LINE, PLATE, PLATE_INK, ERROR } from '../../design/tokens';
 import { ShapeEdge, isWebKitEngine } from '../../design/shape-edge';
+import { CalloutOutline, type CalloutAim } from '../../primitives/CalloutOutline';
+import { calloutArrow } from '../../primitives/callout-shape';
 import { skin } from '../../design/window-skin';
 import { roleFont } from '../../design/text-weight';
 import { amplitude, framerMotion } from '../../design/motion';
@@ -48,8 +49,7 @@ import { SegmentedControl } from '../../primitives/SegmentedControl';
 import { ActionButton } from '../../primitives/ActionButton';
 import { Disclosure } from '../../primitives/Disclosure';
 import { ChevronIcon, DuplicateIcon, FlipIcon, PickIcon, RegionIcon, RotateIcon, SaveBlueprintIcon, TrashIcon } from '../../primitives/line-glyphs';
-import { copySelection } from '../../../editor/editing/clipboard';
-import { MODE_ICONS } from '../../design/mode-icons';
+import { MODE_ICONS } from '../mode-icons';
 import { layerName } from '../../../i18n/terms/layer-name';
 import { helpTargetAttr } from '../../session/help-targets';
 import { facingAngle, TITLE_MAX, TITLE_MIN, useSelectionCardPlace, type CardPlaceSource } from './use-selection-card-place';
@@ -59,7 +59,6 @@ import type { Area, ViewportSize } from './selection-card-layout';
 import { useNameReveal } from '../../primitives/use-name-reveal';
 import { useMapRevision } from '../../session/use-map-revision';
 import { tourTargetAttr } from '../tour/steps';
-import { registerCardAnchor } from './selection-card-anchor';
 
 /** Header row height in css px; its ends are half-circles. */
 const ROW = 48;
@@ -74,28 +73,32 @@ const BUTTON = 40;
 const THUMB = 36;
 /** A line glyph's size on the thumb's plate. */
 const THUMB_GLYPH = 24;
-/** Side of the rotated square whose outer half is the pointer, in css px. */
-const TAIL = 14;
+/** The plate's arrow at full size; the hook places it, so the first aim only stands until then. */
+const ARROW = calloutArrow();
+const CARD_SHAPE = { row: ROW, arrow: ARROW };
+const FIRST_AIM: CalloutAim = { side: 'down', at: 'centre' };
 type Facing = `${Rotation}`;
 const FACINGS: readonly Facing[] = ROTATIONS.map((r) => `${r}` as const);
 
 const noop = () => {};
 
-const btnReset: CSSProperties = { border: 'none', padding: 0, margin: 0, background: 'transparent', fontFamily: font.family, cursor: cursors.clickable, WebkitTapHighlightColor: 'transparent' };
+/** The card's bare buttons; their cursor is the sheet's, which a disabled one changes. */
+const cardButton: CSSProperties = { ...btnReset, margin: 0, fontFamily: font.family, WebkitTapHighlightColor: 'transparent' };
 
 const iconButton: CSSProperties = {
-  ...btnReset, position: 'relative', width: BUTTON, height: BUTTON, flex: 'none', borderRadius: '50%',
+  ...cardButton, position: 'relative', width: BUTTON, height: BUTTON, flex: 'none', borderRadius: '50%',
   display: 'flex', alignItems: 'center', justifyContent: 'center', color: INK,
 };
 
-/** One of the header's glyph tools: its name hangs from it on hover, toward the card's body. */
-function CardTool({ name, side, onPress, danger = false, attrs, toolRef, children }: {
+/** One of the header's glyph tools: its name hangs from it in a bubble on hover or a hold, toward the card's body,
+ *  edged as the card is. */
+function CardTool({ name, side, onPress, danger = false, attrs, children }: {
   name: string; side: 'above' | 'below'; onPress: () => void; danger?: boolean; attrs?: Record<string, string>;
-  toolRef?: Ref<HTMLButtonElement>; children: ReactNode;
+  children: ReactNode;
 }) {
-  const reveal = useNameReveal(name, side);
+  const reveal = useNameReveal(name, side, name, { hover: true, edge: 'map' });
   return (
-    <ActionButton ref={toolRef} interaction="tile" {...attrs} {...reveal.bind} aria-label={name} onClick={onPress}
+    <ActionButton interaction="tile" {...attrs} {...reveal.bind} aria-label={name} onClick={onPress}
       style={{ ...iconButton, ...(danger ? { color: ERROR } : null) }}>
       {children}
       {reveal.bubble}
@@ -223,7 +226,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
   const zoom = live * share;
   const { weights } = lift;
   const place = usePicturedPlace(source);
-  const { refs, growUp, nameCut } = useSelectionCardPlace(zoom, locale, { row: ROW, tail: TAIL }, selection, place);
+  const { refs, growUp, nameCut } = useSelectionCardPlace(zoom, locale, CARD_SHAPE, selection, place);
   // Details that scroll fade at an edge with more beyond it, as every scrolling list does.
   const detailsFade = useScrollFade(refs.scroll, 'y');
   const fit = source?.share;
@@ -248,21 +251,14 @@ function CardBody({ target, selection, gs, t, locale, source }: {
   const open = shown?.details ?? openNow;
   // The glyph buttons' names hang toward the card's body, away from the selection.
   const nameSide = growUp ? 'above' : 'below';
-  // The live card is where the delete question grows from (`DeletePopover.tsx`).
-  const plateRef = useRef<HTMLDivElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(
-    () => (pictured ? undefined : registerCardAnchor({ box: refs.box, plate: plateRef, control: deleteRef, growUp })),
-    [pictured, refs.box, growUp],
-  );
 
   const acts = <A extends unknown[]>(act: (...args: A) => void): ((...args: A) => void) => (pictured ? noop : act);
-  // Rotate, Flip, Copy and Delete run the card's own verbs: each one's key command has another body
-  // (the armed ghost's turn and flip, selected text's copy, whatever stands in front for Delete).
-  const rotate = acts(() => rotateSelection(90));
-  const flip = acts(flipSelection);
-  const copy = acts(() => { copySelection(); });
-  const remove = acts(pressSelectionDelete);
+  // Rotate, Flip, Copy and Delete press the selection's own commands: each one's key command has
+  // another body (the armed ghost's turn and flip, selected text's copy, whatever stands in front for Delete).
+  const rotate = acts(() => pressCommand('selection.turn'));
+  const flip = acts(() => pressCommand('selection.flip_selected'));
+  const copy = acts(() => pressCommand('selection.copy_selected'));
+  const remove = acts(() => pressCommand('selection.delete_selected'));
   const face = acts((angle: Facing) => pressCommand('selection.face', { angle }));
   const pick = acts(() => pressCommand('selection.pick'));
   const saveBlueprint = acts(() => pressCommand('selection.save_blueprint'));
@@ -276,7 +272,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
   /** A placed blueprint's terrain by kind, each with its swatch, only where it laid some. */
   const terrains: { id: 'mountain' | 'water'; label: string; color: string }[] = [];
   if (target.plural) {
-    const group = groupSummary(gs, selectedObjectIds(source ? source.read().selection : useEditorStore.getState().selection));
+    const group = groupSummary(gs, selectedObjectIds(selection));
     kinds = group.kinds.map(({ catalogId, n }) => {
       const item = getCatalogItem(catalogId);
       return { catalogId, n, name: item ? localizedName(item.name, locale) : catalogId, icon: item?.icon ? iconArt(item.icon) : undefined };
@@ -309,7 +305,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
     facts.push([t('selection.size'), `${one.size.w}×${one.size.h}`]);
     facts.push([t('selection.load'), formatLoad(locale, one.load, one.loadUnknown)]);
     facts.push([t('selection.placed'), one.maxCount ? `${one.placed}/${one.maxCount}` : String(one.placed)]);
-    facts.push([t('selection.layer'), layerName(t, obj.elevation)]);
+    facts.push([t('selection.layer'), layerName(t, one.layer)]);
   } else if (target.block?.kind === 'terrain') {
     const terrain = getCell(gs.cells, target.block.x, target.block.y)?.terrain;
     const mountain = terrain?.type === TerrainType.Mountain;
@@ -336,7 +332,6 @@ function CardBody({ target, selection, gs, t, locale, source }: {
         }}
       >
         <motion.div
-          ref={plateRef}
           initial={{ scale: arrive, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: arrive, opacity: 0, transition: framerMotion('surface.leave') }}
@@ -346,11 +341,10 @@ function CardBody({ target, selection, gs, t, locale, source }: {
             position: 'relative', color: INK, fontFamily: font.family, pointerEvents: pictured ? 'none' : 'auto',
           }}
         >
-          {/* The plate and its pointer are one silhouette under the map's hairline, so the outline
-              runs on around the pointer without a seam wherever the pointer stands. */}
+          {/* The plate and its arrow are one silhouette under the map's hairline, so the outline runs
+              on around the arrow without a seam wherever it stands. ShapeEdge paints WebKit at double size. */}
           <ShapeEdge style={{ position: 'absolute', inset: 0 }}>
-            <span style={{ position: 'absolute', inset: 0, background: PLATE, borderRadius: (ROW / 2) * (isWebKitEngine() ? 2 : 1) }} />
-            <span ref={refs.tail} style={{ position: 'absolute', background: PLATE, borderRadius: radii.sm * (isWebKitEngine() ? 2 : 1), transform: 'rotate(45deg)' }} />
+            <CalloutOutline aim={FIRST_AIM} aimer={refs.aim} radius={ROW / 2} arrow={ARROW} fill={PLATE} scale={isWebKitEngine() ? 2 : 1} />
           </ShapeEdge>
           <div ref={refs.header} style={{ position: 'relative', display: 'flex', alignItems: 'center', height: ROW, padding: '0 6px 0 6px', gap: 4, width: 'max-content' }}>
             {thumb}
@@ -361,7 +355,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
               aria-expanded={open}
               aria-label={t('selection.details_for', { name: title })}
               onClick={() => setOpen((v) => !v)}
-              style={{ ...btnReset, display: 'flex', alignItems: 'center', gap: 4, height: BUTTON, padding: '0 8px 0 6px', borderRadius: radii.pill, color: PLATE_INK }}
+              style={{ ...cardButton, display: 'flex', alignItems: 'center', gap: 4, height: BUTTON, padding: '0 8px 0 6px', borderRadius: radii.pill, color: PLATE_INK }}
             >
               <span data-card-title style={{ ...roleFont('head'), maxWidth: `var(--title-max, ${TITLE_MAX}px)`, overflow: 'hidden', ...(touch ? TOUCH_NAME : NAME) }}>{title}</span>
               <motion.span aria-hidden animate={{ rotate: open !== growUp ? 180 : 0 }} transition={framerMotion('surface.arrive')} style={{ display: 'flex', color: skin.muted, flex: 'none' }}>
@@ -396,7 +390,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
               </CardTool>
             )}
             {target.deletable && (
-              <CardTool name={t('a11y.delete')} side={nameSide} onPress={remove} danger toolRef={deleteRef} attrs={{ 'data-testid': 'handle-delete' }}>
+              <CardTool name={t('a11y.delete')} side={nameSide} onPress={remove} danger attrs={{ 'data-testid': 'handle-delete' }}>
                 <TrashIcon />
               </CardTool>
             )}
@@ -430,7 +424,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
                     {(placed ? kinds : kinds.slice(0, 5)).map((k) => (
                       <motion.button key={k.catalogId} type="button" data-testid="selection-kind" {...profiles.row} onClick={() => narrow(k.catalogId)}
                         aria-label={t('selection.only_kind', { name: k.name })}
-                        style={{ ...btnReset, ...KIND_ROW }}>
+                        style={{ ...cardButton, ...KIND_ROW }}>
                         <Thumb art={k.icon} />
                         <span style={ROW_NAME}>{k.name}</span>
                         <span style={{ color: skin.muted }}>×{k.n}</span>

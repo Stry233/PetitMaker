@@ -12,11 +12,11 @@ import { turnPenaltyFor } from './road-style';
 import { crossingEnds, mainCrossingId } from '../../placement/crossings';
 import { makeNetworkVariation, orderTail, VARY, type NetworkVariation } from './network-variation';
 import { isCoating, isCrossing } from '../../../core/model/traits';
+import { isNetworkPiece, pavementTouches } from './walkable';
 
 /** Everything a road should reach: every placed object except the vegetation. Buildings and
  *  facilities want a door spur, and a road/bridge/ramp is already part of the network it links
  *  into, so the one thing to leave out is decoration. */
-const wantsRoadSpur = (o: PlacedObject): boolean => !isDecoration(o);
 
 /** A point the network connects, tagged with its buildable region: the one hub it is rooted at, or a
  *  hamlet (a standing building) it reaches. */
@@ -43,6 +43,9 @@ interface NetCtx extends MapGrid {
   hub: Node;
   hubObj: PlacedObject | undefined;
   objs: PlacedObject[];
+  /** What a door spur links: the objects standing at the start that pavement did not yet reach, as
+   *  `road-paving.ts:standingNodes` counts them, so a press over its own network lays nothing. */
+  spurred: PlacedObject[];
   occupied: Set<number>;
   road: Set<number>;    // road cells (the network; cheap to reuse, traversable)
   extra: Set<number>;   // bridge/ramp footprint + apron cells (passable links over water/cliffs)
@@ -75,6 +78,7 @@ function setupNet(
   const grid = mapGrid(W, H);
   const { idx, inB } = grid;
   const objs = [...ctx.state.objects.values()];
+  const spurred = objs.filter((o) => !o.locked && !isDecoration(o) && !isNetworkPiece(o) && !pavementTouches(ctx.state, objectRect(o)));
   const occupied = new Set<number>();
   for (const o of objs) if (!o.locked) forEachFootprintCell(o, (x, y) => { if (inB(x, y)) occupied.add(idx(x, y)); });
   const walkable = (i: number): boolean => a.open[i] === 1 && !occupied.has(i);
@@ -172,7 +176,7 @@ function setupNet(
 
   return {
     ...grid, ctx, a, roadId, regionAdj,
-    center, maxNodes, turnPenalty, vary, cost, hub, hubObj, objs, occupied, road, extra, network, placedPairs,
+    center, maxNodes, turnPenalty, vary, cost, hub, hubObj, objs, spurred, occupied, road, extra, network, placedPairs,
     crossings, passable, pavePath, linkToNetwork, realizePortal,
   };
 }
@@ -210,13 +214,13 @@ function primSpanningTree(net: NetCtx, nodes: Node[]): void {
  *  room only became reachable through a crossing tied in late gets its door spur on the retry (the
  *  early pass had nothing to link to). */
 function doorSpurs(net: NetCtx): void {
-  const { ctx, a, W, H, occupied, objs } = net;
+  const { ctx, a, W, H, occupied, spurred } = net;
   // Reachability precheck: a building in a component the network cannot reach would
   // send one full A* flood per candidate door (up to ~100 doors per building). One
   // BFS from the network answers "can any door here connect at all?" for the whole
   // pass — paving only re-marks already-passable cells, so the flood stays valid.
   const reach = networkReach(net);
-  for (const b of objs) if (!b.locked && wantsRoadSpur(b)) {
+  for (const b of spurred) {
     const r = objectRect(b);
     let doors: MacroCoord[];
     const item = getCatalogItem(b.catalogId);

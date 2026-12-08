@@ -155,8 +155,11 @@ export function comboFor(key: KeyDef, layer: Layer): string | null {
 /** Pastel keycap tint per category (distinct + cozy). */
 export const CATEGORY_COLOR: Record<CommandCategory, string> = KEY_CATEGORY_COLORS;
 
+/** Every category, in the order the legend shows them; a category missing here fails the type check. */
+const LEGEND: Record<CommandCategory, true> = {
+  surface: true, tool: true, brush: true, selection: true, camera: true, view: true, overlay: true, app: true, history: true,
+};
+
 /** Order the category legend is shown in. */
-export const CATEGORY_ORDER: CommandCategory[] = [
-  'surface', 'tool', 'brush', 'selection', 'camera', 'view', 'overlay', 'app', 'history',
-];
+export const CATEGORY_ORDER = Object.keys(LEGEND) as CommandCategory[];
 

@@ -23,7 +23,7 @@ import { visualRect } from '../../design/visual-rect';
 import { useObservedSize } from '../../primitives/use-observed-size';
 import { ExpandedField, type SeatRect } from './ExpandedField';
 import { useComposition } from './use-composition';
-import { CLUSTER_SIZE, COMPOSER_HEIGHT, FIELD_LINE, FIELD_MAX_LINES, PILL_RADIUS, WELL_LEAD_IN, WELL_PAD } from './metrics';
+import { CLUSTER_SIZE, COMPOSER_HEIGHT, DOOR_SIZE, FIELD_LINE, FIELD_MAX_LINES, PILL_RADIUS, WELL_LEAD_IN, WELL_PAD } from './metrics';
 import type { I18nKey } from '../../../i18n/keys';
 import { useEffectEvent } from '../../primitives/use-effect-event';
 
@@ -51,9 +51,6 @@ const SHORT_PLACEHOLDER_KEY: Record<string, I18nKey> = {
 
 /** Gap between field and controls, also canceled by the folded expansion door. */
 const WELL_GAP = 8;
-
-/** The door's own width, and the same box the region frame beside it wears. */
-const DOOR_SIZE = 30;
 
 const WELL_STYLE: CSSProperties = {
   display: 'flex',
@@ -111,8 +108,8 @@ const GHOST_STYLE: CSSProperties = {
 };
 
 const ROUND_BUTTON_BASE: CSSProperties = {
-  width: 36,
-  height: 36,
+  width: CLUSTER_SIZE,
+  height: CLUSTER_SIZE,
   borderRadius: radii.pill,
   flex: '0 0 auto',
   border: 'none',

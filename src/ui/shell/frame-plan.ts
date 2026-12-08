@@ -8,7 +8,7 @@ import type { LayoutShape } from '../../platform/device/layout-shape';
 import { pressable } from '../design/styles';
 import {
   ASSISTANT_INK, HISTORY_BUTTONS, KIT_BUTTONS, MODES, MODE_ROW_LEFT, MODE_ROW_TOP, RAIL_TOP,
-  TOP_RIGHT, TOP_RIGHT_H, TOP_RIGHT_TOP, TURN_BUTTONS, ZOOM_BUTTONS, cornerWidth, modeRowRight, railCell, railStack, viewKitCell,
+  TOP_RIGHT, TOP_RIGHT_H, TOP_RIGHT_TOP, KIT_BUTTONS_UNSTEPPED, cornerWidth, modeRowRight, railCell, railStack, viewKitCell,
   type FrameArt, type RailCell,
 } from './frame';
 import { CHARACTER_SEAT, PANEL_LEFT, PANEL_TOP, TOUCH_FRAME_REACH, modeRowSpan, uprightTopRow } from './panel-frame';
@@ -74,7 +74,7 @@ const TOUCH_LAYER_CLEARANCE = TOUCH_FRAME_REACH - RAIL.layer.h / 2;
  *  under the layer control. */
 function railMode(inputMode?: InputMode): { touch: boolean; kitButtons: number; layerClearance: number } {
   const touch = inputMode === 'touch';
-  return { touch, kitButtons: touch ? KIT_BUTTONS - ZOOM_BUTTONS - TURN_BUTTONS : KIT_BUTTONS, layerClearance: touch ? TOUCH_LAYER_CLEARANCE : 0 };
+  return { touch, kitButtons: touch ? KIT_BUTTONS_UNSTEPPED : KIT_BUTTONS, layerClearance: touch ? TOUCH_LAYER_CLEARANCE : 0 };
 }
 
 /** Fold and lower the controls before yielding the right lane to a scrollable layer panel. */

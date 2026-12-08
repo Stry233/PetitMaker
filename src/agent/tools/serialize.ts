@@ -14,7 +14,7 @@ import { cellKey, regionBounds } from '../../core/grid/rect';
 import { footprintCells, terrainCellsUnder, wholeCellsInRegion } from '../../core/grid/footprint';
 import { isCoating } from '../../core/model/traits';
 import { getCatalogItem } from '../../state/catalog';
-import { doorOf, hasGate, objectRect } from '../../state/object-geometry';
+import { doorOf, hasGate, objectElevation, objectRect } from '../../state/object-geometry';
 import { getMapStats } from '../../state/map-stats';
 import { isChunkLoadEnforced, roundLoad } from '../../core/model/load';
 import { chunkName, mapChunkOrigin } from '../../core/grid/map-chunks';
@@ -170,9 +170,10 @@ function doorNote(o: PlacedObject): string {
   return ` door=(${gate.x},${gate.y}) faces ${sideOf(facing)}, path ends at (${gate.x + facing.x},${gate.y + facing.y})`;
 }
 
-export function objectLine(o: PlacedObject): string {
+/** One object as the assistant reads it, its height the one it stands at on `state` (`objectElevation`). */
+export function objectLine(state: GridState, o: PlacedObject): string {
   const span = o.spanLength !== undefined ? ` span=${o.spanLength}` : '';
-  return `${o.id}: ${o.catalogId} at (${o.position.x},${o.position.y}) rot=${o.rotation} elev=${o.elevation}${span}${doorNote(o)}${o.locked ? ' [locked]' : ''}`;
+  return `${o.id}: ${o.catalogId} at (${o.position.x},${o.position.y}) rot=${o.rotation} elev=${objectElevation(state, o)}${span}${doorNote(o)}${o.locked ? ' [locked]' : ''}`;
 }
 
 /** The share of a region's limit from which the map summary names the region. */

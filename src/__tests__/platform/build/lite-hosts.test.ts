@@ -18,7 +18,7 @@ const capabilities = (module: Edition) => Object.fromEntries(Object.entries(modu
 
 /** Every capability of the Xiaohongshu build, which every Lite build shares apart from its host's differences. */
 const OFFLINE = {
-  SUPPORTS_ASSISTANT: false, SUPPORTS_JSON_FILES: false, SUPPORTS_CLIPBOARD: false, SUPPORTS_EXTERNAL_LINKS: false,
+  SUPPORTS_ASSISTANT: false, SUPPORTS_SIGN_IN: false, SUPPORTS_JSON_FILES: false, SUPPORTS_CLIPBOARD: false, SUPPORTS_EXTERNAL_LINKS: false,
   SUPPORTS_WORKERS: false, SUPPORTS_FULLSCREEN: false, SUPPORTS_APP_INSTALL: false, SUPPORTS_DOWNLOADS: false, SUPPORTS_TOUR_REELS: false,
   SUPPORTS_VIDEO_IMPORT: false, BUNDLES_LICENSE_TEXTS: true, SUPPORTS_CSS_MIN: false, WRAPS_EXPORT_OPTION_LABELS: true,
   SUPPORTS_PICTURE_IMPORT: true, SUPPORTS_LETTER_GENERATION: true, SUPPORTS_TYPED_AUTHOR: true, SUPPORTS_PICTURE_GENERATION: true,

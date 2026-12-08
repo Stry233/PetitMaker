@@ -15,6 +15,9 @@ const UNKNOWN_ID = 'stencil-budget-unknown-plant';
 __setCatalogItem({ ...getCatalogItem('shrub')!, id: UNKNOWN_ID, loadValue: 0, loadUnknown: true });
 
 const flower = { catalogId: 'flower-protea', rgb: 0x808080 };
+/** How many of `catalogId` one chunk's limit takes. */
+const perChunk = (catalogId: string): number => Math.floor(CHUNK_LOAD_LIMIT / getCatalogItem(catalogId)!.loadValue);
+const FLOWERS_PER_CHUNK = perChunk(flower.catalogId);
 function slab(size: number): Stencil {
   return { width: size, height: size, coverage: new Uint8Array(size * size).fill(255), color: new Uint32Array(size * size).fill(flower.rgb), nature: 'flat' };
 }
@@ -65,7 +68,7 @@ describe('complete stencils under regional budgets', () => {
     const state = makeState(20, 20);
     const { result, refusals } = run(state, plan());
     expect(result.budget).toBe('adapted');
-    expect(result.placed).toBe(100);
+    expect(result.placed).toBe(FLOWERS_PER_CHUNK);
     expect(result.skipped).toBe(0);
     expect(refusals).toEqual([]);
     const positions = [...state.objects.values()].map(object => object.position);
@@ -107,7 +110,7 @@ describe('complete stencils under regional budgets', () => {
     const source = { ...plan(7), objectPalette: [expensive, cheaper] };
     const prepared = budgetStencil(makeState(), source, () => Array(49).fill(expensive));
     expect(prepared?.plan.stencil.width).toBe(7);
-    expect(prepared?.matches.filter(Boolean)).toHaveLength(16);
+    expect(prepared?.matches.filter(Boolean)).toHaveLength(perChunk(expensive.catalogId));
     expect(prepared?.matches.every(entry => !entry || entry.catalogId === expensive.catalogId)).toBe(true);
   });
 
@@ -115,7 +118,7 @@ describe('complete stencils under regional budgets', () => {
     const source = { ...plan(), objectPalette: [flower, { catalogId: UNKNOWN_ID, rgb: 0x818181 }] };
     const prepared = budgetStencil(makeState(), source, candidate => Array(candidate.stencil.width * candidate.stencil.height).fill(flower));
     expect(prepared?.plan.stencil.width).toBe(16);
-    expect(prepared?.matches.filter(Boolean)).toHaveLength(100);
+    expect(prepared?.matches.filter(Boolean)).toHaveLength(FLOWERS_PER_CHUNK);
     expect(prepared?.matches.every(entry => !entry || entry.catalogId === flower.catalogId)).toBe(true);
   });
 
@@ -130,10 +133,10 @@ describe('complete stencils under regional budgets', () => {
   it('retains every originally matched zero-load cell in a mixed-cost image', () => {
     const unknown = { catalogId: UNKNOWN_ID, rgb: 0x818181 };
     const source = { ...plan(), objectPalette: [flower, unknown] };
-    const original = Array.from({ length: 256 }, (_, i) => i % 2 ? unknown : flower);
+    const original = Array.from({ length: 256 }, (_, i) => i % 3 ? flower : unknown);
     const prepared = budgetStencil(makeState(), source, () => original);
     expect(prepared?.adapted).toBe(true);
-    for (let i = 1; i < original.length; i += 2) expect(prepared?.matches[i]).toBe(unknown);
+    for (let i = 0; i < original.length; i += 3) expect(prepared?.matches[i]).toBe(unknown);
   });
 
   it('keeps zero-load paving at its original size', () => {
@@ -150,7 +153,7 @@ describe('complete stencils under regional budgets', () => {
     const state = makeState();
     const { result, refusals } = run(state, source);
     expect(result.budget).toBe('adapted');
-    expect(result.placed).toBe(100);
+    expect(result.placed).toBe(FLOWERS_PER_CHUNK);
     expect(result.skipped).toBe(0);
     expect(refusals).toEqual([]);
     expect(source.stencil.width).toBe(16);
@@ -162,12 +165,12 @@ describe('complete stencils under regional budgets', () => {
 
   it('blocks an unreadably sparse shape before issuing any commands', () => {
     const state = makeState();
-    for (let i = 0; i < 100; i++) state.objects.set(`existing-${i}`, {
+    for (let i = 0; i < FLOWERS_PER_CHUNK; i++) state.objects.set(`existing-${i}`, {
       id: `existing-${i}`, catalogId: flower.catalogId, position: { x: 0, y: 0 }, rotation: 0, elevation: 0,
     });
     const { result, refusals } = run(state, { ...plan(), read: 'shape', fill: { kind: 'object', catalogId: flower.catalogId } });
     expect(result.budget).toBe('blocked');
-    expect(state.objects.size).toBe(100);
+    expect(state.objects.size).toBe(FLOWERS_PER_CHUNK);
     expect(refusals).toEqual([]);
   });
 

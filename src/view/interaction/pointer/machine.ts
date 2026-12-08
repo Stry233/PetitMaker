@@ -538,7 +538,6 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     if (paint) { runIntent(paint, e, at, f); return; }
     const store = useEditorStore.getState();
     store.setContextMenu(null);
-    store.setDeletePopover(null);
     forgetTap();
     if (plan.pending) { beginPending(e, at, plan, f); return; }
     press.lastTap = null;
@@ -902,7 +901,6 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
       view()?.overlay.clearHover();
       const store = useEditorStore.getState();
       store.setContextMenu(null);
-      store.setDeletePopover(null);
       tools()?.handlePointerDown(at.x, at.y, e.timeStamp, timingFor(e).dragThreshold);
       tools()?.handlePointerUp(at.x, at.y, e.timeStamp, timingFor(e).doubleTapMs);
     },

@@ -2,10 +2,15 @@
  * An icon drawn into a box `width` by `height` CSS px, fitted as `fit` says and centred: a whole
  * picture as an image, a packed icon's frame as a CSS sprite of its atlas. The sprite paints only the
  * part of the box the frame covers, so no neighbour in the atlas shows beside it. `style` dresses the
- * box (its place, its turn, a plate behind a transparent print).
+ * box (its place, its turn, a plate behind a transparent print). Until a frame's atlas has arrived, a
+ * plain block in a trace of the surface's ink (`color`) stands where the frame will draw, and the frame
+ * fades in over it as the atlas arrives.
  */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
+import { useReducedMotionConfig } from 'framer-motion';
 import type { IconArt, IconFrame } from '../../assets/icon-urls';
+import { ICON_WAIT_INK } from '../design/tokens';
+import { cssMotion } from '../design/motion';
 
 interface Props {
   art: IconArt;
@@ -14,7 +19,7 @@ interface Props {
   fit?: 'contain' | 'cover';
   /** Told the picture's own size in pixels once known: at once for a frame, on load for a picture. */
   onSize?: (size: { w: number; h: number }) => void;
-  /** `lazy` paints a picture, or a frame's atlas, only once its box comes near the viewport. */
+  /** `lazy` paints a picture once its box comes near the viewport, a frame's atlas once it comes near its scroller's view. */
   loading?: 'lazy' | 'eager';
   decoding?: 'async' | 'auto';
   style?: CSSProperties;
@@ -54,10 +59,49 @@ export function knownIconSize(art: IconArt): { w: number; h: number } | undefine
   return art.frame ? { w: art.frame.w, h: art.frame.h } : loadedSizes.get(art.url);
 }
 
+/** Each atlas's arrival, by address, kept for the page: `arrived` once its picture has loaded, and
+ *  who to tell when it does. A failed load stays waiting and is asked again by the next sprite set. */
+const sheetLoads = new Map<string, { asked: boolean; arrived: boolean; tell: Set<() => void> }>();
+function sheetLoad(url: string): { asked: boolean; arrived: boolean; tell: Set<() => void> } {
+  let load = sheetLoads.get(url);
+  if (!load) { load = { asked: false, arrived: false, tell: new Set() }; sheetLoads.set(url, load); }
+  return load;
+}
+
+/** Loads the atlas at `url` once, to learn when it has arrived; the sprites' background shares the load. */
+function askSheet(url: string): void {
+  const load = sheetLoad(url);
+  if (load.asked || load.arrived) return;
+  load.asked = true;
+  const arrive = (): void => { load.arrived = true; for (const tell of load.tell) tell(); };
+  if (typeof Image === 'undefined') { arrive(); return; }
+  const img = new Image();
+  img.decoding = 'async';
+  img.onload = arrive;
+  img.onerror = () => { load.asked = false; };
+  img.src = url;
+  // A picture already in memory has loaded before its load event: its sprites draw at once, unfaded.
+  if (img.complete && img.naturalWidth > 0) arrive();
+}
+
+/** Whether the atlas at `url` has arrived; true where there is no atlas to wait for. */
+function useSheetArrived(url: string | null): boolean {
+  const subscribe = useCallback((tell: () => void) => {
+    if (!url) return () => {};
+    const { tell: told } = sheetLoad(url);
+    told.add(tell);
+    return () => { told.delete(tell); };
+  }, [url]);
+  const arrived = (): boolean => (url ? sheetLoad(url).arrived : true);
+  return useSyncExternalStore(subscribe, arrived, arrived);
+}
+
 /** Sets `art`'s atlas on the document root, where it is a frame whose atlas is not set yet. */
 function setSheet(art: IconArt): void {
   const sheet = art.frame ? sheetVar(art.url) : null;
-  if (!sheet || sheet.set) return;
+  if (!sheet) return;
+  askSheet(art.url);
+  if (sheet.set) return;
   sheet.set = true;
   document.documentElement.style.setProperty(sheet.name, `url("${art.url}")`);
 }
@@ -89,21 +133,51 @@ export function preloadIcons(arts: readonly IconArt[]): Promise<void> {
   return Promise.all(waits).then(() => undefined);
 }
 
-/** How near the viewport a lazy frame's box comes before its atlas paints, as the browser defers a lazy image. */
-const LAZY_MARGIN = '50%';
+/** How near a lazy frame's box comes before its atlas paints: within a scroller, one scroller's length
+ *  ahead on each side, so a shelf scrolled towards an atlas fetches it before its cards arrive. */
+const LAZY_MARGIN = '100%';
 
-/** Whether `ref`'s box has come near the viewport, latched; at once where it is not lazy or nothing observes. */
+/** The nearest ancestor of `el` that scrolls, whose box clips it; null where only the page does. */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  for (let at = el.parentElement; at && at !== document.body; at = at.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(at);
+    if (/auto|scroll/.test(overflowX) || /auto|scroll/.test(overflowY)) return at;
+  }
+  return null;
+}
+
+/** Whether `ref`'s box has come near its scroller's view (or the viewport's), latched; at once where it
+ *  is not lazy or nothing observes. A scroller clips what it holds, so the margin is the scroller's:
+ *  a margin on the viewport never reaches a card scrolled out of its row. */
 function useNear(ref: RefObject<HTMLElement | null>, lazy: boolean): boolean {
   const [near, setNear] = useState(!lazy);
   useEffect(() => {
     if (near) return undefined;
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return undefined; }
-    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) setNear(true); }, { rootMargin: LAZY_MARGIN });
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) setNear(true); },
+      { root: scrollerOf(el), rootMargin: LAZY_MARGIN });
     io.observe(el);
     return () => io.disconnect();
   }, [near, ref]);
   return near;
+}
+
+/** The waiting block's corner radius, as a share of its shorter side. */
+const WAIT_ROUND = 1 / 6;
+
+/** How the frame and its waiting block change over when the atlas arrives: a fade where the block was
+ *  painted, at once where the atlas came before the box's first frame (one in the HTTP cache) or
+ *  motion is reduced. */
+function useArrival(arrived: boolean): string {
+  const reduced = useReducedMotionConfig() === true;
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (arrived || waited || typeof requestAnimationFrame === 'undefined') return undefined;
+    const frame = requestAnimationFrame(() => setWaited(true));
+    return () => cancelAnimationFrame(frame);
+  }, [arrived, waited]);
+  return waited ? cssMotion('icon.arrive', ['opacity'], reduced) : 'none';
 }
 
 export function IconImage({ art, width, height, fit = 'contain', onSize, loading, decoding, style }: Props) {
@@ -114,6 +188,8 @@ export function IconImage({ art, width, height, fit = 'contain', onSize, loading
   // An atlas another sprite already set paints at once: its address is parsed, and a fresh box drawn
   // empty for a frame would show as a blank card to a morph that copies it as it mounts.
   const near = useNear(box, !!frame && loading === 'lazy' && !sheet?.set);
+  const arrived = useSheetArrived(sheet ? art.url : null);
+  const arrival = useArrival(arrived);
   useLayoutEffect(() => {
     if (near) setSheet(art);
   }, [art, near]);
@@ -135,9 +211,15 @@ export function IconImage({ art, width, height, fit = 'contain', onSize, loading
       />
     );
   }
+  const sprite = spriteOf(frame, width, height, fit);
+  const { position, left, top, width: drawnW, height: drawnH } = sprite;
+  const round = Math.min(Number(drawnW), Number(drawnH)) * WAIT_ROUND;
   return (
-    <span ref={box} aria-hidden="true" data-icon-frame="" style={{ display: 'block', position: 'relative', overflow: 'hidden', width, height, ...style }}>
-      <span style={{ ...spriteOf(frame, width, height, fit), ...(near ? { backgroundImage: `var(${sheet.name})` } : {}) }} />
+    <span ref={box} aria-hidden="true" data-icon-frame="" data-icon-arrived={arrived ? '' : undefined}
+      style={{ display: 'block', position: 'relative', overflow: 'hidden', width, height, ...style }}>
+      <span data-icon-wait="" style={{ position, left, top, width: drawnW, height: drawnH, borderRadius: round,
+        backgroundColor: 'currentColor', opacity: arrived ? 0 : ICON_WAIT_INK, transition: arrival }} />
+      <span data-icon-sprite="" style={{ ...sprite, opacity: arrived ? 1 : 0, transition: arrival, ...(near ? { backgroundImage: `var(${sheet.name})` } : {}) }} />
     </span>
   );
 }

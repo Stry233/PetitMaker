@@ -40,7 +40,7 @@ function fireWindow(e: Event) {
 }
 
 /** The overlay's drop zone has nothing to pick, so it renders the click-free copy. */
-const HINT = 'Drop a map image or .json file here';
+const HINT = 'Drop a map or blueprint here';
 
 describe('DropImportOverlay', () => {
   beforeEach(() => {
@@ -93,6 +93,16 @@ describe('DropImportOverlay', () => {
     expect(commitMock).not.toHaveBeenCalled();
     await act(async () => { screen.getByText('Import').click(); });
     expect(commitMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads every file of a drop of several, and asks to replace the map for none of them', async () => {
+    render(<DropImportOverlay />, { wrapper: Wrapper });
+    const files = [new File(['x'], 'one.png', { type: 'image/png' }), new File(['y'], 'two.png', { type: 'image/png' })];
+    fireWindow(dragEvent('drop', { files }));
+    await waitFor(() => expect(inspectMock).toHaveBeenCalledTimes(2));
+    expect(inspectMock.mock.calls.map((c) => c[0])).toEqual(files);
+    expect(screen.queryByText('Import this map?')).toBeNull();
+    expect(commitMock).not.toHaveBeenCalled();
   });
 
   it('drops on a map WITH content warn that the import replaces it', async () => {

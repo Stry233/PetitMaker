@@ -61,6 +61,52 @@ export function defaultListModels(cfg: ListModelsRequest, signal?: AbortSignal):
   }, signal);
 }
 
+/** Statuses a server answers for a path it does not serve. */
+const NOT_SERVED: ReadonlySet<number> = new Set([404, 405]);
+
+/** The address a custom endpoint is asked at once more: the same host and path with `/v1` added,
+ *  which many OpenAI-compatible relays serve their API under alone. None where the path already
+ *  ends in a version segment (`/v1`, `/v4`, `/v1beta`). */
+function versionedAddress(base: string): string | null {
+  let url: URL;
+  try { url = new URL(base); } catch { return null; }
+  const path = url.pathname.replace(/\/+$/, '');
+  if (/\/v\d+[a-z0-9]*$/i.test(path)) return null;
+  url.pathname = `${path}/v1`;
+  return url.toString().replace(/\/+$/, '');
+}
+
+/**
+ * Lists `request`'s models. A custom address that lists none (an empty answer, which is also how the
+ * SDK reads a reply that is no model list, such as a relay's web page, or a 404 or 405) is asked once
+ * more at its versioned address on the same host; `customBaseUrl` names that address where it listed
+ * models. Every other failure, and the typed address's answer where the second lists nothing, stand.
+ */
+async function listOrVersioned(request: ListModelsRequest, listModels: ListModels, signal?: AbortSignal): Promise<{ ids: string[]; customBaseUrl?: string }> {
+  const ask = (req: ListModelsRequest): Promise<string[]> => (signal === undefined ? listModels(req) : listModels(req, signal));
+  let first: { ids: string[] } | { err: unknown };
+  try { first = { ids: await ask(request) }; } catch (err: unknown) { first = { err }; }
+  const unserved = 'ids' in first ? first.ids.length === 0 : NOT_SERVED.has(toRawFailure(first.err, false).status ?? 0);
+  const retry = request.provider === 'custom' && request.customBaseUrl ? versionedAddress(request.customBaseUrl) : null;
+  if (unserved && retry !== null && signal?.aborted !== true) {
+    try {
+      const ids = await ask({ ...request, customBaseUrl: retry });
+      if (ids.length > 0) return { ids, customBaseUrl: retry };
+    } catch {
+      // The typed address's own answer is the one reported.
+    }
+  }
+  if ('err' in first) throw first.err;
+  return first;
+}
+
+/** Remembers a listing's answer and files the versioned address it was found at, roster first, so
+ *  a reading that follows the changed address finds the list held. */
+function keepListing(provider: ProviderId, base: string, listed: { ids: string[]; customBaseUrl?: string }): void {
+  rememberRoster(rosterKey(provider, listed.customBaseUrl ?? base), listed.ids);
+  if (listed.customBaseUrl !== undefined) useAgentConnection.getState().setCustomBaseUrl(listed.customBaseUrl);
+}
+
 /** How a key check ended: no request made, the models listed (and remembered), the key refused
  *  (and forgotten), the listing failed otherwise (the endpoint stays usable, since a model can be
  *  entered by hand), or the asker moved on. */
@@ -76,9 +122,10 @@ export async function checkKey(id: ProviderId, apiKey: string, listModels: ListM
   if ((apiKey === '' && id !== 'custom') || (id === 'custom' && base === '')) return 'skipped';
   const region = runnerSettings(useAgentConnection.getState()).region;
   try {
-    const ids = await listModels({ provider: id, apiKey, ...(region === undefined ? {} : { region }), ...(base ? { customBaseUrl: base } : {}) });
+    const request: ListModelsRequest = { provider: id, apiKey, ...(region === undefined ? {} : { region }), ...(base ? { customBaseUrl: base } : {}) };
+    const listed = await listOrVersioned(request, listModels);
     if (!isCurrent()) return 'stale';
-    rememberRoster(rosterKey(id, base), ids);
+    keepListing(id, base, listed);
     return 'listed';
   } catch (err: unknown) {
     if (!isCurrent()) return 'stale';
@@ -108,19 +155,20 @@ export function loadRoster(
   const { customBaseUrl, region, ...rest } = cfg;
   const request: ListModelsRequest = { ...rest, ...(region === undefined ? {} : { region }), ...(customBaseUrl ? { customBaseUrl } : {}) };
   return {
-    ask: (signal, isCurrent) => listModels(request, signal).then((ids) => {
-      if (isCurrent()) rememberRoster(key, ids);
-      return ids;
+    ask: (signal, isCurrent) => listOrVersioned(request, listModels, signal).then((listed) => {
+      if (isCurrent()) keepListing(cfg.provider, cfg.customBaseUrl, listed);
+      return listed.ids;
     }),
   };
 }
 
 /** What a failed model listing says of its endpoint: `unreachable` when nothing answered or no
- *  request could be built, `no-list` when a server answered without a model catalog, which proves
- *  nothing about generation. */
-export function endpointCheckVerdict(err: unknown): 'unreachable' | 'no-list' {
+ *  request could be built, `blocked` when a server answered but lets no web page read it, `no-list`
+ *  when a server answered without a model catalog, which proves nothing about generation. */
+export function endpointCheckVerdict(err: unknown): 'unreachable' | 'blocked' | 'no-list' {
   const cls = classify(toRawFailure(err, false)).cls;
-  return cls === 'network' || cls === 'cors' || cls === 'config' ? 'unreachable' : 'no-list';
+  if (cls === 'cors') return 'blocked';
+  return cls === 'network' || cls === 'config' ? 'unreachable' : 'no-list';
 }
 
 /** Forgets `id`'s key and every remembered roster: what an endpoint can run is an answer about the

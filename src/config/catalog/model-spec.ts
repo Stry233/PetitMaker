@@ -11,6 +11,8 @@
  *  - Parts stack by base height: `pos` is a part's bottom-centre, so a roof at pos.y = wallHeight
  *    sits on the walls.
  */
+import type { FenceShapeName } from '../../core/model/fence-joins';
+
 type PrimitiveShape =
   | 'box'        // rectangular block (walls, slabs, chimneys)
   | 'pyramid'    // 4-sided hip roof / pointed top
@@ -93,4 +95,11 @@ export interface CatalogModel {
   readonly model3d?: ModelSpec;
   /** Parts standing on the deck when the item is placed as a platform object. */
   readonly deckModel3d?: DeckModelSpec;
+  /** A joining fence's parts that `model3d` lacks; `joinShapes` names them by index. */
+  readonly joinParts?: readonly ModelPart[];
+  /** A fence that joins its neighbours: each shape it takes (`core/model/fence-joins.ts:fenceShapesOf`)
+   *  but the lone one, which is `model3d`, as indices counting through `model3d`'s parts, then
+   *  `joinParts`. The parts are in the shape's canonical turn, in the unit box, calibrated by `model3d`'s
+   *  fields and bounds so every shape keeps one height and scale. */
+  readonly joinShapes?: Readonly<Partial<Record<Exclude<FenceShapeName, 'lone'>, { parts: readonly number[] }>>>;
 }

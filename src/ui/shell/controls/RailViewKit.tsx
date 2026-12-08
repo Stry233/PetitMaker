@@ -12,8 +12,9 @@ import { sessionOffers } from '../../../state/session-offer';
 import { interfaceHideable } from '../../../state/slices/blueprint';
 import { FitIcon as FitGlyph } from '../../primitives/line-glyphs';
 import {
-  apparentSize, FIT_BOX, FIT_INK, FIT_TRIM, GLYPHS, viewKitCell,
+  FIT_BOX, FIT_INK, FIT_TRIM, GLYPHS, kitIndex, viewKitCell, type ViewKitButton,
 } from '../frame';
+import { apparentSize } from '../glyph-metrics';
 import type { RailPlan } from '../frame-plan';
 import { GlyphIcon } from '../GlyphIcon';
 import { usePlanGlide } from '../frame-layout';
@@ -33,8 +34,8 @@ function FitIcon() {
 const STEP_REPEAT = 90;
 /** The two turns, named from the visitor's side: `dir: 1` is a drag to the right, carrying the planet that way. */
 const YAW_TURNS = [
-  { dir: -1, direction: 'left', flip: true, labelKey: 'a11y.rotate_left', tourTarget: 'turn-left' },
-  { dir: 1, direction: 'right', flip: false, labelKey: 'a11y.rotate_right', tourTarget: 'turn-right' },
+  { dir: -1, direction: 'left', flip: true, labelKey: 'a11y.rotate_left', tourTarget: 'turn-left', kit: 'turn-left' },
+  { dir: 1, direction: 'right', flip: false, labelKey: 'a11y.rotate_right', tourTarget: 'turn-right', kit: 'turn-right' },
 ] as const;
 /** The commands of the kit's first two cells, the view switch and the hide toggle: a session that
  *  offers neither keeps the camera steps alone, standing where the two stood. */
@@ -60,9 +61,12 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
   const [switchOffered, hideOffered] = LEAD.map((id) => sessionOffers(pose, id));
   const veiledCells = LEAD.length - (switchOffered ? 1 : 0) - (hideOffered ? 1 : 0);
   const shown = plan.kitButtons - veiledCells;
-  const cell = (i: number) => viewKitCell(Math.max(0, i < LEAD.length && switchOffered ? i : i - veiledCells), shown, plan.kitFiles);
+  const cell = (id: ViewKitButton) => {
+    const i = kitIndex(id);
+    return viewKitCell(Math.max(0, i < LEAD.length && switchOffered ? i : i - veiledCells), shown, plan.kitFiles);
+  };
   /** A row an upright panel stands over steps aside while it is open (`RailPlan.kitRows`). */
-  const under = (i: number) => plan.kitRows !== undefined && cell(i).row > plan.kitRows;
+  const under = (id: ViewKitButton) => plan.kitRows !== undefined && cell(id).row > plan.kitRows;
   return (
     <motion.div
       ref={boxRef}
@@ -88,9 +92,9 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
         helpTarget="camera"
         on={viewMode === '3d'}
         files={plan.kitFiles}
-        cell={cell(0)}
+        cell={cell('view-toggle')}
         grow="left"
-        veiled={hidden || !switchOffered || under(0)}
+        veiled={hidden || !switchOffered || under('view-toggle')}
         unavailable={!webgl2}
         tourTarget="view3d"
         onPress={() => run('view.toggle')}
@@ -102,10 +106,10 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
         label={t(hidden ? 'a11y.show_ui' : 'a11y.hide_ui')}
         helpTarget="frame"
         files={plan.kitFiles}
-        cell={cell(1)}
+        cell={cell('hide')}
         grow="left"
         dim={hidden}
-        veiled={!hideOffered || (!hidden && under(1))}
+        veiled={!hideOffered || (!hidden && under('hide'))}
         unavailable={!hidden && !hideable}
         onPress={onHide}
       >
@@ -117,9 +121,9 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
         morph="fit"
         label={t('a11y.fit_view')}
         files={plan.kitFiles}
-        cell={cell(2)}
+        cell={cell('fit')}
         grow="left"
-        veiled={hidden || under(2)}
+        veiled={hidden || under('fit')}
         tourTarget="fit"
         onPress={() => run('camera.fit')}
       >
@@ -130,10 +134,10 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
         morph="zoom-in"
         label={t('a11y.zoom_in')}
         files={plan.kitFiles}
-        cell={cell(3)}
+        cell={cell('zoom-in')}
         grow="left"
         repeat={STEP_REPEAT}
-        veiled={hidden || under(3)}
+        veiled={hidden || under('zoom-in')}
         tourTarget="zoom-in"
         onPress={() => run('camera.zoom_in')}
       >
@@ -143,10 +147,10 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
         morph="zoom-out"
         label={t('a11y.zoom_out')}
         files={plan.kitFiles}
-        cell={cell(4)}
+        cell={cell('zoom-out')}
         grow="left"
         repeat={STEP_REPEAT}
-        veiled={hidden || under(4)}
+        veiled={hidden || under('zoom-out')}
         tourTarget="zoom-out"
         onPress={() => run('camera.zoom_out')}
       >
@@ -154,16 +158,16 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
       </RailButton>
       </> : null}
       {/* The turns stand and leave with the zoom pair, as the input mode's morph carries them. */}
-      {plan.steppers ? YAW_TURNS.map(({ dir, direction, flip, labelKey, tourTarget }) => (
+      {plan.steppers ? YAW_TURNS.map(({ dir, direction, flip, labelKey, tourTarget, kit }) => (
           <RailButton
             key={dir}
             morph={`turn-${dir}`}
             label={t(labelKey)}
             files={plan.kitFiles}
-            cell={cell(plan.kitButtons - YAW_TURNS.length + YAW_TURNS.findIndex((y) => y.dir === dir))}
+            cell={cell(kit)}
             grow="left"
             repeat={STEP_REPEAT}
-            veiled={hidden || under(plan.kitButtons - YAW_TURNS.length + YAW_TURNS.findIndex((y) => y.dir === dir))}
+            veiled={hidden || under(kit)}
             tourTarget={tourTarget}
             onPress={() => run('camera.turn', { direction })}
           >

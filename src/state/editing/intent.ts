@@ -104,9 +104,8 @@ export function putArmedDown(s: Pick<EditorStore, 'editMode' | 'blueprint' | 'se
   else if (armedPicksOf(s).length > 0) s.setEditMode({ arm: { kind: 'none' } });
 }
 
-/** The transient surfaces whose subject may be the selection: the delete question and the map's menu. */
+/** The transient surface whose subject may be the selection: the map's menu. */
 export interface SelectionSurfaces {
-  readonly deletePopover: BlockRef | null;
   readonly contextMenu: { readonly target: BlockRef } | null;
 }
 
@@ -122,8 +121,6 @@ export interface SurfaceTicket {
 interface SurfaceFacts extends IntentFacts {
   readonly gridState: GridState | null;
   readonly layerVisibility: Record<number, boolean>;
-  readonly deletePopover: BlockRef | null;
-  readonly deletePopoverOpened: SurfaceTicket | null;
   readonly contextMenu: { readonly target: BlockRef; readonly opened?: SurfaceTicket } | null;
 }
 
@@ -135,25 +132,21 @@ export function surfaceTicket(s: IntentFacts & { readonly gridState: GridState |
 }
 
 /** Whether a surface opened on `target` with `ticket` still stands over `s`: the same map at the same
- *  revision under the same mode and purpose, holding the target on a shown floor (a cell holding
- *  terrain, where `terrain` asks for it). A surface written with no ticket is judged by its target alone. */
-function surfaceStands(s: SurfaceFacts, target: BlockRef, ticket: SurfaceTicket | null | undefined, terrain: boolean): boolean {
+ *  revision under the same mode and purpose, holding the target on a shown floor. A surface written
+ *  with no ticket is judged by its target alone. */
+function surfaceStands(s: SurfaceFacts, target: BlockRef, ticket: SurfaceTicket | null | undefined): boolean {
   const map = s.gridState;
   if (!map) return false;
   if (ticket && (ticket.map !== map || ticket.revision !== mapRevisionOf(map) || ticket.intent !== intentKey(s))) return false;
   if (!shownOn(s)(target)) return false;
   if (target.kind === 'object') return map.objects.has(target.id);
-  const cell = map.cells[target.y]?.[target.x];
-  return !!cell && (!terrain || !!cell.terrain);
+  return !!map.cells[target.y]?.[target.x];
 }
 
-/** The writes that close the delete question and the map's menu where they no longer stand
- *  (`surfaceStands`); only the fields that change. The one closer of both: a writer that moves on
- *  changes the purpose their ticket holds. */
-export function staleSurfaceFields(s: SurfaceFacts): { deletePopover?: null; contextMenu?: null } {
-  const question = s.deletePopover && !surfaceStands(s, s.deletePopover, s.deletePopoverOpened, true);
-  const menu = s.contextMenu && !surfaceStands(s, s.contextMenu.target, s.contextMenu.opened, false);
-  return { ...(question ? { deletePopover: null } : null), ...(menu ? { contextMenu: null } : null) };
+/** The write that closes the map's menu where it no longer stands (`surfaceStands`), or none. The
+ *  menu's one closer: a writer that moves on changes the purpose its ticket holds. */
+export function staleSurfaceFields(s: SurfaceFacts): { contextMenu?: null } {
+  return s.contextMenu && !surfaceStands(s, s.contextMenu.target, s.contextMenu.opened) ? { contextMenu: null } : {};
 }
 
 /** What the selection's state holds: the selection, the picked block and the touch latches, which

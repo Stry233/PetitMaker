@@ -5,28 +5,23 @@ import type { CommandExecutor } from '../../core/commands/command-executor';
 import type { GridState, PlacedObject, PlaceObjectCommand, Rotation, StrokeScope, ValidationError } from '../../core/model/types';
 import { mapVersionKey } from '../../core/model/grid-model';
 import { laidElevation, surfaceElevationAt } from '../../state/object-geometry';
+import { viewWithout } from '../../state/view-without';
 
 /** The live map as a placement probe reads it with `objects` taken off: a read-only view sharing
  *  the cells, whose own object map omits them, and the scope that holds them as lifted, so a
  *  destination inside their own footprint is no collision and their load is credited as a move's.
- *  The live map is never written and its versions never move; one view serves every probe until
- *  the map, or the set taken off, changes, so its object index and statistics are built once per
- *  drag. */
+ *  The live map is never written; one view serves every probe until the map, or the set taken off,
+ *  changes, and its object index and statistics derive from the live map's (`viewWithout`). */
 interface ProbeView { view: GridState; scope: StrokeScope }
 
 export function probeWithout(state: GridState, objects: readonly PlacedObject[]): ProbeView {
   const key = `${mapVersionKey(state)}|${state.objects.size}|${objects.map((o) => o.id).join(',')}`;
   const hit = probeViews.get(state);
   if (hit && hit.key === key) return hit.probe;
-  const objectsOff = new Map(state.objects);
   const lifted = new Map<string, PlacedObject>();
-  for (const obj of objects) {
-    // The map's own instance is the one credited, not the caller's copy.
-    const standing = state.objects.get(obj.id) ?? obj;
-    objectsOff.delete(obj.id);
-    lifted.set(obj.id, standing);
-  }
-  const probe: ProbeView = { view: { ...state, objects: objectsOff, objectsDelta: undefined }, scope: { lifted } };
+  // The map's own instance is the one credited, not the caller's copy.
+  for (const obj of objects) lifted.set(obj.id, state.objects.get(obj.id) ?? obj);
+  const probe: ProbeView = { view: viewWithout(state, objects), scope: { lifted } };
   probeViews.set(state, { key, probe });
   return probe;
 }
@@ -49,8 +44,8 @@ export function probeWith(probe: ProbeView, objects: readonly PlacedObject[]): P
 }
 
 /** `obj` with its anchor at (newX, newY), as a drag or a turn aims it: elevation tracks the
- *  destination's surface, read through the straddle so a halfStep item's fractional coordinate
- *  names real cells (see `surfaceElevationAt`). For a snapping item the point is a probe anchor,
+ *  destination's surface, read at the terrain cell holding the anchor, whole or half
+ *  (`surfaceElevationAt`). For a snapping item the point is a probe anchor,
  *  which its trait snaps from when the command resolves. */
 export function movedObject(gs: GridState, obj: PlacedObject, newX: number, newY: number): PlacedObject {
   return { ...obj, position: { x: newX, y: newY }, elevation: surfaceElevationAt(gs, newX, newY) };

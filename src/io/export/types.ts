@@ -51,3 +51,85 @@ export interface ExportComposition {
   /** The maker's band, always carrying the lockup and optionally the deployment's site mark. */
   brand: Rect;
 }
+
+/** The pictures a blueprint card can show, as the Image tab offers them: never neither. */
+export const BLUEPRINT_PREVIEWS = ['2d', '3d', 'both'] as const;
+export type BlueprintPreviews = typeof BLUEPRINT_PREVIEWS[number];
+
+/** The most blueprints one share image can show. */
+export const BLUEPRINTS_PER_IMAGE = 6;
+
+/** A blueprint share image's choices: Share or Plain Image and the parts that can be turned off. The
+ *  name and the maker's band always show, and Adapted from shows wherever a blueprint has one. */
+export interface BlueprintImageOptions {
+  preset: ExportPreset;
+  /** Show and write every author as Anonymous, on the cards and in the code. */
+  anonymous: boolean;
+  /** Each card's item icons with their counts. */
+  items: boolean;
+  /** Which pictures each card shows: its top view, its 3D picture in the top view's place, or both. */
+  previews: BlueprintPreviews;
+  /** The map's own cell grid over the pictures a card shows. */
+  ruler: boolean;
+  footer: boolean;
+  /** The most blueprints one image shows, 1 to `BLUEPRINTS_PER_IMAGE`. */
+  perImage: number;
+}
+
+export const DEFAULT_BLUEPRINT_IMAGE_OPTIONS: BlueprintImageOptions = {
+  preset: 'share', anonymous: false, items: true, previews: '2d', ruler: false, footer: true, perImage: BLUEPRINTS_PER_IMAGE,
+};
+
+/** Whether a card shows its top view, and its 3D picture. */
+export const showsTopView = (o: Pick<BlueprintImageOptions, 'previews'>): boolean => o.previews !== '3d';
+export const shows3d = (o: Pick<BlueprintImageOptions, 'previews'>): boolean => o.previews !== '2d';
+
+/** What a card's layout depends on: how many kinds of item it lists, roads among them, and whether
+ *  it names an original. */
+export interface BlueprintCardFacts { itemKinds: number; roadKinds: number; adapted: boolean }
+
+/** One blueprint's item list beside its picture, sectioned as the build checklist is. */
+export interface BlueprintListLayout {
+  /** The list's heading row, above its panel. */
+  label: Rect;
+  panel: Rect;
+  /** Each section's head row: the objects' and the roads', those shown. */
+  heads: { rect: Rect; section: 'objects' | 'roads' }[];
+  /** The line between the two sections. */
+  rule?: Rect;
+  /** The item rows, in the card's list order. */
+  rows: Rect[];
+  /** The row counting the kinds left out. */
+  more: { rect: Rect; count: number } | null;
+}
+
+/** Where one blueprint's card stands, every part placed. */
+export interface BlueprintCardLayout {
+  /** The card's own panel; absent on the image of one blueprint shared alone, which its name heads. */
+  panel?: Rect;
+  /** The top view, square, where the card shows one. */
+  view?: Rect;
+  lifted?: Rect;
+  name: Rect;
+  author: Rect;
+  origin?: Rect;
+  /** The size and object count pills. */
+  pills: Rect;
+  /** The item tiles, in the card's list order, and the tile counting the kinds left over. */
+  items?: { tiles: Rect[]; more: { rect: Rect; count: number } | null };
+  /** One blueprint shared alone lists its items by name instead of tiles. */
+  list?: BlueprintListLayout;
+}
+
+export interface BlueprintComposition {
+  width: number; height: number;
+  /** Scale factor: BASE_WIDTH → actual width. Multiply font sizes by this. */
+  scale: number;
+  /** The set's title and its count, or which image of a split set this is. */
+  header?: Rect;
+  cards: BlueprintCardLayout[];
+  codeBand?: Rect;
+  codeBandUnavailable?: boolean;
+  footer?: Rect;
+  brand: Rect;
+}

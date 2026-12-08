@@ -22,6 +22,8 @@ const easing = {
   /** A light body falling against drag: gathers speed over its first tenth, then falls at a steady
    *  speed to the end (within 0.3% of an approach whose time constant is 8% of the fall). */
   drift: 'cubic-bezier(0.12, 0, 0.38, 0.34)',
+  /** `fling` set off from rest, within 2% of the spring. */
+  fling: 'cubic-bezier(0.25, 0.3, 0.15, 1)',
   /** Lands past its mark by about 8% and settles back. */
   snap: 'cubic-bezier(0.2, 1.5, 0.4, 1)',
   /** `springs.stiff` over `DURATIONS.quick`, its 1% settle, within 1% of the spring. */
@@ -85,6 +87,9 @@ export const CURVES = {
   /** Paper, petals, a leaf: a fall that drag holds to a steady speed, so what the body does on the way
    *  (a sway, a turn) keeps one rhythm, where `gravity` would make it hang and then rush. */
   drift: { ease: bezierOf('drift') },
+  /** A surface a finger threw settling at its stop: a critically damped spring that sets off at the
+   *  finger's speed (`flingAt`), so the hand's motion carries on into the settle without a seam. */
+  fling: { ease: bezierOf('fling') },
   /** A deliberate landing played as Web Animations, where a spring cannot run: the character landing
    *  a pose, a pip or a glyph popping into her sketch. */
   snap: { ease: bezierOf('snap') },
@@ -116,6 +121,30 @@ export const CSS_CURVES = {
   gravity: easing.gravity,
   toss: easing.toss,
   drift: easing.drift,
+  fling: easing.fling,
   snap: easing.snap,
   linear: 'linear',
 } as const satisfies Record<CurveId, string>;
+
+/** `fling`'s stiffness for its length: the spring's natural frequency times its duration, at which a
+ *  spring set off from rest stands within 0.5% of its stop as the duration ends. */
+const FLING_OMEGA = 7.4;
+
+/** The fastest set-off `flingAt` takes, as a share of `FLING_OMEGA`: faster, the spring would pass its
+ *  stop by more than 3% before settling back. */
+const FLING_FASTEST = 1.5;
+
+/**
+ * Where a surface thrown toward its stop stands at time share `s` of the fling's duration, as a share of
+ * its way: a critically damped spring setting off at `speed` (shares of its way per duration, 0 from
+ * rest), corrected to land exactly at 1 as the duration ends. Its speed at the start is `speed`, so a
+ * settle after a drag carries the finger's speed on.
+ */
+export function flingAt(s: number, speed: number): number {
+  if (s >= 1) return 1;
+  if (s <= 0) return 0;
+  const k = FLING_OMEGA;
+  const v = Math.max(-FLING_FASTEST * k, Math.min(FLING_FASTEST * k, speed));
+  const raw = (t: number) => 1 - (1 + (k - v) * t) * Math.exp(-k * t);
+  return raw(s) + s * (1 - raw(1));
+}

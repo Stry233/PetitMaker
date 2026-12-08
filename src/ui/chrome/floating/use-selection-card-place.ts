@@ -15,16 +15,17 @@ import { forwardMapWheel } from '../../../view/interaction/map-wheel';
 import type { ViewProjection } from '../../../tools/pointer/runtime';
 import { useEditorStore } from '../../../state/store';
 import { getPlacedObjectSize } from '../../../state/object-geometry';
-import { GROUP_ROTATION_CAUSE } from '../../../editor/editing/group-edit';
+import { GROUP_ROTATION_CAUSE } from '../../../editor/operations/selection-verbs';
 import { terrainCellRect } from '../../../core/grid/grid-convert';
 import { cellKey, rectsBounds } from '../../../core/grid/rect';
-import { isWebKitEngine } from '../../design/shape-edge';
 import { easingCss, seconds } from '../../design/motion';
 import { visualRect } from '../../design/visual-rect';
 import { clearMapArea } from '../../primitives/map-edge';
 import { useObservedSize } from '../../primitives/use-observed-size';
+import { arrowInset, maxLean, type CalloutArrow } from '../../primitives/callout-shape';
+import type { CalloutAimer } from '../../primitives/CalloutOutline';
 import {
-  cardBoxStyle, holdPlace, placeFittedCard, tailStyle, type Area, type HeldPlace, type ScreenBounds, type ViewportSize,
+  arrowAim, cardBoxStyle, holdPlace, placeFittedCard, type Area, type HeldPlace, type ScreenBounds, type ViewportSize,
 } from './selection-card-layout';
 import { selectedGroup } from '../../../state/placed-groups';
 import { groupScreenBox, projectedBox } from './projected-box';
@@ -123,23 +124,24 @@ interface CardRefs {
   header: RefObject<HTMLDivElement>;
   /** The details' body, laid out at its opened height however far it is folded. */
   body: MutableRefObject<HTMLElement | null>;
-  tail: RefObject<HTMLSpanElement>;
+  /** Aims the plate's arrow (`CalloutOutline`). */
+  aim: CalloutAimer;
   scroll: RefObject<HTMLDivElement>;
 }
 
-/** Places the card for `selection`, its header `row` css px tall with a pointer of side `tail`,
- *  drawn at `zoom`: the refs to attach to its parts, whether its details grow upward from the
+/** Places the card for `selection`, its header `row` css px tall with `arrow` on its plate, whose
+ *  corners are the header's round ends, drawn at `zoom`: the refs to attach to its parts, whether its details grow upward from the
  *  header, and whether the header's name has been cut short for this card. */
 export function useSelectionCardPlace(
-  zoom: number, locale: string, { row, tail }: { row: number; tail: number }, selection: readonly BlockRef[],
+  zoom: number, locale: string, { row, arrow }: { row: number; arrow: CalloutArrow }, selection: readonly BlockRef[],
   source: CardPlaceSource = LIVE_PLACE,
 ): { refs: CardRefs; growUp: boolean; nameCut: boolean } {
   const box = useRef<HTMLDivElement>(null);
   const header = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLElement | null>(null);
-  const pointer = useRef<HTMLSpanElement>(null);
+  const aim: CalloutAimer = useRef(null);
   const scroll = useRef<HTMLDivElement>(null);
-  const refs = useRef<CardRefs>({ box, header, body, tail: pointer, scroll }).current;
+  const refs = useRef<CardRefs>({ box, header, body, aim, scroll }).current;
   const [growUp, setGrowUp] = useState(true);
   const [nameCut, setNameCut] = useState(false);
   const reduced = useReducedMotionConfig() === true;
@@ -191,7 +193,8 @@ export function useSelectionCardPlace(
     // The right-hand column narrows the map only level with its own controls, here the header's row;
     // opened details may pass a column's label further up. The name shortens to fit that width.
     const fit = placeFittedCard(bounds, parts, natural, vp,
-      { areaAt, prefer: decision.prefer, titleMin: TITLE_MIN * z, titleMax: TITLE_MAX * z });
+      { areaAt, prefer: decision.prefer, titleMin: TITLE_MIN * z, titleMax: TITLE_MAX * z,
+        arrow: { lean: maxLean(arrow) * z, inset: arrowInset(row / 2, arrow) * z } });
     const { placement: p, area, size } = fit;
     if (title) {
       box.style.setProperty('--title-max', `${fit.titleCap / z}px`);
@@ -220,13 +223,9 @@ export function useSelectionCardPlace(
     // Applied now as well as on render, so the travel below measures the header where it will stand.
     const card = box.firstElementChild as HTMLElement | null;
     card?.style.setProperty('flex-direction', p.growUp ? 'column-reverse' : 'column');
-    if (refs.tail.current) {
-      // Half of the pointer is inside the plate's silhouette, so the shared outline runs from the
-      // plate down one side and back up. ShapeEdge paints WebKit at double size.
-      const drawn = tailStyle(p, z, tail, row, isWebKitEngine() ? 2 : 1);
-      Object.assign(refs.tail.current.style, drawn.box);
-      if (card) card.style.transformOrigin = drawn.origin;
-    }
+    const aimed = arrowAim(p, z, row);
+    refs.aim.current?.(aimed.aim);
+    if (card) card.style.transformOrigin = aimed.origin;
     if (from) {
       // Flip from where the header row was drawn, including any travel still under way.
       moveAnim.current?.cancel();
@@ -239,7 +238,7 @@ export function useSelectionCardPlace(
         );
       }
     }
-  }, [refs, row, tail, source]);
+  }, [refs, row, arrow, source]);
 
   useLayoutEffect(() => {
     place();

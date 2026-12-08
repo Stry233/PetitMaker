@@ -26,6 +26,41 @@ export async function fetchIntoCache(url: string, signal?: AbortSignal, onBytes?
   }
 }
 
+/**
+ * Fetch one file and keep its bytes, calling `onBytes` as its body streams; null when it fails. The
+ * body lands in one buffer sized from `Content-Length` (grown when an encoded length undercounts), so
+ * a large file's peak is about its own size, not its chunks plus a joined copy.
+ */
+export async function fetchBytes(url: string, signal?: AbortSignal, onBytes?: (bytes: number) => void): Promise<Uint8Array<ArrayBuffer> | null> {
+  try {
+    const response = await fetch(url, { cache: 'force-cache', signal });
+    if (!response.ok) return null;
+    if (!response.body) {
+      const whole = new Uint8Array(await response.arrayBuffer());
+      onBytes?.(whole.byteLength);
+      return whole;
+    }
+    let buffer = new Uint8Array(Number(response.headers.get('content-length')) || 1 << 16);
+    let length = 0;
+    const reader = response.body.getReader();
+    try {
+      for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+        if (length + chunk.value.byteLength > buffer.byteLength) {
+          const grown = new Uint8Array(Math.max(buffer.byteLength * 2, length + chunk.value.byteLength));
+          grown.set(buffer.subarray(0, length));
+          buffer = grown;
+        }
+        buffer.set(chunk.value, length);
+        length += chunk.value.byteLength;
+        onBytes?.(chunk.value.byteLength);
+      }
+    } finally { reader.releaseLock(); }
+    return buffer.subarray(0, length);
+  } catch {
+    return null;
+  }
+}
+
 /** How long a page's first prefetch links may stay silent before the page reads prefetch as switched
  *  off: Gecko with `network.prefetch-next` false (uBlock Origin's default) still reports the token as
  *  supported but never requests the file nor fires load or error. */

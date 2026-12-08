@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { motion, animate, useMotionValue, useTransform, useReducedMotionConfig } from 'framer-motion';
 import { NOTE_LIMITS } from '../../../../../core/model/notes';
 import type { MapNotes } from '../../../../../core/model/types';
-import { useT } from '../../../../../i18n/context';
+import { useLocale, useT } from '../../../../../i18n/context';
+import { formatBytes } from '../../../../../i18n/bytes';
 import { framerMotion, seconds } from '../../../../design/motion';
 import { font } from '../../../../design/styles';
 import { skin } from '../../../../design/window-skin';
@@ -13,13 +14,7 @@ import { Switch } from '../../../../primitives/Switch';
 import { HelpBubble } from '../HelpBubble';
 import { ReviewSlot } from '../review/ReviewIndicator';
 import { TextField } from '../../../../primitives/TextField';
-
-/** B under 1 KB, KB under 1 MB, else MB, with one decimal above bytes. */
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+import { Spinner } from '../../../../primitives/Spinner';
 
 const rowLabel: CSSProperties = { ...roleFont('label'), color: skin.ink };
 export const rowDesc: CSSProperties = { ...roleFont('caption'), color: skin.plateInk, opacity: 0.8, lineHeight: LINE_HEIGHT.snug };
@@ -36,6 +31,7 @@ export function SectionRow({ name, desc, hint, checked, disabled, onToggle, byte
   onToggle: () => void;
   bytes?: number;
 }) {
+  const locale = useLocale();
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '2px 0' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
@@ -43,7 +39,7 @@ export function SectionRow({ name, desc, hint, checked, disabled, onToggle, byte
         <span style={rowDesc}>{disabled && hint ? hint : desc}</span>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none' }}>
-        {bytes != null && <span style={chipStyle}>{formatBytes(bytes)}</span>}
+        {bytes != null && <span style={chipStyle}>{formatBytes(locale, bytes)}</span>}
         <Switch on={checked} onClick={onToggle} label={name} disabled={disabled} />
       </div>
     </div>
@@ -80,13 +76,37 @@ export function NotesFields({ notes, onChange, titleLocked, descriptionLocked, c
   );
 }
 
+/** The footer's lead under a file's parts: the Pretty-print switch and the file's size, a spinner
+ *  while it is measured. */
+export function PrettyAndTotal({ pretty, onToggle, total }: { pretty: boolean; onToggle: () => void; total: number | null }) {
+  const t = useT();
+  return (
+    <span style={{ flex: 1, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ ...roleFont('caption'), color: skin.ink, whiteSpace: 'nowrap' }}>{t('export.json_pretty')}</span>
+          <HelpBubble text={t('export.json_pretty_help')} />
+        </span>
+        <Switch on={pretty} onClick={onToggle} label={t('export.json_pretty')} />
+      </span>
+      {total == null
+        ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ ...roleFont('small'), color: skin.plateInk }}>{t('export.json_total')}:</span>
+            <Spinner size={13} />
+          </span>
+        : <AnimatedTotal bytes={total} label={t('export.json_total')} />}
+    </span>
+  );
+}
+
 /** The file's size, which glides to a new value and tints green as it grows and amber as it shrinks. */
-export function AnimatedTotal({ bytes, label }: { bytes: number | null; label: string }) {
+function AnimatedTotal({ bytes, label }: { bytes: number | null; label: string }) {
   const reduced = useReducedMotionConfig();
   const value = useMotionValue(bytes ?? 0);
   const prev = useRef<number | null>(bytes);
   const [dir, setDir] = useState<-1 | 0 | 1>(0);
-  const text = useTransform(value, (v) => formatBytes(Math.max(0, Math.round(v))));
+  const locale = useLocale();
+  const text = useTransform(value, (v) => formatBytes(locale, Math.max(0, Math.round(v))));
 
   useEffect(() => {
     if (bytes == null) return;

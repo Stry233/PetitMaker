@@ -173,6 +173,17 @@ describe('a path wrong by one chunk of lines on ground that does not repeat', ()
     expect(stats.failed).toBe(true);
   });
 
+  it('takes revisits that agree only through one frame for that frame, not for a wrong path', () => {
+    const t = track();
+    const chain = t.chainPath();
+    // The first frame alone a period off, as when its lines alias over ground with nothing else to
+    // match: every revisit it starts gates on one offset, and no other frame's does.
+    const stats = t.addClosures({ x: chain.x.map((v, k) => (k === 0 ? v + P : v)), y: chain.y });
+    expect(stats.gated).toBeGreaterThanOrEqual(2);
+    expect(stats.ambiguous).toBe(0);
+    expect(stats.failed).toBe(false);
+  });
+
   it('is refused by the import when tracking put the second row a period off', () => {
     expect(() => solveTracked(track(), [])).not.toThrow();
     const t = track();

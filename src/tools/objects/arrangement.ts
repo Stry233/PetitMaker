@@ -6,13 +6,20 @@
  * A copy keeps its members' heights relative to one another (EDIT-58): each member stands on the
  * ground under it, and the copy fits only where that ground keeps the differences the originals
  * had, so an arrangement from one layer never splits across a cliff.
+ *
+ * A member that would stand exactly as an object already standing there is merged into it (EDIT-57):
+ * it is not placed again and the paste answers with the standing object. A plan looking for open
+ * ground merges nothing, since ground a same object covers is not open, so merging never makes a
+ * place a search chooses fit.
  */
+import { TOOL_REFUSALS, type ToolRefusalId } from '../../rules/messages';
 import type { Stroke } from '../../core/commands/command-executor';
 import type { CommandSink } from '../../core/model/command-sink';
 import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
 import { type Command, type GridState, type MacroCoord, type PlacedObject, type Refusal, type ValidationError } from '../../core/model/types';
 import { generateObjectId } from '../../core/model/object-id';
 import { getFootprint } from '../../core/grid/footprint';
+import { sameCorners } from '../../core/model/corners';
 import { cellKey } from '../../core/grid/rect';
 import { evidenceOn } from '../../core/grid/grids';
 import { PLACEMENT_GRID } from '../../core/game/profile';
@@ -90,13 +97,15 @@ function memberAt(m: CopiedMember, at: MacroCoord, id: string): PlacedObject {
   };
 }
 
-/** A copy planned at one place: the objects it would place, whether the rules take all of them, and
- *  what refused it. */
+/** A copy planned at one place: the objects it would place, the standing objects it merges into,
+ *  whether the rules take all of them, and what refused it. */
 interface PastePlan {
   /** The outline's top-left on the map. */
   at: MacroCoord;
   /** The members that would be placed, standing where the plan puts them. */
   objects: PlacedObject[];
+  /** The objects already standing exactly as a member would, which the copy merges into. */
+  merged: PlacedObject[];
   valid: boolean;
   /** The first refused command and its errors, for the caller to report. */
   refusal: Refusal | null;
@@ -106,14 +115,14 @@ interface PastePlan {
   level: number | null;
 }
 
-/** A synthetic error for members whose ground breaks the copy's height differences: it carries a
- *  rule's shape so the toast and the error flash read it unchanged. */
+/** The refusal of members whose ground breaks the copy's height differences (`TOOL_REFUSALS`). */
 function groundRefusal(objects: readonly PlacedObject[]): ValidationError {
   const cells = objects.flatMap((obj) => {
     const r = objectRect(obj);
     return getFootprint(r.x, r.y, r.w, r.h);
   });
-  return { ruleId: 'V-PASTE-GROUND', message: 'error.paste_ground', ...evidenceOn(PLACEMENT_GRID, cells) };
+  const ruleId: ToolRefusalId = 'V-PASTE-GROUND';
+  return { ruleId, message: TOOL_REFUSALS[ruleId], ...evidenceOn(PLACEMENT_GRID, cells) };
 }
 
 /** Whether any object covers part of `obj`'s footprint. */
@@ -123,20 +132,36 @@ function coversObject(state: GridState, obj: PlacedObject): boolean {
     o.x < r.x + r.w && r.x < o.x + o.w && o.y < r.y + r.h && r.y < o.y + o.h);
 }
 
+/** The object on `state` that `obj`, laid at its planned height, would stand exactly as: the same
+ *  item at the same place, facing, span and corners, at the same height. A spanning item's height is
+ *  its span's over the same ground, so its place and span settle it. Null when none does. */
+function sameStanding(state: GridState, obj: PlacedObject): PlacedObject | null {
+  const spans = snapsOwnPlacement(getCatalogItem(obj.catalogId));
+  for (const { obj: o } of entriesNear(getObjectIndex(state), objectRect(obj))) {
+    if (o.catalogId !== obj.catalogId || o.position.x !== obj.position.x || o.position.y !== obj.position.y) continue;
+    if (o.rotation !== obj.rotation || (o.spanLength ?? 0) !== (obj.spanLength ?? 0)) continue;
+    if ((o.corners || obj.corners) && !(o.corners && obj.corners && sameCorners(o.corners, obj.corners))) continue;
+    if (!spans && objectElevation(state, o) !== obj.elevation) continue;
+    return o;
+  }
+  return null;
+}
+
 /** `ids` names the objects a commit lays; a preview passes none and gets throwaway ids. */
 interface PlanOptions {
   ids?: () => string;
   /** Refuse a place where any member covers an object, a road included: the open ground a paste
-   *  that did not fit looks for (EDIT-57). */
+   *  that did not fit looks for (EDIT-57). Such a plan merges nothing. */
   openGround?: boolean;
 }
 
 /**
- * Plan `a` with its outline's top-left at `at`, validating without executing. Members past their
- * item's limit are left out first; every other member must be accepted by the rules where it
- * stands (a coating it would strip, as a placement does, counts as accepted), a bridge or ramp
- * must resolve to exactly the span it was copied with, and every member's ground must sit at the
- * copy's height differences.
+ * Plan `a` with its outline's top-left at `at`, validating without executing. Members that would
+ * stand exactly as an object already there are merged into it, then members past their item's
+ * limit are left out; every other member must be accepted by the rules where it stands (a coating
+ * it would strip, as a placement does, counts as accepted), a bridge or ramp must resolve to
+ * exactly the span it was copied with, and every member's ground, the merged ones' included, must
+ * sit at the copy's height differences.
  */
 export function planPaste(
   rules: RuleDispatcher, state: GridState, a: Arrangement, at: MacroCoord, opts: PlanOptions = {},
@@ -147,20 +172,25 @@ export function planPaste(
   let n = 0;
   const nextId = opts.ids ?? (() => `paste-ghost-${n++}`);
   const placing: { member: CopiedMember; obj: PlacedObject }[] = [];
+  const merged: { member: CopiedMember; obj: PlacedObject }[] = [];
   for (const member of a.members) {
     const item = getCatalogItem(member.catalogId);
     if (!item) continue;
+    const ghost = memberAt(member, at, '');
+    const laid = { ...ghost, elevation: laidElevation(state, ghost) };
+    const same = opts.openGround ? null : sameStanding(state, laid);
+    if (same) { merged.push({ member, obj: same }); continue; }
     if (item.maxCount !== undefined) {
       const left = room.get(item.id) ?? Math.max(0, item.maxCount - (counts.get(item.id) ?? 0));
       if (left === 0) { capped++; continue; }
       room.set(item.id, left - 1);
     }
-    const obj = memberAt(member, at, nextId());
-    placing.push({ member, obj: { ...obj, elevation: laidElevation(state, obj) } });
+    placing.push({ member, obj: { ...laid, id: nextId() } });
   }
-  const plan = (objects: PlacedObject[], refusal: Refusal | null, level: number | null): PastePlan =>
-    ({ at, objects, valid: objects.length > 0 && refusal === null, refusal, capped, level });
-  if (placing.length === 0) return plan([], null, null);
+  const plan = (objects: PlacedObject[], refusal: Refusal | null, level: number | null): PastePlan => ({
+    at, objects, merged: merged.map(({ obj }) => obj), valid: objects.length + merged.length > 0 && refusal === null, refusal, capped, level,
+  });
+  if (placing.length === 0 && merged.length === 0) return plan([], null, null);
 
   // A member standing on a copied table is judged with the copy's other members already laid.
   const riders = ridersAmong(placing.map(({ obj }) => obj));
@@ -187,10 +217,13 @@ export function planPaste(
   });
   if (refusal) return plan(objects, refusal, null);
 
-  // Every member must agree on the layer the copy's lowest member stands on.
-  const levels = objects.map((obj, i) => obj.elevation - placing[i]!.member.rise);
-  const level = levels[0]!;
-  const off = objects.filter((_, i) => levels[i] !== level);
+  // Every member, merged or placed, must agree on the layer the copy's lowest member stands on.
+  const standing = [
+    ...objects.map((obj, i) => ({ obj, level: obj.elevation - placing[i]!.member.rise })),
+    ...merged.map(({ member, obj }) => ({ obj, level: objectElevation(state, obj) - member.rise })),
+  ];
+  const level = standing[0]!.level;
+  const off = standing.filter((m) => m.level !== level).map(({ obj }) => obj);
   if (off.length > 0) {
     const cmd: Command = placeObjectCommand(off[0]!);
     return plan(objects, { cmd, errors: [groundRefusal(off)] }, null);
@@ -281,9 +314,11 @@ function findOpenPaste(
 /** Called once per member right before its placement runs, so a view can play the landing. */
 type PasteHook = (obj: PlacedObject) => void;
 
-/** What a placed paste came to: the ids it placed, or the refusal that left the map unchanged. */
+/** What a placed paste came to: the ids it placed and of the standing objects it merged into, or
+ *  the refusal that left the map unchanged. */
 export interface PasteResult {
   placed: string[];
+  merged: string[];
   refusal: Refusal | null;
 }
 
@@ -301,13 +336,16 @@ export interface PasteDoor extends CommandSink {
  * Place `a` with its outline at `at` whole, as one undo step, when the plan there is valid: road and
  * other surface members first, so a plant copied standing on a road it may stand on finds the road
  * there, and what stands on a copied table last, so it finds the table there, each member stripping
- * the coatings it replaces as a placement does. A refusal or a
+ * the coatings it replaces as a placement does. Members merged into the same standing objects are
+ * not placed, and a copy merged whole changes nothing and takes no undo step. A refusal or a
  * post-stroke violation takes everything back.
  */
 export function pasteArrangement(door: PasteDoor, a: Arrangement, at: MacroCoord, onWillPlace?: PasteHook): PasteResult {
   const { state } = door;
   const plan = planPaste(door.registry, state, a, at, { ids: generateObjectId });
-  if (!plan.valid) return { placed: [], refusal: plan.refusal };
+  if (!plan.valid) return { placed: [], merged: [], refusal: plan.refusal };
+  const merged = plan.merged.map((obj) => obj.id);
+  if (plan.objects.length === 0) return { placed: [], merged, refusal: null };
   const riders = ridersAmong(plan.objects);
   const rank = (obj: PlacedObject): number => (isCoatingItem(getCatalogItem(obj.catalogId)) ? 0 : riders.has(obj.id) ? 2 : 1);
   const order = [...plan.objects].sort((p, q) => rank(p) - rank(q));
@@ -318,15 +356,15 @@ export function pasteArrangement(door: PasteDoor, a: Arrangement, at: MacroCoord
       onWillPlace?.(obj);
       const cmd = placeObjectCommand(obj);
       const res = door.execute(cmd);
-      if (!res.success) { stroke.rollback(); return { placed: [], refusal: { cmd, errors: res.errors } }; }
+      if (!res.success) { stroke.rollback(); return { placed: [], merged: [], refusal: { cmd, errors: res.errors } }; }
     }
   } catch (err) {
     stroke.rollback();
     throw err;
   }
   const violations = stroke.commit({ atomic: true });
-  if (violations.length > 0) return { placed: [], refusal: { cmd: placeObjectCommand(order[order.length - 1]!), errors: violations } };
-  return { placed: order.map((obj) => obj.id), refusal: null };
+  if (violations.length > 0) return { placed: [], merged: [], refusal: { cmd: placeObjectCommand(order[order.length - 1]!), errors: violations } };
+  return { placed: order.map((obj) => obj.id), merged, refusal: null };
 }
 
 /** What placing a copy came to, for the caller to report. */
@@ -380,36 +418,46 @@ function fitsInside(a: Arrangement, at: MacroCoord, inside: ReadonlySet<string>)
 }
 
 /** The plan `aim` asks for before any search, and the top-left a search starts from: the cell
- *  itself; the region's first top-left in reading order whose copy fits inside it; or open ground
- *  at the origin itself. */
+ *  itself, merging into the same objects there; the region's first top-left in reading order whose
+ *  copy fits inside it, where one that fits only by merging is taken when none fits without, and
+ *  one merging the whole copy only when nothing else fits; or open ground at the origin itself. */
 function aimedPlan(rules: RuleDispatcher, state: GridState, a: Arrangement, aim: PasteAim): { plan: PastePlan; from: MacroCoord } {
   if (aim.kind === 'cell') return { plan: planPaste(rules, state, a, aim.cell), from: aim.cell };
   if (aim.kind === 'near') return { plan: planPaste(rules, state, a, aim.origin, { openGround: true }), from: aim.origin };
   const inside = new Set(aim.cells.map((c) => cellKey(c.x, c.y)));
   const order = readingOrder(aim.cells);
   const from = order[0]!;
+  let merging: PastePlan | null = null, whole: PastePlan | null = null;
   for (const at of order) {
     if (!fitsInside(a, at, inside)) continue;
     const plan = planPaste(rules, state, a, at);
-    if (plan.valid) return { plan, from };
+    if (!plan.valid) continue;
+    if (plan.merged.length === 0) return { plan, from };
+    if (plan.objects.length > 0) merging ??= plan;
+    else whole ??= plan;
   }
+  const found = merging ?? whole;
+  if (found) return { plan: found, from };
   const first = planPaste(rules, state, a, from);
   return { plan: first.valid ? { ...first, valid: false } : first, from };
 }
 
 /**
- * Place one copy of `a` where `aim` asks (`aimedPlan`), else on the nearest open ground at the
- * height under the aim's top-left first (`findOpenPaste`), within a few cells of a cell or region
- * and anywhere on the map for `near`, else nowhere. `onWillPlace` plays each member's landing. A
- * `near` copy, which asks for the nearest open ground, is never said to be nearby.
+ * Place one copy of `a` where `aim` asks (`aimedPlan`), merging into the same objects there, else
+ * whole on the nearest open ground at the height under the aim's top-left first (`findOpenPaste`),
+ * within a few cells of a cell or region and anywhere on the map for `near`, else nowhere.
+ * `onWillPlace` plays each member's landing. A `near` copy, which asks for the nearest open ground,
+ * is never said to be nearby.
  */
 export function pasteAt(door: PasteDoor, a: Arrangement, aim: PasteAim, onWillPlace?: PasteHook): PasteOutcome {
   const { state, registry } = door;
-  if (aim.kind === 'region' && aim.cells.length === 0) return { placed: [], refusal: null, nearby: false, noRoom: true, capped: 0 };
+  if (aim.kind === 'region' && aim.cells.length === 0) return { placed: [], merged: [], refusal: null, nearby: false, noRoom: true, capped: 0 };
   const { plan: here, from } = aimedPlan(registry, state, a, aim);
-  if (here.objects.length === 0) return { placed: [], refusal: null, nearby: false, noRoom: false, capped: here.capped };
+  if (here.objects.length === 0 && here.merged.length === 0) {
+    return { placed: [], merged: [], refusal: null, nearby: false, noRoom: false, capped: here.capped };
+  }
   const plan = here.valid ? here : findOpenPaste(registry, state, a, from, { level: surfaceElevationAt(state, from.x, from.y), reach: pasteReach(state, aim) });
-  if (!plan) return { placed: [], refusal: here.refusal, nearby: false, noRoom: true, capped: here.capped };
+  if (!plan) return { placed: [], merged: [], refusal: here.refusal, nearby: false, noRoom: true, capped: here.capped };
   const result = pasteArrangement(door, a, plan.at, onWillPlace);
   return { ...result, nearby: plan !== here && aim.kind !== 'near', noRoom: false, capped: plan.capped };
 }

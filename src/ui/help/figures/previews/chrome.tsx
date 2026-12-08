@@ -31,8 +31,8 @@ export function SettingsPreview() {
 export function KeyboardPreview() {
   return (
     // The board sizes its keys to the window it stands in, so it stands in a reference screen and
-    // draws them as the editor's window does.
-    <PicturedWindow width={FIT_REF.w} height={FIT_REF.h * 0.8}>
+    // draws them as the editor's window does; in a phone's its key labels fall below Help's text floor.
+    <PicturedWindow width={FIT_REF.w} height={FIT_REF.h * 0.8} wideOnly>
       <KeyboardModal open onClose={noop} />
     </PicturedWindow>
   );

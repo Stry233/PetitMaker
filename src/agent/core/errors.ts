@@ -16,6 +16,10 @@ const SILENCE_MESSAGE = /response with no body|no response body|no status code o
 /** Adapter message for a successful response that carried no frames. Classified as retryable overload. */
 export const PROVIDER_SILENCE = 'The provider sent no response body.';
 
+/** Adapter message for a custom endpoint that answered a request the page may not read: it sends no
+ *  cross-origin permission. Carried with status 0, which classifies as `cors`. */
+export const CROSS_ORIGIN_REFUSAL = 'The endpoint answered, but does not allow requests from web pages.';
+
 /**
  * Custom-endpoint configuration error raised before any request. This prevents an absent base URL
  * from falling through to an SDK's default host with the user's private-gateway key.

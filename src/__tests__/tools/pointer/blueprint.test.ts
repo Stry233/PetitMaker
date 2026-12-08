@@ -83,6 +83,30 @@ spec('BLUE-06', "shows the blueprint's footprint and marks cells it will skip", 
   expect(ctx.setDisplayLayer).toHaveBeenLastCalledWith(null);
 });
 
+spec('UI-69', 'a blueprint that would lay nothing where it is held shows all of itself refused', () => {
+  const sc = scene();
+  const fence = 'decoration-darkwood-fence';
+  const from = shift(sc.free, 0, 6);
+  for (const dx of [0, 1, 2]) expect(sc.w.place(fence, from.x + dx, from.y).ok).toBe(true);
+  const out = captureBlueprint(sc.w.state, { x: from.x, y: from.y, w: 3, h: 1 });
+  if ('refusal' in out) throw new Error(`refused: ${out.refusal}`);
+  const body = out.body;
+  // Each cell the blueprint's fences would take is held by another item, so a press lays nothing.
+  const to = sc.free;
+  for (const dx of [0, 1, 2]) expect(sc.w.place('decoration-low-stone-fence', to.x + dx, to.y).ok).toBe(true);
+  const { ctx, overlay } = armedCtx(sc, body);
+  const tool = new BlueprintTool();
+  const at = held(to, body.w, body.h);
+  expect(tool.canActAt(cell(at), ctx)).toBe(false);
+  tool.onPointerMove(cell(at), point(at), ctx);
+  const [, paint] = overlay.showGhost.mock.calls.at(-1)!;
+  expect(paint).toMatchObject({ placement: true, valid: false });
+  const [members, valid] = overlay.showGroupPlacementGhost.mock.calls.at(-1)!;
+  expect(valid).toBe(false);
+  expect(members.map((m: { catalogId: string; x: number; y: number }) => [m.catalogId, m.x - to.x, m.y - to.y]))
+    .toEqual([0, 1, 2].map((dx) => [fence, dx, 0]));
+});
+
 spec('BLUE-06', 'a press lays the armed blueprint held by its centre, one undo step, and reports it', () => {
   const sc = scene();
   const body = bodyOf(sc);

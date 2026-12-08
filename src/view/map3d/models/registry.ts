@@ -10,8 +10,9 @@
  * An item with no `model3d` falls back to its category archetype (object-archetypes.ts), so adding a
  * bespoke model is purely additive: add the item's `<id>.model.json` sidecar.
  */
-import type { DeckModelSpec, ModelSpec } from '../../../config/catalog/model-spec';
+import type { CatalogModel, DeckModelSpec, ModelSpec } from '../../../config/catalog/model-spec';
 import { hasModelBody, loadedModel, loadModels, missingModels } from '../../../config/catalog/models';
+import type { FencePose, FenceShapeName } from '../../../core/model/fence-joins';
 import type { GridState } from '../../../core/model/types';
 import { getKnownItems } from '../../../state/catalog';
 
@@ -25,6 +26,28 @@ export function hasModel(catalogId: string): boolean {
 /** The item's model once fetched (`loadModels`). */
 export function getSpec(catalogId: string): ModelSpec | undefined {
   return loadedModel(catalogId)?.model3d;
+}
+
+/** Each fetched sidecar's resolved joined shapes; a sidecar never changes once loaded. */
+const joinShapeCache = new WeakMap<CatalogModel, Map<FenceShapeName, ModelSpec>>();
+
+/** One of a joining fence's shapes once fetched: its parts with `model3d`'s calibration fields. */
+export function getJoinShape(catalogId: string, shape: FenceShapeName): ModelSpec | undefined {
+  const model = loadedModel(catalogId);
+  const body = model?.model3d;
+  if (!body || !model.joinShapes) return undefined;
+  if (shape === 'lone') return body;
+  let shapes = joinShapeCache.get(model);
+  if (!shapes) joinShapeCache.set(model, shapes = new Map());
+  let spec = shapes.get(shape);
+  if (!spec) {
+    const indices = model.joinShapes[shape]?.parts;
+    if (!indices) return undefined;
+    const pool = model.joinParts ?? [];
+    spec = { ...body, parts: indices.map((i) => body.parts[i] ?? pool[i - body.parts.length]!) };
+    shapes.set(shape, spec);
+  }
+  return spec;
 }
 
 /** The parts an item stands on its deck when placed as a platform object, once fetched. */
@@ -42,8 +65,10 @@ export function modeledIds(): string[] {
   return getKnownItems().filter((item) => hasModel(item.id)).map((item) => item.id);
 }
 
-/** Only terrain-coloured models need separate instance geometry at each elevation. */
-export function modelGroupKey(catalogId: string, elevation: number): string {
-  const dynamic = getSpec(catalogId)?.parts.some(part => part.terrainGradient);
-  return `m:${catalogId}${dynamic ? `:${elevation}` : ''}`;
+/** Only terrain-coloured models need separate instance geometry at each elevation; a joining fence's
+ *  pose adds `|<shape>|<m or ->`, `m` when mirrored. */
+export function modelGroupKey(catalogId: string, elevation: number, pose?: Pick<FencePose, 'shape' | 'mirror'>): string {
+  const spec = pose ? getJoinShape(catalogId, pose.shape) : getSpec(catalogId);
+  const dynamic = spec?.parts.some(part => part.terrainGradient);
+  return `m:${catalogId}${dynamic ? `:${elevation}` : ''}${pose ? `|${pose.shape}|${pose.mirror ? 'm' : '-'}` : ''}`;
 }

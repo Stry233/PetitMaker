@@ -1,7 +1,7 @@
 /** The demo timeline: steps a scene through the real renderer and world, moving the pictured pointer and posing the figure's furniture. */
 import { loadMapRenderer } from '../../chrome/loaders';
-import { visualRect } from '../../design/visual-rect';
-import { fadeMask, SCROLL_FADE } from '../../primitives/scroll-fade';
+import { visualRect, type VisualRect } from '../../design/visual-rect';
+import { fadeMask, maskStyleOf, paintMask, SCROLL_FADE } from '../../primitives/scroll-fade';
 import { glQuality } from '../../../platform/device/device-quality';
 import { useEditorStore } from '../../../state/store';
 import { readerFacts } from '../facts';
@@ -235,9 +235,8 @@ class Player {
 
   private paused = false;
 
-  /** Hold the timeline while nobody can see the figure: eleven playing demos saturate a weak
-   *  machine's main thread, and every one of them but the few on screen is invisible work. The
-   *  loop resumes where it stood, which is also what a returning reader expects of a loop. */
+  /** Holds the timeline while the figure is out of sight, so only the demos on screen spend the
+   *  main thread; the loop resumes where it stood. */
   pause(): void {
     if (this.paused || this.still || this.stopped) return;
     this.paused = true;
@@ -574,8 +573,8 @@ interface DemoStandup {
   t: Translate;
   onFurniture: (f: Furniture) => void;
   onReady: (ready: boolean) => void;
-  /** Hands the figure the world's curve sessions and the renderer's view, so the live curve handle
-   *  layer stands on the figure's map; null on teardown. */
+  /** The renderer's chunk or the scene's world failed to load; the figure will never draw. */
+  onFailed: () => void;
   /** Hands the figure its world and view, so the live map controls (curve handles, maze marks, the
    *  load meter, the checklist) stand on the figure's map; null on teardown. */
   onMap: (map: DemoMap | null) => void;
@@ -607,6 +606,9 @@ function captionsOf(steps: readonly SceneStep[]): TextKey[] {
 /** Stands a demo up in the standup queue (renderer, world, player) and returns its teardown. */
 export function standUpDemo(opts: DemoStandup): () => void {
   const { scene, W, H, outer, canvasHost, cursorEl, pulseEl } = opts;
+  /** Screen px per figure px: rect deltas are screen px and the cursor stands in the column's layout px,
+   *  which any ancestor zoom (the chrome scale the help window rides, the user's UI zoom) scales apart. */
+  const zoomOf = (outerRect: VisualRect) => outerRect.width / (outer.offsetWidth || outerRect.width);
   // No 2D canvas context means no renderer either (a DOM test environment): the guard must run
   // Before the dynamic import, or loading Pixi is itself the crash.
   const probe = document.createElement('canvas');
@@ -627,7 +629,7 @@ export function standUpDemo(opts: DemoStandup): () => void {
     // Rect deltas are screen px; the cursor is positioned in the column's layout px. Any
     // ancestor zoom (the chrome scale the help window rides, the user's UI zoom) scales the
     // two apart, so divide it back out the way `measureBox` does.
-    const zoom = outerRect.width / (outer.offsetWidth || outerRect.width);
+    const zoom = zoomOf(outerRect);
     return {
       x: (cardRect.left + cardRect.width / 2 - outerRect.left) / zoom,
       y: (cardRect.top + cardRect.height / 2 - outerRect.top) / zoom,
@@ -640,7 +642,7 @@ export function standUpDemo(opts: DemoStandup): () => void {
     const pan = opts.stripPan();
     if (!strip || !pan) return null;
     const outerRect = visualRect(outer);
-    const zoom = outerRect.width / (outer.offsetWidth || outerRect.width);
+    const zoom = zoomOf(outerRect);
     const crop = strip.clientWidth;
     const full = visualRect(pan).width / zoom;
     if (full <= crop + 0.5) return null;
@@ -656,7 +658,7 @@ export function standUpDemo(opts: DemoStandup): () => void {
     if (!el) return null;
     const r = visualRect(el);
     const outerRect = visualRect(outer);
-    const zoom = outerRect.width / (outer.offsetWidth || outerRect.width);
+    const zoom = zoomOf(outerRect);
     return { x: (r.left + r.width / 2 - outerRect.left) / zoom, y: (r.top + r.height / 2 - outerRect.top) / zoom };
   };
   /** Clear air kept between a panned control and the box's sides, in figure px. */
@@ -667,7 +669,7 @@ export function standUpDemo(opts: DemoStandup): () => void {
     const row = el?.closest<HTMLElement>(`[${PAN_ROW_ATTR}]`);
     if (!boxEl || !el || !row) return null;
     const outerRect = visualRect(outer);
-    const zoom = outerRect.width / (outer.offsetWidth || outerRect.width);
+    const zoom = zoomOf(outerRect);
     const from = Number(row.getAttribute(PAN_ROW_ATTR)) || 0;
     const boxLeft = visualRect(boxEl).left;
     const width = boxEl.clientWidth;
@@ -684,9 +686,7 @@ export function standUpDemo(opts: DemoStandup): () => void {
       row.setAttribute(PAN_ROW_ATTR, String(px));
       row.style.transform = px ? `translateX(${-px}px)` : '';
       if (!clip) return;
-      const mask = fadeMask('x', { start: px > 0.5 ? SCROLL_FADE : 0, end: px < reach - 0.5 ? SCROLL_FADE : 0 }) ?? '';
-      clip.style.maskImage = mask;
-      clip.style.webkitMaskImage = mask;
+      paintMask(clip, maskStyleOf(fadeMask('x', { start: px > 0.5 ? SCROLL_FADE : 0, end: px < reach - 0.5 ? SCROLL_FADE : 0 })));
     };
     return { from, to, set };
   };
@@ -696,17 +696,13 @@ export function standUpDemo(opts: DemoStandup): () => void {
     if (!pan || !strip) return;
     pan.style.transform = px ? `translateX(${-px}px)` : '';
     const outerRect = visualRect(outer);
-    const zoom = outerRect.width / (outer.offsetWidth || outerRect.width);
+    const zoom = zoomOf(outerRect);
     const full = visualRect(pan).width / zoom;
-    const mask = fadeMask('x', { start: px > 0.5 ? SCROLL_FADE : 0, end: px + strip.clientWidth < full - 0.5 ? SCROLL_FADE : 0 }) ?? '';
-    strip.style.maskImage = mask;
-    strip.style.webkitMaskImage = mask;
+    paintMask(strip, maskStyleOf(fadeMask('x', { start: px > 0.5 ? SCROLL_FADE : 0, end: px + strip.clientWidth < full - 0.5 ? SCROLL_FADE : 0 })));
   };
-  // Layout px against the figure column, which is the cursor's own coordinate space.
-  // The pointer math asks for the box's place in the column every frame, and an `offsetLeft`
-  // read forces layout right after the cursor's own style write invalidated it — eleven playing
-  // figures ping-ponged write/read into a reflow per demo per frame. The place only moves when
-  // the column's layout does, so it is read once and again when the column resizes.
+  // The box's place in the figure column, the cursor's own coordinate space, in layout px. It is read
+  // once and again when the column resizes, never per frame: an `offsetLeft` read right after the
+  // cursor's style write forces a reflow.
   let boxAt = { x: 0, y: 0 };
   const measureBoxAt = () => { boxAt = { x: opts.box()?.offsetLeft ?? 0, y: opts.box()?.offsetTop ?? 0 }; };
   measureBoxAt();
@@ -715,7 +711,13 @@ export function standUpDemo(opts: DemoStandup): () => void {
   const boxPos = () => boxAt;
   queueStandup(async () => {
     if (disposed) return;
-    const [{ MapRenderer: Renderer }] = await Promise.all([loadMapRenderer(), prepareSceneWorld(scene)]);
+    let Renderer: typeof MapRenderer;
+    try {
+      [{ MapRenderer: Renderer }] = await Promise.all([loadMapRenderer(), prepareSceneWorld(scene)]);
+    } catch {
+      if (!disposed) opts.onFailed();
+      return;
+    }
     if (disposed) return;
     const world = sceneWorld(scene);
     // The pictured bar's chip shows the visitor's own auto-trim setting, so the pictured

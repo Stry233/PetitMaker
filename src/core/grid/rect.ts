@@ -98,6 +98,23 @@ export function rectsOverlap(a: Rect, b: Rect): boolean {
 }
 
 /** Whether `a` and `b` overlap or come within `pad` cells of each other. */
+/** Open cells between two rects, the larger of the two axes' gaps (0 where they touch or overlap):
+ *  a diagonal neighbour is as close as a side neighbour. */
+export function rectGap(a: Rect, b: Rect): number {
+  return Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h), 0);
+}
+
+/** The cells of the ring one step out from `rect`'s covered cells, top and bottom rows first, then
+ *  the sides; off-map cells included. */
+export function ringAround(rect: Rect): MacroCoord[] {
+  const x0 = Math.floor(rect.x) - 1, x1 = Math.ceil(rect.x + rect.w);
+  const y0 = Math.floor(rect.y) - 1, y1 = Math.ceil(rect.y + rect.h);
+  const cells: MacroCoord[] = [];
+  for (let x = x0; x <= x1; x++) { cells.push({ x, y: y0 }); cells.push({ x, y: y1 }); }
+  for (let y = y0 + 1; y < y1; y++) { cells.push({ x: x0, y }); cells.push({ x: x1, y }); }
+  return cells;
+}
+
 export function rectsTouch(a: Rect, b: Rect, pad: number): boolean {
   return rectsOverlap(inflateRect(a, pad), b);
 }

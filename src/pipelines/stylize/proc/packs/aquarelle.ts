@@ -21,14 +21,16 @@ import { procPackMeta } from './manifest';
 import type { ProcPack } from './types';
 
 /* A flower's authored top colour is usually the leaf; the bloom colour is the highest part of the
-   model whose hue is not foliage, cached per catalog id. */
+   model whose hue is not foliage, cached per catalog id once the model has arrived; until then the
+   authored colour stands in uncached, so a failed fetch never fixes the wrong colour for the page. */
 const bloomCache = new Map<string, string>();
 function bloomColor(o: ProcObject): string {
   const cached = bloomCache.get(o.catalogId);
   if (cached) return cached;
+  const model = loadedModel(o.catalogId);
   let best: string | null = null;
   let bestScore = -1e9;
-  for (const p of loadedModel(o.catalogId)?.model3d?.parts ?? []) {
+  for (const p of model?.model3d?.parts ?? []) {
     const col = p.color;
     if (typeof col !== 'string') continue;
     const [, C, h] = hexToLch(col);
@@ -38,7 +40,7 @@ function bloomColor(o: ProcObject): string {
     if (score > bestScore) { bestScore = score; best = col; }
   }
   const out = best ?? (o.topColor || '#c96a76');
-  bloomCache.set(o.catalogId, out);
+  if (model) bloomCache.set(o.catalogId, out);
   return out;
 }
 

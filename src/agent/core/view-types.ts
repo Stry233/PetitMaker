@@ -182,3 +182,19 @@ export interface PanelView {
 
 /** The tool facts a projection reads: which ops are reads, and where a call's arguments point. */
 export type ProjectionFacts = Pick<ToolFacts, 'access' | 'footprint'>;
+
+/** The view of an empty log, with `over` laid on top: a picture of the panel starts from it. */
+export function emptyView(over: Partial<PanelView> = {}): PanelView {
+  return {
+    phase: 'idle', jobs: [], queuedSteers: [], vitals: { cells: 0, objects: 0, reverts: 0, jobs: 0 }, suggestion: null, lastEventAt: 0,
+    ...over,
+  };
+}
+
+/** A job with its order and nothing recorded yet, with `over` laid on top. */
+export function emptyJob(over: Partial<JobView> = {}): JobView {
+  return {
+    orderSeq: 1, orderText: '', orderAt: 0, asks: [], ops: [], steerNotes: [], checkpoints: [], stamps: [], celebrate: false, skills: [],
+    ...over,
+  };
+}

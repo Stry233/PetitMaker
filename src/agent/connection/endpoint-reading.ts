@@ -6,7 +6,7 @@
  */
 import { createSignal } from '../../core/base/signal';
 import { createModelDiscovery, type DiscoveryState, type ProbeAnswer } from '../../platform/async/model-discovery';
-import { endpointUrlLooksUsable } from '../../platform/remote/endpoint-url';
+import { endpointUrlProblem } from '../../platform/remote/endpoint-url';
 import { QUIRKS, type ProviderId, type ProviderRegion } from '../providers/defaults';
 import { ensureModelCatalog } from '../providers/model-catalog';
 import { IDLE_MS } from './key-reading';
@@ -28,8 +28,9 @@ interface EndpointReadingState {
   status: 'idle' | 'loading' | 'ready' | 'failed';
   /** The models the connection lists; none while the custom provider has no address. */
   models: readonly string[];
-  /** The verdict under the address field: the address is unusable, or nothing answered at it. */
-  endpointNote: 'invalid' | 'unavailable' | null;
+  /** The verdict under the address field: the address is unusable or a plain-HTTP one a page may not
+   *  reach, nothing answered at it, or a server answered that lets no web page call it. */
+  endpointNote: 'invalid' | 'http' | 'unavailable' | 'blocked' | null;
   /** The custom provider has no address yet, so no model can be chosen. */
   needsEndpoint: boolean;
   /** A model may be named by hand: nothing was listed, or the provider's list is never the whole answer. */
@@ -80,7 +81,10 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
   let options = initial;
   /** The typed address, or null while the field follows the stored one. */
   let draft: string | null = null;
-  let bad = false;
+  /** Why the typed address was refused, or null. */
+  let refusal: 'invalid' | 'http' | null = null;
+  /** The current listing failed on a server that answered but lets no web page call it. */
+  let blocked = false;
   /** The connection the listing answers for; null until asked and once stopped. */
   let asked: Asked | null = null;
   // A newer listing outdates and aborts the one in flight, so a late answer never lands.
@@ -88,7 +92,9 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
     try {
       return { models: await ask(signal, isCurrent) };
     } catch (err: unknown) {
-      return endpointCheckVerdict(err) === 'no-list' ? 'unlisted' : 'unreachable';
+      const verdict = endpointCheckVerdict(err);
+      if (isCurrent()) blocked = verdict === 'blocked';
+      return verdict === 'no-list' ? 'unlisted' : 'unreachable';
     }
   });
   /** The draft the idle check is armed for, kept after it fires so the same text is not checked twice. */
@@ -106,9 +112,9 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
     const listing = discovery.get();
     const status = STATUS[listing.state];
     return {
-      draft: text(), bad, status,
+      draft: text(), bad: refusal !== null, status,
       models: needsEndpoint ? [] : listing.models,
-      endpointNote: bad ? 'invalid' : status === 'failed' ? 'unavailable' : null,
+      endpointNote: refusal ?? (status === 'failed' ? (blocked ? 'blocked' : 'unavailable') : null),
       needsEndpoint,
       allowManual: !needsEndpoint
         && (listing.models.length === 0 || state.provider === 'custom' || QUIRKS[state.provider].listsModels === false),
@@ -120,6 +126,7 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
   function load(fresh: boolean): void {
     const cfg = connectionAsked();
     asked = cfg;
+    blocked = false;
     if (!cfg.connected) { discovery.reset(); return; }
     const { region, connected: _connected, ...rest } = cfg;
     const answer = loadRoster({ ...rest, ...(region === undefined ? {} : { region }) }, options.listModels, fresh);
@@ -131,15 +138,19 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
    *  whether an address is usable, so an empty answer is the refusal. */
   function check(): void {
     const { stored, same } = fileEndpoint(text());
-    if (stored === '') { bad = true; return; }
+    if (stored === '') { refusal = 'invalid'; return; }
     draft = null;
-    bad = false;
+    refusal = null;
     // A changed address is asked as the connection changes; the same one is asked again here.
     if (same) load(true);
     options.onFiled?.();
   }
 
-  const checkOrRefuse = (): void => { if (endpointUrlLooksUsable(text())) check(); else bad = true; };
+  const checkOrRefuse = (): void => {
+    const problem = endpointUrlProblem(text());
+    if (problem === null) check();
+    else refusal = problem;
+  };
 
   /** A changed custom address is checked once typing rests; an unchanged or empty draft arms nothing. */
   function armIdle(): void {
@@ -189,7 +200,7 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
       };
     },
     setOptions(next) { options = next; },
-    edit: (next) => act(() => { draft = next; bad = false; }),
+    edit: (next) => act(() => { draft = next; refusal = null; }),
     confirm: () => act(checkOrRefuse),
     refresh: () => act(() => {
       if (options.listModels === defaultListModels) void ensureModelCatalog(true);

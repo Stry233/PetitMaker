@@ -4,12 +4,11 @@
  * runs that share one palette.
  */
 import { flatIndex, inflateRect, rectContains, type Rect } from '../../../../core/grid/rect';
-import { NEIGHBORS4 } from '../../../../core/grid/directions';
 import { componentCells, labelComponents } from '../../../../core/grid/cell-sets';
 import { footprintCells } from '../../../../core/grid/footprint';
 import { landmarkCells } from '../../../../core/model/landmarks';
 import { objectRect } from '../../../../state/object-geometry';
-import type { PlaceCtx } from '../../../placement/object';
+import { decorRefusesCell, type PlaceCtx } from '../../../placement/object';
 import type { DesignPlan, RegionPlan } from '../types';
 import { landAt } from '../../../reading/masks';
 
@@ -29,9 +28,9 @@ const RUN_MIN_CELLS = 8;
  * Open ground a plant may stand on: buildable land whose flat sweep is level and dry, with nothing
  * standing on it and nothing about it that `tryDecorate` would refuse.
  *
- * The last part is why the gate is repeated here rather than left to the placer: a mark the rules
- * turn down is a hole in a mirrored composition, so the ground has to be read the same way the
- * placement will judge it. Two cells are open but unplantable — one reserved as clearance at a door
+ * The last part is why the placer's own cell test (`decorRefusesCell`) is asked here rather than left
+ * to the placement: a mark the rules turn down is a hole in a mirrored composition, so the ground has
+ * to be read the same way the placement will judge it. Two cells are open but unplantable — one reserved as clearance at a door
  * or a crossing end, and one with pavement on two or more sides, which is a median strip or a pocket
  * a looping street encloses rather than a curb.
  */
@@ -45,15 +44,9 @@ export function openGround(
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = flatIndex(x, y, W);
-      if (surface[i]! < 0 || !landAt(state, x, y)) continue;
-      if (place.clearance.has(i) || avoid?.has(i)) continue;
+      if (surface[i]! < 0 || !landAt(state, x, y) || avoid?.has(i)) continue;
       if (within && !within(x, y)) continue;
-      let paved = 0;
-      for (const [dx, dy] of NEIGHBORS4) {
-        const nx = x + dx, ny = y + dy;
-        if (nx >= 0 && ny >= 0 && nx < W && ny < H && place.roads.has(flatIndex(nx, ny, W))) paved++;
-      }
-      if (paved < 2) out[i] = 1;
+      if (!decorRefusesCell(place, x, y)) out[i] = 1;
     }
   }
   for (const o of state.objects.values()) {

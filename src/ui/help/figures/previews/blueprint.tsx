@@ -1,14 +1,19 @@
 /*
  * The Blueprint library's figures: its explorer cut from the pictured shell in Blueprint mode,
- * holding the reader's own library, and the menus a blueprint and a folder open.
+ * holding the reader's own library, the menus a blueprint and a folder open, and the share window
+ * the head's Share opens.
  */
-import { useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useT } from '../../../../i18n/context';
 import { EXAMPLES_FOLDER } from '../../../../io/blueprint/facts';
+import { HELP_SHARE_EXAMPLES, shippedExamples } from '../../../../editor/editing/blueprint';
+import type { BlueprintScope } from '../../../../editor/export/blueprint-image-export';
+import { DEFAULT_BLUEPRINT_IMAGE_OPTIONS } from '../../../../io/export/facts';
 import { FloatMenu } from '../../../primitives/FloatMenu';
+import { BlueprintShareWindow } from '../../../chrome/modals/blueprint-share/BlueprintShareWindow';
 import { blueprintMenuItems, folderMenuItems } from '../../../shell/bars/blueprint/blueprint-asks';
 import { FrameCut } from './frame-overview';
-import { PreviewFrame } from './PreviewFrame';
+import { PicturedWindow, PreviewFrame } from './PreviewFrame';
 
 const noop = () => {};
 
@@ -30,12 +35,31 @@ export function BlueprintListPreview() {
   return <FrameCut corner="bar" mode="blueprint" blueprintExplorer={LIST_VIEW} targets={LIST} />;
 }
 
-/** The explorer's head from New folder to the fold button, Export ringed. */
+/** The explorer's head from New folder to the fold button, Share ringed. */
 const HEAD = ['[data-testid="shell-blueprint-new-folder"]', '[data-testid="shell-blueprint-fold"]'];
-const EXPORT = ['[data-testid="shell-blueprint-export"]'];
+const SHARE = ['[data-testid="shell-blueprint-share"]'];
 
-export function BlueprintExportPreview() {
-  return <FrameCut corner="bar" mode="blueprint" blueprintExplorer={GRID} targets={HEAD} highlight={EXPORT} />;
+export function BlueprintSharePreview() {
+  return <FrameCut corner="bar" mode="blueprint" blueprintExplorer={GRID} targets={HEAD} highlight={SHARE} />;
+}
+
+/** The share window at Image on six of the app's own examples, read from the app's example file so the
+ *  picture is the same whatever the reader's library holds, at the image choices' defaults, so it
+ *  composes one image headed as the Examples folder. */
+const IMAGE_CARD = { width: 980, height: 848 };
+
+export function BlueprintShareWindowPreview() {
+  const [subject, setSubject] = useState<{ which: BlueprintScope } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void shippedExamples(HELP_SHARE_EXAMPLES).then((given) => { if (live) setSubject({ which: { given } }); });
+    return () => { live = false; };
+  }, []);
+  return (
+    <PicturedWindow width={IMAGE_CARD.width} height={IMAGE_CARD.height} below={28}>
+      {subject && <BlueprintShareWindow open section="image" subject={subject} imageOptions={DEFAULT_BLUEPRINT_IMAGE_OPTIONS} />}
+    </PicturedWindow>
+  );
 }
 
 /** A blueprint's menu beside the Examples folder's, each offering what the live one offers. */

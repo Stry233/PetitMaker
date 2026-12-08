@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 /** The editor's seven languages: complete tables, the language a visit opens in, and the languages each
  *  Lite host's package offers. */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, describe, expect, vi } from 'vitest';
-import { waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { spec } from '../../_support/spec';
 import { LOCALES } from '../../../core/model/locale';
 import { LOCALE_INFO } from '../../../i18n/locale-info';
@@ -56,6 +58,26 @@ describe('the language a visit opens in', () => {
     mountApp(root, <I18nProvider><FirstWords /></I18nProvider>);
     await waitFor(() => expect(frames.length).toBeGreaterThan(0));
     expect(frames[0]).toBe(translateFor('ja', 'generate.budget_adapted'));
+  });
+
+  // A page declared in another language than it shows is machine-translated by the browser, whose
+  // rewritten text nodes fail React's next commit of the surface holding them.
+  spec('UI-02', 'is the language the page declares, windows outside the editor\'s root included, and follows a switch', async () => {
+    visit('zh-CN');
+    vi.resetModules();
+    const { useEditorStore } = await import('../../../state/store');
+    const { I18nProvider } = await import('../../../i18n/context');
+    document.documentElement.setAttribute('lang', 'en');
+    const view = render(<I18nProvider><div /></I18nProvider>);
+    await waitFor(() => expect(document.documentElement.lang).toBe(LOCALE_INFO.zh.tag));
+    act(() => useEditorStore.getState().setLocale('ja'));
+    await waitFor(() => expect(document.documentElement.lang).toBe(LOCALE_INFO.ja.tag));
+    view.unmount();
+  });
+
+  spec('UI-02', 'is never machine-translated by the browser, whose rewritten text would break the open window', () => {
+    const page = readFileSync(resolve(__dirname, '../../../../index.html'), 'utf8');
+    expect(page).toMatch(/<html\b[^>]*\btranslate="no"/);
   });
 });
 

@@ -3,7 +3,7 @@
  * the character's seat, the folders as a list down its left with their counts and Import under them,
  * and beside them the folder's title and the head's one family of round controls, New folder, Export,
  * the search, the view switch and the fold button, in touch mode a fingertip tall (`headFamily`) after
- * Select, the search folded into a round button, over the cards in four columns led by New blueprint,
+ * Select, the search folded into a round button, over the cards, as many to a line as fit and grown to fill it, led by New blueprint,
  * or the details list. A card or folder is handled directly: a right press on a card, or in
  * touch mode the one selected card's menu button, opens the card's menu, a right press or a hold on a
  * folder opens its own menu, and a carried card or stack is dropped on a folder or on the fold button,
@@ -15,12 +15,13 @@ import { useReducedMotionConfig } from 'framer-motion';
 import { useT } from '../../../../i18n/context';
 import { SUPPORTS_JSON_FILES } from '../../../../platform/build/edition';
 import { showToast } from '../../../../platform/channels/toast-bus';
-import { JSON_ACCEPT } from '../../../../io/import/facts';
+import { BLUEPRINT_ACCEPT } from '../../../../io/import/facts';
 import { useTouchMode } from '../../../design/input-mode';
 import { interactionProfilesFor, radii, SPACE, zCards } from '../../../design/styles';
 import { ACTIVE, PLATE, PLATE_INK, rgbaOf } from '../../../design/tokens';
 import { FolderIcon, GridIcon, ImportFileIcon } from '../../../primitives/line-glyphs';
 import { useScrollFade } from '../../../primitives/scroll-fade';
+import { ScrollerWithBar, useShelfScrollbar } from '../ShelfScrollbar';
 import { CONTROL_CLEARANCE, scrollBleed } from '../../../primitives/use-scroll-row';
 import { useImportFlow } from '../../../chrome/modals/import/use-import-flow';
 import { useFilePick } from '../../../primitives/use-file-pick';
@@ -28,17 +29,19 @@ import { BarText } from '../bar-atoms';
 import type { BarSurface } from '../bar-panel';
 import { SEARCH } from '../objects/object-shelf';
 import { ShelfSearchField } from '../objects/ShelfSearchField';
-import { ACTION_GROWS, BLUEPRINT_CARD_ASPECT, BlueprintCard, NewBlueprintCard } from './BlueprintCard';
-import { ExportButton, MENU_SIDE, MenuCorner, NewFolderButton, useAsks, useFolderPress } from './blueprint-asks';
+import { ACTION_GROWS, BLUEPRINT_CARD_ASPECT, BlueprintCard, NewBlueprintCard, libraryCard } from './BlueprintCard';
+import { usePx } from '../../../design/scale';
+import { useFrameLayout } from '../../frame-layout';
+import { ShareButton, MENU_SIDE, MenuCorner, NewFolderButton, useAsks, useFolderPress } from './blueprint-asks';
 import { RoundPlateButton } from '../RoundPlateButton';
 import { ICON_SHARE, ShelfSearchPill, underOpenSearch } from '../objects/ShelfSearchPill';
 import { BinSquare, SwapFace } from './BinSquare';
 import { ListHead, ListRows } from './BlueprintList';
 import { ViewSwitch } from '../explorer/ExplorerList';
 import { useExplorerSelection } from './use-explorer-selection';
-import { folderPiece, folderRide, type BlueprintShelfModel } from './use-blueprint-shelf';
+import { folderPieces, type BlueprintShelfModel } from './use-blueprint-shelf';
 import { SEARCH_RIDE, SQUARE_RIDE, usePieces, type Pieces } from '../explorer/unfold-pieces';
-import { ENTRY_GLYPH, EXPLORER, ExplorerEntry, ExplorerFrame, ExplorerNav, FoldButton, gridBleed, headFamily } from '../explorer/ExplorerFrame';
+import { ENTRY_GLYPH, ExplorerEntry, ExplorerFrame, ExplorerNav, FoldButton, gridBleed, headFamily } from '../explorer/ExplorerFrame';
 import { BLUEPRINT_FOLDER_ATTR, BLUEPRINT_ORDER_ATTR, BLUEPRINT_SLOT_ATTR, CARRY_EDGE_ATTR, cardPiece, useReorderGlide, withSlot } from './use-blueprint-carry';
 import { MorphOnChange } from '../../../primitives/MorphOnChange';
 import type { MorphFirst } from '../../../primitives/morph';
@@ -52,9 +55,23 @@ const ROW_BLEED = `calc(${((interactionProfilesFor('pc').row.whileHover.scale - 
  *  stays inside the scroll. */
 export const VIEW_BLEED = SPACE[4];
 
+/** The gap between the library's cards, along a line and between lines alike, in css px. */
+const CARD_GAP = SPACE[6];
+
+/** How many cards stand on a line of the library's grid `width` css px wide, and how wide each, for cards
+ *  no narrower than `least`: as many as fit at that width a `CARD_GAP` apart, grown so the line fills
+ *  the width, at least one. */
+export function libraryLine(width: number, least: number): { columns: number; card: number } {
+  const columns = Math.max(1, Math.floor((width + CARD_GAP) / (least + CARD_GAP)));
+  return { columns, card: (width - (columns - 1) * CARD_GAP) / columns };
+}
+
 /** On the explorer's cards or details list with its head: what its view, folder or search re-arranges
  *  (`use-blueprint-shelf.ts:useShelfChange`), while the folders and the head's controls stand still. */
 const EXPLORER_VIEW_ATTR = 'data-blueprint-view';
+
+/** The id of the scroller holding the cards or the details list, which its bar names. */
+const VIEW_ID = 'blueprint-explorer-view';
 
 /** The explorer's cards or details list inside `root`, or null where it stands folded. */
 export const explorerViewIn = (root: HTMLElement): HTMLElement | null => root.querySelector<HTMLElement>(`[${EXPLORER_VIEW_ATTR}]`);
@@ -80,39 +97,44 @@ export function PickButton({ model, size, piece }: { model: BlueprintShelfModel;
 }
 
 /**
- * The cards in `columns` columns, or the details list, scrolling down; a press picks as
+ * The cards no narrower than the library's least (`libraryCard`), as many to a line as fit a fixed gap
+ * apart and grown to fill it (`libraryLine`), or the details list, scrolling down; a press picks as
  * `use-explorer-selection.ts` says, and a mouse dragged over the grid's empty space draws a box.
  */
-export function ExplorerView({ model, columns, gap, upright, piece, style }: {
+export function ExplorerView({ model, upright, piece, style }: {
   model: BlueprintShelfModel;
-  columns: number;
-  gap: number;
   upright: boolean;
   piece: Pieces;
   style?: CSSProperties;
 }) {
+  const t = useT();
   const touch = useTouchMode();
+  const card = libraryCard(useFrameLayout(), usePx().scale).w;
   const ref = useRef<HTMLDivElement>(null);
   const fade = useScrollFade(ref, 'y');
   const { press, area, box } = useExplorerSelection(model, model.order, touch);
   const asks = useAsks();
   const list = model.view === 'list';
   const glide = useReorderGlide(model.carry, list ? 'list' : 'grid', model.sort, ref);
+  const scroll = useShelfScrollbar(ref, { id: VIEW_ID, axis: 'y', content: [model.records.length, model.view], reset: '' });
   return (
     <div {...{ [EXPLORER_VIEW_ATTR]: '' }} style={{ display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, ...style }}>
       {list && !upright ? <ListHead model={model} piece={piece} /> : null}
+      <ScrollerWithBar bar={scroll.bar} label={t('blueprint.scrollbar')} flex="1 1 auto" piece={piece('view-bar')}>
       <div
         ref={ref}
+        {...scroll.row}
         data-testid="blueprint-explorer-cards"
         className="pw-noscroll"
         {...{ [BLUEPRINT_ORDER_ATTR]: list ? 'list' : 'grid' }}
         {...(list ? {} : area)}
         style={{
-          position: 'relative', flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain',
+          position: 'relative', flex: '1 1 auto', minHeight: 0, minWidth: 0, overflowY: 'auto', overflowX: 'hidden', overscrollBehavior: 'contain',
           pointerEvents: 'auto', ...fade,
           // A hovered row grows by a share of its width, so the list leaves that share past its sides.
           ...(list ? { display: 'flex', flexDirection: 'column', ...scrollBleed({ top: CONTROL_CLEARANCE, bottom: CONTROL_CLEARANCE, left: ROW_BLEED, right: ROW_BLEED }) }
-            : { display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap, alignContent: 'start', ...gridBleed(columns, VIEW_BLEED, ACTION_GROWS) }),
+            : // The tracks `libraryLine` lays out: as many as fit at the least card, sharing the width.
+              { display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${card}px, 1fr))`, gap: CARD_GAP, alignContent: 'start', ...gridBleed(card, VIEW_BLEED, ACTION_GROWS) }),
         }}
       >
         <MorphOnChange<MorphFirst> {...glide}>
@@ -138,6 +160,7 @@ export function ExplorerView({ model, columns, gap, upright, piece, style }: {
           }} />
         ) : null}
       </div>
+      </ScrollerWithBar>
     </div>
   );
 }
@@ -149,30 +172,34 @@ function FolderEntry({ folder, target, ...entry }: Omit<Parameters<typeof Explor
   return <ExplorerEntry {...entry} {...(folder === undefined ? {} : { attrs: { [BLUEPRINT_FOLDER_ATTR]: folder, ...press(folder) }, target: !!target })} />;
 }
 
-/** Where a picked file goes: a blueprint file into the library, a file of another window's kind on to
- *  that window, anything else refused with the import's own reason. */
+/** Where a picked file goes: a blueprint file, a blueprint share image or a zip of them into the library,
+ *  a file of another window's kind (a map's share image among them) on to that window, anything else
+ *  refused with the import's own reason. */
 const ROUTING = { map: 'hand', planet: 'hand', video: 'hand', unknown: 'refuse' } as const;
 
 /** The folders down the left from the band's top: All and each folder with their counts, then Import. */
 function FolderList({ model, piece }: { model: BlueprintShelfModel; piece: Pieces }) {
   const t = useT();
   const flow = useImportFlow({ routing: ROUTING, onRefused: () => showToast(t('blueprint.import_failed'), 'error') });
-  const file = useFilePick({ accept: JSON_ACCEPT, onFile: (f) => { void flow.take(f); } });
+  const file = useFilePick({ accept: BLUEPRINT_ACCEPT, onFiles: (files) => { void flow.takeAll(files); } });
   const glyph = ENTRY_GLYPH;
   return (
-    <ExplorerNav label={t('mode.blueprint')} listAttrs={tourTargetAttr('blueprint-folders')} after={SUPPORTS_JSON_FILES ? (
+    <ExplorerNav label={t('mode.blueprint')} listAttrs={tourTargetAttr('blueprint-folders')} barPiece={piece('nav-bar')} after={SUPPORTS_JSON_FILES ? (
       <>
-        <FolderEntry piece={{ ...piece('import', undefined, { on: folderPiece(null) }), ...tourTargetAttr('blueprint-import') }} label={t('blueprint.import')} icon={<ImportFileIcon size={glyph} />}
+        <FolderEntry piece={{ ...piece('import'), ...tourTargetAttr('blueprint-import') }} label={t('blueprint.import')} icon={<ImportFileIcon size={glyph} />}
           onPress={file.pick} />
         <input {...file.input} />
       </>
     ) : null}>
-      {[null, ...model.folders].map((f) => (
-        <FolderEntry key={f ?? ''} role="tab" piece={piece(folderPiece(f), 'fit', folderRide(f))} label={f === null ? t('blueprint.all') : model.folderName(f)}
-          icon={f === null ? <GridIcon size={glyph} /> : <FolderIcon size={glyph} />} count={model.countOf(f)}
-          active={!model.searching && model.folder === f} onPress={() => model.setFolder(f)}
-          {...(f === null ? {} : { folder: f, target: model.carry.dropFolder === f })} />
-      ))}
+      {[null, ...model.folders].map((f) => {
+        const active = !model.searching && model.folder === f;
+        return (
+          <FolderEntry key={f ?? ''} role="tab" piece={{}} {...folderPieces(piece, f, active)} label={f === null ? t('blueprint.all') : model.folderName(f)}
+            icon={f === null ? <GridIcon size={glyph} /> : <FolderIcon size={glyph} />} count={model.countOf(f)}
+            active={active} onPress={() => model.setFolder(f)}
+            {...(f === null ? {} : { folder: f, target: model.carry.dropFolder === f })} />
+        );
+      })}
     </ExplorerNav>
   );
 }
@@ -216,8 +243,8 @@ export function BlueprintExplorer({ model, surface, height }: { model: Blueprint
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap, flex: 'none', height: size }}>
               <span {...under.attrs} style={{ display: 'flex', alignItems: 'center', gap, ...under.style }}>
                 <PickButton model={model} size={size} piece={piece} />
-                <NewFolderButton model={model} size={size} piece={piece('new-folder')} />
-                <ExportButton model={model} size={size} piece={piece('export', undefined, SEARCH_RIDE)} />
+                <NewFolderButton model={model} size={size} piece={piece('new-folder')} named />
+                <ShareButton model={model} size={size} piece={piece('export', undefined, SEARCH_RIDE)} />
               </span>
               <span aria-hidden style={{ width: size, flex: 'none' }} />
               {/* The round button is the search piece the head's neighbours ride, as the field is with a mouse. */}
@@ -226,8 +253,8 @@ export function BlueprintExplorer({ model, surface, height }: { model: Blueprint
             </div>
           ) : (
             <>
-              <NewFolderButton model={model} size={size} piece={piece('new-folder')} />
-              <ExportButton model={model} size={size} piece={piece('export', undefined, SEARCH_RIDE)} />
+              <NewFolderButton model={model} size={size} piece={piece('new-folder')} named />
+              <ShareButton model={model} size={size} piece={piece('export', undefined, SEARCH_RIDE)} />
               <ShelfSearchField value={model.query} onChange={model.setQuery} ariaLabel={t('shelf.search')} placeholder={t('shelf.search_ph')}
                 wrapAttrs={piece('search')} wrapStyle={{ flex: '0 1 auto', width: SEARCH.w, minWidth: SEARCH.h * 3, pointerEvents: 'auto' }} />
             </>
@@ -236,7 +263,7 @@ export function BlueprintExplorer({ model, surface, height }: { model: Blueprint
           <BlueprintFoldButton model={model} size={size} piece={piece} />
         </>
       )}
-      view={<ExplorerView model={model} columns={4} gap={EXPLORER.card} upright={false} piece={piece} style={{ flex: '1 1 auto' }} />}
+      view={<ExplorerView model={model} upright={false} piece={piece} style={{ flex: '1 1 auto' }} />}
     />
   );
 }

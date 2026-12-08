@@ -1,6 +1,6 @@
 /**
  * The selection ring follows the store and the active view, in one place, so every path that
- * changes a selection (click, marquee, Ctrl+A, the delete popover, an agent tool, undo) draws the
+ * changes a selection (click, marquee, Ctrl+A, a delete, an agent tool, undo) draws the
  * same ring. Signals:
  *  - the selection, the picked block or the held blueprint placement changing repaints the active view (an empty list with no
  *    pick clears);
@@ -15,7 +15,7 @@
 import { onActiveViewChange, getActiveView } from '../../active-view';
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import { useEditorStore } from '../../../state/store';
-import { layerNumbersShown } from '../../../state/layer-utils';
+import { layerNumbersDrawn } from '../../../state/layer-utils';
 import { selectedObjectIds } from '../../../state/selection';
 import { paintSelection } from './selection-paint';
 import { selectedGroupFrame } from '../../../state/placed-groups';
@@ -25,7 +25,7 @@ function repaint(): void {
   const view = getActiveView();
   const store = useEditorStore.getState();
   if (!view || !store.gridState) return;
-  paintSelection(view.overlay, store.gridState, store.selection, layerNumbersShown(store), { picked: store.pickedCell, outline: selectedGroupFrame(store) });
+  paintSelection(view.overlay, store.gridState, store.selection, layerNumbersDrawn(store), { picked: store.pickedCell, outline: selectedGroupFrame(store) });
 }
 
 /** The active-view signal's handler. */
@@ -49,7 +49,7 @@ export function installSelectionViewSync(): () => void {
   bus.on('objects-changed', repaintObjects);
   const offStore = useEditorStore.subscribe((state, prev) => {
     if (state.selection !== prev.selection || state.pickedCell !== prev.pickedCell || state.editMode !== prev.editMode
-      || layerNumbersShown(state) !== layerNumbersShown(prev)) repaint();
+      || layerNumbersDrawn(state) !== layerNumbersDrawn(prev)) repaint();
   });
   return () => { offView(); offStore(); bus.off('objects-changed', repaintObjects); };
 }

@@ -6,7 +6,7 @@
  * needs no file record type.
  */
 import type { BlueprintStep, BlueprintUi } from './slices/blueprint';
-import { foldedIncludes } from './fuzzy';
+import { foldedIncludes } from '../core/base/fuzzy';
 
 /** What the view reads of a library record, its texts as the page may show them. */
 export interface LibraryEntry {

@@ -5,7 +5,7 @@
  * draw a fingertip there instead.
  */
 import type { CursorId } from '../../../assets/cursors/cursor-spec';
-import { PICTURED_CURSOR_PX, picturedCursor } from '../../design/cursors/pictured-cursor';
+import { picturedCursor } from '../../design/cursors/pictured-cursor';
 import { PLATE, PLATE_INK, rgbaOf } from '../../design/tokens';
 
 /** Put cursor `id`'s art into `host`, offset so the host's position is the acting point. */
@@ -28,8 +28,8 @@ export function drawCursorImg(host: HTMLElement, id: CursorId): void {
     const shown = img;
     void next.decode().catch(() => {}).then(() => { if (host.firstElementChild === shown && shown.dataset.want === face.url) shown.src = face.url; });
   }
-  img.style.width = `${PICTURED_CURSOR_PX}px`;
-  img.style.height = `${PICTURED_CURSOR_PX}px`;
+  img.style.width = `${face.width}px`;
+  img.style.height = `${face.height}px`;
   img.style.left = `${face.left}px`;
   img.style.top = `${face.top}px`;
 }

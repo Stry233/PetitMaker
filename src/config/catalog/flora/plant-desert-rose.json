@@ -4,7 +4,7 @@
   "name": {
     "en": "Desert Rose Shrub",
     "zh": "沙漠玫瑰丛",
-    "ja": "砂漠のバラの茂み",
+    "ja": "アデニウムの低木",
     "ru": "Куст пустынной розы",
     "th": "พุ่มกุหลาบทะเลทราย",
     "id": "Desert Rose Shrub",
@@ -18,7 +18,7 @@
   "iconColor": "#909e73",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 75,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

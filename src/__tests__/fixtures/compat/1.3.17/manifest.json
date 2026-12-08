@@ -85,7 +85,7 @@
       ],
       "digest": {
        "cells": "a16e0a94e7b250ec",
-       "objects": "2ad8121b7ae2bf5f"
+       "objects": "50587e3c934c08d8"
       },
       "undoDepth": 0,
       "warnings": [
@@ -121,7 +121,7 @@
       ],
       "digest": {
        "cells": "a16e0a94e7b250ec",
-       "objects": "2ad8121b7ae2bf5f"
+       "objects": "50587e3c934c08d8"
       },
       "warnings": [
        "landmark-cleared"
@@ -156,7 +156,7 @@
       ],
       "digest": {
        "cells": "a16e0a94e7b250ec",
-       "objects": "2ad8121b7ae2bf5f"
+       "objects": "50587e3c934c08d8"
       },
       "warnings": [
        "template-drift",
@@ -194,7 +194,7 @@
       ],
       "digest": {
        "cells": "a16e0a94e7b250ec",
-       "objects": "2ad8121b7ae2bf5f"
+       "objects": "50587e3c934c08d8"
       },
       "warnings": [
        "template-drift",
@@ -257,11 +257,12 @@
        "landmark-ground",
        "landmark-layout-v3",
        "ramp-v1-reanchor",
-       "current-rules"
+       "current-rules",
+       "footprint-change"
       ],
       "digest": {
        "cells": "24a569f072ed3299",
-       "objects": "91c23563bbbbe65a"
+       "objects": "f6f273eb5052861a"
       },
       "undoDepth": 0,
       "warnings": [
@@ -292,11 +293,12 @@
        "landmark-ground",
        "landmark-layout-v3",
        "ramp-v1-reanchor",
-       "current-rules"
+       "current-rules",
+       "footprint-change"
       ],
       "digest": {
        "cells": "24a569f072ed3299",
-       "objects": "91c23563bbbbe65a"
+       "objects": "f6f273eb5052861a"
       },
       "warnings": [
        "landmark-cleared"
@@ -326,11 +328,12 @@
        "landmark-layout-v3",
        "ramp-v1-reanchor",
        "share-identity-drift",
-       "current-rules"
+       "current-rules",
+       "footprint-change"
       ],
       "digest": {
        "cells": "24a569f072ed3299",
-       "objects": "91c23563bbbbe65a"
+       "objects": "f6f273eb5052861a"
       },
       "warnings": [
        "template-drift",
@@ -362,11 +365,12 @@
        "landmark-ground",
        "landmark-layout-v3",
        "ramp-v1-reanchor",
-       "current-rules"
+       "current-rules",
+       "footprint-change"
       ],
       "digest": {
        "cells": "24a569f072ed3299",
-       "objects": "91c23563bbbbe65a"
+       "objects": "f6f273eb5052861a"
       },
       "history": 0,
       "warnings": [
@@ -621,7 +625,7 @@
       ],
       "digest": {
        "cells": "57331152007f5605",
-       "objects": "97fd9371de58d74f"
+       "objects": "078e34b7282e165d"
       },
       "warnings": [
        "landmark-cleared"
@@ -657,7 +661,7 @@
       ],
       "digest": {
        "cells": "57331152007f5605",
-       "objects": "97fd9371de58d74f"
+       "objects": "078e34b7282e165d"
       },
       "warnings": [
        "template-drift",
@@ -695,7 +699,7 @@
       ],
       "digest": {
        "cells": "57331152007f5605",
-       "objects": "97fd9371de58d74f"
+       "objects": "078e34b7282e165d"
       },
       "history": 0,
       "warnings": [
@@ -860,7 +864,7 @@
       ],
       "digest": {
        "cells": "6ef7524fd257d810",
-       "objects": "45c877db329f4bd1"
+       "objects": "2c869a50eff0fe39"
       },
       "warnings": [
        "landmark-cleared"
@@ -894,7 +898,7 @@
       ],
       "digest": {
        "cells": "6ef7524fd257d810",
-       "objects": "45c877db329f4bd1"
+       "objects": "2c869a50eff0fe39"
       },
       "warnings": [
        "template-drift",
@@ -962,7 +966,7 @@
       ],
       "digest": {
        "cells": "052df8bfb995fcef",
-       "objects": "a9766eb08edd986d"
+       "objects": "a3c81aa4d65686a6"
       },
       "warnings": [
        "landmark-cleared"
@@ -997,7 +1001,7 @@
       ],
       "digest": {
        "cells": "052df8bfb995fcef",
-       "objects": "a9766eb08edd986d"
+       "objects": "a3c81aa4d65686a6"
       },
       "warnings": [
        "template-drift",
@@ -1065,7 +1069,7 @@
       ],
       "digest": {
        "cells": "08c98daf2fe9d436",
-       "objects": "a2e49b24b0bf83b2"
+       "objects": "6ee2bbc1b62ccbba"
       },
       "warnings": [
        "landmark-cleared"
@@ -1100,7 +1104,7 @@
       ],
       "digest": {
        "cells": "08c98daf2fe9d436",
-       "objects": "a2e49b24b0bf83b2"
+       "objects": "6ee2bbc1b62ccbba"
       },
       "warnings": [
        "template-drift",
@@ -1138,7 +1142,7 @@
       ],
       "digest": {
        "cells": "08c98daf2fe9d436",
-       "objects": "a2e49b24b0bf83b2"
+       "objects": "6ee2bbc1b62ccbba"
       },
       "warnings": [
        "template-drift",
@@ -1201,11 +1205,12 @@
        "landmark-ground",
        "landmark-layout-v3",
        "current-rules",
-       "retired-item"
+       "retired-item",
+       "footprint-change"
       ],
       "digest": {
        "cells": "ff041213be60ef0a",
-       "objects": "bf0e7afb5105d246"
+       "objects": "1f13b7063f64da37"
       },
       "warnings": [
        "landmark-cleared"
@@ -1235,11 +1240,12 @@
        "landmark-layout-v3",
        "share-identity-drift",
        "current-rules",
-       "retired-item"
+       "retired-item",
+       "footprint-change"
       ],
       "digest": {
        "cells": "ff041213be60ef0a",
-       "objects": "bf0e7afb5105d246"
+       "objects": "1f13b7063f64da37"
       },
       "warnings": [
        "template-drift",
@@ -2121,7 +2127,7 @@
       ],
       "digest": {
        "cells": "28c912ce13d52fcb",
-       "objects": "d2538dded4c3ba75"
+       "objects": "f8bbebf2d3dc74ba"
       },
       "warnings": [
        "landmark-cleared"
@@ -2156,7 +2162,7 @@
       ],
       "digest": {
        "cells": "28c912ce13d52fcb",
-       "objects": "d2538dded4c3ba75"
+       "objects": "f8bbebf2d3dc74ba"
       },
       "warnings": [
        "template-drift",
@@ -2772,7 +2778,7 @@
       ],
       "digest": {
        "cells": "fa53b57b243507cb",
-       "objects": "70602049cbe99658"
+       "objects": "392cc77ba0a5043a"
       },
       "undoDepth": 0,
       "warnings": [
@@ -2809,7 +2815,7 @@
       ],
       "digest": {
        "cells": "fa53b57b243507cb",
-       "objects": "70602049cbe99658"
+       "objects": "392cc77ba0a5043a"
       },
       "warnings": [
        "landmark-cleared"
@@ -2845,7 +2851,7 @@
       ],
       "digest": {
        "cells": "fa53b57b243507cb",
-       "objects": "70602049cbe99658"
+       "objects": "392cc77ba0a5043a"
       },
       "warnings": [
        "template-drift",
@@ -2914,7 +2920,7 @@
       ],
       "digest": {
        "cells": "544bc3be21d18881",
-       "objects": "c9193c646eb96463"
+       "objects": "45bc65af42897b3f"
       },
       "warnings": [
        "landmark-cleared"
@@ -2950,7 +2956,7 @@
       ],
       "digest": {
        "cells": "544bc3be21d18881",
-       "objects": "c9193c646eb96463"
+       "objects": "45bc65af42897b3f"
       },
       "warnings": [
        "template-drift",
@@ -3018,7 +3024,7 @@
       ],
       "digest": {
        "cells": "9fae35cc6260e174",
-       "objects": "0139c318b3f81dc6"
+       "objects": "a91f708c0b63d724"
       },
       "warnings": [
        "landmark-cleared"
@@ -3053,7 +3059,7 @@
       ],
       "digest": {
        "cells": "9fae35cc6260e174",
-       "objects": "0139c318b3f81dc6"
+       "objects": "a91f708c0b63d724"
       },
       "warnings": [
        "template-drift",
@@ -3123,7 +3129,7 @@
       ],
       "digest": {
        "cells": "91ffd609a3f7f807",
-       "objects": "86953f94f93610fe"
+       "objects": "f0755a54a82bc260"
       },
       "warnings": [
        "landmark-cleared"
@@ -3160,7 +3166,7 @@
       ],
       "digest": {
        "cells": "91ffd609a3f7f807",
-       "objects": "86953f94f93610fe"
+       "objects": "f0755a54a82bc260"
       },
       "warnings": [
        "template-drift",
@@ -3230,7 +3236,7 @@
       ],
       "digest": {
        "cells": "e0ccbe303de7d85b",
-       "objects": "cf12fd271c4cd304"
+       "objects": "23dd5f69e037774e"
       },
       "warnings": [
        "landmark-cleared"
@@ -3267,7 +3273,7 @@
       ],
       "digest": {
        "cells": "e0ccbe303de7d85b",
-       "objects": "cf12fd271c4cd304"
+       "objects": "23dd5f69e037774e"
       },
       "warnings": [
        "template-drift",

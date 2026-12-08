@@ -22,7 +22,7 @@ import { createDefaultRegistry } from '../../../rules';
 import type { GridState } from '../../../core/model/types';
 import { planetFixture } from '../../_support/planet';
 import { TerrainType, rect, type SpecWorld } from '../_world';
-import { builtMap, seen } from './_files';
+import { builtMap, houseInGems, seen } from './_files';
 
 const CAMERA = { view2d: { x: 40, y: -12, zoom: 1.5 }, view3d: { az: 30, el: 25, dist: 0.6, tx: 2, tz: -3 } };
 const stored = (): string | null => localStorage.getItem(PREFS.autosave.key);
@@ -169,6 +169,20 @@ describe('the autosaved session', () => {
     full.mockRestore();
     expect(seen(readRestorableAutosave()!.state)).toBe(before);
     expect(readRestorableAutosave()!.history?.length).toBeGreaterThan(0);
+  });
+
+  spec('FILE-18', 'restores without undo a session whose house grew since and takes off what stood beside it', () => {
+    const { w, grow } = houseInGems();
+    autosaveOf(w).schedule(w.state);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    const restore = grow();
+    try {
+      const offer = readRestorableAutosave()!;
+      expect(offer.state.objects.size).toBeLessThan(w.state.objects.size);
+      expect(offer.history).toBeUndefined();
+    } finally {
+      restore();
+    }
   });
 
   /** Stands in for the browser's storage manager and agent; `kept` is whether the origin is already persistent. */

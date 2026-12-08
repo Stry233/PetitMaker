@@ -2,9 +2,11 @@ import type { HelpFigure } from '../help/page-figures';
 import type { ComponentType } from 'react';
 import type { helpProvider as webHelpProvider } from '../help/edition-help';
 import { CORE_SURFACES } from '../help/figures/core-surfaces';
+import type { HelpSurfaceId } from '../help/figures/surfaces';
 
 export const helpProvider = (): ReturnType<typeof webHelpProvider> | undefined => undefined;
-export const HELP_SURFACES: Record<string, ComponentType> = CORE_SURFACES;
+/** The surfaces this edition bundles, a part of the web edition's. */
+export const HELP_SURFACES: Partial<Record<HelpSurfaceId, ComponentType>> = CORE_SURFACES;
 
 export const PROVIDER_IDS: readonly never[] = [];
 export const providerBaseUrls = (): string[] => [];

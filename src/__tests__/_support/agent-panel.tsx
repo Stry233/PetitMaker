@@ -2,7 +2,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
-import type { JobView, PanelView } from '../../agent/panel';
+import { emptyJob, type JobView } from '../../agent/panel';
 import { I18nProvider } from '../../i18n/context';
 import type {
   PanelConnectionProps, PanelDockProps, PanelPictureProps, PanelRecordProps, PanelRegionProps, PanelShellProps,
@@ -22,26 +22,9 @@ export function renderWithI18n(node: ReactElement) {
   return render(node, { wrapper: Wrapper });
 }
 
-/** An idle panel view with no jobs. */
-export function makeView(over: Partial<PanelView> = {}): PanelView {
-  return {
-    phase: 'idle',
-    jobs: [],
-    queuedSteers: [],
-    vitals: { cells: 0, objects: 0, reverts: 0, jobs: 0 },
-    suggestion: null,
-    lastEventAt: 0,
-    ...over,
-  };
-}
-
 /** A job with an order and nothing recorded yet. */
 export function makeJob(over: Partial<JobView> = {}): JobView {
-  return {
-    orderSeq: 1, orderText: 'build a village', orderAt: 0,
-    asks: [], ops: [], steerNotes: [], checkpoints: [], stamps: [], celebrate: false, skills: [],
-    ...over,
-  };
+  return emptyJob({ orderText: 'build a village', ...over });
 }
 
 /** Every member of every `PanelShell` group in one record, the shape a test writes a mount in. */
@@ -55,7 +38,7 @@ const GROUP_OF: { [K in keyof FlatPanelProps]-?: keyof PanelShellProps } = {
   connected: 'connection', ready: 'connection', providerName: 'connection', modelName: 'connection',
   liveConnection: 'connection', connectionMeta: 'connection', signIn: 'connection',
   undoDepth: 'records', filed: 'records', cleared: 'records', otherMap: 'records', unknownMap: 'records',
-  restored: 'records', storageNotice: 'records',
+  restored: 'records', storageNotice: 'records', storageDown: 'records',
   bounds: 'region', marking: 'region', gateCells: 'region', onMarkRegion: 'region', onClearRegion: 'region',
   pinned: 'dock', edge: 'dock', away: 'dock', pinBlocked: 'dock', onTogglePin: 'dock', onSwitchSide: 'dock',
   onSend: 'verbs', onStop: 'verbs', onPause: 'verbs', onResume: 'verbs', onGateAnswer: 'verbs', onRetryNow: 'verbs',

@@ -35,7 +35,7 @@ describe('image attribution round trips', () => {
     const glyph = await buildShareCode(exportable(state), null, META, 1600);
     const imported = await importFromRaster(glyph!.rgba, glyph!.width, glyph!.height);
     expect(imported.ok).toBe(true);
-    if (!imported.ok) return;
+    if (!imported.ok || imported.kind !== 'map') return;
     expect(protectedImageNotes(imported.state)).toEqual(state.notes);
     const saved = serializeWithSections(exportable(imported.state), OPTIONS);
     expect(JSON.parse(saved).provenance).toBeUndefined();
@@ -50,7 +50,7 @@ describe('image attribution round trips', () => {
     const glyph = await buildShareCode(exportable(state), { ...summary, containsAi: source === 'ai', containsProcedural: source === 'procedural' }, META, 1600);
     const imported = await importFromRaster(glyph!.rgba, glyph!.width, glyph!.height);
     expect(imported.ok).toBe(true);
-    if (imported.ok) expect(imported.state.imageAttribution).toBeUndefined();
+    if (imported.ok && imported.kind === 'map') expect(imported.state.imageAttribution).toBeUndefined();
   });
 
   it('restores original notes after a manual JSON edit and preserves the integrity warning', () => {
@@ -91,7 +91,7 @@ describe('image attribution round trips', () => {
     const glyph = await buildShareCode(exportable(state), null, META, 1600);
     const imported = await importFromRaster(glyph!.rgba, glyph!.width, glyph!.height);
     expect(imported.ok).toBe(true);
-    if (imported.ok) expect(imported.state.notes).toEqual(state.imageAttribution!.notes);
+    if (imported.ok && imported.kind === 'map') expect(imported.state.notes).toEqual(state.imageAttribution!.notes);
   });
 });
 
@@ -105,7 +105,7 @@ describe('private image export receipts', () => {
     const code = await buildShareCode(exportable(state), null, META, 1600);
     const imported = await importFromRaster(code!.rgba, code!.width, code!.height);
     expect(imported.ok).toBe(true);
-    if (!imported.ok) return;
+    if (!imported.ok || imported.kind !== 'map') return;
     expect(await isOwnImageExport(imported.state)).toBe(true);
     imported.state.notes = { title: 'Different title' };
     delete imported.state.imageAttribution;

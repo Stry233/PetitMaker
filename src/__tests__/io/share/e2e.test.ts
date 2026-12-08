@@ -25,7 +25,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
     expect(code).not.toBeNull();
     const result = await importFromRaster(code!.rgba, code!.width, code!.height);
     expect(result.ok, result.ok ? '' : `${result.error.code}: ${result.error.message}`).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok || result.kind !== 'map') return;
     expect(result.state.annotations).toEqual(state.annotations);
   });
 
@@ -37,7 +37,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
     expect(code!.notesOmitted).toBe(false);
     const result = await importFromRaster(code!.rgba, code!.width, code!.height);
     expect(result.ok, result.ok ? '' : `${result.error.code}: ${result.error.message}`).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok || result.kind !== 'map') return;
     expect(result.state.notes).toEqual(state.notes);
   });
 
@@ -55,7 +55,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
 
         const result = await importFromRaster(rgba, comp.width, comp.height);
         expect(result.ok).toBe(true);
-        if (!result.ok) return;
+        if (!result.ok || result.kind !== 'map') return;
         expect(canonicalBytes(canonicalize(result.state))).toEqual(canonicalBytes(canonicalize(state)));
       });
     }
@@ -72,7 +72,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
     rgba = downUp(rgba, comp.width, comp.height, 0.5);
     const result = await importFromRaster(rgba, comp.width, comp.height);
     expect(result.ok, result.ok ? '' : `${result.error.code}: ${result.error.message}`).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok || result.kind !== 'map') return;
     expect(canonicalBytes(canonicalize(result.state))).toEqual(canonicalBytes(canonicalize(state)));
   });
 
@@ -87,7 +87,7 @@ describe('PetitGlyph end-to-end (buildShareCode → PNG → importFromRaster)', 
     const decoded = await decodePng(png);
     const result = await importFromRaster(decoded.data, decoded.width, decoded.height);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok || result.kind !== 'map') return;
     expect(result.state.generation).toBeDefined();
 
     const reCode = await buildShareCode(exportable(result.state), null, META, 1600);

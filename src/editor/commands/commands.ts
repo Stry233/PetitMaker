@@ -38,7 +38,7 @@ import { CONTEXT_KEYS, isNotesContext, keyContext, type ContextualCommandId, typ
 import { chipTextSize, type ZoneTextSize } from '../../core/model/annotations';
 import { CHIP_TEXT_SIZES, ZONE_TEXT_SIZES } from '../../tools/pointer/annotate/index';
 import { hasWebGL2 } from '../../platform/device/device-quality';
-import { uiZoomStep } from '../../platform/storage/prefs';
+import { uiZoomStep } from '../../state/ui-scale';
 import { uiZoomReach } from '../../state/ui-zoom-reach';
 import type { CommandContext, CommandEffect, CommandTarget, CommandValue } from './types';
 

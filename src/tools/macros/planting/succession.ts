@@ -142,10 +142,11 @@ export function ageStand(ctx: MacroContext, input: AgeInput): void {
   const W = state.template.width;
 
   // Deterministic order, and never by object id: an id is minted from `Date.now()`/`Math.random()`,
-  // so ordering by one would age a different plant first on a second run of the same seed.
+  // so ordering by one would age a different plant first on a second run of the same seed. Strings
+  // compare by code point: `localeCompare` follows the host's collation data.
   const standing = ageable(state, input.cells, input.holdIds)
     .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x
-      || a.catalogId.localeCompare(b.catalogId));
+      || (a.catalogId < b.catalogId ? -1 : a.catalogId > b.catalogId ? 1 : 0));
   if (standing.length === 0) return;
 
   const dist = (o: PlacedObject): number => Math.hypot(o.position.x - input.centre.x, o.position.y - input.centre.y);
@@ -205,7 +206,7 @@ export function ageStand(ctx: MacroContext, input: AgeInput): void {
     // A plant that must shed the grand species and whose drawn replacement the rules refuse (a full
     // region refuses a heavier species) takes the lightest one of its tier that fits, or leaves.
     const fallbacks = pool.filter((id) => id !== want)
-      .sort((a, b) => catalogLoadValue(a) - catalogLoadValue(b) || a.localeCompare(b));
+      .sort((a, b) => catalogLoadValue(a) - catalogLoadValue(b) || (a < b ? -1 : a > b ? 1 : 0));
     for (const id of fallbacks) if (tryPlace(place, id, obj.position.x, obj.position.y, obj.rotation)) break;
   }
 }

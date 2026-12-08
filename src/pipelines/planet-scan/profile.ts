@@ -102,13 +102,15 @@ export const SCAN_PROFILE = {
     /** The bar's mean may differ from `barColor` by this much per channel, and vary by `barSpread`. */
     barTolerance: 4,
     barSpread: 3,
-    /** Plain dark patches of the round buttons: beside the zoom-in and zoom-out glyphs and on the
-     *  close button's rim at the top. Each matches when its mean lies within `tolerance` of
+    /** Plain dark patches of the round buttons: in the upper left quarter of the zoom-in and
+     *  zoom-out discs, two pixels clear of glyphs drawn up to a quarter larger and two thirds
+     *  bolder than in the calibrated recordings (some recordings of the game draw them so), and on
+     *  the close button's rim at the top. Each matches when its mean lies within `tolerance` of
      *  `colour` per channel and no channel varies by more than `spread`. */
     discs: {
       regions: [
-        { rect: { x0: 89, y0: 168, x1: 95, y1: 173 }, anchor: { x: 'left', y: 'middle' } },
-        { rect: { x0: 89, y0: 325, x1: 95, y1: 331 }, anchor: { x: 'left', y: 'middle' } },
+        { rect: { x0: 84, y0: 172, x1: 87, y1: 175 }, anchor: { x: 'left', y: 'middle' } },
+        { rect: { x0: 85, y0: 315, x1: 88, y1: 318 }, anchor: { x: 'left', y: 'middle' } },
         { rect: { x0: 842, y0: 26, x1: 848, y1: 31 }, anchor: { x: 'right', y: 'top' } },
       ] satisfies { rect: PixelRect; anchor: HudAnchor }[],
       color: [54, 48, 45] as const,
@@ -216,7 +218,8 @@ export const SCAN_PROFILE = {
       /** Gated revisits whose offsets from the tracked path agree within this many pixels point at
        *  a tracking error rather than at aliases, which scatter. */
       agreement: 3,
-      /** This many agreeing gated revisits mark the tracked path as wrong. */
+      /** Agreeing gated revisits between this many distinct frames at either end mark the tracked
+       *  path as wrong. */
       agreeingFailure: 2,
     },
     /** A recovered consecutive match must beat the best match at a different shift by this much
@@ -302,6 +305,12 @@ export const SCAN_PROFILE = {
     inner: 0.6,
     /** Positions weighted above this count toward a cell's temporal lightness variance. */
     trust: 0.25,
+    /** A cell is seen clearly once one frame weighed its centre above this: the views' corners and
+     *  outer sides weigh less, so ground they alone showed does not count toward the coast coverage
+     *  (`ground/review.ts:coastCoverage`). Calibrated on the reference recordings: a scan that saw
+     *  its north coast only at the frames' edge falls under `import.fullCoast`, the full scans stay
+     *  above it. */
+    clear: 0.2,
     /** A cell is seen when its centre's accumulated weight exceeds this. */
     known: 0.3,
     /** Still-run deviation images are kept at this fraction of the tile's resolution (a 2 x 2 box)

@@ -3,6 +3,7 @@
 import type { Rect } from '../../../core/grid/rect';
 import { footprintTerrain, terrainCellsUnder, wholeCellsInRegion } from '../../../core/grid/footprint';
 import type { GridState, MacroCoord } from '../../../core/model/types';
+import { onMapEdited } from '../../../core/commands/map-edits';
 import { standIn } from '../../../state/map-stand-in';
 import { regionOf } from '../../../state/editing/region';
 import type { RegionRequest } from '../../../state/editing/vocabulary';
@@ -131,13 +132,11 @@ export function openBlueprintSave(frame: Rect): void {
   const stop = useEditorStore.subscribe((next) => { if (!stands(next)) end(); });
   const end = (): void => {
     stop();
-    bus.off('cells-changed', show);
-    bus.off('objects-changed', show);
+    offEdits();
     forgetFramedStage();
     if (store().mapStandIn) store().setMapStandIn(null);
   };
-  bus.on('cells-changed', show);
-  bus.on('objects-changed', show);
+  const offEdits = onMapEdited(bus, show);
   show();
 }
 

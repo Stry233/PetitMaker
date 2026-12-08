@@ -23,7 +23,7 @@ vi.mock('../../../../io/share/codec/catalog-order', async (importOriginal) => {
   };
   const byIndex = new Map(Object.entries(order.at).map(([id, i]) => [i, id]));
   order.ids.push(...Array.from({ length: real.SHARE_CATALOG_LIMIT }, (_, i) => byIndex.get(i) ?? `padding-${i}`));
-  return { ...real, SHARE_CATALOG_ORDER: order.ids };
+  return { ...real, SHARE_CATALOG_ORDER: order.ids, shareCatalogIndex: (id: string) => order.ids.indexOf(id) };
 });
 
 const META = { appVersion: '1.0-test', saveVersion: 3 };

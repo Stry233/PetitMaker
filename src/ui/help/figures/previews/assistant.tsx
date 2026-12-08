@@ -14,7 +14,7 @@ import { useMapShot } from '../../../agent/parts/map-shot';
 import { useEditorStore } from '../../../../state/store';
 import { SetupScreen } from '../../../agent/connection/SetupScreen';
 import { OversightRow } from '../../../agent/connection/ManageScreen';
-import { type AskRecord, type JobView, type OpRow, type PanelView } from '../../../../agent/panel';
+import { emptyJob, emptyView, type AskRecord, type JobView, type OpRow } from '../../../../agent/panel';
 import type { RegionBounds } from '../../../../core/grid/rect';
 import { useT } from '../../../../i18n/context';
 import { ruleToast } from '../../../../i18n/terms/rule-copy';
@@ -23,26 +23,6 @@ const noop = () => {};
 
 /** The verbs a pictured panel never answers with anyway (`PreviewFrame` is inert). */
 const VERBS = { onSend: noop, onStop: noop, onPause: noop, onGateAnswer: noop };
-
-function makeView(over: Partial<PanelView>): PanelView {
-  return {
-    phase: 'idle',
-    jobs: [],
-    queuedSteers: [],
-    vitals: { cells: 0, objects: 0, reverts: 0, jobs: 0 },
-    suggestion: null,
-    lastEventAt: 0,
-    ...over,
-  };
-}
-
-function makeJob(over: Partial<JobView>): JobView {
-  return {
-    orderSeq: 1, orderText: '', orderAt: 0,
-    asks: [], ops: [], steerNotes: [], checkpoints: [], stamps: [], celebrate: false, skills: [],
-    ...over,
-  };
-}
 
 /** One clock reading, taken at mount and never ticked: the pictured dock stands still, and the
  *  past-jobs day headers (which read the wall clock) agree with the fixtures' own stamps. */
@@ -63,7 +43,7 @@ export function AgentSetupPreview() {
   const now = useFixedNow();
   return (
     <PreviewFrame width={PANEL_WIDTH} height={560} fit>
-      <PanelShell panel={{ view: makeView({ lastEventAt: now }), now, maxHeight: '560px' }} connection={{ connected: true, ready: false }} verbs={VERBS} />
+      <PanelShell panel={{ view: emptyView({ lastEventAt: now }), now, maxHeight: '560px' }} connection={{ connected: true, ready: false }} verbs={VERBS} />
     </PreviewFrame>
   );
 }
@@ -124,8 +104,8 @@ export function AgentPlanPreview() {
       { label: t('help.fig.plan_s3') },
     ],
   };
-  const job = makeJob({ orderText: t('help.fig.plan_job'), orderAt: now - 50_000, asks: [ask] });
-  const view = makeView({
+  const job = emptyJob({ orderText: t('help.fig.plan_job'), orderAt: now - 50_000, asks: [ask] });
+  const view = emptyView({
     phase: 'gated',
     gate: { gateId: 'help-fig-plan', scope: 'plan', summary: t('help.fig.plan_job') },
     current: job,
@@ -147,7 +127,7 @@ const STEER_FIG_HEIGHT = 520;
 export function AgentSteerPreview() {
   const t = useT();
   const now = useFixedNow();
-  const job = makeJob({
+  const job = emptyJob({
     orderText: t('help.fig.steer_job'),
     orderAt: now - 40_000,
     ops: [
@@ -155,7 +135,7 @@ export function AgentSteerPreview() {
       fixtureOp({ callId: 'help-fig-steer-write', name: 'paint_terrain', detail: { cells: 23 } }),
     ],
   });
-  const view = makeView({
+  const view = emptyView({
     phase: 'executing',
     current: job,
     queuedSteers: [{ seq: 2, text: t('help.fig.steer_note') }],
@@ -178,7 +158,7 @@ export function AgentRegionPreview() {
   return (
     <PreviewFrame width={PANEL_WIDTH} height={REGION_FIG_HEIGHT} fit>
       <PanelShell
-        panel={{ view: makeView({ lastEventAt: now }), now, maxHeight: `${REGION_FIG_HEIGHT}px` }}
+        panel={{ view: emptyView({ lastEventAt: now }), now, maxHeight: `${REGION_FIG_HEIGHT}px` }}
         connection={{ connected: true }}
         region={{ bounds: FIXTURE_BOUNDS, marking: false, onMarkRegion: noop, onClearRegion: noop }}
         verbs={VERBS}
@@ -207,7 +187,7 @@ export function AgentDreamPreview() {
   // the panel's own singleton and never mounts here).
   return (
     <PreviewFrame width={PANEL_WIDTH} height={DREAM_FIG_HEIGHT} fit>
-      <PanelShell panel={{ view: makeView({ lastEventAt: now }), now, maxHeight: `${DREAM_FIG_HEIGHT}px` }} connection={{ connected: false }} verbs={VERBS} />
+      <PanelShell panel={{ view: emptyView({ lastEventAt: now }), now, maxHeight: `${DREAM_FIG_HEIGHT}px` }} connection={{ connected: false }} verbs={VERBS} />
     </PreviewFrame>
   );
 }
@@ -221,7 +201,7 @@ export function AgentTrailPreview() {
   // The view_map row carries the very picture a live call would send: the open map, captured by
   // its own renderer. With no renderer yet the row stands on its chip alone, like a reloaded one.
   const shot = useMapShot(state, 640, { hold: true });
-  const job = makeJob({
+  const job = emptyJob({
     orderText: t('help.fig.trail_job'),
     orderAt: now - 90_000,
     plan: {
@@ -241,7 +221,7 @@ export function AgentTrailPreview() {
   return (
     <PreviewFrame width={PANEL_WIDTH} height={PANEL_FIG_HEIGHT} fit>
       <PanelShell
-        panel={{ view: makeView({ phase: 'executing', current: job, lastEventAt: now }), now, maxHeight: `${PANEL_FIG_HEIGHT}px` }}
+        panel={{ view: emptyView({ phase: 'executing', current: job, lastEventAt: now }), now, maxHeight: `${PANEL_FIG_HEIGHT}px` }}
         connection={{ connected: true }}
         verbs={VERBS}
       />
@@ -269,7 +249,7 @@ export function AgentTroublePreview() {
   const now = useFixedNow();
   // The panel where trouble actually stands: a job ended by a refused key, its banner over the
   // record, the composer below saying what to fix first.
-  const job = makeJob({
+  const job = emptyJob({
     orderText: t('help.fig.trail_job'),
     orderAt: now - 120_000,
     ops: [fixtureOp({ callId: 'help-fig-trouble-read', name: 'view_map', isRead: true })],
@@ -279,7 +259,7 @@ export function AgentTroublePreview() {
   return (
     <PreviewFrame width={PANEL_WIDTH} height={TROUBLE_FIG_HEIGHT} fit>
       <PanelShell
-        panel={{ view: makeView({ phase: 'incident', jobs: [job], current: job, lastEventAt: now }), now, maxHeight: `${TROUBLE_FIG_HEIGHT}px` }}
+        panel={{ view: emptyView({ phase: 'incident', jobs: [job], current: job, lastEventAt: now }), now, maxHeight: `${TROUBLE_FIG_HEIGHT}px` }}
         connection={{ connected: true }}
         verbs={VERBS}
       />
@@ -290,7 +270,7 @@ export function AgentTroublePreview() {
 export function AgentUndoPreview() {
   const t = useT();
   const now = useFixedNow();
-  const standing: JobView = makeJob({
+  const standing: JobView = emptyJob({
     orderSeq: 1,
     orderText: t('help.fig.undo_job'),
     orderAt: now - 2 * 3_600_000,
@@ -299,7 +279,7 @@ export function AgentUndoPreview() {
     outcome: 'done',
     endUndoIndex: 12,
   });
-  const rolled: JobView = makeJob({
+  const rolled: JobView = emptyJob({
     orderSeq: 2,
     orderText: t('help.fig.undo_job2'),
     orderAt: now - 30 * 60_000,
@@ -314,7 +294,7 @@ export function AgentUndoPreview() {
   return (
     <PreviewFrame width={PANEL_WIDTH} height={PANEL_FIG_HEIGHT} fit pose={{ historyOpen: true }}>
       <PanelShell
-        panel={{ view: makeView({ jobs: [standing, rolled], lastEventAt: now }), now, maxHeight: `${PANEL_FIG_HEIGHT}px` }}
+        panel={{ view: emptyView({ jobs: [standing, rolled], lastEventAt: now }), now, maxHeight: `${PANEL_FIG_HEIGHT}px` }}
         connection={{ connected: true }}
         records={{ undoDepth: 12, filed: new Set([1, 2]) }}
         verbs={VERBS}

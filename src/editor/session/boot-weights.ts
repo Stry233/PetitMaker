@@ -39,7 +39,7 @@ export async function loadWeights(signal?: AbortSignal): Promise<Weigh> {
   return (kind, url) => {
     if (kind === 'code' || !url) return FALLBACK_BYTES[kind];
     let size: unknown;
-    try { size = sizes[assetSizeKey(url, import.meta.env.BASE_URL)]; } catch { size = undefined; }
+    try { size = sizes[assetSizeKey(url)]; } catch { size = undefined; }
     return typeof size === 'number' && size > 0 ? size : FALLBACK_BYTES[kind];
   };
 }

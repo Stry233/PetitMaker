@@ -8,6 +8,11 @@ export function clampText(v: unknown, max: number, { trim = true }: { trim?: boo
   return text || null;
 }
 
+/** `template` with every `{key}` of `vars` replaced by its value; any other brace stays as written. */
+export function fillTokens(template: string, vars: Readonly<Record<string, string>>): string {
+  return Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), template);
+}
+
 /** `s` with every regular-expression metacharacter escaped, so it matches itself literally. */
 export function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

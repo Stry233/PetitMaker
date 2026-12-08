@@ -55,9 +55,11 @@ export interface EngineSlice {
   generateApplied: { card: number; depth: number } | null;
   /** Marks `card` as the one whose run the newest map step landed, or none. */
   setGenerateApplied: (card: number | null) => void;
+  /** Bumped by every `setMapNotes`, which replaces the notes on the live map itself: a reader of the
+   *  map's notes depends on it beside `gridState`. */
+  mapNotesEpoch: number;
   /** Writes the title and description onto the live map as typed, within the limits; blank fields
-   *  clear the record. The map's `notes` is a new object on every write, so a selector over
-   *  `gridState.notes` sees the change. */
+   *  clear the record. */
   setMapNotes: (notes: MapNotes) => void;
   initMap: (template: MapTemplate, registry: RuleDispatcher) => void;
   loadMap: (state: GridState, registry: RuleDispatcher) => void;
@@ -105,7 +107,7 @@ interface SelectionWrite {
 
 type Deps = EditSlice & { blueprint: Pick<BlueprintUi, 'armed'> } & Pick<BlueprintSlice, 'blueprintStep' | 'foldBlueprintExplorer'> & SelectionSurfaces
   & Pick<AnnotationsSlice, 'annotationsEpoch' | keyof typeof ANNOTATION_SESSION_RESET>
-  & Pick<ShellSlice, 'contextMenu' | 'deletePopover'>;
+  & Pick<ShellSlice, 'contextMenu'>;
 
 /** The update a selection write makes, or null for none (`editing/intent.ts:selectionWrite`); a
  *  write that puts a brush away arms none in the same update, keeping the build surface. */
@@ -180,12 +182,13 @@ export const createEngineSlice: StateCreator<EngineSlice & Deps, [], [], EngineS
       const depth = get().commandExecutor?.historyDepth();
       set({ generateApplied: card === null || depth === undefined ? null : { card, depth } });
     },
+    mapNotesEpoch: 0,
     setMapNotes: (notes) => {
       const gridState = get().gridState;
       if (!gridState) return;
       const next = limitNotes(attributedNotes(gridState, notes) ?? {});
       if (next) gridState.notes = next; else delete gridState.notes;
-      set({ gridState });
+      set({ gridState, mapNotesEpoch: get().mapNotesEpoch + 1 });
     },
 
     initMap: (template, registry) => get().loadMap(createGridState(template), registry),

@@ -16,7 +16,7 @@ import { useDockDepth, useDockStage } from '../../shell/use-dock';
 import { font, z, radii } from '../../design/styles';
 import { INK } from '../../design/tokens';
 import { roleFont } from '../../design/text-weight';
-import { heroChipFace } from '../derive/clock';
+import { heroChipFace, heroChipTimes } from '../derive/clock';
 import { useSecondClock } from '../hooks/use-clock';
 import {
   amplitude, easingCss, framerMotion, landEasingCss, outEasingCss, outSeconds, overshootAt, seconds,
@@ -248,8 +248,8 @@ export function CharacterHost({
     });
   }, []);
 
-  // Tick only while the folded hero chip can be visible.
-  const chipWanted = !open && !hidden;
+  // Tick only while the folded hero chip can be visible and has a job to time.
+  const chipWanted = !open && !hidden && heroChipTimes(view);
   const now = useSecondClock(chipWanted);
   const chip = chipWanted ? heroChipFace(view, now) : null;
   const chipUp = chip !== null;

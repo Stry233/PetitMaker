@@ -8,6 +8,7 @@
  * `groupMembers` re-resolves ids every time: another path may have removed one since the
  * selection was built.
  */
+import { TOOL_REFUSALS, type ToolRefusalId } from '../../rules/messages';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 import { type GridState, type MacroCoord, type PlacedObject, type Refusal, type ValidationError, turnRotation } from '../../core/model/types';
 import type { CommandExecutor } from '../../core/commands/command-executor';
@@ -80,13 +81,11 @@ function rotatedAnchor(obj: PlacedObject, pivot: RotationPivot, turn: QuarterTur
   return turn === 1 ? { x: s - y - h, y: t + x } : { x: y - t, y: s - x - w };
 }
 
-/** A synthetic error: `V-ROTATE-SPAN` is not in the registry (nothing gates a rotation as a command,
- *  it is a PlaceObject like any other), but it carries a rule's shape so the toast and the error
- *  flash read it unchanged. */
+/** The refusal of a spanning member a group turn cannot carry (`TOOL_REFUSALS`). */
 function spanRefusal(obj: PlacedObject): ValidationError {
   const { x, y, w, h } = objectRect(obj);
   return {
-    ruleId: 'V-ROTATE-SPAN', message: 'error.span_no_group_rotate',
+    ruleId: 'V-ROTATE-SPAN' satisfies ToolRefusalId, message: TOOL_REFUSALS['V-ROTATE-SPAN'],
     ...evidenceOn(PLACEMENT_GRID, getFootprint(x, y, w, h)),
   };
 }

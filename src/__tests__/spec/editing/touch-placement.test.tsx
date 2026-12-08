@@ -23,7 +23,7 @@ import { armedEditMode, resetStore, setStoreState } from '../../_support/store';
 import { headlessViewVerbs } from '../../_support/tool-manager';
 import type { MacroCoord } from '../../../core/model/types';
 
-const HOUSE = 'building-myhouse';
+const HOUSE = 'building-pine-cabin';
 const TREE = 'tree-apple';
 const BAR_TOP = 1000;
 const noop = (): void => {};

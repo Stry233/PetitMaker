@@ -4,7 +4,7 @@ import { chunkKey } from '../../../core/grid/rect';
 import { bucketOf, bucketCounts } from '../../../core/grid/buckets';
 import type { GridState, MacroCoord } from '../../../core/model/types';
 import { CHUNK_PX, chunkVisible, type CullRect } from '../geometry/chunk-cull';
-import { chunkNumberCells, setNumberLabelStyle, drawNumberLabel } from '../../shared/terrain/number-cells';
+import { chunkNumberCells, setNumberLabelStyle, drawNumberLabel, NUMERAL_LOOK } from '../../shared/terrain/number-cells';
 
 /** One chunk's raster: a reusable canvas + its texture/sprite, repainted in place. */
 interface NumberChunk {
@@ -155,8 +155,8 @@ export class NumberOverlay {
     const ox = chunk.cx * CHUNK_PX + TERRAIN_GRID_OFFSET_PX.x;
     const oy = chunk.cy * CHUNK_PX + TERRAIN_GRID_OFFSET_PX.y;
     for (const { x, y, label } of chunkNumberCells(state, chunk.cx, chunk.cy, hiddenLayers)) {
-      const bx = x * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.x + 3 - ox;
-      const by = y * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.y + TILE_SIZE - 3 - oy;
+      const bx = x * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.x + NUMERAL_LOOK.inset - ox;
+      const by = y * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.y + TILE_SIZE - NUMERAL_LOOK.inset - oy;
       drawNumberLabel(ctx2d, label, bx, by);
     }
     chunk.texture.baseTexture.update();

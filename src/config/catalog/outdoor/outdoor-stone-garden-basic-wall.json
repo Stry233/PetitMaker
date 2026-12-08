@@ -1,0 +1,48 @@
+{
+  "id": "outdoor-stone-garden-basic-wall",
+  "category": "outdoor",
+  "name": {
+    "en": "Stone Garden Basic Wall",
+    "zh": "石园基础墙",
+    "ja": "石庭の簡素な塀",
+    "ru": "Основная стена «Сад камней»",
+    "fr": "Mur de base jardin de pierre",
+    "th": "กำแพงพื้นฐานสวนหิน",
+    "id": "Stone Garden Basic Wall"
+  },
+  "icon": "outdoor-stone-garden-basic-wall",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "joinsSameItem",
+      "sidesOnly": true
+    }
+  ],
+  "furnishing": {
+    "part": "fence",
+    "series": "stone-garden"
+  },
+  "mainColors": [
+    "grey",
+    "white"
+  ]
+}

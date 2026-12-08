@@ -6,7 +6,6 @@
  */
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { useIsPresent, useReducedMotionConfig, type MotionProps } from 'framer-motion';
-import { useTransition } from '../../design/motion/use-motion';
 import { z } from '../../design/styles';
 import { ON_DARK, PLATE_INK } from '../../design/tokens';
 import { useObservedSize } from '../../primitives/use-observed-size';
@@ -62,13 +61,14 @@ function contentOf(root: HTMLElement): HTMLElement[] {
     getComputedStyle(child).display === 'contents' ? contentOf(child) : [child]);
 }
 
-/** A panel that grows in place (a tool armed, a row of settings arriving, a handle let go) stands at
- *  its new height at once, ahead of the band, which glides up once the frame has planned it: it is
- *  clipped to the band from this frame (`ShelfBand.tsx:clipToBand`), as every size change of the band
- *  clips it. Reduced motion steps. */
+/** A panel that grows or shrinks in place (a tool armed, a row of settings arriving, a fold to the armed
+ *  card) stands at its new height at once, ahead of the band, which glides there once the frame has
+ *  planned it: from this frame it is held to the band's top edge (`ShelfBand.tsx:clipToBand`), clipped
+ *  where it grew and riding the edge down where it shrank, as every size change of the band holds it.
+ *  Reduced motion steps. */
 function useGrowClip(): (root: HTMLElement, by: number) => void {
   const reduced = useReducedMotionConfig() === true;
-  return (root, by) => { if (!reduced && by > 0.5) clipToBand(root); };
+  return (root, by) => { if (!reduced && Math.abs(by) > 0.5) clipToBand(root); };
 }
 
 /**
@@ -100,7 +100,8 @@ function useBarPanel(ref: RefObject<HTMLElement | null>, tone: BarPanel['tone'],
     () => {
       const root = ref.current;
       if (!root || followingRef.current) return;
-      if (shownHeight.current > 0) grow(root, root.offsetHeight - shownHeight.current);
+      // Opening, it is held to the band from its first measure, before the band sets off.
+      grow(root, root.offsetHeight - shownHeight.current);
       shownHeight.current = root.offsetHeight;
       setShape({ height: root.offsetHeight, following: false });
       setMeasured(measureLeast(root));
@@ -127,20 +128,21 @@ function useBarPanel(ref: RefObject<HTMLElement | null>, tone: BarPanel['tone'],
 }
 
 /**
- * What an upright panel's root wears so its contents rise with the bar's band rather than standing
- * over the map ahead of it: a clip from its foot up, on the band's own `shell.bar.expand`, let go once
- * open so nothing it overhangs stays clipped. Nothing in the landscape shape or under reduced motion.
+ * What an upright panel's root wears so nothing it holds shows before the bar's band rises under it:
+ * clipped whole until it claims the band, and let go then, so nothing it overhangs stays clipped. The
+ * rise itself is the band's: from its first measure the panel is held to the band's top edge on every
+ * frame (`useGrowClip`), a clip no tween of its own could keep in step. Nothing in the landscape shape
+ * or under reduced motion.
  */
 function useBarPanelReveal(upright: boolean): MotionProps {
   const reduced = useReducedMotionConfig();
-  const expand = useTransition('shell.bar.expand');
   // The band starts up only once a panel has been measured and claims it; the clip waits for that.
   const raised = (useFrameLayout()?.barPanel?.height ?? 0) > 0;
   if (!upright || reduced) return {};
   return {
     initial: { clipPath: 'inset(100% 0% 0% 0%)' },
     animate: raised ? { clipPath: 'inset(0% 0% 0% 0%)', transitionEnd: { clipPath: 'none' } } : { clipPath: 'inset(100% 0% 0% 0%)' },
-    transition: expand,
+    transition: { duration: 0 },
   };
 }
 
@@ -178,7 +180,7 @@ export interface BarSurface {
    *  (`data-bar-panel`, which tests and captures key on) and its root style, upright or wide. */
   root: { ref: RefObject<HTMLDivElement>; 'data-bar-panel'?: BarPanel['tone']; className?: string; style: CSSProperties };
   /** Spread on a wide surface's content, the piece of the chrome's morph its words and controls
-   *  travel in (`primitives/morph.ts`), as wide as the window less its margins: `start` for content
+   *  travel in (`primitives/morph`), as wide as the window less its margins: `start` for content
    *  that keeps to its leading edge, `centre` for centred content, and `tabs` for a row of names
    *  standing apart from the rest, whose indent past the character is its own. Empty upright, where
    *  the root is the piece. */

@@ -13,7 +13,7 @@ import type { GridState } from '../../core/model/types';
 import { BLUEPRINT_NAME_MAX } from '../blueprint/facts';
 import { clampText } from '../../core/base/text';
 import { isValidId } from '../../core/base/guards';
-import { isValidElevation, parseTerrain, terrainToken } from '../../core/model/terrain-text';
+import { isValidElevation, NO_TERRAIN_TOKEN, parseTerrain, terrainToken } from '../../core/model/terrain-text';
 
 /** One group as a save writes it; `cells` hold `[x, y, prior]` with `prior` a terrain token, or `_`
  *  for bare ground; `skipped` holds `PlacedGroup.skipped`, its cells as `[index, cell]` in the
@@ -45,7 +45,7 @@ export function encodeGroups(state: GridState): SaveGroup[] | undefined {
       id: kept.id, blueprint: kept.blueprint, name: kept.name, origin: kept.origin,
       frame: [kept.frame.x, kept.frame.y, kept.frame.w, kept.frame.h], base: kept.base,
       objects: kept.objects.map((o) => o.id),
-      cells: kept.cells.map((c) => [c.x, c.y, c.prior ? terrainToken(c.prior) : '_']),
+      cells: kept.cells.map((c) => [c.x, c.y, c.prior ? terrainToken(c.prior) : NO_TERRAIN_TOKEN]),
       ...(kept.skipped ? { skipped: encodeSkipped(kept.skipped) } : null),
     });
   }
@@ -105,8 +105,8 @@ function decodeGroup(raw: unknown, state: GridState): PlacedGroup | null {
   for (const c of r.cells) {
     if (!Array.isArray(c) || c.length !== 3 || !isInt(c[0]) || !isInt(c[1]) || typeof c[2] !== 'string') continue;
     const laid = getCell(state.cells, c[0], c[1])?.terrain;
-    const prior = c[2] === '_' ? null : c[2].startsWith('t') ? parseTerrain(c[2]) : undefined;
-    if (!laid || prior === undefined || (c[2] !== '_' && prior === null)) continue;
+    const prior = c[2] === NO_TERRAIN_TOKEN ? null : c[2].startsWith('t') ? parseTerrain(c[2]) : undefined;
+    if (!laid || prior === undefined || (c[2] !== NO_TERRAIN_TOKEN && prior === null)) continue;
     if (cells.some((m) => m.x === c[0] && m.y === c[1])) continue;
     cells.push({ x: c[0], y: c[1], laid: cloneTerrain(laid), prior });
   }

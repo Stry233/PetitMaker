@@ -5,7 +5,7 @@
  */
 import { useReducedMotionConfig } from 'framer-motion';
 import { useObservedSize } from '../../../primitives/use-observed-size';
-import { INERT } from './PreviewFrame';
+import { INERT, useWindowSnapshot } from './PreviewFrame';
 import { cssMotion } from '../../../design/motion';
 import { visualRect } from '../../../design/visual-rect';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -14,15 +14,14 @@ import { tourTargetSelector } from '../../../chrome/tour/steps';
 import { useInView } from '../use-in-view';
 import { useFigureReady } from '../figure-ready';
 import { UiPreviewProvider, type UiPreviewPose } from '../../../design/preview';
-import { FIT_REF, NO_DOCK, uiScaleOf } from '../../../design/scale-model';
+import { NO_DOCK, uiScaleOf } from '../../../design/scale-model';
 import { useScaleView, useSurfaceZoom, useViewportSize } from '../../../design/scale';
 import { PICTURED_UI_ZOOM } from '../../../design/ui-zoom-anim';
 import { MINIATURE_SIGHT, cutShare, useFigureRoom, useFigureSight } from '../figure-scale';
-import { useLayoutShape } from '../../../design/input-mode';
 import { useEditorStore } from '../../../../state/store';
 import { useT } from '../../../../i18n/context';
 import { useMapBackdrop } from './map-backdrop';
-import { fadeMask, SCROLL_FADE } from '../../../primitives/scroll-fade';
+import { fadeMask, maskStyleOf, SCROLL_FADE } from '../../../primitives/scroll-fade';
 import { radii, z } from '../../../design/styles';
 import { FOCUS_RING, rgbaOf } from '../../../design/tokens';
 import { spotlightRx } from '../../../chrome/tour/ShowMe';
@@ -178,18 +177,6 @@ export function PicturedShell({ win, zoom, layerPanel, notesRow, mode = 'mountai
   );
 }
 
-/** The pictured window: the reader's own, so the shell lays itself out exactly as their screen
- *  shows it; where a figure poses the other shape (`HelpFigure.form`), a window of that shape (a
- *  phone held upright, or the reference window). The pose hands it to `useViewportSize`. */
-export function useWindowSnapshot(): { w: number; h: number } {
-  const shape = useLayoutShape();
-  const own = useEditorStore((s) => s.layoutShape);
-  const live = useViewportSize();
-  if (shape === own) return live;
-  return shape === 'portrait' ? PICTURE_WIN_UPRIGHT : FIT_REF;
-}
-
-const PICTURE_WIN_UPRIGHT = { w: 390, h: 844 };
 
 /** The zoom, inside the figure, at which a pictured shell draws its controls the size the reader's
  *  screen draws them: the live frame over the pictured one, under the zoom Help itself stands at. */
@@ -365,7 +352,7 @@ export function FrameCut({
   const cutEnd = !!box && view.dx + view.w / scale < box.x + box.w - 0.5;
   const mask = fadeMask('x', { start: cutStart ? SCROLL_FADE : 0, end: cutEnd ? SCROLL_FADE : 0 });
   const style: CSSProperties = {
-    ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : null),
+    ...maskStyleOf(mask),
     position: 'relative', width: view.w, maxWidth: '100%', height: view.h, overflow: 'hidden',
     borderRadius: radii.md, pointerEvents: 'none', userSelect: 'none',
     // The mount measures itself before the box lands; until then it holds a quiet frame.

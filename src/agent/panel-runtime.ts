@@ -6,5 +6,5 @@
 export { createRunnerHost, type PanelRunner } from './exec/runner-host';
 export { runRepair } from './exec/panel-repairs';
 export {
-  answerStandingGate, clearJobs, gateCellCount, jobsByMap, pickGateOption, recallNote, recordsOf, takeBackJob, takeBackTo,
+  answerStandingGate, clearJobs, gateCellCount, jobsByMap, pickGateOption, recallNote, takeBackJob, takeBackTo,
 } from './session/panel-verbs';

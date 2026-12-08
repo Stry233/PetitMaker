@@ -5,6 +5,7 @@ import { textTopology } from './stencil-text-grid';
 import { NEIGHBORS4_NESW } from '../../../core/grid/directions';
 import { boundsWhere, fitAspect } from '../../../core/grid/rect';
 import { luma709 } from '../../../core/base/color';
+import { ALPHA_DRAWN, COVERAGE_ON } from './stencil';
 
 export interface EmojiDrawing {
   width: number;
@@ -20,7 +21,7 @@ export interface EmojiDrawing {
 function edgeRuns(coverage: Uint8Array, width: number, height: number): number[] {
   let left = width, top = height, right = -1, bottom = -1;
   coverage.forEach((value, i) => {
-    if (value < 128) return;
+    if (value < COVERAGE_ON) return;
     left = Math.min(left, i % width); right = Math.max(right, i % width);
     top = Math.min(top, Math.floor(i / width)); bottom = Math.max(bottom, Math.floor(i / width));
   });
@@ -35,7 +36,7 @@ function edgeRuns(coverage: Uint8Array, width: number, height: number): number[]
       const row = edge % 2 ? depth - 1 - d : d;
       let count = 0, length = 0, gap = span;
       for (let c = 0; c <= span; c++) {
-        const filled = c < span && coverage[vertical ? c * width + row : row * width + c]! >= 128;
+        const filled = c < span && coverage[vertical ? c * width + row : row * width + c]! >= COVERAGE_ON;
         if (filled) { length++; continue; }
         if (length >= Math.max(1, Math.floor(span * 0.1)) && gap >= Math.max(1, Math.floor(span * 0.04))) count++;
         if (length) gap = 0;
@@ -72,7 +73,7 @@ function contrastSplit(histogram: Uint32Array): number {
 
 /** Color details become negative space inside the silhouette, preserving faces and emblems in one material. */
 export function emojiTextDrawing(source: SourcePixels, minimumDetail = 0.0025): EmojiDrawing {
-  const inked = boundsWhere(source.width, source.height, (x, y) => source.data[(y * source.width + x) * 4 + 3]! >= 128);
+  const inked = boundsWhere(source.width, source.height, (x, y) => source.data[(y * source.width + x) * 4 + 3]! >= ALPHA_DRAWN);
   if (inked) {
     const { x: x0, y: y0, w: width, h: height } = inked, data = new Uint8Array(width * height * 4);
     for (let y = 0; y < height; y++) {
@@ -89,7 +90,7 @@ export function emojiTextDrawing(source: SourcePixels, minimumDetail = 0.0025): 
   const distance = new Uint16Array(coverage.length);
   const detail = new Uint8Array(coverage.length);
   for (let start = 0; start < coverage.length; start++) {
-    if (seen[start] || coverage[start]! < 128) continue;
+    if (seen[start] || coverage[start]! < COVERAGE_ON) continue;
     const pixels = [start]; seen[start] = 1;
     const histogram = new Uint32Array(512), sums = new Float64Array(512 * 3);
     const border: number[] = [];
@@ -103,7 +104,7 @@ export function emojiTextDrawing(source: SourcePixels, minimumDetail = 0.0025): 
       let edge = false;
       for (const [dx, dy] of NEIGHBORS4_NESW) {
         const nx = x + dx, ny = y + dy, j = ny * width + nx;
-        if (nx < 0 || ny < 0 || nx >= width || ny >= height || coverage[j]! < 128) { edge = true; continue; }
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height || coverage[j]! < COVERAGE_ON) { edge = true; continue; }
         if (!seen[j]) { seen[j] = 1; pixels.push(j); }
       }
       if (edge) { distance[i] = 1; border.push(i); }
@@ -120,7 +121,7 @@ export function emojiTextDrawing(source: SourcePixels, minimumDetail = 0.0025): 
       const i = border[head]!, x = i % width, y = Math.floor(i / width);
       for (const [dx, dy] of NEIGHBORS4_NESW) {
         const nx = x + dx, ny = y + dy, j = ny * width + nx;
-        if (nx < 0 || ny < 0 || nx >= width || ny >= height || coverage[j]! < 128 || distance[j]) continue;
+        if (nx < 0 || ny < 0 || nx >= width || ny >= height || coverage[j]! < COVERAGE_ON || distance[j]) continue;
         distance[j] = distance[i]! + 1; border.push(j);
       }
     }
@@ -167,7 +168,7 @@ export function emojiTextDrawing(source: SourcePixels, minimumDetail = 0.0025): 
       }
     }
   }
-  const ink = Uint8Array.from(coverage, value => value >= 128 ? 1 : 0);
+  const ink = Uint8Array.from(coverage, value => value >= COVERAGE_ON ? 1 : 0);
   return { width, height, coverage, silhouette, details, pieces: textTopology(ink, width, height).pieces, edgeRuns: edgeRuns(silhouette, width, height) };
 }
 
@@ -221,12 +222,12 @@ function fitDrawing(source: EmojiDrawing, box: { width: number; height: number }
     const candidates: { i: number; score: number }[] = [];
     for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
       const i = y * width + x;
-      if (body[i]! < 128 || NEIGHBORS4_NESW.some(([dx, dy]) => body[(y + dy) * width + x + dx]! < 128)) continue;
+      if (body[i]! < COVERAGE_ON || NEIGHBORS4_NESW.some(([dx, dy]) => body[(y + dy) * width + x + dx]! < COVERAGE_ON)) continue;
       const distance = (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2;
       if (weights[i]! > 0 || distance < 2) candidates.push({ i, score: weights[i]! - distance * 0.015 });
     }
     candidates.sort((a, b) => b.score - a.score);
-    if (!candidates.some(({ i }) => sampled.coverage[i]! < 128 && weights[i]! > 0)) nativeMissing++;
+    if (!candidates.some(({ i }) => sampled.coverage[i]! < COVERAGE_ON && weights[i]! > 0)) nativeMissing++;
     const wanted = Math.max(1, Math.round(area));
     let kept = 0;
     for (const { i, score } of candidates) {
@@ -244,10 +245,11 @@ function fitDrawing(source: EmojiDrawing, box: { width: number; height: number }
   }
   const mass = body.reduce((sum, value) => sum + value, 0);
   if (!mass) return null;
-  const error = (candidate: Stencil) => candidate.coverage.reduce((sum, value, i) => sum + Math.abs((value >= 128 ? 255 : 0) - sampled.coverage[i]!), 0) / mass;
+  const error = (candidate: Stencil) => candidate.coverage
+    .reduce((sum, value, i) => sum + Math.abs((value >= COVERAGE_ON ? 255 : 0) - sampled.coverage[i]!), 0) / mass;
   const fittedError = error(stencil), nativeError = error(sampled);
   const result = nativeError + nativeMissing * 0.05 < fittedError + missing * 0.05 ? sampled : stencil;
-  result.coverage = Uint8Array.from(result.coverage, value => value >= 128 ? 255 : 0);
+  result.coverage = Uint8Array.from(result.coverage, value => value >= COVERAGE_ON ? 255 : 0);
   const pieces = textTopology(result.coverage, width, height).pieces;
   const edges = edgeRuns(body, width, height);
   const lostNotches = source.edgeRuns.reduce((sum, runs, i) => sum + Math.max(0, runs - Math.max(1, edges[i]!)), 0);

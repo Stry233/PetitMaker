@@ -19,6 +19,8 @@ interface Surface {
   outside: boolean;
   /** A press outside puts the surface away and still acts on what lies beneath. */
   passes: boolean;
+  /** The attribute marking controls a press outside reaches, leaving the surface to what they do. */
+  passOn?: string;
   /** A notice nobody asked for. */
   notice: boolean;
   rank: BackRank;
@@ -113,13 +115,18 @@ function onClick(event: MouseEvent): void {
 /**
  * A press outside the foreground floating surface only puts the surface away: the press and the
  * click it completes stop here, so nothing under them (the map, another control) acts on it. A
- * surface that `passes`, when no other outside-dismissed surface is open, is put away and the press goes on.
+ * surface that `passes`, when no other outside-dismissed surface is open, is put away and the press
+ * goes on; a press on what its `passOn` attribute marks goes on and leaves the surface to that control.
  */
 function onPointerDown(event: PointerEvent): void {
   const surface = foreground();
   if (!surface?.outside || !(event.target instanceof Node)) return;
   if (surface.root.current?.contains(event.target) || surface.trigger?.current?.contains(event.target)) return;
   // Only alone: under another open surface the press would act while that surface still stands.
+  // A press on what `passOn` marks goes on to it, which decides what becomes of the surface: putting
+  // it away first would play its close and then whatever the control does to it, one after the other.
+  const onPass = !!surface.passOn && event.target instanceof Element && !!event.target.closest(`[${surface.passOn}]`);
+  if (onPass && surfaces.every((other) => other === surface || !other.outside || other.notice)) return;
   if (surface.passes && surfaces.every((other) => other === surface || !other.outside)) { surface.onClose(); return; }
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -168,15 +175,18 @@ function backEntryOf(surface: Surface): BackEntry {
  * over them all); the foreground surface alone takes the arrows and Tab. `outside` puts the surface
  * away on a press outside it; `'notice'` marks a surface nobody asked for (a hint bubble), which in
  * touch mode lets that press act beneath too, since a finger's tap on the map is the work the
- * notice must not cost. Delete passes over a surface that does not hold the keyboard.
+ * notice must not cost; `passOn` names an attribute marking controls a press outside reaches, which
+ * leave the surface to what they do.
+ * Delete passes over a surface that does not hold the keyboard.
  */
-export function useSurfaceScope({ open, onClose, root, trigger, focus = 'none', outside = false, rank = 0, backId }: {
+export function useSurfaceScope({ open, onClose, root, trigger, focus = 'none', outside = false, passOn, rank = 0, backId }: {
   open: boolean;
   onClose(): void;
   root: RefObject<HTMLElement | null>;
   trigger?: RefObject<HTMLElement | null>;
   focus?: Surface['focus'];
   outside?: boolean | 'notice';
+  passOn?: string;
   rank?: BackRank;
   /** The entry id of the state this surface shows (`editor/back/back-out.ts`), whose place it takes. */
   backId?: string;
@@ -190,12 +200,14 @@ export function useSurfaceScope({ open, onClose, root, trigger, focus = 'none', 
   const notice = outside === 'notice';
   const entry = useRef<Surface>(null as unknown as Surface);
   if (!entry.current) {
-    const made = { id, parent, root, trigger, onClose, focus, outside: dismisses, passes, notice, rank, backId, restore: true, backed: false } as Surface;
+    const made = {
+      id, parent, root, trigger, onClose, focus, outside: dismisses, passes, passOn, notice, rank, backId, restore: true, backed: false,
+    } as Surface;
     made.back = backEntryOf(made);
     entry.current = made;
   }
   const surface = entry.current;
-  Object.assign(surface, { parent, root, trigger, onClose, focus, outside: dismisses, passes, notice, rank, backId });
+  Object.assign(surface, { parent, root, trigger, onClose, focus, outside: dismisses, passes, passOn, notice, rank, backId });
   useLayoutEffect(() => {
     if (!open) return;
     const entry = surface;

@@ -13,7 +13,7 @@ import { findTrait } from '../../core/model/traits';
 import { getCatalogItem } from '../../state/catalog';
 import { hasGate, objectRect } from '../../state/object-geometry';
 import { footprintCells } from '../../core/grid/footprint';
-import type { Rect } from '../../core/grid/rect';
+import { rectGap, type Rect } from '../../core/grid/rect';
 import { baseTerrainAt, createGridState } from '../../core/model/template';
 import { cloneGridState } from '../../core/model/grid-model';
 import type { EditContext } from '../../core/commands/edit-context';
@@ -24,11 +24,6 @@ import { widestExclusion } from '../../rules/placement';
 import { detachedContext, paint } from '../../tools/macros';
 import { generateDesigned } from '../../tools/generation/designer';
 import { clearGenerated } from '../operations/generate';
-
-/** Open cells between two rects, the larger of the two axes' gaps; 0 where they touch or overlap. */
-function rectGap(a: Rect, b: Rect): number {
-  return Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), b.y - (a.y + a.h), a.y - (b.y + b.h), 0);
-}
 
 /** One fixed designed run, as Generate hands it to the designer, so every visit sees the same neighbourhood. */
 const SCENE_RECIPE = { seed: 20260830, richness: 0.9, maxElevation: 4, mode: 'mixed', region: null } as const;

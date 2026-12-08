@@ -180,7 +180,7 @@ html[data-input-mode='touch'] *::-webkit-scrollbar-thumb {
 [data-reduced-motion='1'] .pw-caret-blink { animation: none; }
 [data-reduced-motion='1'] .pw-zzz-mark { animation: none !important; opacity: 1; }
 
-/* Between a morph's two measures (`primitives/morph.ts`) no transition inside a piece, or on a
+/* Between a morph's two measures (`primitives/morph`) no transition inside a piece, or on a
    group holding pieces, starts, so the second measure reads where each piece settles and the morph
    alone carries it there. */
 [data-morphing] [data-morph],
@@ -189,9 +189,33 @@ html[data-input-mode='touch'] *::-webkit-scrollbar-thumb {
 [data-morphing] [data-morph-piece],
 [data-morphing] [data-morph-piece] * { transition: none !important; }
 
-/* A layer a running morph stands on its old rung (`primitives/morph.ts`): over the inline z-index
+/* A layer a running morph stands on its old rung (`primitives/morph`): over the inline z-index
    React writes, which shows again once the attribute goes. */
 [data-morph-raised] { z-index: var(--morph-z) !important; }
+
+/* A lifted copy of a morph's piece cut and faded as the scroller around it cuts and fades it
+   (`primitives/morph`): the window's edges along each axis in the copy's own px, transparent from
+   the outer edge to clear at the inner one; lengths, so a pass interpolates them as the copy travels. */
+@property --morph-cut-x0 { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --morph-cut-x1 { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --morph-cut-x2 { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --morph-cut-x3 { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --morph-cut-y0 { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --morph-cut-y1 { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --morph-cut-y2 { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --morph-cut-y3 { syntax: '<length>'; inherits: false; initial-value: 0px; }
+[data-morph-cut] {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent var(--morph-cut-x0), #000 var(--morph-cut-x1), #000 var(--morph-cut-x2), transparent var(--morph-cut-x3)),
+    linear-gradient(to bottom, transparent var(--morph-cut-y0), #000 var(--morph-cut-y1), #000 var(--morph-cut-y2), transparent var(--morph-cut-y3));
+  mask-image:
+    linear-gradient(to right, transparent var(--morph-cut-x0), #000 var(--morph-cut-x1), #000 var(--morph-cut-x2), transparent var(--morph-cut-x3)),
+    linear-gradient(to bottom, transparent var(--morph-cut-y0), #000 var(--morph-cut-y1), #000 var(--morph-cut-y2), transparent var(--morph-cut-y3));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
 
 /* Catch-all. Components own a lot of plain CSS transitions inline (hover tints,
    rotating chevrons, panel fades); those are invisible to Framer's MotionConfig,
@@ -260,10 +284,14 @@ html[data-input-mode='touch'] *::-webkit-scrollbar-thumb {
 
 /* A control living inside a rounded field wrapper moves its focus ring UP to
    the wrapper, so the ring follows the corner radius instead of drawing a
-   bare rectangle inside it. Outline honors border-radius. */
-.pw-field-input:focus-visible {
-  outline: none !important;
-  box-shadow: none;
+   bare rectangle inside it. Outline honors border-radius. An engine without
+   `:has()` (Chrome before 105) cannot draw the wrapper's ring, so the control
+   keeps its own there. */
+@supports selector(:has(a)) {
+  .pw-field-input:focus-visible {
+    outline: none !important;
+    box-shadow: none;
+  }
 }
 
 /* A TEXT FIELD ALREADY SHOWS WHERE THE KEYBOARD IS: it puts a caret in itself,

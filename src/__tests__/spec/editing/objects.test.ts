@@ -183,7 +183,7 @@ describe('rotating objects', () => {
   spec('EDIT-29', 'a single object whose turned footprint is refused stays as it was', () => {
     const w = world();
     const at = w.openGround(12, 12);
-    const house = place(w, 'building-myhouse', shift(at, 2, 2));
+    const house = place(w, 'building-pine-cabin', shift(at, 2, 2));
     const flat = groupBounds([house]);
     expect(w.sandbox.rotateObject(w.object(house.id)!, 90, { from: 0, to: 90 }).ok, 'on open ground it turns').toBe(true);
     const turned = groupBounds([w.object(house.id)!]);

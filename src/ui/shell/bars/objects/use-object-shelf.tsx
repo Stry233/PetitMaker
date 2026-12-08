@@ -22,8 +22,7 @@ import { useMapRevision } from '../../../session/use-map-revision';
 import { BarText } from '../bar-atoms';
 import { ShelfTabs } from '../ShelfTabs';
 import { useRunCommand } from '../../use-shell-commands';
-import type { Pieces } from '../explorer/unfold-pieces';
-import { MORPH_OVER_ATTR } from '../../../primitives/morph';
+import { namePieces, type Pieces } from '../explorer/unfold-pieces';
 
 /**
  * `only` narrows the row to the items a caller can use; `pick` makes the shelf a chooser that reports an
@@ -146,16 +145,9 @@ export function useObjectShelf({ only, pick, posedQuery, source, leftTab }: Obje
 }
 
 /** What category `id`'s name, and while it is chosen its mark, wear as pieces of the wide shelf's
- *  unfolding: each name travels on its own between its tab and its list entry, scaling between the two
- *  sizes, and the chosen tab's mark becomes the chosen entry's plate. A name the tab row has scrolled
- *  out of sight, or the list out of its view, arrives and leaves at its place in the other, since a
- *  lifted morph never carries a piece its scroller cuts off (`primitives/morph.ts`). */
-export function categoryPieces(piece: Pieces, id: ShelfTabId, chosen: boolean): {
-  labelPiece: Record<string, string>; markPiece?: Record<string, string>;
-} {
-  // A name and its mark cross the cards' paths between the row and the list, so they travel over them.
-  const over = (marks: Record<string, string>) => (Object.keys(marks).length > 0 ? { ...marks, [MORPH_OVER_ATTR]: '' } : marks);
-  return { labelPiece: over(piece(`category:${id}`)), ...(chosen ? { markPiece: over(piece('category-mark', 'fill')) } : {}) };
+ *  unfolding (`explorer/unfold-pieces.ts:namePieces`). */
+export function categoryPieces(piece: Pieces, id: ShelfTabId, chosen: boolean): ReturnType<typeof namePieces> {
+  return namePieces(piece, `category:${id}`, 'category-mark', chosen);
 }
 
 /** The tab names; a narrowed shelf shows only the tabs it still has items in. `piece`, on the wide

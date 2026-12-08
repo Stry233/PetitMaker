@@ -25,8 +25,8 @@ import { buildingGate, openAt, probePlacement, tryPlace, type PlaceCtx } from '.
 import { gateTerminalCells } from './route';
 import { hasGate, crossingRunsAlongX, objectRect } from '../../../state/object-geometry';
 import type { MacroContext } from '../context';
-import { networkCells } from './walkable';
-import { isCoatingItem, isCrossing } from '../../../core/model/traits';
+import { isNetworkPiece, networkCells, pavementTouches } from './walkable';
+import { isCoatingItem } from '../../../core/model/traits';
 
 /** Lay `roadId` on each cell that can take one, through the rules. A cell the rules refuse is
  *  Skipped, never forced: that is how a route necks past a shore the flat trait will not pave. A
@@ -422,33 +422,6 @@ function touchedRegion(
     if (size > bestSize || (size === bestSize && best !== null && r < best)) { best = r; bestSize = size; }
   }
   return best;
-}
-
-/** The network is not a destination: the road surfaces plus the crossings that carry one over water
- *  or a step. These pieces are exactly what a road macro lays, so they are also exactly
- *  what it must not read back as somewhere to go. */
-function isNetworkPiece(obj: PlacedObject): boolean {
-  const item = getCatalogItem(obj.catalogId);
-  return isCoatingItem(item) || isCrossing(item);
-}
-
-/** The cells of the ring one step out from a footprint, the band a street can stand in to be "at"
- *  the thing. Off-map entries are included: every caller reads an in-bounds-checked structure. */
-export function ringCells(rect: { x: number; y: number; w: number; h: number }): MacroCoord[] {
-  const x0 = Math.floor(rect.x) - 1, x1 = Math.ceil(rect.x + rect.w);
-  const y0 = Math.floor(rect.y) - 1, y1 = Math.ceil(rect.y + rect.h);
-  const cells: MacroCoord[] = [];
-  for (let x = x0; x <= x1; x++) { cells.push({ x, y: y0 }); cells.push({ x, y: y1 }); }
-  for (let y = y0 + 1; y < y1; y++) { cells.push({ x: x0, y }); cells.push({ x: x1, y }); }
-  return cells;
-}
-
-/** Whether pavement already touches this object: any cell of the ring one step out from its
- *  footprint carries a coating. "The street is already at the door" for anything with a footprint,
- *  the same reading `gateAlreadyPaved` gives a gate strip. */
-function pavementTouches(state: GridState, rect: { x: number; y: number; w: number; h: number }): boolean {
-  const { roadByCell } = getObjectIndex(state);
-  return ringCells(rect).some((c) => roadByCell.has(cellKey(c.x, c.y)));
 }
 
 /** What a live map offers a road run: where to route from, and how much of the map is already done. */

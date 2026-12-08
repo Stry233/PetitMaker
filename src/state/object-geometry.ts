@@ -1,10 +1,11 @@
 import type { CatalogItem, CategoryId, GridState, MacroCoord, PlacedObject, Rotation } from '../core/model/types';
 import { getCell } from '../core/model/grid-model';
-import { cellKey, onHalfGrid, straddledCells, snapHalf, type Rect } from '../core/grid/rect';
+import { cellKey, onHalfGrid, snapHalf, type Rect } from '../core/grid/rect';
+import { terrainCellAt } from '../core/grid/grid-convert';
 import { terrainCellsUnder, getFootprint, getRotatedSize, isQuarterTurn } from '../core/grid/footprint';
 import { standingSurfaceOf, surfaceElevation } from '../core/domain/terrain/terrain-surface';
-import { rampHighElevation } from '../core/domain/terrain/ramp-span';
-import { findTrait, hasTrait, isSelfSnappingTrait, standsOn } from '../core/model/traits';
+import { rampHighElevation, rampOrientation } from '../core/domain/terrain/ramp-span';
+import { findTrait, hasTrait, isSelfSnappingTrait, joinsSameItem, standsOn } from '../core/model/traits';
 import { CLEARANCE, DOOR } from '../core/game/profile';
 import { getCatalogItem, itemRole } from './catalog';
 
@@ -76,29 +77,33 @@ export function snapsOwnPlacement(item: CatalogItem | undefined | null): boolean
 }
 
 /** Whether `item` is placed one at a time (EDIT-69): an item the map may hold only so many of, one
- *  that aims at a gap or cliff, or one that stands on half cells. Paint and several picked cards
- *  never take it. */
+ *  that aims at a gap or cliff, or one that stands on half cells and joins no fence. Paint and
+ *  several picked cards never take it. */
 export function placesOneAtATime(item: CatalogItem | undefined | null): boolean {
-  return !item || item.placementMode !== 'point' || item.maxCount !== undefined || snapsOwnPlacement(item) || hasHalfStep(item);
+  return !item || item.placementMode !== 'point' || item.maxCount !== undefined || snapsOwnPlacement(item)
+    || (hasHalfStep(item) && !paintsJoined(item));
 }
 
+/** Whether Paint lays `item` as one joined run (EDIT-69): a fence that joins its neighbours
+ *  (`joinsSameItem`), laid one per whole cell along the shape's trace with no spacing. */
+export const paintsJoined = (item: CatalogItem | undefined | null): boolean => joinsSameItem(item);
+
+/** Whether `item` is armed alone (EDIT-70): one placed one at a time, or a joining fence, since
+ *  fences of different items never join. */
+export const armsAlone = (item: CatalogItem | undefined | null): boolean => placesOneAtATime(item) || paintsJoined(item);
+
 /**
- * The standable surface under a (possibly half) macro coordinate: the highest surface among the
- * cells it straddles, 0 where none of them is on the map.
+ * The standable surface an object anchored at (x, y), whole or half, stands on: that of the terrain
+ * cell holding the anchor, 0 where it is off the map.
  *
- * `getCell` indexes a plain array, so a fractional coordinate reads `undefined` and answers 0 —
- * ground level, whatever the terrain there. Anything drawn at that answer sinks into the hill it
- * is hovering over. The maximum is what a body must stand on so nothing buries it; the placement
- * rules read the same straddle at its minimum instead, since support counts only where every
- * straddled cell holds it.
+ * The anchor is the footprint's top-left corner and the terrain grid lies half a cell off the object
+ * grid, so that cell is the first the footprint rests on, the one `flat` levels the rest to. A half
+ * anchor lies on the corner of four terrain cells, and the three above and left of it are outside the
+ * footprint: ground there, a cliff beside the item included, never lifts it.
  */
 export function surfaceElevationAt(state: GridState, x: number, y: number): number {
-  const xs = straddledCells(x), ys = straddledCells(y);
-  let elev = 0;
-  for (let cy = ys.lo; cy <= ys.hi; cy++)
-    for (let cx = xs.lo; cx <= xs.hi; cx++)
-      elev = Math.max(elev, surfaceElevation(getCell(state.cells, cx, cy)?.terrain));
-  return elev;
+  const c = terrainCellAt(x, y);
+  return surfaceElevation(getCell(state.cells, c.x, c.y)?.terrain);
 }
 
 /**
@@ -225,7 +230,8 @@ export function objectRect(obj: SizedObject & Pick<PlacedObject, 'position'>, it
 }
 
 /** Where `obj`, placed while its item's footprint was `was`, stands at the item's footprint now: a
- *  house keeps its door cell, anything else its centre, rounded onto the item's grid. */
+ *  house keeps its door cell, a ramp the end against the cliff it climbs and its centre across, and
+ *  anything else its centre, rounded onto the item's grid. */
 export function resizedPosition(
   obj: SizedObject & Pick<PlacedObject, 'position'>, was: { width: number; height: number }, item = getCatalogItem(obj.catalogId),
 ): MacroCoord {
@@ -237,7 +243,11 @@ export function resizedPosition(
     return { x: obj.position.x + from.x - to.x, y: obj.position.y + from.y - to.y };
   }
   const snap = (v: number): number => (hasHalfStep(item) ? snapHalf(v) : Math.round(v)) + 0;
-  return { x: snap(before.x + (before.w - now.w) / 2), y: snap(before.y + (before.h - now.h) / 2) };
+  const centred = { x: snap(before.x + (before.w - now.w) / 2), y: snap(before.y + (before.h - now.h) / 2) };
+  if (!hasTrait(item, 'heightDrop')) return centred;
+  const { spanAxis, highAtStart } = rampOrientation(obj.rotation);
+  const len = spanAxis === 'x' ? 'w' : 'h';
+  return { ...centred, [spanAxis]: highAtStart ? before[spanAxis] : snap(before[spanAxis] + before[len] - now[len]) };
 }
 
 /** Precompute the set of object-covered terrain cells ("x,y" keys) in one pass —
@@ -248,6 +258,19 @@ export function buildObjectOccupancy(state: GridState): Set<string> {
   const occ = new Set<string>();
   for (const [, obj] of state.objects) {
     for (const c of terrainCellsUnder(objectRect(obj))) occ.add(cellKey(c.x, c.y));
+  }
+  return occ;
+}
+
+/** `buildObjectOccupancy` as a mask over the template's cells, indexed y*width+x: 1 where an
+ *  object's footprint covers the cell. Cells a footprint reaches off the map are dropped. */
+export function objectOccupancyMask(state: GridState): Uint8Array {
+  const { width: W, height: H } = state.template;
+  const occ = new Uint8Array(W * H);
+  for (const [, obj] of state.objects) {
+    for (const c of terrainCellsUnder(objectRect(obj))) {
+      if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) occ[c.y * W + c.x] = 1;
+    }
   }
   return occ;
 }

@@ -2,13 +2,12 @@
  * The frame's chrome morphs from its old arrangement into its new one when the layout shape flips or
  * the input mode switches: the pieces are measured in that commit before the DOM changes, and drawn
  * into their new boxes once the new arrangement is laid out, before it is painted
- * (`primitives/morph.ts`). The mode's sizes, the UI zoom it brings and the arrangement it plans all
+ * (`primitives/morph`). The mode's sizes, the UI zoom it brings and the arrangement it plans all
  * land in that one commit, so the re-size runs on Web Animations with nothing re-laid out or rendered
  * on its frames. React renders nothing for it; a resize that keeps the shape morphs nothing, and
  * reduced motion re-arranges at once.
  */
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
-import { useReducedMotionConfig } from 'framer-motion';
 import type { InputMode } from '../../platform/device/input-mode';
 import type { LayoutShape } from '../../platform/device/layout-shape';
 import { useCurrentInputMode, useLayoutShape } from '../design/input-mode';
@@ -26,12 +25,11 @@ export function ChromeMorph({ children }: { children: ReactNode }) {
   const shape = useLayoutShape();
   const inputMode = useCurrentInputMode();
   const { w, h } = useViewportSize();
-  const reduced = useReducedMotionConfig() === true;
   const preview = useUiPreview();
   // What the screen last showed, for a turn whose resize lands before the morph measures.
-  useEffect(() => (preview || reduced ? undefined : watchShownBoxes()), [preview, reduced]);
+  useEffect(() => (preview ? undefined : watchShownBoxes()), [preview]);
   return (
-    <MorphOnArrange shape={shape} inputMode={inputMode} turned={shape === 'portrait' ? h > w : w >= h} still={reduced || preview}>
+    <MorphOnArrange shape={shape} inputMode={inputMode} turned={shape === 'portrait' ? h > w : w >= h} still={preview}>
       {children}
     </MorphOnArrange>
   );
@@ -74,7 +72,10 @@ function MorphOnArrange({ shape, inputMode, turned, still, children }: ArrangePr
     <MorphOnChange<Arranged>
       ref={flip}
       change={`${shape}:${inputMode}`}
-      measure={() => (still ? null : { first: measureMorph(), motion: shown.current !== shape ? 'shell.shape.morph' : 'shell.mode.resize' })}
+      measure={() => {
+        const first = still ? null : measureMorph();
+        return first && { first, motion: shown.current !== shape ? 'shell.shape.morph' : 'shell.mode.resize' };
+      }}
       committed={(arranged) => {
         settle();
         if (!turned) waiting.current = { arranged, timer: setTimeout(release, TURN_WAIT_MS) };

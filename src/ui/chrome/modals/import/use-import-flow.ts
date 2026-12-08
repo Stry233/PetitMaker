@@ -11,7 +11,7 @@ import {
 export type { ImportRouting };
 
 /** The flow's state as of this render, with its verbs; `idle` answers between renders. */
-type ImportFlowView = ImportFlowState & Pick<ImportFlow, 'idle' | 'take' | 'confirm' | 'dismiss'>;
+type ImportFlowView = ImportFlowState & Pick<ImportFlow, 'idle' | 'take' | 'takeAll' | 'confirm' | 'dismiss'>;
 
 /** `routing` is read as the surface mounts; the handlers are the latest render's. */
 export function useImportFlow(options: ImportFlowOptions): ImportFlowView {
@@ -24,5 +24,5 @@ export function useImportFlow(options: ImportFlowOptions): ImportFlowView {
     onCommitted: () => latest.current.onCommitted?.(),
   }));
   const state = useSyncExternalStore(flow.subscribe, flow.snapshot);
-  return { ...state, idle: flow.idle, take: flow.take, confirm: flow.confirm, dismiss: flow.dismiss };
+  return { ...state, idle: flow.idle, take: flow.take, takeAll: flow.takeAll, confirm: flow.confirm, dismiss: flow.dismiss };
 }

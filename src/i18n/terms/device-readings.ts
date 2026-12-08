@@ -53,7 +53,7 @@ const TOUCH: Partial<Record<TextKey, TextKey>> = {
   'help.bplibrary.explorer_figcap': 'help.bplibrary.explorer_figcap_touch',
   'help.bplibrary.list_b1': 'help.bplibrary.list_b1_touch',
   'help.bplibrary.menu_b1': 'help.bplibrary.menu_b1_touch',
-  'help.bpfiles.export_figcap': 'help.bpfiles.export_figcap_touch',
+  'help.bpfiles.share_figcap': 'help.bpfiles.share_figcap_touch',
   'help.copy.drag_b1': 'help.copy.drag_b1_touch',
   'help.copy.q1': 'help.copy.q1_touch',
   'help.copy.a1': 'help.copy.a1_touch',

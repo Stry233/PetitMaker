@@ -48,11 +48,13 @@ export function effectiveZoom(el: Element): number {
 }
 
 /** A rect the width of the element's own layout box, under a zoom and free of transforms, can only be
- *  a reading in the element's pixels: the engine's convention is then known for this element itself. */
-function ownPixelReading(el: Element, r: DOMRect): number | null {
+ *  a reading in the element's pixels: the engine's convention is then known for this element itself.
+ *  Only where the zoom moves the box's width by more than a px, since otherwise both conventions read
+ *  alike within the match's own tolerance. `chain` is the element's `zoomChain`, read when needed. */
+function ownPixelReading(el: Element, r: DOMRect, chain: () => { zoom: number; transformed: boolean }): number | null {
   if (!(el instanceof HTMLElement) || el.offsetWidth === 0 || Math.abs(r.width - el.offsetWidth) > 1) return null;
-  const { zoom, transformed } = zoomChain(el);
-  return zoom !== 1 && !transformed ? zoom : null;
+  const { zoom, transformed } = chain();
+  return !transformed && Math.abs(el.offsetWidth * (zoom - 1)) > 1 ? zoom : null;
 }
 
 /** The nearest element around a range, which carries the zoom the range is measured under. */
@@ -64,10 +66,13 @@ function rangeContext(range: Range): Element | null {
 /** The element's or range's rect in screen pixels on every engine. */
 function physicalVisualRect(target: Element | Range): VisualRect {
   const r = target.getBoundingClientRect();
-  const own = target instanceof Element ? ownPixelReading(target, r) : null;
-  if (own === null && zoomedRectsAreVisual()) return r;
   const context = target instanceof Element ? target : rangeContext(target);
-  const z = own ?? (context ? effectiveZoom(context) : 1);
+  // The zoom chain is walked at most once a call.
+  let read: { zoom: number; transformed: boolean } | null = null;
+  const chain = () => (read ??= context ? zoomChain(context) : { zoom: 1, transformed: false });
+  const own = target instanceof Element ? ownPixelReading(target, r, chain) : null;
+  if (own === null && zoomedRectsAreVisual()) return r;
+  const z = own ?? chain().zoom;
   if (z === 1) return r;
   return {
     x: r.left * z,

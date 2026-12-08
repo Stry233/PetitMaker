@@ -27,6 +27,7 @@ import { EventBus } from '../../core/commands/event-bus';
 import { applyAutoEdgeCut } from './auto-edge-cut';
 import { SQUARE_CORNERS, isSquareCorners } from '../../core/model/corners';
 import { cellKey } from '../../core/grid/rect';
+import { spanMembership, type RowSpan } from '../../core/grid/cell-spans';
 
 /** One cell of the previewed result: the shape it will hold once the trim pass has run. */
 export interface TrimmedCell {
@@ -81,27 +82,42 @@ export function shapeOfCells(cells: readonly MacroCoord[]): GhostShape {
  * That is the point: the span form exists so a map-sized drag never builds its own cell list, and
  * the rim is the only part of it the trim can reach.
  */
-export function shapeOfSpans(spans: readonly { x: number; y: number; w: number }[]): GhostShape {
-  const rows = new Map<number, { x: number; w: number }[]>();
+export function shapeOfSpans(spans: readonly RowSpan[]): GhostShape {
+  const rows = new Map<number, RowSpan[]>();
   for (const s of spans) {
     const row = rows.get(s.y);
-    if (row) row.push({ x: s.x, w: s.w }); else rows.set(s.y, [{ x: s.x, w: s.w }]);
+    if (row) row.push(s); else rows.set(s.y, [s]);
   }
-  const contains = (x: number, y: number) => (rows.get(y) ?? []).some((r) => x >= r.x && x < r.x + r.w);
   const rim: MacroCoord[] = [];
   for (const [y, row] of rows) {
     for (const { x, w } of row) {
-      for (let cx = x; cx < x + w; cx++) {
-        // The ends of the run, and anything the row above or below does not cover.
-        if (cx === x || cx === x + w - 1 || !contains(cx, y - 1) || !contains(cx, y + 1)) {
-          rim.push({ x: cx, y });
-        }
+      // The ends of the run, and anything the row above or below does not cover, as runs of their own.
+      const edges = [[x, x + 1], [x + w - 1, x + w], ...uncovered(x, x + w, rows.get(y - 1)), ...uncovered(x, x + w, rows.get(y + 1))]
+        .sort((p, q) => p[0]! - q[0]!);
+      let next = x;
+      for (const [from, to] of edges) {
+        for (let cx = Math.max(from!, next); cx < to!; cx++) rim.push({ x: cx, y });
+        next = Math.max(next, to!);
       }
     }
   }
-  return { rim, contains };
+  return { rim, contains: spanMembership(spans) };
 }
 
+/** The parts of the cells `from` to `to` (exclusive) that `row` leaves uncovered, left to right. */
+function uncovered(from: number, to: number, row: readonly RowSpan[] = []): [number, number][] {
+  const out: [number, number][] = [];
+  let at = from;
+  for (const s of [...row].sort((p, q) => p.x - q.x)) {
+    if (s.x + s.w <= at) continue;
+    if (s.x >= to) break;
+    if (s.x > at) out.push([at, s.x]);
+    at = Math.max(at, s.x + s.w);
+    if (at >= to) break;
+  }
+  if (at < to) out.push([at, to]);
+  return out;
+}
 
 /** A cell's shape as one comparable value: what the preview is looking for a change in. */
 function shapeSig(t: TerrainCell | null | undefined): string {

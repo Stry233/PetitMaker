@@ -22,6 +22,7 @@ import type { CameraAngle } from '../../../state/view-camera';
 import { buildSmartAngles } from '../../../state/shot-list';
 import type { SeenView } from '../camera/camera-pose';
 import { createSignal } from '../../../core/base/signal';
+import type { GridId } from '../../../core/grid/grids';
 
 /** Serialized identity of a CameraAngle: the key a still is kept under (`createStillShelf`) and the
  *  one the export preview's re-capture compares. */
@@ -31,11 +32,12 @@ export const angleKey = (a: CameraAngle): string =>
 /** Capture several "smart angle" 3D stills from one throwaway scene (cheaper than N scenes).
  *  When `angles` is omitted, content-aware angles are derived from the map's relief; a `SeenView`
  *  among them is drawn as its view saw it.
+ *  `grid` shows that grid's cell lines as the live view's Settings show them.
  *  Returns one data URL per angle ('' for any that fail); [] if 3D/WebGL is unavailable. */
 export async function captureMapStills(
   state: GridState,
   angles?: (CameraAngle | SeenView)[],
-  opts: { maxPx?: number; aspect?: number } = {},
+  opts: { maxPx?: number; aspect?: number; grid?: GridId } = {},
 ): Promise<string[]> {
   try {
     // three needs WebGL2, and the shared probe both answers once and releases its own context.
@@ -58,6 +60,7 @@ export async function captureMapStills(
     try {
       document.body.appendChild(container);
       scene = new MapRenderer3D(container, state);
+      if (opts.grid) scene.setPassiveOverlays({ grid: opts.grid, numbers: false, chunks: false });
       scene.skipIntroAndRender(); // settle to the resting frame first
       for (const a of useAngles) { try { urls.push('eye' in a ? scene.captureSeen(a) : scene.captureFromAngle(a)); } catch { urls.push(''); } }
     } finally { scene?.destroy(); container.remove(); }

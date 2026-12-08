@@ -11,7 +11,7 @@ import { TerrainType, type GridState } from '../../core/model/types';
 import { getCatalogItem, itemRole } from '../../state/catalog';
 import { objectRect } from '../../state/object-geometry';
 import { isCoatingItem, isSurfacePrint, isCrossing, isPlantRole, isStructureRole } from '../../core/model/traits';
-import { isBuildableZone } from '../../core/game/zones';
+import { buildableAt } from '../../core/model/grid-model';
 import { landmarkSpec } from '../../core/game/profile';
 
 export interface MapMasks {
@@ -38,7 +38,7 @@ export interface MapMasks {
 /** Whether the map's cell (x, y) is buildable land now. Ground edits change a cell's zone, so a
  *  reading of a built map asks the cell; a plan asks the template (`tools/generation/designer/planet.ts`). */
 export function landAt(state: GridState, x: number, y: number): boolean {
-  return isBuildableZone(state.cells[y]?.[x]?.zone);
+  return buildableAt(state, x, y);
 }
 
 export function readMap(state: GridState): MapMasks {

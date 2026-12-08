@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { onMapEdited } from '../../core/commands/map-edits';
-import { subscribeMapStats } from '../../state/map-stats';
+import { onMapEditedPerFrame } from '../../platform/async/after-paint';
 import { mapRevisionOf } from '../../core/model/grid-model';
 import { useEditorStore } from '../../state/store';
 
@@ -15,7 +15,7 @@ export function useMapRevision(listening = true, timing: 'edit' | 'frame' = 'edi
   const bus = useEditorStore((s) => s.eventBus);
   const subscribe = useCallback((notify: () => void) => {
     if (!listening) return () => {};
-    return timing === 'edit' ? onMapEdited(bus, notify) : subscribeMapStats(bus, () => useEditorStore.getState().gridState, notify);
+    return timing === 'edit' ? onMapEdited(bus, notify) : onMapEditedPerFrame(bus, notify);
   }, [listening, timing, bus]);
   const read = useCallback(() => mapRevisionOf(map), [map]);
   return useSyncExternalStore(subscribe, read, read);

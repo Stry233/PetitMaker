@@ -18,12 +18,9 @@ import { useEditorStore } from '../../../../state/store';
 import { localeTag } from '../../../../i18n/locale-info';
 import { useLocale, useT } from '../../../../i18n/context';
 import { useVersioned } from '../../../primitives/use-versioned';
-import type { Ride } from '../../../primitives/morph';
-import { useEffectEvent } from '../../../primitives/use-effect-event';
+import { useAfterMotion } from '../../../primitives/use-after-motion';
 import { useTouchMode } from '../../../design/input-mode';
 import { useUiPreview, useUiPreviewPose } from '../../../design/preview';
-import { seconds } from '../../../design/motion';
-import type { MotionId } from '../../../design/motion/registry';
 import { usePx } from '../../../design/scale';
 import { useFrameLayout } from '../../frame-layout';
 import { useFrameZoom } from '../../use-frame-zoom';
@@ -31,6 +28,7 @@ import { useRunCommand } from '../../use-shell-commands';
 import { stripCard } from './BlueprintCard';
 import { useBlueprintCarry, type BlueprintCarry } from './use-blueprint-carry';
 import type { ShelfChange } from '../explorer/UnfoldingShelf';
+import { namePieces, type Pieces } from '../explorer/unfold-pieces';
 
 export interface BlueprintShelfModel {
   folders: readonly string[];
@@ -116,19 +114,6 @@ function useLibrary(): { all: readonly BlueprintRecord[]; folders: readonly stri
   return useVersioned(() => ({ all: shownBlueprints(), folders: blueprintFolders() }), [version, t]);
 }
 
-/** Runs `then(id)` once `motion` has run its length since step `id` stood, at once where `still`: the
- *  one clock both legs of the explorer's frame handover wait on, the fold before the frame step takes
- *  the bar's place and the bar's return before the explorer unfolds again. */
-function useAfterMotion(id: number | null, motion: MotionId, still: boolean, then: (id: number) => void): void {
-  const run = useEffectEvent(then);
-  useEffect(() => {
-    if (id === null) return undefined;
-    if (still) { run(id); return undefined; }
-    const later = setTimeout(() => run(id), seconds(motion) * 1000);
-    return () => clearTimeout(later);
-  }, [id, motion, still]);
-}
-
 /** The explorer as a picture poses it: unfolded, nothing selected. */
 const POSED_EXPLORER: BlueprintStep = { at: 'explorer', id: 0, selected: [], picking: false, aside: false, setAside: [] };
 
@@ -150,6 +135,8 @@ export function useBlueprintShelf(): BlueprintShelfModel {
   const run = useRunCommand();
   // New blueprint pressed in the open explorer: the strip its fold left, waiting for the fold to land.
   const [framing, setFraming] = useState<number | null>(null);
+  // One clock both legs of the explorer's frame handover wait on: the fold before the frame step
+  // takes the bar's place, and the bar's return before the explorer unfolds again.
   useAfterMotion(framing, 'blueprint.library.unfold', still, (strip) => {
     setFraming(null);
     // A mode, an unfolding or a step chosen while it folded keeps what was chosen.
@@ -234,12 +221,7 @@ export function useShelfChange(model: BlueprintShelfModel): { change: string; ch
   return { change: `${model.unfolded}|${shown}`, changing: () => (was.current !== model.unfolded ? 'unfold' : 'arrange') };
 }
 
-/** A folder's piece id, All's for null, the same for its tab on the strip and its entry in the explorer. */
-export const folderPiece = (folder: string | null): string => (folder === null ? ALL_PIECE : `folder:${folder}`);
-
-/** All's piece, the one folder name that travels between the tabs and the folder list: the others
- *  ride it, crossing over between the row and the list. */
-const ALL_PIECE = 'folder';
-
-/** What a folder's tab or entry rides: nothing for All, which travels, All for the rest. */
-export const folderRide = (folder: string | null): Ride | undefined => (folder === null ? undefined : { on: ALL_PIECE });
+/** What a folder's name, All's for null, and while it is chosen its mark, wear as pieces of the strip's
+ *  unfolding, the same for its tab on the strip and its entry in the explorer (`namePieces`). */
+export const folderPieces = (piece: Pieces, folder: string | null, chosen: boolean): ReturnType<typeof namePieces> =>
+  namePieces(piece, folder === null ? 'folder-name' : `folder-name:${folder}`, 'folder-mark', chosen);

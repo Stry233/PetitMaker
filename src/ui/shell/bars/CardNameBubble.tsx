@@ -10,7 +10,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import { FloatingControlBubble } from '../../primitives/ControlBubble';
 import { usePanelTone } from './bar-panel';
 import { useReveal, type RevealBind } from '../../primitives/use-reveal';
-import { fadeMask } from '../../primitives/scroll-fade';
+import { fadeMask, maskStyleOf } from '../../primitives/scroll-fade';
 import { MAP_LABEL } from '../../design/tokens';
 import { roleSize } from '../../design/text-weight';
 import { useFrameReadableWeight } from '../use-frame-zoom';
@@ -86,7 +86,7 @@ function NameText({ name }: { name: string }) {
       style={{
         display: 'block',
         ...(travels ? { overflow: 'hidden' } : {}),
-        ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : {}),
+        ...maskStyleOf(mask),
       }}
     >
       <motion.span

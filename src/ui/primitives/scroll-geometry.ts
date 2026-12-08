@@ -95,6 +95,17 @@ export function useScrollGeometry(ref: RefObject<HTMLElement | null>, listener: 
   useLayoutEffect(() => () => { binding.current?.dispose(); binding.current = null; }, []);
 }
 
+/** Where `el` stands in `container`'s content, its offsets summed up its offset parents to `container`
+ *  (to the page where null), in local CSS px: `container` must be positioned for the sum to stop there. */
+export function offsetWithin(container: HTMLElement | null, el: HTMLElement): { x: number; y: number } {
+  let x = 0, y = 0;
+  for (let node: HTMLElement | null = el; node && node !== container; node = node.offsetParent as HTMLElement | null) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+  }
+  return { x, y };
+}
+
 /** Whether `el` is a scroll container along `axis` with room to travel there: its overflow is `auto`,
  *  `scroll` or `overlay` (never `hidden` or `clip`, which only cut) and its content outgrows its box.
  *  The document's own scroller counts only under such an overflow, never through `visible`. */

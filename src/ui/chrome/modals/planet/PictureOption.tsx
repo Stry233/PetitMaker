@@ -3,12 +3,13 @@
  * a caption with the radio dot, the label and an optional count badge, in the danger pair where it
  * counts what the choice loses, and an optional note on a line of its own under the caption. The
  * whole option presses as one control; a press on its picture is a pan and chooses through the
- * picture's own tap. Change Planet's start step and the landmark repair's choice both offer their
- * maps this way. Where the body takes one column, two options stand side by side as square pictures
- * with the caption centred under each, so both show on a phone without scrolling.
+ * picture's own tap. Change Planet's start step, the start question and the landmark repair's choice
+ * offer their maps this way. Where the body takes one column, two options stand side by side as square
+ * pictures with the caption centred under each; on a body narrower than `PAIR_STACKS_BELOW`, a phone
+ * held upright, they stand one above the other across it, each picture `STACKED_PREVIEW_HEIGHT` tall.
  */
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { useWindowColumns } from '../use-window-columns';
+import { useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { PAIR_STACKS_BELOW, STACKED_PREVIEW_HEIGHT, useWindowColumns } from '../use-window-columns';
 import { stepIn, type CycleStep } from '../../../../core/base/cycle';
 import { motion } from 'framer-motion';
 import { cssMotion } from '../../../design/motion';
@@ -27,6 +28,8 @@ const optionStyle: CSSProperties = {
 export const pictureStage: CSSProperties = { position: 'relative', display: 'flex', height: 330 };
 /** The stage where three options stand in a row, each narrower. */
 const stageOfThree: CSSProperties = { ...pictureStage, height: 240 };
+/** The stage of an option standing across the body above another. */
+const stackedStage: CSSProperties = { ...pictureStage, height: STACKED_PREVIEW_HEIGHT };
 /** The stage of an option standing beside another in one column: a square as wide as the option. */
 const squareStage: CSSProperties = { position: 'relative', display: 'flex', width: '100%', aspectRatio: '1 / 1' };
 const captionStyle: CSSProperties = {
@@ -63,7 +66,7 @@ const badgeStyle = (lifted: boolean, loss: boolean): CSSProperties => ({
 /** A line of words an option shows; `loss` marks one that counts what the choice leaves behind or takes away. */
 interface OptionWords { text: string; loss?: boolean }
 
-function PictureOption({ checked, onSelect, onKeyDown, optionRef, testId, label, badge, note, count, square, squareSide, initialFocus, children }: {
+function PictureOption({ checked, onSelect, onKeyDown, optionRef, testId, label, badge, note, count, square, stacked, squareSide, initialFocus, children }: {
   checked: boolean;
   onSelect: () => void;
   onKeyDown: (e: KeyboardEvent) => void;
@@ -78,6 +81,8 @@ function PictureOption({ checked, onSelect, onKeyDown, optionRef, testId, label,
   count: number;
   /** Standing beside the other option in one column, as a square picture over a centred caption. */
   square: boolean;
+  /** Standing across the body above the other option, its picture shorter. */
+  stacked: boolean;
   /** The square picture's side in css px where the owner keeps it under the option's width. */
   squareSide: number | undefined;
   /** The chosen option takes the window's first focus (`surface-scope.tsx`'s `data-initial-focus`). */
@@ -105,7 +110,7 @@ function PictureOption({ checked, onSelect, onKeyDown, optionRef, testId, label,
       onPointerUp={() => setPressed(false)} onPointerCancel={() => setPressed(false)}
       animate={pressed ? press.whileTap : hover && press.whileHover ? press.whileHover : { scale: 1 }} transition={press.transition}
       style={{ ...optionStyle, ...(square ? (squareSide ? roomySquare : { padding: 8 }) : null), background: fill, boxShadow: checked ? 'none' : `inset 0 0 0 2px ${skin.line}` }}>
-      <div ref={stageRef} style={square ? (squareSide ? { ...squareStage, width: squareSide, alignSelf: 'center' } : squareStage) : count > 2 ? stageOfThree : pictureStage}>
+      <div ref={stageRef} style={square ? (squareSide ? { ...squareStage, width: squareSide, alignSelf: 'center' } : squareStage) : stacked ? stackedStage : count > 2 ? stageOfThree : pictureStage}>
         {children(onSelect)}
       </div>
       <div style={square ? squareCaption : captionStyle}>
@@ -133,7 +138,8 @@ export interface PictureChoice<T extends string> {
 }
 
 /** The options side by side, stacked where the window body is too narrow for two columns, except that
- *  two options stay side by side as squares. Three squares across a phone fall to about 74 css px,
+ *  two options stay side by side as squares until the body is narrower than `PAIR_STACKS_BELOW`, where
+ *  they stack across it with shorter pictures. Three squares across a phone fall to about 74 css px,
  *  too small to read a map, so three stack. Arrow keys move the choice as in any radio group, and the
  *  chosen option is the one tab stop. `columns` is the owner's reading where its footer follows the
  *  same switch; `initialFocus` gives the chosen option the window's first focus; `squareSide` keeps
@@ -149,9 +155,13 @@ export function PictureChoices<T extends string>({ choices, value, onChange, lab
   /** Where two options stand as squares, each picture's side in css px instead of the option's width. */
   squareSide?: number;
 }) {
-  const [measured, bodyRef] = useWindowColumns();
+  const [measured, columnsRef] = useWindowColumns();
+  const [pairColumns, pairRef] = useWindowColumns(PAIR_STACKS_BELOW);
+  const bodyRef = useCallback((el: HTMLDivElement | null) => { columnsRef(el); pairRef(el); }, [columnsRef, pairRef]);
   const columns = owned ?? measured;
-  const square = columns === 1 && choices.length === 2;
+  const pair = choices.length === 2;
+  const stacked = pair && pairColumns === 1;
+  const square = pair && !stacked && columns === 1;
   const refs = useRef(new Map<T, HTMLDivElement>());
   const keys = (at: number) => (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(choices[at]!.value); return; }
@@ -164,12 +174,12 @@ export function PictureChoices<T extends string>({ choices, value, onChange, lab
   };
   return (
     <div ref={bodyRef} role="radiogroup" aria-labelledby={labelledBy} data-columns={columns}
-      style={{ display: 'flex', gap: square ? 12 : 16, ...(columns === 1 && !square ? { flexDirection: 'column' } : null) }}>
+      style={{ display: 'flex', gap: square ? 12 : 16, ...(stacked || (columns === 1 && !square) ? { flexDirection: 'column' } : null) }}>
       {choices.map((choice, i) => (
         <PictureOption key={choice.value} checked={choice.value === value} onSelect={() => onChange(choice.value)} onKeyDown={keys(i)}
           optionRef={(el) => { if (el) refs.current.set(choice.value, el); else refs.current.delete(choice.value); }}
           testId={choice.testId} label={choice.label} badge={choice.badge} note={choice.note ?? null} count={choices.length}
-          square={square} squareSide={squareSide} initialFocus={initialFocus}>
+          square={square} stacked={stacked} squareSide={squareSide} initialFocus={initialFocus}>
           {choice.picture}
         </PictureOption>
       ))}

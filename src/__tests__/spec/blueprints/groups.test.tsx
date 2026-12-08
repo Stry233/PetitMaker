@@ -252,7 +252,6 @@ spec('BLUE-07', 'Delete takes a group back at once however little it still holds
     click({ object: right!.id });
     expect(counts(s().selection), by).toEqual({ objects: 1, cells: 0 });
     press();
-    expect(s().deletePopover, by).toBeNull();
     expect(sc.w.state.objects.has(right!.id), by).toBe(false);
     sc.w.undo();
     expect(sc.w.state.objects.has(right!.id), by).toBe(true);

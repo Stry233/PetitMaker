@@ -112,7 +112,7 @@ let glQualityOverride: GlQuality | null = null;
 
 /** Pin the probe's answer, for a caller that knows better than the renderer string: the headless
  *  capture pipelines run on SwiftShader by choice and still want the shipped look. */
-export function setGlQualityOverride(q: GlQuality | null): void {
+export function __setGlQualityOverride(q: GlQuality | null): void {
   glQualityOverride = q;
 }
 

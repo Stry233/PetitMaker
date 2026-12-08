@@ -22,6 +22,9 @@ export function SurfaceBoundary({ name, resetKey, fallback = notice, children }:
   const report = useCallback((error: unknown, info: ErrorInfo) => {
     // React logs the error itself; this line names the surface that now shows its fallback.
     if (import.meta.env.DEV) console.error(`The ${name} failed to render and shows its fallback.`, error, info.componentStack);
+    // A build strips console calls, React's own included, so this puts the error in the visitor's
+    // own console, where a log they send can show it; nothing leaves the page.
+    else globalThis.reportError?.(error);
   }, [name]);
   return <RenderBoundary resetKey={resetKey} fallback={fallback} onError={report}>{children}</RenderBoundary>;
 }

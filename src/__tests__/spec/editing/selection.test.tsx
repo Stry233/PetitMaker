@@ -5,11 +5,11 @@
  * editor store holds; a cell is ten screen pixels.
  */
 import { describe, expect, beforeEach, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { render, cleanup, act, fireEvent, screen as page } from '@testing-library/react';
 import { useRef } from 'react';
 import { spec } from '../../_support/spec';
 import { world, type SpecWorld } from '../_world';
-import { heldCell, placeItem } from './_editing';
+import { heldCell, placeItem, plateau } from './_editing';
 import { usePointerInteraction } from '../../../view/interaction/use-pointer-interaction';
 import { registerToolManager, setActiveView } from '../../../view/active-view';
 import { __resetCursorController } from '../../../view/interaction/cursor-controller';
@@ -33,6 +33,9 @@ import { watchVisitorEngaged } from '../../../editor/session/restore';
 import { measureJsonSections } from '../../../editor/export/json-export';
 import { readTourWatch } from '../../../ui/session/tour-watch';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
+import { installSelectionViewSync } from '../../../view/shared/overlay/selection-view-sync';
+import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
+import { I18nProvider } from '../../../i18n/context';
 
 const TREE = 'tree-apple';
 const STALL = 'other-medium-trading-rack';
@@ -118,6 +121,41 @@ describe('selecting objects', () => {
     expect(selected()).toEqual([b.id, a.id]);
     press(b.position);
     expect(selected()).toEqual([a.id]);
+  });
+
+  spec('EDIT-25', 'a click on open ground clears the marks of every selected object, leaving only the picked cell marked', () => {
+    // A view's marks as the overlay contract defines them: a clear drops all, each show adds one.
+    const marks: string[] = [];
+    const recording = new Proxy({
+      clearSelection: () => { marks.length = 0; },
+      showObjectSelection: (id: string, append = false) => { if (!append) marks.length = 0; marks.push(`object ${id}`); },
+      showSelection: (r: { x: number; y: number }) => { marks.push(`cell ${r.x},${r.y}`); },
+    } as unknown as ToolOverlay, { get: (t, k) => (t as unknown as Record<string | symbol, unknown>)[k] ?? noop });
+    setActiveView({ ...view, overlay: recording } as ActiveView);
+    const stop = installSelectionViewSync();
+    try {
+      const { at, a, b } = twoTrees();
+      holdCtrl(true);
+      press(a.position);
+      press(b.position);
+      holdCtrl(false);
+      expect(marks).toEqual([`object ${a.id}`, `object ${b.id}`]);
+      const ground = { x: at.x + 8, y: at.y + 4 };
+      press(ground);
+      expect(selected()).toEqual([]);
+      expect(marks).toEqual([`cell ${ground.x},${ground.y}`]);
+    } finally { stop(); }
+  });
+
+  spec('EDIT-47', 'with a mouse, resting on one of the selection card\'s glyph buttons shows its name in a bubble', () => {
+    const { a } = twoTrees();
+    render(<I18nProvider><SelectionCard /></I18nProvider>);
+    act(() => press(a.position));
+    const del = page.getAllByTestId('handle-delete').at(-1)!;
+    const name = del.getAttribute('aria-label')!;
+    expect(page.queryByText(name)).toBeNull();
+    act(() => { fireEvent.pointerEnter(del); });
+    expect(page.getByText(name)).toBeTruthy();
   });
 
   spec('EDIT-24', 'a Ctrl+drag selects every object whose footprint the band touches', () => {
@@ -235,15 +273,9 @@ describe('selecting objects', () => {
     expect(selected()).toEqual([]);
   });
 
-  spec('EDIT-25', 'the delete question and a menu on the selection close when the selection ends, and a menu on another object stays', () => {
+  spec('EDIT-25', 'a menu on the selection closes when the selection ends, and a menu on another object stays', () => {
     const { w, a, b } = twoTrees();
     const s = useEditorStore.getState;
-    press(a.position);
-    key('selection.delete');
-    expect(s().deletePopover).toEqual({ kind: 'object', id: a.id });
-    toggleArmedItem(STALL);
-    expect(s().deletePopover, 'arming a card').toBeNull();
-    s().setEditMode({ arm: { kind: 'none' } });
     press(a.position);
     s().setContextMenu({ x: 0, y: 0, target: { kind: 'object', id: a.id }, mode: 'pc' });
     s().setEditMode({ mode: 'mountain', arm: { kind: 'brush' } });
@@ -284,7 +316,6 @@ describe('selecting objects', () => {
     press(a.position);
     toggleArmedItem(STALL);
     key('selection.delete');
-    expect(useEditorStore.getState().deletePopover).toBeNull();
     expect(w.object(a.id)).toBeDefined();
   });
 
@@ -329,7 +360,7 @@ describe('selecting objects', () => {
 });
 
 describe('turning before placing', () => {
-  const HOUSE = 'building-myhouse';
+  const HOUSE = 'building-pine-cabin';
 
   spec('EDIT-31', 'the rotate shortcut turns the waiting item, the preview answers for the turn, and the next placement keeps it', () => {
     const w = world();
@@ -497,6 +528,32 @@ describe('undoing and redoing the selection', () => {
     redo();
     expect(w.object(b.id)).toBeUndefined();
     expect(selected()).toEqual([]);
+  });
+
+  spec('EDIT-30', 'Delete on one selected object or mountain cell acts at once as one undo step, by the key or the card, and Undo brings it back selected', () => {
+    const { w, at, a, b } = twoTrees();
+    plateau(w, { x: at.x + 1, y: at.y + 4 }, 3, 2, 2);
+    render(<I18nProvider><SelectionCard /></I18nProvider>);
+    act(() => press(a.position));
+    const depth = history().historyDepth();
+    act(() => key('selection.delete'));
+    expect(w.object(a.id), 'the key').toBeUndefined();
+    expect(page.queryByRole('dialog'), 'no question').toBeNull();
+    expect(history().historyDepth()).toBe(depth + 1);
+    act(undo);
+    expect(w.object(a.id)).toBeDefined();
+    expect(selected()).toEqual([a.id]);
+    act(() => press(b.position));
+    act(() => { fireEvent.click(page.getAllByTestId('handle-delete').at(-1)!); });
+    expect(w.object(b.id), 'the card').toBeUndefined();
+    expect(page.queryByRole('dialog'), 'no question').toBeNull();
+    act(undo);
+    expect(selected()).toEqual([b.id]);
+    const cell = { x: at.x + 2, y: at.y + 4 };
+    act(() => setStoreState({ selection: [{ kind: 'terrain', ...cell }] }));
+    act(() => key('selection.delete'));
+    expect(w.state.cells[cell.y]![cell.x]!.terrain?.elevation, 'one layer peeled').toBe(1);
+    expect(page.queryByRole('dialog'), 'no question').toBeNull();
   });
 
   spec('EDIT-72', 'undoing a Ctrl+drag copy gives back the selection before it, and redo selects the copy again', () => {

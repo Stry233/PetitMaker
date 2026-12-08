@@ -118,8 +118,12 @@ spec('BLUE-06', 'dragging the selected placement moves it whole, terrain and obj
   const placed = sc.w.fingerprint();
   const road = roads(sc.w).find((o) => o.position.x >= sc.free.x)!;
   const ghosts: unknown[] = [];
+  let taken: readonly string[] | undefined;
   const view = {
-    overlay: { showGhost: () => { ghosts.push('wash'); }, showObjectMove: () => { ghosts.push('objects'); }, showGroupPlacementGhost: () => { ghosts.push('placement'); } },
+    overlay: {
+      showGhost: () => { ghosts.push('wash'); }, showObjectMove: () => { ghosts.push('objects'); },
+      showGroupPlacementGhost: (_members: unknown, _valid: boolean, _onBuilt?: boolean, moves?: readonly string[]) => { ghosts.push('placement'); taken = moves; },
+    },
     plopObject: () => {},
   };
   // The drag reaches the placement through the editor's tool wiring, as the map's object drag does.
@@ -133,9 +137,17 @@ spec('BLUE-06', 'dragging the selected placement moves it whole, terrain and obj
   expect(session.begin(road.id, at(road.position), road.position)).toBe(true);
   const to = shift(road.position, 6, 0);
   session.preview(view, at(to));
-  // The ghost is the placement's own preview, not the objects lifted off their ground.
+  // The ghost is the placement's own preview, not the objects lifted off their ground, and it takes
+  // the placement's objects from where they stand; a copy drag's ghost takes nothing.
   expect(ghosts).toContain('placement');
   expect(ghosts).not.toContain('objects');
+  expect([...taken!].sort()).toEqual([...selectedObjectIds(s().selection)].sort());
+  session.cancel();
+  expect(session.beginPlacement(at(road.position), road.position, { object: road.id }, true)).toBe(true);
+  session.preview(view, at(to));
+  expect(taken).toBeUndefined();
+  session.cancel();
+  expect(session.begin(road.id, at(road.position), road.position)).toBe(true);
   session.commit(view, at(to));
   expect(sc.w.terrainAt(shift(sc.free, 1, 1))).toBeNull();
   expect(sc.w.terrainAt(shift(sc.free, 7, 1))).toEqual({ type: TerrainType.Mountain, elevation: 1 });

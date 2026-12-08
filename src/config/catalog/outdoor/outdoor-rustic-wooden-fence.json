@@ -1,0 +1,48 @@
+{
+  "id": "outdoor-rustic-wooden-fence",
+  "category": "outdoor",
+  "name": {
+    "en": "Rustic Wooden Fence",
+    "zh": "旷野木栅栏",
+    "ja": "広野の木の柵",
+    "ru": "Деревенский забор из досок",
+    "fr": "Clôture bois rustique",
+    "th": "รั้วไม้ในทุ่งกว้าง",
+    "id": "Rustic Wooden Fence"
+  },
+  "icon": "outdoor-rustic-wooden-fence",
+  "width": 1,
+  "height": 1,
+  "loadValue": 100,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    },
+    {
+      "type": "joinsSameItem"
+    }
+  ],
+  "furnishing": {
+    "part": "fence"
+  },
+  "mainColors": [
+    "brown"
+  ],
+  "gameWords": [
+    "栅栏"
+  ]
+}

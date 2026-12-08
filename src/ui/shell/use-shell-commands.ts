@@ -29,15 +29,6 @@ export function useRunCommand(): (id: string, args?: Readonly<Record<string, unk
   return useCallback((id: string, args?: Readonly<Record<string, unknown>>) => pressCommand(id, args, ctx), [ctx]);
 }
 
-const NO_MENU = (): void => {};
-
-/** `useRunCommand` for a surface that shows the export notice itself: its presses ask `exportNotice`
- *  in the frame's place, so the notice an export opens is the one its control retires. */
-export function useRunCommandBehindNotice(exportNotice: () => Promise<boolean>): (id: string, args?: Readonly<Record<string, unknown>>) => void {
-  const shell = useContext(ShellCommandsContext);
-  return (id, args) => pressCommand(id, args, { toggleMenu: NO_MENU, ...shell, exportNotice });
-}
-
 /** The shell's command context, mounted for callers outside the frame too; a stable identity,
  *  because the shortcut hook rebuilds its table when it changes. */
 export function useShellCommands({ toggleMenu, exportNotice, pictured, helpFactsAbove }: ShellCommandDeps): CommandContext {

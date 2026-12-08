@@ -31,7 +31,8 @@ export class Boxes3D {
 
   private band: { mesh: THREE.Mesh; edge: THREE.LineSegments } | null = null;
 
-  /** Objects are marked in screen space by the interface, over their projected bodies. A regular body
+  /** Objects are marked by their body outlines (`selection-outline.ts`) and in screen space by the
+   *  interface, over their projected bodies. A regular body
    *  (`exact`: a terrain cell, a lone road) is marked by its exact box draped on its surface. */
   showSelection({ x, y, w, h }: Rect, grid: GridId, { exact = false }: SelectionOpts = {}): void {
     this.clearTerrainSelection();
@@ -57,6 +58,13 @@ export class Boxes3D {
 
   private pendingSelectionIds: string[] = [];
 
+  /** The selected objects the last flush found on the map, which the selection outline traces. */
+  private resolved: string[] = [];
+
+  selectedObjects(): readonly string[] {
+    return this.resolved;
+  }
+
   /** Ids the last flush could draw no selection for: the map no longer holds them. A representation
    *  without an instanced body is not one of these — it falls back to its footprint box. */
   private unresolved: string[] = [];
@@ -70,6 +78,7 @@ export class Boxes3D {
   clearSelection(): void {
     this.pendingSelectionIds = [];
     this.unresolved = [];
+    this.resolved = [];
     this.clearTerrainSelection();
     for (const shadow of this.selectionShadows) this.dropBox(shadow);
     this.selectionShadows = [];
@@ -126,6 +135,7 @@ export class Boxes3D {
       for (const id of ids) {
         const obj = state.objects.get(id);
         if (!obj) { if (!this.host.objectBox(id)) this.unresolved.push(id); continue; }
+        this.resolved.push(id);
         // A selected item keeps its footprint shadow on the ground, so its placement area stays in view.
         if (this.selectionShadows.length < SHADOW_LIMIT) {
           // On the object's own ground mark (`footprintMark`), which carries its height already.

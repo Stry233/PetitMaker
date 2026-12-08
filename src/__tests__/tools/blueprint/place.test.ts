@@ -436,7 +436,7 @@ describe('turnBody: a turned blueprint turns its cells, cuts and objects', () =>
     };
     const turned = turnBody(body, 1);
     expect(turned.objects).toEqual([
-      { catalogId: PAVILION, x: 2, y: 1, rotation: 90, rise: 0 },
+      { catalogId: PAVILION, x: 3, y: 1, rotation: 90, rise: 0 },
       { catalogId: BRIDGE, x: 0, y: 0, rotation: 90, rise: 1, spanLength: 4 },
     ]);
     for (const q of [1, 2, 3]) {
@@ -454,8 +454,8 @@ describe('turnBody: a turned blueprint turns its cells, cuts and objects', () =>
       w: 4, h: 3, cells: Array.from({ length: 5 * 4 }, () => null), objects: [{ catalogId: RAMP, x: 1, y: 0, rotation: 0, rise: 1 }],
     };
     // Downhill +y (rotation 0) turns to downhill -x (rotation 270).
-    expect(turnBody(body, 1).objects).toEqual([{ catalogId: RAMP, x: 1, y: 1, rotation: 270, rise: 1 }]);
-    expect(turnBody(body, 2).objects).toEqual([{ catalogId: RAMP, x: 1, y: 1, rotation: 180, rise: 1 }]);
+    expect(turnBody(body, 1).objects).toEqual([{ catalogId: RAMP, x: 0, y: 1, rotation: 270, rise: 1 }]);
+    expect(turnBody(body, 2).objects).toEqual([{ catalogId: RAMP, x: 1, y: 0, rotation: 180, rise: 1 }]);
   });
 
 });

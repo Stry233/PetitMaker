@@ -28,6 +28,8 @@ const PROFILE_MOTIONS = {
   curveHandle: 'press.curve-handle',
   badge: 'press.badge',
   still: 'press.still',
+  scrollThumbX: 'press.scroll-thumb-x',
+  scrollThumbY: 'press.scroll-thumb-y',
 } as const;
 
 export type InteractionProfile = keyof typeof PROFILE_MOTIONS;

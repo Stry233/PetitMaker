@@ -1,8 +1,8 @@
 /** The layer control and the Notes row walked through on the pictured shell, each press landing on the control's own target. */
 import { useReducedMotionConfig } from 'framer-motion';
-import { measureBox, measurePoint, PicturedShell, useLiveShellZoom, useWindowSnapshot, type Box } from './frame-overview';
+import { measureBox, measurePoint, PicturedShell, useLiveShellZoom, type Box } from './frame-overview';
 import { cutShare, useFigureRoom } from '../figure-scale';
-import { INERT } from './PreviewFrame';
+import { INERT, useWindowSnapshot } from './PreviewFrame';
 import { useObservedSize } from '../../../primitives/use-observed-size';
 import { useScriptedWalk } from '../../../primitives/use-scripted-walk';
 import { cssMotion } from '../../../design/motion';
@@ -13,7 +13,7 @@ import { FOCUS_RING } from '../../../design/tokens';
 import { radii, shadows, z } from '../../../design/styles';
 import { PressPulse } from '../caption';
 import { tourTargetSelector } from '../../../chrome/tour/steps';
-import { fadeMask, SCROLL_FADE } from '../../../primitives/scroll-fade';
+import { fadeMask, maskStyleOf, SCROLL_FADE } from '../../../primitives/scroll-fade';
 
 /** The Notes row's two toggles, walked on the pictured panel standing open: the mark lands on the
  *  eye, the eye closes; then on the lock, the lock shuts; then each opens again. The row is posed
@@ -123,7 +123,7 @@ function PicturedCrop({ walk, children }: { walk: ReturnType<typeof usePicturedW
       data-figure-sized
       {...INERT}
       style={{
-        ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : null),
+        ...maskStyleOf(mask),
         position: 'relative', width: walkWidth, height, overflow: 'hidden',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         borderRadius: radii.md, pointerEvents: 'none', userSelect: 'none',

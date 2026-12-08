@@ -146,7 +146,7 @@ describe('share codes on custom planets', () => {
     const code = await buildShareCode(exportable(state), null, META, 1600);
     const png = await encodePng({ width: code!.width, height: code!.height, data: code!.rgba });
     const result = await importFromBytes(png);
-    expect(result.ok && result.state.template.id).toBe(state.template.id);
+    expect(result.ok && result.kind === 'map' && result.state.template.id).toBe(state.template.id);
     expect(listPlanets()).toEqual([]);
   });
 

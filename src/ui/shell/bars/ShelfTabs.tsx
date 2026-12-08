@@ -66,7 +66,7 @@ interface ShelfTabEntry<T extends string> {
   /** Which Help Center page this tab's own kind answers with, where it differs from the shelf's
    *  own page (the generator's kinds each open a different tool). */
   helpTarget?: HelpPageId;
-  /** What the tab wears as a piece of a re-arrangement inside its surface (`primitives/morph.ts:morphScope`). */
+  /** What the tab wears as a piece of a re-arrangement inside its surface (`primitives/morph:morphScope`). */
   piece?: Record<string, string>;
   /** What its name alone wears as such a piece, where the name travels apart from the tab, and its
    *  chosen mark while it is chosen. */

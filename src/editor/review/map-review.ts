@@ -1,7 +1,7 @@
 // One check of the live map's pictures by the map review. `map-session.ts` keeps the result per
 // map revision and runs at most one check at a time, and reaches this module only through
 // `edition-review.ts:liveMapCheck`, since an edition without the check must not load its worker.
-import { reviewMap, type MapReview } from '../../pipelines/moderation';
+import { reviewMap, type MapRaster, type MapReview } from '../../pipelines/moderation';
 import { throwIfAborted } from '../../platform/async/abort';
 import { captureReviewViews } from './map-capture';
 
@@ -38,6 +38,20 @@ export async function reviewLiveMap(
     const verdict = await reviewMap(rasters, signal);
     throwIfAborted(signal);
     if (subject && verdict.status !== 'unavailable') latest = { subject, verdict };
+    return verdict;
+  } catch (error) {
+    if (signal.aborted) throw error;
+    return MAP_REVIEW_UNAVAILABLE;
+  }
+}
+
+/** The map review's verdict on pictures other than the live map's, such as blueprints' top views,
+ *  read as `map-capture.ts:reviewRaster` reads a picture. A check that fails reads as unavailable; an
+ *  aborted one throws. */
+export async function reviewPictures(rasters: MapRaster[], signal: AbortSignal): Promise<MapReview> {
+  try {
+    const verdict = await reviewMap(rasters, signal);
+    throwIfAborted(signal);
     return verdict;
   } catch (error) {
     if (signal.aborted) throw error;

@@ -10,7 +10,7 @@ import { objectRect } from '../../state/object-geometry';
 import { getPlaceableByRole, isDecoration, getCatalogItem, roleOf } from '../../state/catalog';
 import { surfaceElevation } from '../../core/domain/terrain/terrain-surface';
 import { computeLockedCorners } from '../../core/domain/edge-cut/trim-lock';
-import { roadLookup } from '../../state/object-index';
+import { entriesNear, getObjectIndex, roadLookup } from '../../state/object-index';
 import { detectWaterfalls } from '../../core/domain/terrain/waterfall-geometry';
 import { isCoatingItem, isCrossing } from '../../core/model/traits';
 import { SQUARE_CORNERS } from '../../core/model/corners';
@@ -47,10 +47,16 @@ export function speckleFindings(state: GridState): { findings: SpeckleFinding[];
   const parent = new Map<number, number>();
   const find = (a: number): number => { let r = a; while (parent.get(r) !== r) r = parent.get(r)!; parent.set(a, r); return r; };
   plants.forEach((_, i) => parent.set(i, i));
+  // Candidates come from the object index's neighbourhood, a superset of the plants within reach.
+  const index = getObjectIndex(state);
+  const slot = new Map(plants.map((o, i) => [o.id, i] as const));
   for (let i = 0; i < plants.length; i++) {
-    for (let j = i + 1; j < plants.length; j++) {
-      const dx = Math.abs(plants[i]!.position.x - plants[j]!.position.x);
-      const dy = Math.abs(plants[i]!.position.y - plants[j]!.position.y);
+    const at = plants[i]!.position;
+    for (const { obj } of entriesNear(index, { x: at.x - 2, y: at.y - 2, w: 5, h: 5 })) {
+      const j = slot.get(obj.id);
+      if (j === undefined || j <= i) continue;
+      const dx = Math.abs(at.x - plants[j]!.position.x);
+      const dy = Math.abs(at.y - plants[j]!.position.y);
       if (Math.max(dx, dy) <= 2) { const ri = find(i), rj = find(j); if (ri !== rj) parent.set(ri, rj); }
     }
   }

@@ -56,7 +56,7 @@ export const AGENT_PAGES: readonly HelpPage[] = [
           { provider: 'modelscope', stepKeys: ['help.agentsetup.keys_modelscope_1', 'help.agentsetup.keys_modelscope_2', 'help.agentsetup.keys_modelscope_3'] },
         ],
       },
-      { kind: 'prose', anchor: 'agsetup-signin', titleKey: 'help.agentsetup.signin_t', bodyKeys: ['help.agentsetup.signin_b1'] },
+      { kind: 'prose', anchor: 'agsetup-signin', titleKey: 'help.agentsetup.signin_t', bodyKeys: ['help.agentsetup.signin_b1'], needs: 'signIn' },
       { kind: 'prose', anchor: 'agsetup-paste', titleKey: 'help.agentsetup.paste_t', bodyKeys: ['help.agentsetup.paste_b1'] },
       { kind: 'prose', anchor: 'agsetup-unknown', titleKey: 'help.agentsetup.unknown_t', bodyKeys: ['help.agentsetup.unknown_b1'] },
       { kind: 'prose', anchor: 'agsetup-model', titleKey: 'help.agentsetup.model_t', bodyKeys: ['help.agentsetup.model_b1'] },

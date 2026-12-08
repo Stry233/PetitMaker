@@ -9,7 +9,7 @@
 import { type GridState, type MapTemplate } from '../../core/model/types';
 import { isRimZone } from '../../core/game/zones';
 import { isCustomTemplate } from '../../core/model/planet';
-import { jsonObject, jsonPref, readPref, writeJsonPref } from '../../platform/storage/prefs';
+import { jsonObject, jsonRecordOf, readStoredPref, writeJsonPref } from '../../platform/storage/prefs';
 import { decodeRecord, encodeRecord } from './record-codec';
 import { parseTemplate, serializeTemplate, type SerializedTemplate } from '../save/planet-codec';
 import { isInputRefusal } from '../save/import-error';
@@ -73,9 +73,9 @@ export function namedTemplate(template: MapTemplate, name: string): MapTemplate 
   return template.name.en === name && Object.keys(template.name).length === 1 ? template : { ...template, name: { en: name } };
 }
 
-function readEntries(): PlanetEntry[] {
+function readEntries(raw: string | null): PlanetEntry[] {
   let parsed: Partial<StoredLibrary> | null;
-  try { parsed = jsonPref('customPlanets', jsonObject, decodeRecord) as Partial<StoredLibrary> | null; } catch (err) {
+  try { parsed = jsonRecordOf(raw, jsonObject, decodeRecord) as Partial<StoredLibrary> | null; } catch (err) {
     if (!isInputRefusal(err)) console.error('[planet-library] read failed', err);
     return [];
   }
@@ -124,8 +124,9 @@ function writeEntries(entries: readonly PlanetEntry[]): boolean {
  */
 export function listPlanets(): PlanetEntry[] {
   if (cached && cacheHeld) return cached.entries;
-  const raw = readPref('customPlanets');
-  if (cached?.raw !== raw) cached = { raw, entries: readEntries() };
+  const stored = readStoredPref('customPlanets');
+  const raw = stored.available ? stored.raw : null;
+  if (!cached || cached.raw !== raw) cached = { raw, entries: readEntries(raw) };
   cacheHeld = true;
   queueMicrotask(() => { cacheHeld = false; });
   return cached.entries;

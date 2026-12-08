@@ -140,20 +140,21 @@ export function buildChecklist(state: GridState): BuildChecklist {
 }
 
 /**
- * The checklist as a flat text sheet, for the "copy as text" button: a header line with the total,
+ * The checklist as a flat text sheet, for the "copy as text" button: a header line, `heading` (the map
+ * stats tab's name, or a blueprint's), with the total,
  * the landmarks, one section per category card with its items as `  {count}x {name}`, roads with cell counts, and
  * terrain as one indented line per layer. Sections with nothing are omitted, same as the panel.
  *
  * Pure: everything it prints comes from `list` + `locale` + `t`, so a fixed `BuildChecklist`
  * fixture reproduces an exact string, which is what pins its shape in tests.
  */
-export function buildChecklistText(list: BuildChecklist, locale: Locale, t: Translate): string {
+export function buildChecklistText(list: BuildChecklist, locale: Locale, t: Translate, heading: string = t('share.tab_stats')): string {
   const nameOf = (name: LocalizedName): string => name[locale] ?? name.en;
   const groupsWithItems = list.groups.filter((g) => g.items.length > 0);
   const { placedTotal } = list;
   const nothing = groupsWithItems.length === 0 && list.roads.length === 0 && list.layers.length === 0;
 
-  const lines: string[] = [`${t('share.tab_stats')}: ${t('checklist.total', { n: placedTotal })}`];
+  const lines: string[] = [`${heading}: ${t('checklist.total', { n: placedTotal })}`];
 
   if (list.landmarks.length > 0) {
     lines.push('', `${t('checklist.sec_landmarks')} (${list.landmarkTotal})`);

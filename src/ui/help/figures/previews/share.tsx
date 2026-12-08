@@ -25,7 +25,8 @@ import { SHELF_SCALE } from '../../../shell/units';
 import { StylizeEntry } from '../../../shell/edition-surfaces';
 import { RestoreShelf } from '../../../shell/bars/generate/RestoreShelf';
 import { GenerateCards } from '../../../shell/bars/generate/GenerateCards';
-import { CANDIDATES, CARD, GAP } from '../../../shell/bars/generate/generate-shelf';
+import { CANDIDATES } from '../../../shell/bars/generate/generate-shelf';
+import { CARD, GAP } from '../../../shell/bars/shelf-card';
 import { useGenerateRecipe } from '../../../shell/bars/generate/use-generate-recipe';
 import { useGenerateBatch } from '../../../shell/bars/generate/use-generate-batch';
 import type { StencilSample } from '../../../../editor/editing/generate-batch';
@@ -41,12 +42,10 @@ import { DirectionBooklet } from '../../../chrome/modals/export/stylize/Directio
 import { STUDIO_CARD, StylizeWindow } from '../../../chrome/modals/export/stylize/StylizeWindow';
 import { useShareCode } from '../../../chrome/modals/export/use-share-code';
 import { ShelfOverMap } from './strips';
-import { PreviewFrame } from './PreviewFrame';
-import { useWindowSnapshot } from './frame-overview';
-import { useLayoutShape } from '../../../design/input-mode';
-import type { UiPreviewPose } from '../../../design/preview';
+import { PicturedWindow, PreviewFrame } from './PreviewFrame';
 import { bareGridState } from '../../../../core/model/template';
 import type { TextKey } from '../../../../i18n/keys';
+import { useMapDerived } from '../../../session/use-map-derived';
 
 /** The map every figure below stands in for its subject: the visitor's own, or the default
  *  template's bare ground while it is not yet loaded. */
@@ -60,7 +59,9 @@ function useFigureGridState(): GridState {
 export function useShownMap(): GridState | null {
   const ready = useFigureReady();
   const live = useEditorStore((s) => s.gridState);
-  const liveHasContent = ready && live !== null && checklistHasContent(live);
+  // Read once per revision of the live map rather than every render; a picture listens to nothing,
+  // and Help covers the map while it is open.
+  const liveHasContent = useMapDerived(() => ready && live !== null && checklistHasContent(live), [ready], { grid: live });
   const [island, setIsland] = useState<GridState | null>(null);
   useEffect(() => {
     if (!ready || liveHasContent) return undefined;
@@ -115,11 +116,9 @@ export function SharePreview() {
  *  picture is the whole window the button opens. */
 function ShareWindowFigure({ section, width, height, subject }: { section: ShareSection; width: number; height: number; subject?: GridState }) {
   return (
-    <PreviewFrame width={width} height={height + 28} align="top">
-      <div style={{ position: 'relative', width, height }}>
-        <ShareWindow open section={section} artStyle={<StylizeEntry />} {...(subject ? { subject } : {})} />
-      </div>
-    </PreviewFrame>
+    <PicturedWindow width={width} height={height} below={28}>
+      <ShareWindow open section={section} artStyle={<StylizeEntry />} {...(subject ? { subject } : {})} />
+    </PicturedWindow>
   );
 }
 
@@ -384,20 +383,9 @@ export function ExportControlsOpenPreview() {
  *  the window's own capture of that map, and the pose never generates or asks a provider. */
 export function StylizeStudioPreview() {
   const state = useShownMap();
-  const room = useFigureRoom();
-  const upright = useLayoutShape() === 'portrait';
-  const win = useWindowSnapshot();
-  // Upright the window fills its screen, so it stands in a phone no wider than the column holds at the
-  // figure rule's least share and no taller than the wide card, which keeps its foot in the picture.
-  const w = upright ? (room > 0 ? Math.min(win.w, Math.floor(room / FIGURE_LEAST)) : win.w) : STUDIO_CARD.width;
-  const h = upright ? Math.min(win.h, STUDIO_CARD.height) : STUDIO_CARD.height;
-  const pose = useMemo<UiPreviewPose | undefined>(() => (upright ? { viewport: { w, h } } : undefined), [upright, w, h]);
-  const screen = { w, h };
   return (
-    <PreviewFrame width={screen.w} height={screen.h} align="top" {...(pose ? { pose } : {})}>
-      <div style={{ position: 'relative', width: screen.w, height: screen.h }}>
-        {state && <StylizeWindow subject={state} />}
-      </div>
-    </PreviewFrame>
+    <PicturedWindow width={STUDIO_CARD.width} height={STUDIO_CARD.height}>
+      {state && <StylizeWindow subject={state} />}
+    </PicturedWindow>
   );
 }

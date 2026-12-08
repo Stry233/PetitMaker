@@ -62,7 +62,7 @@ function planWithPlate(width: number, height: number, opts: FrameOptions, mode: 
   let plan = planFrame(width, height, opts);
   for (let fit = colsOf(mode, plan.plateMaxWidth, touch); fit < cols; fit = colsOf(mode, plan.plateMaxWidth, touch)) {
     cols = fit;
-    plan = planFrame(width, height, { ...opts, plateDepth: plateDepth(mode, touch, cols) });
+    plan = planFrame(width, height, { ...opts, plateDepth: plateDepth(mode, touch, cols, opts.shape === 'portrait') });
   }
   return plan;
 }
@@ -145,7 +145,7 @@ export function FrameLayoutProvider({ children }: { children: ReactNode }) {
   const panelLeast = barPanel?.least ?? 0;
   const rowOpen = useEditorStore((s) => s.modeRowOpen) && !pose;
   const opts = useMemo(() => ({
-    open: layerMode !== 'pill', plateDepth: plateDepth(layerMode, inputMode === 'touch'), plateMinDepth: plateMinDepth(layerMode, inputMode === 'touch'), plateMinWidth: PLATE_MIN_WIDTH,
+    open: layerMode !== 'pill', plateDepth: plateDepth(layerMode, inputMode === 'touch', undefined, shape === 'portrait'), plateMinDepth: plateMinDepth(layerMode, inputMode === 'touch'), plateMinWidth: PLATE_MIN_WIDTH,
     modes, corner, shape, inputMode, panelDepth, panelLeast, rowOpen,
   }), [layerMode, modes, corner, shape, inputMode, panelDepth, panelLeast, rowOpen]);
   // Through a scale glide the right-hand column takes more files where its room needs them but gives

@@ -6,7 +6,7 @@
  */
 import { useEffect, type RefObject } from 'react';
 import { useEditorStore, type EditorStore } from '../../../state/store';
-import { layerNumbersShown } from '../../../state/layer-utils';
+import { layerNumbersDrawn } from '../../../state/layer-utils';
 import { standInShown } from '../../../state/map-stand-in';
 import { armingOf } from '../../../state/editing/arming';
 import { toolDeclares } from '../../../tools/pointer/runtime';
@@ -31,9 +31,6 @@ export function shownGridOf(s: EditorStore): GridId | null {
 
 /** Whether the map draws the chunk bounds in `s`: the Settings choice, none over a stand-in. */
 export const chunkBoundsShown = (s: EditorStore): boolean => s.showChunkBounds && overlaysOpen(s);
-
-/** Whether the map draws the layer numbers in `s`: as `layerNumbersShown` says, none over a stand-in. */
-const layerNumbersDrawn = (s: EditorStore): boolean => layerNumbersShown(s) && overlaysOpen(s);
 
 /** What a map view takes from the store's view settings. */
 export interface ViewSettingsTarget {

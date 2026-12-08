@@ -36,6 +36,7 @@ describe('a withdrawn item', () => {
     expect(seen(fromFile.state)).toBe(seen(w.state));
     const result = await importCode(await shareCode(w.state));
     if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect([...result.state.objects.values()].filter((o) => o.catalogId === WITHDRAWN)).toHaveLength(1);
     expect(seen(result.state)).toBe(seen(w.state));
     // Drawing reads the item's own print, which the catalog still holds.
@@ -61,6 +62,7 @@ describe('a share code of a generated map', () => {
     expect(w.state.generation).toMatchObject({ seed: 41, maxElevation: 2 });
     const result = await importCode(await shareCode(w.state));
     if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(result.state.generation).toEqual(w.state.generation);
     freshPage();
     const again = world();
@@ -75,6 +77,7 @@ describe('a share code of a generated map', () => {
     await generate(scoped, maze(42), rect(at, 12, 12));
     const fromScoped = await importCode(await shareCode(scoped.state));
     if (!fromScoped.ok) throw new Error(fromScoped.error.code);
+    if (fromScoped.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(fromScoped.state.generation).toBeUndefined();
 
     freshPage();
@@ -83,6 +86,7 @@ describe('a share code of a generated map', () => {
     undone.undo();
     const fromUndone = await importCode(await shareCode(undone.state));
     if (!fromUndone.ok) throw new Error(fromUndone.error.code);
+    if (fromUndone.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(fromUndone.state.generation).toBeUndefined();
   });
 
@@ -96,6 +100,7 @@ describe('a share code of a generated map', () => {
     expect(mapValue(w.state)).not.toBe(built);
     const result = await importCode(await shareCode(w.state));
     if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(result.state.generation, 'the recipe rides along as a note').toMatchObject({ seed: 44 });
     expect(seen(result.state)).toBe(seen(w.state));
     expect(ruleFindings(w), 'the map opened is legal').toEqual([]);
@@ -114,6 +119,7 @@ describe('an imported hand-made map\'s notes', () => {
     w.state.notes = { title: 'Hill garden', description: 'A square hill' };
     const result = await importCode(await shareCode(w.state));
     if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(result.state.notes).toEqual({ title: 'Hill garden', description: 'A square hill' });
     const opened = new SandboxWorld(undefined, { base: result.state });
     useEditorStore.setState({ gridState: opened.state, commandExecutor: opened.executor });

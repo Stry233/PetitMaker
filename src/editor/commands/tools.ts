@@ -13,7 +13,7 @@ import { brushBarOpen, keyContext } from '../../state/keymap/toolbar';
 import { brushBarRefusal, type BrushBarRefusal } from '../../state/object-shelf-view';
 import { ROAD_FAMILIES, roadFamilyOf, type RoadFamily } from '../../state/slices/edit';
 import { PLANET_MATERIALS } from '../../state/slices/planet-session';
-import { notesOpenable } from '../../state/slices/shell';
+import { notesOpenable } from '../../state/tour-gates';
 import { useEditorStore } from '../../state/store';
 import { closeBrushBar, finishRegionPainting } from '../back/back-out';
 import { showNotesForEditing } from '../editing/annotation-edit';

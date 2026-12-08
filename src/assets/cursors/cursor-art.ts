@@ -16,6 +16,7 @@
  * of that cursor's own drawing, since where a badge fits depends on the silhouette under it.
  */
 import { CURSORS, type CursorId } from './cursor-spec';
+import { byBasename } from '../by-basename';
 
 const modules = import.meta.glob('../../assets/cursors/*.svg', {
   eager: true,
@@ -24,10 +25,7 @@ const modules = import.meta.glob('../../assets/cursors/*.svg', {
 }) as Record<string, string>;
 
 /** Basename (a CursorId, or `<CursorId>-forbidden`) → resolved URL. */
-const ART: Record<string, string> = {};
-for (const path in modules) {
-  ART[path.split('/').pop()!.replace('.svg', '')] = modules[path]!;
-}
+const ART = byBasename(modules, '.svg');
 
 /**
  * Cursors whose art already carries the refusal badge, so asking for `forbidden` must not
@@ -45,10 +43,10 @@ const SELF_BADGED: ReadonlySet<CursorId> = new Set<CursorId>(['blocked']);
 export function cursorArt(id: CursorId, opts: { forbidden?: boolean } = {}): string | null {
   if (!CURSORS[id].hasArt) return null;
   if (opts.forbidden && !SELF_BADGED.has(id)) {
-    const badged = ART[`${id}-forbidden`];
+    const badged = ART.get(`${id}-forbidden`);
     if (badged !== undefined) return badged;
   }
-  return ART[id] ?? null;
+  return ART.get(id) ?? null;
 }
 
 /**
@@ -57,11 +55,11 @@ export function cursorArt(id: CursorId, opts: { forbidden?: boolean } = {}): str
  * instead of one file it ships a ring the cursor controller cycles while the state holds; the OS
  * `progress` keyword survives as its fallback and its system-preference answer.
  */
-export const BUSY_FRAME_COUNT: number = Object.keys(ART).filter((k) => /^busy-\d+$/.test(k)).length;
+export const BUSY_FRAME_COUNT: number = [...ART.keys()].filter((k) => /^busy-\d+$/.test(k)).length;
 
 /** One frame of the busy ring, or null where the set ships none. */
 export function busyFrame(frame: number): string | null {
   if (BUSY_FRAME_COUNT === 0) return null;
   const n = ((frame % BUSY_FRAME_COUNT) + BUSY_FRAME_COUNT) % BUSY_FRAME_COUNT;
-  return ART[`busy-${n}`] ?? null;
+  return ART.get(`busy-${n}`) ?? null;
 }

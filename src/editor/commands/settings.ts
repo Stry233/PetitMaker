@@ -15,15 +15,18 @@ import { showToast } from '../../platform/channels/toast-bus';
 import { DOCK_SIDES, NEW_MAP_STARTS, QUALITIES_3D, type DockSide, type Quality3d } from '../../platform/storage/prefs';
 import type { PlanetStart } from '../../core/model/template';
 import { mapHeld } from '../../state/frame-pose';
-import { PRESETS } from '../../state/keymap/registry';
+import { parseKeybinds } from '../../state/keymap/file';
+import { META_BY_ID, PRESETS } from '../../state/keymap/registry';
 import { detectPreset } from '../../state/keymap/resolve';
 import { useKeybinds } from '../../state/keymap/store';
+import { TOOLBAR_CONTEXTS, toolbarContextOf, type ToolbarContext } from '../../state/keymap/toolbar';
+import { tourOpenable } from '../../state/slices/tour';
 import { useEditorStore } from '../../state/store';
 import { host } from '../host/host';
 import { resetLocalData } from '../session/local-reset';
 import { startTour } from '../session/tour';
 import { choice, toggle } from './app';
-import { type Command, refuse, NO_MAP } from './types';
+import { type Command, type CommandArg, refuse, NO_MAP } from './types';
 
 const store = () => useEditorStore.getState();
 
@@ -54,6 +57,12 @@ const showInstallSteps = (steps: HomeScreenSteps): string => {
 
 const PRESET_IDS: readonly string[] = PRESETS.map((preset) => preset.id);
 const PRESET_LABELS: Readonly<Partial<Record<string, I18nKey>>> = Object.fromEntries(PRESETS.map((preset) => [preset.id, preset.labelKey]));
+
+/** A command the keymap gives a key to. */
+const KEYED_COMMAND_ARG = {
+  name: 'command', kind: 'string', description: 'The id of a command with a key, as help.key_bindings lists them.',
+} as const satisfies CommandArg;
+const NO_KEYED_COMMAND = 'No command with a key has that id; help.key_bindings lists them.';
 
 export const SETTINGS_COMMANDS: readonly Command[] = [
   choice<Quality3d>(
@@ -157,6 +166,10 @@ export const SETTINGS_COMMANDS: readonly Command[] = [
     id: 'tour.start', effect: 'change', target: 'app', labelKey: 'modal.settings_tour',
     description: 'Shows the welcome tips from their first card, over the app.',
     args: [],
+    offered: {
+      now: () => tourOpenable(useEditorStore.getState()),
+      watch: (tell) => useEditorStore.subscribe((s, before) => { if (tourOpenable(s) !== tourOpenable(before)) tell(); }),
+    },
     invoke: () => (startTour() ? 'The welcome tips are open on their first card.' : refuse('The welcome tips cannot open while a planet is being edited.')),
   },
   {
@@ -169,6 +182,50 @@ export const SETTINGS_COMMANDS: readonly Command[] = [
       if (!preset) return refuse('Unknown shortcut style.');
       useKeybinds.getState().applyBinds(preset.binds);
       return `keymap.preset is now ${preset.id}.`;
+    },
+  },
+  {
+    id: 'keymap.import', effect: 'change', target: 'app', labelKey: 'kbd.import',
+    description: 'Replaces the keymap with a keybinds file\'s, as Import in the Keyboard window does; a file the keymap cannot read changes nothing.',
+    args: [{ name: 'text', kind: 'string', description: 'The text of a keybinds file, as Export in the Keyboard window writes it.' }],
+    invoke({ text }) {
+      const read = parseKeybinds(String(text));
+      if (!read.ok || !read.binds) {
+        showToast(translate('kbd.import_failed'), 'error');
+        return refuse(`The keymap could not read that file (${read.error ?? 'empty'}).`);
+      }
+      useKeybinds.getState().applyBinds(read.binds, read.overrides);
+      showToast(translate('kbd.imported'), 'info');
+      return 'The keymap is the file\'s.';
+    },
+  },
+  {
+    id: 'keymap.clear', effect: 'change', target: 'app', labelKey: 'kbd.clear',
+    description: 'Leaves one command with no key, as Clear in the Keyboard window does.',
+    args: [KEYED_COMMAND_ARG],
+    invoke({ command }) {
+      const id = String(command);
+      if (!META_BY_ID.has(id)) return refuse(NO_KEYED_COMMAND);
+      useKeybinds.getState().clear(id);
+      return `${id} has no key.`;
+    },
+  },
+  {
+    id: 'keymap.restore', effect: 'change', target: 'app', labelKey: 'kbd.reset',
+    description: 'Gives one command back the key the app ships for it, taking that key from any command that holds it, as Reset in the Keyboard window does.',
+    args: [
+      KEYED_COMMAND_ARG,
+      {
+        name: 'toolbar', kind: 'enum', values: TOOLBAR_CONTEXTS, optional: true,
+        description: 'The toolbar whose shipped key it gets, where a command ships a key per toolbar; left out, the toolbar on screen.',
+      },
+    ],
+    invoke({ command, toolbar }) {
+      const id = String(command);
+      if (!META_BY_ID.has(id)) return refuse(NO_KEYED_COMMAND);
+      const context = toolbar === undefined ? toolbarContextOf(store()) : toolbar as ToolbarContext;
+      useKeybinds.getState().restoreDefault(id, context);
+      return `${id} has the key the app ships for it.`;
     },
   },
   {

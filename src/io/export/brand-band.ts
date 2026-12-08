@@ -6,7 +6,7 @@ import { EXPORT_CARD, EXPORT_PAPER, FRAME_INK } from '../../assets/brand-palette
 import { rgbaOf } from '../../core/base/color';
 import { rrPath } from '../../view/shared/viewport/round-rect';
 import { PAD, brandRowAt } from './compose';
-import type { Painter } from './paint';
+import type { CompositionAssets, Painter } from './paint';
 
 /** The band's vertical padding, in base px. */
 const BRAND_PAD_Y = 8;
@@ -39,7 +39,7 @@ export function qrReadableAt(text: string, side: number): boolean {
 }
 
 /** Draw the app lockup and, when configured by the deployment, its address and QR code. */
-export function drawBrand(p: Painter, rect: Rect, bare: boolean): void {
+export function drawBrand(p: Painter<Pick<CompositionAssets, 'brand' | 'translate'>>, rect: Rect, bare: boolean): void {
   const { ctx, assets, S, FF } = p;
   // Full-bleed exports add the inset that framed exports receive from their card padding.
   const inset = bare ? PAD * S : 0;

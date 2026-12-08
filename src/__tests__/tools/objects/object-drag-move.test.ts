@@ -44,7 +44,7 @@ describe('dragging a snapping object re-snaps its orientation at the drop', () =
     const moved = state.objects.get(ramp.id);
     expect(moved, 'the ramp survived the drop').toBeTruthy();
     expect(moved!.rotation, 'orientation re-detected at the destination').toBe(180);
-    expect(moved!.position).toEqual({ x: 8, y: 17 });
+    expect(moved!.position).toEqual({ x: 8, y: 16 });
   });
 
   it('a bridge dragged from a vertical gorge to a horizontal one turns with it', () => {

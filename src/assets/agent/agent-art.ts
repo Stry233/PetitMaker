@@ -7,23 +7,21 @@
  * The glob is eager, so a PNG in this folder ships whether anything reads it or not — unused art
  * must be deleted, not left beside the set.
  */
+import { byBasename } from '../by-basename';
+
 const modules = import.meta.glob('./*.png', {
   eager: true,
   query: '?url',
   import: 'default',
 }) as Record<string, string>;
 
-const ART: Record<string, string> = {};
-for (const path in modules) {
-  const name = path.split('/').pop()!.replace('.png', '');
-  ART[name] = modules[path]!;
-}
+const ART = byBasename(modules, '.png');
 
 /** The three PNG basenames shipped here: the character body and two badges. */
 type CharacterArtId = 'base' | 'badge-idea' | 'badge-ask';
 
 export function characterArt(id: CharacterArtId): string {
-  const url = ART[id];
+  const url = ART.get(id);
   if (!url) throw new Error(`agent-art: missing PNG for "${id}"`);
   return url;
 }

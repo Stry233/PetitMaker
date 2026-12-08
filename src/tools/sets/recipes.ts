@@ -10,11 +10,13 @@
 import type { FurnishingPart } from '../../core/model/furnishing';
 
 /** The parts of a set by how much it needs them: the core is the focal piece and what faces it, and
- *  what stands on its tables comes next. */
-export type SetRing = 'core' | 'riders' | 'light' | 'floor' | 'frame' | 'canopy' | 'marker';
+ *  what stands on its tables comes next. `back` is a piece behind or beside the core that the set
+ *  reads by and a place repeats with every set (the tent behind a fire, the bench behind a row of
+ *  play pieces), where a `frame` piece is the set's own edge that a place replaces with its frame. */
+export type SetRing = 'core' | 'riders' | 'back' | 'light' | 'floor' | 'frame' | 'canopy' | 'marker';
 
 /** The rings in the order they are laid; a smaller candidate drops them from the end. */
-export const RINGS: readonly SetRing[] = ['core', 'riders', 'light', 'floor', 'frame', 'canopy', 'marker'];
+export const RINGS: readonly SetRing[] = ['core', 'riders', 'back', 'light', 'floor', 'frame', 'canopy', 'marker'];
 
 /** Where a step lays its part, relative to what is laid before it (the laid box) and the axis.
  *  - `focal`: one piece on the axis, the first of the set.
@@ -25,9 +27,11 @@ export const RINGS: readonly SetRing[] = ['core', 'riders', 'light', 'floor', 'f
  *  - `on-tables`: one piece centred on every table the set holds.
  *  - `around`: four pieces on the four sides of the box, for a set symmetric both ways.
  *  - `corners`: four pieces at the box's four corners, for a set symmetric both ways.
+ *  - `ahead`: one piece on the axis beyond the box's open side, for a piece that faces the focal one
+ *    from the front (a chair at a desk), which no pair beside the box can stand for.
  *  - `way-in`: no piece but an area on the axis kept open (a door's path), `size` cells across and
  *    deep, which the later steps lay beside in place of a focal piece. */
-export type StepPlace = 'focal' | 'way-in' | 'sides' | 'behind' | 'far-corners' | 'open-corners' | 'under' | 'on-tables' | 'around' | 'corners';
+export type StepPlace = 'focal' | 'way-in' | 'sides' | 'behind' | 'ahead' | 'far-corners' | 'open-corners' | 'under' | 'on-tables' | 'around' | 'corners';
 
 /** Which way a laid piece faces: toward the axis or the focal piece, or out of the set's open side. */
 export type StepFacing = 'in' | 'open';
@@ -141,6 +145,114 @@ export const SET_RECIPES = {
       { place: 'open-corners', parts: ['crate', 'farm'], ring: 'frame', gap: 1 },
     ],
   },
+  campfire: {
+    summary: 'a fire with a seat or bench either side and a bench behind, all facing it, crates or camp packs at the far corners and lamps at the open corners',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['hearth'], ring: 'core' },
+      { place: 'sides', parts: ['seat', 'bench'], ring: 'core', facing: 'in', gap: 1 },
+      { place: 'behind', parts: ['bench'], ring: 'back', facing: 'open', gap: 1 },
+      { place: 'open-corners', parts: ['floor-lamp', 'street-lamp'], ring: 'light', gap: 1 },
+      { place: 'far-corners', parts: ['camp-piece', 'crate'], ring: 'marker', gap: 0 },
+    ],
+  },
+  swing: {
+    summary: 'a swing facing out with planters or topiary either side, topiary behind it and lamps at the open corners',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['swing'], ring: 'core' },
+      { place: 'sides', parts: ['planter', 'topiary'], ring: 'core', gap: 0 },
+      { place: 'behind', parts: ['topiary', 'planter'], ring: 'back', gap: 0 },
+      { place: 'open-corners', parts: ['floor-lamp'], ring: 'light', gap: 1 },
+    ],
+  },
+  study: {
+    summary: 'a desk with a seat in front facing it, a lamp or ornament on the desk, shelves either side and lamps at the far corners',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['desk'], ring: 'core' },
+      { place: 'ahead', parts: ['seat'], ring: 'core', facing: 'in', gap: 0 },
+      { place: 'on-tables', parts: ['table-lamp', 'ornament'], ring: 'riders' },
+      { place: 'sides', parts: ['shelf', 'side-cabinet'], ring: 'back', facing: 'open', gap: 0 },
+      { place: 'far-corners', parts: ['floor-lamp'], ring: 'light', gap: 0 },
+    ],
+  },
+  market: {
+    summary: 'a stall or counter facing out with stalls or crates either side, a parasol behind, signs outside them and lamps at the open corners',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['stall', 'counter'], ring: 'core' },
+      { place: 'sides', parts: ['stall', 'crate'], ring: 'core', gap: 0 },
+      { place: 'behind', parts: ['parasol'], ring: 'canopy', gap: 0 },
+      { place: 'open-corners', parts: ['street-lamp', 'floor-lamp'], ring: 'light', gap: 1 },
+      { place: 'sides', parts: ['sign'], ring: 'marker', facing: 'open', gap: 1 },
+    ],
+  },
+  play: {
+    summary: 'a play piece between two more in a row, a bench behind facing it, topiary at the far corners and plush toys or ornaments at the open corners',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['play'], ring: 'core' },
+      { place: 'sides', parts: ['play'], ring: 'core', gap: 1 },
+      { place: 'behind', parts: ['bench'], ring: 'back', facing: 'open', gap: 1 },
+      { place: 'far-corners', parts: ['topiary', 'planter'], ring: 'frame', gap: 0 },
+      { place: 'open-corners', parts: ['plush', 'ornament'], ring: 'marker', gap: 1 },
+    ],
+  },
+  'tea-pavilion': {
+    summary: 'a tea table with a seat either side facing it and a pot on it, a pavilion behind and topiary at the open corners',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['low-table'], ring: 'core' },
+      { place: 'sides', parts: ['seat'], ring: 'core', facing: 'in', gap: 0 },
+      { place: 'on-tables', parts: ['tabletop'], ring: 'riders' },
+      { place: 'behind', parts: ['pavilion'], ring: 'canopy', facing: 'open', gap: 0 },
+      { place: 'open-corners', parts: ['topiary', 'planter'], ring: 'frame', gap: 0 },
+    ],
+  },
+  'sun-deck': {
+    summary: 'a parasol with a lounger either side facing out, a low table with a drink outside each and lamps at the open corners',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['parasol'], ring: 'core' },
+      { place: 'sides', parts: ['lounger'], ring: 'core', facing: 'open', gap: 0 },
+      { place: 'sides', parts: ['low-table'], ring: 'core', gap: 0 },
+      { place: 'on-tables', parts: ['tabletop'], ring: 'riders' },
+      { place: 'open-corners', parts: ['floor-lamp'], ring: 'light', gap: 1 },
+    ],
+  },
+  arbour: {
+    summary: 'an arch or arbour with topiary either side and planters outside them, a bench behind facing out through it and lamps at the open corners',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['arch'], ring: 'core' },
+      { place: 'sides', parts: ['topiary', 'planter'], ring: 'core', gap: 0 },
+      { place: 'behind', parts: ['bench'], ring: 'back', facing: 'open', gap: 1 },
+      { place: 'sides', parts: ['planter'], ring: 'frame', gap: 0 },
+      { place: 'open-corners', parts: ['street-lamp', 'floor-lamp'], ring: 'light', gap: 1 },
+    ],
+  },
+  workshop: {
+    summary: 'a workbench facing out with crates either side, a shelf or counter behind and lamps at the open corners',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['workbench'], ring: 'core' },
+      { place: 'sides', parts: ['crate'], ring: 'core', gap: 0 },
+      { place: 'behind', parts: ['shelf', 'counter'], ring: 'back', facing: 'open', gap: 1 },
+      { place: 'open-corners', parts: ['street-lamp', 'floor-lamp'], ring: 'light', gap: 1 },
+    ],
+  },
+  'flower-row': {
+    summary: 'a row of planters with topiary at its ends, a bench behind facing out over it and lamps outside the ends',
+    symmetry: 'mirror',
+    steps: [
+      { place: 'focal', parts: ['planter'], ring: 'core' },
+      { place: 'sides', parts: ['planter'], ring: 'core', gap: 0 },
+      { place: 'sides', parts: ['topiary', 'planter'], ring: 'core', gap: 0 },
+      { place: 'behind', parts: ['bench'], ring: 'back', facing: 'open', gap: 1 },
+      { place: 'sides', parts: ['street-lamp', 'floor-lamp'], ring: 'light', gap: 0 },
+    ],
+  },
 } as const satisfies Record<string, SetRecipe>;
 
 export type SetKind = keyof typeof SET_RECIPES;
@@ -154,13 +266,24 @@ interface PlaceLayout {
 }
 
 /** The place each kind of set makes when it is repeated: four tables of a terrace, a row of picnic
- *  rugs, a pair of lounges, a line of seats along a view. A kind not listed is laid alone. */
+ *  rugs, a pair of lounges, a line of seats along a view, a row of stalls, a reading room of desks.
+ *  A kind not listed is laid alone. */
 export const PLACE_LAYOUTS: Readonly<Partial<Record<SetKind, PlaceLayout>>> = {
   dining: { across: 2, deep: 2, gap: 1 },
   lounge: { across: 2, deep: 1, gap: 1 },
   picnic: { across: 3, deep: 1, gap: 1 },
   overlook: { across: 3, deep: 1, gap: 1 },
   harvest: { across: 3, deep: 1, gap: 1 },
+  campfire: { across: 2, deep: 2, gap: 1 },
+  swing: { across: 3, deep: 2, gap: 1 },
+  study: { across: 2, deep: 2, gap: 1 },
+  market: { across: 3, deep: 2, gap: 1 },
+  play: { across: 2, deep: 2, gap: 1 },
+  'tea-pavilion': { across: 2, deep: 2, gap: 1 },
+  'sun-deck': { across: 3, deep: 2, gap: 1 },
+  arbour: { across: 3, deep: 2, gap: 1 },
+  workshop: { across: 3, deep: 2, gap: 1 },
+  'flower-row': { across: 2, deep: 2, gap: 1 },
 };
 
 /** Every kind of set, in recipe order. */

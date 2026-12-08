@@ -13,7 +13,7 @@ import { bumpCellsVersion, bumpObjectsVersion, clonePlacedObject, createDefaultT
 import { cellKey, rectsOverlap } from '../../core/grid/rect';
 import { GRIDS, TERRAIN_GRID } from '../../core/game/profile';
 import { footprintTerrain } from '../../core/grid/footprint';
-import { illegalTerrain, standingViolations, UNDER_LANDMARK } from '../../rules/legality';
+import { illegalTerrain, OVERLAP_RULES, standingViolations, UNDER_LANDMARK } from '../../rules/legality';
 import { objectRect } from '../../state/object-geometry';
 import { entriesCovering, getObjectIndex } from '../../state/object-index';
 import { backOffAt, type SettleActions } from './settle';
@@ -27,30 +27,50 @@ import { idsNear, planRelocation } from './relocation-plan';
 export interface LandmarkClearance { objects: number; cells: number; restored: number; reset?: true; report?: CompatibilityReport }
 
 /** The issue a rule id names: standing on or over another object, or any other refusal. */
-const OVERLAP_RULES: ReadonlySet<string> = new Set(['V-PLACE-OVERLAP', 'V-PLACE-COATED']);
 const issueOf = (rule: string): CompatibilityIssue => (OVERLAP_RULES.has(rule) ? 'overlapping' : 'invalid');
 
 /**
  * Takes every unlocked object a placement where it stands refuses (`standingViolations`), with its
  * rule, and the landmark it overlaps when that is why: the whole map first, then round after round
  * the objects within reach of what the last round took (`idsNear`), since one taken can leave another
- * refused (one that stood on it). Each round takes at least one or ends.
+ * refused (one that stood on it). Each round takes at least one or ends. An object in `resized` keeps
+ * its place over what it now reaches: while anything else is refused, only that comes off, then of the
+ * resized only those refused for something other than an overlap, then of those that overlap each
+ * other the later in map order, and the rest are judged again once they have.
  */
 function takeRefused(
-  state: GridState, rules: RuleDispatcher, laid: readonly PlacedObject[], take: (o: PlacedObject, rule: string, landmark?: string) => void,
+  state: GridState, rules: RuleDispatcher, laid: readonly PlacedObject[], resized: ReadonlySet<string>,
+  take: (o: PlacedObject, rule: string, landmark?: string) => void,
 ): void {
   let ids = [...state.objects.values()].filter((o) => !o.locked).map((o) => o.id);
   for (;;) {
     const refused = standingViolations(state, rules, ids);
     if (refused.size === 0) return;
-    const rects = [...refused.keys()].map((id) => objectRect(state.objects.get(id)!));
-    for (const [id, rule] of refused) {
+    const others = [...refused].filter(([id]) => !resized.has(id));
+    const unfit = [...refused].filter(([, rule]) => !OVERLAP_RULES.has(rule));
+    const round = others.length > 0 ? others : unfit.length > 0 ? unfit : laterOfOverlapping(state, [...refused]);
+    const rects = round.map(([id]) => objectRect(state.objects.get(id)!));
+    for (const [id, rule] of round) {
       const o = state.objects.get(id)!;
       const under = rule === UNDER_LANDMARK ? laid.find((l) => rectsOverlap(objectRect(l), objectRect(o)))?.id : undefined;
       take(o, rule, under);
     }
-    ids = idsNear(state, rects);
+    const deferred = round.length < refused.size ? [...refused.keys()].filter((id) => resized.has(id)) : [];
+    ids = [...new Set([...idsNear(state, rects), ...deferred])];
   }
+}
+
+/** Of `refused`, in map order, each that overlaps one before it that is kept; the first is always kept,
+ *  so the last of any group that overlaps comes off. All of `refused` when none overlap. */
+function laterOfOverlapping(state: GridState, refused: readonly (readonly [string, string])[]): (readonly [string, string])[] {
+  const kept: ReturnType<typeof objectRect>[] = [];
+  const later = refused.filter(([id]) => {
+    const r = objectRect(state.objects.get(id)!);
+    if (kept.some((k) => rectsOverlap(k, r))) return true;
+    kept.push(r);
+    return false;
+  });
+  return later.length > 0 ? later : [...refused];
 }
 
 /** `changes` with one entry per cell, in first-change order: what it held first and holds last. */
@@ -78,8 +98,12 @@ const centre = (r: LandmarkFootprint): MacroCoord => ({ x: r.x + r.width / 2, y:
  * then to none, never into a landmark's ground; every object a placement where it stands refuses comes off. Should the
  * rules still fail, every cell returns to the base and every object is planned afresh,
  * so the map the plan lands on, and the one it leaves, pass `rules/legality.ts:isLegalMap`.
+ * `resized` names the objects written at another footprint than their item's today, which keep
+ * their place over what they now reach.
  */
-export function clearUnderLandmarks(state: GridState, rules: RuleDispatcher, asSaved: readonly LandmarkFootprint[] = []): LandmarkClearance {
+export function clearUnderLandmarks(
+  state: GridState, rules: RuleDispatcher, asSaved: readonly LandmarkFootprint[] = [], resized: ReadonlySet<string> = new Set(),
+): LandmarkClearance {
   const cleared: LandmarkClearance = { objects: 0, cells: 0, restored: 0 };
   const laid = [...state.objects.values()].filter(isLaidLandmark);
   const rects = laid.map((l) => objectRect(l));
@@ -197,7 +221,7 @@ export function clearUnderLandmarks(state: GridState, rules: RuleDispatcher, asS
     }
     if (taken.length + cleared.cells === before) break;
   }
-  takeRefused(state, rules, laid, (o, rule, landmark) => {
+  takeRefused(state, rules, laid, resized, (o, rule, landmark) => {
     takeOff(o);
     affected.push({ object: clonePlacedObject(o), issue: landmark ? 'covered' : issueOf(rule), ...(landmark ? { landmark } : {}), rule });
   });

@@ -31,31 +31,31 @@ const TRIBUTARY_LENGTH = 16;
 export function tryFall(
   ground: WaterGround, at: MacroCoord, dir: Vec, width: number, tier: number,
 ): { band: MacroCoord[]; landing: MacroCoord[]; landsAt: number; at: MacroCoord; dir: Vec } | null {
-  const { t, grass, flat } = ground;
+  const { t, paintable, flat } = ground;
   if (tier < 1) return null;
   for (const d of [dir, left(dir), right(dir), [-dir[0], -dir[1]] as Vec]) {
     for (let w = width; w >= 1; w--) {
       const lip = { x: at.x + d[0], y: at.y + d[1] };
       const band = section(lip, d, w);
-      if (!atTier(t, grass, flat, boundsOfCells(band), tier)) continue;
+      if (!atTier(t, paintable, flat, boundsOfCells(band), tier)) continue;
       const p = perp(d);
       const lo = (w - 1) >> 1;
       const caps = [
         { x: lip.x + p[0] * (-lo - 1), y: lip.y + p[1] * (-lo - 1) },
         { x: lip.x + p[0] * (w - lo), y: lip.y + p[1] * (w - lo) },
       ];
-      if (!caps.every((c) => capsAt(t, grass, c, tier))) continue;
+      if (!caps.every((c) => capsAt(t, paintable, c, tier))) continue;
       const apron = { x: lip.x + d[0], y: lip.y + d[1] };
       const strip = boundsOfCells([
         ...section(apron, d, w),
         { x: apron.x + p[0] * (-lo - 1), y: apron.y + p[1] * (-lo - 1) },
         { x: apron.x + p[0] * (w - lo), y: apron.y + p[1] * (w - lo) },
       ]);
-      if (!uniform(t, grass, strip)) continue;
+      if (!uniform(t, paintable, strip)) continue;
       const landsAt = surfaceOf(t, apron.x, apron.y);
       if (landsAt < 0 || landsAt >= tier) continue;
       const landing = section(apron, d, w);
-      if (!cellsFit(t, grass, flat, landing, landsAt)) continue;
+      if (!cellsFit(t, paintable, flat, landing, landsAt)) continue;
       return { band, landing, landsAt, at: apron, dir: d };
     }
   }
@@ -71,7 +71,7 @@ export function tryFall(
  * fall.
  */
 export function companionFalls(input: StoryInput, mains: readonly StoryFall[]): StoryFall[] {
-  const { t, grass, flat, seed } = input;
+  const { t, paintable, flat, seed } = input;
   const out: StoryFall[] = [];
   for (const [k, main] of mains.entries()) {
     if (out.length >= COMPANION_MAX) break;
@@ -85,7 +85,7 @@ export function companionFalls(input: StoryInput, mains: readonly StoryFall[]): 
       const flows: Vec[] = alongX ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]];
       let cut: number | null = null;
       for (const flow of flows) {
-        cut = companionAt({ t, grass, flat }, at, flow, main.tier);
+        cut = companionAt({ t, paintable, flat }, at, flow, main.tier);
         if (cut !== null) break;
       }
       if (cut === null) continue;
@@ -100,11 +100,11 @@ export function companionFalls(input: StoryInput, mains: readonly StoryFall[]): 
 /** The level a 1-wide companion at `at` would pour onto, or null where it would pour onto anything
  *  but the story's own water, or where its own caps and back are not standing. */
 function companionAt(ground: WaterGround, at: MacroCoord, flow: Vec, tier: number): number | null {
-  const { t, grass } = ground;
+  const { t, paintable } = ground;
   if (!freeAt(ground, at.x, at.y, tier)) return null;
   const p = perp(flow);
   const caps = [{ x: at.x + p[0], y: at.y + p[1] }, { x: at.x - p[0], y: at.y - p[1] }];
-  if (!caps.every((c) => capsAt(t, grass, c, tier))) return null;
+  if (!caps.every((c) => capsAt(t, paintable, c, tier))) return null;
   // Behind it must stand at the band's own tier, or the companion shows a second, uncapped face.
   if (surfaceOf(t, at.x - flow[0], at.y - flow[1]) < tier) return null;
   const front = { x: at.x + flow[0], y: at.y + flow[1] };
@@ -115,7 +115,7 @@ function companionAt(ground: WaterGround, at: MacroCoord, flow: Vec, tier: numbe
   const strip = boundsOfCells([
     front, { x: front.x + p[0], y: front.y + p[1] }, { x: front.x - p[0], y: front.y - p[1] },
   ]);
-  return uniform(t, grass, strip) ? level : null;
+  return uniform(t, paintable, strip) ? level : null;
 }
 
 // --- the tributary ------------------------------------------------------------------------------
@@ -130,7 +130,7 @@ export function cutTributary(
   input: StoryInput, spine: readonly MacroCoord[], reaches: readonly StoryReach[],
   laid: readonly MacroCoord[],
 ): MacroCoord[] {
-  const { t, grass, flat, seed } = input;
+  const { t, paintable, flat, seed } = input;
   if (spine.length < 8) return [];
   const own = new Set(laid.map((c) => flatIndex(c.x, c.y, t.width)));
   const start = spine[Math.max(1, Math.floor(spine.length * 0.35))]!;
@@ -146,9 +146,9 @@ export function cutTributary(
         floodCells(t, branch, tier);
         return branch;
       }
-      if (!freeAt({ t, grass, flat }, at.x, at.y, tier)) break;
+      if (!freeAt({ t, paintable, flat }, at.x, at.y, tier)) break;
       const probe = [...branch, at];
-      if (!fitsBeside({ t, grass, flat }, probe, own, tier)) break;
+      if (!fitsBeside({ t, paintable, flat }, probe, own, tier)) break;
       branch.push(at);
       dir = seedHash01(seed ^ 0x77b1, k) < 0.35 ? (k % 2 === 0 ? left(dir) : right(dir)) : dir;
       at = { x: at.x + dir[0], y: at.y + dir[1] };

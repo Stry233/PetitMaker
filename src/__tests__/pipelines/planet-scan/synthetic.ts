@@ -245,3 +245,52 @@ export function hudFrame(
   }
   return data;
 }
+
+/** The zoom buttons' glyphs: the plus's and the minus's half length and stroke in calibrated frame
+ *  pixels. `CALIBRATED_GLYPHS` as the reference recordings draw them; `BOLD_GLYPHS` larger and
+ *  bolder, as other recordings of the game draw them. */
+export interface ZoomGlyphs {
+  readonly plus: { readonly half: number; readonly stroke: number };
+  readonly minus: { readonly half: number; readonly stroke: number };
+}
+export const CALIBRATED_GLYPHS: ZoomGlyphs = { plus: { half: 5, stroke: 3 }, minus: { half: 4.5, stroke: 2.5 } };
+export const BOLD_GLYPHS: ZoomGlyphs = { plus: { half: 6.5, stroke: 5 }, minus: { half: 5.5, stroke: 4.5 } };
+
+/**
+ * Draws the zoom buttons over `data` as the game does, independently of where the HUD check
+ * probes them: a disc in the discs' colour at each end of the zoom column, the zoom-in one holding a
+ * white plus and the zoom-out one a white minus, each pixel blended by the share of it covered.
+ * Centres and radius are the reference recordings' in the calibrated layout, kept at their offset
+ * from the HUD's left edge and the window's middle row, scaled, in `layout`.
+ */
+export function drawZoomButtons(data: Uint8ClampedArray, layout: HudLayout, glyphs: ZoomGlyphs): void {
+  const C = CALIBRATED_LAYOUT;
+  const s = layout.scale;
+  const cx = layout.left + (91.75 - C.left) * s;
+  const mid = (layout.top + layout.bottom) / 2;
+  const radius = 11.75 * s;
+  const white = [250, 250, 250];
+  const button = (cy: number, inGlyph: (dx: number, dy: number) => boolean) => {
+    for (let y = Math.floor(cy - radius); y < Math.ceil(cy + radius); y++) {
+      for (let x = Math.floor(cx - radius); x < Math.ceil(cx + radius); x++) {
+        let disc = 0;
+        let glyph = 0;
+        for (let sy = 0; sy < 4; sy++) {
+          for (let sx = 0; sx < 4; sx++) {
+            const dx = x + (sx + 0.5) / 4 - cx;
+            const dy = y + (sy + 0.5) / 4 - cy;
+            if (Math.hypot(dx, dy) > radius) continue;
+            if (inGlyph(dx / s, dy / s)) glyph++;
+            else disc++;
+          }
+        }
+        const i = (y * FW + x) * 4;
+        for (let c = 0; c < 3; c++) data[i + c] = Math.round((disc * HUD.discs.color[c]! + glyph * white[c]! + (16 - disc - glyph) * data[i + c]!) / 16);
+      }
+    }
+  };
+  const { plus, minus } = glyphs;
+  const arm = (along: number, across: number, g: { half: number; stroke: number }) => Math.abs(along) <= g.half && Math.abs(across) <= g.stroke / 2;
+  button(mid + (179 - (C.top + C.bottom) / 2) * s, (dx, dy) => arm(dx, dy, plus) || arm(dy, dx, plus));
+  button(mid + (322 - (C.top + C.bottom) / 2) * s, (dx, dy) => arm(dx, dy, minus));
+}

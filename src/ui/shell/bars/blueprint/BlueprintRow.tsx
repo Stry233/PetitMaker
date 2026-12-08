@@ -17,7 +17,7 @@ import { roleSize } from '../../../design/text-weight';
 import { RAIL, SHELF_TABS } from '../../units';
 import type { BarSurface } from '../bar-panel';
 import { TAB_ROW, namesIndent } from '../ShelfTabs';
-import { BATCH, CHOSEN, GAP, PAD, PAIR_GAP, STRIP, bodyHeight } from '../generate/generate-shelf';
+import { BATCH, CHOSEN, GAP, PAD, PAIR_GAP, STRIP, bodyHeight } from '../shelf-card';
 import { BinSquare, SwapFace } from './BinSquare';
 import { SCROLL, SEARCH } from '../objects/object-shelf';
 import { ShelfScrollbar, useShelfScrollbar } from '../ShelfScrollbar';
@@ -36,6 +36,8 @@ import { tourTargetAttr } from '../../../chrome/tour/steps';
 
 /** The row's id, which its scrollbar names as what it scrolls. */
 const ROW_ID = 'shell-blueprint-row';
+/** The field's narrowest, which New folder's pill may press it to, in css px. */
+const FIELD_MIN = SEARCH.h * 2;
 
 export function BlueprintRow({ model, surface }: { model: BlueprintShelfModel; surface: BarSurface }) {
   const t = useT();
@@ -92,14 +94,15 @@ export function BlueprintRow({ model, surface }: { model: BlueprintShelfModel; s
           flex: '0 1 auto', display: 'flex', alignItems: 'center', gap: SEARCH.group.gap, width: SEARCH.group.w,
           minWidth: SEARCH.h * 4 + SEARCH.group.gap, marginBottom: SEARCH.bottom,
         }}>
-          <NewFolderButton model={model} size={SEARCH.h} piece={piece('new-folder')} />
+          {/* Grown into its pill it takes the field's room down to the field's narrowest. */}
+          <NewFolderButton model={model} size={SEARCH.h} piece={piece('new-folder')} expands={{ room: SEARCH.w - FIELD_MIN }} />
           <ShelfSearchField
             value={model.query}
             onChange={model.setQuery}
             ariaLabel={t('shelf.search')}
             placeholder={t('shelf.search_ph')}
             wrapAttrs={piece('search')}
-            wrapStyle={{ flex: '1 1 0', minWidth: SEARCH.h * 3, width: 'auto', pointerEvents: 'auto' }}
+            wrapStyle={{ flex: '1 1 0', minWidth: FIELD_MIN, width: 'auto', pointerEvents: 'auto' }}
           />
         </div>
       </div>

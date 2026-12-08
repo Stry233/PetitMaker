@@ -6,7 +6,7 @@ import type { GridState, MacroCoord } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
 import type { BlockRef } from '../../../state/selection';
 import { getCell } from '../../../core/model/grid-model';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
+import { getPlacedObjectSize, objectElevation } from '../../../state/object-geometry';
 import { getCatalogItem } from '../../../state/catalog';
 import { isCoatingItem } from '../../../core/model/traits';
 import { arcMotion, arcOffset } from '../motion/group-arc';
@@ -36,8 +36,9 @@ export function paintSelection(
   // A placed blueprint is marked as one footprint in a house's brackets, whatever it holds.
   if (outline) { overlay.clearSelection(); overlay.showSelection(outline, PLACEMENT_GRID); return; }
   if (refs.length === 0) {
+    // A pick follows the selection it ended: clear first, since the 3D view's cell box leaves its object marks.
+    overlay.clearSelection();
     if (picked) overlay.showSelection({ x: picked.x, y: picked.y, w: 1, h: 1 }, PLACEMENT_GRID, { exact: true });
-    else overlay.clearSelection();
     return;
   }
   if (refs.length === 1) { paintOneBlock(overlay, gs, refs[0]!, showNumbers, false); return; }
@@ -66,7 +67,7 @@ function paintOneBlock(
     }
     overlay.showSelection(
       { x: obj.position.x, y: obj.position.y, w: size.w, h: size.h }, PLACEMENT_GRID,
-      { elevation: append || showNumbers ? undefined : obj.elevation, append, exact },
+      { elevation: append || showNumbers ? undefined : objectElevation(gs, obj), append, exact },
     );
   } else {
     const cell = getCell(gs.cells, block.x, block.y);
@@ -103,7 +104,7 @@ function paintRotationRing(
     const size = getPlacedObjectSize(obj);
     overlay.showSelection(
       { x: obj.position.x + m.dx, y: obj.position.y + m.dy, w: size.w, h: size.h }, PLACEMENT_GRID,
-      { elevation: append || showNumbers ? undefined : obj.elevation, append },
+      { elevation: append || showNumbers ? undefined : objectElevation(gs, obj), append },
     );
   }
 }

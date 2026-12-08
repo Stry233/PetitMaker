@@ -67,7 +67,6 @@ export function ScopeScreen({ onDone, onCancel, limit: liveLimit = null, help = 
       ...(allowed.includes('erase') ? [{ id: 'eraser', node: <ToolPill {...eraserPill}
         active={erasing} centre={toolPillCentre(1, erasing ? 1 : 0)} onSelect={() => run(eraserPill.commandId)} /> }] : []),
     ],
-    activePill: erasing ? 'eraser' : 'brush',
     options: [
       // A request offering one figure leaves nothing to choose.
       ...(erasing || shapes.length < 2 ? [] : [{ id: 'shape', node: <ShapeOptions value={shape} shapes={shapes}

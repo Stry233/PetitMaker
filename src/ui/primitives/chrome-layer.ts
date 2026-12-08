@@ -30,7 +30,7 @@ export function useChromeLift(control?: number, touch?: boolean): ChromeLift {
  * `useChromeLift` at the gliding scale (`design/scale.tsx:useGlidingScale`): the lift of an open
  * surface standing on the window, which re-renders once a frame while the UI zoom's follow glides, so
  * its zoom, weights and every placement or cap it divides by that zoom glide with the frame. An
- * input-mode switch steps them; the chrome's morph carries the surface (`primitives/morph.ts`).
+ * input-mode switch steps them; the chrome's morph carries the surface (`primitives/morph`).
  */
 export function useGlidingChromeLift(control?: number, touch?: boolean, active = true): ChromeLift {
   const zoom = liftOf(useScaleView(useGlidingScale(active)), control, touch);

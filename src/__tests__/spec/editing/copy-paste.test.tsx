@@ -6,10 +6,9 @@
  * store holds; a cell is ten screen pixels.
  */
 import { describe, expect, beforeEach, afterEach } from 'vitest';
-import { render, cleanup, act, screen as page, fireEvent, within } from '@testing-library/react';
+import { render, cleanup, act, screen as page, fireEvent } from '@testing-library/react';
 import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
-import { DeletePopover } from '../../../ui/chrome/floating/DeletePopover';
-import { I18nProvider, translate } from '../../../i18n/context';
+import { I18nProvider } from '../../../i18n/context';
 import { useRef } from 'react';
 import { spec } from '../../_support/spec';
 import { world, rect, TerrainType, type SpecWorld } from '../_world';
@@ -24,6 +23,7 @@ import { installClipboardBridge, pasteAtCell } from '../../../editor/editing/cli
 import { runCommand } from '../../../editor/commands/run';
 import { installSelectionViewSync } from '../../../view/shared/overlay/selection-view-sync';
 import { encodeArrangement } from '../../../io/clipboard/payload';
+import { translateFor } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import { armedItemOf } from '../../../state/editing/edit-mode';
 import { selectedObjectIds } from '../../../state/selection';
@@ -41,6 +41,7 @@ const DAISY = 'flower-daisy';
 const ROAD = 'path-overgrown-dirt';
 const CABIN = 'building-forest-cabin';
 const RAMP = 'ramp-park-steps';
+const SIDEBOARD = 'furniture-afternoon-faceted-sideboard';
 const noop = (): void => {};
 /** The selection marks the overlay was last told to draw: the rects of `showSelection` since the
  *  last `clearSelection`, on the grid each lies on. */
@@ -209,8 +210,9 @@ describe('pasting at a picked block', () => {
     select(...flowers);
     key('selection.copy');
     toasts = [];
-    // Four wide from two cells left of the original row, the copy would cover its first two flowers.
-    const block = { x: origin.x - 2, y: origin.y };
+    // Four wide from one cell left of the original row, the copy would cover its first three
+    // flowers, each under a different flower.
+    const block = { x: origin.x - 1, y: origin.y };
     press(block);
     expect(s().pickedCell).toEqual(block);
     const before = w.state.objects.size;
@@ -267,7 +269,7 @@ describe('pasting at a picked block', () => {
     plateau(w, { x: origin.x + 6, y: origin.y + 3 }, 8, 6, 2);
     const stopSync = installSelectionViewSync();
     try {
-      render(<I18nProvider><SelectionCard /><DeletePopover /></I18nProvider>);
+      render(<I18nProvider><SelectionCard /></I18nProvider>);
       select(...flowers);
       key('selection.copy');
       // Late in object cell `block`, nearer the next half-cell point: the terrain cell holding that
@@ -288,15 +290,13 @@ describe('pasting at a picked block', () => {
       expect(copy.map((o) => [o.catalogId, o.position.x - block.x, o.position.y - block.y, o.elevation]))
         .toEqual([[ROSE, 0, 0, 2], [DAISY, 1, 0, 2], [ROSE, 2, 0, 2], [DAISY, 3, 0, 2]]);
       expect(toasts.filter((t) => t.includes('nearby'))).toEqual([]);
-      // Delete on the card still lowers the mountain cell it names.
+      // Delete on the card lowers the mountain cell it names at once.
       act(() => press({ x: cell.x, y: cell.y + 2 }));
       const [lowered] = s().selection;
       expect(lowered?.kind).toBe('terrain');
       if (lowered?.kind !== 'terrain') return;
       // The card for the pasted copy may still be leaving; the live one is last.
       act(() => { fireEvent.click(page.getAllByTestId('handle-delete').at(-1)!); });
-      const ask = page.getByRole('dialog', { name: translate('delete.confirm_terrain') });
-      act(() => { fireEvent.click(within(ask).getByRole('button', { name: translate('delete.confirm_btn') })); });
       expect(w.state.cells[lowered.y]![lowered.x]!.terrain?.elevation).toBe(1);
     } finally { stopSync(); }
   });
@@ -591,5 +591,136 @@ describe('roads in a copy', () => {
     const pasted = [...w.state.objects.values()].filter((o) => o.position.y === origin.y + 5);
     expect(pasted.map((o) => o.catalogId).sort()).toEqual([ROAD, ROSE].sort());
     expect(pasted.every((o) => o.elevation === 1)).toBe(true);
+  });
+});
+
+describe('pasting onto the same objects', () => {
+  const merged = (n: number) => translateFor('en', 'paste.merged', { n });
+  const mergedAll = translateFor('en', 'paste.merged_all');
+  const nearby = translateFor('en', 'paste.nearby');
+  const line = (w: SpecWorld, y: number) => [...w.state.objects.values()].filter((o) => o.position.y === y && !o.locked)
+    .sort((a, b) => a.position.x - b.position.x).map((o) => o.catalogId);
+
+  spec('EDIT-57', 'a copy laid over the same objects merges into them, places the rest where it was asked, and says how many merged', () => {
+    const { w, at: origin, flowers } = row();
+    select(...flowers);
+    key('selection.copy');
+    toasts = [];
+    const before = w.state.objects.size;
+    // Two cells right of the original, the copy's first two flowers fall on the original's last two.
+    pasteAtCell({ x: origin.x + 2, y: origin.y });
+    expect(line(w, origin.y)).toEqual([ROSE, DAISY, ROSE, DAISY, ROSE, DAISY]);
+    const copy = added(w, before);
+    expect(copy.map((o) => o.position.x - origin.x), 'only the rest is placed').toEqual([4, 5]);
+    expect(flowers.every((f) => w.object(f.id)), 'the originals stand as they were').toBe(true);
+    expect(selected().sort(), 'the merged originals and the new flowers are the selection')
+      .toEqual([flowers[2]!.id, flowers[3]!.id, ...copy.map((o) => o.id)].sort());
+    expect(toasts).toEqual([merged(2)]);
+  });
+
+  spec('EDIT-57', 'an object facing another way is not the same: the copy goes nearby whole, as before', () => {
+    const w = world();
+    const origin = w.openGround(12, 8);
+    const sideboard = w.object(w.place(SIDEBOARD, origin.x, origin.y).id!)!;
+    const turned = w.object(w.place(SIDEBOARD, origin.x + 4, origin.y, { rotation: 90 }).id!)!;
+    expect([sideboard.rotation, turned.rotation]).toEqual([0, 90]);
+    open(w);
+    select(sideboard);
+    key('selection.copy');
+    toasts = [];
+    const before = w.state.objects.size;
+    pasteAtCell(turned.position);
+    const copy = added(w, before);
+    expect(copy, 'the copy is placed whole').toHaveLength(1);
+    expect(copy[0]!.position, 'beside, not on, the turned sideboard').not.toEqual(turned.position);
+    expect(w.object(turned.id)).toEqual(turned);
+    expect(toasts).toEqual([nearby]);
+  });
+
+  spec('EDIT-57', 'a copy whose rest does not fit after merging goes nearby whole, merging nothing', () => {
+    const { w, at: origin, flowers } = row();
+    // A daisy where the copy's first new rose would go.
+    const blocker = placeItem(w, DAISY, { x: origin.x + 4, y: origin.y })!;
+    open(w);
+    select(...flowers);
+    key('selection.copy');
+    toasts = [];
+    const before = w.state.objects.size;
+    pasteAtCell({ x: origin.x + 2, y: origin.y });
+    const copy = added(w, before);
+    expect(copy, 'the whole copy is placed').toHaveLength(4);
+    expect(overlaps(outline(copy), outline([...flowers, blocker])), 'on open ground').toBe(false);
+    expect(toasts).toEqual([nearby]);
+  });
+
+  spec('EDIT-54', 'a plain Ctrl+V with nothing picked still lays the copy beside the original, merging nothing', async () => {
+    const { w, flowers } = row();
+    select(...flowers);
+    key('selection.copy');
+    toasts = [];
+    const before = w.state.objects.size;
+    await pasteKey();
+    const copy = added(w, before);
+    expect(copy, 'a whole new copy').toHaveLength(4);
+    expect(overlaps(outline(copy), outline(flowers))).toBe(false);
+    expect(touches(outline(copy), outline(flowers))).toBe(true);
+    expect(selected().sort()).toEqual(copy.map((o) => o.id).sort());
+    expect(toasts).toEqual([]);
+  });
+
+  spec('EDIT-72', 'one undo takes back a merged paste and gives back the selection before it', async () => {
+    const { w, at: origin, flowers } = row();
+    select(...flowers);
+    key('selection.copy');
+    const before = w.fingerprint();
+    const count = w.state.objects.size;
+    expect(await runCommand('selection.paste', { x: origin.x + 2, y: origin.y })).toMatchObject({ ok: true });
+    expect(w.state.objects.size).toBe(count + 2);
+    expect(selected()).toHaveLength(4);
+    key('history.undo');
+    expect(w.fingerprint(), 'the map as it was').toBe(before);
+    expect(selected(), 'the selection before the paste').toEqual(flowers.map((f) => f.id));
+  });
+
+  spec('EDIT-57', 'a copy laid exactly on the same objects places nothing, keeps a locked one locked, selects the originals and says nothing new was placed', () => {
+    const { w, at: origin, flowers } = row();
+    select(...flowers);
+    key('selection.copy');
+    w.state.objects.set(flowers[0]!.id, { ...flowers[0]!, locked: true });
+    s().clearSelection();
+    toasts = [];
+    const before = w.fingerprint();
+    pasteAtCell(origin);
+    expect(w.fingerprint(), 'nothing changes').toBe(before);
+    expect(w.object(flowers[0]!.id)?.locked, 'the locked rose stays locked').toBe(true);
+    expect(selected().sort(), 'the originals are the selection').toEqual(flowers.map((f) => f.id).sort());
+    expect(toasts).toEqual([mergedAll]);
+  });
+
+  spec('EDIT-57', 'in a region painted over the original and two cells on, Ctrl+V merges the copy where it adds pieces, not where it adds none', async () => {
+    const { w, at: origin, flowers } = row();
+    select(...flowers);
+    key('selection.copy');
+    toasts = [];
+    s().setEditMode({ mode: 'generate' });
+    s().setRegion(rect(origin, 6, 1), 'generator');
+    await pasteKey();
+    expect(line(w, origin.y)).toEqual([ROSE, DAISY, ROSE, DAISY, ROSE, DAISY]);
+    expect(toasts).toEqual([merged(2)]);
+  });
+
+  spec('EDIT-60', 'a Ctrl+drag copy dropped over the same objects merges into them and places the rest', () => {
+    const { w, at: origin, flowers } = row();
+    select(...flowers);
+    const before = w.state.objects.size;
+    holdCtrl(true);
+    press(flowers[0]!.position, { x: origin.x + 1, y: origin.y }, { x: origin.x + 2, y: origin.y });
+    holdCtrl(false);
+    expect(line(w, origin.y)).toEqual([ROSE, DAISY, ROSE, DAISY, ROSE, DAISY]);
+    const copy = added(w, before);
+    expect(copy).toHaveLength(2);
+    expect(selected().sort()).toEqual([flowers[2]!.id, flowers[3]!.id, ...copy.map((o) => o.id)].sort());
+    w.undo();
+    expect(w.state.objects.size, 'one undo step').toBe(before);
   });
 });

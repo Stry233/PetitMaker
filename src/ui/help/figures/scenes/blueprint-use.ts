@@ -211,4 +211,4 @@ const bpdelete: HelpScene = {
   },
 };
 
-export const BLUEPRINT_USE_SCENES: Record<string, HelpScene> = { bpwhole, bpnarrow, bpgroupturn, bpcopywhole, bpcopykind, bpdelete };
+export const BLUEPRINT_USE_SCENES = { bpwhole, bpnarrow, bpgroupturn, bpcopywhole, bpcopykind, bpdelete } satisfies Record<string, HelpScene>;

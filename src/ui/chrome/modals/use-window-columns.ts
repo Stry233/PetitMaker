@@ -8,6 +8,11 @@ import { useWindowCard } from '../../primitives/Window';
  *  so no landscape window switches at this value. */
 export const TWO_COLUMNS_FROM = 600;
 
+/** The body width, in css px, below which a window's two choices stand one above the other across
+ *  the body. A phone held upright (a body of about 326) stacks them; an upright tablet (about 756),
+ *  Import planet's chooser on a wide screen (472) and a phone held sideways keep them side by side. */
+export const PAIR_STACKS_BELOW = 440;
+
 /** The height, in css px, of a picture standing above its form in a one-column window body. */
 export const STACKED_PREVIEW_HEIGHT = 150;
 
@@ -45,7 +50,8 @@ export function useWindowColumns(threshold = TWO_COLUMNS_FROM): readonly [1 | 2,
 }
 
 /** The same switch for a window that sizes its card to its own layout, read from the room the card
- *  may take (`ModalShell.tsx:useWindowRoom`) rather than from a body that would follow the choice. */
+ *  may take (`ModalShell.tsx:useWindowRoom`) rather than from a body that would follow the choice.
+ *  It reads the room only from inside the `ModalShell`; called above it, it finds none and keeps two. */
 export function useRoomColumns(threshold: number): 1 | 2 {
   const room = useWindowRoom() ?? 0;
   return room > 0 && room < threshold ? 1 : 2;

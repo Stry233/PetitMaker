@@ -2,7 +2,7 @@
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import type { EventBus } from '../../core/commands/event-bus';
 import { onMapEdited } from '../../core/commands/map-edits';
-import { coalesceToFrame } from '../../platform/async/after-paint';
+import { onMapEditedPerFrame } from '../../platform/async/after-paint';
 import type { EditorEvents } from '../../state/editing/events';
 
 /**
@@ -24,8 +24,5 @@ export function watchUndoDepth(
   opts: { frame?: boolean } = {},
 ): () => void {
   const notify = () => onDepth(executor.historyDepth());
-  if (!opts.frame) return onMapEdited(bus, notify);
-  const coalesced = coalesceToFrame(notify);
-  const off = onMapEdited(bus, coalesced.run);
-  return () => { coalesced.cancel(); off(); };
+  return opts.frame ? onMapEditedPerFrame(bus, notify) : onMapEdited(bus, notify);
 }

@@ -2,11 +2,15 @@
  *  its role (`io/blueprint/format.ts:BuiltInFolder`); a folder named as typed is the player's own and
  *  allows everything. What a blueprint or a selection of them offers stands beside it. */
 import { builtInFolderOf, type BuiltInFolder } from '../../../io/blueprint';
-import { SUPPORTS_JSON_FILES } from '../../../platform/build/edition';
+import { SUPPORTS_DOWNLOADS, SUPPORTS_JSON_FILES } from '../../../platform/build/edition';
 import { shownBlueprints } from './names';
 
+/** Whether this edition shares blueprints at all: as a file where it writes files, as images where it
+ *  downloads them. */
+export const SHARES_BLUEPRINTS = SUPPORTS_JSON_FILES || SUPPORTS_DOWNLOADS;
+
 /** What a folder's own menu may do to it, in the menu's order. */
-export type FolderVerb = 'rename' | 'export' | 'delete';
+export type FolderVerb = 'rename' | 'share' | 'delete';
 
 interface FolderTraits { readonly rename: boolean; readonly delete: boolean; readonly own: boolean }
 
@@ -23,21 +27,21 @@ const traitsOf = (folder: string): FolderTraits => {
   return builtIn ? ROLES[builtIn.role] : TYPED;
 };
 
-/** What folder `folder` lets the player do to it, in its menu's order: Export only where the edition
- *  writes files and the folder holds a blueprint. */
+/** What folder `folder` lets the player do to it, in its menu's order: Share only where the edition
+ *  shares blueprints and the folder holds one. */
 export function blueprintFolderVerbs(folder: string): readonly FolderVerb[] {
   const traits = traitsOf(folder);
-  const exports = SUPPORTS_JSON_FILES && shownBlueprints().some((r) => r.folder === folder);
-  return [...(traits.rename ? ['rename' as const] : []), ...(exports ? ['export' as const] : []), ...(traits.delete ? ['delete' as const] : [])];
+  const shares = SHARES_BLUEPRINTS && shownBlueprints().some((r) => r.folder === folder);
+  return [...(traits.rename ? ['rename' as const] : []), ...(shares ? ['share' as const] : []), ...(traits.delete ? ['delete' as const] : [])];
 }
 
 /** What the menu of one blueprint or of a selection may do to them, in the menu's order. */
-export type BlueprintVerb = 'rename' | 'move' | 'export' | 'delete';
+export type BlueprintVerb = 'rename' | 'move' | 'share' | 'delete';
 
-/** What the menu of `count` blueprints offers, in its order: Rename for one alone, and Export only
- *  where the edition writes files. */
+/** What the menu of `count` blueprints offers, in its order: Rename for one alone, and Share only
+ *  where the edition shares blueprints. */
 export function blueprintVerbs(count: number): readonly BlueprintVerb[] {
-  return [...(count === 1 ? ['rename' as const] : []), 'move', ...(SUPPORTS_JSON_FILES ? ['export' as const] : []), 'delete'];
+  return [...(count === 1 ? ['rename' as const] : []), 'move', ...(SHARES_BLUEPRINTS ? ['share' as const] : []), 'delete'];
 }
 
 /** Whether folder `folder` holds the player's own blueprints, where a save goes when it is open:

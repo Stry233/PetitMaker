@@ -26,7 +26,7 @@ import { ChevronIcon, WarningIcon } from '../../../primitives/line-glyphs';
 import { cssMotion } from '../../../design/motion';
 import { pressCommand } from '../../../../editor/commands/run';
 import { useEditorStore } from '../../../../state/store';
-import { notesOpenable } from '../../../../state/slices/shell';
+import { notesOpenable } from '../../../../state/tour-gates';
 
 /** Settings only — the modal renders the fixed footer (Cancel / Export) outside the scroll region. */
 export function ExportControls({ options, setOptions, notes, setNotes, summary, footerSamples, artStyle, initialOpen = false, checkingFields = [], refusedFields = [], reviewLabel = '', titleLocked = false, descriptionLocked = false }: {
@@ -146,7 +146,8 @@ export function ExportControls({ options, setOptions, notes, setNotes, summary, 
   );
 }
 
-const capStyle: CSSProperties = { ...roleFont('subhead'), color: skin.muted };
+/** A group's caption over its controls. */
+export const capStyle: CSSProperties = { ...roleFont('subhead'), color: skin.muted };
 /** Shared warning treatment for unavailable share codes. */
 export function CodeWarn({ text }: { text: string }) {
   return (
@@ -180,7 +181,7 @@ function Field({ label, help, children }: { label: string; help?: string; childr
   return <div style={{ display: 'flex', flexDirection: 'column', gap: FIELD_CAPTION_GAP }}><span style={fieldCaption}>{label}{help && <HelpBubble text={help} />}</span>{children}</div>;
 }
 /** A label and its control on one line, the control at the end. */
-function Row({ children }: { children: React.ReactNode }) {
+export function Row({ children }: { children: React.ReactNode }) {
   return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>{children}</div>;
 }
 /** A row's label, with its help bubble when it has one. */

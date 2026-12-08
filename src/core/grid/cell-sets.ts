@@ -3,7 +3,25 @@
 // store — the caller has already decided which cells it means.
 import type { MacroCoord } from '../base/coords';
 import { NEIGHBORS4, NEIGHBORS8 } from './directions';
-import { flatIndex } from './rect';
+import { cellKey, flatIndex } from './rect';
+
+/** The piece of `cells` (keyed by `rect.ts:cellKey`) that holds `start`, joined through the
+ *  8-neighbourhood. */
+export function piece8(start: MacroCoord, cells: ReadonlySet<string>): Set<string> {
+  const piece = new Set<string>([cellKey(start.x, start.y)]);
+  const queue: MacroCoord[] = [start];
+  for (let q = 0; q < queue.length; q++) {
+    const c = queue[q]!;
+    for (const [dx, dy] of NEIGHBORS8) {
+      const next = { x: c.x + dx, y: c.y + dy };
+      const k = cellKey(next.x, next.y);
+      if (piece.has(k) || !cells.has(k)) continue;
+      piece.add(k);
+      queue.push(next);
+    }
+  }
+  return piece;
+}
 
 /** The rounded centroid of a flat-index cell list on a `width`-wide grid. Callers guarantee a non-empty
  *  list (the zone-assembly path, which can see an empty zone, keeps its own `Math.max(1, …)` guard). */

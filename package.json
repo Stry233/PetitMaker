@@ -1,7 +1,7 @@
 {
   "name": "petitmaker",
   "private": true,
-  "version": "2.2.1219",
+  "version": "2.3.568",
   "type": "module",
   "homepage": "https://petitmaker.cc/",
   "repository": {
@@ -44,7 +44,8 @@
     "legal:headers:check": "vite-node scripts/generate-headers.mts --check",
     "legal:validate": "vite-node scripts/validate-legal-release.mts",
     "dev:lite": "vite --mode lite",
-    "build:lite": "tsc -p tsconfig.json && vite build --mode lite && vite-node scripts/package-lite.mts"
+    "build:lite": "tsc -p tsconfig.json && vite build --mode lite && vite-node scripts/package-lite.mts",
+    "build:taptap": "tsc -p tsconfig.json && PETIT_WEB_HOST=taptap vite build && vite-node scripts/package-taptap.mts"
   },
   "dependencies": {
     "@2toad/profanity": "3.3.0",

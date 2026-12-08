@@ -13,7 +13,7 @@ import {
 } from '../../../../editor/session/planet-switch';
 import { hasOriginalTerrain } from '../../../../core/model/template';
 import {
-  downloadPlanetFile, duplicatePlanetEntry, importPlanetFile, removePlanetEntry, type PlanetEntry,
+  downloadPlanetFile, importPlanetFile, shownPlanetEntries, type PlanetEntry,
 } from '../../../../editor/session/planet-library';
 import { useMapDerived } from '../../../session/use-map-derived';
 import { useUndoDepth } from '../../../session/use-undo-depth';
@@ -232,9 +232,14 @@ function ChangePlanetBody(
   // A planet file handed over by another import surface is read as From a planet file reads one.
   useHandedImport('planet', takesHandedFiles && open, (file) => { void importFile(file); });
 
+  // The command awaits nothing, so the copy is listed as the press returns: the one entry the
+  // library did not list before.
+  const listedPlanetIds = () => shownPlanetEntries(locale).map((entry) => entry.entryId);
   const duplicate = (e: PlanetEntry) => {
-    const copy = duplicatePlanetEntry(e);
-    if (copy) choose(copy.entryId);
+    const before = new Set(listedPlanetIds());
+    pressCommand('planets.duplicate', { planet: e.entryId });
+    const copy = listedPlanetIds().find((id) => !before.has(id));
+    if (copy) choose(copy);
   };
 
   const rename = (e: PlanetEntry, name: string) => {
@@ -244,7 +249,8 @@ function ChangePlanetBody(
 
   const remove = (e: PlanetEntry) => {
     setAsking(null);
-    if (removePlanetEntry(e)) setChosenKey(null);
+    pressCommand('planets.remove', { planet: e.entryId });
+    if (!listedPlanetIds().includes(e.entryId)) setChosenKey(null);
   };
 
   const chunks = chunkCount(chosen.template);
@@ -296,12 +302,12 @@ function ChangePlanetBody(
                 columns === 2 ? (
                   <div ref={splitRef} data-columns={columns} style={splitStyle}>{[picker, preview]}</div>
                 ) : (
-                  <WindowBody>
+                  <WindowBody clipped={body.gliding}>
                     <div ref={splitRef} data-columns={columns} style={stackedSplitStyle}>{[preview, picker]}</div>
                   </WindowBody>
                 )
               ) : (
-                <WindowBody>
+                <WindowBody clipped={body.gliding}>
                   <PlanetStartStep target={chosen.template} offered={offered} preview={carryPreview} start={start} onStart={setStart}
                     hasBuild={hasBuild} labelledBy={titleId} />
                 </WindowBody>

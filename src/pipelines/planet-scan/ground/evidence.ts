@@ -137,6 +137,9 @@ export interface CellEvidence {
    *  temporal standard deviation of lightness over trusted positions, and the mean still-run
    *  deviation in grey levels; each 0 where unseen. */
   readonly weight: Float32Array;
+  /** Per cell, the largest weight one frame gave its centre: a cell seen only near the views' edges
+   *  stays low however many frames saw it. */
+  readonly peak: Float32Array;
   readonly lab: { readonly l: Float32Array; readonly a: Float32Array; readonly b: Float32Array };
   readonly saturation: Float32Array;
   readonly lightnessDeviation: Float32Array;
@@ -158,6 +161,7 @@ export class EvidenceAccumulator {
   private readonly pA: Float32Array;
   private readonly pB: Float32Array;
   private readonly cWeight: Float32Array;
+  private readonly cPeak: Float32Array;
   private readonly cL: Float32Array;
   private readonly cA: Float32Array;
   private readonly cB: Float32Array;
@@ -200,6 +204,7 @@ export class EvidenceAccumulator {
     this.pA = new Float32Array(points);
     this.pB = new Float32Array(points);
     this.cWeight = new Float32Array(cells);
+    this.cPeak = new Float32Array(cells);
     this.cL = new Float32Array(cells);
     this.cA = new Float32Array(cells);
     this.cB = new Float32Array(cells);
@@ -306,6 +311,7 @@ export class EvidenceAccumulator {
             this.iB[cell]! += iw * lab[2]!;
             if (sx !== CENTRE || sy !== CENTRE) continue;
             this.cWeight[cell]! += wt;
+            if (wt > this.cPeak[cell]!) this.cPeak[cell] = wt;
             this.cL[cell]! += wt * l;
             this.cA[cell]! += wt * lab[1]!;
             this.cB[cell]! += wt * lab[2]!;
@@ -440,13 +446,19 @@ export class EvidenceAccumulator {
     }
     for (let c = 0; c < k; c++) for (let q = 0; q < 3; q++) centres[c * 3 + q] = count[c]! > 0 ? centres[c * 3 + q]! / count[c]! : 0;
     const classes = nameSurfaces(centres, { ...raster, vote: (c, i) => pVotes[i * k + c]! });
+    // The grass's own colour is never water's here: grass a scan stops on short of its coast lies
+    // where the cut gives it to the sea, and can name that colour sea.
+    const onGrass = new Float64Array(k);
+    for (let i = 0; i < points; i++) if (regions.surface[i] === GRASS) for (let c = 0; c < k; c++) onGrass[c]! += pVotes[i * k + c]!;
+    let lawn = 0;
+    for (let c = 1; c < k; c++) if (onGrass[c]! > onGrass[lawn]!) lawn = c;
     for (let i = 0; i < points; i++) {
       if (regions.surface[i] !== GRASS) continue;
       let all = 0;
       let sea = 0;
       for (let c = 0; c < k; c++) {
         all += pVotes[i * k + c]!;
-        if (classes[c] === SEA) sea += pVotes[i * k + c]!;
+        if (classes[c] === SEA && c !== lawn) sea += pVotes[i * k + c]!;
       }
       const share = all > 0 ? sea / all : 0;
       if (!(share > pSea[i]!)) continue;
@@ -480,6 +492,7 @@ export class EvidenceAccumulator {
       sub: S,
       points: { width: this.pw, height: this.ph, weight: pWeight, sea: pSea, grass: pGrass, seaObject, lightness: pLight, a: pA, b: pB },
       weight: this.cWeight,
+      peak: this.cPeak,
       lab: { l: this.cL, a: this.cA, b: this.cB },
       saturation: this.cSat,
       lightnessDeviation: deviation,

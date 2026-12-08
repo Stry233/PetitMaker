@@ -20,6 +20,7 @@ import { cellsOrRect, smoothEdges, PAINT_TERRAINS, TRIM_STYLES } from './geometr
 import { bool, int, obj, oneOf, req } from './schema';
 import { defineTool } from './spec';
 import { runStroke } from './stroke';
+import { TOOL_LIMITS } from './defaults';
 import { zoneArea, zoneArg } from './zone-area';
 import { BUILDABLE_ZONES, lockedNote } from './game-terms';
 
@@ -43,7 +44,7 @@ export const paintTerrainTool = defineTool({
     if (typeof zoned === 'string') return argError(zoned);
     const asked = zoned ?? drawn;
     if (asked.length === 0) return geometryError(input, 'area');
-    if (asked.length > 4000) return argError('too many cells in one call (max 4000), split the edit into smaller areas.');
+    if (asked.length > TOOL_LIMITS.paintCells) return argError(`too many cells in one call (max ${TOOL_LIMITS.paintCells}), split the edit into smaller areas.`);
     const { elevation } = input;
     const zoneClip = clipPaintable(terrainUnder(asked, state), state);
     if (zoneClip.cells.length === 0) return offZoneError();

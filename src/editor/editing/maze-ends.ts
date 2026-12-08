@@ -8,11 +8,36 @@ import { TERRAIN_GRID } from '../../core/game/profile';
 import { cellSet } from '../../core/grid/grids';
 import type { GridState, MacroCoord } from '../../core/model/types';
 import type { ResolvedMazeGates } from '../../tools/generation/recipe';
-import type { MazeEnd } from '../../tools/generation/maze';
+import {
+  defaultMazeGates, latticeField, mazeFootprint, onRing, resolveEnd, type MazeEnd, type MazeFootprint,
+} from '../../tools/generation/maze';
 import { host } from '../host/host';
 import type { Outcome } from '../operations';
-import { defaultGatesOn, mazeFootprintOn, mazeMarks, snapMazeEnd, type MazeMarks } from './generate-batch';
+import { currentEditor } from '../session/context';
 import { createSignal } from '../../core/base/signal';
+
+/** The maze's two marks over the map, each a hole on the outer ring or a target inside. */
+export interface MazeMarks { entrance: MazeEnd | null; exit: MazeEnd | null }
+
+/** Where a maze over `scope` lays its lattice; null where none fits. */
+export function mazeFootprintOn(grid: GridState | null, scope: MacroCoord[] | null, corridorWidth: number): MazeFootprint | null {
+  return grid ? mazeFootprint(grid, scope, corridorWidth) : null;
+}
+
+/** The marks `gates` stand at on the footprint. */
+export function mazeMarks(grid: GridState, footprint: MazeFootprint, gates: ResolvedMazeGates): MazeMarks {
+  const field = latticeField(grid, footprint);
+  const endOf = (c: MacroCoord | null): MazeEnd | null => (c ? { cell: c, kind: onRing(field, c.x, c.y) ? 'hole' : 'target' } : null);
+  return { entrance: endOf(gates.entrance), exit: endOf(gates.exit) };
+}
+
+/** Where a mark dragged to `cell` snaps on the live map's lattice; null where it cannot stand. */
+function snapMazeEnd(scope: MacroCoord[] | null, corridorWidth: number, cell: MacroCoord): MazeEnd | null {
+  const kit = currentEditor();
+  if (!kit) return null;
+  const fp = mazeFootprint(kit.state, scope, corridorWidth);
+  return fp ? resolveEnd(latticeField(kit.state, fp), cell) : null;
+}
 
 type MazeEndId = 'entrance' | 'exit';
 
@@ -90,7 +115,7 @@ export function createMazeEnds(): MazeEndsController {
     if (!inputs.maze || !customEnds) return null;
     if (chosen) return chosen;
     const fp = footprintOf(inputs);
-    return fp ? defaultGatesOn(fp) : null;
+    return fp ? defaultMazeGates(fp) : null;
   }
 
   return {

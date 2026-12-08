@@ -5,7 +5,11 @@
  */
 import { watchBackStack } from '../back/back-out';
 import { watchBackGesture } from '../../platform/input/back-gesture';
-import type { GridState } from '../../core/model/types';
+import type { GridState, ValidationError } from '../../core/model/types';
+import { onMapEdited } from '../../core/commands/map-edits';
+import { showToast } from '../../platform/channels/toast-bus';
+import { translate } from '../../i18n/context';
+import { refusalKey, ruleToast } from '../../i18n/terms/rule-copy';
 import { DEFAULT_MAP } from '../../config/maps';
 import { useEditorStore } from '../../state/store';
 import { setReducedMotion } from '../../platform/channels/motion-state';
@@ -39,6 +43,7 @@ import { watchUncheckedPlanetNames } from './planet-library';
 import { offerTourAtStart } from './tour';
 import { openFresh } from './planet-switch';
 import { watchStartChoice } from './start-choice';
+import { watchPointerRegion } from './pointer-region';
 import { hasOriginalTerrain } from '../../core/model/template';
 
 /** Resolves the motion preference against the device's own setting and publishes the effective
@@ -149,8 +154,7 @@ function installAutosaveTriggers(): () => void {
     const { gridState: map, planetSession, repairSession } = useEditorStore.getState();
     if (map && !planetSession && !repairSession) autosave.schedule(map);
   };
-  bus.on('cells-changed', save);
-  bus.on('objects-changed', save);
+  const offEdits = onMapEdited(bus, save);
   // A stroke folding into its one step changes the saved history and not the map. Only a change in
   // the map's step count is saved, so a selection step is no edit, and never over a session on offer.
   let steps = useEditorStore.getState().commandExecutor?.historyDepth();
@@ -164,16 +168,13 @@ function installAutosaveTriggers(): () => void {
   const initial = useEditorStore.getState();
   autosave.setHeld(initial.tourBorrow !== null);
   if (initial.gridState && !initial.planetSession) autosave.schedule(initial.gridState, 'initialize');
-  // The live map's notes are replaced on the map itself, so the last ones seen are kept here.
-  let notes = initial.gridState?.notes;
   const offStore = useEditorStore.subscribe((next, previous) => {
     if (next.tourBorrow !== previous.tourBorrow) autosave.setHeld(next.tourBorrow !== null);
-    const notesChanged = next.gridState?.notes !== notes;
-    notes = next.gridState?.notes;
     if (!next.gridState || next.planetSession || next.repairSession) return;
     const was = previous.repairSession;
     if (was?.phase === 'hand' && next.gridState === was.cancelTo?.gridState) return;
-    if (next.gridState !== previous.gridState || next.annotationsEpoch !== previous.annotationsEpoch || notesChanged) {
+    if (next.gridState !== previous.gridState || next.annotationsEpoch !== previous.annotationsEpoch
+      || next.mapNotesEpoch !== previous.mapNotesEpoch) {
       // A map opened while the saved session is still on offer, as the start question's answer
       // opens one, is written only where it holds something, so a fresh map never replaces the save.
       const opened = next.gridState !== previous.gridState;
@@ -181,7 +182,7 @@ function installAutosaveTriggers(): () => void {
       else autosave.schedule(next.gridState, 'initialize');
     }
   });
-  return () => { bus.off('cells-changed', save); bus.off('objects-changed', save); bus.off('history-changed', saveSteps); offStore(); autosave.setHeld(false); };
+  return () => { offEdits(); bus.off('history-changed', saveSteps); offStore(); autosave.setHeld(false); };
 }
 
 /** The map whose opening the session announced; a session installed again over it announces none. */
@@ -205,6 +206,17 @@ function announceBootArrival(): () => void {
   return off;
 }
 
+/** A refused edit on the live map says why in a toast: the first rule that refused it. */
+function watchRefusalToasts(): () => void {
+  const bus = useEditorStore.getState().eventBus;
+  const tell = ({ errors }: { errors: ValidationError[] }): void => {
+    const first = errors[0];
+    if (first) showToast(ruleToast(translate, refusalKey(first.message), first.messageParams), 'error');
+  };
+  bus.on('validation-failed', tell);
+  return () => bus.off('validation-failed', tell);
+}
+
 /** The region brush collects strokes for as long as region selection is on, wherever the control that arms it lives. */
 function watchRegionBrush(): () => void {
   let stop: (() => void) | null = null;
@@ -225,7 +237,7 @@ function watchRegionBrush(): () => void {
 /**
  * Installs the editor around the live map: the reduced-motion gates' value, the session's tools, what
  * closes an open curve and where its footprint draws, the selection and region view
- * syncs, the background checks of a map's custom tags, the session planet's name and the blueprints the
+ * syncs, the region under the pointer the load meter reads, the toast a refused edit raises, the background checks of a map's custom tags, the session planet's name and the blueprints the
  * library stores unreviewed, the autosave triggers, the clipboard's page listeners, the disarming of a
  * blueprint the library lost and the redrawing of its blank pictures, the region brush and its overlay,
  * the release of the assistant's brush as its panel closes,
@@ -247,6 +259,8 @@ export function installEditorSession({ frameFlashMs, onRestoreDeclined, assistan
     startEditorTools(),
     watchCurveSession(),
     watchRegionBrush(),
+    watchPointerRegion(),
+    watchRefusalToasts(),
     watchRegionOverlay(),
     watchAgentRegionBrush(),
     watchCappedArming(),

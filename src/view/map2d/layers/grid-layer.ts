@@ -7,10 +7,15 @@ import { GRIDS, PLACEMENT_GRID } from '../../../core/game/profile';
 import type { GridId } from '../../../core/grid/grids';
 import { GridShift } from '../../shared/grid/grid-shift';
 
+/** How far a zoom moves the scale off the one the strokes were drawn at before they are drawn
+ *  again while it runs: redrawing the cell texture on every move of a pinch costs whole frames on
+ *  a slow phone, and lines scaled this far for a moment read the same. */
+const RESTROKE_RATIO = 1.3;
+
 /**
  * The 2D reference grid: white cell lines at the shown grid's offset, then the dashed chunk bounds
  * over them. Both strokes are sized in screen px, so each redraws when the scale it was drawn at
- * changes, and a capture redraws them at its own resolution, its cell lines on the placement grid
+ * changes (while a zoom runs, only every `RESTROKE_RATIO`), and a capture redraws them at its own resolution, its cell lines on the placement grid
  * the export's coordinate margins count.
  */
 export class GridLayer {
@@ -59,16 +64,21 @@ export class GridLayer {
     this.drawCells(this.showCells, scale, this.showChunks);
   }
 
-  /** Redraws whatever is shown and was drawn at another scale. */
-  follow(scale: number): void {
-    if (this.showChunks && scale !== this.chunkScale) this.drawChunks(true, scale);
-    if (this.showCells && scale !== this.cellScale) this.drawCells(true, scale, this.showChunks);
+  /** Follows a zoom to `scale`: redraws a shown stroke only once the scale it was drawn at is
+   *  `RESTROKE_RATIO` away, the stage scaling it between, or at any other scale with `exact`.
+   *  Whether a shown stroke still stands at another scale, for `follow(scale, true)` once the zoom rests. */
+  follow(scale: number, exact = false): boolean {
+    const due = (drawn: number): boolean => scale !== drawn && (exact || !(drawn > 0) || Math.max(scale / drawn, drawn / scale) >= RESTROKE_RATIO);
+    if (this.showChunks && due(this.chunkScale)) this.drawChunks(true, scale);
+    if (this.showCells && due(this.cellScale)) this.drawCells(true, scale, this.showChunks);
+    return (this.showChunks && scale !== this.chunkScale) || (this.showCells && scale !== this.cellScale);
   }
 
-  /** Draws the whole grid, chunk bounds included, at a capture's resolution. */
-  drawForCapture(resolution: number): void {
-    this.drawCells(true, resolution, true, GRIDS[PLACEMENT_GRID].offset);
-    this.drawChunks(true, resolution);
+  /** Draws the whole grid at a capture's resolution, its cell lines on the placement grid, the
+   *  chunk bounds included unless `chunks` is off. */
+  drawForCapture(resolution: number, chunks = true): void {
+    this.drawCells(true, resolution, chunks, GRIDS[PLACEMENT_GRID].offset);
+    this.drawChunks(chunks, resolution);
   }
 
   private drawChunks(visible: boolean, scale: number): void {

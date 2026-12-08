@@ -23,7 +23,7 @@ function withHouse(): GridState {
 const messages = (state: GridState, obj: PlacedObject) =>
   traitPlacementRule.validate(placeCmd(obj), state).map((e) => [e.message, e.messageParams?.n]);
 
-describe('exclusionRadius between houses and trees', () => {
+describe('exclusionRadius between houses, facilities and trees', () => {
   it('every house carries the trees\' spacing mechanism, at one cell', () => {
     for (const item of getCatalogByRole('home').filter(hasGate)) expect(findTrait(item, 'exclusionRadius'), item.id).toEqual({ type: 'exclusionRadius', radius: 1 });
     expect(findTrait(getCatalogItem('other-medium-trading-rack'), 'exclusionRadius')).toBeUndefined();
@@ -80,6 +80,26 @@ describe('exclusionRadius between houses and trees', () => {
     const flower = getCatalogByRole('groundcover')[0]!.id;
     expect(messages(state, at('f', flower, 21, 16))).toEqual([]);
     expect(messages(state, at('s', 'other-medium-trading-rack', 21, 16))).toEqual([]);
+  });
+
+  it.each(['facility-shop', 'facility-pavilion'])('keeps a cell between %s and a tree, a house or the other facility', (facility) => {
+    const { width: w, height: h } = getCatalogItem(facility)!;
+    const standing = at('f', facility, 16, 16);
+    const touching = [
+      { x: 16 + w, y: 16 }, { x: 15, y: 16 + h - 1 }, { x: 16, y: 16 + h }, { x: 16 + w - 1, y: 15 }, { x: 16 + w, y: 16 + h }, { x: 15, y: 15 },
+    ];
+    const clear = [{ x: 17 + w, y: 16 }, { x: 14, y: 16 }, { x: 16, y: 17 + h }, { x: 16, y: 14 }, { x: 17 + w, y: 17 + h }, { x: 14, y: 14 }];
+    const alone = (o: PlacedObject) => { const s = makeState(40, 40); s.objects.set(o.id, o); return s; };
+    for (const t of touching) {
+      expect(messages(alone(standing), at('t', TREE, t.x, t.y)), `tree at ${t.x},${t.y}`).toEqual([['error.building_tree_too_close', 1]]);
+      expect(messages(alone(at('t', TREE, t.x, t.y)), standing), `${facility} beside the tree at ${t.x},${t.y}`).toEqual([['error.building_tree_too_close', 1]]);
+    }
+    for (const t of clear) expect(messages(alone(standing), at('t', TREE, t.x, t.y)), `tree at ${t.x},${t.y}`).toEqual([]);
+    const other = facility === 'facility-shop' ? 'facility-pavilion' : 'facility-shop';
+    for (const neighbour of [HOUSE, other]) {
+      expect(messages(alone(standing), at('n', neighbour, 16 + w, 16)), neighbour).toEqual([['error.building_too_close', 1]]);
+      expect(messages(alone(standing), at('n', neighbour, 17 + w, 16)), neighbour).toEqual([]);
+    }
   });
 
   it('moving a house onto its own spot is not spacing against itself', () => {

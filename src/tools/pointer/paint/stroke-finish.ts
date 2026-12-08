@@ -1,7 +1,7 @@
 /**
  * The end of a paint stroke, shared by the drawing tool and the Help Center's pictured strokes: the
  * post-stroke rules run back to the stroke's mark (reverting what they refuse), and the auto edge-trim
- * sweeps the cells that survived, folded into the stroke's own undo entry.
+ * sweeps the cells that survived (`trimCommitted`), folded into the stroke's own undo entry.
  */
 import { CommandType, type MacroCoord, type ValidationError } from '../../../core/model/types';
 import { getCell } from '../../../core/model/grid-model';
@@ -32,7 +32,7 @@ interface StrokeOutcome {
 
 /** `ctx` with the trims that would reshape terrain or a road on a hidden layer skipped, for the
  *  brush's and the eraser's sweeps alike. Locked layers are V-LOCK-01's to refuse. */
-export function visibleTrims(ctx: EdgeCutCtx, layerVisibility: Readonly<Record<number, boolean>> = {}): EdgeCutCtx {
+function visibleTrims(ctx: EdgeCutCtx, layerVisibility: Readonly<Record<number, boolean>> = {}): EdgeCutCtx {
   if (!Object.values(layerVisibility).includes(false)) return ctx;
   return {
     get state() { return ctx.state; },
@@ -51,18 +51,37 @@ export function visibleTrims(ctx: EdgeCutCtx, layerVisibility: Readonly<Record<n
   };
 }
 
+/** An edge-cut context that can open a savepoint, as a trim sweep runs in its own. */
+export interface TrimCtx extends EdgeCutCtx {
+  beginStroke(): Stroke;
+}
+
+/**
+ * The auto edge-trim of `terrainCells` and `tileCells` after `stroke` committed, in its own
+ * savepoint judged by the post-stroke rules: a trim they refuse is taken back whole, leaving the
+ * stroke as it committed, and its violations returned; what stands folds into the stroke's single
+ * undo entry. The brush and the eraser both finish through it.
+ */
+export function trimCommitted(
+  ctx: TrimCtx, stroke: Stroke, trim: Exclude<AutoEdgeCut, 'off'>,
+  cells: { terrain: readonly MacroCoord[]; tiles: readonly MacroCoord[] }, layerVisibility?: Readonly<Record<number, boolean>>,
+): { violations: ValidationError[]; trimmed: MacroCoord[] } {
+  const sweep = ctx.beginStroke();
+  const trimmed = applyAutoEdgeCut(visibleTrims(ctx, layerVisibility), trim, [...cells.terrain], [...cells.tiles]);
+  const violations = sweep.size > 0 ? sweep.commit() : [];
+  if (violations.length > 0) sweep.rollback();
+  // The commit left at most one entry, so a squaring and the trim fold into the stroke's own.
+  if (stroke.size > 1) stroke.collapse();
+  return { violations, trimmed: violations.length > 0 ? [] : trimmed };
+}
+
 export function finishPaintStroke(
-  ctx: EdgeCutCtx, { stroke, terrainCells, tileCells = [], trim, beforeTrim, layerVisibility }: StrokeFinish,
+  ctx: TrimCtx, { stroke, terrainCells, tileCells = [], trim, beforeTrim, layerVisibility }: StrokeFinish,
 ): StrokeOutcome {
   const violations = stroke.commit();
   const committed = stroke.size > 0;
-  let trimmed: MacroCoord[] = [];
-  if (trim !== 'off' && (terrainCells.length > 0 || tileCells.length > 0)) {
-    const untrimmed = stroke.size;
-    beforeTrim?.();
-    trimmed = applyAutoEdgeCut(visibleTrims(ctx, layerVisibility), trim, terrainCells, tileCells);
-    // The commit left at most one entry, so the trim folds into the stroke's own.
-    if (stroke.size > untrimmed) stroke.collapse();
-  }
-  return { violations, committed, trimmed };
+  if (trim === 'off' || (terrainCells.length === 0 && tileCells.length === 0)) return { violations, committed, trimmed: [] };
+  beforeTrim?.();
+  const swept = trimCommitted(ctx, stroke, trim, { terrain: terrainCells, tiles: tileCells }, layerVisibility);
+  return { violations: violations.length > 0 ? violations : swept.violations, committed, trimmed: swept.trimmed };
 }

@@ -1,7 +1,8 @@
 /*
  * The save-and-share window's build checklist: `state/build-checklist.ts` rendered as one full-width
  * card per category (item rows wrap into columns inside it), every item visible, names from each
- * catalog item's own `name` map.
+ * catalog item's own `name` map. The blueprint share window stands one set of its cards per blueprint
+ * (`ChecklistSections`).
  */
 import { Pill } from '../../../primitives/Pill';
 import type { CSSProperties } from 'react';
@@ -21,6 +22,7 @@ import { skin, windowChip } from '../../../design/window-skin';
 import { roleFont, roleWeight } from '../../../design/text-weight';
 import { useMapRevision } from '../../../session/use-map-revision';
 import { CopiedBubble, useCopyFeedback } from '../../../primitives/CopiedBubble';
+import type { I18nKey } from '../../../../i18n/keys';
 
 const sectionTitle: CSSProperties = { ...roleFont('head'), color: skin.ink };
 const noteText: CSSProperties = { ...roleFont('note'), color: skin.plateInk, opacity: 0.8, lineHeight: 1.45 };
@@ -173,11 +175,11 @@ function TerrainCard({ layers }: { layers: ChecklistLayer[] }) {
 // regardless of DOM order, so without the raise the bubble paints under the next shelf's count chip.
 const copyButtonWrap: CSSProperties = { position: 'relative', display: 'inline-block', flex: 'none', zIndex: 1 };
 const copyButton: CSSProperties = { color: skin.ink };
-function CopyChecklistButton({ list }: { list: BuildChecklistData }) {
+/** Copy as text, copying what `text` gives at the press. */
+export function CopyChecklistButton({ text }: { text: () => string }) {
   const t = useT();
-  const locale = useLocale();
   const { copied, copy: copyShown } = useCopyFeedback(copyText);
-  const copy = () => copyShown(buildChecklistText(list, locale, t));
+  const copy = () => copyShown(text());
 
   return (
     <div style={copyButtonWrap}>
@@ -189,6 +191,7 @@ function CopyChecklistButton({ list }: { list: BuildChecklistData }) {
 
 export function BuildChecklist({ subject }: { subject?: GridState } = {}) {
   const t = useT();
+  const locale = useLocale();
   const liveState = useEditorStore((s) => s.gridState);
   // A `subject` is a still a Help figure hands over, which nothing edits. The live grid mutates in
   // place, so the frame-timed map revision is what tells the list to read again: a generate
@@ -199,20 +202,30 @@ export function BuildChecklist({ subject }: { subject?: GridState } = {}) {
 
   if (!list) return null;
 
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 4 }}>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <CopyChecklistButton text={() => buildChecklistText(list, locale, t)} />
+      </div>
+      <ChecklistSections list={list} />
+    </div>
+  );
+}
+
+/** One checklist's cards: the landmarks, the objects by category, the roads and the terrain, or the
+ *  line saying it holds nothing; `empty` is that line. */
+export function ChecklistSections({ list, empty = 'checklist.empty' }: { list: BuildChecklistData; empty?: I18nKey }) {
+  const t = useT();
   const groupsWithItems = list.groups.filter((g) => g.items.length > 0);
   const nothing = groupsWithItems.length === 0 && list.roads.length === 0 && list.layers.length === 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 4 }}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <CopyChecklistButton list={list} />
-      </div>
-
+    <>
       {list.landmarks.length > 0 && (
         <CountedCard id="landmarks" label={t('checklist.sec_landmarks')} items={list.landmarks} total={list.landmarkTotal} />
       )}
 
-      {nothing && <div style={{ ...noteText, opacity: 1 }}>{t('checklist.empty')}</div>}
+      {nothing && <div style={{ ...noteText, opacity: 1 }}>{t(empty)}</div>}
 
       {groupsWithItems.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -230,6 +243,6 @@ export function BuildChecklist({ subject }: { subject?: GridState } = {}) {
       {list.layers.length > 0 && <TerrainCard layers={list.layers} />}
 
       {list.unresolved > 0 && <div style={noteText}>{t('checklist.unknown', { n: list.unresolved })}</div>}
-    </div>
+    </>
   );
 }

@@ -195,13 +195,13 @@ function readAutosave(): RestoredAutosave | null {
   try {
     const text = decodeRecord(json);
     const parsed = parseSave(JSON.parse(text));
-    const { state, cleared } = loadParsedSave(parsed);
+    const { state, cleared, historyHolds } = loadParsedSave(parsed);
     // A save with no `camera` key restores with `camera` undefined, and the camera is left alone.
     // The history is read the same way: absent or unreadable, the map still restores and simply
     // arrives with nothing to undo.
     const save = parsed.raw as Partial<AutosaveFile>;
     return {
-      state, camera: readParsedSaveCamera(save), history: readHistory(state, save, parsed.file as Partial<AutosaveFile>), cleared,
+      state, camera: readParsedSaveCamera(save), history: historyHolds ? readHistory(state, save, parsed.file as Partial<AutosaveFile>) : undefined, cleared,
       ...(cleared.report ? { source: text } : {}),
     };
   } catch (err) {

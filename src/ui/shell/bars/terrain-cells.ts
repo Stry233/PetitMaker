@@ -5,7 +5,8 @@
  * being unpainted. Measured ink keeps unlike glyphs balanced (`apparentSize`, `opticalCentre`).
  */
 import type { BuildMode, BuildShape, BuildTool, ContentType } from '../../../state/editing/edit-mode';
-import type { Glyph, GlyphInk } from '../frame';
+import type { Glyph } from '../frame';
+import type { GlyphInk } from '../glyph-metrics';
 import { INK, MASK_CUT, MASK_KEEP } from '../../design/tokens';
 import { QUAD, SCALE } from '../units';
 import { META_BY_ID, type CommandId } from '../../../state/keymap/registry';

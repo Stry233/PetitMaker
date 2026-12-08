@@ -14,6 +14,7 @@ import { type GridState, type PlacedObject, type CatalogItem, type Rotation } fr
 import { getCatalogItem } from '../../../state/catalog';
 import { getPlacedObjectSize, objectElevation, isSelfSized, standsOnWater } from '../../../state/object-geometry';
 import { tableTopLift } from '../../../state/table-top';
+import { fencePoseOf, type JoinPreview } from '../../../state/fence-joins';
 import { surfaceY, cellCornerWorld, layerToY, platformTopY, LAYER_HEIGHT, SPAN_DECK_CLEARANCE, bridgeDeckY, waterSurfaceY } from './coords';
 import { objectColor } from '../draw/palette';
 import { getDeckSpec, hasModel, modelGroupKey } from '../models/registry';
@@ -81,15 +82,27 @@ export function bodyRoute(state: GridState, id: string): BodyRoute {
   return objectInstance(state, obj) ? 'instanced' : 'none';
 }
 
+/** Where a joining fence reads the fences around it: `on`, the live map when the state drawn from is
+ *  a view of it with layers hidden (whose clamped ground would put a hidden fence on a lower layer),
+ *  and `preview`, an edit not yet made. */
+export interface JoinsRead {
+  readonly on?: GridState;
+  readonly preview?: JoinPreview;
+}
+
 /**
  * One object's instance + group. Group keys: 'm:<catalogId>' = a bespoke
  * per-item model (config-driven, scale 1 since the model is authored at the
  * item's footprint); 'a:<archetypeKey>' = a category archetype (scaled to the
  * footprint). A modeled ramp or bridge is authored in unit span space and
- * scaled across its span like the archetype. Null = not instanced (a trimmed
- * road is meshed by buildRoadTrimMeshes instead).
+ * scaled across its span like the archetype. A joining fence draws the shape its neighbours give it
+ * (`state/fence-joins.ts:fencePoseOf`, read as `joins` says): its group key names the shape and the
+ * yaw turns that canonical shape into place. Null = not instanced (a trimmed road is meshed by
+ * buildRoadTrimMeshes instead).
  */
-export function objectInstance(state: GridState, obj: PlacedObject): { groupKey: string; inst: ObjectInstance } | null {
+export function objectInstance(
+  state: GridState, obj: PlacedObject, joins: JoinsRead = {},
+): { groupKey: string; inst: ObjectInstance } | null {
   const { width, height } = state.template;
   const item = getCatalogItem(obj.catalogId);
   // Roads are meshed by buildRoadTrimMeshes, feather and all — never instanced.
@@ -101,7 +114,8 @@ export function objectInstance(state: GridState, obj: PlacedObject): { groupKey:
   // Only roads stay a pure scaling decal.
   const modeled = !!item && hasModel(item.id) && !isCoating(item);
   const bridgeModel = modeled && isBridge(item);
-  const groupKey = modeled ? modelGroupKey(item!.id, obj.elevation) : `a:${key}`;
+  const pose = modeled ? fencePoseOf(joins.on ?? state, obj, joins.preview) : null;
+  const groupKey = modeled ? modelGroupKey(item!.id, objectElevation(state, obj), pose ?? undefined) : `a:${key}`;
   const size = getPlacedObjectSize(obj);              // rotated world footprint {w,h}
   const dims = logicalDims(obj, item);                // unrotated scale
 
@@ -144,8 +158,8 @@ export function objectInstance(state: GridState, obj: PlacedObject): { groupKey:
       y: isBridge(item) ? bridgeDeckY(elev) : standsOnWater(state, obj, item) ? waterSurfaceY(elev) : surfaceY(elev) + tableTopLift(state, obj, item),
       z: center.z,
       // A self-sized object's width and height are already its turned footprint: its art rests
-      // upright, so it takes the unturned yaw.
-      rotationY: modelYaw(obj.width !== undefined ? 0 : obj.rotation),
+      // upright, so it takes the unturned yaw. A joined shape turns by its pose, whatever the object's turn.
+      rotationY: modelYaw(pose ? (pose.turns * 90) as Rotation : obj.width !== undefined ? 0 : obj.rotation),
       // A footprint-authored model → no scaling; a bridge model is authored in
       // Unit span-space → stretch by (span × deck width); an archetype is a unit
       // shape → scale to the footprint.
@@ -205,8 +219,10 @@ export function slotOwner(slotId: string): string {
 
 /** Every instance that draws `obj`, under the slot it takes: its body, then its deck parts. None for a
  *  trim-meshed road. */
-export function objectSlotInstances(state: GridState, obj: PlacedObject): Array<{ slotId: string; groupKey: string; inst: ObjectInstance }> {
-  const body = objectInstance(state, obj);
+export function objectSlotInstances(
+  state: GridState, obj: PlacedObject, joins: JoinsRead = {},
+): Array<{ slotId: string; groupKey: string; inst: ObjectInstance }> {
+  const body = objectInstance(state, obj, joins);
   if (!body) return [];
   const [bodyId, deckId] = objectSlotIds(obj.id);
   const deck = deckInstance(state, obj);

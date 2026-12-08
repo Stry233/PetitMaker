@@ -23,7 +23,7 @@ type PlaceRequest = Omit<SetRequest, 'room' | 'series' | 'rings'> & { readonly r
 /** The most cells a piece of a repeated set may cover, a rug's excepted: a table and its chairs. */
 const REPEAT_AREA = 4;
 /** The rings a set inside a place lays. */
-const PLACE_RINGS: readonly SetRing[] = ['core', 'riders', 'floor', 'canopy'];
+const PLACE_RINGS: readonly SetRing[] = ['core', 'riders', 'back', 'floor', 'canopy'];
 const FRAME_SALT = 0x51ace;
 
 /** The candidates for `request`, largest first, each fitting its room; empty when no set fits. */

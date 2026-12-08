@@ -8,9 +8,8 @@ import type { MacroCoord, PlacedObject } from '../../../core/model/types';
 import type { MapWriter } from './types';
 import { getCell } from '../../../core/model/grid-model';
 import { isBuildableZone } from '../../../core/game/zones';
-import { buildObjectOccupancy, objectRect } from '../../../state/object-geometry';
+import { objectOccupancyMask, objectRect } from '../../../state/object-geometry';
 import { EMPTY_CORNERS } from '../../../core/model/corners';
-import { cellKey } from '../../../core/grid/rect';
 import { footprintCells } from '../../../core/grid/footprint';
 import { makeScope } from './scope';
 
@@ -43,7 +42,7 @@ export function clearAllTerrain(
   const { width, height } = state.template;
   const cells: MacroCoord[] = [];
   const patches: MacroCoord[] = [];
-  const occ = buildObjectOccupancy(state);
+  const occ = objectOccupancyMask(state);
   const scope = region ?? (function* all() {
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) yield { x, y };
   })();
@@ -51,7 +50,7 @@ export function clearAllTerrain(
   for (const { x, y } of scope) {
     const cell = getCell(state.cells, x, y);
     if (!cell?.terrain) continue;
-    if (occ.has(cellKey(x, y))) continue;
+    if (occ[y * width + x]) continue;
     if (spare?.(x, y)) continue;
     if (isBuildableZone(cell.zone)) cells.push({ x, y });
     else if (cell.terrain.patchOnly) patches.push({ x, y });

@@ -238,7 +238,7 @@ describe('roads beneath supporting structures', () => {
     const code = await buildShareCode(exportable(state), null, { appVersion: 'roads-under', saveVersion: CURRENT_VERSION }, 1600);
     const result = await importFromRaster(code!.rgba, code!.width, code!.height);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+    if (!result.ok || result.kind !== 'map') return;
     expect(result.cleared).toEqual({ objects: 0, cells: 0, restored: 0 });
     expect(withoutIds(comparable(result.state))).toEqual(withoutIds(comparable(state)));
   });

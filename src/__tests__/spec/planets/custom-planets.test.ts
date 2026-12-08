@@ -26,7 +26,7 @@ describe('custom planets', () => {
     const map = mapOn(planet);
     expect((await preview(exportJson(map))).preview.state.template.id).toBe(planet.id);
     const shared = await importCode(await shareCode(map));
-    expect(shared.ok && shared.state.template.id).toBe(planet.id);
+    expect(shared.ok && shared.kind === 'map' && shared.state.template.id).toBe(planet.id);
 
     const { id: _id, name: _name, ...body } = planet;
     const zones = body.zones.map((row) => [...row]);

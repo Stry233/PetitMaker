@@ -2,14 +2,12 @@
  * Cuts the ambient water off the terrace steps: the gaps the movement line steps over and the
  * cascade bands that fall from one terrace onto the next.
  */
-import { stepDistance } from '../../../../core/grid/cell-sets';
 import { flatIndex, rectContains, type Rect } from '../../../../core/grid/rect';
 import type { MacroCoord } from '../../../../core/model/types';
 import type { TerrainPlan } from '../../terrain-plan/types';
 import type { MovementLine, WaterWant } from '../composition/movement-line';
 import type { StreetPlan } from '../streets/model';
 import { atTier, flood, uniform, type WaterGround } from '../water/water-cut';
-import type { DesignPlan } from '../types';
 import { seedHash01 } from '../../../../core/base/hash';
 import { lerpClamped } from '../../../../core/base/math';
 import type { CascadeBand, WaterFeature } from './terrain-sculpt';
@@ -47,7 +45,7 @@ const GORGE_DROP = 3;
  * their support by construction, and the opened cells are locked into the reservation.
  */
 export function openLineCrossings(
-  t: TerrainPlan, grass: Uint8Array, flat: Uint8Array, streets: StreetPlan, wet: boolean,
+  t: TerrainPlan, paintable: Uint8Array, flat: Uint8Array, streets: StreetPlan, wet: boolean,
 ): WaterFeature[] {
   const out: WaterFeature[] = [];
   for (const crossing of streets.crossings) {
@@ -58,7 +56,7 @@ export function openLineCrossings(
       for (let x = rect.x; x < rect.x + rect.w; x++) {
         if (x < 1 || y < 1 || x >= t.width - 1 || y >= t.height - 1) continue;
         const i = flatIndex(x, y, t.width);
-        if (!grass[i] || flat[i] || t.water[i]! >= 0) continue;
+        if (!paintable[i] || flat[i] || t.water[i]! >= 0) continue;
         // An earth planet floods nothing, its crossings included. The `earth` kind's whole meaning
         // is that the map holds no water (`waterScale` 0), and a flooded channel is water however it
         // was planned.
@@ -99,7 +97,7 @@ export function cascadeRects(line: MovementLine | undefined): Rect[] {
  * with its own caps, so the second row shows no face of its own.
  */
 export function cutFalls(ground: WaterGround, richness: number, seed: number, wanted: readonly Rect[] = []): CascadeBand[] {
-  const { t, grass, flat } = ground;
+  const { t, paintable, flat } = ground;
   const W = t.width, H = t.height;
   const run = Math.round(lerpClamped(FALL_RUN.min, FALL_RUN.max, richness));
   const depth = Math.round(lerpClamped(FALL_DEPTH.min, FALL_DEPTH.max, richness));
@@ -120,7 +118,7 @@ export function cutFalls(ground: WaterGround, richness: number, seed: number, wa
           const c = at(k), n = axis === 'y' ? { x: k, y: d + 1 } : { x: d + 1, y: k };
           if (c.x < 1 || c.y < 1 || c.x >= W - 1 || c.y >= H - 1) return false;
           const i = flatIndex(c.x, c.y, W), j = flatIndex(n.x, n.y, W);
-          return !!grass[i] && !flat[i] && !!grass[j] && !flat[j]
+          return !!paintable[i] && !flat[i] && !!paintable[j] && !flat[j]
             && t.water[i]! < 0 && t.water[j]! < 0
             && t.tier[i]! >= 1 && t.tier[i]! === t.tier[j]! + 1;
         };
@@ -169,17 +167,17 @@ export function cutFalls(ground: WaterGround, richness: number, seed: number, wa
             : { x: from, y: lo2, w: to - from + 1, h: hi2 - lo2 + 1 });
           const apron = strip(d + 1, d + 1, lo - 1, hi + 1);
           let deep = rows;
-          while (deep > 0 && !atTier(t, grass, flat, strip(d - deep, d - deep, lo - 1, hi + 1), tier)) deep--;
+          while (deep > 0 && !atTier(t, paintable, flat, strip(d - deep, d - deep, lo - 1, hi + 1), tier)) deep--;
           // The cap is checked on the size the band actually comes out at. The depth is drawn before
           // the ground is read and then shrinks where the row behind the lip is not standing, so a band
           // asked for at one class lands in another: checking the asked class alone let five congruent
           // bodies through on one seed while the tally said three.
           const cls = `${want}x${deep}`;
-          if (!near && deep > 0 && (sized.get(cls) ?? 0) < BAND_CLASS_MAX && uniform(t, grass, apron)) {
+          if (!near && deep > 0 && (sized.get(cls) ?? 0) < BAND_CLASS_MAX && uniform(t, paintable, apron)) {
             sized.set(cls, (sized.get(cls) ?? 0) + 1);
             for (let k = 0; k < deep; k++) {
               const rect = strip(d - k, d - k, lo, hi);
-              if (k > 0 && !atTier(t, grass, flat, strip(d - k, d - k, lo - 1, hi + 1), tier)) break;
+              if (k > 0 && !atTier(t, paintable, flat, strip(d - k, d - k, lo - 1, hi + 1), tier)) break;
               flood(t, rect, tier);
               out.push({ rect, tier });
             }
@@ -194,35 +192,6 @@ export function cutFalls(ground: WaterGround, richness: number, seed: number, wa
         a = end + 1;
       }
     }
-  }
-  return out;
-}
-
-/** Chebyshev distance from every cell to the nearest one a body of water must keep clear of: the
- *  sea, a place's own lot, the plaza, the reserved road space, and — where a `TerrainPlan` is
- *  passed — the water already cut. */
-export function openGround(
-  flat: Uint8Array, plan: DesignPlan, W: number, H: number, cut?: TerrainPlan,
-): Int16Array {
-  const seeds: number[] = [];
-  const near = new Uint8Array(flat);
-  if (cut) for (let i = 0; i < near.length; i++) if (cut.water[i]! >= 0) near[i] = 1;
-  for (const region of plan.regions) {
-    for (const lot of region.lot) {
-      for (let y = Math.max(0, lot.y); y < Math.min(H, lot.y + lot.h); y++) {
-        for (let x = Math.max(0, lot.x); x < Math.min(W, lot.x + lot.w); x++) near[flatIndex(x, y, W)] = 1;
-      }
-    }
-  }
-  for (let i = 0; i < near.length; i++) if (near[i]) seeds.push(i);
-  return stepDistance(seeds, W, H, true);
-}
-
-/** Where the street plan is going to lay pavement: what a fountain court is composed against. */
-export function pavedMask(streets: StreetPlan, W: number, H: number): Uint8Array {
-  const out = new Uint8Array(W * H);
-  for (const c of streets.cells) {
-    if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) out[flatIndex(c.x, c.y, W)] = 1;
   }
   return out;
 }

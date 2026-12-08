@@ -6,13 +6,14 @@
  * the run's shape and counts its items); a warm visit (no splash) starts it after the editor's first paint. Either way it is the same run: whichever asks first starts it and
  * the other joins. Code is loaded through the same memoized loaders its surfaces use; files only
  * reach the HTTP cache. `warmTier()` decides how much a device takes on; the decodes of the icons the
- * first screens show (`editor/session/boot-icons.ts`), then the bytes of every other icon picture, follow
+ * first screens show (`editor/session/boot-icons.ts`), then the open map's 3D models (not on a slow connection), follow
  * the counted items on every tier (`decodeImage` decodes each once per page, so the icons a splash already decoded cost
  * nothing again).
  */
 import { hasWebGL2, warmTier, type WarmTier } from '../../../platform/device/device-quality';
 import { SUPPORTS_VIDEO_IMPORT } from '../../../platform/build/edition';
-import { loadScene3D } from '../../../view/map3d/scene/preload';
+import { loadScene3D, loadSceneFor } from '../../../view/map3d/scene/preload';
+import { useEditorStore } from '../../../state/store';
 import { roadMaterialSettled } from '../../../view/shared/road/material';
 import { loadProcRenderer, loadNeuralSession } from '../../../pipelines/stylize/loaders';
 import { loadHelpModal, loadPanelColumn, loadStylizeWindow, loadWhatsThisLayer } from '../edition-surfaces';
@@ -20,7 +21,8 @@ import { loadLegalDocView, loadMapRenderer, loadPlanetImportWindow, loadPreview3
 import { loadNewTagCard } from './loaders';
 import { warmFiles } from './files';
 import { decodeImage, prefetchIntoCache } from '../../../platform/async/http-cache';
-import { bootIconUrls, laterIconUrls } from '../../../editor/session/boot-icons';
+import { nextIdle } from '../../../platform/async/idle';
+import { bootIconUrls } from '../../../editor/session/boot-icons';
 import type { WarmItem, WarmRun } from '../../../editor/session/boot-assets';
 
 const CONCURRENCY = 2;
@@ -49,19 +51,20 @@ function codeTasks(tier: WarmTier): Task[] {
   ];
 }
 
-/** Resolves at the browser's next idle moment (a timer where there is no idle callback), so a warm
- *  item never starts inside a long task such as the 3D view's first build. */
-function nextIdle(): Promise<void> {
-  return new Promise((resolve) => {
-    if (typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: IDLE_TIMEOUT_MS });
-    else setTimeout(resolve, 0);
-  });
+/** The 3D models of what the open map holds, after the first screen's icons, so opening 3D draws
+ *  them at once; a map edited later fetches the rest as 3D opens. Nothing on a slow connection. */
+function mapModelTasks(tier: WarmTier): { run: Task }[] {
+  if ((tier !== 'core' && tier !== 'full') || !hasWebGL2()) return [];
+  return [{ run: async () => { const map = useEditorStore.getState().gridState; if (map) await loadSceneFor(map); } }];
 }
+
+/** The browser's next idle moment, so a warm item never starts inside a long task such as the 3D view's first build. */
+const warmIdle = (): Promise<void> => nextIdle(IDLE_TIMEOUT_MS);
 
 /** Runs `tasks` in order, at most `limit` at a time, calling `settled` after each; never rejects.
  *  The first task starts at once; each later one waits for `gate`. */
 async function runLimited<T extends { run: Task }>(
-  tasks: readonly T[], limit: number, settled: (task: T) => void, gate: () => Promise<void> = nextIdle,
+  tasks: readonly T[], limit: number, settled: (task: T) => void, gate: () => Promise<void> = warmIdle,
 ): Promise<void> {
   let next = 0;
   const lane = async (): Promise<void> => {
@@ -96,7 +99,7 @@ function createRun(tier: WarmTier): WarmRun {
   const gate = (): Promise<void> => (rushes > 0 ? Promise.resolve() : new Promise((resolve) => {
     const go = (): void => { idling.delete(go); resolve(); };
     idling.add(go);
-    void nextIdle().then(go);
+    void warmIdle().then(go);
   }));
   let plan!: () => void;
   const planned = new Promise<void>((resolve) => { plan = resolve; });
@@ -107,7 +110,7 @@ function createRun(tier: WarmTier): WarmRun {
     plan();
     await runLimited(jobs, CONCURRENCY, tick, gate);
     const decodes = bootIconUrls().filter((url) => !url.startsWith('data:')).map((url) => ({ run: () => decodeImage(url) }));
-    void runLimited(decodes, DECODE_CONCURRENCY, () => {}).then(() => runLimited(laterIconUrls().map(fetchJob), 1, () => {}));
+    void runLimited(decodes, DECODE_CONCURRENCY, () => {}).then(() => runLimited(mapModelTasks(tier), 1, () => {}));
   })();
   return {
     items: () => jobs.map(itemOf),

@@ -156,8 +156,8 @@ export function dressRegions(input: DressInput): DressOutcome {
   const beside = (x: number, y: number): boolean => furnishable(x, y) && clearOfPlaces(x, y);
   furnishYards(laying, houseYards(anchors, state, (id) => {
     const sets = setsOf(id);
-    return sets?.yard ? { kind: sets.yard, themes: sets.themes } : undefined;
-  }), beside, tierAt, seed);
+    return sets?.yards ? { kinds: sets.yards, themes: sets.themes } : undefined;
+  }, seed), beside, tierAt, seed);
   const mainRoads = input.mainRoads ?? new Set<number>();
   const hub = { x: Math.floor(plan.hubArea.x + plan.hubArea.w / 2), y: Math.floor(plan.hubArea.y + plan.hubArea.h / 2) };
   furnishMainRoads(laying, beside, tierAt, { cells: mainRoads, hub }, seed);

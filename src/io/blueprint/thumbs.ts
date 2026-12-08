@@ -5,6 +5,7 @@
  * with (`ThumbView`); without one each picture frames the body by itself.
  */
 import { isBuildableZone } from '../../core/game/zones';
+import { PLACEMENT_GRID } from '../../core/game/profile';
 import { footprintTerrain } from '../../core/grid/footprint';
 import { cellsCapturing } from '../../core/grid/map-chunks';
 import { getCell } from '../../core/model/grid-model';
@@ -14,12 +15,13 @@ import type { GridState, MapTemplate } from '../../core/model/types';
 import { layBlueprintDetached } from '../../tools/blueprint';
 import { renderThumbnail, type CellFrame } from '../../view/map2d/capture/thumbnail';
 import { captureMapStills } from '../../view/map3d/capture/stills';
-import type { SeenView } from '../../view/map3d/camera/camera-pose';
-import type { CameraAngle } from '../../state/view-camera';
 import { islandBounds } from '../../view/map3d/camera/controls';
-import { BLUEPRINT_THUMB_MAX_CHARS } from './format';
+import type { CameraAngle } from '../../state/view-camera';
+import { BLUEPRINT_THUMB_MAX_CHARS, type BlueprintFraming, type ThumbView } from './format';
 import { THUMB_ASPECT } from './facts';
-/** Long edges tried in device pixels, largest first: about twice the card's CSS size, then smaller until the file admits it. */
+import { loadImage } from '../../platform/async/load-image';
+/** Long edges tried in device pixels, largest first: about twice the card's CSS size, then smaller until the file admits it.
+ *  The last always fits: a picture of it stored uncompressed takes under two thirds of the cap. */
 const THUMB_LONG_SIDES = [640, 480, 320, 200] as const;
 /** The 3D camera's heading and tilt in degrees. */
 const LIFT_AZIMUTH = 35, LIFT_ELEVATION = 38;
@@ -65,25 +67,61 @@ function frameOf(at: { x: number; y: number }, body: BlueprintBody, template: Ma
 }
 
 /** The orbit distance at which the body, seen from the lifted camera, fills `LIFT_FILL` of the
- *  picture's width or height, whichever it reaches first. */
-function liftDistance(body: BlueprintBody, template: MapTemplate): number {
+ *  picture's width or height, whichever it reaches first, before the dolly's range holds it. */
+function liftReach(body: Pick<BlueprintBody, 'w' | 'h'>, template: MapTemplate): number {
   const az = (LIFT_AZIMUTH * Math.PI) / 180, el = (LIFT_ELEVATION * Math.PI) / 180;
   const across = body.w * Math.cos(az) + body.h * Math.sin(az);
   const deep = (body.w * Math.sin(az) + body.h * Math.cos(az)) * Math.sin(el);
   const cells = Math.max(across, deep * THUMB_ASPECT) / LIFT_FILL;
-  return Math.min(1, Math.max(LIFT_DIST_MIN, cells / (LIFT_CELLS_PER_DIST * Math.max(template.width, template.height))));
+  return cells / (LIFT_CELLS_PER_DIST * Math.max(template.width, template.height));
 }
 
-/** How the pictures look at the body, as framed on the live map: `at` is the body's frame top-left
- *  there, where it is laid on the empty map so the crop and camera keep their aim. */
-export interface ThumbView {
-  at: { x: number; y: number };
-  /** The flat picture's crop in map cells, at `THUMB_ASPECT`, turned by `turn` radians about its
-   *  centre as a turned 2D view showed it; the body's own frame where absent. */
-  flat?: CellFrame & { turn?: number };
-  /** The lifted picture's camera: the part of the live 3D view the person framed it in, or an angle
-   *  in the scene's terms; the default aim at the body where absent. */
-  lifted?: CameraAngle | SeenView;
+/** `liftReach` held to the scene's dolly range. */
+function liftDistance(body: BlueprintBody, template: MapTemplate): number {
+  return Math.min(1, Math.max(LIFT_DIST_MIN, liftReach(body, template)));
+}
+
+/** The most a share image's 3D picture is enlarged past the dolly floor, so its pixels stay sharp. */
+const LIFT_ZOOM_MAX = 3;
+
+/** The share of `LIFT_FILL` an enlarged picture keeps, since the reach counts the ground and not what stands on it. */
+const LIFT_HEADROOM = 0.65;
+/** Where the cut stands between the enlarged picture's top (0) and bottom (1): above the middle, so a
+ *  tall object keeps room over it. */
+const LIFT_CUT_AT = 0.45;
+
+/** How much larger than the camera's closest view a share image's 3D picture of `body` is drawn and cut
+ *  about its middle, so a body too small to fill the picture from the dolly floor fills it nearly as a larger one does. */
+function liftedZoom(body: Pick<BlueprintBody, 'w' | 'h'>, template: MapTemplate): number {
+  return Math.min(LIFT_ZOOM_MAX, Math.max(1, (LIFT_HEADROOM * LIFT_DIST_MIN) / liftReach(body, template)));
+}
+
+const within = (v: number, lo: number, hi: number): boolean => v >= lo && v <= hi;
+
+/** Whether the lifted camera `lifted` aims within reach of `template`: its target over the map's
+ *  extent and its eye no farther than a few of the map's spans. */
+function aimsAt(lifted: NonNullable<ThumbView['lifted']>, template: MapTemplate): boolean {
+  const { width, height } = template, span = Math.max(width, height);
+  if ('az' in lifted) return within(lifted.tx ?? 0, -width, width) && within(lifted.tz ?? 0, -height, height);
+  const { eye, target } = lifted;
+  return within(target.x, -width, width) && within(target.z, -height, height) && Math.hypot(eye.x - target.x, eye.y - target.y, eye.z - target.z) <= 4 * span;
+}
+
+/** `framing` where it fits a body of `body`'s size drawn on `template`: framed on that template, the
+ *  body laid inside it and the crop and camera aimed at it; undefined otherwise, which draws the
+ *  default framing. */
+export function framingOn(framing: BlueprintFraming | undefined, body: Pick<BlueprintBody, 'w' | 'h'>, template: MapTemplate): ThumbView | undefined {
+  if (!framing || framing.template !== template.id) return undefined;
+  const { width, height } = template;
+  const { at, flat, lifted } = framing;
+  if (at.x + body.w > width || at.y + body.h > height) return undefined;
+  if (flat) {
+    const span = Math.max(width, height);
+    if (flat.width > span || flat.height > span) return undefined;
+    if (!within(flat.x + flat.width / 2, 0, width) || !within(flat.y + flat.height / 2, 0, height)) return undefined;
+  }
+  if (lifted && !aimsAt(lifted, template)) return undefined;
+  return { at, ...(flat ? { flat } : {}), ...(lifted ? { lifted } : {}) };
 }
 
 /** The first long side whose picture fits a record's thumbnail cap; '' when none does or none could be drawn. */
@@ -130,17 +168,21 @@ async function picture({ state, body, template, at }: Staged, which: 'flat' | 'l
   }
   const angle = view?.lifted ?? defaultAim(body, template, at);
   // One scene draws the largest side and a smaller side shrinks its picture: each scene holds a WebGL
-  // context of its own, and WebKit drops the page's oldest, often the map's, past sixteen.
-  const largest = sides[0]!;
-  const drawn = (await captureMapStills(state, [angle], { maxPx: largest, aspect: THUMB_ASPECT }))[0] ?? '';
-  return smallestFitting((side) => (side === largest ? Promise.resolve(drawn) : shrunk(drawn, side / largest)), sides);
+  // context of its own, and WebKit drops the page's oldest, often the map's, past sixteen. The scene
+  // draws at the screen's pixel ratio, so each side is reached by shrinking to it, never by a share
+  // of what was drawn.
+  const drawn = (await captureMapStills(state, [angle], { maxPx: sides[0]!, aspect: THUMB_ASPECT }))[0] ?? '';
+  return smallestFitting((side) => (drawn ? shrunk(drawn, side) : Promise.resolve(drawn)), sides);
 }
 
-/** `url`, a picture, drawn again at `scale` of its size; null where it cannot be. */
-async function shrunk(url: string, scale: number): Promise<string | null> {
+/** `url`, a picture, drawn again with its long edge at most `longSide` px; itself where it is no
+ *  larger, null where it cannot be drawn. */
+async function shrunk(url: string, longSide: number): Promise<string | null> {
   const image = new Image();
   image.src = url;
   try { await image.decode(); } catch { return null; }
+  const scale = longSide / Math.max(image.naturalWidth, image.naturalHeight);
+  if (!(scale < 1)) return url;
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
   canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
@@ -151,15 +193,23 @@ async function shrunk(url: string, scale: number): Promise<string | null> {
   return canvas.toDataURL('image/png');
 }
 
+/** One of a blueprint's two pictures: flat from above or lifted in 3D. */
+export type ThumbKind = 'flat' | 'lifted';
+const BOTH_THUMBS: readonly ThumbKind[] = ['flat', 'lifted'];
+
 /**
  * The flat and the lifted picture of `body` laid on the ground of an empty map of `template`, as
- * `view` frames them where given. An empty string stands for a picture that could not be drawn (no
- * renderer, no WebGL2), which a card shows as a blank face.
+ * `view` frames them where given, drawing only the `kinds` asked for (a lifted picture fetches the 3D
+ * models of what it shows); a record's own framing comes through `framingOn`. An empty string stands
+ * for a picture not asked for or that could not be drawn (no renderer, no WebGL2), which a card shows
+ * as a blank face.
  */
-export async function blueprintThumbs(body: BlueprintBody, template: MapTemplate, view?: ThumbView): Promise<{ flat: string; lifted: string }> {
+export async function blueprintThumbs(
+  body: BlueprintBody, template: MapTemplate, view?: ThumbView, kinds: readonly ThumbKind[] = BOTH_THUMBS,
+): Promise<{ flat: string; lifted: string }> {
   const stage = staged(body, template, view?.at);
-  const flat = await picture(stage, 'flat', view, THUMB_LONG_SIDES);
-  const lifted = await picture(stage, 'lifted', view, THUMB_LONG_SIDES);
+  const flat = kinds.includes('flat') ? await picture(stage, 'flat', view, THUMB_LONG_SIDES) : '';
+  const lifted = kinds.includes('lifted') ? await picture(stage, 'lifted', view, THUMB_LONG_SIDES) : '';
   return { flat, lifted };
 }
 
@@ -169,4 +219,44 @@ const PREVIEW_LONG_SIDES = [200] as const;
 /** One picture of a staged body, `which` of the two, as `view` frames it, drawn small for a live preview. */
 export function blueprintThumbPreview(stage: Staged, view: ThumbView, which: 'flat' | 'lifted'): Promise<string> {
   return picture(stage, which, view, PREVIEW_LONG_SIDES);
+}
+
+/** Cells of air a share image's top view keeps around a body. */
+const TOP_VIEW_AIR = 1;
+
+/** The cells a share image's top view of a body laid at `at` shows: a square of the body's longer side
+ *  and its air, the body centred in it. */
+function topViewSquare(body: Pick<BlueprintBody, 'w' | 'h'>, at: { x: number; y: number }): CellFrame {
+  const n = Math.max(body.w, body.h) + 2 * TOP_VIEW_AIR;
+  return { x: at.x + body.w / 2 - n / 2, y: at.y + body.h / 2 - n / 2, width: n, height: n };
+}
+
+/** The frame that captures exactly `topViewSquare`, the terrain bleed left out of it. */
+const topViewFrame = (body: Pick<BlueprintBody, 'w' | 'h'>, at: { x: number; y: number }): CellFrame => cellsCapturing(topViewSquare(body, at));
+
+/** A staged body's top view for a share image, square at `side` px, with `grid` the map's own cell
+ *  lines over it; '' where it could not be drawn. */
+export async function blueprintTopView({ state, body, at }: Staged, side: number, grid = false): Promise<string> {
+  return (await renderThumbnail(state, side, { aspect: 1, frame: topViewFrame(body, at), ...(grid ? { grid } : {}) })) ?? '';
+}
+
+/** A staged body's 3D picture for a share image, from the cards' own lifted camera, at `aspect`, a
+ *  small body drawn larger and cut a little above its middle (`liftedZoom`), with `grid` the map's own
+ *  cell grid as the live 3D view draws it; '' where it could not be drawn. */
+export async function blueprintLiftedView({ state, body, template, at }: Staged, maxPx: number, aspect: number, grid = false): Promise<string> {
+  const zoom = liftedZoom(body, template);
+  const url = (await captureMapStills(state, [defaultAim(body, template, at)], {
+    maxPx: Math.round(maxPx * zoom), aspect, ...(grid ? { grid: PLACEMENT_GRID } : {}),
+  }))[0] ?? '';
+  if (!url || zoom === 1) return url;
+  const drawn = await loadImage(url).catch(() => null);
+  if (!drawn) return '';
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(drawn.naturalWidth / zoom);
+  canvas.height = Math.round(drawn.naturalHeight / zoom);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+  const [sx, sy] = [(drawn.naturalWidth - canvas.width) / 2, (drawn.naturalHeight - canvas.height) * LIFT_CUT_AT];
+  ctx.drawImage(drawn, sx, sy, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
 }

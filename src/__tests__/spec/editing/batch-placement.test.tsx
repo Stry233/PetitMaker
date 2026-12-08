@@ -34,7 +34,7 @@ const DAISY = 'flower-daisy';
 const CABIN = 'building-forest-cabin';
 /** A one-cell item that turns and may be laid many at a time: the medium trading rack laid on whole
  *  cells, since every one-cell item of the catalog that turns stands on half cells and so is placed
- *  one at a time (EDIT-69). */
+ *  one at a time or, a joining fence, laid one per cell (EDIT-69). */
 const STALL = 'test-turning-stall';
 beforeAll(() => {
   const rack = getCatalogItem('other-medium-trading-rack')!;

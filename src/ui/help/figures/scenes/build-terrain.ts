@@ -327,6 +327,6 @@ const autotrim: HelpScene = {
   },
 };
 
-export const BUILD_TERRAIN_SCENES: Record<string, HelpScene> = {
+export const BUILD_TERRAIN_SCENES = {
   terrain, brushfree, brushwidth, eraseline, lineridge, curvebank, rectpad, circlepond, autotrim,
-};
+} satisfies Record<string, HelpScene>;

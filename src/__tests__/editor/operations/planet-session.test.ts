@@ -198,11 +198,9 @@ describe('planet session', () => {
     const region = [{ x: 40, y: 40 }, { x: 41, y: 40 }];
     store().setRegion(region, 'generator');
     store().setSelectingRegion(true, 'generator');
-    store().setDeletePopover({ kind: 'terrain', x: 1, y: 1 });
     enterPlanetSession(editorPort, null);
     expect(regionOf(store(), 'generator')).toEqual([]);
     expect(store().selectingRegion).toBe(false);
-    expect(store().deletePopover).toBeNull();
     leavePlanetSession(editorPort);
     expect(regionOf(store(), 'generator')).toBe(region);
   });

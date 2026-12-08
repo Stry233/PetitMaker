@@ -97,6 +97,7 @@ describe('items that float', () => {
     expect(where(installed.state!.objects.values())).toEqual(stood);
     const shared = await importCode(await shareCode(w.state));
     if (!shared.ok) throw new Error(shared.error.code);
+    if (shared.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect(where(shared.state.objects.values())).toEqual(stood);
   });
 });

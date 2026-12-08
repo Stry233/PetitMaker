@@ -7,7 +7,7 @@
     "ja": "クチナシの低木",
     "ru": "Куст гардении",
     "th": "พุ่มดอกพุด",
-    "id": "Cape Jasmine Shrub",
+    "id": "Gardenia Bush",
     "fr": "Buisson de gardénias"
   },
   "aliases": [
@@ -18,7 +18,7 @@
   "iconColor": "#94a759",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 75,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

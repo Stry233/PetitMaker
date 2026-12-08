@@ -136,7 +136,11 @@ export type PlacementTrait =
   | { type: 'tableTop'; height: number }
   // A rug: it lies flat on the ground and adds no height, so any other object but a rug may share its
   // cells and stands on the ground under it; it draws and picks beneath them.
-  | { type: 'rug' };
+  | { type: 'rug' }
+  // A fence that joins the fences of the same item around it on its layer, read from where they stand
+  // (`state/fence-joins.ts`) and never stored; with `sidesOnly` it joins the four side neighbours alone,
+  // never a diagonal one.
+  | { type: 'joinsSameItem'; sidesOnly?: boolean };
 
 /** The colour families a plant can read as at map scale, in the order generation offers them.
  *  Neutrals (grey, black, brown) name no plant. */

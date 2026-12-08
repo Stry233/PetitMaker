@@ -1,6 +1,6 @@
 /*
  * The side yards of the dressing pass: beside each generated house whose region's kit names a yard
- * set (`KitSets.yard`), one set a cell off one of the house's sides, opening the way its door does
+ * set (`KitSets.yards`, one kind drawn per region), one set a cell off one of the house's sides, opening the way its door does
  * with its open side level with the house's front, laid before the ground is read so the beds stand
  * round it. Every house of a region takes its yard on the same hand, seen from its door, drawn per
  * region, and the other hand is tried where the first cannot carry it; a side whose walk to the
@@ -18,15 +18,16 @@ import { hasGate } from '../../../../state/object-geometry';
 import { composeSet, type SetPlan } from '../../../sets/compose';
 import type { SetKind, SetRing } from '../../../sets/recipes';
 import type { AnchorPlan } from '../places/anchors';
-import { layFirst, pavedIn, recentSeries, type SetLaying } from './lay-set';
+import { drawnFirst, layFirst, pavedIn, recentSeries, type SetLaying } from './lay-set';
 
-/** A house a yard is asked for: its footprint, the side its door faces, its region and the set its
- *  region's kit names, with the themes its pieces come from. */
+/** A house a yard is asked for: its footprint, the side its door faces, its region and the kinds of
+ *  set its region's kit names, the one drawn for the region first, with the themes its pieces come
+ *  from. */
 interface HouseYard {
   rect: Rect;
   facing: Direction;
   regionId: string;
-  kind: SetKind;
+  kinds: readonly SetKind[];
   themes: readonly FurnishingTheme[];
 }
 
@@ -34,28 +35,31 @@ interface HouseYard {
 const YARD_REACH = 5;
 const YARD_GAP = 1;
 /** The rings a yard lays: no lamp, since the street lights it, and no markers. */
-const YARD_RINGS: readonly SetRing[] = ['core', 'riders', 'floor', 'frame', 'canopy'];
+const YARD_RINGS: readonly SetRing[] = ['core', 'riders', 'back', 'floor', 'frame', 'canopy'];
 const YARD_SALT = 0x0f20d5e7;
 
-/** The houses of `anchors` standing on `state` with a door, each with the yard set `yardOf` names
- *  for its region, in plan order; a house whose region names none is left out. */
+/** The houses of `anchors` standing on `state` with a door, each with the yard sets `yardOf` names
+ *  for its region, in plan order, the kind `seed` draws for the region first, so a region's houses
+ *  take one kind; a house whose region names none is left out. */
 export function houseYards(
-  anchors: AnchorPlan, state: GridState, yardOf: (regionId: string) => { kind: SetKind; themes: readonly FurnishingTheme[] } | undefined,
+  anchors: AnchorPlan, state: GridState, yardOf: (regionId: string) => { kinds: readonly SetKind[]; themes: readonly FurnishingTheme[] } | undefined,
+  seed: number,
 ): HouseYard[] {
   const standing = new Set([...state.objects.values()].map((o) => `${o.catalogId}@${o.position.x},${o.position.y}`));
   const out: HouseYard[] = [];
   for (const p of anchors.placements) {
     const item = getCatalogItem(p.catalogId);
     const yard = yardOf(p.regionId);
-    if (!item || !hasGate(item) || !yard || !standing.has(`${p.catalogId}@${p.position.x},${p.position.y}`)) continue;
+    if (!item || !hasGate(item) || !yard || yard.kinds.length === 0 || !standing.has(`${p.catalogId}@${p.position.x},${p.position.y}`)) continue;
     const size = getRotatedSize(item, p.rotation);
-    out.push({ rect: { ...p.position, w: size.w, h: size.h }, facing: p.facing, regionId: p.regionId, ...yard });
+    const kinds = drawnFirst(yard.kinds, fnv1a32(`yard-kind:${p.regionId}`, seed ^ YARD_SALT));
+    out.push({ rect: { ...p.position, w: size.w, h: size.h }, facing: p.facing, regionId: p.regionId, kinds, themes: yard.themes });
   }
   return out;
 }
 
 /** Lay a yard beside every house of `yards`, on cells `open` accepts at the tier `tierAt` reads under
- *  the house; how many were laid. */
+ *  the house, of the first of its kinds that stands; how many were laid. */
 export function furnishYards(
   laying: SetLaying, yards: readonly HouseYard[], open: (x: number, y: number) => boolean,
   tierAt: (x: number, y: number) => number, seed: number,
@@ -67,11 +71,6 @@ export function furnishYards(
     const { rect, facing } = yard;
     const across = facing === 'south' || facing === 'north';
     const salt = fnv1a32(`yard:${yard.regionId}:${rect.x},${rect.y}`, seed ^ YARD_SALT);
-    const plans = composeSet({
-      kind: yard.kind, room: across ? { w: YARD_REACH, h: rect.h } : { w: rect.w, h: YARD_REACH }, opens: facing,
-      themes: yard.themes, avoidSeries: recent.avoid(), rings: YARD_RINGS, seed: salt,
-    });
-    if (plans.length === 0) continue;
     const tier = tierAt(rect.x, rect.y);
     const level = (x: number, y: number): boolean => open(x, y) && tierAt(x, y) === tier;
     // The house's own right hand, seen from inside it through the door, is its lower side (west or
@@ -82,10 +81,18 @@ export function furnishYards(
     // A side whose walk to the house is paved would stand the yard across a path from its house.
     const sides = [first, !first].filter((low) => walkCells(yard, low).every((c) => !paved(c.x, c.y)));
     if (sides.length === 0) continue;
-    const tries = plans.flatMap((plan) => sides.map((low) => ({ plan, at: besideHouse(yard, plan, low), axis: across ? 'x' as const : 'y' as const })));
-    if (!layFirst(laying, () => level, tries)) continue;
-    count++;
-    recent.note(plans[0]!.series);
+    const avoidSeries = recent.avoid();
+    for (const kind of yard.kinds) {
+      const plans = composeSet({
+        kind, room: across ? { w: YARD_REACH, h: rect.h } : { w: rect.w, h: YARD_REACH }, opens: facing,
+        themes: yard.themes, avoidSeries, rings: YARD_RINGS, seed: salt,
+      });
+      const tries = plans.flatMap((plan) => sides.map((low) => ({ plan, at: besideHouse(yard, plan, low), axis: across ? 'x' as const : 'y' as const })));
+      if (!layFirst(laying, () => level, tries)) continue;
+      count++;
+      recent.note(plans[0]!.series);
+      break;
+    }
   }
   return count;
 }

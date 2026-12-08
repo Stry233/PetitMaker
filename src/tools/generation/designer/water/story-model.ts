@@ -53,7 +53,9 @@ export interface WaterStory {
 
 export interface StoryInput {
   t: TerrainPlan;
-  grass: Uint8Array;
+  paintable: Uint8Array;
+  /** How far inland each cell stands (`planet.ts:PlanetReading.inland`). */
+  inland: Int16Array;
   flat: Uint8Array;
   /** The places, so the course narrows where it passes homes and widens into a bay in a park. */
   plan: DesignPlan;

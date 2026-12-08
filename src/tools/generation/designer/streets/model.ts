@@ -1,8 +1,8 @@
 /**
  * The street plan's vocabulary: road cells and ranks, street runs, ramp flights, districts and line
- * crossings, plus the tunables more than one street stage reads.
+ * crossings, plus the tunables more than one street stage reads and the plan's pavement as a mask.
  */
-import type { Rect } from '../../../../core/grid/rect';
+import { flatIndex, type Rect } from '../../../../core/grid/rect';
 import type { Rotation } from '../../../../core/model/types';
 import type { SeedInfo } from '../types';
 
@@ -169,4 +169,13 @@ export interface FlightCandidate {
   /** What the flight is worth: the shorter of the two stretches it joins, or the size of the block
    *  it opens. The build order, so the ramps a map spends are the ones carrying real street. */
   weight: number;
+}
+
+/** Where the street plan is going to lay pavement, as a mask over the W x H grid. */
+export function pavedMask(streets: StreetPlan, W: number, H: number): Uint8Array {
+  const out = new Uint8Array(W * H);
+  for (const c of streets.cells) {
+    if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) out[flatIndex(c.x, c.y, W)] = 1;
+  }
+  return out;
 }

@@ -19,25 +19,24 @@ import { MAX_OBJECTS_PER_CELL } from './limits';
 import { CURRENT_VERSION, type SaveFile, type SaveObject, type PersistedCamera } from './format';
 import { serializeProvenance, deserializeProvenance, markLegacyUnknown } from '../../core/provenance/serialize';
 import { cellToToken, tokenToCell } from './terrain-token';
-import { decodeCorners, encodeCorners } from '../../core/model/terrain-text';
+import { decodeCorners, encodeCorners, NO_TERRAIN_TOKEN } from '../../core/model/terrain-text';
 import { decodeAnnotations } from './annotations-codec';
 import { decodeGroups, encodeGroups } from './groups-codec';
 import { APP_VERSION } from '../../platform/build/build-info';
 
 /* Save files are migrated to the schema in ./format/types before decoding. */
 
-/** Serializes map state with optional camera session data supplied by the caller. */
-export function buildSaveFile(state: GridState, camera?: PersistedCamera): SaveFile {
+/** The map itself as a save writes it: its cells as terrain text and its objects as records, the
+ *  landmarks left out (the template recreates them on load). The canonical map reads the same two. */
+export function saveCellsAndObjects(state: Pick<GridState, 'template' | 'cells' | 'objects'>): Pick<SaveFile, 'cells' | 'objects'> {
   const { template, cells, objects } = state;
-  const notes = clampNotes(attributedNotes(state));
-
   const tokens: string[] = [];
   for (let y = 0; y < template.height; y++) {
     const row = cells[y];
     if (!row) continue;
     for (let x = 0; x < template.width; x++) {
       const cell = row[x];
-      tokens.push(cell ? cellToToken(cell) : '_');
+      tokens.push(cell ? cellToToken(cell) : NO_TERRAIN_TOKEN);
     }
   }
 
@@ -60,13 +59,20 @@ export function buildSaveFile(state: GridState, camera?: PersistedCamera): SaveF
     if (obj.patchOnly) saved.patchOnly = true;
     objectList.push(saved);
   }
+  return { cells: rleEncode(tokens), objects: objectList };
+}
 
+/** Serializes map state with optional camera session data supplied by the caller. */
+export function buildSaveFile(state: GridState, camera?: PersistedCamera): SaveFile {
+  const { template, objects } = state;
+  const notes = clampNotes(attributedNotes(state));
+  const { cells, objects: objectList } = saveCellsAndObjects(state);
   const groups = encodeGroups(state);
   const footprints = recordFootprints(objectList.map((o) => o.catalogId));
   const saveFile: SaveFile = {
     version: CURRENT_VERSION,
     templateId: template.id,
-    cells: rleEncode(tokens),
+    cells,
     objects: objectList,
     ...(footprints ? { footprints } : {}),
     metadata: { savedAt: new Date().toISOString() },
@@ -89,8 +95,9 @@ export function serialize(state: GridState, camera?: PersistedCamera): string {
 }
 
 /** Decodes a parsed save into the map as saved; a load path installs it only through
- *  `import/open-save.ts:loadParsedSave`, which clears under its landmarks. */
-export function decodeSave(parsed: ParsedSave): GridState {
+ *  `import/open-save.ts:loadParsedSave`, which clears under its landmarks. The ids of objects
+ *  written at another footprint than their item's today are added to `resized`. */
+export function decodeSave(parsed: ParsedSave, resized?: Set<string>): GridState {
   const { file: save, template } = parsed;
   const area = template.width * template.height;
   const tokens = rleDecode(save.cells, area);
@@ -139,6 +146,7 @@ export function decodeSave(parsed: ParsedSave): GridState {
     }
     if (obj.patchOnly) placed.patchOnly = true;
     objects.set(id, placed);
+    if (admitted.resized) resized?.add(id);
   }
 
   for (const o of templateLandmarkObjects(template)) objects.set(o.id, o);

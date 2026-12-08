@@ -13,7 +13,7 @@ export type TourTargetId =
   | 'modes' | `mode:${BuildMode}` | 'bar' | 'view3d' | 'assistant' | 'share' | 'menu' | 'load'
   | 'brush' | 'eraser' | 'generate-kinds' | 'recipe' | 'shelf-card' | 'shelf-brush' | 'share-tabs'
   | 'fit' | 'zoom-in' | 'zoom-out' | 'turn-left' | 'turn-right'
-  | 'blueprint-card' | 'blueprint-new' | 'blueprint-unfold' | 'blueprint-save' | 'blueprint-folders' | 'blueprint-export' | 'blueprint-import'
+  | 'blueprint-card' | 'blueprint-new' | 'blueprint-unfold' | 'blueprint-save' | 'blueprint-folders' | 'blueprint-share' | 'blueprint-import'
   | 'selection-rotate' | 'region-done';
 
 /** Mark an element as a tour target. Spread onto the element: `<div {...tourTargetAttr('menu')} />`. */

@@ -6,6 +6,24 @@ import { annotationInkScale, chipApproxHeightCells, chipApproxWidthCells, INK_CE
 import { routeSamples, zoneLabelAnchor } from '../../../core/model/annotation/geometry';
 import { dimensionHit, measureDrawing } from '../../../core/model/annotation/dimensions';
 import type { AnnotateContext } from './channel';
+import type { CurveAnchor } from '../../../core/base/spline';
+
+/** A note's cell set and route samples, worked out once per array: notes are replaced, never edited
+ *  in place, so the array names what was derived from it. */
+const zoneSets = new WeakMap<readonly MacroCoord[], Set<string>>();
+const routeHits = new WeakMap<readonly CurveAnchor[], Array<[number, number]>>();
+
+function zoneSetOf(cells: readonly MacroCoord[]): Set<string> {
+  let set = zoneSets.get(cells);
+  if (!set) zoneSets.set(cells, set = zoneCellSet(cells));
+  return set;
+}
+
+function routeSamplesOf(points: readonly CurveAnchor[]): Array<[number, number]> {
+  let samples = routeHits.get(points);
+  if (!samples) routeHits.set(points, samples = routeSamples(points, 8));
+  return samples;
+}
 
 /** The topmost committed zone whose cells hold map point `p`. */
 export function zoneBodyAt(p: MacroCoord, ctx: AnnotateContext): ZoneNote | null {
@@ -14,7 +32,7 @@ export function zoneBodyAt(p: MacroCoord, ctx: AnnotateContext): ZoneNote | null
     const n = items[i]!;
     if (n.kind !== 'zone') continue;
     const cell = zoneCellAt(p, zoneGrid(n));
-    if (zoneCellSet(n.cells).has(cellKey(cell.x, cell.y))) return n;
+    if (zoneSetOf(n.cells).has(cellKey(cell.x, cell.y))) return n;
   }
   return null;
 }
@@ -26,7 +44,7 @@ export function routeAt(p: MacroCoord, ctx: AnnotateContext): RouteNote | null {
   for (let i = items.length - 1; i >= 0; i--) {
     const n = items[i]!;
     if (n.kind !== 'route') continue;
-    for (const [sx, sy] of routeSamples(n.points, 8)) {
+    for (const [sx, sy] of routeSamplesOf(n.points)) {
       if (Math.hypot(p.x - sx, p.y - sy) <= reach) return n;
     }
   }

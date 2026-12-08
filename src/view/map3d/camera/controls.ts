@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { MapTemplate } from '../../../core/model/types';
 import { isGrassZone } from '../../../core/game/zones';
+import { closestOrbitDistance } from './camera-pose';
 
 export interface MapBounds {
   /** Half-extents of the map in world units (X, Z) and its max world height (Y). */
@@ -61,6 +62,11 @@ export function makeControls(camera: THREE.PerspectiveCamera, dom: HTMLElement):
   return c;
 }
 
+/** The dolly's floor for the view's shape now, never past the resting distance `rest`. */
+export function closestDistance(camera: THREE.PerspectiveCamera, rest: number): number {
+  return Math.min(closestOrbitDistance(camera.fov, camera.aspect), rest);
+}
+
 /** Looking from +Z keeps columns left to right and rows top to bottom, matching 2D.
  *  The fly-in and export shot distances scale from this resting camera offset. */
 export function frameBounds(camera: THREE.PerspectiveCamera, controls: OrbitControls, b: MapBounds): void {
@@ -82,7 +88,7 @@ export function frameBounds(camera: THREE.PerspectiveCamera, controls: OrbitCont
       dist = Math.max(dist, depth + b.halfX / tanX, depth + Math.abs(up) / tanY);
     }
   }
-  controls.minDistance = dist * 0.10;  // close enough for detail work (readable labels)
+  controls.minDistance = closestDistance(camera, dist);
   controls.maxDistance = dist * 1.9;
   camera.position.set(centerX, centerY + dist * sin, centerZ + dist * cos);
   controls.update();

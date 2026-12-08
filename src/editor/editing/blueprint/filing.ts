@@ -2,7 +2,7 @@
  *  cards does, the folders, and exporting blueprints as one file, each saying what the visitor needs
  *  to hear. */
 import { listMove } from '../../../core/base/list-move';
-import { builtInFolderId, builtInFolderOf, encodeBlueprints } from '../../../io/blueprint';
+import { builtInFolderId, builtInFolderOf, encodeBlueprints, WHOLE_BLUEPRINT_FILE, type BlueprintFileChoices, type BlueprintRecord } from '../../../io/blueprint';
 import type { BlueprintPlace } from '../../../io/storage/blueprint-library';
 import { downloadJSON, exportFileName, safeName } from '../../../io/export/download';
 import { translate } from '../../../i18n/context';
@@ -14,7 +14,7 @@ import { stepDelete } from '../../../state/slices/blueprint';
 import { useEditorStore } from '../../../state/store';
 import { blueprintFolderVerbs } from './folders';
 import { arrangeShown, editorBlueprintLibrary, written } from './library';
-import { blueprintFolderName, shownBlueprints, shownFolderNames } from './names';
+import { blueprintFolderName, shownBlueprint, shownBlueprints, shownFolderNames } from './names';
 
 const store = () => useEditorStore.getState();
 
@@ -147,23 +147,81 @@ interface BlueprintExportHooks {
  *  writes no files, nothing to export, or a notice that was not accepted. */
 type BlueprintExportOutcome = { exported: number } | 'no-files' | 'none' | 'declined';
 
-/** Downloads the blueprints `ids` names, or a whole folder, as one file once `hooks.confirmNotice`
- *  was accepted, with shown texts only, newest saved first, so a file never carries the library's own
- *  order; nothing where the edition writes no files, and nothing to export asks no notice. The file
- *  holds what the library showed as the notice was asked. A file of several names each one's folder as
- *  shown but My Blueprints, and a file of one names none, so the importer files them under their authors. */
-export async function exportBlueprints(which: readonly string[] | { folder: string }, hooks: BlueprintExportHooks): Promise<BlueprintExportOutcome> {
-  if (!SUPPORTS_JSON_FILES) return 'no-files';
-  const chosen = [...shownBlueprints()].sort(newestSaved)
-    .filter((r) => ('folder' in which ? r.folder === which.folder : which.includes(r.id)));
-  if (chosen.length === 0) return 'none';
+/** Which blueprints go out: the ones the ids name, every blueprint of a folder, or blueprints given
+ *  whole rather than read from the library (the app's own examples a Help picture shares). */
+export type BlueprintScope = readonly string[] | { folder: string } | { given: readonly BlueprintRecord[] };
+
+/** The blueprints `which` names with shown texts only, in the ids' or the library's order. */
+function inScope(which: BlueprintScope): BlueprintRecord[] {
+  if ('given' in which) return which.given.map((r) => ({ ...r, ...shownBlueprint(r) }));
+  if ('folder' in which) return shownBlueprints().filter((r) => r.folder === which.folder);
+  return shownBlueprints().filter((r) => which.includes(r.id)).sort((a, b) => which.indexOf(a.id) - which.indexOf(b.id));
+}
+
+/** The one folder `which` shares whole: a folder's, or the folder every given blueprint stands in. */
+function scopeFolder(which: BlueprintScope): string | null {
+  if ('folder' in which) return which.folder;
+  if (!('given' in which)) return null;
+  const folder = which.given[0]?.folder ?? null;
+  return which.given.every((r) => r.folder === folder) ? folder : null;
+}
+
+/** The blueprints `which` names as they leave the library, with shown texts only: newest saved first,
+ *  or with `inShownOrder` the ids' own order (a folder's in the library's order). Several name each
+ *  one's folder as shown but My Blueprints, and one names none, so the importer files them under their
+ *  authors. `name` is the folder's shown name, else the one blueprint's, else null; `fileParts` name a
+ *  file of them. */
+export function blueprintsGoingOut(
+  which: BlueprintScope, inShownOrder = false,
+): { records: BlueprintRecord[]; name: string | null; fileParts: (string | number)[] } {
+  const shown = inScope(which);
+  const chosen = inShownOrder ? shown : [...shown].sort(newestSaved);
   const named = (folder: string | null): string | null =>
     (chosen.length === 1 || folder === null || builtInFolderOf(folder)?.role === 'mine' ? null : blueprintFolderName(folder));
   const records = chosen.map((r) => ({ ...r, folder: named(r.folder) }));
-  const folder = 'folder' in which ? blueprintFolderName(which.folder) : undefined;
+  const whole = scopeFolder(which);
+  const folder = whole !== null ? blueprintFolderName(whole) : undefined;
   const name = folder ?? (records.length === 1 ? records[0]!.name : null);
-  const parts = name !== null ? [safeName(name, 'blueprint')] : ['blueprints', records.length];
+  return { records, name, fileParts: name !== null ? [safeName(name, 'blueprint')] : ['blueprints', records.length] };
+}
+
+/** Downloads the blueprints `which` names as one file once `hooks.confirmNotice` was accepted, as
+ *  `blueprintsGoingOut` gives them newest first, so a file never carries the library's own order;
+ *  nothing where the edition writes no files, and nothing to export asks no notice. The file holds what
+ *  the library showed as the notice was asked. */
+export async function exportBlueprints(
+  which: BlueprintScope, hooks: BlueprintExportHooks, choices: BlueprintFileChoices = WHOLE_BLUEPRINT_FILE,
+): Promise<BlueprintExportOutcome> {
+  if (!SUPPORTS_JSON_FILES) return 'no-files';
+  const { records, fileParts } = blueprintsGoingOut(which);
+  if (records.length === 0) return 'none';
   if (!(await hooks.confirmNotice())) return 'declined';
-  downloadJSON(encodeBlueprints(records), exportFileName(parts, 'blueprint.json'));
+  downloadJSON(encodeBlueprints(records, choices), exportFileName(fileParts, 'blueprint.json'));
   return { exported: records.length };
+}
+
+/** A part a blueprint file may leave out. */
+export type BlueprintFilePart = 'authors' | 'folders' | 'pictures';
+
+/** What the file of `which` would weigh, in bytes, compact and pretty: its core (names, sizes and
+ *  bodies) and what each part adds, and which parts these blueprints have anything for. */
+export function blueprintFileSizes(which: BlueprintScope): {
+  compact: Record<BlueprintFilePart | 'core', number>; pretty: Record<BlueprintFilePart | 'core', number>;
+  holds: Record<BlueprintFilePart, boolean>;
+} {
+  const { records } = blueprintsGoingOut(which);
+  const bytes = new TextEncoder();
+  const measure = (pretty: boolean) => {
+    const size = (keep: Partial<Record<BlueprintFilePart, boolean>>) =>
+      bytes.encode(encodeBlueprints(records, { authors: false, folders: false, pictures: false, ...keep, pretty })).length;
+    const core = size({});
+    return { core, authors: size({ authors: true }) - core, folders: size({ folders: true }) - core, pictures: size({ pictures: true }) - core };
+  };
+  return {
+    compact: measure(false), pretty: measure(true),
+    holds: {
+      authors: records.some((r) => r.author !== null), folders: records.some((r) => r.folder !== null),
+      pictures: records.some((r) => r.framing !== undefined),
+    },
+  };
 }

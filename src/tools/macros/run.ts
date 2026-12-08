@@ -31,6 +31,9 @@ interface MacroSpec {
   aimed: boolean;
   /** A drag from a source to a target whose course stays adjustable as a curve once it lands. */
   adjustable: boolean;
+  /** How a press runs it: a spray laid along the pointer as it moves (whose options are the rise's,
+   *  `spray-tool.ts`), a drag from source to target, or a planting stroke. */
+  gesture: 'spray' | 'drag' | 'plant';
   /** The refusal a drag reports when the run kept nothing and named no code of its own. */
   emptyCode: MacroRefusal;
   /** What to say when the macro ran and kept nothing. */
@@ -44,16 +47,21 @@ interface MacroSpec {
 
 /** Available operations, including programmatic networks and category-specific planting. */
 export const MACROS = {
-  raise: { grid: TERRAIN_GRID, aimed: true, adjustable: false, emptyCode: 'terrain-blocked', emptyReason: 'no ground here would take a rise', planting: null, labelKey: 'smart.raise' },
-  stream: { grid: TERRAIN_GRID, aimed: true, adjustable: true, emptyCode: 'river-blocked', emptyReason: 'no complete river can be built here', planting: null, labelKey: 'smart.stream' },
-  'road-link': { grid: PLACEMENT_GRID, aimed: true, adjustable: true, emptyCode: 'no-route', emptyReason: 'no route could be planned between these points', planting: null, labelKey: 'smart.road_link' },
-  roads: { grid: PLACEMENT_GRID, aimed: false, adjustable: false, emptyCode: 'nothing-to-connect', emptyReason: 'nothing on the map to connect', planting: null, labelKey: null },
-  'patch-tree': { grid: PLACEMENT_GRID, aimed: true, adjustable: false, emptyCode: 'terrain-blocked', emptyReason: 'no ground here would take a planting', planting: { lead: 'canopy', floor: 'groundcover' }, labelKey: 'smart.patch' },
-  'patch-flora': { grid: PLACEMENT_GRID, aimed: true, adjustable: false, emptyCode: 'terrain-blocked', emptyReason: 'no ground here would take a planting', planting: { lead: 'groundcover' }, labelKey: 'smart.patch' },
+  raise: { grid: TERRAIN_GRID, aimed: true, adjustable: false, gesture: 'spray', emptyCode: 'terrain-blocked', emptyReason: 'no ground here would take a rise', planting: null, labelKey: 'smart.raise' },
+  stream: { grid: TERRAIN_GRID, aimed: true, adjustable: true, gesture: 'drag', emptyCode: 'river-blocked', emptyReason: 'no complete river can be built here', planting: null, labelKey: 'smart.stream' },
+  'road-link': { grid: PLACEMENT_GRID, aimed: true, adjustable: true, gesture: 'drag', emptyCode: 'no-route', emptyReason: 'no route could be planned between these points', planting: null, labelKey: 'smart.road_link' },
+  roads: { grid: PLACEMENT_GRID, aimed: false, adjustable: false, gesture: 'drag', emptyCode: 'nothing-to-connect', emptyReason: 'nothing on the map to connect', planting: null, labelKey: null },
+  'patch-tree': { grid: PLACEMENT_GRID, aimed: true, adjustable: false, gesture: 'plant', emptyCode: 'terrain-blocked', emptyReason: 'no ground here would take a planting', planting: { lead: 'canopy', floor: 'groundcover' }, labelKey: 'smart.patch' },
+  'patch-flora': { grid: PLACEMENT_GRID, aimed: true, adjustable: false, gesture: 'plant', emptyCode: 'terrain-blocked', emptyReason: 'no ground here would take a planting', planting: { lead: 'groundcover' }, labelKey: 'smart.patch' },
 } as const satisfies Record<string, MacroSpec>;
 
 export type MacroId = keyof typeof MACROS;
-export const MACRO_IDS = Object.keys(MACROS) as readonly MacroId[];
+const MACRO_IDS = Object.keys(MACROS) as readonly MacroId[];
+
+/** `id` as a macro id, or null for anything else an arming may hold. */
+export function macroIdOf(id: string | null): MacroId | null {
+  return id !== null && (MACRO_IDS as readonly string[]).includes(id) ? id as MacroId : null;
+}
 
 /** The macro whose card stands in the object shelf tab of `category`: the planting led by the role
  *  that category plays, or null. */
@@ -79,7 +87,7 @@ export function macroLabel(id: MacroId): I18nKey | null {
 }
 
 /** What a planting card plants, or null for every other macro. */
-export function plantingOf(id: MacroId): Planting | null {
+function plantingOf(id: MacroId): Planting | null {
   return MACROS[id].planting;
 }
 

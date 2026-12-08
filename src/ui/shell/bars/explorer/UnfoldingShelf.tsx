@@ -4,10 +4,10 @@
  * the band grows from the strip's height to the explorer's; the band takes the upright bar's shape
  * window wide when unfolded, up to the column's top (`FrameLayout.bar.unfold`), and the shell raises
  * the frame over the column meanwhile (`Shell.tsx`). Every piece both arrangements show travels
- * between the two (`primitives/morph.ts:morphScope`, `unfold-pieces.ts`).
+ * between the two (`primitives/morph:morphScope`, `unfold-pieces.ts`).
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { motion, useReducedMotionConfig } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { easingCss, seconds } from '../../../design/motion';
 import type { MotionId } from '../../../design/motion/registry';
 import { clientPoint } from '../../../../platform/device/viewport-space';
@@ -86,9 +86,7 @@ export function UnfoldingShelf({ surface, unfolded, change, changing, unfold, ar
 }) {
   const layout = useFrameLayout();
   const touch = useTouchMode();
-  const reduced = useReducedMotionConfig() === true;
   const preview = useUiPreview();
-  const still = reduced || preview;
   const [morph] = useState(() => morphScope({ lift: true }));
   useEffect(() => () => morph.stop(), [morph]);
   const guide = useBandGuide();
@@ -103,7 +101,7 @@ export function UnfoldingShelf({ surface, unfolded, change, changing, unfold, ar
   const band = () => ref.current?.querySelector<HTMLElement>(BAND) ?? null;
   const kind = useRef<ShelfChange>('unfold');
   const measure = (): MorphFirst | null => {
-    if (still || !ref.current) return null;
+    if (preview || !ref.current) return null;
     kind.current = changing();
     if (kind.current === 'arrange') {
       bandWas.current = null;

@@ -10,10 +10,9 @@ import { SUPPORTS_EXTERNAL_LINKS } from '../../platform/build/edition';
 import { providerName } from '../../i18n/terms/providers';
 import { Fragment, memo, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useObservedSize } from '../primitives/use-observed-size';
-import { useEditorStore } from '../../state/store';
-import { tourOpenable } from '../../state/slices/shell';
+import { useOfferedCommands } from '../session/use-offered-commands';
 import { useLocale } from '../../i18n/context';
-import { useReadingT } from '../design/reading';
+import { useReadingT } from '../session/use-reading';
 import { PosedDeviceFacts, useTouchMode } from '../design/input-mode';
 import { useKeybinds } from '../../state/keymap/store';
 import { keyRowContext, resolveTokenSpecs } from '../../editor/help/key-tokens';
@@ -319,8 +318,9 @@ function FigureBody({ fig }: { fig: HelpFigure | undefined }) {
       </div>
     );
   } else {
-    const Mock = HELP_SURFACES[shown.surface];
-    body = Mock ? <Mock /> : null;
+    // An edition that leaves a surface out drops its figure first (`editionFigure`).
+    const Surface = HELP_SURFACES[shown.surface];
+    body = Surface ? <Surface /> : null;
   }
   if (!body) return null;
   // A demo narrates itself with its animated caption; only a surface carries a static one.
@@ -351,15 +351,17 @@ function QaRow({ qKey, aKey, facts, t }: { qKey: TextKey; aKey: TextKey; facts: 
   );
 }
 
+/** The command the replay action presses, read for whether it stands. */
+const TOUR_COMMAND = ['tour.start'];
+
 function PageAction({ action }: { action: NonNullable<HelpPage['action']> }) {
   const t = useReadingT();
-  const setModal = useEditorStore((s) => s.setModal);
-  const tourShut = !useEditorStore(tourOpenable);
+  const tourShut = !useOfferedCommands(TOUR_COMMAND).has('tour.start');
   const unavailable = action.kind === 'replay-tour' && tourShut;
   const run = () => {
     // Either action opens something the help window would otherwise stand in front of, so the
     // help steps aside first; it keeps the reader's place for the way back.
-    setModal('help', false);
+    pressCommand('window.close', { window: 'help' });
     if (action.kind === 'open-keyboard') { pressCommand('window.open', { window: 'keyboard' }); return; }
     pressCommand('tour.start');
   };

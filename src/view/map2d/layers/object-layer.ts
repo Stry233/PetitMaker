@@ -2,7 +2,8 @@ import * as PIXI from 'pixi.js-legacy';
 import { APP_FONT_FAMILY } from '../../../assets/fonts/family';
 import { maxRenderScale } from '../../../platform/device/device-quality';
 import { TILE_SIZE } from '../geometry/world';
-import type { GridState, PlacedObject } from '../../../core/model/types';
+import type { GridState, MacroCoord, PlacedObject } from '../../../core/model/types';
+import { footprintCells } from '../../../core/grid/footprint';
 import { getCatalogItem } from '../../../state/catalog';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
 import { coatingLayer, hasTrait, isCoatingItem, isRamp, isRug, isSurfacePrint } from '../../../core/model/traits';
@@ -18,6 +19,7 @@ import { spawnPuff } from '../draw/particles';
 import { getIconTexture, iconColor, iconLodVersion } from '../draw/icon-texture';
 import { poseSprite } from '../draw/sprite-fit';
 import { drawRamp } from '../draw/ramp-graphic';
+import { numeralText } from '../draw/numeral-text';
 import { objectSpritePose, type SpritePose } from '../draw/object-sprite';
 import { ChunkGrid, type CullRect } from './chunk-grid';
 import { RoadSurfaces } from './road-surfaces';
@@ -92,6 +94,9 @@ export class ObjectLayer {
   /** What each drawn object looked like when its sprite was built, by id — see `drawnAs`. `sync`
    *  compares against it, which is the only way that pass can notice an object edited in place. */
   private drawnFrom: Map<string, string> = new Map();
+  /** Each drawn object's footprint as drawn, by id: an object edited in place or removed no longer
+   *  tells where it stood. */
+  private drawnRects = new Map<string, { x: number; y: number; w: number; h: number }>();
   /** Icon sprites tracked for zoom-driven LOD swaps, keyed by object id: near-1:1 texture
    *  sampling is what keeps icons panel-crisp; a fixed LOD always minifies through trilinear
    *  mip-blends at rest zoom (uniformly soft on hi-res displays). Keyed (not a flat array) so
@@ -122,7 +127,7 @@ export class ObjectLayer {
   /** Deferred elevation-label geometry per object — the Text is built lazily, only while
    *  numbers are shown (an always-allocated Text per object is a rasterized texture each,
    *  pure texture memory + node count on a full map). */
-  private labelMeta = new Map<string, { text: string; y: number }>();
+  private labelMeta = new Map<string, { text: string; bottom: number }>();
 
   /** The road surfaces this layer's road tiles draw as. */
   private readonly roads = new RoadSurfaces({
@@ -277,24 +282,14 @@ export class ObjectLayer {
     if (!id || this.labelBuilt.has(id)) return;
     const meta = this.labelMeta.get(id);
     if (!meta) return;
-    (child as PIXI.Container).addChild(this.makeElevLabel(meta.text, meta.y));
+    (child as PIXI.Container).addChild(this.makeElevLabel(meta.text, meta.bottom));
     this.labelBuilt.add(id);
     this.requestRender();
   }
 
-  private makeElevLabel(text: string, y: number): PIXI.Text {
-    const numLabel = new PIXI.Text(text, {
-      fontSize: 14,
-      fontWeight: 'bold',
-      fontFamily: APP_FONT_FAMILY,
-      fill: 0xffffff,
-      stroke: 0x000000,
-      strokeThickness: 3,
-    });
-    numLabel.name = OBJECT_CHILD.elevation;
-    numLabel.x = 3;
-    numLabel.y = y;
-    numLabel.anchor.set(0, 1);
+  /** The label in the bottom-left cell of a footprint whose bottom edge is at `bottom` px. */
+  private makeElevLabel(text: string, bottom: number): PIXI.Text {
+    const numLabel = numeralText(text, 0, bottom);
     numLabel.visible = this.labelsVisible();
     return numLabel;
   }
@@ -393,6 +388,12 @@ export class ObjectLayer {
     this.roads.schedule();
   }
 
+  /** The cells object `id` covered when it was drawn, or null when it is not drawn. */
+  drawnCells(id: string): MacroCoord[] | null {
+    const r = this.drawnRects.get(id);
+    return r ? footprintCells(r.x, r.y, r.w, r.h) : null;
+  }
+
   /**
    * Draw the given objects: the item's icon sprite where it has one, else a coloured rounded rect
    * carrying the first three characters of its catalog id (a road draws as its surface region).
@@ -422,6 +423,7 @@ export class ObjectLayer {
 
       this.objectMap.set(obj.id, wrapper);
       this.drawnFrom.set(obj.id, drawnAs(obj));
+      this.drawnRects.set(obj.id, { x: obj.position.x, y: obj.position.y, w: size.w, h: size.h });
       const tier: Tier | null = isRug(item) ? 'rugs' : gridState && tableUnder(gridState, obj, item) ? 'tops' : null;
       if (tier) this.tierBucketFor(tier, elev, wrapper.x, wrapper.y).addChild(wrapper);
       else this.mount(wrapper, elev, size, print ? coatingLayer(item) : undefined);
@@ -506,9 +508,9 @@ export class ObjectLayer {
    *  labelMeta: a Text per object is a rasterized texture each). */
   private drawElevationLabel(wrapper: PIXI.Container, id: string, elev: number, size: Size): void {
     const text = layerNumeral(elev);
-    this.labelMeta.set(id, { text, y: size.h * TILE_SIZE - 3 });
+    this.labelMeta.set(id, { text, bottom: size.h * TILE_SIZE });
     if (!this.labelsVisible()) return;
-    wrapper.addChild(this.makeElevLabel(text, size.h * TILE_SIZE - 3));
+    wrapper.addChild(this.makeElevLabel(text, size.h * TILE_SIZE));
     this.labelBuilt.add(id);
   }
 
@@ -579,6 +581,7 @@ export class ObjectLayer {
         this.objectMap.delete(id);
       }
       this.drawnFrom.delete(id);
+      this.drawnRects.delete(id);
       this.labelMeta.delete(id);
       this.labelBuilt.delete(id);
       // O(1) by key: removal must never cost a walk over every sprite on the map,

@@ -11,7 +11,7 @@ import { eventKeyToken, shiftKeepsToken } from '../../platform/input/key-token';
 import { joinCombo, normalizeCombo, splitCombo } from '../../platform/input/combo';
 import { ALIASES, COMMAND_META, META_BY_ID, PRESETS, UI_ZOOM_IDS } from './registry';
 import { CONTEXT_FREE_TOOLBAR, TOOLBAR_CONTEXTS, toolbarDefault, type ToolbarContext } from './toolbar';
-import { foldedIncludes } from '../fuzzy';
+import { foldedIncludes } from '../../core/base/fuzzy';
 
 export type Overrides = Record<string, string | null>;
 

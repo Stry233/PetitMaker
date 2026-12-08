@@ -2,19 +2,19 @@
   "id": "flower-violet-pink",
   "category": "flora",
   "name": {
-    "en": "Pink Violet",
+    "en": "Pink Stock",
     "zh": "粉紫罗兰",
-    "ja": "ピンクのスミレ",
+    "ja": "ピンクのストック",
     "ru": "Розовая фиалка",
     "th": "ไวโอเล็ตสีชมพู",
-    "id": "Pink Violet",
+    "id": "Pink Stock",
     "fr": "Violette rose"
   },
   "icon": "flower-violet-pink",
   "iconColor": "#db92ab",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 75,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

@@ -12,7 +12,7 @@ import { type LayerMode } from '../frame';
 import { useTransition } from '../../design/motion/use-motion';
 import { cssMotion } from '../../design/motion';
 import { frameZoomAttr } from '../../design/motion/zoom-corrected-radius';
-import { ERROR, INK, PLATE_INK, TRACK } from '../../design/tokens';
+import { ERROR, INK, INSET, PLATE, PLATE_INK, TRACK } from '../../design/tokens';
 import { roleSize } from '../../design/text-weight';
 import { useTouchMode } from '../../design/input-mode';
 import { TouchReach } from '../../primitives/TouchReach';
@@ -25,35 +25,44 @@ const LOCK_TINT = 0.42;
 /** The red a refusal tints with, the same one the error toasts carry. */
 const LOCK_RED = ERROR;
 /** The eye and the lock, in their brown variants: the plate is cream, so the white ones a smoked
- *  card would take are not readable here. */
-export function TileToggle({ icon, label, testId, size, onPress }: {
+ *  card would take are not readable here. With `disc` the drawing stands on a round plate that
+ *  size, the plate's cream on a selected row; `pair` is the side the pair's other toggle stands on,
+ *  which the hit area does not grow into. */
+export function TileToggle({ icon, label, testId, size, disc, on = false, pair, onPress }: {
   icon: string;
   label: string;
   testId: string;
   size: number;
+  disc?: number;
+  on?: boolean;
+  pair?: 'left' | 'right';
   onPress: () => void;
 }) {
   const zoom = useFrameZoom();
+  const fade = useTransition('layer.select.fade');
+  const box = disc ?? size;
   return (
     <ActionButton
       interaction="tile"
       aria-label={label}
       data-testid={testId}
       onClick={onPress}
+      {...(disc ? { fill: on ? PLATE : INSET, fillTransition: fade } : {})}
       style={{
         ...btnReset,
-        width: size, height: size, flex: 'none',
+        width: box, height: box, flex: 'none',
         // A soft square around a small drawing. The frame's own `FOCUS_SHAPE_RADIUS` clamps to half
         // a box this size, which would ring an eye and a lock as discs.
-        borderRadius: radii.chip,
+        borderRadius: disc ? '50%' : radii.chip,
+        alignItems: 'center', justifyContent: 'center',
         // The tile's own press target is the plate underneath, which the content lets through; a
         // toggle is the exception that takes its own press back.
         pointerEvents: 'auto',
         cursor: cursors.clickable, display: 'flex', position: 'relative',
       }}
     >
-      <img src={iconUrl(icon)} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-      <TouchReach zoom={zoom} />
+      <img src={iconUrl(icon)} alt="" draggable={false} style={{ width: size, height: size, objectFit: 'contain' }} />
+      {disc ? <TouchReach w={disc} h={disc} zoom={zoom} sides={pair ? { [pair]: false } : undefined} /> : <TouchReach zoom={zoom} />}
     </ActionButton>
   );
 }
@@ -137,6 +146,9 @@ export function LayerTile({ row, mode, active, visible, locked, refused }: {
         label={t('a11y.toggle_visibility')}
         testId={`shell-layer-eye-${row.elevation}`}
         size={tile.icon}
+        disc={tile.disc}
+        on={active}
+        pair="right"
         onPress={() => run('view.layer_visible', { layer: layerNumber(row.elevation), visible: !visible })}
       />
       <TileToggle
@@ -144,9 +156,27 @@ export function LayerTile({ row, mode, active, visible, locked, refused }: {
         label={t('a11y.toggle_lock')}
         testId={`shell-layer-lock-${row.elevation}`}
         size={tile.icon}
+        disc={tile.disc}
+        on={active}
+        pair="left"
         onPress={() => run('view.layer_locked', { layer: layerNumber(row.elevation), locked: !locked })}
       />
     </motion.div>
+  );
+  const shareBar = (
+    <motion.span
+      {...shape}
+      style={{ display: 'block', height: tile.bar, borderRadius: tile.bar / 2, background: TRACK, overflow: 'hidden' }}
+    >
+      <span
+        data-testid={`shell-layer-bar-${row.elevation}`}
+        style={{
+          display: 'block', height: '100%', borderRadius: tile.bar / 2, background: band,
+          // A floor with a few cells keeps a visible sliver; an empty floor keeps an empty track.
+          width: row.count > 0 ? `max(4px, ${row.share * 100}%)` : 0,
+        }}
+      />
+    </motion.span>
   );
   const lineStyle: CSSProperties = {
     display: 'flex', alignItems: 'center', gap: tile.readingGap, lineHeight: 1, whiteSpace: 'nowrap',
@@ -158,7 +188,7 @@ export function LayerTile({ row, mode, active, visible, locked, refused }: {
       aria-label={row.name}
       aria-current={active ? 'true' : undefined}
       data-testid={`shell-layer-row-${row.elevation}`}
-      style={{ position: 'relative', padding: `${tile.padY}px ${tile.padX}px` }}
+      style={{ position: 'relative', padding: `${tile.padY}px ${tile.padEnd ?? tile.padX}px ${tile.padY}px ${tile.padX}px` }}
     >
       <LayerRowFill {...shape} selected={active} style={{ borderRadius: tile.radius }} />
       {locked ? (
@@ -173,6 +203,23 @@ export function LayerTile({ row, mode, active, visible, locked, refused }: {
           }}
         />
       ) : null}
+      {tile.disc && !stacked ? (
+        /* The touch file: chip, then the name and count over the bar as one block, then the round eye and lock. */
+        <motion.div
+          {...shape}
+          style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: tile.readingGap, pointerEvents: 'none', userSelect: 'none' }}
+        >
+          <motion.div {...shape} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: tile.line }}>
+            <motion.div {...shape} data-testid={`shell-layer-line-${row.elevation}`} style={lineStyle}>
+              {nameGroup}
+              {countFigure}
+            </motion.div>
+            {/* Starts under the name, past the chip. */}
+            <div style={{ paddingLeft: tile.swatch + tile.swatchGap }}>{shareBar}</div>
+          </motion.div>
+          {toggles}
+        </motion.div>
+      ) : (
       <motion.div
         {...shape}
         style={{
@@ -200,20 +247,9 @@ export function LayerTile({ row, mode, active, visible, locked, refused }: {
             {toggles}
           </motion.div>
         )}
-        <motion.span
-          {...shape}
-          style={{ height: tile.bar, borderRadius: tile.bar / 2, background: TRACK, overflow: 'hidden' }}
-        >
-          <span
-            data-testid={`shell-layer-bar-${row.elevation}`}
-            style={{
-              display: 'block', height: '100%', borderRadius: tile.bar / 2, background: band,
-              // A floor with a few cells keeps a visible sliver; an empty floor keeps an empty track.
-              width: row.count > 0 ? `max(4px, ${row.share * 100}%)` : 0,
-            }}
-          />
-        </motion.span>
+        {shareBar}
       </motion.div>
+      )}
     </motion.div>
   );
 }

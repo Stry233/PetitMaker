@@ -4,7 +4,7 @@ import { ToolType } from '../../../state/editing/vocabulary';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';
 import type { Tool } from '../runtime/types';
 import { onBuildableGround, type MacroToolContext } from './tool-context';
-import { MACRO_IDS, MACROS, plantingOf, type MacroId } from '../../macros/run';
+import { MACROS, macroIdOf, type MacroId } from '../../macros/run';
 import { SmartDrag } from './drag-tool';
 import { MountainSpray } from './spray-tool';
 import { PlantingSpray } from './planting-spray';
@@ -12,7 +12,7 @@ import { PLACEMENT_GRID } from '../../../core/game/profile';
 import type { GridId, GridCell, MapPoint } from '../../../core/grid/grids';
 
 function armedMacroId(ctx: Pick<MacroToolContext, 'arming'>): MacroId | null {
-  return ctx.arming.armedMacro !== null && (MACRO_IDS as readonly string[]).includes(ctx.arming.armedMacro) ? ctx.arming.armedMacro as MacroId : null;
+  return macroIdOf(ctx.arming.armedMacro);
 }
 
 /** Hands each press to the gesture its macro takes (the mountain spray, an endpoint drag or a
@@ -50,16 +50,18 @@ export class MacroTool implements Tool<GridId, MacroToolContext> {
     const id = this.armedNow(ctx);
     if (!id || !this.canActAt(coord, ctx)) return;
     this.planting.clearGhost(ctx);
-    if (id === 'raise') { this.mountain.down(coord, ctx, this.seed++); return; }
-    if (!plantingOf(id)) { this.drag.down(coord, ctx, id, this.seed++); return; }
+    const { gesture } = MACROS[id];
+    if (gesture === 'spray') { this.mountain.down(coord, ctx, this.seed++); return; }
+    if (gesture === 'drag') { this.drag.down(coord, ctx, id, this.seed++); return; }
     this.planting.down(coord, ctx, id);
   }
 
   onPointerMove(coord: GridCell, _point: MapPoint, ctx: MacroToolContext): void {
     const id = this.armedNow(ctx);
     if (!id) { this.planting.clearGhost(ctx); return; }
-    if (id === 'raise') { this.mountain.move(coord, ctx, this.seed); return; }
-    if (!plantingOf(id)) { this.drag.move(coord, ctx); return; }
+    const { gesture } = MACROS[id];
+    if (gesture === 'spray') { this.mountain.move(coord, ctx, this.seed); return; }
+    if (gesture === 'drag') { this.drag.move(coord, ctx); return; }
     this.planting.move(coord, ctx, id);
   }
 

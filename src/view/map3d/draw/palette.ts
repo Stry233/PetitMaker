@@ -1,16 +1,15 @@
 /**
  * Colour mapping for the 3D preview. Every colour is sourced from an existing
- * constant — terrain from ELEVATION_COLORS, water from WATER_COLOR, zones from
- * ZONE_COLORS, objects from their own colour else their category's tint (the same
- * hues as the deletion poofs). No new palette.
+ * constant: terrain, water and zones from `shared/terrain/palette.ts`, objects from
+ * their own colour else their category's tint (the same hues as the deletion poofs).
  */
-import { ELEVATION_COLORS, WATER_COLOR, ZONE_COLORS } from '../../../core/model/palette';
 import type { CategoryId } from '../../../core/model/types';
 import type { CellZone } from '../../../core/game/zones';
 import { itemTint } from '../../shared/icon/item-tint';
 import { numberToRgb01, hexStringToNumber } from '../../../core/base/color';
+import { WATER, elevationColor, zoneColorOf, type Rgb } from '../../shared/terrain/palette';
 
-export type Rgb = [number, number, number];
+export type { Rgb };
 
 /** '#rrggbb' → [r,g,b] in 0..1. */
 export function hexToRgb01(hex: string): Rgb {
@@ -19,18 +18,16 @@ export function hexToRgb01(hex: string): Rgb {
 
 /** Land-mass tint for a given surface elevation (0 to `ELEVATION_MAX`). */
 export function terrainColor(elevation: number): Rgb {
-  const hex = ELEVATION_COLORS[elevation] ?? ELEVATION_COLORS[0]!;
-  return hexToRgb01(hex);
+  return (elevationColor(elevation) ?? elevationColor(0)!).rgb;
 }
 
 /** Ground-slab tint for a zone; the ground's own colour for a value that names none. */
 export function zoneColor(zone: CellZone): Rgb {
-  const hex = ZONE_COLORS[zone] ?? ELEVATION_COLORS[0]!;
-  return hexToRgb01(hex);
+  return (zoneColorOf(zone) ?? elevationColor(0)!).rgb;
 }
 
 export function waterColor(): Rgb {
-  return hexToRgb01(WATER_COLOR);
+  return WATER.rgb;
 }
 
 /** An object's tint: its own colour, else its item's tint (`itemTint`), as the poofs pick theirs. */

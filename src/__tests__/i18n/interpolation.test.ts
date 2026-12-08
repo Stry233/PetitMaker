@@ -36,8 +36,8 @@ describe('translateFor interpolation', () => {
 
   it('keeps a placeholder inside a param value literal, so typed text is never substituted again', () => {
     expect(translateFor('en', 'stylize.entry_version', { name: 'My {n} map', n: 3 })).toBe('Applied: My {n} map, take 3');
-    expect(translateFor('en', TWICE, { who: '{who} and {app} and {ui:delete.confirm_btn}' }))
-      .toBe('{who} and {app} and {ui:delete.confirm_btn} met {who} and {app} and {ui:delete.confirm_btn}');
+    expect(translateFor('en', TWICE, { who: '{who} and {app} and {ui:delete.cancel}' }))
+      .toBe('{who} and {app} and {ui:delete.cancel} met {who} and {app} and {ui:delete.cancel}');
   });
 
   it('names a control by its label without the ellipsis it wears for a further step', () => {

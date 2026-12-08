@@ -18,6 +18,7 @@ import {
   TOOL_FACTS, buildMapContext, checkToolArgs, executeToolCall, toolFacts, wireSchemas, type AgentToolDeps, type TOOLS,
 } from '../tools';
 import { describeToolCall } from '../tools/describe';
+import { TOOL_LIMITS } from '../tools/defaults';
 import { districtSystemPrompt, helperSystemPrompt } from '../prompts/index';
 import { argError } from '../tools/feedback';
 import type { Infer } from '../tools/schema';
@@ -175,11 +176,7 @@ function bridgeChildGates(childLog: SessionLog, parentLog: SessionLog, signal: A
   return unsubscribe;
 }
 
-/** The rectangle one helper is given, a place a single drawing can hold: its cells and its longer side at most. */
-const PLACE_CELLS_MAX = 1600;
-const PLACE_SIDE_MAX = 56;
-/** The longest side of a district, which a lead of its own plans and divides into places. */
-const DISTRICT_SIDE_MAX = 72;
+const { placeCells: PLACE_CELLS_MAX, placeSide: PLACE_SIDE_MAX, districtSide: DISTRICT_SIDE_MAX } = TOOL_LIMITS;
 
 /** The helpers of one job: the gate that lets one edit reach the map at a time. */
 interface Team { enter<T>(edit: () => Promise<T>): Promise<T> }

@@ -1,0 +1,1169 @@
+{
+  "version": 3,
+  "templateId": "hexia",
+  "cells": "10895*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,7*_,6*t1:1,135*_,21*t1:1,7*_,6*t1:1,135*_,21*t1:1,7*_,6*t1:1,135*_,21*t1:1,7*_,6*t1:1,135*_,21*t1:1,7*_,6*t1:1,135*_,21*t1:1,7*_,6*t1:1,135*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,148*_,21*t1:1,8181*_",
+  "objects": [
+    {
+      "id": "spec-ramp-grassy-0",
+      "catalogId": "ramp-grassy",
+      "x": 109,
+      "y": 80,
+      "rotation": 0,
+      "elevation": 1
+    },
+    {
+      "id": "spec-ramp-park-steps-1",
+      "catalogId": "ramp-park-steps",
+      "x": 112,
+      "y": 77,
+      "rotation": 90,
+      "elevation": 1
+    },
+    {
+      "id": "spec-ramp-plank-2",
+      "catalogId": "ramp-plank",
+      "x": 109.5,
+      "y": 73,
+      "rotation": 180,
+      "elevation": 1
+    },
+    {
+      "id": "spec-ramp-teak-stair-3",
+      "catalogId": "ramp-teak-stair",
+      "x": 105,
+      "y": 77,
+      "rotation": 270,
+      "elevation": 1
+    }
+  ],
+  "metadata": {
+    "savedAt": "2026-12-07T10:00:33.170Z"
+  },
+  "history": {
+    "v": 2,
+    "totalSteps": 5,
+    "entries": [
+      {
+        "cmd": {
+          "type": "PaintTerrain",
+          "cells": [
+            {
+              "x": 107,
+              "y": 75
+            },
+            {
+              "x": 108,
+              "y": 75
+            },
+            {
+              "x": 109,
+              "y": 75
+            },
+            {
+              "x": 110,
+              "y": 75
+            },
+            {
+              "x": 111,
+              "y": 75
+            },
+            {
+              "x": 112,
+              "y": 75
+            },
+            {
+              "x": 107,
+              "y": 76
+            },
+            {
+              "x": 108,
+              "y": 76
+            },
+            {
+              "x": 109,
+              "y": 76
+            },
+            {
+              "x": 110,
+              "y": 76
+            },
+            {
+              "x": 111,
+              "y": 76
+            },
+            {
+              "x": 112,
+              "y": 76
+            },
+            {
+              "x": 107,
+              "y": 77
+            },
+            {
+              "x": 108,
+              "y": 77
+            },
+            {
+              "x": 109,
+              "y": 77
+            },
+            {
+              "x": 110,
+              "y": 77
+            },
+            {
+              "x": 111,
+              "y": 77
+            },
+            {
+              "x": 112,
+              "y": 77
+            },
+            {
+              "x": 107,
+              "y": 78
+            },
+            {
+              "x": 108,
+              "y": 78
+            },
+            {
+              "x": 109,
+              "y": 78
+            },
+            {
+              "x": 110,
+              "y": 78
+            },
+            {
+              "x": 111,
+              "y": 78
+            },
+            {
+              "x": 112,
+              "y": 78
+            },
+            {
+              "x": 107,
+              "y": 79
+            },
+            {
+              "x": 108,
+              "y": 79
+            },
+            {
+              "x": 109,
+              "y": 79
+            },
+            {
+              "x": 110,
+              "y": 79
+            },
+            {
+              "x": 111,
+              "y": 79
+            },
+            {
+              "x": 112,
+              "y": 79
+            },
+            {
+              "x": 107,
+              "y": 80
+            },
+            {
+              "x": 108,
+              "y": 80
+            },
+            {
+              "x": 109,
+              "y": 80
+            },
+            {
+              "x": 110,
+              "y": 80
+            },
+            {
+              "x": 111,
+              "y": 80
+            },
+            {
+              "x": 112,
+              "y": 80
+            }
+          ],
+          "terrainType": 1,
+          "elevation": 1
+        },
+        "before": [
+          {
+            "coord": {
+              "x": 107,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": null
+            }
+          }
+        ],
+        "after": [
+          {
+            "coord": {
+              "x": 107,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 75
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 76
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 77
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 78
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 79
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 107,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 108,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 109,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 110,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 111,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          },
+          {
+            "coord": {
+              "x": 112,
+              "y": 80
+            },
+            "cell": {
+              "zone": 2,
+              "terrain": {
+                "type": 1,
+                "elevation": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "cmd": {
+          "type": "PlaceObject",
+          "object": {
+            "id": "spec-ramp-grassy-0",
+            "catalogId": "ramp-grassy",
+            "position": {
+              "x": 109,
+              "y": 80
+            },
+            "rotation": 0,
+            "elevation": 1
+          }
+        },
+        "before": [],
+        "after": [],
+        "objectOps": {
+          "removed": [],
+          "added": [
+            {
+              "id": "spec-ramp-grassy-0",
+              "catalogId": "ramp-grassy",
+              "position": {
+                "x": 109,
+                "y": 80
+              },
+              "rotation": 0,
+              "elevation": 1
+            }
+          ]
+        }
+      },
+      {
+        "cmd": {
+          "type": "PlaceObject",
+          "object": {
+            "id": "spec-ramp-park-steps-1",
+            "catalogId": "ramp-park-steps",
+            "position": {
+              "x": 112,
+              "y": 77
+            },
+            "rotation": 90,
+            "elevation": 1
+          }
+        },
+        "before": [],
+        "after": [],
+        "objectOps": {
+          "removed": [],
+          "added": [
+            {
+              "id": "spec-ramp-park-steps-1",
+              "catalogId": "ramp-park-steps",
+              "position": {
+                "x": 112,
+                "y": 77
+              },
+              "rotation": 90,
+              "elevation": 1
+            }
+          ]
+        }
+      },
+      {
+        "cmd": {
+          "type": "PlaceObject",
+          "object": {
+            "id": "spec-ramp-plank-2",
+            "catalogId": "ramp-plank",
+            "position": {
+              "x": 109.5,
+              "y": 73
+            },
+            "rotation": 180,
+            "elevation": 1
+          }
+        },
+        "before": [],
+        "after": [],
+        "objectOps": {
+          "removed": [],
+          "added": [
+            {
+              "id": "spec-ramp-plank-2",
+              "catalogId": "ramp-plank",
+              "position": {
+                "x": 109.5,
+                "y": 73
+              },
+              "rotation": 180,
+              "elevation": 1
+            }
+          ]
+        }
+      },
+      {
+        "cmd": {
+          "type": "PlaceObject",
+          "object": {
+            "id": "spec-ramp-teak-stair-3",
+            "catalogId": "ramp-teak-stair",
+            "position": {
+              "x": 105,
+              "y": 77
+            },
+            "rotation": 270,
+            "elevation": 1
+          }
+        },
+        "before": [],
+        "after": [],
+        "objectOps": {
+          "removed": [],
+          "added": [
+            {
+              "id": "spec-ramp-teak-stair-3",
+              "catalogId": "ramp-teak-stair",
+              "position": {
+                "x": 105,
+                "y": 77
+              },
+              "rotation": 270,
+              "elevation": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "manifest": {
+    "appVersion": "0.0.0",
+    "saveVersion": 3,
+    "templateHash": 3695399512,
+    "catalogHash": 607738744,
+    "exportedAt": "2026-12-07T10:00:33.172Z",
+    "integrity": "ec4d7b02"
+  }
+}

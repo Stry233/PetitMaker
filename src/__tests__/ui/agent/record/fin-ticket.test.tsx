@@ -9,6 +9,7 @@ import { ArchiveCard } from '../../../../ui/agent/record/ArchiveCard';
 import { FlipTicket } from '../../../../ui/agent/record/FlipTicket';
 import { StopCard } from '../../../../ui/agent/record/StopCard';
 import type { JobView, OpRow as OpRowData } from '../../../../agent/core/project-view';
+import { emptyJob } from '../../../../agent/panel';
 import { drawnIcon } from '../../../_support/agent/drawn-icon';
 
 const backing = new Map<string, string>();
@@ -57,20 +58,7 @@ function makeOp(over: Partial<OpRowData> = {}): OpRowData {
 }
 
 function makeJob(over: Partial<JobView> = {}): JobView {
-  return {
-    orderSeq: 1,
-    orderText: 'Build a fishing village on the east shore',
-    orderAt: 0,
-    ops: [],
-    steerNotes: [],
-    checkpoints: [],
-    stamps: [],
-    outcome: 'done',
-    celebrate: false,
-    asks: [],
-    skills: [],
-    ...over,
-  };
+  return emptyJob({ orderText: 'Build a fishing village on the east shore', outcome: 'done', ...over });
 }
 
 /** The take-back facts of a map whose stack stands at the job's first checkpoint: the job is off it. */

@@ -7,12 +7,10 @@
  */
 import { useEffect, useRef } from 'react';
 import { useEditorStore } from '../../../../state/store';
-import { APP_VERSION } from '../../../../platform/build/build-info';
-import { whatsNewDue, whatsNewStep } from '../../../../state/greetings';
+import { whatsNewStep } from '../../../../state/greetings';
 import { greetWhatsNew } from '../../../../editor/session/whats-new';
 import { tourSettled, tourVisitStanding } from '../../../../state/tour-offer';
 import { changelogText } from './current';
-import { lastSeenVersion } from '../../../../io/storage/seen-version-facts';
 
 export function WhatsNewGate({ splashActive }: { splashActive: boolean }) {
   const tourRunning = useEditorStore((s) => s.tourRunning);
@@ -29,10 +27,7 @@ export function WhatsNewGate({ splashActive }: { splashActive: boolean }) {
     // Decided in this commit's effects: the arrival notice defers its own reading past them, so the
     // window it should wait for is already open when it looks.
     decided.current = true;
-    if (step === 'skip') return;
-    const due = step === 'greet'
-      && whatsNewDue({ returning: true, lastSeen: lastSeenVersion(), current: APP_VERSION, changelog: changelogText(st.locale) });
-    greetWhatsNew(due);
+    greetWhatsNew(step, () => changelogText(st.locale));
   }, [splashActive, tourRunning, modals]);
 
   return null;

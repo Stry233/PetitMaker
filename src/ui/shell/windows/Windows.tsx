@@ -5,6 +5,7 @@ import { WhatsNewModal } from '../../chrome/modals/whats-new/WhatsNewModal';
 import { ImportModal } from '../../chrome/modals/import/ImportModal';
 import { DropImportOverlay } from '../../chrome/modals/import/DropImportOverlay';
 import { ShareWindow } from '../../chrome/modals/export/ShareWindow';
+import { BlueprintShareWindow } from '../../chrome/modals/blueprint-share/BlueprintShareWindow';
 import { EditorWindows } from './EditorWindows';
 import { LazyWindow } from './LazyWindow';
 import { loadStylizeWindow } from '../edition-surfaces';
@@ -12,13 +13,12 @@ import { StylizeEntry } from '../../chrome/modals/export/stylize/StylizeEntry';
 import { prefetchWindowFiles } from '../warm/window-files';
 
 const StylizeWindow = lazy(() => loadStylizeWindow().then(m => ({ default: m.StylizeWindow })));
+const contentCheckAhead = (): void => prefetchWindowFiles('contentCheck');
 
 export function Windows() {
   const stylize = useEditorStore(s => s.modals.stylize);
-  const share = useEditorStore(s => s.modals.share);
-  // Save and share runs the content check, the illustration window the illustration: each fetches its
-  // files as it first opens rather than with every visit.
-  useEffect(() => { if (share) prefetchWindowFiles('contentCheck'); }, [share]);
+  // The illustration window fetches its files as it first opens rather than with every visit; Save and
+  // share fetches the content check's as the check comes near (`ShareWindow`'s `checkAhead`).
   useEffect(() => { if (stylize) prefetchWindowFiles('illustration'); }, [stylize]);
   // Each opening is a fresh window, even one landing while the last close is still leaving.
   const stylizeSession = useOpenCount(stylize);
@@ -27,7 +27,8 @@ export function Windows() {
     <ImportModal />
     <DropImportOverlay />
     <WhatsNewModal />
-    <ShareWindow artStyle={<StylizeEntry />} />
+    <ShareWindow artStyle={<StylizeEntry />} checkAhead={contentCheckAhead} />
+    <BlueprintShareWindow />
     <LazyWindow open={stylize} keep>
       <StylizeWindow key={stylizeSession} open={stylize} />
     </LazyWindow>

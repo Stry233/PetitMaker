@@ -56,7 +56,7 @@ describe('multi-word shelf search', () => {
     const results = cases.map(({ locale, query }) => `${locale}|${query}|${shelfItems(query, ItemCategory.Tree, locale, catalogSearchTerms(locale)).map((i) => i.id).join(',')}`);
     expect(results.filter((r) => !r.endsWith('|')).length, 'most of the corpus finds something').toBeGreaterThan(cases.length / 2);
     const hash = createHash('sha256').update(results.join('\n')).digest('hex').slice(0, 16);
-    expect(hash).toBe('14152a457a5357c6');
+    expect(hash).toBe('bec72eb84b59c2d9');
   });
 
   it('reads each category\'s, part\'s and colour\'s words once per search, not once per item', () => {

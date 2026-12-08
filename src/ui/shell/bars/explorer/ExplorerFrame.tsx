@@ -4,7 +4,7 @@
  * open entry's title and count, then the head's one family of round controls ending in the fold
  * button) over the view; and the unfold square the folded strip wears at its row's end.
  */
-import type { CSSProperties, ReactNode } from 'react';
+import { Children, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useT } from '../../../../i18n/context';
 import { TOUCH_TARGET, usePx } from '../../../design/scale';
 import { btnReset, cursors, interactionProfilesFor, radii, SPACE } from '../../../design/styles';
@@ -15,8 +15,9 @@ import { useNameReveal } from '../../../primitives/use-name-reveal';
 import { CONTROL_CLEARANCE, scrollBleed } from '../../../primitives/use-scroll-row';
 import { BarText } from '../bar-atoms';
 import { ShelfAction } from '../generate/generate-controls';
-import { BATCH } from '../generate/generate-shelf';
+import { BATCH } from '../shelf-card';
 import { RoundPlateButton } from '../RoundPlateButton';
+import { ScrollerWithBar, useShelfScrollbar } from '../ShelfScrollbar';
 import { DROP_TARGET_FILL } from '../ShelfTabs';
 import { hoverBleed } from '../swatch-strip';
 import { ICON_SHARE } from '../objects/ShelfSearchPill';
@@ -51,11 +52,12 @@ export const ENTRY_GLYPH = 20;
  *  counts something, how many it holds. `attrs` adds what its owner hears on it (a drop target, a
  *  menu); `target` while a carried card is over it. With `labelPiece` its name alone is a piece of the
  *  shelf's unfolding, hugging the word, and with `markPiece` the chosen entry's plate is one too,
- *  drawn under the name, so the name and the chosen mark travel as the strip's tab and mark do. */
-export function ExplorerEntry({ label, icon, count, active, onPress, piece, role, attrs, target, labelPiece, markPiece }: {
+ *  drawn under its glyph, name and count, so the name and the chosen mark travel as the strip's tab and mark do; then
+ *  `glyphPiece` and `countPiece` mark its glyph and count, which only the list shows. */
+export function ExplorerEntry({ label, icon, count, active, onPress, piece, role, attrs, target, labelPiece, markPiece, glyphPiece, countPiece }: {
   label: string; icon?: ReactNode; count?: number; active?: boolean; onPress: () => void; piece: Record<string, string>;
   role?: 'tab'; attrs?: Record<string, unknown>; target?: boolean;
-  labelPiece?: Record<string, string>; markPiece?: Record<string, string>;
+  labelPiece?: Record<string, string>; markPiece?: Record<string, string>; glyphPiece?: Record<string, string>; countPiece?: Record<string, string>;
 }) {
   const ink = active ? PLATE_INK : role ? rgbaOf(ON_DARK, 0.88) : rgbaOf(ON_DARK, 0.6);
   const plate = active && !!markPiece;
@@ -77,28 +79,35 @@ export function ExplorerEntry({ label, icon, count, active, onPress, piece, role
       }}
     >
       {plate ? <span aria-hidden {...markPiece} style={{ position: 'absolute', inset: 0, borderRadius: radii.md, background: ACTIVE, pointerEvents: 'none' }} /> : null}
-      {icon ? <span aria-hidden style={{ display: 'flex', flex: 'none' }}>{icon}</span> : null}
+      {icon ? <span aria-hidden {...glyphPiece} style={{ display: 'flex', flex: 'none', position: 'relative' }}>{icon}</span> : null}
       <BarText role="head" color={ink} align="left" style={{ minWidth: 0, flex: '1 1 auto', position: 'relative' }}>
         <span {...labelPiece} style={{ display: labelPiece ? 'inline-block' : 'block', maxWidth: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
       </BarText>
       {count === undefined ? null : (
-        <BarText role="small" weight={500} color={active ? rgbaOf(PLATE_INK, 0.6) : rgbaOf(ON_DARK, 0.45)} style={{ position: 'relative' }}>{String(count)}</BarText>
+        <span {...countPiece} style={{ display: 'flex', flex: 'none', position: 'relative' }}>
+          <BarText role="small" weight={500} color={active ? rgbaOf(PLATE_INK, 0.6) : rgbaOf(ON_DARK, 0.45)}>{String(count)}</BarText>
+        </span>
       )}
     </ActionButton>
   );
 }
 
 /** The list down the explorer's left from the band's top: its entries as tabs named `label`, which
- *  scroll, and `after` them what stands under the list. */
-export function ExplorerNav({ label, listAttrs, children, after }: {
-  label: string; listAttrs?: Record<string, string>; children: ReactNode; after?: ReactNode;
+ *  scroll with a bar beside them while they outgrow the column, the bar wearing `barPiece`, and
+ *  `after` them what stands under the list, at the column's foot once the list fills it. */
+export function ExplorerNav({ label, listAttrs, barPiece, children, after }: {
+  label: string; listAttrs?: Record<string, string>; barPiece?: Record<string, string>; children: ReactNode; after?: ReactNode;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const scroll = useShelfScrollbar(ref, { id: useId(), axis: 'y', content: [Children.count(children)], reset: '' });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: SPACE[3], width: EXPLORER.nav, flex: 'none', minHeight: 0 }}>
-      <div role="tablist" aria-orientation="vertical" aria-label={label} className="pw-noscroll" {...listAttrs}
-        style={{ display: 'flex', flexDirection: 'column', gap: SPACE[3], overflowY: 'auto', minHeight: 0, flex: '0 1 auto', pointerEvents: 'auto', ...ENTRY_BLEED }}>
-        {children}
-      </div>
+      <ScrollerWithBar bar={scroll.bar} label={label} flex="0 1 auto" hideStill {...(barPiece ? { piece: barPiece } : {})}>
+        <div ref={ref} {...scroll.row} role="tablist" aria-orientation="vertical" aria-label={label} className="pw-noscroll" {...listAttrs}
+          style={{ display: 'flex', flexDirection: 'column', gap: SPACE[3], overflowY: 'auto', minHeight: 0, minWidth: 0, flex: '1 1 auto', pointerEvents: 'auto', ...ENTRY_BLEED }}>
+          {children}
+        </div>
+      </ScrollerWithBar>
       {after}
     </div>
   );
@@ -182,8 +191,8 @@ export function UnfoldSquare({ width, height, onUnfold, piece, attrs, testId }: 
 }
 
 /** The room the explorer's grid of cards leaves past them: the chosen ring's `ring` css px and, held off
- *  the layout, a hovered card's growth across `columns` columns with the focus envelope. */
-export function gridBleed(columns: number, ring: number, grows: number): CSSProperties {
-  const grow = `calc(${((grows - 1) / 2 / columns) * 100}% + ${CONTROL_CLEARANCE})`;
+ *  the layout, a hovered card `card` css px wide grown by `grows` with the focus envelope. */
+export function gridBleed(card: number, ring: number, grows: number): CSSProperties {
+  const grow = `calc(${((grows - 1) / 2) * card}px + ${CONTROL_CLEARANCE})`;
   return { padding: `calc(${ring}px + ${grow})`, margin: `calc(0px - ${grow})` };
 }

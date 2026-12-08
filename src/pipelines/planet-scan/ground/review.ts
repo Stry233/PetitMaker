@@ -12,11 +12,12 @@ import type { ScannedPlanet } from '../to-template';
  * The share of the land's outline that borders ground the scan saw: each side between a land cell
  * and a cell that is not land counts, and the grid's own border counts as unseen. A scan that
  * covered the whole planet and went past its coast sees all of it; a partial scan leaves the land
- * cut off where the frames stopped.
+ * cut off where the frames stopped. Ground only the views' blurred margins showed counts as unseen
+ * (`classify.ts:CellReadings.clear`): it is too thinly seen to say where the coast runs.
  */
 export function coastCoverage(reading: GroundReading): number {
   const { cols, rows, ground } = reading;
-  const known = reading.readings.known;
+  const clear = reading.readings.clear;
   let seen = 0;
   let unseen = 0;
   for (let r = 0; r < rows; r++) {
@@ -31,7 +32,7 @@ export function coastCoverage(reading: GroundReading): number {
         }
         const j = nr * cols + nc;
         if (ground[j] !== SEA) continue;
-        if (known[j]) seen++;
+        if (clear[j]) seen++;
         else unseen++;
       }
     }

@@ -38,6 +38,18 @@ export const hostOffers: ((ability: HostShareAbility) => Promise<boolean>) | nul
  *  and is never sent. Null where the host has no album. */
 export const saveHostAlbum: ((dataUrl: string, hint?: string) => Promise<void>) | null = null;
 
+/** Opens the container's note composer on a picture, a PNG, JPEG or WebP data URI, with nothing else
+ *  prefilled. Null where the host has no note composer. */
+export const postHostNote: ((dataUrl: string) => Promise<void>) | null = null;
+
+/** The container's pictures: its album (`saveHostAlbum`) and its note composer (`postHostNote`). */
+export type HostPictureAction = 'album' | 'note';
+
+/** Whether the container offers `action` at this moment, answered at once for a control asked on every
+ *  render, since a container's SDK can arrive after the page. Null where the host answers only through
+ *  `hostOffers` or takes no pictures. */
+export const hostPictureReady: ((action: HostPictureAction) => boolean) | null = null;
+
 /** Opens the container's share panel on its page at `path`, relative to the package's root; a path
  *  leaving the package throws. Null where the host has no share panel. */
 export const shareHostPage: ((path: string) => Promise<void>) | null = null;

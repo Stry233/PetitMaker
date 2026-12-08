@@ -51,7 +51,8 @@ export function analyzeTerrain(state: GridState, restrictTo?: MacroCoord[] | nul
       const lv = levelAt(x, y);
       elev[i] = lv === NON_BUILDABLE ? 0 : lv;
       // Buildable + unoccupied + level-interior: every in-bounds 8-neighbour is the same level, so the
-      // flat trait's footprint margin is uniform. Off-map neighbours are ignored (the flat rule skips
+      // flat trait's footprint margin (`terrainCellsUnder`, right and bottom) holds for any anchor
+      // and size an open area is later searched with; stricter than the rule on purpose. Off-map neighbours are ignored (the flat rule skips
       // null cells too), so the map border / shoreline edge of grass stays buildable.
       let levelInterior = lv !== NON_BUILDABLE && !occ.has(cellKey(x, y));
       if (levelInterior) {

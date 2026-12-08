@@ -3,8 +3,9 @@
  * with a dashed outline riding each cell's own top, route arrows draped per sample, and text as
  * camera-facing captions. Measurement numbers lie in the map plane and follow its perspective.
  *
- * Rebuilt whole per ask (the legend's own pattern: geometries disposed, materials and textures
- * cached by role) and re-draped with the terrain flush — heights are baked into the vertices, so
+ * Per ask only the notes whose note, selection, draft state or label changed are rebuilt (the
+ * legend's own pattern: geometries disposed, materials and textures cached by role); another map,
+ * ink scale or a dropped bake rebuilds every note. Notes are re-draped with the terrain flush — heights are baked into the vertices, so
  * ground that moved under a note must re-drape it, exactly as the buildable region does. A flush
  * re-drapes only the notes whose geometry lies over a remeshed chunk, moving each rebuilt part's
  * geometry into the object already standing: three breaks equal-order draw ties by object id, so
@@ -64,16 +65,31 @@ export interface AnnotationLayer3DOpts extends AnnotationDrawBase {
   dimensions?: DimensionDrawing;
 }
 
-/** One note's parts in creation order, and the world-plane box its geometry covers. */
+/** What a note's parts were built from: a note is rebuilt when any of it changes. */
+interface NoteSig {
+  ref: MapAnnotation | DimensionDrawing;
+  selected: boolean;
+  draft: boolean;
+  label: string;
+  dimensions: boolean;
+}
+
+const sameSig = (a: NoteSig | undefined, b: NoteSig): boolean => a !== undefined
+  && a.ref === b.ref && a.selected === b.selected && a.draft === b.draft && a.label === b.label && a.dimensions === b.dimensions;
+
+/** One note's parts in creation order, the world-plane box its geometry covers, the label rasters
+ *  it uses and what it was built from. */
 interface NoteParts {
   parts: THREE.Object3D[];
   minX: number; minZ: number; maxX: number; maxZ: number;
+  textures: Set<string>;
+  sig?: NoteSig;
 }
 
 /** How far past a note's own geometry its drape reads the ground, in world units (one cell). */
 const DRAPE_REACH = 1;
 
-const emptyParts = (): NoteParts => ({ parts: [], minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity });
+const emptyParts = (): NoteParts => ({ parts: [], minX: Infinity, minZ: Infinity, maxX: -Infinity, maxZ: -Infinity, textures: new Set() });
 
 /** The box `parts` gains from `o`: every vertex of a ribbon or decal, a label's own extent. */
 function cover(parts: NoteParts, o: THREE.Object3D): void {
@@ -112,9 +128,13 @@ export class AnnotationLayer3D {
   private textures = new Map<string, THREE.CanvasTexture>();
   private lastData: AnnotationsState | null = null;
   private lastOpts: AnnotationLayer3DOpts = { draft: null, tagLabel: () => '' };
-  /** Each note's parts from the last build, keyed by its place in the ask (the editing dimensions
-   *  under `dimensions`). */
+  /** Each note's parts from the last build, keyed by `noteKey` (the editing dimensions under
+   *  `dimensions`). */
   private notes = new Map<string, NoteParts>();
+  /** The map the standing notes are draped over. */
+  private lastState: GridState | null = null;
+  /** The next ask rebuilds every note: the label rasters were dropped, or a re-drape changed shape. */
+  private wholeNext = true;
   /** Where the parts being built go: the standing notes on a build, a scratch map on a re-drape,
    *  whose parts are never added to the group. */
   private building: { notes: Map<string, NoteParts>; standing: boolean } = { notes: this.notes, standing: true };
@@ -124,17 +144,75 @@ export class AnnotationLayer3D {
    *  cell-unit metrics apply directly. */
   private ink = 1;
 
-  update(state: GridState, data: AnnotationsState | null, opts: AnnotationLayer3DOpts): void {
+  /** Draws the ask. `moved` names the terrain chunks remeshed since the last ask ('all' for every
+   *  one), whose standing notes are re-draped. */
+  update(state: GridState, data: AnnotationsState | null, opts: AnnotationLayer3DOpts, moved?: ReadonlySet<string> | 'all'): void {
+    const ink = annotationInkScale(state.template) * INK_3D_BOOST;
+    const visible = data?.visible !== false;
+    const whole = this.wholeNext || moved === 'all' || state !== this.lastState || ink !== this.ink || !visible || !this.group.visible;
     this.lastData = data;
     this.lastOpts = opts;
-    this.ink = annotationInkScale(state.template) * INK_3D_BOOST;
-    this.clear();
-    this.group.visible = data?.visible !== false;
-    if (!this.group.visible) return;
-    const usedTex = new Set<string>();
-    this.build(state, null, usedTex);
+    this.lastState = state;
+    this.ink = ink;
+    const wanted = this.wantedNotes();
+    if (whole) {
+      this.wholeNext = false;
+      this.clear();
+      this.group.visible = visible;
+      if (!visible) return;
+      this.build(state, null, new Set());
+      for (const [key, parts] of this.notes) parts.sig = wanted.get(key);
+    } else {
+      const stale = new Set<string>();
+      for (const [key, parts] of this.notes) {
+        const sig = wanted.get(key);
+        if (sig && sameSig(parts.sig, sig)) continue;
+        this.dropNote(key, parts);
+        if (sig) stale.add(key);
+      }
+      for (const key of wanted.keys()) if (!this.notes.has(key)) stale.add(key);
+      if (stale.size > 0) this.build(state, stale, new Set());
+      for (const key of stale) { const parts = this.notes.get(key); if (parts) parts.sig = wanted.get(key); }
+    }
+    this.releaseUnusedLabels();
+    if (!whole && moved) this.refresh(state, moved);
+  }
+
+  /** A note's key: its id, a draft's apart from the stored note it edits. */
+  private noteKey(n: MapAnnotation): string {
+    return n === this.lastOpts.draft ? `draft:${n.id}` : `note:${n.id}`;
+  }
+
+  /** What each note of the last ask is built from, by key. */
+  private wantedNotes(): Map<string, NoteSig> {
+    const opts = this.lastOpts;
+    const picked = new Set(opts.selectionIds ?? []);
+    const dimensions = opts.zoneDimensions !== false;
+    const out = new Map<string, NoteSig>();
+    for (const n of [...(this.lastData?.items ?? []), ...(opts.draft ? [opts.draft] : [])]) {
+      const label = n.kind === 'zone' ? (n.tag ? opts.tagLabel(n.tag) : '') : n.kind === 'chip' ? opts.tagLabel(n.tag) : '';
+      out.set(this.noteKey(n), { ref: n, selected: picked.has(n.id), draft: n === opts.draft, label, dimensions });
+    }
+    if (opts.dimensions) out.set('dimensions', { ref: opts.dimensions, selected: false, draft: false, label: '', dimensions });
+    return out;
+  }
+
+  /** Takes one note's parts out of the scene. */
+  private dropNote(key: string, note: NoteParts): void {
+    for (const o of note.parts) {
+      this.group.remove(o);
+      if (!(o as THREE.Sprite).isSprite) (o as THREE.Mesh).geometry.dispose();
+    }
+    for (const [id, sprite] of this.labels) if (note.parts.includes(sprite)) this.labels.delete(id);
+    this.notes.delete(key);
+  }
+
+  /** Frees the label rasters and materials no standing note uses. */
+  private releaseUnusedLabels(): void {
+    const used = new Set<string>();
+    for (const note of this.notes.values()) for (const key of note.textures) used.add(key);
     for (const [key, tex] of this.textures) {
-      if (usedTex.has(key)) continue;
+      if (used.has(key)) continue;
       this.textures.delete(key);
       tex.dispose();
       const mat = this.mats.get(`label:${key}`);
@@ -157,10 +235,10 @@ export class AnnotationLayer3D {
       this.sink = parts;
       return true;
     };
-    items.forEach((n, i) => { if (n.kind === 'zone' && into(`${i}`)) this.buildZone(state, n, picked.has(n.id)); });
-    items.forEach((n, i) => { if (n.kind === 'route' && into(`${i}`)) this.buildRoute(state, n, picked.has(n.id)); });
-    items.forEach((n, i) => {
-      if (!into(`${i}`)) return;
+    items.forEach((n) => { if (n.kind === 'zone' && into(this.noteKey(n))) this.buildZone(state, n, picked.has(n.id)); });
+    items.forEach((n) => { if (n.kind === 'route' && into(this.noteKey(n))) this.buildRoute(state, n, picked.has(n.id)); });
+    items.forEach((n) => {
+      if (!into(this.noteKey(n))) return;
       if (n.kind === 'zone') this.buildZoneLabel(state, n, n.tag ? opts.tagLabel(n.tag) : '', usedTex);
       else if (n.kind === 'chip') this.buildChip(state, n, opts.tagLabel(n.tag), usedTex, picked.has(n.id));
       const baseInk = this.ink / INK_3D_BOOST;
@@ -183,7 +261,7 @@ export class AnnotationLayer3D {
    */
   refresh(state: GridState, chunks?: ReadonlySet<string>): void {
     if (!this.lastData && !this.lastOpts.draft && !this.lastOpts.dimensions) return;
-    if (!chunks || !this.group.visible) { this.update(state, this.lastData, this.lastOpts); return; }
+    if (!chunks || !this.group.visible) { this.wholeNext = true; this.update(state, this.lastData, this.lastOpts); return; }
     const { width, height } = state.template;
     const boxes = [...chunks].map((key) => {
       const [cx, cy] = key.split(',').map(Number);
@@ -207,6 +285,7 @@ export class AnnotationLayer3D {
     for (const key of touched) {
       if (sameShape(this.notes.get(key)!.parts, fresh.get(key)?.parts ?? [])) continue;
       for (const n of fresh.values()) for (const o of n.parts) if (!(o as THREE.Sprite).isSprite) (o as THREE.Mesh).geometry.dispose();
+      this.wholeNext = true;
       this.update(state, this.lastData, this.lastOpts);
       return;
     }
@@ -223,7 +302,7 @@ export class AnnotationLayer3D {
         o.scale.copy(n.scale);
         o.rotation.copy(n.rotation);
       });
-      this.notes.set(key, { ...next, parts: standing.parts });
+      this.notes.set(key, { ...next, parts: standing.parts, sig: standing.sig });
     }
   }
 
@@ -262,6 +341,7 @@ export class AnnotationLayer3D {
   /** Forget every baked label so the next build rasterises afresh — called once the app's own
    *  fonts land, since a texture baked against the fallback face keeps its shapes forever. */
   dropBakes(): void {
+    this.wholeNext = true;
     for (const [key, tex] of this.textures) {
       tex.dispose();
       const mat = this.mats.get(`label:${key}`);
@@ -465,14 +545,14 @@ export class AnnotationLayer3D {
   }
 
   /** The annotation line's own colour and alpha. */
-  private edgeMat(color: string, depthTest = false): THREE.Material {
+  private edgeMat(color: string): THREE.Material {
     const shown = annotationLineColor(color);
-    const key = `edge:${shown}:${depthTest}`;
+    const key = `edge:${shown}`;
     let mat = this.mats.get(key);
     if (!mat) {
       mat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(shown),
-        transparent: true, opacity: ANNOTATION_LINE.alpha, side: THREE.DoubleSide, depthWrite: false, depthTest,
+        transparent: true, opacity: ANNOTATION_LINE.alpha, side: THREE.DoubleSide, depthWrite: false, depthTest: false,
       });
       this.keep(key, mat);
     }
@@ -480,13 +560,13 @@ export class AnnotationLayer3D {
   }
 
   /** The annotation line's halo. */
-  private inkMat(depthTest = false): THREE.Material {
-    const key = `ink:${depthTest}`;
+  private inkMat(): THREE.Material {
+    const key = 'ink';
     let mat = this.mats.get(key);
     if (!mat) {
       mat = new THREE.MeshBasicMaterial({
         color: new THREE.Color(ANNOTATION_LINE.halo.color),
-        transparent: true, opacity: ANNOTATION_LINE.halo.alpha, side: THREE.DoubleSide, depthWrite: false, depthTest,
+        transparent: true, opacity: ANNOTATION_LINE.halo.alpha, side: THREE.DoubleSide, depthWrite: false, depthTest: false,
       });
       this.keep(key, mat);
     }
@@ -503,15 +583,15 @@ export class AnnotationLayer3D {
    *  `dashes` gives the dashed variant. */
   private inkRibbons(
     paths: Array<Array<[number, number, number]>>, color: string, width: number, orders: { halo: number; line: number },
-    style: { dashes?: { dash: number; gap: number } | null; depthTest?: boolean } = {},
+    style: { dashes?: { dash: number; gap: number } | null } = {},
   ): void {
-    const { dashes = null, depthTest = false } = style;
+    const { dashes = null } = style;
     const { halo: haloOrder, line: order } = orders;
     const runs = paths.flatMap((path) => dashRuns(path, dashes));
     const lower = runs.map((run) => run.map(([x, y, z]) => [x, y - 0.012, z] as [number, number, number]));
     for (const [geometry, material, renderOrder] of [
-      [ribbonGeometry(lower, width * ANNOTATION_LINE.halo.scale), this.inkMat(depthTest), haloOrder],
-      [ribbonGeometry(runs, width), this.edgeMat(color, depthTest), order],
+      [ribbonGeometry(lower, width * ANNOTATION_LINE.halo.scale), this.inkMat(), haloOrder],
+      [ribbonGeometry(runs, width), this.edgeMat(color), order],
     ] as const) {
       if (!geometry) continue;
       const mesh = new THREE.Mesh(geometry, material);
@@ -536,8 +616,8 @@ export class AnnotationLayer3D {
       densify(line.map(p => worldPt(state, p.x, p.y))), [0], width / 2, ROUTE_LIFT));
     // Dashes are cut in widths of the ribbon they cut, so they shrink with it toward the far end of
     // the view and stay apart wherever the line can be seen.
-    this.inkRibbons(paths(drawing.guides), color, width, OUTLINE_ORDERS, { dashes: annotationDashes(width), depthTest: true });
-    this.inkRibbons(paths(drawing.lines), color, width, OUTLINE_ORDERS, { depthTest: true });
+    this.inkRibbons(paths(drawing.guides), color, width, OUTLINE_ORDERS, { dashes: annotationDashes(width) });
+    this.inkRibbons(paths(drawing.lines), color, width, OUTLINE_ORDERS);
     if (selected) this.selectionRibbons(paths(drawing.guides.slice(0, 4)), width);
     for (const { at, value } of drawing.labels) {
       const text = String(value);
@@ -563,6 +643,7 @@ export class AnnotationLayer3D {
   ): THREE.Sprite | undefined {
     const { key, at, worldH, flat = false } = label;
     used.add(key);
+    this.sink?.textures.add(key);
     let tex = this.textures.get(key);
     if (!tex) {
       const canvas = rasterNoteLabel(worldH, paint);
@@ -576,7 +657,7 @@ export class AnnotationLayer3D {
     let mat = this.mats.get(matKey);
     if (!mat) {
       mat = flat
-        ? new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide })
+        ? new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide })
         : new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
       this.keep(matKey, mat);
     }

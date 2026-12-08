@@ -26,7 +26,9 @@ import { stepEndFields, type BlueprintSlice, type BlueprintUi } from './blueprin
 import type { EngineSlice } from './engine';
 import type { PlanetSessionSlice } from './planet-session';
 import type { RepairSessionSlice } from './repair-session';
-import { notesOpenable, type ShellSlice } from './shell';
+import type { ShellSlice } from './shell';
+import type { TourSlice } from './tour';
+import { notesOpenable } from '../tour-gates';
 import { markBrushHintSeen } from '../greetings';
 
 /** The two families the road brush lays: road surfaces, and the surface prints laid over them. */
@@ -327,7 +329,7 @@ export function regionSelectingFields(
   };
 }
 
-export const createEditSlice: StateCreator<EditSlice & Pick<AnnotationsSlice, 'annotationDraft' | 'requestAnnotationDiscard' | 'annotationSelection'> & Pick<EngineSlice, 'gridState' | 'selection' | 'pickedCell'> & Pick<PlanetSessionSlice, 'planetSession'> & Pick<RepairSessionSlice, 'repairSession'> & Pick<ShellSlice, 'tourRunning' | 'tourPhase' | 'deletePopover' | 'contextMenu'> & { blueprint: Pick<BlueprintUi, 'armed'> } & Pick<BlueprintSlice, 'blueprintStep'>, [], [], EditSlice> = (set, get) => ({
+export const createEditSlice: StateCreator<EditSlice & Pick<AnnotationsSlice, 'annotationDraft' | 'requestAnnotationDiscard' | 'annotationSelection'> & Pick<EngineSlice, 'gridState' | 'selection' | 'pickedCell'> & Pick<PlanetSessionSlice, 'planetSession'> & Pick<RepairSessionSlice, 'repairSession'> & Pick<TourSlice, 'tourRunning' | 'tourPhase'> & Pick<ShellSlice, 'contextMenu'> & { blueprint: Pick<BlueprintUi, 'armed'> } & Pick<BlueprintSlice, 'blueprintStep'>, [], [], EditSlice> = (set, get) => ({
   editMode: REST_INPUTS,
   // The catalog's first Road item in authored order — something has to be armed, and nobody has
   // chosen yet.
@@ -398,7 +400,7 @@ export const createEditSlice: StateCreator<EditSlice & Pick<AnnotationsSlice, 'a
   setEraserShape: (m) => set({ eraserShape: m }),
   setDisplayLayer: (layer) => set((s) => (s.displayLayer === layer ? s : { displayLayer: layer })),
   setTerrainThickness: (layers) => set({ terrainThickness: Math.max(TERRAIN_THICKNESS.min, Math.min(TERRAIN_THICKNESS.max, Math.round(layers))) }),
-  // Hiding a floor drops the selected members on it; the question or menu over one closes on its
+  // Hiding a floor drops the selected members on it; the menu over one closes on its
   // own watch (`editing/intent.ts:staleSurfaceFields`).
   setLayerVisibility: (layer, visible) => set((s) => {
     const layerVisibility = { ...s.layerVisibility, [layer]: visible };

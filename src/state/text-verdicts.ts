@@ -5,6 +5,8 @@
  * is never drawn or handed on. Verdicts are not persisted: a reload checks the text again.
  */
 import { createSignal } from '../core/base/signal';
+import type { CustomTag } from '../core/model/annotations';
+import type { GridState } from '../core/model/types';
 
 const verdicts = new Map<string, boolean>();
 const changed = createSignal<number>(0);
@@ -30,6 +32,11 @@ export function textVerdictKnown(text: string): boolean {
 /** The tags among `tags` whose text the check approved, in order: the ones a surface may show. */
 export function approvedTexts<T extends { text: string }>(tags: readonly T[]): T[] {
   return tags.filter((tag) => textApproved(tag.text));
+}
+
+/** The map's custom tags the notes bar's tag row shows: those whose text the check approved. */
+export function shownCustomTags(map: GridState | null | undefined): CustomTag[] {
+  return approvedTexts(map?.annotations?.customTags ?? []);
 }
 
 export function recordTextVerdict(text: string, approved: boolean): void {

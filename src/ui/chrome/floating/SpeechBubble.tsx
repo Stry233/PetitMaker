@@ -1,5 +1,5 @@
 /**
- * A speech bubble hung from a shell control, its tail on the control. The line is the action; the
+ * A speech bubble hung from a shell control, its arrow on the control. The line is the action; the
  * round button closes it and carries the five-second clock; a press anywhere else closes it too,
  * and with `anchorPresses` a press on the control itself acts rather than only closing it.
  */
@@ -10,7 +10,7 @@ import { timedHint } from '../timed-hint';
 import { cursors, font, z, radii } from '../../design/styles';
 import { presence } from '../../design/motion';
 import { roleFont } from '../../design/text-weight';
-import { INSET, PANEL_EDGE, PANEL_EDGE_WIDTH, PLATE, PLATE_INK } from '../../design/tokens';
+import { INSET, PANEL_EDGE_COLOR, PANEL_EDGE_WIDTH, PLATE, PLATE_INK } from '../../design/tokens';
 import { TOUCH_TARGET } from '../../design/scale';
 import { TimedButton } from '../../primitives/TimedButton';
 import { ActionButton } from '../../primitives/ActionButton';
@@ -19,6 +19,8 @@ import { TouchReach } from '../../primitives/TouchReach';
 import { useReveal } from '../../primitives/use-reveal';
 import { useChromeLayer, useChromeLayerZoom } from '../../primitives/chrome-layer';
 import { useFloatingPosition } from '../../primitives/use-floating-position';
+import { CalloutOutline } from '../../primitives/CalloutOutline';
+import { arrowInset, calloutArrow } from '../../primitives/callout-shape';
 import { useSurfaceScope } from '../../primitives/surface-scope';
 import { tourTargetSelector, type TourTargetId } from '../tour/steps';
 
@@ -26,7 +28,8 @@ import { tourTargetSelector, type TourTargetId } from '../tour/steps';
 const BUBBLE_GAP_SHARE = 0.45;
 /** Seconds the bubble stands before its clock closes it; the clock holds while a pointer is on it. */
 const BUBBLE_SECONDS = 5;
-const TAIL = 16;
+const ARROW = calloutArrow();
+const ARROW_INSET = arrowInset(radii.card, ARROW);
 const CLOSE = 28;
 /** The close's cross, in css px: the set's cross spans half its box. */
 const CROSS = 16;
@@ -39,26 +42,13 @@ const card: CSSProperties = {
   gap: 12,
   maxWidth: 'min(88vw, 360px)',
   padding: '12px 18px 12px 12px',
-  borderRadius: radii.card,
-  border: PANEL_EDGE,
-  background: PLATE,
+  // The plate and its edge are the `CalloutOutline`; the clear border keeps the box the edge's width.
+  border: `${PANEL_EDGE_WIDTH}px solid transparent`,
   color: PLATE_INK,
   fontFamily: font.family,
   ...roleFont('body'),
   lineHeight: 1.4,
 };
-
-const tail: CSSProperties = {
-  position: 'absolute',
-  width: TAIL,
-  height: TAIL,
-  background: PLATE,
-  transform: 'rotate(45deg)',
-};
-/** The tail on the bubble's top edge, for a bubble under its control. */
-const tailUp: CSSProperties = { top: -TAIL / 2, borderLeft: PANEL_EDGE, borderTop: PANEL_EDGE, borderRadius: `${radii.sm}px 0 0 0` };
-/** The tail on the bubble's bottom edge, for a bubble over its control. */
-const tailDown: CSSProperties = { bottom: -TAIL / 2, borderRight: PANEL_EDGE, borderBottom: PANEL_EDGE, borderRadius: `0 0 ${radii.sm}px 0` };
 
 const close: CSSProperties = {
   flex: '0 0 auto',
@@ -112,13 +102,10 @@ export function SpeechBubble({ anchor, text, onAct, onClose, prefer = 'below', a
   const { shown: reading, bind: readingBind } = useReveal({ keepsClick: true });
   // The anchor is the tour target, looked up afresh at every read: the corner may redraw it.
   const target = useMemo(() => ({ get current() { return document.querySelector<HTMLElement>(tourTargetSelector(anchor)); } }), [anchor]);
-  // Right-aligned under the anchor with the tail on its centre, followed every frame while up: the
+  // Right-aligned under the anchor with the arrow on its centre, followed every frame while up: the
   // frame moves its corner as fonts, notices and layout settle, and the bubble lives five seconds.
-  const floating = useFloatingPosition({ open: true, anchor: target, zoom, align: 'end', prefer, gap: (r) => r.height * BUBBLE_GAP_SHARE / zoom });
-  // The tail stands on the anchor's centre even where the window's edge held the bubble off its
-  // aligned place; left is measured inside the bubble's edge.
-  const tailLeft = floating.placement
-    ? floating.placement.anchorX - floating.placement.anchorWidth / 2 - TAIL / 2 - PANEL_EDGE_WIDTH : 0;
+  // The bubble moves along so its arrow stands on its straight edge, aimed at the anchor's centre.
+  const floating = useFloatingPosition({ open: true, anchor: target, zoom, align: 'end', prefer, gap: (r) => r.height * BUBBLE_GAP_SHARE / zoom, arrow: { inset: ARROW_INSET } });
 
   // A press anywhere else means the visitor is working: it puts the bubble away, and in touch mode
   // still lands where it was aimed.
@@ -136,7 +123,8 @@ export function SpeechBubble({ anchor, text, onAct, onClose, prefer = 'below', a
       {...presence('surface.arrive', { opacity: 0, y: -8 }, { exit: { opacity: 0, y: -6 } })}
       {...readingBind}
     >
-      <span data-testid="speech-bubble-tail" aria-hidden style={{ ...tail, ...(floating.placement?.above ? tailDown : tailUp), left: tailLeft }} />
+      <CalloutOutline aim={{ side: floating.placement?.above ? 'down' : 'up', at: floating.placement?.aim ?? 'centre' }}
+        radius={radii.card} arrow={ARROW} fill={PLATE} stroke={PANEL_EDGE_COLOR} strokeWidth={PANEL_EDGE_WIDTH} />
       <TimedButton after={BUBBLE_SECONDS} hint={timedHint(t, BUBBLE_SECONDS)} paused={reading} style={close} onPress={onClose} aria-label={t('hint.close')} pressMotion={false}>
         <CloseIcon size={CROSS} />
         {/* The close and the line stand side by side, so each grows away from the other. */}

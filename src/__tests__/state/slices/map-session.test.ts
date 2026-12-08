@@ -16,7 +16,7 @@ const s = () => useEditorStore.getState();
 const house = { kind: 'object', id: 'house' } as const;
 
 /** A map with every map-owned transient standing on it: a painted region still being painted with
- *  its own lane, a selection with its menu and delete question, a picked block and both latches. */
+ *  its own lane, a selection with its menu, a picked block and both latches. */
 function standEverything(): GridState {
   s().loadMap(makeState(16, 16), createDefaultRegistry());
   const map = s().gridState!;
@@ -26,7 +26,7 @@ function standEverything(): GridState {
   s().setSelectingRegion(false);
   useEditorStore.setState({
     selection: [house], pickedCell: { x: 3, y: 3 }, multiSelectLatched: true, moveLatched: true,
-    contextMenu: { x: 4, y: 4, target: house, mode: 'pc' }, deletePopover: house,
+    contextMenu: { x: 4, y: 4, target: house, mode: 'pc' },
   });
   s().setSelectingRegion(true, 'generator');
   s().commitRegion([{ x: 5, y: 5 }]);
@@ -38,12 +38,12 @@ function expectFresh(): void {
   const st = s();
   expect({
     selection: st.selection, pickedCell: st.pickedCell, multiSelectLatched: st.multiSelectLatched, moveLatched: st.moveLatched,
-    contextMenu: st.contextMenu, deletePopover: st.deletePopover,
+    contextMenu: st.contextMenu,
     selectingRegion: st.selectingRegion, regionSelectionOwner: st.regionSelectionOwner, regions: st.regions,
     regionUndoLane: st.regionUndoLane, regionRedoLane: st.regionRedoLane,
   }).toEqual({
     selection: [], pickedCell: null, multiSelectLatched: false, moveLatched: false,
-    contextMenu: null, deletePopover: null,
+    contextMenu: null,
     selectingRegion: false, regionSelectionOwner: null, regions: {},
     regionUndoLane: [], regionRedoLane: [],
   });
@@ -52,7 +52,7 @@ function expectFresh(): void {
 beforeEach(resetStore);
 
 describe('opening another map', () => {
-  it('[EDIT-25] ends the region, its painting and its lane, the selection with its menu and question, the pick and the latches', () => {
+  it('[EDIT-25] ends the region, its painting and its lane, the selection with its menu, the pick and the latches', () => {
     standEverything();
     s().loadMap(makeState(16, 16), createDefaultRegistry());
     expectFresh();
@@ -101,8 +101,8 @@ describe('a parked map coming back', () => {
     expect(regionOf(st, 'generator')).toEqual([{ x: 7, y: 7 }]);
     expect({
       selectingRegion: st.selectingRegion, regionUndoLane: st.regionUndoLane, contextMenu: st.contextMenu,
-      deletePopover: st.deletePopover, pickedCell: st.pickedCell, moveLatched: st.moveLatched,
-    }).toEqual({ selectingRegion: false, regionUndoLane: [], contextMenu: null, deletePopover: null, pickedCell: null, moveLatched: false });
+      pickedCell: st.pickedCell, moveLatched: st.moveLatched,
+    }).toEqual({ selectingRegion: false, regionUndoLane: [], contextMenu: null, pickedCell: null, moveLatched: false });
   });
 });
 

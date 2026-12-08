@@ -10,12 +10,12 @@
  */
 import type { ReactElement, ReactNode } from 'react';
 import { TOUCH_TARGET } from '../../design/scale';
-import { ChromeLifted } from '../../primitives/ChromeLifted';
+import { useChromeLift, type ChromeLift } from '../../primitives/chrome-layer';
 import { AnimatePresence, usePresence } from 'framer-motion';
 import { useEditorStore } from '../../../state/store';
 import { getCatalogItem } from '../../../state/catalog';
 import { pressCommand } from '../../../editor/commands/run';
-import { deleteMenuObject, latchMove, latchMultiSelect, menuTarget, turnObjectQuarter } from '../../../editor/editing/object-menu';
+import { menuTarget } from '../../../editor/editing/object-menu';
 import { MAP_MENU_ENTRY } from '../../../editor/back/back-out';
 import { localizedName, useLocale, useT } from '../../../i18n/context';
 import { iconArt } from '../../../assets/icon-urls';
@@ -31,6 +31,12 @@ import { FloatMenu } from '../../primitives/FloatMenu';
 import type { HelpPageId } from '../../../editor/help/page-schema';
 import { ROTATIONS, type Rotation } from '../../../core/model/types';
 import type { Translate } from '../../../i18n/keys';
+
+/** Hands `children` the chrome lift for as long as it is mounted, so the menu, closed most of the
+ *  time, hears no scale or window change while closed. */
+function ChromeLifted({ control, touch, children }: { control?: number; touch?: boolean; children: (lift: ChromeLift) => ReactNode }) {
+  return <>{children(useChromeLift(control, touch))}</>;
+}
 
 /** The map's menu is the floating menu standing on the map: its edge and no shadow, at least this wide. */
 const MENU_LEAST_WIDTH = 160;
@@ -208,15 +214,16 @@ export function ContextMenu() {
         <ContextMenuFace
           rows={objectMenuRows(t, obj.rotation, target.rotatable, touch ? target : undefined, canPaste)}
           onPick={(id) => {
-            // Delete and the finger's turn run the menu's own verbs: each one's key command has
-            // another body (whatever stands in front for Delete, the selection's or the armed ghost's turn).
-            if (id === 'delete') { deleteMenuObject(obj.id); close(); return; }
+            // Delete and the finger's turn press the commands that act on the menu's object: each
+            // one's key command has another body (whatever stands in front for Delete, the
+            // selection's or the armed ghost's turn).
+            if (id === 'delete') { pressCommand('selection.delete_selected', { object: obj.id }); close(); return; }
             if (id === 'paste') { pasteHere(); return; }
             // The finger's turn is the selection card's quarter turn, and the menu stays for the next one.
-            if (id === 'rotate') { turnObjectQuarter(obj.id); return; }
+            if (id === 'rotate') { pressCommand('selection.turn', { object: obj.id }); return; }
             if (id === 'pick') { pressCommand('selection.pick', { object: obj.id }); close(); return; }
-            if (id === 'move') { latchMove(obj.id); close(); return; }
-            if (id === 'multi_select') { latchMultiSelect(obj.id); close(); return; }
+            if (id === 'move') { pressCommand('selection.latch_move', { object: obj.id }); close(); return; }
+            if (id === 'multi_select') { pressCommand('selection.latch_multi', { object: obj.id }); close(); return; }
             handleRotate(Number(id.slice('rotate_'.length)) as Rotation);
           }}
           anchor={anchor} zoom={chrome} onDismiss={close} backId={MAP_MENU_ENTRY}

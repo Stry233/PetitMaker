@@ -18,7 +18,7 @@ it.each(cases)('%s survives the composed-PNG round trip exactly', async (_name, 
   const decoded = await decodePng(await encodePng({ width: comp.width, height: comp.height, data: comp.rgba }));
   const result = await importFromRaster(decoded.data, decoded.width, decoded.height);
   expect(result.ok).toBe(true);
-  if (!result.ok) return;
+  if (!result.ok || result.kind !== 'map') return;
   expect(result.warnings).toEqual([]);
   expect(canonicalBytes(canonicalize(result.state))).toEqual(canonicalBytes(canonicalize(state)));
 });

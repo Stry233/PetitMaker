@@ -11,11 +11,13 @@
 import type { StateCreator } from 'zustand';
 import type { Locale } from '../../core/model/locale';
 import type { PlanetStart } from '../../core/model/template';
-import { readPref, removePref, writePref, type GridMode, type HintLevel, type MotionPref, type PrefId, type Quality3d, type ValueOf, type ViewMode, clampUiZoom, scaleLattice, scaleProfileOf, UI_ZOOM_DEFAULTS, UI_ZOOM_PREFS } from '../../platform/storage/prefs';
+import { readPref, removePref, writePref, type GridMode, type HintLevel, type MotionPref, type PrefId, type Quality3d, type ValueOf, type ViewMode, UI_ZOOM_DEFAULTS, UI_ZOOM_PREFS } from '../../platform/storage/prefs';
+import { clampUiZoom, scaleLattice, scaleProfileOf } from '../ui-scale';
 import { readLayoutShape } from '../../platform/device/layout-shape';
 import type { InputMode } from '../../platform/device/input-mode';
 import { uiZoomReach } from '../ui-zoom-reach';
 import type { ShellSlice } from './shell';
+import type { TourSlice } from './tour';
 
 export type { GridMode, HintLevel, Quality3d, ViewMode };
 
@@ -68,7 +70,7 @@ type PersistedField = Extract<keyof PrefsSlice, PrefId>;
 
 /** `startMode` is the input mode the store starts in (`state/store.ts` reads the device once), whose
  *  UI scale is the one in force at boot. */
-export const createPrefsSlice = (startMode: InputMode): StateCreator<PrefsSlice & Pick<ShellSlice, 'inputMode' | 'layoutShape' | 'tourBorrow'>, [], [], PrefsSlice> => (set, get) => {
+export const createPrefsSlice = (startMode: InputMode): StateCreator<PrefsSlice & Pick<ShellSlice, 'inputMode' | 'layoutShape'> & Pick<TourSlice, 'tourBorrow'>, [], [], PrefsSlice> => (set, get) => {
   /** The setter for a field stored under the pref of the same name: the store first, then storage. */
   const persisted = <K extends PersistedField>(key: K) => (value: ValueOf<K> & PrefsSlice[K]): void => {
     set({ [key]: value } as Partial<PrefsSlice>);

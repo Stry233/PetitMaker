@@ -5,6 +5,8 @@
  * crop, excluding the surrounding grid sea (`thumbnail.ts:mapPictureFrame`). Icons, road tiles and
  * the road-band clipper must be ready before this single-pass capture, so it waits for them.
  */
+import { GridLayer } from '../layers/grid-layer';
+import { PLACEMENT_GRID } from '../../../core/game/profile';
 import * as PIXI from 'pixi.js-legacy';
 import type { GridState, PlacedObject } from '../../../core/model/types';
 import type { AnnotationsState } from '../../../core/model/annotations';
@@ -39,6 +41,8 @@ export interface DetachedCaptureOptions {
   /** Objects drawn flagged over everything, as the live overlay flags them; they need not stand on
    *  the map. */
   flagged?: readonly PlacedObject[];
+  /** Draws the reference grid's cell lines over the map, as the grid layer draws them for an export. */
+  grid?: boolean;
 }
 
 export async function captureDetachedState(
@@ -80,6 +84,8 @@ app: PIXI.Application, destroyed: () => boolean, state: GridState, capture: Deta
   const objects = new ObjectLayer({ state: () => state, requestRender: quiet });
   const world = new PIXI.Container();
   world.addChild(base.container, terrain.container, objects.container);
+  const grid = capture.grid ? new GridLayer() : null;
+  if (grid) { grid.setMap(state.template, PLACEMENT_GRID, false); world.addChild(grid.container); }
   try {
     base.drawFull(state);
     terrain.drawFull(state);
@@ -105,6 +111,7 @@ app: PIXI.Application, destroyed: () => boolean, state: GridState, capture: Deta
     if (region.width <= 0 || region.height <= 0) return null;
     const resolution = regionResolution(app.renderer, region, maxPx);
     notes?.setCellPixels(resolution * TILE_SIZE, true);
+    grid?.drawForCapture(resolution, false);
     if (capture.flagged?.length) {
       // The live overlay's own flags, above the notes as the overlay stands above them. A picture
       // pixel is about a device pixel where it is shown, so an edge keeps its css width.

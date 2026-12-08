@@ -4,7 +4,7 @@
   "name": {
     "en": "Bamboo",
     "zh": "竹子",
-    "ja": "タケ",
+    "ja": "竹",
     "ru": "Бамбук",
     "th": "ไม้ไผ่",
     "id": "Bamboo",
@@ -14,7 +14,7 @@
   "iconColor": "#929e51",
   "width": 1,
   "height": 1,
-  "loadValue": 599.4,
+  "loadValue": 400,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

@@ -3,7 +3,7 @@
  * leaves the target where it was: equal-width slots get their share from the slot count,
  * content-sized and wrapping slots from the active slot's measured share of the control. A persistent
  * plate inherits its modal's exit opacity. */
-import { font, cursors, radii } from '../design/styles';
+import { font, cursors, radii, UNAVAILABLE } from '../design/styles';
 import { useLayoutEffect, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, type Transition, type Variants } from 'framer-motion';
 import { skin } from '../design/window-skin';
@@ -15,6 +15,7 @@ import { useInteractionProfiles } from '../design/input-mode';
 import { onFontsSettled } from '../../assets/fonts/settled';
 import { useNameReveal } from './use-name-reveal';
 import { withBind } from './use-reveal';
+import { useObservedSize } from './use-observed-size';
 
 const PAD_X = 6; // stretch-mode button horizontal padding (each side) — see `btn.padding` below
 const TRACK_PAD = 3; // wrap's own padding — see `wrap.padding` below, and the plate's top/bottom inset
@@ -28,7 +29,7 @@ type PlateShare = { left: number; width: number };
 
 export function SegmentedControl<T extends string>({
   value, options, onChange, render = (o) => String(o), label, idPrefix, stretch = true, height, wrapLabels = false,
-  track = 'window',
+  track = 'window', unavailable,
 }: {
   value: T;
   options: readonly T[];
@@ -49,6 +50,8 @@ export function SegmentedControl<T extends string>({
   wrapLabels?: boolean;
   /** The track it stands on: a window's, or the cream plate of a shelf's round buttons beside it. */
   track?: 'window' | 'plate';
+  /** Options that cannot be chosen now: shown dimmed, refusing a press. */
+  unavailable?: (o: T) => boolean;
 }) {
   const slide = useTransition('control.plate.slide');
   const profiles = useInteractionProfiles();
@@ -79,15 +82,8 @@ export function SegmentedControl<T extends string>({
   measureRef.current = measure;
   // A web font arriving re-flows the labels, and a wrapping slot's share changes with the room it is
   // given, so both re-measure.
-  useEffect(() => {
-    if (!measured) return;
-    const stopFonts = onFontsSettled(() => measureRef.current());
-    const el = wrapRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return stopFonts;
-    const ro = new ResizeObserver(() => measureRef.current());
-    ro.observe(el);
-    return () => { stopFonts(); ro.disconnect(); };
-  }, [measured]);
+  useEffect(() => (measured ? onFontsSettled(() => measureRef.current()) : undefined), [measured]);
+  useObservedSize(() => (measured ? wrapRef.current : null), () => measureRef.current(), [measured], { layout: false, immediate: false });
 
   const activeIndex = options.indexOf(value);
   const optionCount = options.length;
@@ -133,7 +129,8 @@ export function SegmentedControl<T extends string>({
         )
       )}
       {options.map((o, i) => (
-        <Segment key={o} name={label?.(o)} active={o === value} onPress={() => onChange(o)} buttonRef={(el) => { btnRefs.current[i] = el; }}
+        <Segment key={o} name={label?.(o)} active={o === value} refused={unavailable?.(o) ?? false} onPress={() => onChange(o)}
+          buttonRef={(el) => { btnRefs.current[i] = el; }}
           pressed={pressed} tap={profiles.actionTap.transition} wrapLabels={wrapLabels}
           style={{
             // `overflow: hidden` would resolve an automatic least width to 0, so a wrapping slot names its own.
@@ -148,9 +145,10 @@ export function SegmentedControl<T extends string>({
 }
 
 /** One slot. A slot drawn as a glyph names itself as every glyph-only control does (`use-name-reveal`). */
-function Segment({ name, active, onPress, buttonRef, pressed, tap, wrapLabels, style, children }: {
+function Segment({ name, active, refused, onPress, buttonRef, pressed, tap, wrapLabels, style, children }: {
   name: string | undefined;
   active: boolean;
+  refused: boolean;
   onPress: () => void;
   buttonRef: (el: HTMLButtonElement | null) => void;
   pressed: Variants;
@@ -164,11 +162,12 @@ function Segment({ name, active, onPress, buttonRef, pressed, tap, wrapLabels, s
     <motion.button
       ref={buttonRef}
       type="button"
-      whileTap="pressed"
+      whileTap={refused ? undefined : 'pressed'}
       aria-pressed={active}
+      aria-disabled={refused || undefined}
       aria-label={name}
-      {...withBind(name ? reveal.bind : {}, { onClick: onPress })}
-      style={style}
+      {...withBind(name ? reveal.bind : {}, { onClick: refused ? () => {} : onPress })}
+      style={refused ? { ...style, opacity: UNAVAILABLE, cursor: cursors.blocked } : style}
     >
       <motion.span
         variants={pressed}

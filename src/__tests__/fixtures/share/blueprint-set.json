@@ -1,0 +1,2704 @@
+{
+ "payload": "UDJAL/JIYw4EAgdmaXh0dXJlAPcVa6LXSHcnwks6ZtXyq5XNPZb+PcFMfP2HhyZR3Qi81t41AwArAgO4AWNmYLDX7pGb5euX360lE1s3n8tawjm/KC+1SKEgPy9F4cXySS8m7H22ccHThTMYWHwzixIZqm+c8V3EyMzEysAonlqRmFuQk6pbXFKUmpirm1yUX1ycmZfOHwzmKzhD+VwBqSWZJb6J2alFDDzuiUUpqXkKmSmpicUJlVs2LGQUFDjGwCgCMysdLA80MrWgGKY4GMTBacqC7zuBprCzOzAwsjIwSTIwMTEwMuAGTEBACxEmKKC+CO3cjAIYiQS49DMxMgANxxf0ZAFineXIy2j1/z9zPBuQYGOLJxFkEABKMKCmBsFQQK4+aSDwASIfMCUtbQIEhmhAG9UgOyBQUurrU1HBJY7sIaB+JhZWNiY+PiYlFgU2OQ4ZLikeCaLYLGwcBDEIorFl5BSUCGIQRGPzSPBIcPFISIEwiM0mxybHpARyEYsChwzITVxS7Ews2CEPH3bIxsGFjBiY/jAzs4q8Rk6uSGwhHOLvoHxc+BOYZkISY0ISJ13fKyDJBqT5gJgNyH7EIIeBOX5AlbMA8Rci2N/AdjCBTASKMygySLMxsLBQI2sONBCAAWQOMWwBCNuDhZmBFQgB",
+ "unknownItems": 2,
+ "records": [
+  {
+   "id": "3f2b8c1e-9a4d-4e6f-8b2a-1c5d7e9f0a3b",
+   "name": "Corner pond 角落池塘",
+   "folder": null,
+   "author": null,
+   "origin": "Mira",
+   "savedAt": 1796601600123,
+   "appVersion": "fixture",
+   "body": {
+    "w": 3,
+    "h": 2,
+    "cells": [
+     {
+      "type": 1,
+      "rise": 2
+     },
+     {
+      "type": 1,
+      "rise": 1,
+      "corners": [
+       "fan",
+       "square",
+       "tri-SE",
+       "empty"
+      ]
+     },
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 1,
+      "rise": 2,
+      "patchOnly": true,
+      "patchBase": 1
+     },
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     {
+      "type": 1,
+      "rise": 1
+     },
+     null,
+     null
+    ],
+    "objects": [
+     {
+      "catalogId": "tree-ginkgo",
+      "x": 0,
+      "y": 0,
+      "rotation": 90,
+      "rise": 2
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 1.5,
+      "y": -1,
+      "rotation": 270,
+      "rise": 1,
+      "corners": [
+       "square",
+       "fan",
+       "fan",
+       "tri-NW"
+      ]
+     },
+     {
+      "catalogId": "bridge-teak",
+      "x": 2,
+      "y": 0.5,
+      "rotation": 180,
+      "rise": 0,
+      "spanLength": 3
+     }
+    ]
+   },
+   "thumbs": {
+    "flat": "",
+    "lifted": ""
+   }
+  },
+  {
+   "id": "example-stream-crossing",
+   "name": "Stream Crossing",
+   "folder": "Garden ideas",
+   "author": "PetitMaker",
+   "origin": null,
+   "savedAt": 1793965980000,
+   "appVersion": "fixture",
+   "body": {
+    "w": 17,
+    "h": 16,
+    "cells": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     {
+      "type": 2,
+      "rise": 0
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "objects": [
+     {
+      "catalogId": "bridge-teak",
+      "x": 6,
+      "y": 2.5,
+      "rotation": 0,
+      "rise": 0,
+      "spanLength": 5
+     },
+     {
+      "catalogId": "bridge-teak",
+      "x": 6,
+      "y": 12.5,
+      "rotation": 0,
+      "rise": 0,
+      "spanLength": 5
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 0,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 16,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 1,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 15,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 2,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 14,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 3,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 13,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 4,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 12,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 5,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 11,
+      "y": 2,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 0,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 16,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 1,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 15,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 2,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 14,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 3,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 13,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 4,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 12,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 5,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 11,
+      "y": 3,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 0,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 16,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 1,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 15,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 2,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 14,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 3,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 13,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 4,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 12,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 5,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 11,
+      "y": 12,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 0,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 16,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 1,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 15,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 2,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 14,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 3,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 13,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 4,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 12,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 5,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 11,
+      "y": 13,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 2,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 3,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 2,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 3,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 2,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 3,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 2,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 3,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 2,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 3,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 2,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 3,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 2,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 3,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 2,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 3,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 1,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 2,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 3,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 3,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 3,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "plant-azalea",
+      "x": 1,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "plant-azalea",
+      "x": 2,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 3,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "plant-azalea",
+      "x": 1,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "plant-azalea",
+      "x": 2,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 3,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 3,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 3,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 1,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 2,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 3,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 13,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 14,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 15,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 16,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 13,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 14,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 15,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 16,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 13,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 14,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 15,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 16,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 13,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 14,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 15,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 16,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 13,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 14,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 15,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 16,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 13,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 14,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 15,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 16,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 13,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 14,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 15,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 16,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 13,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 14,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 15,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 16,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 13,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 14,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 15,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 16,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 13,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 16,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 13,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 16,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 13,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "plant-azalea",
+      "x": 14,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "plant-azalea",
+      "x": 15,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 16,
+      "y": 7,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 13,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "plant-azalea",
+      "x": 14,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "plant-azalea",
+      "x": 15,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 16,
+      "y": 8,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 13,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 16,
+      "y": 9,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 13,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 16,
+      "y": 10,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 13,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 14,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 15,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 16,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 5,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 11,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 5,
+      "y": 1,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 11,
+      "y": 1,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily-cyan",
+      "x": 4,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 5,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 11,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily-cyan",
+      "x": 12,
+      "y": 4,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily-cyan",
+      "x": 4,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 5,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 11,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily-cyan",
+      "x": 12,
+      "y": 11,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 5,
+      "y": 14,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 11,
+      "y": 14,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 5,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-lily",
+      "x": 11,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "tree-bamboo",
+      "x": 2,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "tree-bamboo",
+      "x": 14,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "tree-bamboo",
+      "x": 2,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "tree-bamboo",
+      "x": 14,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 16,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 0,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 16,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 1,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 15,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 1,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 15,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 3,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 13,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 3,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 13,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 4,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 12,
+      "y": 0,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 4,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 12,
+      "y": 15,
+      "rotation": 0,
+      "rise": 0
+     }
+    ]
+   },
+   "thumbs": {
+    "flat": "",
+    "lifted": ""
+   }
+  },
+  {
+   "id": "example-garden-steps",
+   "name": "Garden Steps",
+   "folder": "Garden ideas",
+   "author": "PetitMaker",
+   "origin": null,
+   "savedAt": 1793966340000,
+   "appVersion": "fixture",
+   "body": {
+    "w": 7,
+    "h": 7,
+    "cells": [
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     {
+      "type": 1,
+      "rise": 1
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "objects": [
+     {
+      "catalogId": "ramp-park-steps",
+      "x": 2.5,
+      "y": 4,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 0,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 1,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 1,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-daisy-yellow",
+      "x": 0,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-daisy-yellow",
+      "x": 1,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-daisy-yellow",
+      "x": 0,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-daisy-yellow",
+      "x": 1,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 0,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 1,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-petunia-white",
+      "x": 0,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-petunia-white",
+      "x": 1,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-violet",
+      "x": 0,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-violet",
+      "x": 1,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 5,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 6,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 5,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 6,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 5,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 6,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 5,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 6,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 5,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 6,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 5,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-simple-flowerbed",
+      "x": 6,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 5,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 6,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-daisy-yellow",
+      "x": 5,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-daisy-yellow",
+      "x": 6,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-daisy-yellow",
+      "x": 5,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-daisy-yellow",
+      "x": 6,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 5,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-rose",
+      "x": 6,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "flower-petunia-white",
+      "x": 5,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-petunia-white",
+      "x": 6,
+      "y": 5,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-violet",
+      "x": 5,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "flower-violet",
+      "x": 6,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 2,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 3,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 4,
+      "y": 1,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 2,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 3,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 4,
+      "y": 2,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 2,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 3,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 4,
+      "y": 3,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 2,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 3,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "path-garden-stone",
+      "x": 4,
+      "y": 6,
+      "rotation": 0,
+      "rise": 0
+     },
+     {
+      "catalogId": "shrub",
+      "x": 2,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "shrub",
+      "x": 3,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     },
+     {
+      "catalogId": "shrub",
+      "x": 4,
+      "y": 0,
+      "rotation": 0,
+      "rise": 1
+     }
+    ]
+   },
+   "thumbs": {
+    "flat": "",
+    "lifted": ""
+   }
+  }
+ ]
+}

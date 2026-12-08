@@ -22,14 +22,10 @@ describe('ImportModal', () => {
   beforeEach(() => { setStoreState({ locale: 'en' }); });
   afterEach(() => { vi.unstubAllGlobals(); });
 
-  it('renders the drop zone and honest guidance when open', () => {
+  it('renders the drop zone when open', () => {
     setStoreModal('import');
     render(<ImportModal />, { wrapper: Wrapper });
-    expect(screen.getByText('Drop a map image or .json file here, or click to choose')).toBeTruthy();
-    // Any raster (JPEG, screenshot) with an intact share-code band imports, not only the original
-    // PNG, and the copy says so.
-    expect(screen.getByText(/JPEG/i)).toBeTruthy();
-    expect(screen.getAllByText(/\.json/i).length).toBeGreaterThan(0); // copy still mentions JSON too
+    expect(screen.getByText('Drop a map or blueprint here, or click to choose')).toBeTruthy();
   });
 
   it('asks before replacing: shows the decoded title and description, installs on Import, and closes', async () => {
@@ -62,7 +58,7 @@ describe('ImportModal', () => {
     expect(screen.getByRole('button', { name: 'Replace' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(commit).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByText('Drop a map image or .json file here, or click to choose')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Drop a map or blueprint here, or click to choose')).toBeTruthy());
     expect(useEditorStore.getState().modals.import).toBe(true);
   });
 
@@ -104,7 +100,7 @@ describe('ImportModal', () => {
     await waitFor(() => expect(getImageDataMock).toHaveBeenCalled());
     // A synthetic all-zero raster carries no real share code, so import fails honestly rather than
     // crashing: the modal settles back to its idle state (busy → false) once the glyph reader rejects it.
-    await waitFor(() => expect(screen.getByText('Drop a map image or .json file here, or click to choose')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Drop a map or blueprint here, or click to choose')).toBeTruthy());
 
     getContextSpy.mockRestore();
   });

@@ -4,7 +4,7 @@
  * (in English). A cell is pressed at its centre on the grid the active tool reads; the view is
  * headless and puts each screen point on the same map point unless a test hands in a view of its own.
  */
-import { ToolManager, type EditorView, type ToolOverlay, type ViewProjection } from '../../../tools/pointer/runtime';
+import { ToolManager, type EditorView, type PlacementGhost, type ToolOverlay, type ViewProjection } from '../../../tools/pointer/runtime';
 import { CurveSessions } from '../../../tools/pointer/paint';
 import { ObjectDragSession } from '../../../tools/pointer/objects';
 import { ToolType } from '../../../state/editing/vocabulary';
@@ -25,7 +25,7 @@ const noop = (): void => {};
 
 /** An overlay that draws nothing and answers every request. */
 const overlay = new Proxy({} as ToolOverlay, { get: () => noop });
-const editorView = (view: AimedView): EditorView => ({ projection: view.projection, overlay, ...headlessViewVerbs() });
+const editorView = (view: AimedView, shown: ToolOverlay = overlay): EditorView => ({ projection: view.projection, overlay: shown, ...headlessViewVerbs() });
 
 /** A view's projection with the way to aim at a map point through it: the screen point a person
  *  puts the pointer on to reach map point `p`. */
@@ -54,6 +54,31 @@ export class Pointer {
   shownLayer: number | null = null;
   /** Every layer the panel was set to, in order. */
   readonly shownLayers: (number | null)[] = [];
+  /** The pieces the placement ghost shows standing, as the overlay was last asked to draw them. */
+  ghost: readonly PlacementGhost[] = [];
+  /** The lone item a placement ghost shows at the pointer, standing until the ghost is cleared, and
+   *  whether it is tinted refused. */
+  body: { at: MacroCoord; valid: boolean } | null = null;
+  /** The ghost's cells as last drawn: whether they read as taken, and how many are washed as skipped. */
+  cells: { valid: boolean; skipped: number } | null = null;
+  private readonly overlay = new Proxy({} as ToolOverlay, {
+    get: (_t, prop) => {
+      if (prop === 'showGroupPlacementGhost') return (members: readonly PlacementGhost[]) => { this.ghost = members; };
+      if (prop === 'showPlacementGhost') return (g: PlacementGhost, valid: boolean) => { this.body = { at: { x: g.x, y: g.y }, valid }; };
+      if (prop === 'showGhost') {
+        return (_set: unknown, paint: { valid: boolean }, _trim: unknown, losses?: readonly unknown[]) => {
+          this.cells = { valid: paint.valid, skipped: losses?.length ?? 0 };
+        };
+      }
+      if (prop === 'clearGhost') return () => { this.ghost = []; this.body = null; this.cells = null; };
+      return noop;
+    },
+  });
+
+  /** Whether anything on screen reads as refused: the ghost's cells, a cell it skips, or its lone item. */
+  get refusalShown(): boolean {
+    return this.cells?.valid === false || (this.cells?.skipped ?? 0) > 0 || this.body?.valid === false;
+  }
   private arming: ToolArming;
   private clock = 0;
   private view: AimedView;
@@ -62,7 +87,7 @@ export class Pointer {
     this.arming = testArming(arming);
     this.view = view;
     const held = this.held;
-    this.manager = new ToolManager(editorView(view), world.sandbox.executor, world.state, {
+    this.manager = new ToolManager(editorView(view, this.overlay), world.sandbox.executor, world.state, {
       arming: () => this.arming,
       t: (key: TextKey, params?: Record<string, string | number>) => translateFor('en', key, params as never),
       notify: (text) => { this.toasts.push(text); },
@@ -82,7 +107,7 @@ export class Pointer {
   /** Bring another view on screen, as switching between the 2D and 3D views does. */
   showView(view: AimedView): void {
     this.view = view;
-    this.manager.setView(editorView(view));
+    this.manager.setView(editorView(view, this.overlay));
   }
 
   /** The screen point over the centre of cell `c` on the active tool's grid. */

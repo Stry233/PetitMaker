@@ -25,7 +25,8 @@ import type { I18nKey } from '../../../../i18n/keys';
 export type { ShareSection };
 type Section = ShareSection;
 
-const LABEL: Record<Section, I18nKey> = {
+/** Each section's tab name, which the blueprint share window's matching tabs also wear. */
+export const SHARE_TAB_LABEL: Record<Section, I18nKey> = {
   keep: 'share.tab_keep',
   friend: 'share.tab_friend',
   stats: 'share.tab_stats',
@@ -48,7 +49,7 @@ function ShareWindowHead({ section, onPick, onClose }: { section: ShareSection; 
           wrapLabels={touch}
           value={section}
           options={SHARE_SECTIONS}
-          render={(s) => t(LABEL[s])}
+          render={(s) => t(SHARE_TAB_LABEL[s])}
           onChange={onPick}
         />
       </div>
@@ -74,8 +75,10 @@ function slot(showing: boolean): CSSProperties {
 /** `open` and `section` picture the window for a Help figure in place of the store's flag and target. */
 /** `subject` is the map a Help figure shows the checklist of, where the visitor's own map holds nothing to list. */
 /** `artStyle` is the picture controls' Art style group, which the edition's own surface hands down. */
-export function ShareWindow({ open: posedOpen, section: posedSection, subject, artStyle }: {
-  open?: boolean; section?: ShareSection; subject?: GridState; artStyle?: ReactNode;
+/** `checkAhead` fetches the content check's files ahead of its first run: called as the picture first
+ *  shows, which checks the map at once, and as a save first runs the check. */
+export function ShareWindow({ open: posedOpen, section: posedSection, subject, artStyle, checkAhead }: {
+  open?: boolean; section?: ShareSection; subject?: GridState; artStyle?: ReactNode; checkAhead?: () => void;
 } = {}) {
   const t = useT();
   const { open, close } = useWindow('share', { open: posedOpen });
@@ -102,6 +105,8 @@ export function ShareWindow({ open: posedOpen, section: posedSection, subject, a
   }, []);
 
   const { onEntered, hasSettled } = useModalEntered(open, section);
+  const picture = open && section === 'friend';
+  useEffect(() => { if (picture) checkAhead?.(); }, [picture, checkAhead]);
 
   return (
     <ModalShell helpTarget={{ page: section === 'keep' ? 'json' : section === 'stats' ? 'checklist' : 'share' }}
@@ -117,7 +122,7 @@ export function ShareWindow({ open: posedOpen, section: posedSection, subject, a
 
       {visited.includes('keep') && (
         <div style={slot(section === 'keep')}>
-          <ExportJsonPanel open={open} onDone={close} />
+          <ExportJsonPanel open={open} onDone={close} {...(checkAhead ? { onCheck: checkAhead } : {})} />
         </div>
       )}
       {visited.includes('friend') && (

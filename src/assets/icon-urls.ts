@@ -7,6 +7,7 @@
  */
 import { CATALOG_PICTURES } from './catalog-icons';
 import { decodesAvif } from '../platform/device/image-format';
+import { byBasename } from './by-basename';
 
 /** Where a packed icon stands in its atlas, in the atlas's pixels, with the atlas's own size. */
 export interface IconFrame {
@@ -38,7 +39,7 @@ const whole = (url: string): IconArt => {
   if (!art) { art = { url }; wholeByUrl.set(url, art); }
   return art;
 };
-for (const path in uiModules) ARTS.set(path.slice(path.lastIndexOf('/') + 1, -'.png'.length), whole(uiModules[path]!));
+for (const [name, url] of byBasename(uiModules, '.png')) ARTS.set(name, whole(url));
 for (const name in CATALOG_PICTURES.files) ARTS.set(name, whole(CATALOG_PICTURES.files[name]!));
 /** Whether the atlases' frames are in `ARTS`: added at the first lookup, after the boot's AVIF probe has
  *  answered (`main.tsx`), so every frame draws from the one format this engine reads. */

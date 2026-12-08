@@ -1,7 +1,7 @@
 import { NEIGHBORS4 } from '../../../core/grid/directions';
-import { rectsOverlap, cellKey } from '../../../core/grid/rect';
-import { isBuildableZone } from '../../../core/game/zones';
-import { TerrainType, type MacroCoord } from '../../../core/model/types';
+import { cellKey } from '../../../core/grid/rect';
+import { buildableAt } from '../../../core/model/grid-model';
+import { TerrainType, type GridState, type MacroCoord } from '../../../core/model/types';
 import { type AutoEdgeCut } from '../../../state/editing/vocabulary';
 import { getObjectIndex } from '../../../state/object-index';
 import { doorstepTerrain } from '../../../state/object-geometry';
@@ -9,9 +9,24 @@ import type { MacroContext } from '../context';
 import { isClean, isWaterAt, paint, surfaceAt, trimWithin } from './terrain';
 import { paintBleedsOffBuildable } from '../../../rules/zone-restriction';
 import { BASE_SUPPORT, ELEVATION_MAX } from '../../../core/game/profile';
-import { terrainCellRect } from '../../../core/grid/grid-convert';
+import { terrainEditMeetsLock } from '../../../rules/layer-lock';
+import { objectBlocksTerrainCell } from '../../../rules/object-blocks-terrain';
 
 interface Surface { type: TerrainType; elevation: number }
+
+/** The doorstep keys of `state`'s objects (`doorstepTerrain`), worked out once per object edit. */
+const doorstepCache = new WeakMap<GridState, { version: number; keys: ReadonlySet<number> }>();
+function doorstepsOf(state: GridState): ReadonlySet<number> {
+  const kept = doorstepCache.get(state);
+  if (kept?.version === state.objectsVersion) return kept.keys;
+  const { width, height } = state.template;
+  const keys = new Set<number>();
+  for (const { obj, item } of getObjectIndex(state).entries) {
+    for (const c of doorstepTerrain(obj, item)) if (c.x >= 0 && c.y >= 0 && c.x < width && c.y < height) keys.add(c.y * width + c.x);
+  }
+  doorstepCache.set(state, { version: state.objectsVersion, keys });
+  return keys;
+}
 
 /** A complete local terrain edit. Nothing reaches the executor until its support fits. */
 export class TerrainDraft {
@@ -19,7 +34,8 @@ export class TerrainDraft {
   readonly blocked = new Map<string, MacroCoord>();
   readonly width: number;
   readonly height: number;
-  private readonly protectedCells: Uint8Array;
+  /** The terrain keys in front of the map's doors, which a draft keeps as they are. */
+  private readonly doorsteps: ReadonlySet<number>;
   private readonly region: Set<number> | null;
   private readonly fallFaces = new Set<string>();
 
@@ -27,15 +43,7 @@ export class TerrainDraft {
     this.width = ctx.state.template.width;
     this.height = ctx.state.template.height;
     this.region = region?.length ? new Set(region.map(c => this.key(c))) : null;
-    this.protectedCells = new Uint8Array(this.width * this.height);
-    for (const { obj, item, rect } of getObjectIndex(ctx.state).entries) {
-      for (const c of doorstepTerrain(obj, item)) if (this.inside(c)) this.protectedCells[this.key(c)] = 1;
-      for (let y = Math.max(0, Math.floor(rect.y)); y <= Math.min(this.height - 1, Math.ceil(rect.y + rect.h)); y++) {
-        for (let x = Math.max(0, Math.floor(rect.x)); x <= Math.min(this.width - 1, Math.ceil(rect.x + rect.w)); x++) {
-          if (rectsOverlap(rect, terrainCellRect({ x, y }))) this.protectedCells[y * this.width + x] = 1;
-        }
-      }
-    }
+    this.doorsteps = doorstepsOf(ctx.state);
   }
 
   key(c: MacroCoord): number { return c.y * this.width + c.x; }
@@ -52,12 +60,15 @@ export class TerrainDraft {
   editable(c: MacroCoord, elevation = this.level(c)): boolean {
     if (!this.inside(c) || !Number.isInteger(c.x) || !Number.isInteger(c.y)) return false;
     const key = this.key(c);
-    if ((this.region && !this.region.has(key)) || this.protectedCells[key]) return false;
-    if (!isBuildableZone(this.ctx.state.cells[c.y]![c.x]!.zone) || paintBleedsOffBuildable(this.ctx.state, c)) return false;
-    const locks = this.ctx.state.lockedLayers;
-    if (locks.has(elevation)) return false;
-    const existing = this.ctx.state.cells[c.y]![c.x]!.terrain?.elevation ?? 0;
-    for (let e = 1; e <= Math.max(existing, elevation); e++) if (locks.has(e)) return false;
+    const { state } = this.ctx;
+    if ((this.region && !this.region.has(key)) || this.doorsteps.has(key)) return false;
+    // Any object over the cell, a road included: a draft never carries a coating with it.
+    if (objectBlocksTerrainCell(getObjectIndex(state), c.x, c.y, false)) return false;
+    if (!buildableAt(state, c.x, c.y) || paintBleedsOffBuildable(state, c)) return false;
+    if (terrainEditMeetsLock(state, c, elevation)) return false;
+    // Stricter than V-LOCK-01: a raise through a locked layer between the cell's top and the target refuses too.
+    const existing = state.cells[c.y]![c.x]!.terrain?.elevation ?? 0;
+    for (let e = existing + 1; e < elevation; e++) if (state.lockedLayers.has(e)) return false;
     return true;
   }
 

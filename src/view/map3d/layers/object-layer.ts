@@ -6,13 +6,19 @@
  * This is where every object becomes a mesh, so it is where models are awaited: an object whose
  * model has not arrived waits, drawn by nothing, and is placed when it lands, never shown as its
  * archetype first.
+ *
+ * A joining fence's shape comes from the fences around it, so an edit re-places the fences beside
+ * every object it adds or removes; a removal names only an id, so the layer keeps where each joining
+ * fence it draws stands. A preview (a fence carried or dragged and not yet let go) re-places the
+ * fences it touches the same way, and its end puts them back as the map holds them.
  */
 import * as THREE from 'three';
 import type { GridState, PlacedObject } from '../../../core/model/types';
 import type { GlQuality } from '../../../platform/device/device-quality';
-import { isCoatingItem } from '../../../core/model/traits';
+import { isCoatingItem, joinsSameItem } from '../../../core/model/traits';
 import { getCatalogItem } from '../../../state/catalog';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
+import { getPlacedObjectSize, objectElevation } from '../../../state/object-geometry';
+import { joinNeighbourIds, type JoinPreview } from '../../../state/fence-joins';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { iconArt, type IconArt } from '../../../assets/icon-urls';
 import { assertFinite } from '../geometry/finite';
@@ -33,32 +39,56 @@ export interface InstanceGroup {
   isModel: boolean;
   geo: THREE.BufferGeometry;
   instances: (ObjectInstance | null)[];
+  /** An instance matrix changed since the mesh's bounds were last measured. three caches an
+   *  instanced mesh's bounding sphere and skips a ray that misses it, so `pick` drops stale bounds. */
+  boundsStale: boolean;
 }
 
 /** One instance that draws an object: its group, its slot and its canonical transform. */
 export interface DrawnSlot { group: InstanceGroup; slot: number; inst: ObjectInstance }
 
-export const UP_AXIS = new THREE.Vector3(0, 1, 0);
+const UP_AXIS = new THREE.Vector3(0, 1, 0);
+
+/** Scratch for composing one instance's transform; three copies it into the instance buffers. */
+const scratch = {
+  matrix: new THREE.Matrix4(), quat: new THREE.Quaternion(), pos: new THREE.Vector3(), scale: new THREE.Vector3(), color: new THREE.Color(),
+};
+const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
+
+/** Composes `inst`'s transform into `out`, at yaw `yaw` and with its ground scale times `across`
+ *  and its height times `up` (a tween's frame). */
+export function composeInstance(out: THREE.Matrix4, inst: ObjectInstance, yaw = inst.rotationY, across = 1, up = 1): THREE.Matrix4 {
+  return out.compose(
+    scratch.pos.set(inst.x, inst.y, inst.z),
+    scratch.quat.setFromAxisAngle(UP_AXIS, yaw),
+    scratch.scale.set(inst.scaleX * across, inst.scaleY * up, inst.scaleZ * across),
+  );
+}
+
+/** Writes one instance matrix; every write goes through here so the group's bounds go stale. */
+export function writeMatrix(group: InstanceGroup, slot: number, m: THREE.Matrix4): void {
+  group.mesh.setMatrixAt(slot, m);
+  group.mesh.instanceMatrix.needsUpdate = true;
+  group.boundsStale = true;
+}
 
 /** Writes an instance's canonical transform (and, for a tinted archetype, its colour) into its slot. */
 export function writeInstance(group: InstanceGroup, slot: number, inst: ObjectInstance): void {
   if (import.meta.env.DEV) assertFinite(`the object instance in slot ${slot}`, [inst.x, inst.y, inst.z, inst.rotationY, inst.scaleX, inst.scaleY, inst.scaleZ]);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion().setFromAxisAngle(UP_AXIS, inst.rotationY);
-  m.compose(new THREE.Vector3(inst.x, inst.y, inst.z), q, new THREE.Vector3(inst.scaleX, inst.scaleY, inst.scaleZ));
-  group.mesh.setMatrixAt(slot, m);
-  group.mesh.instanceMatrix.needsUpdate = true;
+  writeMatrix(group, slot, composeInstance(scratch.matrix, inst));
   if (!group.isModel) {
-    group.mesh.setColorAt(slot, new THREE.Color().setRGB(inst.color[0], inst.color[1], inst.color[2], THREE.SRGBColorSpace));
+    group.mesh.setColorAt(slot, scratch.color.setRGB(inst.color[0], inst.color[1], inst.color[2], THREE.SRGBColorSpace));
     group.mesh.instanceColor!.needsUpdate = true;
   }
 }
 
+/** What of a fence a join preview adds decides how it and its neighbours are drawn, as a key. */
+const drawnAs = (o: PlacedObject): string =>
+  `${o.id}|${o.catalogId}|${o.position.x}|${o.position.y}|${o.rotation}|${o.elevation}|${o.spanLength ?? ''}`;
+
 /** A zero-scale matrix hides one instance without disturbing its slot. */
 function writeHiddenInstance(group: InstanceGroup, slot: number): void {
-  const m = new THREE.Matrix4().makeScale(0, 0, 0);
-  group.mesh.setMatrixAt(slot, m);
-  group.mesh.instanceMatrix.needsUpdate = true;
+  writeMatrix(group, slot, HIDDEN);
 }
 
 /**
@@ -109,6 +139,11 @@ export class ObjectLayer3D {
   private elevations = new Map<string, number>();
   /** Objects whose models are on their way, by object id, as the last add described them. */
   private waiting = new Map<string, PlacedObject>();
+  /** Every joining fence this layer holds, by object id, as the last add described it. */
+  private fences = new Map<string, PlacedObject>();
+  /** The fences drawn as the current preview would leave them, and what that preview was. */
+  private previewed = new Set<string>();
+  private previewKey = '';
   private fetchQueued = false;
   private disposed = false;
 
@@ -123,8 +158,10 @@ export class ObjectLayer3D {
   /** Instances one object into its groups (creating or growing each group's mesh as needed).
    *  Returns true when the object is a road; the caller decides whether the road surfaces rebuild. */
   add(obj: PlacedObject): boolean {
-    const isRoad = isCoatingItem(getCatalogItem(obj.catalogId));
+    const item = getCatalogItem(obj.catalogId);
+    const isRoad = isCoatingItem(item);
     if (isRoad) this.roadIds.add(obj.id);
+    if (joinsSameItem(item)) this.fences.set(obj.id, obj);
     if (missingModels([obj.catalogId]).length > 0) {
       this.waiting.set(obj.id, obj);
       if (!this.fetchQueued) {
@@ -134,7 +171,8 @@ export class ObjectLayer3D {
       return isRoad;
     }
     // A trimmed road has none: the road-trim pass meshes it.
-    for (const drawn of objectSlotInstances(this.host.state(), obj)) this.place(drawn.slotId, obj.elevation, drawn);
+    const state = this.host.state();
+    for (const drawn of objectSlotInstances(state, obj)) this.place(drawn.slotId, objectElevation(state, obj), drawn);
     return isRoad;
   }
 
@@ -162,7 +200,8 @@ export class ObjectLayer3D {
     for (const [id, obj] of this.waiting) {
       if (missingModels([obj.catalogId]).length > 0) continue;
       this.waiting.delete(id);
-      for (const drawn of objectSlotInstances(this.host.state(), obj)) this.place(drawn.slotId, obj.elevation, drawn);
+      const state = this.host.state();
+      for (const drawn of objectSlotInstances(state, obj)) this.place(drawn.slotId, objectElevation(state, obj), drawn);
       placed = true;
     }
     if (placed) this.host.modelsArrived();
@@ -173,8 +212,81 @@ export class ObjectLayer3D {
   remove(id: string): boolean {
     const isRoad = this.roadIds.delete(id);
     this.waiting.delete(id);
+    this.fences.delete(id);
+    this.previewed.delete(id);
     for (const slotId of objectSlotIds(id)) this.free(slotId);
     return isRoad;
+  }
+
+  /** Applies one `objects-changed`: its removals, then its additions, then re-places the fences
+   *  standing beside any of them, whose joins may have changed. Returns true when a road was among them. */
+  applyChange(change: { readonly removed?: readonly string[]; readonly added?: readonly PlacedObject[] }): boolean {
+    const state = this.host.state();
+    const beside = new Set<string>();
+    let roads = false;
+    for (const id of change.removed ?? []) {
+      const fence = this.fences.get(id);
+      if (fence) for (const n of joinNeighbourIds(state, fence)) beside.add(n);
+      roads = this.remove(id) || roads;
+    }
+    for (const obj of change.added ?? []) {
+      roads = this.add(obj) || roads;
+      for (const n of joinNeighbourIds(state, obj)) beside.add(n);
+    }
+    for (const obj of change.added ?? []) beside.delete(obj.id);
+    this.refresh([...beside]);
+    return roads;
+  }
+
+  /** Re-resolves the drawn shapes of the joining fences among `ids` from the map as it stands, each
+   *  where this layer last placed it; an object still waiting for its model is placed when it lands. */
+  refresh(ids: readonly string[]): void {
+    const state = this.host.state();
+    for (const id of ids) {
+      const fence = this.fences.get(id);
+      if (!fence || this.waiting.has(id)) continue;
+      for (const drawn of objectSlotInstances(state, fence)) this.replace(drawn.slotId, fence.elevation, drawn);
+    }
+  }
+
+  /**
+   * Draws the placed fences `preview` touches as it would leave them: those beside each object it
+   * adds and each fence it takes away, and each fence it moves, at its new place. The fences the last
+   * preview touched and this one does not go back to the map's shapes, so null puts them all back.
+   * Returns whether anything was re-placed; the same preview over the same map re-places nothing.
+   * A moved fence's stored instance (`drawn`, `boundingBox`) sits at its target until the preview ends.
+   * Without `neighbours` (an edit that would be refused gives them nothing) only the moved fences
+   * are re-placed, still in the shapes the preview gives them.
+   */
+  previewJoins(preview: JoinPreview | null, neighbours = true): boolean {
+    const state = this.host.state();
+    const key = preview ? `${state.objectsVersion}:${neighbours}:${[...preview.removedIds].join()}:${preview.added.map(drawnAs).join(';')}` : '';
+    if (key === this.previewKey) return false;
+    this.previewKey = key;
+    const touched = new Map<string, PlacedObject>();
+    for (const obj of preview?.added ?? []) if (this.fences.has(obj.id)) touched.set(obj.id, obj);
+    if (preview && neighbours) {
+      const near = new Set<string>();
+      for (const id of preview.removedIds) {
+        const fence = this.fences.get(id);
+        if (fence) for (const n of joinNeighbourIds(state, fence)) near.add(n);
+      }
+      for (const obj of preview.added) for (const n of joinNeighbourIds(state, obj)) near.add(n);
+      for (const id of near) {
+        const fence = this.fences.get(id);
+        if (fence && !preview.removedIds.has(id)) touched.set(id, fence);
+      }
+    }
+    const joins = { preview: preview ?? undefined };
+    for (const [id, obj] of touched) {
+      if (this.waiting.has(id)) continue;
+      for (const drawn of objectSlotInstances(state, obj, joins)) this.replace(drawn.slotId, objectElevation(state, obj), drawn);
+    }
+    const back = [...this.previewed].filter((id) => !touched.has(id));
+    this.refresh(back);
+    const changed = touched.size > 0 || back.length > 0;
+    this.previewed = new Set(touched.keys());
+    return changed;
   }
 
   /** Rebuilds the set from the live map: every slot, road id and elevation record is bookkeeping
@@ -186,6 +298,9 @@ export class ObjectLayer3D {
     this.roadIds.clear();
     this.elevations.clear();
     this.waiting.clear();
+    this.fences.clear();
+    this.previewed.clear();
+    this.previewKey = '';
     this.buildAll();
   }
 
@@ -215,16 +330,16 @@ export class ObjectLayer3D {
   }
 
   /** Draws `obj`'s instances at its transform without touching the canonical instance metadata:
-   *  the move preview's frame. */
+   *  the move preview's frame. A joining fence is left to `previewJoins`, which places its shape too,
+   *  so its stored instance sits at the target until the preview ends. */
   showAt(obj: PlacedObject): void {
+    if (this.fences.has(obj.id)) return;
     for (const resolved of objectSlotInstances(this.host.state(), obj)) {
       const ref = this.slots.slotOf(resolved.slotId);
       const group = ref ? this.groups.get(ref.group) : undefined;
-      if (!ref || !group) continue;
-      if (this.host.hiddenLayers().has(obj.elevation)) writeHiddenInstance(group, ref.slot);
+      if (!ref || !group?.instances[ref.slot]) continue;
+      if (this.host.hiddenLayers().has(objectElevation(this.host.state(), obj))) writeHiddenInstance(group, ref.slot);
       else writeInstance(group, ref.slot, resolved.inst);
-      group.mesh.boundingSphere = null;
-      group.mesh.boundingBox = null;
     }
   }
 
@@ -251,11 +366,7 @@ export class ObjectLayer3D {
     const inst = group?.instances[ref.slot];
     if (!group || !inst) return null;
     if (!group.geo.boundingBox) group.geo.computeBoundingBox();
-    const m = new THREE.Matrix4().compose(
-      new THREE.Vector3(inst.x, inst.y, inst.z),
-      new THREE.Quaternion().setFromAxisAngle(UP_AXIS, inst.rotationY),
-      new THREE.Vector3(inst.scaleX, inst.scaleY, inst.scaleZ),
-    );
+    const m = composeInstance(new THREE.Matrix4(), inst);
     const box = group.geo.boundingBox!.clone().applyMatrix4(m);
     const { width, height } = state.template;
     const corner = cellCornerWorld(obj.position.x, obj.position.y, width, height, PLACEMENT_GRID);
@@ -270,6 +381,11 @@ export class ObjectLayer3D {
     let best: { dist: number; id: string } | null = null;
     for (const [key, group] of this.groups) {
       if (group.mesh.count === 0) continue;
+      if (group.boundsStale) {
+        group.mesh.boundingSphere = null;
+        group.mesh.boundingBox = null;
+        group.boundsStale = false;
+      }
       for (const hit of rc.intersectObject(group.mesh, false)) {
         if (hit.instanceId === undefined) continue;
         const slotId = this.slots.idAt(key, hit.instanceId);
@@ -319,6 +435,8 @@ export class ObjectLayer3D {
   dispose(): void {
     this.disposed = true;
     this.waiting.clear();
+    this.fences.clear();
+    this.previewed.clear();
     for (const mesh of this.instanced) mesh.dispose();
   }
 
@@ -333,6 +451,20 @@ export class ObjectLayer3D {
     if (this.host.hiddenLayers().has(elevation)) writeHiddenInstance(group, slot);
     else writeInstance(group, slot, resolved.inst);
     group.mesh.count = this.slots.count(resolved.groupKey);
+  }
+
+  /** Puts `resolved` in the slot `slotId` holds, moving it to another group when its group changed. */
+  private replace(slotId: string, elevation: number, resolved: { groupKey: string; inst: ObjectInstance }): void {
+    const ref = this.slots.slotOf(slotId);
+    const group = ref?.group === resolved.groupKey ? this.groups.get(ref.group) : undefined;
+    if (!ref || !group) {
+      this.free(slotId);
+      this.place(slotId, elevation, resolved);
+      return;
+    }
+    group.instances[ref.slot] = resolved.inst;
+    if (this.host.hiddenLayers().has(elevation)) writeHiddenInstance(group, ref.slot);
+    else writeInstance(group, ref.slot, resolved.inst);
   }
 
   /** Frees the slot `slotId` holds, if any. */
@@ -366,7 +498,7 @@ export class ObjectLayer3D {
     if (!geo) return null;
     ensureFadeRadius(geo);
 
-    const group: InstanceGroup = { mesh: this.addMesh(key, geo, 16), capacity: 16, isModel, geo, instances: [] };
+    const group: InstanceGroup = { mesh: this.addMesh(key, geo, 16), capacity: 16, isModel, geo, instances: [], boundsStale: false };
     this.groups.set(key, group);
     return group;
   }

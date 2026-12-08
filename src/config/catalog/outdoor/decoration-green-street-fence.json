@@ -31,6 +31,9 @@
       "onGrass": true,
       "onSand": true,
       "acrossBoundary": false
+    },
+    {
+      "type": "joinsSameItem"
     }
   ],
   "furnishing": {

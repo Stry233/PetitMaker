@@ -8,7 +8,7 @@ import { adjustContext } from '../paint/curve-session';
 import { LADDER_TOP, raiseFooting } from '../../macros/terrain/raise';
 import { surfaceAt } from '../../macros/terrain/terrain';
 import { previewMacroAsync } from '../../macros/runtime/preview';
-import { buildMacroThen, EMPTY_KEY, landMacroRun, MACROS, type MacroBuild, type MacroOpts } from '../../macros/run';
+import { buildMacroThen, EMPTY_KEY, landMacroRun, MACROS, macroIdOf, type MacroBuild, type MacroOpts } from '../../macros/run';
 import { stampMap, stillStamped, type MapStamp } from '../../../core/model/fingerprint';
 import { mixedCellSet } from '../../../core/grid/grids';
 import { LatestRequest } from './latest-request';
@@ -116,7 +116,8 @@ export class MountainSpray {
   }
 
   private current(s: SprayStroke): boolean {
-    return s.source.arming.armedMacro === 'raise' && s.source.arming.armingEpoch === s.ctx.arming.armingEpoch && this.unchanged(s);
+    const armed = macroIdOf(s.source.arming.armedMacro);
+    return armed !== null && MACROS[armed].gesture === 'spray' && s.source.arming.armingEpoch === s.ctx.arming.armingEpoch && this.unchanged(s);
   }
 
   private unchanged(s: SprayStroke): boolean {

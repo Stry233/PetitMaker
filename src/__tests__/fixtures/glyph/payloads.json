@@ -1,0 +1,5 @@
+{
+ "legacy-v2-author": { "bytes": 3724, "sha256": "f99db764e1a236fa5dbaf9a0266af88a33e7923593370037eda16d909f660067" },
+ "social-1080-double-jpeg": { "bytes": 3702, "sha256": "684b1ccf8634a2505e3c6eceb278484e8e9773b4fca8868eaed538c221f670da" },
+ "dense-1080-jpeg75": { "bytes": 6879, "sha256": "b1927b60412e369fa59b32488879f6280efb9f2af12072e7143d88bd22c9acf0" }
+}

@@ -8,6 +8,7 @@ import { applyOptionalSections } from '../../../io/import/sections-restore';
 import { makeState } from '../../_support/map-state';
 import { ID_MAX_LENGTH } from '../../../core/base/guards';
 import { decodeBlueprints, encodeBlueprints } from '../../../io/blueprint';
+import { decodeArrangement } from '../../../io/clipboard/payload';
 
 /** The history section version this build writes. */
 const HISTORY_V = encodeHistory([], 'all').v;
@@ -106,5 +107,22 @@ describe('a malformed object entry', () => {
   it.each(steps.map((entry) => [JSON.stringify(entry) ?? String(entry), entry]))('%s rejects a history step that replays it', (_label, entry) => {
     const state = makeState(12, 12);
     expect(decodeHistory(history(entry, 'place'), state.template, STANDING_FOOTPRINTS)).toBeNull();
+  });
+});
+
+describe('one object in every carrier', () => {
+  it('a span a map file admits on a large planet pastes from a copy and opens in a blueprint alike', () => {
+    const state = makeState(100, 100);
+    const saved = JSON.parse(serialize(state));
+    saved.objects = [{ ...object, x: 5, y: 5, spanLength: 100 }];
+    expect(deserialize(JSON.stringify(saved), state.template).objects.get(object.id)?.spanLength).toBe(100);
+
+    const copy = decodeArrangement(JSON.stringify({ petitmaker: 'objects', v: 1, members: [{ id: object.catalogId, x: 0, y: 0, r: 0, z: 0, span: 100 }] }));
+    expect(copy.kind === 'ok' && copy.arrangement?.members[0]?.spanLength).toBe(100);
+
+    const file = JSON.parse(encodeBlueprints([]));
+    file.records = [{ id: 'plot', name: 'Plot', folder: null, author: null, origin: null, savedAt: 1, appVersion: '', body: { w: 1, h: 1, cells: [null, null, null, null], objects: [{ catalogId: object.catalogId, x: 0, y: 0, rotation: 0, rise: 0, spanLength: 100 }] }, thumbs: {} }];
+    const read = decodeBlueprints(JSON.stringify(file));
+    expect('records' in read && read.records[0]?.body.objects[0]?.spanLength).toBe(100);
   });
 });

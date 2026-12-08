@@ -19,6 +19,7 @@ import { bandCentre, bandMaxWidth } from '../chrome/floating/toast-band';
 import { HELP_PAGES } from '../../editor/help/catalog';
 import type { HelpPageId } from '../../editor/help/page-schema';
 import { pageForEditState } from '../../editor/help/mode-pages';
+import { pressCommand } from '../../editor/commands/run';
 import { openHelp, helpTargetAt } from '../session/help-targets';
 import { inheritedHelpTarget } from '../primitives/help-target';
 import { useOverlayLock } from '../primitives/use-overlay-lock';
@@ -103,7 +104,6 @@ export function WhatsThisLayer() {
   useHelpTables();
   const on = useEditorStore((s) => s.whatsThis);
   useOverlayLock(on);
-  const setWhatsThis = useEditorStore((s) => s.setWhatsThis);
   const [hover, setHover] = useState<Hover | null>(null);
   /** The pointer is working the top edge, where the banner hangs: the banner steps aside so the
    *  mode blocks and the window buttons can be asked about without reading through it. */
@@ -153,7 +153,7 @@ export function WhatsThisLayer() {
       document.removeEventListener('focusin', onFocus);
       layer?.removeEventListener('wheel', onWheel);
     };
-  }, [on, setWhatsThis]);
+  }, [on]);
 
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const layer = layerRef.current;
@@ -184,7 +184,7 @@ export function WhatsThisLayer() {
           data-testid="whats-this-layer"
           onPointerMove={onMove}
           onClick={onClick}
-          onContextMenu={(e) => { e.preventDefault(); setWhatsThis(false); }}
+          onContextMenu={(e) => { e.preventDefault(); pressCommand('app.whats_this', { on: false }); }}
           initial={reduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, pointerEvents: 'none', transition: framerMotion('surface.leave') }}
@@ -263,7 +263,7 @@ export function WhatsThisLayer() {
               {t('help.whats_this_banner')}
             </span>
             <ActionButton
-              onClick={(e) => { e.stopPropagation(); setWhatsThis(false); }}
+              onClick={(e) => { e.stopPropagation(); pressCommand('app.whats_this', { on: false }); }}
               style={{ flex: 'none', whiteSpace: 'nowrap', background: rgbaOf(ON_DARK, 0.16), border: 'none', borderRadius: radii.pill, padding: '4px 12px', ...roleFont('small'), fontFamily: font.family, color: MAP_TEXT, cursor: cursors.clickable }}
            >
               {t('help.whats_this_exit')}

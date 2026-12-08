@@ -1,3 +1,5 @@
+import { createSignal } from '../../../core/base/signal';
+
 /**
  * Selection marks and the hover box, which both views draw in the map-label treatment: warm
  * off-white ink over a translucent dark edge. Lengths are screen px; a view that draws in world px
@@ -38,4 +40,21 @@ export function bracketArm(w: number, h: number, k = 1): number {
 /** Ring radius around a member box of `w` x `h`. */
 export function ringRadius(w: number, h: number, k = 1): number {
   return Math.max(SELECTION_MARKS.ringMin * k, Math.min(w, h) / 2 + k);
+}
+
+/** How strongly the per-member rings show, 0 to 1: a view that outlines the members' bodies itself
+ *  (the 3D view, near enough and within its outline cap) lowers it while its outlines show, so the
+ *  two hand over in one cross-fade on the view's clock. */
+const ringShare = createSignal(1);
+
+export function setRingShare(share: number): void {
+  if (share !== ringShare.get()) ringShare.emit(share);
+}
+
+export function ringShareNow(): number {
+  return ringShare.get();
+}
+
+export function onRingShareChange(listener: () => void): () => void {
+  return ringShare.subscribe(listener);
 }

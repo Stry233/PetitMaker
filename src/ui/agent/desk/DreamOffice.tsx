@@ -1,8 +1,8 @@
 /*
  * Keyless resting screen shown before connection setup. Its sample orders are inert illustrations,
  * not menu items. The board rotates through them with a matching shoulder plume; hover adds only an
- * ambient sleeping movement. Reduced motion shows a still board and badge. Each row uses a capture
- * of the open map when available and falls back to its tool glyph.
+ * ambient sleeping movement. Reduced motion shows a still board and badge. Each row shows a capture
+ * of its order's built outcome (`dream-thumbs.ts`) beside its tool glyph and title.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
@@ -22,11 +22,13 @@ import { useObservedSize } from '../../primitives/use-observed-size';
 import { useTransient } from '../../primitives/use-transient';
 import { useScriptedWalk } from '../../primitives/use-scripted-walk';
 import { DREAM_THUMBS } from './dream-thumbs';
+import { SIGN_IN_COPY } from '../connection/setup-copy';
 import type { I18nKey } from '../../../i18n/keys';
 import { providerName } from '../../../i18n/terms/providers';
 import { signIn } from '../../../agent/panel';
 import { useUiPreview } from '../../design/preview';
 import { activeTarget } from '../../../platform/build/deploy-targets';
+import { SUPPORTS_SIGN_IN } from '../../../platform/build/edition';
 import { ProviderLogo } from '../../../assets/agent/provider-logos';
 
 /** Five sample orders; `DREAM_THUMBS` holds captures of their built outcomes. */
@@ -240,32 +242,36 @@ export function DreamOffice({ onConnect, pinned = false }: {
             />
           ))}
         </div>
-        <p
-          data-testid="dream-note"
-          style={{ ...roleFont('note'), fontFamily: font.family, color: failed ? DANGER_INK : MUTED, lineHeight: 1.45, margin: 0, padding: '0 2px' }}
-        >
-          {round
-            ? t(SIGN_IN_NOTE[round.standing], { name: providerName(round.provider, t) })
-            : <>{t('agent.setup_sign_in_note', { name: signInName })} <HelpLink page="agent-setup" anchor="agsetup-signin" /></>}
-        </p>
+        {SUPPORTS_SIGN_IN && (
+          <p
+            data-testid="dream-note"
+            style={{ ...roleFont('note'), fontFamily: font.family, color: failed ? DANGER_INK : MUTED, lineHeight: 1.45, margin: 0, padding: '0 2px' }}
+          >
+            {round
+              ? t(SIGN_IN_COPY[round.standing], { name: providerName(round.provider, t) })
+              : <>{t('agent.setup_sign_in_note', { name: signInName })} <HelpLink page="agent-setup" anchor="agsetup-signin" /></>}
+          </p>
+        )}
       </div>
       <div style={CHOICES_STYLE}>
-        <ActionButton
-          appearance="primary"
-          data-testid="dream-sign-in"
-          busy={waiting}
-          onClick={() => signIn.start(signInProvider)}
-          style={CHOICE_STYLE}
-        >
-          <ProviderLogo provider={signInProvider} size={17} fill="currentColor" />
-          {t('agent.setup_sign_in', { name: signInName })}
-        </ActionButton>
+        {SUPPORTS_SIGN_IN && (
+          <ActionButton
+            appearance="primary"
+            data-testid="dream-sign-in"
+            busy={waiting}
+            onClick={() => signIn.start(signInProvider)}
+            style={CHOICE_STYLE}
+          >
+            <ProviderLogo provider={signInProvider} size={17} fill="currentColor" />
+            {t('agent.setup_sign_in', { name: signInName })}
+          </ActionButton>
+        )}
         {waiting ? (
           <ActionButton appearance="secondary" data-testid="dream-sign-in-cancel" onClick={signIn.cancel} style={CHOICE_STYLE}>
             {t('agent.action_cancel')}
           </ActionButton>
         ) : (
-          <ActionButton appearance="secondary" data-testid="dream-connect" onClick={onConnect} style={CHOICE_STYLE}>
+          <ActionButton appearance={SUPPORTS_SIGN_IN ? 'secondary' : 'primary'} data-testid="dream-connect" onClick={onConnect} style={CHOICE_STYLE}>
             {t('agent.dream_use_key')}
           </ActionButton>
         )}
@@ -274,16 +280,9 @@ export function DreamOffice({ onConnect, pinned = false }: {
   );
 }
 
-/** The two ways to connect stand one above the other, signing in first. */
+/** The ways to connect stand one above the other, signing in first where the build offers it. */
 const CHOICES_STYLE: CSSProperties = { flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 8 };
 const CHOICE_STYLE: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap' };
-/** What the note says for each standing of a sign-in round. */
-const SIGN_IN_NOTE = {
-  waiting: 'agent.setup_sign_in_waiting',
-  blocked: 'agent.setup_sign_in_blocked',
-  denied: 'agent.setup_sign_in_denied',
-  failed: 'agent.setup_sign_in_failed',
-} as const;
 
 type DreamOrder = { id: string; icon: IconId; titleKey: I18nKey; subKey: I18nKey };
 

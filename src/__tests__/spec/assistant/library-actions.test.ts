@@ -234,6 +234,21 @@ describe('the planets and import by command', () => {
     expect(listPlanets().map((e) => e.name)).toEqual(['Quay']);
   });
 
+  spec('ASST-34', 'a saved planet is duplicated under the copy name as Duplicate makes it, and a built-in one is not', async () => {
+    await ran('planets.duplicate', { planet: saved });
+    expect(listPlanets().map((e) => e.name)).toEqual(['Harbour', translate('planet.copy_suffix', { name: 'Harbour' })]);
+    await refused('planets.duplicate', { planet: here.id });
+    expect(listPlanets()).toHaveLength(2);
+  });
+
+  spec('ASST-34', 'a saved planet is deleted as its Delete card deletes it, and a built-in or an unknown one is not', async () => {
+    await refused('planets.remove', { planet: here.id });
+    await refused('planets.remove', { planet: 'no-such-planet' });
+    expect(listPlanets()).toHaveLength(1);
+    await ran('planets.remove', { planet: saved });
+    expect(listPlanets()).toEqual([]);
+  });
+
   spec('ASST-34', 'the map moves to another planet with its build, its undo history discarded, and an unknown planet or the one it stands on switches nothing', async () => {
     const tree = candidateObject(getCatalogItem('tree-apple')!, { x: 38, y: 26 }, 0, s().gridState!, { id: 'tree' });
     expect(s().commandExecutor!.execute(placeObjectCommand(tree)).success).toBe(true);
@@ -297,8 +312,8 @@ describe('what the assistant is offered of them', () => {
   const EFFECTS = {
     'blueprints.list': 'answer', 'blueprints.rename': 'change', 'blueprints.move': 'change', 'blueprints.set_aside': 'change',
     'blueprints.reorder': 'change', 'blueprints.folder_create': 'change', 'blueprints.folder_rename': 'change',
-    'blueprints.export': 'outward', 'blueprints.save': 'change',
-    'planets.list': 'answer', 'planets.rename': 'change', 'planets.switch': 'outward',
+    'blueprints.export': 'outward', 'blueprints.share': 'change', 'blueprints.save': 'change',
+    'planets.list': 'answer', 'planets.rename': 'change', 'planets.duplicate': 'change', 'planets.switch': 'outward',
   } as const;
 
   spec('ASST-34', 'the assistant is offered each with its effect, runs one through its own tool, and is offered nothing that deletes', async () => {
@@ -308,7 +323,9 @@ describe('what the assistant is offered of them', () => {
     const rows = JSON.parse(listed.content) as { id: string; effect: string }[];
     const library = rows.filter((row) => /^(blueprints|planets)\./.test(row.id));
     expect(Object.fromEntries(library.map((row) => [row.id, row.effect]))).toEqual(EFFECTS);
-    expect(ALL_COMMANDS.filter((command) => /^(blueprints|planets)\./.test(command.id) && command.effect === 'destroy')).toEqual([]);
+    expect(ALL_COMMANDS.filter((command) => /^(blueprints|planets)\./.test(command.id) && command.effect === 'destroy').map((command) => command.id))
+      .toEqual(['planets.remove']);
+    expect(rows.map((row) => row.id)).not.toContain('planets.remove');
     const result = await executor.execute({ callId: 'r', name: 'run_app_action', args: { id: 'blueprints.set_aside', args: { ids: 'a' } } });
     expect(result.isError).toBe(false);
     expect(blueprintFolderName(folderOf('a')!)).toBe(pendingName());

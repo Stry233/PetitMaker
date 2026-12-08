@@ -136,7 +136,7 @@ describe('what each item needs', () => {
 });
 
 describe('a house door', () => {
-  const HOUSE = 'building-bamboo-cabin';
+  const HOUSE = 'building-myhouse';
 
   spec('V-PLACE-DOOR', 'refuses a house with higher ground within two and a half cells of its door and takes it at two and a half', () => {
     // The 5-by-5 house's door side is its bottom edge, at y + 5; terrain cell row r covers [r - 0.5, r + 0.5).

@@ -14,7 +14,7 @@ import { getCatalogItem } from '../../../state/catalog';
 import { pendingLandmarks, reviewOpenCount, sessionFrame, sessionHasGround } from '../../../editor/operations/planet-session';
 import { useEditorStore } from '../../../state/store';
 import { pressCommand, runCommand } from '../../../editor/commands/run';
-import { useGlidingChromeScale, useViewportSize } from '../../design/scale';
+import { TOUCH_TARGET, useGlidingChromeScale, useViewportSize } from '../../design/scale';
 import { useGlidingChromeLift } from '../../primitives/chrome-layer';
 import { useToastBandShift } from '../../chrome/floating/toast-band';
 import { btnReset, font, radii, z } from '../../design/styles';
@@ -311,7 +311,8 @@ function SavePanel({ style, zoom, anchor, trigger, editing, ground, name, known,
   );
 }
 
-const choice: CSSProperties = { flex: '0 1 auto', minWidth: 88, minHeight: 44, whiteSpace: 'normal', overflowWrap: 'anywhere' };
+/** A choice wraps its words rather than shrink, and stays a fingertip tall. */
+const choice: CSSProperties = { flex: '0 1 auto', minWidth: 88, minHeight: TOUCH_TARGET, whiteSpace: 'normal', overflowWrap: 'anywhere' };
 
 /** The planet as it stands, fitted to its land, drawn as Change Planet draws it. */
 function PlanetShot({ style }: { style: CSSProperties }) {

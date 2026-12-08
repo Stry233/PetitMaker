@@ -9,7 +9,7 @@ import { useLayoutShape } from '../../design/input-mode';
 import { LayersTour, NotesRowTour } from './previews/frame-tours';
 import { TourPreview } from './previews/tour';
 import { AutoTrimModesPreview, TerrainToolsStrip } from './previews/strips';
-import { ContextMenuPreview, DeleteConfirmPreview } from './previews/floating';
+import { ContextMenuPreview } from './previews/floating';
 import { BlueprintExplorerPreview, BlueprintListPreview, BlueprintMenusPreview } from './previews/blueprint';
 import {
   GenerateShelfIslandPreview, GenerateShelfMazePreview, IslandHeightPreview, IslandRichnessPreview,
@@ -66,7 +66,7 @@ const SAVE_PICTURES_PAD = 8;
 const BlueprintSaveFields = () => <FrameCut corner="bar" mode="blueprint" blueprintSave targets={SAVE_FIELDS} whole />;
 const BlueprintSavePictures = () => <FrameCut corner="bar" mode="blueprint" blueprintSave targets={SAVE_PICTURES} pad={SAVE_PICTURES_PAD} />;
 
-export const CORE_SURFACES: Record<string, ComponentType> = {
+export const CORE_SURFACES = {
   'frame-overview': FrameOverview,
   'frame-modes': FrameModes,
   'frame-topright': FrameTopRight,
@@ -85,7 +85,6 @@ export const CORE_SURFACES: Record<string, ComponentType> = {
   'object-shelf': ShelfFigure,
   'autotrim-modes': AutoTrimModesPreview,
   'context-menu': ContextMenuPreview,
-  'delete-confirm': DeleteConfirmPreview,
   'generate-shelf': GenerateShelfMazePreview,
   'generate-shelf-island': GenerateShelfIslandPreview,
   'island-height': IslandHeightPreview,
@@ -93,4 +92,4 @@ export const CORE_SURFACES: Record<string, ComponentType> = {
   'blueprint-explorer': BlueprintExplorerPreview,
   'blueprint-explorer-list': BlueprintListPreview,
   'blueprint-menus': BlueprintMenusPreview,
-};
+} satisfies Record<string, ComponentType>;

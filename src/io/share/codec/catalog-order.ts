@@ -840,7 +840,16 @@ export const SHARE_CATALOG_ORDER: readonly string[] = [
   'other-large-trading-rack',
   'other-medium-trading-rack',
   'other-amira-table',
+  'outdoor-rustic-wooden-fence',
+  'outdoor-stone-garden-basic-wall',
 ];
+
+const INDEX_OF: ReadonlyMap<string, number> = new Map(SHARE_CATALOG_ORDER.map((id, i) => [id, i]));
+
+/** The index of catalog id `id` in `SHARE_CATALOG_ORDER`, or -1 when it has none. */
+export function shareCatalogIndex(id: string): number {
+  return INDEX_OF.get(id) ?? -1;
+}
 
 /** No code written before the escape names index 255, so that 8-bit value is the escape: an index from
  *  255 on is written as 255, then `index - 255` in a wider field of its own. */

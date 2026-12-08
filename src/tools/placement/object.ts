@@ -56,7 +56,7 @@ export function makeCtx(
  *  road border plants — but two or more means the cell sits in a
  *  median strip or a pocket a widened/looped road encloses, which reads as flowers in the middle
  *  of the street even though the cell itself was never coated. */
-function insideRoad(ctx: PlaceCtx, x: number, y: number): boolean {
+function insideRoad(ctx: Pick<PlaceCtx, 'state' | 'roads'>, x: number, y: number): boolean {
   const W = ctx.state.template.width, H = ctx.state.template.height;
   let paved = 0;
   for (const [dx, dy] of NEIGHBORS4) {
@@ -67,9 +67,15 @@ function insideRoad(ctx: PlaceCtx, x: number, y: number): boolean {
   return paved >= 2;
 }
 
-/** Place a decoration through the rules, first refusing any whose footprint meets a reserved
- *  clearance cell (gates and crossing approaches stay open), a paved cell, or a pocket inside the
- *  road (`insideRoad`). The paved test is generator policy and stricter than the rules:
+/** Whether generated decoration keeps off the on-map cell (x, y): a reserved clearance cell (gates
+ *  and crossing approaches stay open), a paved cell, or a pocket inside the road (`insideRoad`). */
+export function decorRefusesCell(ctx: Pick<PlaceCtx, 'state' | 'clearance' | 'roads'>, x: number, y: number): boolean {
+  const i = y * ctx.state.template.width + x;
+  return ctx.clearance.has(i) || ctx.roads.has(i) || (ctx.roads.size > 0 && insideRoad(ctx, x, y));
+}
+
+/** Place a decoration through the rules, first refusing any whose footprint meets a cell
+ *  `decorRefusesCell` keeps generated decoration off. The paved test is generator policy and stricter than the rules:
  *  V-PLACE-COATED lets plants stand on a plantable coating (`standsOnCoating`), and generated
  *  decoration still keeps off every road. Infrastructure goes through `tryPlace` and is never gated. */
 export function tryDecorate(ctx: PlaceCtx, catalogId: string, x: number, y: number, rotation: Rotation = 0): PlacedObject | null {
@@ -77,12 +83,7 @@ export function tryDecorate(ctx: PlaceCtx, catalogId: string, x: number, y: numb
     const item = getCatalogItem(catalogId);
     if (item) {
       const { w, h } = getRotatedSize(item, rotation);
-      const W = ctx.state.template.width;
-      for (const c of footprintCells(x, y, w, h)) {
-        const i = c.y * W + c.x;
-        if (ctx.clearance.has(i) || ctx.roads.has(i)) return null;
-        if (ctx.roads.size && insideRoad(ctx, c.x, c.y)) return null;
-      }
+      for (const c of footprintCells(x, y, w, h)) if (decorRefusesCell(ctx, c.x, c.y)) return null;
     }
   }
   return tryPlace(ctx, catalogId, x, y, rotation);

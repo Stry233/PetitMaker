@@ -6,7 +6,10 @@
  * actually offer, so a stale or hand-edited value falls back to the default rather than into the UI.
  */
 import { jsonObject, jsonPref, writeJsonPref } from '../../platform/storage/prefs';
-import { EXPORT_PRESETS, RESOLUTION_KEYS, type ExportOptions, type ExportPreset, type PictureChoices, type ResolutionKey } from './types';
+import {
+  BLUEPRINTS_PER_IMAGE, DEFAULT_BLUEPRINT_IMAGE_OPTIONS, EXPORT_PRESETS, RESOLUTION_KEYS,
+  BLUEPRINT_PREVIEWS, type BlueprintImageOptions, type BlueprintPreviews, type ExportOptions, type ExportPreset, type PictureChoices, type ResolutionKey,
+} from './types';
 import { DEFAULT_FOOTER, FOOTER_TEMPLATE_MAX } from './footer-template';
 
 /** The options a window opens with when nothing was remembered. */
@@ -48,4 +51,27 @@ export function rememberExportOptions(options: ExportOptions): void {
   const stored = jsonPref('exportOptions', (data) => data) ?? rememberedPart(DEFAULT_EXPORT_OPTIONS);
   if (JSON.stringify(rest) === JSON.stringify(stored)) return;
   writeJsonPref('exportOptions', rest);
+}
+
+const BLUEPRINT_SWITCHES = ['anonymous', 'items', 'ruler', 'footer'] as const satisfies readonly (keyof BlueprintImageOptions)[];
+
+/** The choices the blueprint share window opens with: the defaults under what was remembered, field
+ *  by field, with anything unrecognisable left out. */
+export function openingBlueprintImageOptions(): BlueprintImageOptions {
+  const d = jsonPref('blueprintImageOptions', jsonObject);
+  const out: BlueprintImageOptions = { ...DEFAULT_BLUEPRINT_IMAGE_OPTIONS };
+  if (!d) return out;
+  for (const k of BLUEPRINT_SWITCHES) if (typeof d[k] === 'boolean') out[k] = d[k] as boolean;
+  if (EXPORT_PRESETS.includes(d.preset as ExportPreset)) out.preset = d.preset as ExportPreset;
+  if (BLUEPRINT_PREVIEWS.includes(d.previews as BlueprintPreviews)) out.previews = d.previews as BlueprintPreviews;
+  // Older records kept a 3D switch beside the top view that always showed.
+  else if (typeof d.card3d === 'boolean') out.previews = d.card3d ? 'both' : '2d';
+  if (typeof d.perImage === 'number' && Number.isInteger(d.perImage) && d.perImage >= 1 && d.perImage <= BLUEPRINTS_PER_IMAGE) out.perImage = d.perImage;
+  return out;
+}
+
+/** Remembers the blueprint share window's choices, unless they are what it would open with. */
+export function rememberBlueprintImageOptions(options: BlueprintImageOptions): void {
+  if (JSON.stringify(options) === JSON.stringify(openingBlueprintImageOptions())) return;
+  writeJsonPref('blueprintImageOptions', options);
 }

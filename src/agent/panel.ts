@@ -7,7 +7,7 @@
 export type {
   AskRecord, GateVerdict, JobView, OpRow, PanelView, SessionPhase, ThoughtTurn,
 } from './core/project-view';
-export type { PhaseTraits } from './core/view-types';
+export { emptyJob, emptyView, type PhaseTraits } from './core/view-types';
 export type { ErrorClass, GateOption, JobOutcome, PlanStage, ToolResultDetail } from './core/types';
 export { OVERSIGHTS, type Oversight } from './core/gates';
 export type { LiveConnection } from './exec/runner';
@@ -26,6 +26,7 @@ export { PROVIDER_SIGN_INS } from './providers/sign-in';
 export { catalogVersion, modelCapabilities, subscribeCatalog } from './providers/model-catalog';
 export { thinkingChoiceKey, thinkingChoices } from './providers/reasoning';
 export { composerRoute, type ComposerRoute } from './session/composer-routing';
+export type { StorageNotice } from './session/store';
 export { displayAgentText, toolVerbKey } from './tools/labels';
 export { isToolName, type ToolName } from './tools/names';
 export { PROTOCOL } from './core/protocol';

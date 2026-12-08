@@ -5,7 +5,7 @@
  * offline edition carries none) the page shows the figure's fallback instead (`PageView.tsx`).
  */
 import { useMemo, useRef, useState } from 'react';
-import { useReading } from '../../design/reading';
+import { useReading } from '../../session/use-reading';
 import { useObservedSize } from '../../primitives/use-observed-size';
 import { REEL_SIZE } from '../../../assets/tour/reel-set';
 import { reelFiles, reelForm } from '../../chrome/tour/reels';

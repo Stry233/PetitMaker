@@ -79,7 +79,7 @@ export interface ComposedBody {
 
 interface FormsInput {
   t: TerrainPlan;
-  grass: Uint8Array;
+  paintable: Uint8Array;
   flat: Uint8Array;
   plan: DesignPlan;
   /** The plaza's centre: the profile's own origin. */
@@ -248,7 +248,7 @@ function cutOne(
     primary: boolean;
   },
 ): ComposedBody | null {
-  const { t, grass, flat, seed } = input;
+  const { t, paintable, flat, seed } = input;
   const tier = t.tier[flatIndex(site.at.x, site.at.y, t.width)]!;
   const order = primary
     ? [...forms].sort((a, b) => boxArea(fitForm(b, room)) - boxArea(fitForm(a, room))
@@ -281,7 +281,7 @@ function cutOne(
       cells: cells.map((c) => flatIndex(c.x, c.y, t.width)), holes: islands,
       x0: box.x, y0: box.y, x1: box.x + box.w - 1, y1: box.y + box.h - 1,
     }, t.width)) continue;
-    if (!cellsFit(t, grass, flat, cells, tier)) continue;
+    if (!cellsFit(t, paintable, flat, cells, tier)) continue;
     floodCells(t, cells, tier);
     return { form, rect: box, tier, cells, regionId: site.regionId, onWalk: site.onWalk };
   }
@@ -297,8 +297,8 @@ function cutOne(
  * profile ranked, and the profile is what decides where the water goes.
  */
 function growRoom(input: FormsInput, at: MacroCoord, tier: number): Rect | null {
-  const { t, grass, flat } = input;
-  const free = (x: number, y: number): boolean => freeAt({ t, grass, flat }, x, y, tier);
+  const { t, paintable, flat } = input;
+  const free = (x: number, y: number): boolean => freeAt({ t, paintable, flat }, x, y, tier);
   /** Only the row or column a growth step adds is read, since the rect it grows from is already
    *  known clear: re-reading the whole rect per step makes the pass quadratic in the room's own area,
    *  and the pass grows one room per site over a whole planet. */
@@ -357,7 +357,7 @@ function growRoom(input: FormsInput, at: MacroCoord, tier: number): Rect | null 
  * worth more than open ground: a district floored with water is a whole place given over to it.
  */
 function sites(input: FormsInput): Site[] {
-  const { t, grass, flat, hub, line, seed } = input;
+  const { t, paintable, flat, hub, line, seed } = input;
   const out: Site[] = [];
   for (const want of line?.waterWants ?? []) {
     if ((want as WaterWant).kind !== 'lake') continue;
@@ -369,7 +369,7 @@ function sites(input: FormsInput): Site[] {
   for (let y = 2; y < t.height - 2; y += 2) {
     for (let x = 2; x < t.width - 2; x += 2) {
       const i = flatIndex(x, y, t.width);
-      if (!grass[i] || flat[i] || t.water[i]! >= 0) continue;
+      if (!paintable[i] || flat[i] || t.water[i]! >= 0) continue;
       const ring = ringPull(Math.max(Math.abs(x - hub.x), Math.abs(y - hub.y)), RING_PROFILE);
       if (ring <= 0) continue;
       // Ordinary places are not sites at all. A kit composes its ground about a mirror axis and a figure

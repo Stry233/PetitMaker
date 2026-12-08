@@ -8,9 +8,10 @@
 import { NEIGHBORS4 } from '../../../core/grid/directions';
 import { objectRect } from '../../../state/object-geometry';
 import { getCatalogItem } from '../../../state/catalog';
-import { type GridState } from '../../../core/model/types';
+import { type GridState, type PlacedObject } from '../../../core/model/types';
 import { isCoatingItem, isSurfacePrint, isCrossing } from '../../../core/model/traits';
-import { mapGrid } from '../../../core/grid/rect';
+import { cellKey, mapGrid, ringAround } from '../../../core/grid/rect';
+import { getObjectIndex } from '../../../state/object-index';
 
 interface NetworkCells {
   /** Every cell the network occupies: pavement and decks, plus each deck's apron when asked for. */
@@ -56,3 +57,18 @@ export function networkCells(
   return { cells, decks };
 }
 
+/** The network is not a destination: the road surfaces plus the crossings that carry one over water
+ *  or a step. These pieces are exactly what a road macro lays, so they are also exactly
+ *  what it must not read back as somewhere to go. */
+export function isNetworkPiece(obj: PlacedObject): boolean {
+  const item = getCatalogItem(obj.catalogId);
+  return isCoatingItem(item) || isCrossing(item);
+}
+
+/** Whether pavement already touches this object: any cell of the ring one step out from its
+ *  footprint carries a coating. "The street is already at the door" for anything with a footprint,
+ *  the same reading `gateAlreadyPaved` gives a gate strip. */
+export function pavementTouches(state: GridState, rect: { x: number; y: number; w: number; h: number }): boolean {
+  const { roadByCell } = getObjectIndex(state);
+  return ringAround(rect).some((c) => roadByCell.has(cellKey(c.x, c.y)));
+}

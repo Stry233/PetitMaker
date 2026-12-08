@@ -58,3 +58,15 @@ export function reportedCameraAngle(
   const baseDist = Math.hypot(restCam.x - restTarget.x, restCam.y - restTarget.y, restCam.z - restTarget.z);
   return angleFromOffset({ x: c.x - t.x, y: c.y - t.y, z: c.z - t.z }, baseDist, t.x - restTarget.x, t.z - restTarget.z);
 }
+
+/** How many cells the view's shorter side spans across the orbit point at the closest zoom. */
+export const CLOSEST_CELLS_ACROSS = 7;
+
+/** The closest orbit distance, in cells (a world unit is one cell): the distance at which the view's
+ *  shorter side spans `cells` across the orbit point. `fovDeg` is the vertical field of view and
+ *  `aspect` the view's width over its height; an upright view's shorter side is its width. */
+export function closestOrbitDistance(fovDeg: number, aspect: number, cells = CLOSEST_CELLS_ACROSS): number {
+  const tanHalfV = Math.tan((fovDeg * Math.PI) / 360);
+  const tanHalfShort = tanHalfV * Math.min(1, aspect > 0 ? aspect : 1);
+  return cells / (2 * tanHalfShort);
+}

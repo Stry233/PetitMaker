@@ -117,10 +117,15 @@ export function prunedGroup(state: GridState, group: PlacedGroup): PlacedGroup |
   return objects.length === group.objects.length && cells.length === group.cells.length ? group : { ...group, objects, cells };
 }
 
-/** The body the standing members of `group` make in its frame, heights as rises above its base. A
- *  cell laid as mountain at the base is a footing, which a placement lays again for the objects that
- *  need it, so it holds nothing of its own. */
-export function groupBody(state: GridState, group: PlacedGroup): BlueprintBody {
+/** Where a standing object stands on the map: `state/object-geometry.ts:objectElevation`, which the
+ *  caller hands in because an object on the ground takes the ground's height, never the cache
+ *  `PlacedObject.elevation` recorded when it was laid. */
+type ElevationOf = (obj: PlacedObject) => number;
+
+/** The body the standing members of `group` make in its frame, heights as rises above its base, each
+ *  object's read by `elevationOf`. A cell laid as mountain at the base is a footing, which a placement
+ *  lays again for the objects that need it, so it holds nothing of its own. */
+export function groupBody(state: GridState, group: PlacedGroup, elevationOf: ElevationOf): BlueprintBody {
   const { frame, base } = group;
   const { objects, cells } = liveMembers(state, group);
   const area = footprintTerrain(frame);
@@ -137,7 +142,7 @@ export function groupBody(state: GridState, group: PlacedGroup): BlueprintBody {
     };
   }
   const placed: BlueprintObject[] = objects.map((o) => ({
-    catalogId: o.catalogId, x: o.position.x - frame.x, y: o.position.y - frame.y, rotation: o.rotation, rise: o.elevation - base,
+    catalogId: o.catalogId, x: o.position.x - frame.x, y: o.position.y - frame.y, rotation: o.rotation, rise: elevationOf(o) - base,
     ...(o.spanLength !== undefined ? { spanLength: o.spanLength } : null),
     ...(o.corners ? { corners: o.corners } : null),
   }));
@@ -165,8 +170,8 @@ export function withSkipped(group: PlacedGroup, body: BlueprintBody): PlacedGrou
 
 /** What a turn, a move or a copy of `group` lays: its standing members (`groupBody`) and what its
  *  last laying skipped. A member the player changed is in neither, so it never comes back. */
-export function groupRecipe(state: GridState, group: PlacedGroup): BlueprintBody {
-  const held = groupBody(state, group);
+export function groupRecipe(state: GridState, group: PlacedGroup, elevationOf: ElevationOf): BlueprintBody {
+  const held = groupBody(state, group, elevationOf);
   const { skipped } = group;
   if (!skipped) return held;
   return {

@@ -172,7 +172,7 @@ function capFloorToMass(
     .map(([, obj]) => ({ obj, d2: (obj.position.x - cx) ** 2 + (obj.position.y - cy) ** 2 }))
     .sort((a, b) => (
       b.d2 - a.d2 || a.obj.position.y - b.obj.position.y
-      || a.obj.position.x - b.obj.position.x || a.obj.catalogId.localeCompare(b.obj.catalogId)
+      || a.obj.position.x - b.obj.position.x || (a.obj.catalogId < b.obj.catalogId ? -1 : a.obj.catalogId > b.obj.catalogId ? 1 : 0)
     ));
   for (let i = 0; i < added.length - cap; i++) ctx.executor.execute(removeObjectCommand(byFarthestFirst[i]!.obj));
 }

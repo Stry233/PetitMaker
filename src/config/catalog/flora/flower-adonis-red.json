@@ -4,7 +4,7 @@
   "name": {
     "en": "Red Winter Adonis",
     "zh": "红冰凌花",
-    "ja": "赤い氷晶花",
+    "ja": "赤いフクジュソウ",
     "ru": "Красный горицвет",
     "th": "วินเทอร์อะโดนิสสีแดง",
     "id": "Red Winter Adonis",
@@ -18,7 +18,7 @@
   "iconColor": "#e66c5b",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 75,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

@@ -15,7 +15,7 @@ import { useLayoutShape } from '../design/input-mode';
 import { useOverlayLock } from './use-overlay-lock';
 import { useOpenCount } from './use-open-count';
 import { SurfaceOwner, useSurfaceScope, focusableWithin } from './surface-scope';
-import { useUiPreview } from '../design/preview';
+import { useUiPreview, useUiPreviewPose } from '../design/preview';
 import { useMorph } from './morph';
 
 /**
@@ -280,7 +280,10 @@ function ModalCard({ helpTarget, open, onClose, onEntered, width, height, cap, c
   const [titleId, setTitleId] = useState<string | null>(null);
   const nameTitle = useCallback((id: string, shown: boolean) => setTitleId((was) => (shown ? id : was === id ? null : was)), []);
   const labelledBy = ariaLabelledBy ?? titleId ?? undefined;
-  const fills = useLayoutShape() === 'portrait' && !preview && fillsUpright;
+  // A live card, or a pictured one posed to stand in its picture's window, sizes itself for that window.
+  const posedWindow = useUiPreviewPose()?.windowInViewport === true;
+  const windowed = !preview || posedWindow;
+  const fills = useLayoutShape() === 'portrait' && windowed && fillsUpright;
   const { w: windowW, h: windowH } = useViewportSize();
   // The caps bound the whole card. A content-box card grows by its padding and border on top of a
   // cap, so that frame is measured once the card stands and taken off; a border-box card needs none.
@@ -299,12 +302,14 @@ function ModalCard({ helpTarget, open, onClose, onEntered, width, height, cap, c
     setFrame((f) => (f.x === next.x && f.y === next.y ? f : next));
   }, [open, cardStyle, cardRef]);
 
-  // Caps bound the live window only: a pictured card stands in a figure, not the viewport.
-  const fillW = (windowW - 2 * PORTRAIT_WINDOW.side) / chrome - frame.x;
-  const fillH = (windowH - PORTRAIT_WINDOW.top - PORTRAIT_WINDOW.bottom) / chrome - frame.y;
-  const capRoom = cap?.w != null ? cappedRoom(cap.w, windowW, chrome, frame.x) : undefined;
-  const capW = fills ? fillW : !preview ? capRoom : undefined;
-  const capH = fills ? fillH : !preview && cap?.h != null ? (cap.h / 100 * windowH) / chrome - frame.y : undefined;
+  // Caps bound the live window, or the window a picture poses: otherwise a pictured card stands in a figure.
+  // A pictured card draws at zoom 1 (`card` below), so its caps are in the window's own px.
+  const cardZoom = preview ? 1 : chrome;
+  const fillW = (windowW - 2 * PORTRAIT_WINDOW.side) / cardZoom - frame.x;
+  const fillH = (windowH - PORTRAIT_WINDOW.top - PORTRAIT_WINDOW.bottom) / cardZoom - frame.y;
+  const capRoom = cap?.w != null ? cappedRoom(cap.w, windowW, cardZoom, frame.x) : undefined;
+  const capW = fills ? fillW : windowed ? capRoom : undefined;
+  const capH = fills ? fillH : windowed && cap?.h != null ? (cap.h / 100 * windowH) / cardZoom - frame.y : undefined;
   const tall = height != null || motionSize != null;
   const resolvedWidth = fills ? fillW : resolveDim(width, capW);
   const resolvedHeight = fills ? (tall ? fillH : undefined) : resolveDim(height, capH);
@@ -356,7 +361,7 @@ function ModalCard({ helpTarget, open, onClose, onEntered, width, height, cap, c
 
   const card: CSSProperties = {
     ...cozyPanel,
-    zoom: preview ? 1 : chrome,
+    zoom: cardZoom,
     ...weights,
     // With `motionSize`, framer owns width/height on `animate` — omit the static
     // ones so they don't fight the animated values (maxHeight still caps).

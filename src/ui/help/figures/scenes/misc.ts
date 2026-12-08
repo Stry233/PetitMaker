@@ -34,4 +34,4 @@ const faq: HelpScene = {
 };
 
 
-export const MISC_SCENES: Record<string, HelpScene> = { faq };
+export const MISC_SCENES = { faq } satisfies Record<string, HelpScene>;

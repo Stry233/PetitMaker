@@ -15,6 +15,7 @@ import { pickSurface, surfaceHeightAt, type Vec3 } from '../geometry/pick';
 import { cellCentre } from '../../../core/grid/grid-convert';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { cloneCell } from '../../../core/model/grid-model';
+import { screenRay, worldToScreen } from './screen-ray';
 
 interface CameraHost {
   readonly camera: THREE.PerspectiveCamera;
@@ -52,13 +53,7 @@ export class Projection3D implements ViewProjection {
 
   /** Pointer ray in world space from canvas-relative CSS pixel coords. */
   private ray(sx: number, sy: number): { origin: Vec3; dir: Vec3 } {
-    const rect = viewportRect(this.host.canvas);
-    const ndc = new THREE.Vector2(
-      ((sx - rect.left) / rect.width) * 2 - 1,
-      -((sy - rect.top) / rect.height) * 2 + 1,
-    );
-    const rc = new THREE.Raycaster();
-    rc.setFromCamera(ndc, this.host.camera);
+    const rc = screenRay(this.host.camera, sx, sy, viewportRect(this.host.canvas));
     return {
       origin: { x: rc.ray.origin.x, y: rc.ray.origin.y, z: rc.ray.origin.z },
       dir: { x: rc.ray.direction.x, y: rc.ray.direction.y, z: rc.ray.direction.z },
@@ -92,12 +87,8 @@ export class Projection3D implements ViewProjection {
     const mid = cellCornerWorld(centre.x, centre.y, s.template.width, s.template.height, PLACEMENT_GRID);
     const h = surfaceHeightAt(s, mid.x, mid.z);
     const rect = viewportRect(this.host.canvas);
-    const project = (px: number, pz: number) => {
-      const v = new THREE.Vector3(px, h, pz).project(this.host.camera);
-      return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
-    };
-    const corner = project(wx, wz);
-    const right = project(wx + 1, wz);
+    const corner = worldToScreen(this.host.camera, wx, h, wz, rect);
+    const right = worldToScreen(this.host.camera, wx + 1, h, wz, rect);
     // Camera-space z tells the caller the projection is a mirrored lie (same test objectScreenBox
     // makes on a body's centre); the coords come back regardless so nothing changes for callers
     // that don't ask.
@@ -141,16 +132,11 @@ export class Projection3D implements ViewProjection {
     const center = box.getCenter(new THREE.Vector3());
     if (center.clone().applyMatrix4(cam.matrixWorldInverse).z >= -0.05) return null;
     const rect = viewportRect(this.host.canvas);
-    const v = new THREE.Vector3();
-    const project = (px: number, py: number, pz: number): { x: number; y: number } => {
-      v.set(px, py, pz).project(cam);
-      return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
-    };
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const cx of [box.min.x, box.max.x]) {
       for (const cy of [box.min.y, box.max.y]) {
         for (const cz of [box.min.z, box.max.z]) {
-          const p = project(cx, cy, cz);
+          const p = worldToScreen(cam, cx, cy, cz, rect);
           minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
           minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
         }

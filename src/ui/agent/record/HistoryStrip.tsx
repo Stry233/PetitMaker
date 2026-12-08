@@ -3,7 +3,7 @@
  * stands as `agent/panel.ts:takeBackStanding` answers. The row-wide open button sits behind a separate
  * rollback button, so ancestors must not establish a transformed containing block.
  */
-import { useState, type CSSProperties } from 'react';
+import { memo, useState, type CSSProperties } from 'react';
 import { useReveal } from '../../primitives/use-reveal';
 import { motion } from 'framer-motion';
 import { Icon, type IconId } from '../parts/sprite';
@@ -247,7 +247,7 @@ function HistoryRow({
   );
 }
 
-export function HistoryStrip({
+function HistoryStripBody({
   jobs,
   rolledBack,
   takeBack = AT_REST,
@@ -278,43 +278,51 @@ export function HistoryStrip({
   const setOpen = (next: boolean) => onOpenChange(next);
   if (jobs.length === 0) return null;
 
-  const clock = now ?? Date.now();
-  // Newest first, which is the order a reader looks for the job they just finished in.
-  const newestFirst = jobs.slice().reverse();
-  const blockedOf = (job: JobView): Blocked | undefined => rewindBlock(job, takeBack.otherMap, takeBack.unknownMap);
-  const here = newestFirst.filter((job) => blockedOf(job) === undefined);
-  const elsewhere = newestFirst.filter((job) => blockedOf(job) === 'other-map');
-  const unrecorded = newestFirst.filter((job) => blockedOf(job) === 'unknown-map');
+  /** The rows, built only while the list is open: the strip renders with the panel. */
+  const groups = () => {
+    const clock = now ?? Date.now();
+    // Newest first, which is the order a reader looks for the job they just finished in.
+    const newestFirst = jobs.slice().reverse();
+    const blockedOf = (job: JobView): Blocked | undefined => rewindBlock(job, takeBack.otherMap, takeBack.unknownMap);
+    const here = newestFirst.filter((job) => blockedOf(job) === undefined);
+    const elsewhere = newestFirst.filter((job) => blockedOf(job) === 'other-map');
+    const unrecorded = newestFirst.filter((job) => blockedOf(job) === 'unknown-map');
 
-  /** One group's header plus its rows, or nothing where the group is empty: a header over no rows
-   *  says a day has jobs in it that the list is not showing. */
-  const group = (key: string, label: string, rows: readonly JobView[]) => (rows.length === 0 ? null : (
-    <div key={key} data-testid="history-group" data-group={key}>
-      <div data-testid="history-day-head" style={DAY_HEAD}>{label}</div>
-      {rows.map((job) => (
-        /* The rows arrive on the fold's own clock, newest first, so the list reads as unfolding
-           out of the row that opened it rather than as a second card appearing over it. */
-        <motion.div
-          key={job.orderSeq}
-          initial={{ opacity: 0, y: -FOLD_RISE }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={framerMotion('panel.history.fold')}
-        >
-          <HistoryRow
-            job={job}
-            rolledBack={rolledBack?.has(job.orderSeq) ?? false}
-            {...(blockedOf(job) ? { blocked: blockedOf(job)! } : {})}
-            whole={takeBackStanding(job, 'whole', takeBack)}
-            busy={takeBack.running}
-            {...(onOpen ? { onOpen } : {})}
-            {...(onRollBack ? { onRollBack } : {})}
-          />
-        </motion.div>
-      ))}
-    </div>
-  ));
+    /** One group's header plus its rows, or nothing where the group is empty: a header over no rows
+     *  says a day has jobs in it that the list is not showing. */
+    const group = (key: string, label: string, rows: readonly JobView[]) => (rows.length === 0 ? null : (
+      <div key={key} data-testid="history-group" data-group={key}>
+        <div data-testid="history-day-head" style={DAY_HEAD}>{label}</div>
+        {rows.map((job) => (
+          /* The rows arrive on the fold's own clock, newest first, so the list reads as unfolding
+             out of the row that opened it rather than as a second card appearing over it. */
+          <motion.div
+            key={job.orderSeq}
+            initial={{ opacity: 0, y: -FOLD_RISE }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={framerMotion('panel.history.fold')}
+          >
+            <HistoryRow
+              job={job}
+              rolledBack={rolledBack?.has(job.orderSeq) ?? false}
+              {...(blockedOf(job) ? { blocked: blockedOf(job)! } : {})}
+              whole={takeBackStanding(job, 'whole', takeBack)}
+              busy={takeBack.running}
+              {...(onOpen ? { onOpen } : {})}
+              {...(onRollBack ? { onRollBack } : {})}
+            />
+          </motion.div>
+        ))}
+      </div>
+    ));
 
-  const days: Day[] = ['today', 'yesterday', 'earlier'];
+    const days: Day[] = ['today', 'yesterday', 'earlier'];
+    return [
+      ...days.map((day) => group(day, t(DAY_KEY[day]), here.filter((job) => dayOf(job.orderAt, clock) === day))),
+      group('other-map', t(BLOCKED_KEY['other-map']), elsewhere),
+      group('unknown-map', t(BLOCKED_KEY['unknown-map']), unrecorded),
+    ];
+  };
 
   return (
     <div data-testid="history-strip" data-open={open} style={{ flex: '0 0 auto' }}>
@@ -344,12 +352,25 @@ export function HistoryStrip({
             </span>
           </span>
         )}
-        body={[
-          ...days.map((day) => group(day, t(DAY_KEY[day]), here.filter((job) => dayOf(job.orderAt, clock) === day))),
-          group('other-map', t(BLOCKED_KEY['other-map']), elsewhere),
-          group('unknown-map', t(BLOCKED_KEY['unknown-map']), unrecorded),
-        ]}
+        body={open ? groups() : null}
       />
     </div>
   );
 }
+
+type HistoryStripProps = Parameters<typeof HistoryStripBody>[0];
+
+/** `jobs` is a fresh filter of the view's jobs on every panel render, so it compares by its members,
+ *  which the projection keeps while a job stands unchanged. */
+function sameStrip(a: HistoryStripProps, b: HistoryStripProps): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof HistoryStripProps)[]);
+  for (const key of keys) {
+    if (key === 'jobs') {
+      if (a.jobs.length !== b.jobs.length || a.jobs.some((job, i) => job !== b.jobs[i])) return false;
+    } else if (!Object.is(a[key], b[key])) return false;
+  }
+  return true;
+}
+
+/** Memoised: the panel renders every frame a turn streams, and the list changes only with a record. */
+export const HistoryStrip = memo(HistoryStripBody, sameStrip);

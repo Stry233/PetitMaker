@@ -20,7 +20,7 @@ import { useTransition } from '../../design/motion/use-motion';
 import { EDGE_RIGHT, QUAD, UPRIGHT_SPACE } from '../units';
 import { PanelTone, UPRIGHT_FOOT, useBarSurface } from './bar-panel';
 import { CELL_BOX, PLATE_PAD, SWATCH_ROW_GAP } from './terrain-cells';
-import { CAPTION_HANG, CAPTION_SWAY, PILL_RISE, ToolHighlight, TOOL_PILL_GAP } from './ToolPill';
+import { CAPTION_HANG, CAPTION_SWAY, PILL_RISE, TOOL_PILL_GAP } from './ToolPill';
 import { ToolRow } from './ToolRow';
 import { BrushSizeFills, useBrushSizeWidths } from './BrushSizeControl';
 import { useScrollRow } from '../../primitives/use-scroll-row';
@@ -50,8 +50,6 @@ export interface ToolbarSpec {
   /** Rows standing above the tool row, nearest last. */
   rows: readonly ToolbarSlot[];
   pills: readonly ToolbarSlot[];
-  /** The id of the armed pill, or null. */
-  activePill: string | null;
   pillAttrs?: Record<string, unknown>;
   /** The armed tool's settings, after the divider. */
   options: readonly ToolbarSlot[];
@@ -193,12 +191,10 @@ function Slot({ slot }: { slot: ToolbarSlot }) {
 /** A row or column of slots. Departures fade out over the start of the shared controls' travel and
  *  arrivals in over its end, so two controls never stand in one place at once; under reduced motion the
  *  swap happens before paint. */
-function MorphRow({ slots, column = false, gap = 0, underlay, style, attrs }: {
+function MorphRow({ slots, column = false, gap = 0, style, attrs }: {
   slots: readonly ToolbarSlot[];
   column?: boolean;
   gap?: number;
-  /** Drawn behind every slot, in the row's own coordinates. */
-  underlay?: ReactNode;
   style?: CSSProperties;
   attrs?: Record<string, unknown>;
 }) {
@@ -213,7 +209,6 @@ function MorphRow({ slots, column = false, gap = 0, underlay, style, attrs }: {
         position: 'relative', display: 'flex', flexDirection: column ? 'column' : 'row',
         alignItems: column ? 'stretch' : 'flex-start', gap, ...style,
       }}>
-        {underlay}
         {/* No slot moves by layout projection, so a slot's presence re-renders nothing around it. */}
         {reduced ? body : <AnimatePresence initial={false} presenceAffectsLayout={false}>{body}</AnimatePresence>}
       </div>
@@ -227,12 +222,11 @@ const RULE: ToolbarSlot = {
   node: <span aria-hidden style={{ display: 'block', width: 1, height: RULE_H, marginTop: (CELL_BOX.h - RULE_H) / 2, background: INK, opacity: .25 }}/>,
 };
 
-/** The tool pills with the armed plate under them, the armed tool's settings, then trailing
+/** The tool pills, each wearing its own armed plate, the armed tool's settings, then trailing
  *  controls. The editor and Help figures share it. */
-export function ToolbarRow({ pills, activePill, pillAttrs, options, trailing }: Omit<ToolbarSpec, 'rows' | 'frameAttrs'>) {
-  const active = pills.findIndex(pill => pill.id === activePill);
+export function ToolbarRow({ pills, pillAttrs, options, trailing }: Omit<ToolbarSpec, 'rows' | 'frameAttrs'>) {
   const slots: ToolbarSlot[] = [
-    { id: 'tools', node: <MorphRow slots={pills} gap={TOOL_PILL_GAP} attrs={pillAttrs} underlay={<ToolHighlight index={active}/>}/> },
+    { id: 'tools', node: <MorphRow slots={pills} gap={TOOL_PILL_GAP} attrs={pillAttrs}/> },
     ...(options.length ? [RULE, ...options] : []),
     ...trailing,
   ];
@@ -265,8 +259,7 @@ function PillRun({ children }: { children: ReactNode }) {
  *  the panel's foot, so a switch of tool never moves it, the size slider at its far end. Short of room,
  *  the slider narrows first, to its least, and then the pills scroll sideways; every slot keeps its id
  *  so a switch morphs. */
-function uprightSlots({ rows, pills, activePill, pillAttrs, options, trailing }: ToolbarSpec, slider: { full: number; least: number }): ToolbarSlot[] {
-  const active = pills.findIndex(pill => pill.id === activePill);
+function uprightSlots({ rows, pills, pillAttrs, options, trailing }: ToolbarSpec, slider: { full: number; least: number }): ToolbarSlot[] {
   // A shrink far above the pills' own, so the slider gives up its width before they give up any.
   const toolEnd = trailing.filter(slot => slot.sizeSlider).map(slot => ({
     ...slot, end: true, flex: `0 1000 ${slider.full}px`, minWidth: slider.least,
@@ -284,7 +277,7 @@ function uprightSlots({ rows, pills, activePill, pillAttrs, options, trailing }:
     // A tool pill's plate reaches `PLATE_PAD.y` above its row's box, which the spacing counts from.
     { id: 'tools', node: <div style={{ paddingTop: PLATE_PAD.y }}><ToolRow><MorphRow gap={QUAD.gap} style={{ flex: '1 1 0', minWidth: 0 }} slots={[
       { id: 'pills', flex: '0 1 auto', minWidth: 0,
-        node: <PillRun><MorphRow slots={pills} gap={TOOL_PILL_GAP} attrs={pillAttrs} underlay={<ToolHighlight index={active}/>}/></PillRun> },
+        node: <PillRun><MorphRow slots={pills} gap={TOOL_PILL_GAP} attrs={pillAttrs}/></PillRun> },
       ...toolEnd,
     ]}/></ToolRow></div> },
   ];

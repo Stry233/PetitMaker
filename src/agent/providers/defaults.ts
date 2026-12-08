@@ -1,6 +1,7 @@
 /** SDK-independent provider metadata and wire-format quirks. Regional URLs are ordered global, then China. */
 import type { I18nKey } from '../../i18n/keys';
 import type { ModelCapabilities } from '../core/adapter';
+import { PROVIDER_ORIGINS } from '../../platform/remote/provider-origins';
 
 export const PROVIDER_IDS = [
   'claude', 'openai', 'deepseek', 'gemini', 'openrouter', 'zhipu', 'qwen', 'moonshot', 'doubao', 'perplexity',
@@ -10,7 +11,7 @@ export const PROVIDER_IDS = [
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 /** OpenAI's own API host, where its reasoning models are served over the Responses protocol. */
-const OPENAI_BASE_URL = 'https://api.openai.com/v1';
+const OPENAI_BASE_URL = `${PROVIDER_ORIGINS.openai}/v1`;
 
 /** The public model capability catalog (Models.dev); fetched without credentials. */
 export const MODEL_CATALOG_URL = 'https://models.dev/api.json';
@@ -192,7 +193,7 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
     thinkingWire: 'gemini',
     thinkingBudgets: true,
     catalogSources: ['google'],
-    baseUrls: ['https://generativelanguage.googleapis.com/v1beta/openai/'],
+    baseUrls: [`${PROVIDER_ORIGINS.gemini}/v1beta/openai/`],
     reasoningFields: ['reasoning_content'],
     vision: { guess: () => true },
   },
@@ -240,7 +241,7 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
     catalogSources: ['volcengine'],
     // Ark serves chat to browsers, but its model list answers without CORS headers.
     listsModels: false,
-    baseUrls: ['https://ark.cn-beijing.volces.com/api/v3'],
+    baseUrls: [`${PROVIDER_ORIGINS.volcanoArk}/api/v3`],
     reasoningFields: ['reasoning_content'],
     modelHintKey: 'agent.setup_doubao_model',
     vision: { guess: (model) => /vision|doubao-seed-(?:1[.-][68]|2[.-]0)/.test(lower(model)), probe: true },
@@ -257,7 +258,7 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
   modelscope: {
     ...HOSTED_OPENAI,
     thinkingWire: 'effort',
-    baseUrls: ['https://api-inference.modelscope.cn/v1'],
+    baseUrls: [`${PROVIDER_ORIGINS.modelscope}/v1`],
     reasoningFields: ['reasoning_content', 'reasoning'],
     // The account list also names image, SQL and judging models, which hold no conversation.
     chatModelIds: /^(?!.*(?:image|sql|judger|angelmed)).+$/i,

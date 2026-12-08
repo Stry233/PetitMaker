@@ -100,13 +100,13 @@ export function lastOrderText(): string | undefined {
 }
 
 /** Every job of the session, the one in the seat included: what `jobsByMap` sorts for a take-back. */
-export function recordsOf(view: PanelView): readonly JobView[] {
+function recordsOf(view: PanelView): readonly JobView[] {
   return view.current ? [...view.jobs, view.current] : view.jobs;
 }
 
 /** The records made on another map, and those whose map cannot be told, by order seq; none while
  *  no map is live. */
-export function jobsByMap(jobs: readonly JobView[], liveMapId: string | undefined): { otherMap: Set<number>; unknownMap: Set<number> } {
+export function jobsByMap(jobs: readonly Pick<JobView, 'orderSeq' | 'mapId'>[], liveMapId: string | undefined): { otherMap: Set<number>; unknownMap: Set<number> } {
   const otherMap = new Set<number>();
   const unknownMap = new Set<number>();
   if (liveMapId !== undefined) {

@@ -7,6 +7,7 @@
  * between them. The result carries the spin the caller animates: an animation belongs to a view,
  * and this runs below one.
  */
+import { quartersBetween } from '../../core/base/coords';
 import { removeObjectCommand } from '../../core/model/command-build';
 import { turnRotation, type MacroCell, type PlacedObject, type GridState, type Refusal, type Rotation } from '../../core/model/types';
 import type { CommandExecutor } from '../../core/commands/command-executor';
@@ -58,7 +59,7 @@ export function rotateObject(
   if (riders.length > 0) {
     // The table turns where it stands and what stands on it turns with its top, as one body.
     const turned = { ...obj, rotation: angle };
-    const quarters = ((((angle - obj.rotation) / 90) % 4) + 4) % 4;
+    const quarters = quartersBetween(obj.rotation, angle);
     const before = objectRect(obj), after = objectRect(turned);
     const res = applyGroupTransform(executor, state, [obj, ...riders], (o) =>
       (o.id === obj.id ? turned : turnedOnTop(state, o, before, after, quarters)));

@@ -18,8 +18,7 @@ import { activeToolOf, armedItemOf, armedMacroOf, holdsSelection } from '../../s
 import { cellAtPoint } from '../../core/grid/pointer';
 import { PLACEMENT_GRID } from '../../core/game/profile';
 import type { MacroCoord } from '../../core/model/types';
-import { copyArrangement, pasteAt as pasteArrangementAt, pasteKeyAim, type PasteAim, type PasteDoor } from '../../tools/objects';
-import { copyGroup } from '../../tools/blueprint';
+import { pasteAt as pasteArrangementAt, pasteKeyAim, type PasteAim, type PasteDoor } from '../../tools/objects';
 import { selectedGroup } from '../../state/placed-groups';
 import { decodeArrangement, encodeArrangement } from '../../io/clipboard/payload';
 import { getActiveView } from '../../view/active-view';
@@ -31,6 +30,7 @@ import { copyText } from '../../platform/device/clipboard';
 import { isTextEntry } from '../../platform/input/text-entry';
 import { anyOverlayOpen } from '../../platform/channels/overlay-state';
 import { host } from '../host/host';
+import { copyOfSelection } from '../operations/selection-verbs';
 import { currentEditor } from '../session/context';
 import { deleteSelection } from './group-edit';
 import { pasteGroupCopy, selectPlacement } from './blueprint';
@@ -75,7 +75,7 @@ export function copySelection(fromKey = false): boolean {
   const s = store();
   if (!s.gridState || !copyAllowed(s)) return false;
   const group = selectedGroup(s);
-  const taken = group ? { arrangement: copyGroup(s.gridState, group), leftOut: 0 } : copyArrangement(s.gridState, selectedObjectIds(s.selection));
+  const taken = copyOfSelection(s.gridState, s.selection, group);
   if (taken.arrangement === null && taken.leftOut === 0) return false;
   if (taken.arrangement) {
     s.setClipboard(taken.arrangement);
@@ -136,7 +136,7 @@ export function pasteAtCell(cell: MacroCoord): void {
 
 /**
  * Places one copy where `aim` asks or nearby (EDIT-57), says what it came to, and selects what it
- * placed, so the copy can be moved, turned, deleted or copied on at once; a placed blueprint copied
+ * placed with the same objects it merged into, so the copy can be moved, turned, deleted or copied on at once; a placed blueprint copied
  * whole lands as a placement of its blueprint (`blueprint/groups.ts:pasteGroupCopy`). An armed item
  * or planting is put down, as a Ctrl selection puts it down, and a brush gives way to the Hand tool.
  */
@@ -157,8 +157,9 @@ function pasteAt(aim: PasteAim): void {
     };
     const outcome = pasteArrangementAt(door, s.clipboard, aim, (obj) => host.feedback.plop(obj.id));
     say(pasteNotices(translate, outcome));
-    if (outcome.placed.length === 0) return;
-    select = () => store().setSelection(outcome.placed.map((id) => ({ kind: 'object', id }) as const), { record: false });
+    const copy = [...outcome.placed, ...outcome.merged];
+    if (copy.length === 0) return;
+    select = () => store().setSelection(copy.map((id) => ({ kind: 'object', id }) as const), { record: false });
   }
   const now = store();
   if (armedItemOf(now) || armedMacroOf(now) || !holdsSelection(activeToolOf(now))) now.setEditMode({ arm: { kind: 'none' } });

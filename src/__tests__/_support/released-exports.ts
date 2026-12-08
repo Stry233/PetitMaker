@@ -187,6 +187,7 @@ async function readShare(payloadB64: string): Promise<Observed> {
   if (!glyph) return { status: 'too-dense', warnings: [] };
   const result = await importFromRaster(glyph.rgba, glyph.width, glyph.height);
   if (!result.ok) return { status: 'failed', warnings: [result.error.code] };
+  if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
   const warnings: string[] = result.warnings.map((w) => w.kind);
   if (result.cleared && result.cleared.objects + result.cleared.cells > 0) warnings.push('landmark-cleared');
   return { status: 'imported', warnings, digest: await digestOf(result.state), ...await planetOf(result.state) };
@@ -195,6 +196,7 @@ async function readShare(payloadB64: string): Promise<Observed> {
 async function readPng(bytes: Uint8Array): Promise<Observed> {
   const result = await importFromBytes(bytes);
   if (!result.ok) return { status: 'failed', warnings: [result.error.code] };
+  if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
   const warnings: string[] = result.warnings.map((w) => w.kind);
   if (result.cleared && result.cleared.objects + result.cleared.cells > 0) warnings.push('landmark-cleared');
   return { status: 'imported', warnings, digest: await digestOf(result.state), ...await planetOf(result.state) };

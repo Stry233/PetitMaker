@@ -10,25 +10,13 @@ import { isLaidLandmark } from '../core/model/landmarks';
 import type { RuleDispatcher } from '../core/model/rule-dispatcher';
 import { isCoating } from '../core/model/traits';
 import { holdsBase, holdsPlanetTerrain } from '../core/model/template';
-import { TerrainType, type GridState, type MacroCoord, type PlacedObject, type ValidationError } from '../core/model/types';
+import { TerrainType, type GridState, type MacroCoord, type ValidationError } from '../core/model/types';
 import { cellKey, rectsOverlap, type Rect } from '../core/grid/rect';
 import { GRIDS } from '../core/game/profile';
 import { getCatalogItem } from '../state/catalog';
 import { objectRect } from '../state/object-geometry';
-import { entriesCovering, getObjectIndex, noteObjectsWithout } from '../state/object-index';
-import { noteStatsWithout } from '../state/map-stats';
-
-/** `state` as a placement probe reads it with `members` taken off: a view sharing the cells, whose
- *  object index and map stats derive from `state`'s. */
-export function viewWithout(state: GridState, members: readonly PlacedObject[]): GridState {
-  const objects = new Map(state.objects);
-  const off = members.filter((o) => objects.delete(o.id));
-  const view: GridState = { ...state, objects, objectsDelta: undefined };
-  bumpObjectsVersion(view, { removed: off });
-  noteObjectsWithout(view, state, off);
-  noteStatsWithout(view, state, off);
-  return view;
-}
+import { entriesCovering, getObjectIndex } from '../state/object-index';
+import { viewWithout } from '../state/view-without';
 
 /** The map rects of the cells `v` names as evidence, on the grid it names them on. */
 export function evidenceBoxes(v: ValidationError): Rect[] {
@@ -96,8 +84,12 @@ export function unresolved(state: GridState, rules: RuleDispatcher, ids: Iterabl
 /** The landmark-footprint check's name beside the rule ids `standingViolations` reports. */
 export const UNDER_LANDMARK = 'landmark';
 
+/** The placement rules that refuse an object for standing on or over another one. */
+export const OVERLAP_RULES: ReadonlySet<string> = new Set(['V-PLACE-OVERLAP', 'V-PLACE-COATED']);
+
 /**
- * `unresolved` with the reason for each: the first rule a placement where the object stands refuses,
+ * `unresolved` with the reason for each: the first rule a placement where the object stands refuses
+ * (one refusing it for something other than an overlap before an overlap),
  * `UNDER_LANDMARK` when it overlaps a landmark's footprint, else the post-stroke rule that flags a
  * cell under it. The same rules a fresh placement and a finished stroke answer to, nothing else.
  */
@@ -120,7 +112,8 @@ export function standingViolations(state: GridState, rules: RuleDispatcher, ids:
     const probe = over.length > 0 ? viewWithout(state, over) : state;
     // Judged where it stands as the rules judge an object re-described in place: lifted by its own
     // stroke, so it is no overlap with itself and its load is credited as a move's.
-    const refused = rules.validatePreCommand(rules.resolve(placeObjectCommand(o), probe), probe, { lifted: new Map([[id, o]]) })[0]?.ruleId;
+    const errors = rules.validatePreCommand(rules.resolve(placeObjectCommand(o), probe), probe, { lifted: new Map([[id, o]]) });
+    const refused = (errors.find((e) => !OVERLAP_RULES.has(e.ruleId)) ?? errors[0])?.ruleId;
     const reason = refused ?? (landmarks.some((l) => rectsOverlap(l, r)) ? UNDER_LANDMARK : flagged.find((f) => rectsOverlap(f.box, r))?.rule);
     if (reason) out.set(id, reason);
   }

@@ -22,6 +22,77 @@ export { derivePhase } from './view-phase';
  * non-reasoning parts promote thinking or retrying to streaming or executing after the fold.
  */
 export function deriveView(log: SessionLog, opts?: { live?: readonly Part[]; facts?: ProjectionFacts }): PanelView {
+  return viewOf(foldOf(log, opts?.facts), opts?.live, opts?.facts);
+}
+
+/** What the forward fold leaves: everything the view takes from the committed log. Read only. */
+interface LogFold {
+  jobs: JobView[];
+  currentJob: JobBuilder | undefined;
+  fold: PhaseFold;
+  suggestion: string | null;
+  vitals: PanelView['vitals'];
+  steers: { recalled: ReadonlySet<number>; steerBySeq: ReadonlyMap<number, string> };
+  allowAll: boolean;
+  lastEventAt: number;
+  queuedSteers: PanelView['queuedSteers'];
+}
+
+/** Each log's latest folds, one per facts value, valid while the log holds the same events: the log
+ *  only grows, so its length and last event name its contents. `before` holds the folds of the
+ *  prefix the log grew from. */
+const folds = new WeakMap<SessionLog, {
+  length: number; last: unknown; byFacts: Map<ProjectionFacts | undefined, LogFold>;
+  before: Map<ProjectionFacts | undefined, LogFold> | undefined;
+}>();
+
+function foldOf(log: SessionLog, facts: ProjectionFacts | undefined): LogFold {
+  const events = eventsOf(log);
+  const last = events[events.length - 1];
+  let entry = folds.get(log);
+  if (!entry || entry.length !== events.length || entry.last !== last) {
+    const grew = entry !== undefined && entry.length < events.length && events[entry.length - 1] === entry.last;
+    entry = { length: events.length, last, byFacts: new Map(), before: grew ? entry!.byFacts : undefined };
+    folds.set(log, entry);
+  }
+  const hit = entry.byFacts.get(facts);
+  if (hit) return hit;
+  const folded = foldLog(log, facts);
+  const before = entry.before?.get(facts);
+  if (before) keepSettled(folded.jobs, before.jobs);
+  entry.byFacts.set(facts, folded);
+  return folded;
+}
+
+/** A job settles from its own span of the log and the facts alone, so a job the prefix's fold
+ *  settled is the same job here: the earlier object stands in, and a reader that compares jobs by
+ *  identity sees only the jobs that changed. */
+function keepSettled(jobs: JobView[], earlier: readonly JobView[]): void {
+  const n = Math.min(jobs.length, earlier.length);
+  for (let i = 0; i < n; i++) if (jobs[i]!.orderSeq === earlier[i]!.orderSeq) jobs[i] = earlier[i]!;
+}
+
+/** The current job's rows for calls the committed log registered, by fold: within one fold they
+ *  read only the fold and its facts, so each frame of a live turn reuses them. */
+const committedRows = new WeakMap<LogFold, Map<string, JobView['ops'][number]>>();
+
+/** Swaps each committed call's freshly built row for the one this fold built first. A live part
+ *  naming a committed call may still change its input, so that row is left as built. */
+function keepCommittedRows(folded: LogFold, job: JobBuilder, ops: JobView['ops'], live: readonly Part[] | undefined): JobView['ops'] {
+  let rows = committedRows.get(folded);
+  if (!rows) { rows = new Map(); committedRows.set(folded, rows); }
+  const liveCalls = new Set<string>();
+  for (const p of live ?? []) if (p.kind === 'tool') liveCalls.add(p.callId);
+  return ops.map((row) => {
+    if (!job.names.has(row.callId) || liveCalls.has(row.callId)) return row;
+    const kept = rows.get(row.callId);
+    if (kept) return kept;
+    rows.set(row.callId, row);
+    return row;
+  });
+}
+
+function foldLog(log: SessionLog, facts: ProjectionFacts | undefined): LogFold {
   const jobs: JobView[] = [];
   let currentJob: JobBuilder | undefined;
   const fold: PhaseFold = { phase: 'idle', inJob: false };
@@ -212,7 +283,7 @@ export function deriveView(log: SessionLog, opts?: { live?: readonly Part[]; fac
         break;
       case 'incident':
         if (currentJob) {
-          const settled = settle(currentJob, { outcome: 'incident' }, { recalled: recalledSteerSeqs, steerBySeq }, { facts: opts?.facts });
+          const settled = settle(currentJob, { outcome: 'incident' }, { recalled: recalledSteerSeqs, steerBySeq }, { facts });
           // Preserve the incident class used to select the panel's failure message.
           settled.errorCls = e.error.cls;
           jobs.push(settled);
@@ -231,7 +302,7 @@ export function deriveView(log: SessionLog, opts?: { live?: readonly Part[]; fac
         if (currentJob) {
           jobs.push(settle(
             currentJob, { outcome: e.outcome, summary: e.summary, question: e.question, undoIndex: e.undoIndex, stoppedBy: e.stoppedBy },
-            { recalled: recalledSteerSeqs, steerBySeq }, { facts: opts?.facts },
+            { recalled: recalledSteerSeqs, steerBySeq }, { facts },
           ));
           currentJob = undefined;
         }
@@ -245,22 +316,33 @@ export function deriveView(log: SessionLog, opts?: { live?: readonly Part[]; fac
     }
   }
 
+  return {
+    jobs, currentJob, fold, suggestion, vitals, steers: { recalled: recalledSteerSeqs, steerBySeq },
+    allowAll, lastEventAt, queuedSteers: undeliveredSteers(log),
+  };
+}
+
+/** The view of a fold with the uncommitted live turn on top; the fold itself is left as it was. */
+function viewOf(folded: LogFold, live: readonly Part[] | undefined, facts: ProjectionFacts | undefined): PanelView {
+  const { jobs, currentJob, fold, suggestion, vitals, steers, allowAll, lastEventAt, queuedSteers } = folded;
   let phase = foldedPhase(fold);
   const { openGate, openRetry } = fold;
 
   // Only visible text or tool parts promote thinking/retrying; reasoning alone keeps the prior phase.
-  if ((phase === 'thinking' || phase === 'retrying') && opts?.live && opts.live.length > 0) {
-    const newest = [...opts.live].reverse().find((p) => p.kind !== 'reasoning');
+  if ((phase === 'thinking' || phase === 'retrying') && live && live.length > 0) {
+    const newest = [...live].reverse().find((p) => p.kind !== 'reasoning');
     if (newest) {
       phase = newest.kind === 'tool' && !currentJob?.results.has(newest.callId) ? 'executing' : 'streaming';
     }
   }
 
-  const queuedSteers = undeliveredSteers(log);
-
   const view: PanelView = { phase, jobs, queuedSteers, vitals, suggestion, lastEventAt };
   if (allowAll) view.allowAll = true;
-  if (currentJob) view.current = settle(currentJob, undefined, { recalled: recalledSteerSeqs, steerBySeq }, { live: opts?.live, facts: opts?.facts });
+  if (currentJob) {
+    const current = settle(currentJob, undefined, steers, { live, facts });
+    current.ops = keepCommittedRows(folded, currentJob, current.ops, live);
+    view.current = current;
+  }
   // Publish a gate only while the running loop can receive its answer.
   if (openGate && phase === 'gated') {
     view.gate = { gateId: openGate.gateId, scope: openGate.scope, summary: openGate.summary };

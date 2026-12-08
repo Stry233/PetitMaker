@@ -8,12 +8,14 @@ import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
 import { useEditorStore } from '../../state/store';
 import { restoreOfferShown, shellEngagedIn } from '../../state/greetings';
-import { blueprintSaving, explorerUnfolded } from '../../state/slices/blueprint';
+import { blueprintSaving } from '../../state/slices/blueprint';
+import { barUnfolded } from '../../state/keymap/toolbar';
 import { interfaceHidden } from '../../state/slices/shell';
 import { SurfaceBoundary } from '../chrome/guards/SurfaceBoundary';
 import { useExportNotice } from '../chrome/modals/export/review/ExportNotice';
 import { Tour } from '../chrome/tour/Tour';
 import { useFocusSource } from '../design/focus-source';
+import { isHeldCommandKey } from '../../state/keymap/held';
 import { cssMotion, seconds } from '../design/motion';
 import { useBeat, useMotionAllowed, useTransition } from '../design/motion/use-motion';
 import { useUiPreview, useUiPreviewPose } from '../design/preview';
@@ -250,9 +252,7 @@ function ShellVignette({ vignetteRef, hidden, box }: {
 function useLibraryOverColumn(): boolean {
   const wide = useLayoutShape() === 'landscape';
   const pose = useUiPreviewPose();
-  // The object explorer under the brush bar covers nothing: the bar stands in the shelf's place.
-  const live = useEditorStore((s) => (s.editMode.mode === 'blueprint' && explorerUnfolded(s.blueprintStep))
-    || (s.editMode.mode === 'object' && s.objectExplorer && !s.objectBrushBar));
+  const live = useEditorStore(barUnfolded);
   // A picture covers the column only with the explorer its figure poses.
   const covers = (pose ? pose.mode === 'blueprint' && !!pose.blueprintExplorer : live) && wide;
   const reduced = useReducedMotionConfig() === true;
@@ -278,7 +278,7 @@ export function Shell({ children, splashActive = false }: ShellProps) {
   const planes = useDockPlanes();
   const frameZoom = useFrameZoom();
   useRootCssVars(FOCUS_VARS);
-  useFocusSource();
+  useFocusSource(isHeldCommandKey);
 
   return (
     <ChromeMorph>

@@ -10,7 +10,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ModelPart, ModelSpec } from '../../../config/catalog/model-spec';
-import { getDeckSpec, getSpec } from './registry';
+import type { FencePose, FenceShapeName } from '../../../core/model/fence-joins';
+import { getDeckSpec, getJoinShape, getSpec } from './registry';
 import { LAYER_HEIGHT } from '../geometry/coords';
 import { PERSISTENT_GROUND } from '../draw/proximity-fade';
 import { getCatalogItem } from '../../../state/catalog';
@@ -129,8 +130,23 @@ function buildPart(part: ModelPart, quality: GlQuality = 'full', elevation = 1):
   return g;
 }
 
-/** Build calibrated geometry with its authored contact plane on the supporting ground. */
-function buildModel(spec: ModelSpec, footprint?: { width: number; height: number }, quality: GlQuality = 'full', elevation = 1): THREE.BufferGeometry {
+/** The full-quality bounds of every part of `spec`. */
+function fullBounds(spec: ModelSpec): THREE.Box3 {
+  const bounds = new THREE.Box3();
+  for (const part of spec.parts) {
+    const full = buildPart(part);
+    full.computeBoundingBox();
+    bounds.union(full.boundingBox!);
+    full.dispose();
+  }
+  return bounds;
+}
+
+/** Build calibrated geometry with its authored contact plane on the supporting ground. `calibration`
+ *  is the spec whose full bounds place and scale it, `spec` itself unless given. */
+function buildModel(
+  spec: ModelSpec, footprint?: { width: number; height: number }, quality: GlQuality = 'full', elevation = 1, calibration?: ModelSpec,
+): THREE.BufferGeometry {
   if (spec.fitToFootprint && (!footprint || spec.heightInLayers === undefined)) {
     throw new Error('A footprint-fitted model requires catalog dimensions and a terrain-layer height');
   }
@@ -158,6 +174,7 @@ function buildModel(spec: ModelSpec, footprint?: { width: number; height: number
     if (grouped && parts.length > before) fadeRanges.push({ name, count: parts[parts.length - 1]!.getAttribute('position').count });
   }
   if (!parts.length) throw new Error('A model requires a structural part at every quality');
+  if (calibration) bounds.copy(fullBounds(calibration));
   const merged = parts.length === 1 ? parts[0]! : mergeGeometries(parts)!;
   if (parts.length > 1) for (const part of parts) part.dispose();
   merged.computeBoundingBox();
@@ -227,6 +244,51 @@ export function modelGeometry(catalogId: string, quality: GlQuality = 'full', el
   return g;
 }
 
+/** Mirrors `g` left to right in place: x negated (the fade centres' too) and every triangle's winding
+ *  reversed, so its faces stay outward and no instance needs a negative scale. */
+function mirrorX(g: THREE.BufferGeometry): void {
+  g.scale(-1, 1, 1);
+  const fade = g.getAttribute('aObjFade');
+  if (fade) for (let i = 0; i < fade.count; i++) fade.setX(i, -fade.getX(i));
+  if (g.index) {
+    const index = g.index;
+    for (let t = 0; t + 2 < index.count; t += 3) {
+      const b = index.getX(t + 1);
+      index.setX(t + 1, index.getX(t + 2));
+      index.setX(t + 2, b);
+    }
+    return;
+  }
+  for (const attribute of Object.values(g.attributes)) {
+    const { array, itemSize: k } = attribute as THREE.BufferAttribute;
+    for (let t = 0; t + 2 < attribute.count; t += 3) {
+      for (let j = 0; j < k; j++) {
+        const b = array[(t + 1) * k + j]!;
+        array[(t + 1) * k + j] = array[(t + 2) * k + j]!;
+        array[(t + 2) * k + j] = b;
+      }
+    }
+  }
+}
+
+/** Cached geometry for one shape of a joining fence, mirrored when the pose is, or null when the item
+ *  has no such shape. Every shape takes its placement and scale from the item's `model3d` bounds, so
+ *  a fence keeps its height and size whatever it joins. */
+function fenceGeometry(
+  catalogId: string, pose: Pick<FencePose, 'shape' | 'mirror'>, quality: GlQuality, elevation: number,
+): THREE.BufferGeometry | null {
+  const key = `${quality}:${catalogId}:${elevation}:${pose.shape}:${pose.mirror}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const spec = getJoinShape(catalogId, pose.shape);
+  const body = getSpec(catalogId);
+  if (!spec || !body) return null;
+  const g = buildModel(spec, getCatalogItem(catalogId), quality, elevation, body);
+  if (pose.mirror) mirrorX(g);
+  cache.set(key, g);
+  return g;
+}
+
 const deckCache = new Map<string, THREE.BufferGeometry>();
 
 /** Cached geometry for the parts an item stands on its deck, or null if it declares none. */
@@ -249,8 +311,13 @@ export function disposeModels(): void {
   deckCache.clear();
 }
 
-/** Resolve a model instance group's optional terrain-palette variant. */
+/** Resolve a model instance group (`registry.ts:modelGroupKey`): its optional terrain-palette variant
+ *  and a joining fence's shape and mirror. */
 export function groupModelGeometry(groupKey: string, quality: GlQuality): THREE.BufferGeometry | null {
-  const [, catalogId, elevation] = groupKey.split(':');
-  return modelGeometry(catalogId!, quality, elevation === undefined ? 1 : Number(elevation));
+  const [model, shape, mirror] = groupKey.split('|');
+  const [, catalogId, layer] = model!.split(':');
+  const elevation = layer === undefined ? 1 : Number(layer);
+  return shape === undefined
+    ? modelGeometry(catalogId!, quality, elevation)
+    : fenceGeometry(catalogId!, { shape: shape as FenceShapeName, mirror: mirror === 'm' }, quality, elevation);
 }

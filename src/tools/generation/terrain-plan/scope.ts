@@ -24,14 +24,22 @@ export interface Scope {
   rect(x: number, y: number, w: number, h: number): boolean;
 }
 
+/** The region's cells on the W x H grid as flat indices, in the region's order; a cell off the grid
+ *  has no index, since a flat index past an edge names a cell on the opposite one. */
+export function regionIndices(region: readonly MacroCoord[], W: number, H: number): number[] {
+  const out: number[] = [];
+  for (const c of region) {
+    if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) out.push(flatIndex(c.x, c.y, W));
+  }
+  return out;
+}
+
 export function makeScope(region: readonly MacroCoord[] | null | undefined, W: number, H: number): Scope {
   if (!region || region.length === 0) {
     return { bounded: false, cell: () => true, rect: () => true };
   }
   const mask = new Uint8Array(W * H);
-  for (const c of region) {
-    if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) mask[flatIndex(c.x, c.y, W)] = 1;
-  }
+  for (const i of regionIndices(region, W, H)) mask[i] = 1;
   const cell = (x: number, y: number): boolean =>
     x >= 0 && y >= 0 && x < W && y < H && mask[flatIndex(x, y, W)] === 1;
   return {

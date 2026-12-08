@@ -8,11 +8,19 @@ import { createDefaultRegistry } from '../../rules';
 import { createExecutor } from '../../state/executor';
 import type { GridState, MapTemplate } from '../../core/model/types';
 
-interface LoadedSave { state: GridState; cleared: LandmarkClearance }
+interface LoadedSave {
+  state: GridState;
+  cleared: LandmarkClearance;
+  /** Whether the map opens as the save's undo history left it. Once the repair took an object off or
+   *  changed a cell, replaying that history would bring back onto the map what the rules refused. */
+  historyHolds: boolean;
+}
 
 export function loadParsedSave(parsed: ParsedSave): LoadedSave {
-  const state = decodeSave(parsed);
-  return { state, cleared: clearUnderLandmarks(state, createDefaultRegistry(), parsed.landmarksAsSaved) };
+  const resized = new Set<string>();
+  const state = decodeSave(parsed, resized);
+  const cleared = clearUnderLandmarks(state, createDefaultRegistry(), parsed.landmarksAsSaved, resized);
+  return { state, cleared, historyHolds: cleared.objects + cleared.cells === 0 };
 }
 
 /** A save's JSON opened for callers that install the map without going through an import surface,

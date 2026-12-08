@@ -1,6 +1,5 @@
 import type { GlQuality } from '../../../platform/device/device-quality';
 import * as THREE from 'three';
-import { BodyOutlines3D } from './body-outlines';
 import type { GridState, ValidationError } from '../../../core/model/types';
 import type { FlipAxes } from '../../../tools/objects';
 import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, PlacementGhost, RegionGuides, ToolOverlay, SelectionOpts } from '../../../tools/pointer/runtime';
@@ -18,21 +17,29 @@ import { OverlayFlashes3D } from './overlay/flash';
 import { OverlayRegions3D } from './overlay/region';
 import { OverlayNoteGhost3D } from './overlay/note-ghost';
 import { OverlayFlagged3D } from './overlay/flagged';
+import { SelectionOutline3D } from './overlay/selection-outline';
 import type { MapAnnotation } from '../../../core/model/annotations';
+import type { JoinPreview } from '../../../state/fence-joins';
 
 /** What the 3D overlay reads from the scene that holds it. */
 interface Overlay3DDeps {
   /** The map the decals drape over (the scene's peel view while layers are hidden). */
   state(): GridState;
+  /** The live map, when `state` is a view of it; see `OverlayHost3D.liveState`. */
+  liveState?(): GridState;
   requestRender(): void;
+  /** See `OverlayHost3D.previewJoins`. */
+  previewJoins?(preview: JoinPreview | null): void;
   /** The rendered body box of a placed object, which selection marks fit. */
   objectBox?(id: string): THREE.Box3 | null;
   nowMs?(): number;
   /** See `OverlayHost3D.holdTerrain`. */
   holdTerrain?(prior: readonly GhostPrior[]): () => void;
-  /** Shows the moved objects at their destinations while a move preview runs. */
-  moveObjects?(destinations: readonly PlacedObject[]): void;
-  /** The camera and canvas rect the move origins' and flags' screen-space outlines project through. */
+  /** Shows the moved objects at their destinations while a move preview runs; `valid` says whether
+   *  the drop would be accepted. */
+  moveObjects?(destinations: readonly PlacedObject[], valid: boolean): void;
+  /** The camera and canvas rect the selection's, move origins' and flags' screen-space outlines
+   *  project through. */
   camera?: THREE.Camera;
   viewport?(): { width: number; height: number };
   modelQuality?(): GlQuality;
@@ -49,7 +56,6 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
   readonly group = new THREE.Group();
   readonly mats = new BoxMaterials();
 
-  private moveOrigins: BodyOutlines3D | null = null;
   private isMoving = false;
 
   private readonly regions: OverlayRegions3D;
@@ -58,18 +64,22 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
   private readonly flashes = new OverlayFlashes3D(this);
   private readonly noteGhost = new OverlayNoteGhost3D(this);
   private readonly flagged: OverlayFlagged3D;
+  private readonly outline: SelectionOutline3D;
 
   readonly state = (): GridState => this.deps.state();
+  readonly liveState = (): GridState => this.deps.liveState?.() ?? this.deps.state();
+  readonly previewJoins = (preview: JoinPreview | null): void => this.deps.previewJoins?.(preview);
   readonly requestRender = (): void => this.deps.requestRender();
   readonly holdTerrain = (prior: readonly GhostPrior[]): (() => void) => this.deps.holdTerrain?.(prior) ?? (() => {});
   readonly objectBox = (id: string): THREE.Box3 | null => this.deps.objectBox?.(id) ?? null;
   readonly nowMs = (): number => this.deps.nowMs?.() ?? performance.now();
   readonly modelQuality = (): GlQuality => this.deps.modelQuality?.() ?? 'full';
-  private moveObjects(destinations: readonly PlacedObject[]): void { this.deps.moveObjects?.(destinations); }
+  private moveObjects(destinations: readonly PlacedObject[], valid = true): void { this.deps.moveObjects?.(destinations, valid); }
 
   constructor(private readonly deps: Overlay3DDeps) {
     this.regions = new OverlayRegions3D(this);
     this.flagged = new OverlayFlagged3D(this, deps.camera, deps.viewport);
+    this.outline = new SelectionOutline3D(this, deps.camera, deps.viewport);
     this.group.add(this.regions.regionDimensions.group);
     this.group.add(this.noteGhost.notes.group);
     this.group.renderOrder = 50; // over terrain and water, under nothing that matters
@@ -87,21 +97,18 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
     this.ghosts.showGhostSpans(spans, paint, grid, trim);
   }
 
-  showObjectMove(destinations: readonly PlacedObject[], _valid: boolean): void {
-    this.moveOrigins ??= new BodyOutlines3D(this.group, {
-      camera: this.deps.camera, viewport: this.deps.viewport, nowMs: this.nowMs, modelQuality: this.modelQuality,
-    });
-    this.moveOrigins.show(this.state(), destinations.map(obj => obj.id));
+  showObjectMove(destinations: readonly PlacedObject[], valid: boolean): void {
+    this.outline.move(destinations.map(obj => obj.id));
     this.isMoving = true;
     this.ghosts.hideBodies();
     this.clearHover();
     this.boxes.setShadowsVisible(false);
-    this.moveObjects(destinations);
+    this.moveObjects(destinations, valid);
     this.requestRender();
   }
 
   clearGhost(): void {
-    this.moveOrigins?.clear();
+    this.outline.endMove();
     if (this.isMoving) {
       this.isMoving = false;
       this.moveObjects([]);
@@ -120,17 +127,23 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
     this.ghosts.showPlacementGhost(ghost, valid);
   }
 
-  showGroupPlacementGhost(members: readonly PlacementGhost[], valid: boolean, onBuilt?: boolean): void {
-    this.ghosts.showGroupPlacementGhost(members, valid, onBuilt);
+  showGroupPlacementGhost(members: readonly PlacementGhost[], valid: boolean, onBuilt?: boolean, moves?: readonly string[]): void {
+    this.ghosts.showGroupPlacementGhost(members, valid, onBuilt, moves);
   }
 
   /** Consume the pending selection and ghost updates — called once per rendered frame. */
   flush(): void {
-    this.moveOrigins?.update();
     this.boxes.flush();
+    this.outline.flush(this.boxes.selectedObjects());
     this.ghosts.flush();
     this.noteGhost.flush();
     this.flagged.flush();
+  }
+
+  /** Renders the offscreen passes the next frame's overlay samples (the selection's silhouette
+   *  masks) at the frame's `size` in device px; after `flush`, before the scene. */
+  renderPasses(renderer: THREE.WebGLRenderer, size: { width: number; height: number }): void {
+    this.outline.render(renderer, size);
   }
 
   showSelection(rect: Rect, grid: GridId, opts: SelectionOpts = {}): void { this.boxes.showSelection(rect, grid, opts); }
@@ -149,14 +162,14 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
   flashCommit(sets: readonly CellSet[], opts: { color?: number } = {}): void { this.flashes.flashCommit(sets, opts); }
   flashErrors(errors: ValidationError[]): void { this.flashes.flashErrors(errors); }
 
-  /** Advance flash decay, the move origins' fade and the region pulse; true while any runs (keeps
-   *  the render window open, like a canvas animation). */
+  /** Advance flash decay, the selection outline's fades and dash, and the region pulse; true while
+   *  any runs (keeps the render window open, like a canvas animation). */
   tick(): boolean {
     const noteArriving = this.noteGhost.tick();
     const turning = this.ghosts.tickTurn();
     const arriving = noteArriving || turning;
     const flagFading = this.flagged.tick();
-    const fading = (this.moveOrigins?.tick() ?? false) || arriving || flagFading;
+    const fading = this.outline.tick() || arriving || flagFading;
     const pulsing = this.regions.stepRegionPulse() || fading;
     return this.flashes.tick() || pulsing;
   }
@@ -173,13 +186,12 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
   clearPath(): void { this.regions.clearPath(); }
 
   dispose(): void {
-    this.moveOrigins?.dispose();
-    this.moveOrigins = null;
     if (this.isMoving) this.moveObjects([]);
     this.isMoving = false;
     this.ghosts.dispose();
     this.clearGhost();
     this.flush();
+    this.outline.dispose();
     this.clearSelection();
     this.clearHover();
     this.clearBand();
@@ -190,6 +202,5 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
     this.clearPath();
     this.flashes.dispose();
     this.mats.dispose();
-    this.ghosts.disposeMaterials();
   }
 }

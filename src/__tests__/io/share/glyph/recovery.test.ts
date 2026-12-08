@@ -10,6 +10,7 @@ import { crc32 } from '../../../../core/base/crc32';
 import { bytesToHex, sha256 } from '../../../../core/base/sha256';
 import { decodePng } from '../../../_support/png-raster';
 import { readGlyph } from '../../../../io/share/glyph/decode';
+import PAYLOADS from '../../../fixtures/glyph/payloads.json';
 
 function recoveryFixture() {
   const payload = Uint8Array.from({ length: 400 }, (_, i) => (i * 31 + 9) & 255);
@@ -66,11 +67,7 @@ describe('image recovery', () => {
     expect(budget.attempts).toBe(0);
   });
 
-  it.each([
-    ['legacy-v2-author', 3724, 'f99db764e1a236fa5dbaf9a0266af88a33e7923593370037eda16d909f660067'],
-    ['social-1080-double-jpeg', 3702, '684b1ccf8634a2505e3c6eceb278484e8e9773b4fca8868eaed538c221f670da'],
-    ['dense-1080-jpeg75', 6879, 'b1927b60412e369fa59b32488879f6280efb9f2af12072e7143d88bd22c9acf0'],
-  ])('recovers the frozen %s raster exactly', async (name, length, hash) => {
+  it.each(Object.entries(PAYLOADS).map(([name, p]) => [name, p.bytes, p.sha256] as const))('recovers the frozen %s raster exactly', async (name, length, hash) => {
     const image = await decodePng(new Uint8Array(readFileSync(`src/__tests__/fixtures/glyph/${name}.png`)));
     const payload = readGlyph(image.data, image.width, image.height).payload;
     expect(payload?.length).toBe(length);

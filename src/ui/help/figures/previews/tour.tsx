@@ -4,14 +4,14 @@
  * `TourDeck` over a still controller; nothing runs.
  */
 import { useMemo } from 'react';
-import { INERT } from './PreviewFrame';
+import { INERT, useWindowSnapshot } from './PreviewFrame';
 import { radii, z } from '../../../design/styles';
 import { UiPreviewProvider } from '../../../design/preview';
 import { hasWebGL2 } from '../../../../platform/device/device-quality';
 import { tourCards } from '../../../chrome/tour/deck';
 import { TourDeck } from '../../../chrome/tour/TourDeck';
 import type { TourController } from '../../../chrome/tour/use-tour';
-import { PicturedShell, useOverviewWidth, usePicturedUiZoom, useWindowSnapshot } from './frame-overview';
+import { PicturedShell, useOverviewWidth, usePicturedUiZoom } from './frame-overview';
 
 const noop = () => {};
 /** The card pictured: the first one that teaches a gesture, so the reel and its bars show. */

@@ -8,6 +8,8 @@
 import BASELINE_JSON from '../../config/catalog/footprint-baseline.json';
 import { isLandmarkItem } from '../../core/model/landmarks';
 import { getCatalogItem } from '../../state/catalog';
+import { resizedPosition } from '../../state/object-geometry';
+import type { CatalogItem, MacroCoord, Rotation } from '../../core/model/types';
 
 /** An item's width and height at rotation 0, in placement cells, each a multiple of half a cell. */
 export interface Footprint { readonly width: number; readonly height: number }
@@ -58,4 +60,35 @@ export function writtenFootprints(recorded: unknown): WrittenFootprints {
     const kept = recordedHere ? entry as number[] : own(BASELINE, id) ? BASELINE[id] : undefined;
     return kept ? { width: kept[0]!, height: kept[1]! } : undefined;
   };
+}
+
+/** An object as a reader holds it: `writtenId` is its catalog id as the file wrote it, which keys
+ *  `WrittenFootprints`; `catalogId` is the id it reads as (a retired id's replacement). */
+interface ReadObject {
+  writtenId: string;
+  catalogId: string;
+  position: MacroCoord;
+  rotation: Rotation;
+  spanLength?: number;
+}
+
+/** Whether `obj` was written at a footprint other than `item`'s today (`item` defaults to the
+ *  catalog's item for `obj.catalogId`). */
+export function writtenAtOtherFootprint(obj: Pick<ReadObject, 'writtenId' | 'catalogId'>, written: WrittenFootprints, item?: CatalogItem): boolean {
+  const was = written(obj.writtenId);
+  const now = item ?? getCatalogItem(obj.catalogId);
+  return !!was && !!now && (was.width !== now.width || was.height !== now.height);
+}
+
+/** Where `obj` stands: where it stood at the footprint `written` names for it, or where it was
+ *  written when that is today's footprint or standing there would fail `inBounds`, the reader's own
+ *  frame. `item` defaults to the catalog's item for `obj.catalogId`. */
+export function standAtWrittenFootprint(
+  obj: ReadObject, written: WrittenFootprints, inBounds: (at: MacroCoord) => boolean, item?: CatalogItem,
+): MacroCoord {
+  const was = written(obj.writtenId);
+  if (!was) return obj.position;
+  const sized = { catalogId: obj.catalogId, position: obj.position, rotation: obj.rotation, spanLength: obj.spanLength };
+  const at = resizedPosition(sized, was, item ?? getCatalogItem(obj.catalogId));
+  return inBounds(at) ? at : obj.position;
 }

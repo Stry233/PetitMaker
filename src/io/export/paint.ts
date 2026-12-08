@@ -70,10 +70,11 @@ export interface CompositionAssets {
   };
 }
 
-/** What every band painter reads: the canvas, the composition's assets, its scale and font family. */
-export interface Painter {
+/** What every band painter reads: the canvas, the composition's assets, its scale and font family.
+ *  A painter shared with the blueprint image reads only the assets both compositions carry. */
+export interface Painter<A = CompositionAssets> {
   ctx: CanvasRenderingContext2D;
-  assets: CompositionAssets;
+  assets: A;
   S: number;
   FF: string;
 }
@@ -90,11 +91,11 @@ export function paintComposition(
   const FF = APP_FONT_FAMILY;
   const p: Painter = { ctx, assets, S, FF };
   drawFrame(ctx, comp.width, comp.height, S, comp.bare === true);
-  if (comp.header) drawHeader(p, comp.header, comp.badges);
+  if (comp.header) drawHeader(p, comp.header, comp.badges, assets);
   if (comp.map) drawMap(p, comp.map, comp.bare === true);
   if (comp.layerLabel) drawLayerHeader(p, comp.layerLabel);
   if (comp.layerCol) drawLayerColumn(p, comp.layerCol);
-  if (comp.card3d) draw3dCard(p, comp.card3d);
+  if (comp.card3d) draw3dCard(p, comp.card3d, assets.card3dAngles ?? []);
   if (comp.codeBand) paintCodeBand(ctx, comp.codeBand, assets, S, FF);
   if (comp.footer) drawFooter(p, comp.footer, comp);
   drawBrand(p, comp.brand, comp.bare === true);
@@ -103,7 +104,7 @@ export function paintComposition(
 /** Solid full-bleed background (JPEG has no alpha) + a subtle inset rounded border for the frame.
  *  A bare export keeps the fill (rounding can leave hairline slivers at the canvas edge) and drops
  *  the border: there is no card to frame. */
-function drawFrame(ctx: CanvasRenderingContext2D, width: number, height: number, S: number, bare: boolean): void {
+export function drawFrame(ctx: CanvasRenderingContext2D, width: number, height: number, S: number, bare: boolean): void {
   ctx.fillStyle = EXPORT_PAPER;
   ctx.fillRect(0, 0, width, height);
   if (bare) return;
@@ -125,11 +126,13 @@ function badgePill(
 
 /** Header band: title, description (≤2 lines), and up to two provenance badge pills. Text is
  *  ellipsized so a long title never collides with the badges or resizes the layout. */
-function drawHeader(p: Painter, rect: Rect, badges: Badge[]): void {
+export function drawHeader(
+  p: Painter<Pick<CompositionAssets, 'translate'>>, rect: Rect, badges: Badge[], words: { title: string; description: string },
+): void {
   const { ctx, assets, S, FF } = p;
   const { x, y, w } = rect;
-  const title = assets.title.trim();
-  const desc = assets.description.trim();
+  const title = words.title.trim();
+  const desc = words.description.trim();
 
   const scale = badgeScale(badges.length);
   const gapBetween = 8 * S;
@@ -243,7 +246,7 @@ function drawLayerColumn(p: Painter, rect: Rect): void {
 }
 
 /** 3D card: a titled panel holding a row of smart-angle thumbnails (or a single still). */
-function draw3dCard(p: Painter, rect: Rect): void {
+function draw3dCard(p: Painter<Pick<CompositionAssets, 'translate'>>, rect: Rect, stills: readonly CanvasImageSource[]): void {
   const { ctx, assets, S, FF } = p;
   const { x, y, w, h } = rect;
   ctx.fillStyle = EXPORT_CARD;
@@ -262,7 +265,7 @@ function draw3dCard(p: Painter, rect: Rect): void {
   ctx.fillText(assets.translate('export.card_3d').toUpperCase(), iconX + isz + 8 * S, titleCy);
   ctx.textBaseline = 'alphabetic';
 
-  const imgs = (assets.card3dAngles ?? []).filter(Boolean);
+  const imgs = stills.filter(Boolean);
   if (!imgs.length) return;
   const areaX = x + CARD_3D_SIDE_PAD * S, areaY = y + titleH, areaW = w - CARD_3D_SIDE_PAD * 2 * S, areaH = h - titleH - CARD_3D_BOTTOM_PAD * S;
   const gap = CARD_3D_GAP * S;
@@ -318,7 +321,9 @@ export function paintCodeBand(
 /** Footer band: the customizable line (literal text + {tokens}); {fill} splits it left/right.
  *  The band carries only the user's own template: the AI-illustration disclosure is baked into the
  *  stylized map band's pixels instead, since this line is the user's to write and to remove. */
-function drawFooter(p: Painter, rect: Rect, comp: ExportComposition): void {
+export function drawFooter(
+  p: Painter<Pick<CompositionAssets, 'footerDims' | 'footerTemplate' | 'footerTokens'>>, rect: Rect, comp: Pick<ExportComposition, 'width' | 'height'>,
+): void {
   const { ctx, assets, S, FF } = p;
   const { x, y, w, h } = rect;
   ctx.fillStyle = rgbaOf(SURFACE_SECONDARY, 0.95);
@@ -379,7 +384,7 @@ function drawGridLegend(ctx: CanvasRenderingContext2D, rect: Rect, template: Map
 
 // ── text helpers ────────────────────────────────────────────────────────────────
 
-function drawBadgePill(p: Painter, at: { x: number; y: number }, badge: { label: string; color: string }, scale = 1): void {
+function drawBadgePill(p: Painter<unknown>, at: { x: number; y: number }, badge: { label: string; color: string }, scale = 1): void {
   const { ctx, S, FF: ff } = p;
   const { x, y } = at;
   const { label, color } = badge;

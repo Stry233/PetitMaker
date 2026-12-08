@@ -2,7 +2,7 @@
  *  own menu on a right press or a hold. */
 import { useT } from '../../../../i18n/context';
 import { ShelfTabs } from '../ShelfTabs';
-import { folderPiece, folderRide, type BlueprintShelfModel } from './use-blueprint-shelf';
+import { folderPieces, type BlueprintShelfModel } from './use-blueprint-shelf';
 import { usePieces } from '../explorer/unfold-pieces';
 import { BLUEPRINT_FOLDER_ATTR } from './use-blueprint-carry';
 import { useFolderPress } from './blueprint-asks';
@@ -19,7 +19,7 @@ export function FolderTabs({ model }: { model: BlueprintShelfModel }) {
     <ShelfTabs
       label={t('mode.blueprint')}
       tabs={[null, ...model.folders].map((f) => ({
-        id: idOf(f), label: f === null ? t('blueprint.all') : model.folderName(f), piece: piece(folderPiece(f), 'fit', folderRide(f)),
+        id: idOf(f), label: f === null ? t('blueprint.all') : model.folderName(f), ...folderPieces(piece, f, !model.searching && model.folder === f),
         // A card carried onto a folder's tab is filed there; All is no folder to file in.
         ...(f === null ? {} : { attrs: { [BLUEPRINT_FOLDER_ATTR]: f, ...press(f) }, target: model.carry.dropFolder === f }),
       }))}

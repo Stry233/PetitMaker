@@ -1,18 +1,18 @@
 /** Writes and reads blueprint files; reading treats the text as untrusted and admits every number. */
 import { TerrainType, type Corners } from '../../core/model/types';
-import { BLUEPRINT_MAX_SIDE, type BlueprintBody, type BlueprintCell, type BlueprintObject } from '../../tools/blueprint';
-import { MAX_IMPORT_BYTES, MAX_OBJECTS_PER_CELL } from '../save/limits';
+import { BLUEPRINT_MAX_SIDE, standingRises, type BlueprintBody, type BlueprintCell, type BlueprintObject } from '../../tools/blueprint';
+import { MAX_IMPORT_BYTES, MAX_OBJECTS_PER_CELL, SPAN_MAX_LENGTH } from '../save/limits';
+import { PLANET_MAX_CELLS } from '../../core/model/planet';
 import { clampText } from '../../core/base/text';
 import { ID_MAX_LENGTH, isRecord, isValidId } from '../../core/base/guards';
 import { isValidCorners, isValidRotation } from '../save/admission';
 import { isValidElevation } from '../../core/model/terrain-text';
 import { currentCatalogId } from '../../config/catalog/retired-ids';
-import { getCatalogItem } from '../../state/catalog';
-import { resizedPosition } from '../../state/object-geometry';
-import { recordFootprints, writtenFootprints, type WrittenFootprints } from '../save/footprints';
+import { recordFootprints, standAtWrittenFootprint, writtenFootprints, type WrittenFootprints } from '../save/footprints';
 import {
   BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_MAX_RECORDS, BLUEPRINT_FILE_VERSION, BLUEPRINT_NAME_MAX,
-  BLUEPRINT_THUMB_MAX_CHARS, builtInFolderOf, type BlueprintFileError, type BlueprintRecord, type BlueprintTextPart,
+  BLUEPRINT_THUMB_MAX_CHARS, builtInFolderOf, type BlueprintFileError, type BlueprintFraming, type BlueprintRecord, type BlueprintTextPart,
+  type ThumbView,
 } from './format';
 
 type Json = Record<string, unknown>;
@@ -57,13 +57,11 @@ function admitObject(v: unknown, w: number, h: number, written: WrittenFootprint
     rotation: v.rotation,
     rise: admitElevation(v.rise),
   };
-  if (v.spanLength !== undefined) out.spanLength = intIn(v.spanLength, 1, 2 * BLUEPRINT_MAX_SIDE);
+  if (v.spanLength !== undefined) out.spanLength = intIn(v.spanLength, 1, SPAN_MAX_LENGTH);
   if (v.corners !== undefined) out.corners = admitCorners(v.corners);
-  const was = written(v.catalogId);
-  if (was) {
-    const at = resizedPosition({ ...out, position: { x: out.x, y: out.y } }, was, getCatalogItem(out.catalogId));
-    if (inFrame(at.x, w) && inFrame(at.y, h)) { out.x = at.x; out.y = at.y; }
-  }
+  const at = standAtWrittenFootprint({ ...out, writtenId: v.catalogId, position: { x: out.x, y: out.y } }, written, (p) => inFrame(p.x, w) && inFrame(p.y, h));
+  out.x = at.x;
+  out.y = at.y;
   return out;
 }
 
@@ -95,9 +93,58 @@ export function admitBlueprintBody(v: unknown): BlueprintBody | null {
   }
 }
 
-/** A missing or invalid thumbnail reads as empty so the record still opens; an import replaces a
- *  file's thumbnails with the app's own drawing (`editor/editing/blueprint/import-file.ts:importBlueprintFile`). */
+/** A missing or invalid thumbnail reads as empty so the record still opens; an import replaces an
+ *  older file's thumbnails with the app's own drawing (`editor/editing/blueprint/import-file.ts:importBlueprintFile`). */
 const admitThumb = (v: unknown): string => (typeof v === 'string' && v.length <= BLUEPRINT_THUMB_MAX_CHARS && /^data:image\/[a-z0-9.+-]+[;,]/i.test(v) ? v : '');
+
+const numberIn = (v: unknown, lo: number, hi: number): number => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : bad());
+/** A length or place in map cells or scene units, which no planet reaches past. */
+const reach = (v: unknown): number => numberIn(v, -PLANET_MAX_CELLS, PLANET_MAX_CELLS);
+const point = (v: unknown): { x: number; y: number; z: number } => (isRecord(v) ? { x: reach(v.x), y: reach(v.y), z: reach(v.z) } : bad());
+/** The farthest orbit a lifted picture may be drawn from, in the scene's resting distance. */
+const LIFT_DIST_MAX = 2;
+
+function admitLifted(v: unknown): NonNullable<ThumbView['lifted']> {
+  if (!isRecord(v)) return bad();
+  if (v.eye !== undefined || v.target !== undefined) {
+    const part = isRecord(v.part) ? v.part : bad();
+    const x = numberIn(part.x, 0, 1), y = numberIn(part.y, 0, 1);
+    const w = numberIn(part.w, 0, 1 - x), h = numberIn(part.h, 0, 1 - y);
+    if (w === 0 || h === 0) bad();
+    return { eye: point(v.eye), target: point(v.target), aspect: numberIn(v.aspect, 0.05, 20), part: { x, y, w, h } };
+  }
+  const dist = numberIn(v.dist, 0, LIFT_DIST_MAX);
+  if (dist === 0) bad();
+  return {
+    az: numberIn(v.az, -720, 720), el: numberIn(v.el, -90, 90), dist,
+    ...(v.tx !== undefined ? { tx: reach(v.tx) } : {}), ...(v.tz !== undefined ? { tz: reach(v.tz) } : {}),
+  };
+}
+
+function admitFlat(v: unknown): NonNullable<ThumbView['flat']> {
+  if (!isRecord(v)) return bad();
+  const width = numberIn(v.width, 0, PLANET_MAX_CELLS), height = numberIn(v.height, 0, PLANET_MAX_CELLS);
+  if (width === 0 || height === 0) bad();
+  return { x: reach(v.x), y: reach(v.y), width, height, ...(v.turn !== undefined ? { turn: numberIn(v.turn, -2 * Math.PI, 2 * Math.PI) } : {}) };
+}
+
+/** A record's framing, or undefined when it has none or any part of it is malformed: its pictures
+ *  then frame the body by themselves. Where it fits is decided where it is drawn (`thumbs.ts:framingOn`). */
+function admitFraming(v: unknown): BlueprintFraming | undefined {
+  if (v === undefined) return undefined;
+  try {
+    if (!isRecord(v) || !isValidId(v.template) || !isRecord(v.at)) return bad();
+    const at = { x: intIn(v.at.x, 0, PLANET_MAX_CELLS), y: intIn(v.at.y, 0, PLANET_MAX_CELLS) };
+    return {
+      template: v.template, at,
+      ...(v.flat !== undefined ? { flat: admitFlat(v.flat) } : {}),
+      ...(v.lifted !== undefined ? { lifted: admitLifted(v.lifted) } : {}),
+    };
+  } catch (e) {
+    if (e instanceof Malformed) return undefined;
+    throw e;
+  }
+}
 
 function admitRecord(v: unknown): BlueprintRecord {
   if (!isRecord(v)) return bad();
@@ -105,6 +152,7 @@ function admitRecord(v: unknown): BlueprintRecord {
   const name = clampName(v.name) ?? bad();
   if (typeof v.savedAt !== 'number' || !Number.isFinite(v.savedAt) || v.savedAt < 0) return bad();
   const thumbs = isRecord(v.thumbs) ? v.thumbs : {};
+  const framing = admitFraming(v.framing);
   return {
     id: v.id,
     name,
@@ -113,8 +161,9 @@ function admitRecord(v: unknown): BlueprintRecord {
     origin: clampName(v.origin),
     savedAt: v.savedAt,
     appVersion: typeof v.appVersion === 'string' ? v.appVersion.slice(0, 40) : '',
-    body: admitBody(v.body),
+    body: standingRises(admitBody(v.body)),
     thumbs: { flat: admitThumb(thumbs.flat), lifted: admitThumb(thumbs.lifted) },
+    ...(framing ? { framing } : {}),
   };
 }
 
@@ -138,10 +187,11 @@ export function admitBlueprintRecord(v: unknown): BlueprintRecord | null {
   }
 }
 
+/** A record as a file writes it: its framing in place of its pictures, which an import draws afresh. */
 function recordJson(r: BlueprintRecord): Json {
   return {
     id: r.id, name: r.name, folder: r.folder, author: r.author, origin: r.origin, savedAt: r.savedAt,
-    appVersion: r.appVersion, body: blueprintBodyJson(r.body), thumbs: r.thumbs,
+    appVersion: r.appVersion, body: blueprintBodyJson(r.body), ...(r.framing ? { framing: r.framing } : {}),
   };
 }
 
@@ -151,15 +201,46 @@ export function storedBlueprintRecord(r: BlueprintRecord): Json {
   return { ...r, body: blueprintBodyJson(r.body) };
 }
 
-/** A file of `records`, each naming the folder it lands in. */
-export function encodeBlueprints(records: readonly BlueprintRecord[]): string {
-  return JSON.stringify({ format: BLUEPRINT_FILE_FORMAT, version: BLUEPRINT_FILE_VERSION, records: records.map(recordJson) });
+/** What a blueprint file carries besides each blueprint's name, size and body, and how it is laid out:
+ *  a part left out is written as a record with none (no author, no folder, no thumbnail framing), which
+ *  every reader already takes, so leaving one out never changes the format. */
+export interface BlueprintFileChoices {
+  readonly authors: boolean;
+  readonly folders: boolean;
+  readonly pictures: boolean;
+  readonly pretty: boolean;
+}
+
+/** A file as Export always wrote one: every part, compact. */
+export const WHOLE_BLUEPRINT_FILE: BlueprintFileChoices = { authors: true, folders: true, pictures: true, pretty: false };
+
+/** A file of `records`, each naming the folder it lands in, carrying what `choices` keeps. */
+export function encodeBlueprints(records: readonly BlueprintRecord[], choices: BlueprintFileChoices = WHOLE_BLUEPRINT_FILE): string {
+  const kept = records.map((r) => recordJson({
+    ...r,
+    ...(choices.authors ? {} : { author: null }),
+    ...(choices.folders ? {} : { folder: null }),
+    ...(choices.pictures ? {} : { framing: undefined }),
+  }));
+  return JSON.stringify({ format: BLUEPRINT_FILE_FORMAT, version: BLUEPRINT_FILE_VERSION, records: kept }, null, choices.pretty ? 2 : undefined);
 }
 
 /** What a blueprint file holds: its records, each `folder` the folder the file names for it, which a
  *  version 1 file names once for all its records; and where one naming none lands, the folder open as a
  *  version 1 file was dropped, else its author's folder. */
-interface BlueprintFile { readonly records: BlueprintRecord[]; readonly unfiled: 'open-folder' | 'author-folder' }
+export interface BlueprintFile { readonly records: BlueprintRecord[]; readonly unfiled: 'open-folder' | 'author-folder' }
+
+/** Records received from outside, a version 2 file's or a share code's, admitted by the file's
+ *  rules (each body through `admitBlueprintBody`'s admission), or null when one fails them. */
+export function admitBlueprintFile(records: readonly unknown[]): BlueprintFile | null {
+  if (records.length > BLUEPRINT_FILE_MAX_RECORDS) return null;
+  try {
+    return { records: records.map(admitRecord), unfiled: 'author-folder' };
+  } catch (e) {
+    if (e instanceof Malformed) return null;
+    throw e;
+  }
+}
 
 /** Reads a blueprint file; never throws. Records naming unknown catalog items are kept, since
  *  placement skips what it does not know. */
@@ -170,14 +251,10 @@ export function decodeBlueprints(text: string): BlueprintFile | { error: Bluepri
   if (!isRecord(raw) || raw.format !== BLUEPRINT_FILE_FORMAT) return { error: 'not-blueprint' };
   if (typeof raw.version !== 'number' || !Number.isInteger(raw.version) || raw.version < 1) return { error: 'malformed' };
   if (raw.version > BLUEPRINT_FILE_VERSION) return { error: 'too-new' };
-  try {
-    if (!Array.isArray(raw.records) || raw.records.length > BLUEPRINT_FILE_MAX_RECORDS) return { error: 'malformed' };
-    const records = raw.records.map(admitRecord);
-    if (raw.version > 1) return { records, unfiled: 'author-folder' };
-    const folder = clampName(raw.folder);
-    return { records: records.map((r) => ({ ...r, folder })), unfiled: 'open-folder' };
-  } catch (e) {
-    if (e instanceof Malformed) return { error: 'malformed' };
-    throw e;
-  }
+  if (!Array.isArray(raw.records)) return { error: 'malformed' };
+  const file = admitBlueprintFile(raw.records);
+  if (!file) return { error: 'malformed' };
+  if (raw.version > 1) return file;
+  const folder = clampName(raw.folder);
+  return { records: file.records.map((r) => ({ ...r, folder })), unfiled: 'open-folder' };
 }

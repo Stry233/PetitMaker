@@ -44,24 +44,24 @@ function ImportBody({ open, onClose }: { open: boolean; onClose: () => void }) {
   const gridState = useEditorStore((s) => s.gridState);
   // Decoding never installs anything: the confirmation card is where the map is replaced.
   const flow = useImportFlow({ routing: ROUTING, onCommitted: onClose });
-  const { take } = flow;
+  const { take, takeAll } = flow;
 
   // A map handed over from Import planet's window is read as if it had been dropped here.
   useHandedImport('map', open, (file) => { void take(file, file.name); });
 
-  // Accept a pasted image while the modal is open.
+  // Accept pasted images while the modal is open.
   useEffect(() => {
     if (!SUPPORTS_CLIPBOARD || !open) return;
     const onPaste = (e: ClipboardEvent) => {
-      const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.type.startsWith('image/'));
-      const file = item?.getAsFile();
-      if (file) { e.preventDefault(); void take(file); }
+      const files = Array.from(e.clipboardData?.items ?? []).filter((i) => i.type.startsWith('image/'))
+        .map((i) => i.getAsFile()).filter((f): f is File => f !== null);
+      if (files.length > 0) { e.preventDefault(); void takeAll(files); }
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [open, take]);
+  }, [open, takeAll]);
 
-  const file = useFilePick({ accept: IMPORT_ACCEPT, onFile: (f) => { void take(f, f.name); } });
+  const file = useFilePick({ accept: IMPORT_ACCEPT, onFiles: (files) => { void takeAll(files); } });
 
   return (
     <>
@@ -83,7 +83,7 @@ function ImportBody({ open, onClose }: { open: boolean; onClose: () => void }) {
         onClick={file.pick}
         // The box keeps its drop: the page-level overlay stands aside while this window is open, so a
         // drop here imports exactly once.
-        onFiles={([f]) => { void take(f!, f!.name); }}
+        onFiles={(files) => { void takeAll(files); }}
       />}
     </>
   );

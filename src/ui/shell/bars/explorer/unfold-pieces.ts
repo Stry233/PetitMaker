@@ -1,10 +1,10 @@
 /**
  * What the pieces of a wide shelf that unfolds into its explorer wear, so the unfolding carries each
- * from one arrangement to the other (`primitives/morph.ts:morphScope`): the Blueprint strip and the
+ * from one arrangement to the other (`primitives/morph:morphScope`): the Blueprint strip and the
  * object shelf alike (`UnfoldingShelf.tsx`).
  */
 import { createContext, useContext } from 'react';
-import { MORPH_GUIDE_ATTR, MORPH_PIECE_ATTR, MORPH_SHAPE_ATTR, rideAttrs, type MorphShape, type Ride } from '../../../primitives/morph';
+import { MORPH_GUIDE_ATTR, MORPH_INK_ATTR, MORPH_OVER_ATTR, MORPH_PIECE_ATTR, MORPH_SHAPE_ATTR, rideAttrs, type MorphShape, type Ride } from '../../../primitives/morph';
 import { useUiPreview } from '../../../design/preview';
 
 /** What a piece wears, by its id, the shape it travels in where it has one, and what it rides where it
@@ -41,3 +41,25 @@ export const SQUARE_RIDE: Ride = { on: BAND_GUIDE, at: ['top', 'right'] };
 
 /** The piece the controls standing beside the search on an explorer's head ride. */
 export const SEARCH_RIDE: Ride = { on: 'search' };
+
+/** What a tab's name `name` and, while it is chosen, its mark `mark` wear as pieces of the unfolding,
+ *  the name in its list entry and the mark as the chosen entry's plate: the name travels on its own
+ *  between its tab and its entry, scaling between the two sizes, over the cards whose paths it crosses,
+ *  its stroke on the map fading as it goes; on the chosen one it takes the plate's ink only where the
+ *  plate stands under it, so the mark growing into the plate inks the word as it covers it. The entry's
+ *  glyph, which only the list shows, rides the name, held to its left edge, fading as it goes; its count
+ *  fades where it stands. A name its row or list scrolls out of sight arrives and leaves at its place
+ *  in the other, since a lifted morph never carries a piece its scroller cuts off (`primitives/morph`). */
+export function namePieces(piece: Pieces, name: string, mark: string, chosen: boolean): {
+  labelPiece: Record<string, string>; markPiece?: Record<string, string>; glyphPiece: Record<string, string>; countPiece: Record<string, string>;
+} {
+  const label = piece(name);
+  const countPiece = piece(`${name}:count`);
+  if (Object.keys(label).length === 0) return { labelPiece: label, glyphPiece: {}, countPiece };
+  return {
+    labelPiece: { ...label, [MORPH_OVER_ATTR]: '', [MORPH_INK_ATTR]: chosen ? mark : '' },
+    ...(chosen ? { markPiece: { ...piece(mark, 'fill'), [MORPH_OVER_ATTR]: '' } } : {}),
+    glyphPiece: { ...piece(`${name}:glyph`, undefined, { on: name, at: ['left'] }), [MORPH_OVER_ATTR]: '' },
+    countPiece,
+  };
+}

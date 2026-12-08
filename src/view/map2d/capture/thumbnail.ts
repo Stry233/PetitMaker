@@ -168,6 +168,8 @@ interface MapPictureOptions {
   notes?: AnnotationsState | null;
   /** Objects drawn flagged over the map, as the live overlay flags them. */
   flagged?: readonly PlacedObject[];
+  /** Draws the map's reference grid of cells over it, as an export with the grid on does. */
+  grid?: boolean;
 }
 
 /** One photograph per grid and key, kept as long as the grid: a cached candidate returns the same
@@ -232,7 +234,7 @@ function pictureKey(state: GridState, longSidePx: number, opts: MapPictureOption
   const { aspect, frame, version, flagged } = opts;
   const framed = frame ? `${frame.x},${frame.y},${frame.width},${frame.height},${opts.turn ?? 0}` : '';
   const flags = flagged?.map((o) => `${o.id}@${o.position.x},${o.position.y},${o.rotation}`).join(';') ?? '';
-  return `${longSidePx}|${aspect ?? ''}|${framed}|${version ?? ''}|${notesKey(state, opts.notes)}|${flags}`;
+  return `${longSidePx}|${aspect ?? ''}|${framed}|${version ?? ''}|${notesKey(state, opts.notes)}|${flags}|${opts.grid ? 'grid' : ''}`;
 }
 
 async function capture(state: GridState, longSidePx: number, opts: MapPictureOptions): Promise<HTMLCanvasElement | null> {
@@ -245,6 +247,7 @@ async function capture(state: GridState, longSidePx: number, opts: MapPictureOpt
     ...(opts.frame ? { frame: turned?.capture ?? opts.frame } : {}),
     ...(opts.notes !== undefined ? { notes: opts.notes } : {}),
     ...(opts.flagged?.length ? { flagged: opts.flagged } : {}),
+    ...(opts.grid ? { grid: true } : {}),
   });
   const shown = shot && turned ? upright(shot, turned, turn) : shot;
   return shown && opts.aspect ? frameInSea(shown, opts.aspect) : shown;

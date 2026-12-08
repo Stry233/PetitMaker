@@ -7,9 +7,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cursors, font, radii, z } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
 import { useEditorStore } from '../../../state/store';
-import { anyModalOpen, tourCardsStand } from '../../../state/slices/shell';
-import { useT } from '../../../i18n/context';
-import type { ValidationError } from '../../../core/model/types';
+import { anyModalOpen } from '../../../state/slices/shell';
+import { tourCardsStand } from '../../../state/tour-gates';
 import { setToastPresenter, type ToastAction, type ToastType } from '../../../platform/channels/toast-bus';
 import { ActionButton } from '../../primitives/ActionButton';
 import { TOAST_BAND_DEPTH_VAR, TOAST_GAP, TOAST_TOP, bandCentre, bandMaxWidth, fromChromePx } from './toast-band';
@@ -17,7 +16,6 @@ import { useObservedHeight } from '../../primitives/use-observed-size';
 import { useRootCssVars } from '../../primitives/use-root-css-vars';
 import { useLayoutShape } from '../../design/input-mode';
 import { useGlidingChromeScale, useViewportSize } from '../../design/scale';
-import { refusalKey, ruleToast } from '../../../i18n/terms/rule-copy';
 import { PANEL_EDGE, ERROR, ACCENT, SUCCESS, PLATE, FRAME_INK, ON_DARK, inkTint } from '../../design/tokens';
 import { useMorph } from '../../primitives/morph';
 
@@ -158,8 +156,6 @@ export function ToastContainer() {
   // state updater (an updater may run twice).
   const listRef = useRef<ToastMessage[]>([]);
   const timersRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
-  const eventBus = useEditorStore((s) => s.eventBus);
-  const t = useT();
 
   const publish = useCallback((next: ToastMessage[]) => {
     const timers = timersRef.current;
@@ -194,17 +190,6 @@ export function ToastContainer() {
     const timers = timersRef.current;
     return () => { for (const timer of timers.values()) clearTimeout(timer); timers.clear(); };
   }, []);
-
-  useEffect(() => {
-    const handler = ({ errors }: { errors: ValidationError[] }) => {
-      if (errors.length === 0) return;
-      const first = errors[0]!;
-      const message = ruleToast(t, refusalKey(first.message), first.messageParams);
-      addToast(message, 'error');
-    };
-    eventBus.on('validation-failed', handler);
-    return () => eventBus.off('validation-failed', handler);
-  }, [eventBus, t, addToast]);
 
   // The band reads the scale and the window only while it holds a toast or plays the last one out.
   const [banded, setBanded] = useState(false);

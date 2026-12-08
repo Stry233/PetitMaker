@@ -24,7 +24,7 @@ import { buildingGate } from '../../../placement/object';
 import { doorGroundRect, hasGate } from '../../../../state/object-geometry';
 import { DOOR } from '../../../../core/game/profile';
 import { anchorCatalogItems } from './region-list';
-import { type DesignInput, type DesignPlan, type Direction, type RegionPlan } from '../types';
+import { BRANCH_W, type DesignInput, type DesignPlan, type Direction, type RegionPlan } from '../types';
 import { DOOR_ROTATION } from '../../../../core/grid/directions';
 
 /** Cells kept between two buildings standing side by side, widest first. A gate strip reaches one
@@ -32,7 +32,7 @@ import { DOOR_ROTATION } from '../../../../core/grid/directions';
  *  footprint as well as out of the wall; 1 is the squeeze a tight lot is packed at. */
 const GAPS = [2, 1] as const;
 /** The court lane's width: the narrowest road that is a street. */
-const LANE_W = 2;
+const LANE_W = BRANCH_W;
 
 interface AnchorPlacement {
   regionId: string;

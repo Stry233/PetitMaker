@@ -22,7 +22,7 @@ import {
   LetterMaterialsPreview, PictureMaterialsPreview, PictureStencilPreview, PictureTuningPreview,
 } from './previews/generate';
 import { FrameCut } from './previews/frame-overview';
-import { BlueprintExportPreview } from './previews/blueprint';
+import { BlueprintSharePreview, BlueprintShareWindowPreview } from './previews/blueprint';
 import { CORE_SURFACES } from './core-surfaces';
 
 const FrameAgent = () => <FrameCut corner="agent" />;
@@ -30,7 +30,8 @@ const FrameAgent = () => <FrameCut corner="agent" />;
 /** The footer's one figure: the editor you type in, over the band it produces on the picture. */
 const FooterFigure = () => (<><FooterEditorPreview /><PicFooterBandPreview /></>);
 
-export const HELP_SURFACES: Record<string, ComponentType> = {
+/** Every surface figure by the id a page's figure names it with. */
+export const HELP_SURFACES = {
   ...CORE_SURFACES,
   'frame-agent': FrameAgent,
   save: SavePreview,
@@ -71,5 +72,8 @@ export const HELP_SURFACES: Record<string, ComponentType> = {
   search: SearchPreview,
   checklist: ChecklistPreview,
   'checklist-full': FullChecklistPreview,
-  'blueprint-export': BlueprintExportPreview,
-};
+  'blueprint-share': BlueprintSharePreview,
+  'blueprint-share-window': BlueprintShareWindowPreview,
+} satisfies Record<string, ComponentType>;
+
+export type HelpSurfaceId = keyof typeof HELP_SURFACES;

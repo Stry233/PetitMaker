@@ -1,6 +1,7 @@
 import { simplifyStrokePath } from './stencil-line-path';
 import type { Stencil } from '../recipe';
 import { enclosedPieces, labelComponents } from '../../../core/grid/cell-sets';
+import { COVERAGE_ON } from './stencil';
 
 type Point = readonly [number, number];
 type Path = readonly Point[];
@@ -144,13 +145,13 @@ function endsOf(paths: readonly Path[]): number {
 
 /** Open branches distinguish dense characters whose enclosed spaces alone can survive a merge. */
 export function textStrokeEnds(coverage: Uint8Array, width: number, height: number): number {
-  const ink = Uint8Array.from(coverage, v => v >= 128 ? 1 : 0);
+  const ink = Uint8Array.from(coverage, v => v >= COVERAGE_ON ? 1 : 0);
   return endsOf(trace(skeleton(ink, width, height, distanceInside(ink, width, height)), width, height));
 }
 
 /** Trace at the original coordinates so sparse placement can retain endpoints, turns and dots. */
 export function stencilStrokePaths(coverage: Uint8Array, width: number, height: number): { cells: number[]; corners: number[] }[] {
-  const ink = Uint8Array.from(coverage, value => value >= 128 ? 1 : 0);
+  const ink = Uint8Array.from(coverage, value => value >= COVERAGE_ON ? 1 : 0);
   return trace(skeleton(ink, width, height, distanceInside(ink, width, height)), width, height)
     .map(path => ({
       cells: path.map(([x, y]) => y * width + x),
@@ -213,7 +214,7 @@ function symmetricInk(ink: Uint8Array, width: number, bounds: readonly [number, 
 
 export function analyzeTextGrid(source: Pick<Stencil, 'width' | 'height' | 'coverage'>): TextGridModel | null {
   const { width: w, height: h } = source;
-  const ink = Uint8Array.from(source.coverage, v => v >= 128 ? 1 : 0);
+  const ink = Uint8Array.from(source.coverage, v => v >= COVERAGE_ON ? 1 : 0);
   if (!ink.some(Boolean)) return null;
   const distance = distanceInside(ink, w, h), thin = skeleton(ink, w, h, distance);
   const radii = Array.from(distance).filter((_, i) => thin[i]).sort((a, b) => a - b);

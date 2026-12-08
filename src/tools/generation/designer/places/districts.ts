@@ -24,7 +24,7 @@ import { hubRect, type PlanetReading } from '../planet';
 import type { MovementLine, MovementStop } from '../composition/movement-line';
 import { planRegionList } from './region-list';
 import { FALLBACK_THEME, isSetPieceTheme, QUIET_THEME, themeRef, WATER_THEMES } from '../themes';
-import type { District, StreetPlan } from '../streets/model';
+import { pavedMask, type District, type StreetPlan } from '../streets/model';
 import {
   directionOf,
   type AnchorRegionSpec, type DesignInput, type DesignPlan, type Direction, type RegionPlan, type RegionSpec, type ThemeRegionSpec,
@@ -116,7 +116,7 @@ export function planDistricts(
   // map and the fewest blocks can hold them; asked for after nine homes have taken the large blocks,
   // the shop goes unplaced, which breaks the hard rule that every building is placed.
   const anchorSpecs = specs.filter((s): s is AnchorRegionSpec => s.kind !== 'theme')
-    .sort((a, b) => b.size.w * b.size.h - a.size.w * a.size.h || a.id.localeCompare(b.id));
+    .sort((a, b) => b.size.w * b.size.h - a.size.w * a.size.h || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const themeSpecs = specs.filter((s): s is ThemeRegionSpec => s.kind === 'theme');
 
   const blocks = treatableBlocks(stage, streets.districts, line);
@@ -162,8 +162,7 @@ function openStage(
   const W = template.width, H = template.height;
   const hub = hubRect(template);
   const centre = { x: hub.x + hub.w / 2, y: hub.y + hub.h / 2 };
-  const paved = new Uint8Array(W * H);
-  for (const c of streets.cells) paved[flatIndex(c.x, c.y, W)] = 1;
+  const paved = pavedMask(streets, W, H);
   const { tiers, level: pavable } = planet;
   return { rng, W, H, hub, centre, paved, tiers, pavable, taken: new Set(), regions: [], assignments: [] };
 }

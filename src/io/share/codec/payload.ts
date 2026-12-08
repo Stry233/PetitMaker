@@ -2,7 +2,7 @@
  *  a SHA-256 integrity check around the range-coded map residual. */
 import { attributedNotes } from '../../../state/notes-attribution';
 import type { CanonicalSave } from '../../save/canonical';
-import { canonicalize, canonicalBytes, templateHash, catalogHash, objKey } from '../../save/canonical';
+import { canonicalize, canonicalBytes, templateHash, catalogHash, sortCanonicalObjects } from '../../save/canonical';
 import { getMapTemplate } from '../../../config/maps';
 import { resolveTemplate, UnknownTemplateError } from '../../../config/maps/resolve';
 import { isCustomTemplate, PLANET_MAX_CELLS } from '../../../core/model/planet';
@@ -13,7 +13,7 @@ import { ShareTooLargeError } from '../errors';
 import { ImportError } from '../../save/import-error';
 import type { MapProvenanceSummary } from '../../../core/provenance/types';
 import type { AnnotationsState } from '../../../core/model/annotations';
-import { tokensOf, tokensToCells, tokenOf, parseToken } from './grid-io';
+import { tokensOf, tokensToCells, tokenOf, parseToken, type CellFields } from './grid-io';
 import { encodeMap, decodeMap, MODEL_VARIANTS, hasHalfPosition, modelCanRepresent, type MapModelOpts } from './map-coder';
 import { RangeEncoder, RangeDecoder } from './bitio';
 import type { GridState, MapNotes, MapTemplate } from '../../../core/model/types';
@@ -22,7 +22,7 @@ import { clampNotes } from '../../../core/model/notes';
 import { decodeAnnotations } from '../../save/annotations-codec';
 import { isGenerationConfig } from '../../save/generation-record';
 import { CompressionMethod, deflate, inflate } from '../raster/zlib';
-import { SHARE_CATALOG_ORDER, writeCatalogIndex, readCatalogIndex } from './catalog-order';
+import { SHARE_CATALOG_ORDER, writeCatalogIndex, readCatalogIndex, shareCatalogIndex } from './catalog-order';
 import { recordFootprints, type RecordedFootprints } from '../../save/footprints';
 
 export interface ShareCodeMeta {
@@ -59,6 +59,9 @@ const TEMPLATE_FRAME_VERSION = 6;
 const PLANET_CELLS_FRAME_VERSION = 7;
 const FOOTPRINTS_FRAME_VERSION = 8;
 const FRAME_VERSION = 8;
+/** The first frame byte of the blueprint set frames (`blueprint-payload.ts`): every map frame stays
+ *  below it for good, so a reader tells the two kinds apart by this byte alone. */
+export const BLUEPRINT_FRAMES_FROM = 64;
 /** The flag a footprint side byte carries when the side holds a half cell; the low bits are then
  *  twice the side. A whole side is its own byte. */
 const HALF_SIDE_FLAG = 0x80;
@@ -85,7 +88,7 @@ const FLAG_AI = 1, FLAG_PROCEDURAL = 2, FLAG_CREATED_AT = 4;
 // The title bit remains reserved for reading older provenance records.
 const FLAG_TITLE = 8;
 
-function encodeProvenanceRecord(summary: MapProvenanceSummary | null, meta: ShareCodeMeta): Uint8Array {
+export function encodeProvenanceRecord(summary: MapProvenanceSummary | null, meta: ShareCodeMeta): Uint8Array {
   const aiUsed = summary?.containsAi ?? false;
   const proceduralUsed = summary?.containsProcedural ?? false;
   const hasCreatedAt = meta.createdAt !== undefined;
@@ -103,7 +106,7 @@ function encodeProvenanceRecord(summary: MapProvenanceSummary | null, meta: Shar
   return w.toBytes();
 }
 
-function decodeProvenanceRecord(bytes: Uint8Array): ProvenanceInfo {
+export function decodeProvenanceRecord(bytes: Uint8Array): ProvenanceInfo {
   const r = new ByteReader(bytes);
   const flags = r.u8();
   const saveVersion = r.u8();
@@ -172,25 +175,28 @@ function readNotes(bytes: Uint8Array): MapNotes | undefined {
  *  none does. An entry is the item's index in `SHARE_CATALOG_ORDER` (a u8, past the escape followed by
  *  a u16: `catalog-order.ts:writeCatalogIndex`), its width and its height, each a u8. Every shared item
  *  has an index, since the map stream names it by one. */
-function footprintsBytes(objects: readonly { catalogId: string }[]): Uint8Array {
+export function footprintsBytes(objects: readonly { catalogId: string }[], indexOf: (id: string) => number = shareCatalogIndex): Uint8Array {
   const recorded = recordFootprints(objects.map((o) => o.catalogId));
   if (!recorded) return new Uint8Array(0);
   const w = new ByteWriter();
   for (const [id, [width, height]] of Object.entries(recorded)) {
-    writeCatalogIndex(SHARE_CATALOG_ORDER.indexOf(id), (v) => w.u8(v), (v) => w.u16(v));
+    writeCatalogIndex(indexOf(id), (v) => w.u8(v), (v) => w.u16(v));
     w.u8(sideByte(width));
     w.u8(sideByte(height));
   }
   return w.toBytes();
 }
 
-function readFootprints(bytes: Uint8Array): RecordedFootprints {
+/** The footprints a record written by `footprintsBytes` names; an entry for an item past the share
+ *  order refuses the record, or is passed over where `newerItems` is `'skip'`. */
+export function readFootprints(bytes: Uint8Array, newerItems: 'refuse' | 'skip' = 'refuse'): RecordedFootprints {
   const r = new ByteReader(bytes, () => new ImportError('corrupt', 'Malformed footprints record.'));
   const out: RecordedFootprints = {};
   while (r.remaining() > 0) {
     const id = SHARE_CATALOG_ORDER[readCatalogIndex(() => r.u8(), () => r.u16())];
-    if (id === undefined) throw new ImportError('corrupt', 'Footprints record names an unknown item.');
-    out[id] = [byteSide(r.u8()), byteSide(r.u8())];
+    if (id === undefined && newerItems === 'refuse') throw new ImportError('corrupt', 'Footprints record names an unknown item.');
+    const side = [byteSide(r.u8()), byteSide(r.u8())] as [number, number];
+    if (id !== undefined) out[id] = side;
   }
   return out;
 }
@@ -222,6 +228,8 @@ function contentBytes(canonical: CanonicalSave, annotations: Uint8Array, later: 
 /** Everything a payload frame carries besides the model variant that encodes its cells. */
 interface FrameParts {
   canonical: CanonicalSave;
+  /** `canonical.cells` parsed, once for every variant. */
+  cells: (CellFields | null)[];
   template: MapTemplate;
   templateRecord: Uint8Array;
   /** The compressed planet cells record; empty below frame 7. */
@@ -237,9 +245,9 @@ interface FrameParts {
 }
 
 function buildFrame(parts: FrameParts, variant: number): Uint8Array {
-  const { canonical, template, templateRecord, planetCells, footprints, contentHash, generation, annotations, notes, summary, meta } = parts;
+  const { canonical, cells, template, templateRecord, planetCells, footprints, contentHash, generation, annotations, notes, summary, meta } = parts;
   const enc = new RangeEncoder();
-  encodeMap(enc, template, tokensOf(canonical.cells).map(parseToken), canonical.objects, MODEL_VARIANTS[variant]!);
+  encodeMap(enc, template, cells, canonical.objects, MODEL_VARIANTS[variant]!);
   const residual = enc.finish();
   const prov = encodeProvenanceRecord(summary, meta);
   // Generation metadata is optional and is not required to reconstruct the encoded map.
@@ -282,7 +290,7 @@ export async function encodeMapPayload(state: GridState, summary: MapProvenanceS
   const half = hasHalfPosition(canonical.objects);
   let frame: Uint8Array | null = null;
   const parts: FrameParts = {
-    canonical, template, templateRecord, planetCells, footprints, contentHash: want,
+    canonical, cells, template, templateRecord, planetCells, footprints, contentHash: want,
     generation: isGenerationConfig(state.generation) ? state.generation : undefined,
     annotations: annotations.compressed, notes, summary, meta,
   };
@@ -387,10 +395,8 @@ export async function decodeMapPayload(bytes: Uint8Array): Promise<DecodedMapPay
     version: canonicalVersion,
     templateId,
     cells: tokensToCells(cells.map(tokenOf)),
-    // Canonical order is by objKey, not the raster order the object plane decodes in.
-    objects: [...objects]
-      .sort((a, b) => { const ka = objKey(a), kb = objKey(b); return ka < kb ? -1 : ka > kb ? 1 : 0; })
-      .map((o, i) => ({ ...o, id: `o${i}` })),
+    // Canonical order, not the raster order the object plane decodes in.
+    objects: sortCanonicalObjects(objects).map((o, i) => ({ ...o, id: `o${i}` })),
   };
 
   const gotHash = await sha256(version >= ANNOTATIONS_FRAME_VERSION

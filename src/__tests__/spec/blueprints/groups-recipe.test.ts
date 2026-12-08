@@ -12,9 +12,9 @@ import { createAutosave, readRestorableAutosave } from '../../../io/storage/auto
 import { restoreSession } from '../../../editor/session/restore';
 import { buildSaveFile } from '../../../io/save/json-codec';
 import { createDefaultRegistry } from '../../../rules';
-import { groupBody, liveMembers, mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
+import { liveMembers, mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
 import type { GridState, MacroCoord } from '../../../core/model/types';
-import { turnBody, type BlueprintBody } from '../../../tools/blueprint';
+import { standingBody, turnBody, type BlueprintBody } from '../../../tools/blueprint';
 import type { BlueprintRecord } from '../../../io/blueprint';
 import { TerrainType } from '../_world';
 import { blueprintEditor, open, ROAD, roads, scene, shift } from './_blueprints';
@@ -125,7 +125,7 @@ spec('BLUE-07', 'a turned group keeps its blueprint: turned where it stands, the
   expect(moveSelectedGroup(shift(sc.free, 8, 0))).toBe(true);
   const group = theGroup(sc.w.state);
   expect(group.frame).toMatchObject({ w: 5, h: 4 });
-  expect(inOrder(groupBody(sc.w.state, group))).toEqual(inOrder(turnBody(record.body, 1)));
+  expect(inOrder(standingBody(sc.w.state, group))).toEqual(inOrder(turnBody(record.body, 1)));
   const moved = look(sc.w.state);
 
   sc.w.undo();

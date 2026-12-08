@@ -7,14 +7,14 @@ import { makeRng } from '../../core/base/rng';
 import { cellSet } from '../../core/grid/grids';
 import { getRotatedSize } from '../../core/grid/footprint';
 import { PLACEMENT_GRID } from '../../core/game/profile';
-import { generateObjectId } from '../../core/model/object-id';
 import { findTrait, isSurfacePrint, isCoatingItem, standsOnCoating } from '../../core/model/traits';
 import { getCatalogByRole, getCatalogItem, getRoadMaterials, getOfferedItem, itemRole } from '../../state/catalog';
 import { roadLookup } from '../../state/object-index';
-import { objectRect, placedFootprint, surfaceElevationAt } from '../../state/object-geometry';
+import { objectRect, placedFootprint } from '../../state/object-geometry';
 import { edgeCutGeneratedRoads } from '../../tools/trim';
-import { coatingStripFor, planObjectRotation } from '../../tools/placement';
-import { defaultRoadId } from './defaults';
+import { executorDoor, landPlacement, placementPlan } from '../../tools/placement';
+import { candidateObject, rotateObject } from '../../tools/objects';
+import { defaultRoadId, TOOL_LIMITS } from './defaults';
 import type { AgentToolDeps } from './deps';
 import { clipBuildable, offZoneError, offZoneNote, resolveCells } from './cells';
 import { argError, dedupe, formatErrors, geometryError } from './feedback';
@@ -40,27 +40,18 @@ export function buildPlaceCmd(
   rotation: Rotation,
   id?: string,
 ): PlaceCommand | string {
-  const { x, y } = at;
   const item = getOfferedItem(catalogId);
   if (!item) return `Arguments: unknown catalogId "${catalogId}", use ids from the CATALOG section or get_catalog_item.`;
-  const placed: PlacedObject = {
-    id: id ?? generateObjectId(),
-    catalogId,
-    position: { x, y },
-    rotation,
-    elevation: surfaceElevationAt(deps.getState(), x, y),
-  };
-  return placeObjectCommand(placed);
+  return placeObjectCommand(candidateObject(item, at, rotation, deps.getState(), id ? { id } : {}));
 }
 
 /** The commands that place `cmd` as the placer does: the coatings under it that it replaces taken up
  *  first, by the placer's own plan and only once the placement itself is legal, then the placement;
  *  and how many coatings those are. */
 export function placeCommands(deps: AgentToolDeps, cmd: PlaceCommand): { commands: Command[]; cleared: number } {
-  const state = deps.getState();
-  if (deps.getExecutor().getRegistry().validatePreCommand(cmd, state).length > 0) return { commands: [cmd], cleared: 0 };
-  const roads = coatingStripFor(state, cmd.object, getCatalogItem(cmd.object.catalogId));
-  return { commands: [...roads.map((o) => removeObjectCommand(o)), cmd], cleared: roads.length };
+  const plan = placementPlan(executorDoor(deps.getExecutor(), deps.getState()), cmd.object, getCatalogItem(cmd.object.catalogId));
+  if ('refused' in plan) return { commands: [cmd], cleared: 0 };
+  return { commands: [...plan.strip.map((o) => removeObjectCommand(o)), cmd], cleared: plan.strip.length };
 }
 
 export const placeObjectTool = defineTool({
@@ -78,7 +69,7 @@ export const placeObjectTool = defineTool({
     const cleared = roads > 0 ? ` Cleared ${roads} road tile(s) it covered that cannot support this object.` : '';
     // A bridge or ramp resolves its own footprint, so what landed is read off the map.
     const landed = (): PlacedObject => deps.getState().objects.get(cmd.object.id) ?? cmd.object;
-    const result = runStroke(deps, commands, () => `Placed ${objectLine(landed())} (position/rotation may have snapped).${cleared}`);
+    const result = runStroke(deps, commands, () => `Placed ${objectLine(deps.getState(), landed())} (position/rotation may have snapped).${cleared}`);
     if (!result.isError) {
       deps.onFlash?.([cellSet(PLACEMENT_GRID, placedFootprint(landed()))]);
       return result;
@@ -91,7 +82,7 @@ export const placeObjectTool = defineTool({
       const footprint = { x, y, ...getRotatedSize(item, rotation) };
       for (const o of state.objects.values()) {
         if (rectsOverlap(footprint, objectRect(o))) {
-          blockers.push(`${objectLine(o)}${o.locked ? ' — IMMOVABLE, build elsewhere' : ' — remove_object or clear_area first'}`);
+          blockers.push(`${objectLine(state, o)}${o.locked ? ' — IMMOVABLE, build elsewhere' : ' — remove_object or clear_area first'}`);
         }
       }
       if (blockers.length > 0) result.content += `\nIn the way:\n${blockers.join('\n')}`;
@@ -135,19 +126,14 @@ export const rotateObjectTool = defineTool({
     const item = getCatalogItem(found.catalogId);
     if (!item?.rotatable) return { isError: true, content: `${found.catalogId} is not rotatable.` };
     const exec = deps.getExecutor();
-    const { cmd, errors } = planObjectRotation(exec, state, found, rotation);
-    if (errors.length > 0) return { isError: true, content: `Rotation failed (object unchanged):\n${formatErrors(errors)}` };
     let failure: string | null = null;
+    // A table turns with what stands on its top, as the editor's own turn does.
     const stroke = await runStrokeBody(deps, 'the rotation', () => {
-      exec.execute(removeObjectCommand(found));
-      const placed = exec.execute(cmd);
-      if (!placed.success) {
-        failure = formatErrors(placed.errors);
-        exec.execute(placeObjectCommand(found));
-      }
+      const res = rotateObject(exec, state, found, rotation, { from: found.rotation, to: rotation });
+      if (!res.ok) failure = formatErrors(res.refusal?.errors ?? []);
     });
     if ('refusal' in stroke) return stroke.refusal;
-    if (failure) return { isError: true, content: `Rotation failed (object unchanged):\n${failure}` };
+    if (failure !== null) return { isError: true, content: `Rotation failed (object unchanged):\n${failure}` };
     return { isError: false, content: `Rotated ${found.catalogId} to ${rotation} degrees.` };
   },
 });
@@ -177,7 +163,7 @@ export const buildRoadTool = defineTool({
     if (typeof zoned === 'string') return argError(zoned);
     const resolvedRoad = zoned ?? drawn;
     if (resolvedRoad.length === 0) return geometryError(input, 'path');
-    if (resolvedRoad.length > 400) return argError('road too long for one call (max 400 cells), split it into segments.');
+    if (resolvedRoad.length > TOOL_LIMITS.roadCells) return argError(`road too long for one call (max ${TOOL_LIMITS.roadCells} cells), split it into segments.`);
     const { cells, offZone } = clipBuildable(resolvedRoad, deps.getState());
     if (cells.length === 0) return offZoneError();
     const exec = deps.getExecutor();
@@ -188,9 +174,9 @@ export const buildRoadTool = defineTool({
       for (const cell of cells) {
         const cmd = buildPlaceCmd(deps, catalogId, { x: cell.x, y: cell.y }, 0);
         if (typeof cmd === 'string') continue;
-        const r = exec.execute(cmd);
-        if (r.success) ok++;
-        else failures.push(formatErrors(r.errors));
+        const landing = landPlacement(executorDoor(exec, deps.getState()), cmd.object, item);
+        if ('placed' in landing) ok++;
+        else failures.push(formatErrors(landing.refused));
       }
       // end-cap/bend trim via the non-interactive road cut; the interactive
       // applyAutoEdgeCut wants a ToolContext a silent stroke has not got

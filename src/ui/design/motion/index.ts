@@ -3,7 +3,7 @@
  * Tween entries receive their declared duration; spring entries retain their physics configuration.
  */
 import type { MotionProps, TargetAndTransition, Transition } from 'framer-motion';
-import { CSS_CURVES, cssBezier, isTween, scaleRest, type CurveId } from './curves';
+import { CSS_CURVES, cssBezier, flingAt, isTween, scaleRest, type CurveId } from './curves';
 import { CURVES, MOTIONS, type Motion, type MotionId } from './registry';
 
 /** Every entry as the declared shape, which the `as const` table narrows past its optional fields. */
@@ -207,6 +207,13 @@ function travelSeconds(id: MotionId, share: number): number {
   return d * bezierAt(p[0], p[2], solve(p[1], p[3], share));
 }
 
+/** Where a fling motion (`curves.ts:flingAt`) thrown at `speed`, in shares of its way per duration, stands
+ *  at time share `t`. */
+export function flingProgress(id: MotionId, t: number, speed: number): number {
+  if (curveOf(id) !== 'fling') throw new Error(`${id} is not a fling`);
+  return flingAt(t, speed);
+}
+
 /** Web Animations timing for a timed motion: its length in ms and its CSS curve. */
 export function waapiTiming(id: MotionId): { duration: number; easing: string } {
   return { duration: seconds(id) * 1000, easing: easingCss(id) };
@@ -239,7 +246,7 @@ function stretch([x1, y1, x2, y2]: [number, number, number, number], u0: number,
  *  own progress: `out` runs from the start until the travel has gone its `outShare` and `in` from
  *  when it has gone its `inAt` to its end, each on the stretch of the travel's curve it spans, so a
  *  fade stands where the travel's progress puts it on every frame, as the morph's keyframed fades do
- *  (`primitives/morph.ts`), rather than taking the whole curve again inside its own span. */
+ *  (`primitives/morph`), rather than taking the whole curve again inside its own span. */
 export function fadeTimings(id: MotionId): { in: FadeTiming; out: FadeTiming } {
   const d = seconds(id), shares = fadeShares(id), wait = travelSeconds(id, shares.in), gone = travelSeconds(id, shares.out);
   const p = pointsOf(curveOf(id));

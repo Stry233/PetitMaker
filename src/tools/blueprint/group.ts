@@ -4,15 +4,16 @@
  */
 import { eraseTerrainCommand, paintTerrainCommand, removeObjectCommand } from '../../core/model/command-build';
 import { cloneGridState, cloneTerrain, getCell } from '../../core/model/grid-model';
-import { groupRecipe, liveMembers, mapGroups, prunedGroup, type GroupMembers, type PlacedGroup } from '../../core/model/placed-group';
+import { groupBody, groupRecipe, liveMembers, mapGroups, prunedGroup, type GroupMembers, type PlacedGroup } from '../../core/model/placed-group';
 import { TerrainType, type Command, type GridState, type MacroCoord } from '../../core/model/types';
 import { copyCorners } from '../../core/model/corners';
-import { flipPress, type FlipStep, type FlipTurn } from '../../core/base/coords';
+import type { BlueprintBody } from '../../core/model/blueprint';
+import { flipPress, normQuarters, type FlipStep, type FlipTurn } from '../../core/base/coords';
 import type { Arrangement } from '../../state/clipboard';
 import type { PasteDoor } from '../objects/arrangement';
 import type { GroupRotation } from '../objects/group-rotation';
 import { getCatalogItem } from '../../state/catalog';
-import { getPlacedObjectSize } from '../../state/object-geometry';
+import { getPlacedObjectSize, objectElevation } from '../../state/object-geometry';
 import { heldBy, placeBlueprint, previewBlueprint, quietSink, type BlueprintLaid, type BlueprintPlacement, type BlueprintPreview } from './place';
 
 /** The command that sets a laid cell back to what it held before the group: bare ground, or the
@@ -82,7 +83,7 @@ function takeBackNow(door: PasteDoor, group: PlacedGroup): boolean {
  *  ways, so four turns come back to where they began. */
 export function turnedPlacement(group: PlacedGroup, turn: 1 | -1): BlueprintPlacement {
   const { x, y, w, h } = group.frame;
-  return { at: { x: x + Math.trunc((w - h) / 2), y: y + Math.trunc((h - w) / 2) }, quarters: ((turn % 4) + 4) % 4 };
+  return { at: { x: x + Math.trunc((w - h) / 2), y: y + Math.trunc((h - w) / 2) }, quarters: normQuarters(turn) };
 }
 
 /** Where `group` lands moved whole, its frame's top-left to `at`. */
@@ -97,14 +98,27 @@ export function flippedPlacement(group: PlacedGroup): { p: BlueprintPlacement; t
   return { p: { at: { x: group.frame.x, y: group.frame.y }, ...turn }, turn, flip: next };
 }
 
-/** What `group` would lay as `p` asks (`groupRecipe`), judged on `without`, the map as it would stand
- *  without its standing members (`mapWithout`). */
+/** The body `group`'s standing members make on `state` (`groupBody`), each object at the height it
+ *  stands at there (`objectElevation`): one on the ground at the ground's, a bridge or ramp at its own. */
+export function standingBody(state: GridState, group: PlacedGroup): BlueprintBody {
+  return groupBody(state, group, (o) => objectElevation(state, o));
+}
+
+/** What a turn, a move or a copy of `group` lays on `state` (`groupRecipe`), its members at the height
+ *  they stand at there, as `standingBody` reads them. */
+export function standingRecipe(state: GridState, group: PlacedGroup): BlueprintBody {
+  return groupRecipe(state, group, (o) => objectElevation(state, o));
+}
+
+/** What `group` would lay as `p` asks (`standingRecipe`), judged on `without`, the map as it would stand
+ *  without its standing members (`mapWithout`), which it `moves`. */
 export function previewGroupAt(door: PasteDoor, without: GridState, group: PlacedGroup, p: BlueprintPlacement): BlueprintPreview {
   const on: PasteDoor = {
     state: without, registry: door.registry,
     execute: () => { throw new Error('a preview lays nothing'); }, beginStroke: () => { throw new Error('a preview lays nothing'); },
   };
-  return previewBlueprint(on, groupRecipe(door.state, group), p);
+  const moves = liveMembers(door.state, group).objects.map((o) => o.id);
+  return { ...previewBlueprint(on, standingRecipe(door.state, group), p), moves };
 }
 
 /** The turn `group`, just laid turned by `turn` (clockwise for 1), plays as the object group's rotation
@@ -135,7 +149,7 @@ export function groupFlip(state: GridState, group: PlacedGroup, turn: FlipTurn):
 }
 
 /**
- * Takes `group`'s standing members back and lays its recipe (`groupRecipe`) again as `p` asks (turned
+ * Takes `group`'s standing members back and lays its recipe (`standingRecipe`) again as `p` asks (turned
  * or mirrored inside its frame, at its top-left), as one undo step that keeps the group under its id
  * with what landed, at `flip` in Flip's cycle (where it stood by default). Null, changing nothing,
  * when nothing of it lands.
@@ -145,7 +159,7 @@ export function relayGroup(door: PasteDoor, group: PlacedGroup, p: BlueprintPlac
 }
 
 function relayNow(door: PasteDoor, group: PlacedGroup, p: BlueprintPlacement, flip: PlacedGroup['flip']): BlueprintLaid | null {
-  const body = groupRecipe(door.state, group);
+  const body = standingRecipe(door.state, group);
   const stroke = door.beginStroke();
   let laid: BlueprintLaid;
   try {
@@ -160,10 +174,10 @@ function relayNow(door: PasteDoor, group: PlacedGroup, p: BlueprintPlacement, fl
   return laid;
 }
 
-/** `group` copied whole (BLUE-07): what it would lay now (`groupRecipe`), framed as it stands, with
+/** `group` copied whole (BLUE-07): what it would lay now (`standingRecipe`), framed as it stands, with
  *  the seed its copies record, so a paste lays a new group of the same blueprint under the same names. */
 export function copyGroup(state: GridState, group: PlacedGroup): Arrangement {
-  const body = groupRecipe(state, group);
+  const body = standingRecipe(state, group);
   return {
     members: body.objects.map((o) => ({ ...o, ...(o.corners ? { corners: copyCorners(o.corners) } : null) })),
     w: body.w, h: body.h, origin: { x: group.frame.x, y: group.frame.y },

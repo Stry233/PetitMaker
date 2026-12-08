@@ -11,21 +11,24 @@ import { rotateObject } from '../../tools/objects/actions';
 import { deleteGroup, moveGroup, rotateGroup } from '../../tools/objects/group-actions';
 import { getMapStats } from '../../state/map-stats';
 import { CHUNK_LOAD_LIMIT } from '../../core/game/profile';
+import { catalogLoadValue } from '../../state/catalog';
 
 const flower = (id: string, x: number, y: number): PlacedObject => ({
   id, catalogId: 'flower-protea', position: { x, y }, rotation: 0, elevation: 0,
 });
+/** As many flowers as one region's limit takes. */
+const FITS = Math.floor(CHUNK_LOAD_LIMIT / catalogLoadValue('flower-protea'));
 const cabin = (id: string, x: number, y: number): PlacedObject => ({
   id, catalogId: 'building-forest-cabin', position: { x, y }, rotation: 0, elevation: 0,
 });
 
-/** Fills the first region past its limit with flowers on rows 6 and below, leaving rows 0-5 free. */
+/** Fills the first region two flowers past its limit on rows 6 and below, leaving rows 0-5 free. */
 function overloaded(extra: PlacedObject[] = []): GridState {
   const state = makeState(32, 32);
   for (const o of extra) state.objects.set(o.id, o);
   let i = 0;
   for (let y = 6; y < 16; y++) {
-    for (let x = 0; x < 16 && i < 102; x++, i++) state.objects.set(`f${i}`, flower(`f${i}`, x, y));
+    for (let x = 0; x < 16 && i < FITS + 2; x++, i++) state.objects.set(`f${i}`, flower(`f${i}`, x, y));
   }
   expect(getMapStats(state).chunks.get('0,0')!.load).toBeGreaterThan(CHUNK_LOAD_LIMIT);
   return state;
@@ -81,7 +84,7 @@ describe('V-CHUNK-01 on transforms in an overloaded region', () => {
   });
 
   it('refuses moving an object into another region that it would overload', () => {
-    const full = Array.from({ length: 100 }, (_, i) => flower(`g${i}`, 16 + (i % 16), Math.floor(i / 16)));
+    const full = Array.from({ length: FITS }, (_, i) => flower(`g${i}`, 16 + (i % 16), Math.floor(i / 16)));
     const state = overloaded(full);
     const exec = makeExecutor(state);
     expect(planObjectMove(exec, state, state.objects.get('f0')!, 20, 10).errors.map((e) => e.ruleId)).toEqual(['V-CHUNK-01']);

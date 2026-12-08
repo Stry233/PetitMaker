@@ -14,7 +14,7 @@ Draw the whole ground as one draw_area at scale 3 or 4, a digit per level, each 
 
 4. ROUTE. One main route 3 wide in one material from each arrival point to the plaza and on to the sight, up the terraces on their axes and across the water, with bends and T-junctions, never a grid.
 
-5. DISTRICTS AND STORIES. Read the ground you drew and divide all the open ground into 4 to 6 districts, each at most 72 cells on a side, rectangles that meet the main route and each other edge to edge, each holding one or two of your figures whole. Then load region-kinds and give each district a kind of place its ground suits, no two alike, and a story: what it is and why a visitor goes there, in one sentence. Give each also:
+5. DISTRICTS AND STORIES. Read the ground you drew and divide all the open ground into 4 to 6 districts, each at most {districtSide} cells on a side, rectangles that meet the main route and each other edge to edge, each holding one or two of your figures whole. Then load region-kinds and give each district a kind of place its ground suits, no two alike, and a story: what it is and why a visitor goes there, in one sentence. Give each also:
 - its buildings by catalogId. Each building of the catalogue stands once on the island, so share them out by name and give none to two districts;
 - its species and colours, so that neighbours differ and one species ties the route from the arrival to the sight.
 Every district is ordered, not natural, and designed to its edges.

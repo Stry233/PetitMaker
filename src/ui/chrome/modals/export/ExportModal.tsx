@@ -88,7 +88,6 @@ export function ExportPanel(
     setOptions(openingExportOptions());
   }
   // The title and description are the map's own notes, shared with the JSON export and the share code.
-  useEditorStore((s) => s.gridState?.notes);
   const attribution = useAttribution(open);
   const notes = attribution.notes;
   const notesKey = JSON.stringify(notes);

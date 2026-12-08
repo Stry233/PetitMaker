@@ -178,9 +178,10 @@ export interface ToolOverlay {
   showObjectMove(destinations: readonly PlacedObject[], valid: boolean): void;
   /** One body per member at its own position, all sharing one validity tint (the group form of
    *  `showPlacementGhost`). With `onBuilt` each member stands at its own elevation rather than on
-   *  the map's surface, for terrain the same placement builds (its `blocks`). Replaces whatever the
-   *  last call drew. */
-  showGroupPlacementGhost(members: readonly PlacementGhost[], valid: boolean, onBuilt?: boolean): void;
+   *  the map's surface, for terrain the same placement builds (its `blocks`). `moves` names the
+   *  standing objects the placement takes up to lay again as `members` (a placed group moved whole).
+   *  Replaces whatever the last call drew. */
+  showGroupPlacementGhost(members: readonly PlacementGhost[], valid: boolean, onBuilt?: boolean, moves?: readonly string[]): void;
   /** The note the next press would lay (a measurement end, a route point or segment, a tag chip),
    *  drawn as the notes layer draws it at a ghost's strength; `label` is a chip's drawn tag text.
    *  Replaces whatever the last call drew; cleared by clearGhost. */

@@ -15,7 +15,6 @@
  */
 import { useEffect } from 'react';
 import { anyOverlayOpen } from '../../platform/channels/overlay-state';
-import { isHeldCommandKey } from '../../state/keymap/held';
 
 /** The attribute `animations.css` reads, on the document element. */
 const FOCUS_SOURCE_ATTR = 'data-focus-source';
@@ -33,8 +32,9 @@ export const FIELD_INPUT_CLASS = 'pw-field-input';
 
 type FocusSource = 'pointer' | 'keyboard' | 'program';
 
-/** Stamp every focus with what put it there, until the returned stop runs. */
-function trackFocusSource(root: HTMLElement = document.documentElement): () => void {
+/** Stamp every focus with what put it there, until the returned stop runs. `isHeldKey` tells a held
+ *  command's key (`state/keymap/held.ts:isHeldCommandKey`), which the caller passes. */
+function trackFocusSource(isHeldKey: (e: KeyboardEvent) => boolean, root: HTMLElement = document.documentElement): () => void {
   let armed: FocusSource | null = null;
   const onPointer = () => {
     armed = 'pointer';
@@ -42,7 +42,7 @@ function trackFocusSource(root: HTMLElement = document.documentElement): () => v
   };
   const onKey = (e: KeyboardEvent) => {
     // Pointer-focused buttons retain focus; a held command's key (Space pans) is not another click.
-    if (isHeldCommandKey(e) && !anyOverlayOpen() && root.getAttribute(FOCUS_SOURCE_ATTR) === 'pointer'
+    if (isHeldKey(e) && !anyOverlayOpen() && root.getAttribute(FOCUS_SOURCE_ATTR) === 'pointer'
       && e.target instanceof HTMLButtonElement) e.preventDefault();
     armed = 'keyboard';
   };
@@ -60,6 +60,6 @@ function trackFocusSource(root: HTMLElement = document.documentElement): () => v
 }
 
 /** Stamp every focus with what put it there, for as long as the caller is mounted. */
-export function useFocusSource(): void {
-  useEffect(() => trackFocusSource(), []);
+export function useFocusSource(isHeldKey: (e: KeyboardEvent) => boolean): void {
+  useEffect(() => trackFocusSource(isHeldKey), [isHeldKey]);
 }

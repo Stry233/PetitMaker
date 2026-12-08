@@ -50,7 +50,7 @@ export function markRect(mask: Uint8Array, rect: Rect, W: number, H: number): vo
  * reserved: the streets were planned on the plates and ride them.
  */
 export function flatReservation(
-  template: MapTemplate, plan: DesignPlan, anchors: AnchorPlan, streets: StreetPlan, grass: Uint8Array,
+  template: MapTemplate, plan: DesignPlan, anchors: AnchorPlan, streets: StreetPlan, paintable: Uint8Array,
 ): Uint8Array {
   const W = template.width, H = template.height;
   const core = new Uint8Array(W * H);
@@ -96,7 +96,7 @@ export function flatReservation(
     }
   }
   // Nothing off the buildable planet is touched either, so a later pass can read one mask.
-  for (let i = 0; i < out.length; i++) if (!grass[i]) out[i] = 1;
+  for (let i = 0; i < out.length; i++) if (!paintable[i]) out[i] = 1;
   return out;
 }
 
@@ -106,7 +106,7 @@ export function flatReservation(
  *  for streets and lots, and the cells an earlier pass already raised. */
 interface RaiseGround {
   t: TerrainPlan;
-  grass: Uint8Array;
+  paintable: Uint8Array;
   flat: Uint8Array;
   raised: Uint8Array;
 }
@@ -216,7 +216,7 @@ function liftRect(t: TerrainPlan, raised: Uint8Array, rect: Rect, tier: number, 
  * neighborhood are excluded so erosion cannot create an uncapped water face.
  */
 export function erodeSeams(g: RaiseGround, seed: number): void {
-  const { t, grass, flat, raised } = g;
+  const { t, paintable, flat, raised } = g;
   const noise = valueNoise01((seed ^ 0x5ea3) >>> 0);
   const W = t.width, H = t.height;
   for (let pass = 0; pass < SEAM_BITE_MAX; pass++) {
@@ -224,7 +224,7 @@ export function erodeSeams(g: RaiseGround, seed: number): void {
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
         const i = flatIndex(x, y, W);
-        if (!grass[i] || flat[i] || raised[i] || t.water[i]! >= 0) continue;
+        if (!paintable[i] || flat[i] || raised[i] || t.water[i]! >= 0) continue;
         const here = t.tier[i]!;
         if (here <= 0) continue;
         if (noise(x / SEAM_NOISE_SPAN, y / SEAM_NOISE_SPAN) < SEAM_BITE_FROM + pass * SEAM_BITE_STEP) continue;
@@ -235,7 +235,7 @@ export function erodeSeams(g: RaiseGround, seed: number): void {
           const nx = x + dx, ny = y + dy;
           if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
           const j = flatIndex(nx, ny, W);
-          if (!grass[j] || t.water[j]! >= 0) continue;
+          if (!paintable[j] || t.water[j]! >= 0) continue;
           const there = t.tier[j]!;
           if (there < here && there > target) target = there;
         }
@@ -330,14 +330,14 @@ function largestClear(g: RaiseGround, rect: Rect): Rect | null {
  * and a place raised beside one of those is the difference between a terrace and a repaired-away hole.
  */
 function clearGround(g: RaiseGround, rect: Rect, lift = 1): boolean {
-  const { t, grass, flat, raised } = g;
+  const { t, paintable, flat, raised } = g;
   if (rect.w < 1 || rect.h < 1) return false;
   const tier = t.tier[flatIndex(rect.x, rect.y, t.width)]!;
   for (let y = rect.y; y < rect.y + rect.h; y++) {
     for (let x = rect.x; x < rect.x + rect.w; x++) {
       if (x < 0 || y < 0 || x >= t.width || y >= t.height) return false;
       const i = flatIndex(x, y, t.width);
-      if (!grass[i] || flat[i] || raised[i] || t.water[i]! >= 0 || t.tier[i] !== tier) return false;
+      if (!paintable[i] || flat[i] || raised[i] || t.water[i]! >= 0 || t.tier[i] !== tier) return false;
     }
   }
   for (let y = rect.y - 1; y <= rect.y + rect.h; y++) {
@@ -358,7 +358,7 @@ function clearGround(g: RaiseGround, rect: Rect, lift = 1): boolean {
 export function raiseRings(
   g: RaiseGround, plan: DesignPlan, ground: ReadonlyMap<string, KitGround>, ceiling: number,
 ): Rect[] {
-  const { t, grass, flat, raised } = g;
+  const { t, paintable, flat, raised } = g;
   const out: Rect[] = [];
   for (const region of plan.regions) {
     if (!ground.get(region.id)?.ring) continue;
@@ -375,7 +375,7 @@ export function raiseRings(
           || y < lot.y + RING_W || y >= lot.y + lot.h - RING_W;
         if (!onBorder || onEntrySide(lot, region.orientation, x, y)) continue;
         const i = flatIndex(x, y, t.width);
-        if (!grass[i] || flat[i] || t.water[i]! >= 0) continue;
+        if (!paintable[i] || flat[i] || t.water[i]! >= 0) continue;
         if (raised[i] || t.tier[i]! >= ceiling) clear = false;
         else border.push(i);
       }
@@ -402,7 +402,7 @@ function onEntrySide(lot: Rect, entry: Direction, x: number, y: number): boolean
 
 /** The sunken court (a Chinese-style sunken courtyard in a bamboo grove): the middle of a place dropped one tier. */
 export function sinkCourts(
-  t: TerrainPlan, grass: Uint8Array, flat: Uint8Array, plan: DesignPlan,
+  t: TerrainPlan, paintable: Uint8Array, flat: Uint8Array, plan: DesignPlan,
   ground: ReadonlyMap<string, KitGround>,
 ): Rect[] {
   const out: Rect[] = [];
@@ -418,7 +418,7 @@ export function sinkCourts(
       for (let x = rect.x; x < rect.x + rect.w; x++) {
         if (cut(x, y)) continue;
         const i = flatIndex(x, y, t.width);
-        if (!grass[i] || flat[i] || t.tier[i]! < 1 || t.water[i]! >= 0) continue;
+        if (!paintable[i] || flat[i] || t.tier[i]! < 1 || t.water[i]! >= 0) continue;
         t.tier[i] = t.tier[i]! - 1;
         sunk++;
       }

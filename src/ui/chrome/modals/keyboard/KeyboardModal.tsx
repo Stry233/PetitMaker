@@ -27,10 +27,9 @@ import { useTransition } from '../../../design/motion/use-motion';
 import { useWindow, type WindowProps } from '../use-window';
 import { useScrollFadeBoth } from '../../../primitives/scroll-fade';
 import { useWheelToHorizontal } from '../../../primitives/wheel-horizontal';
-import { showToast } from '../../../../platform/channels/toast-bus';
-import { downloadKeymap, readKeymapFile } from '../../../../editor/export/files';
+import { downloadKeymap, readKeymapText } from '../../../../editor/export/files';
 import { COMMANDS, COMMAND_BY_ID, type EditorCommand } from '../../../../editor/commands/commands';
-import { pressCommand } from '../../../../editor/commands/run';
+import { pressCommand, runCommand } from '../../../../editor/commands/run';
 import { aliasIndex, bindingIndex, comboChanged, commandNameMatches, effectiveCombo, detectPreset, reverseCombos } from '../../../../state/keymap/resolve';
 import { useKeybinds } from '../../../../state/keymap/store';
 import { comboFromEvent, prettyCombo } from '../../../../platform/input/combo';
@@ -94,9 +93,6 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
   const toolbar = useToolbarContext();
   const overrides = useKeybinds((s) => s.overrides);
   const rebind = useKeybinds((s) => s.rebind);
-  const clear = useKeybinds((s) => s.clear);
-  const restoreDefault = useKeybinds((s) => s.restoreDefault);
-  const applyBinds = useKeybinds((s) => s.applyBinds);
 
   const [layer, setLayer] = useState<Layer>(BASE_LAYER);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -137,9 +133,8 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
 
   const onExport = (): void => downloadKeymap(overrides);
   const onImportFile = async (file: File): Promise<void> => {
-    const res = await readKeymapFile(file);
-    if (res.ok && res.binds) { applyBinds(res.binds, res.overrides); setSelectedId(null); showToast(t('kbd.imported'), 'info'); }
-    else showToast(t('kbd.import_failed'), 'error');
+    const text = await readKeymapText(file);
+    if ((await runCommand('keymap.import', { text: text ?? '' })).ok) setSelectedId(null);
   };
   const keymapFile = useFilePick({ accept: JSON_ACCEPT, onFile: (f) => { void onImportFile(f); } });
 
@@ -199,9 +194,9 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
           {recording ? t('kbd.recording') : selCombo ? prettyCombo(selCombo) : t('kbd.unbound')}
         </span>
         <Pill variant="active" style={pillPad} onClick={() => { setNote(null); setRecording(true); }}>{t('kbd.record')}</Pill>
-        <Pill on="inset" style={pillPad} disabled={clearOff} onClick={() => { clear(selected.id); setNote(null); }}>{t('kbd.clear')}</Pill>
+        <Pill on="inset" style={pillPad} disabled={clearOff} onClick={() => { pressCommand('keymap.clear', { command: selected.id }); setNote(null); }}>{t('kbd.clear')}</Pill>
         <Pill on="inset" style={pillPad} disabled={resetOff}
-          onClick={() => { restoreDefault(selected.id, toolbar); setNote(null); }}
+          onClick={() => { pressCommand('keymap.restore', { command: selected.id, toolbar }); setNote(null); }}
         >{t('kbd.reset')}</Pill>
         {aside && <span style={{ ...roleFont('note'), color: skin.muted, fontFamily: font.family }}>{aside}</span>}
       </div>

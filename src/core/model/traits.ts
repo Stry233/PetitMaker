@@ -111,6 +111,14 @@ export const ridesTables = (item: CatalogItem | undefined | null): boolean => st
 /** Whether the item is a rug (`rug`), which other objects may stand on; false for a missing item. */
 export const isRug = (item: CatalogItem | undefined | null): boolean => !!item && hasTrait(item, 'rug');
 
+/** Whether the item is a fence that joins the same item's fences around it (`joinsSameItem`); false
+ *  for a missing item. */
+export const joinsSameItem = (item: CatalogItem | undefined | null): boolean => !!item && hasTrait(item, 'joinsSameItem');
+
+/** Whether a joining fence joins its four side neighbours alone, never a diagonal one (`joinsSameItem`'s
+ *  `sidesOnly`); false for any other item. */
+export const joinsSidesOnly = (item: CatalogItem | undefined | null): boolean => findTrait(item, 'joinsSameItem')?.sidesOnly === true;
+
 /** Whether the item is a crossing: a bridge or a ramp, which detects its own site and may stand over coatings. */
 export const isCrossing = (item: CatalogItem | undefined | null): boolean => isBridge(item) || isRamp(item);
 

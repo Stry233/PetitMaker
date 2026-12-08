@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { helpTranslations, loadHelpTables, loadLocale, localeTablesVersion, onLocaleTables, translations } from './translations';
 import { useEditorStore } from '../state/store';
 import { landmarkItem } from '../state/catalog';
@@ -106,15 +106,28 @@ export function translate<K extends TextKey>(key: K, params?: ParamsFor<K>): str
   return translateFor(useEditorStore.getState().locale, key, params);
 }
 
+/** The translator for `locale` as the loaded tables stand, kept per locale until a table arrives, so a
+ *  table that lands after the locale was chosen gives every reader a new translator. */
+const translators = new Map<Locale, { tables: number; t: Translate }>();
+function currentTranslator(locale: Locale): Translate {
+  const tables = localeTablesVersion();
+  const held = translators.get(locale);
+  if (held && held.tables === tables) return held.t;
+  const t = translatorFor(locale);
+  translators.set(locale, { tables, t });
+  return t;
+}
+
 export function I18nProvider({ children }: { children: ReactNode }) {
   const locale = useEditorStore((s) => s.locale);
-  const tables = useSyncExternalStore(onLocaleTables, localeTablesVersion, localeTablesVersion);
+  const current = useCallback(() => currentTranslator(locale), [locale]);
+  const t: Translate = useSyncExternalStore(onLocaleTables, current, current);
   useEffect(() => { loadLocale(locale).catch(() => {}); }, [locale]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- a table that arrives after the locale was chosen must give every reader a new translator
-  const t: Translate = useMemo(() => translatorFor(locale), [locale, tables]);
-  // The deployment owns the document head; a saved editor locale applies only to the app subtree.
+  // The served head keeps the deployment's language for crawlers; the live page declares the one it
+  // shows, windows portalled outside the root included, or the browser offers to translate it, and a
+  // translation rewrites text nodes React owns.
   useEffect(() => {
-    document.getElementById('root')?.setAttribute('lang', localeTag(locale));
+    document.documentElement.setAttribute('lang', localeTag(locale));
   }, [locale]);
   return <I18nContext.Provider value={t}>{children}</I18nContext.Provider>;
 }

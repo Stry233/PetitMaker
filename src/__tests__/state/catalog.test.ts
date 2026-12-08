@@ -22,12 +22,12 @@ describe('a disabled catalog item', () => {
  *  tests read from the catalog rather than repeat. */
 describe('in-game item facts', () => {
   it.each([
-    ['building-myhouse', 5, 4],
+    ['building-myhouse', 5, 5],
     ['building-pine-cabin', 5, 4],
     ['building-peach-cabin', 5, 4],
-    ['building-bamboo-cabin', 5, 5],
-    ['building-plush-cabin', 5, 5],
-    ['facility-pavilion', 6, 5],
+    ['building-bamboo-cabin', 5, 4],
+    ['building-plush-cabin', 5, 4],
+    ['facility-pavilion', 6, 4],
   ] as const)('%s is %i wide and %i deep', (id, width, height) => {
     const item = getCatalogItem(id)!;
     expect([item.width, item.height]).toEqual([width, height]);

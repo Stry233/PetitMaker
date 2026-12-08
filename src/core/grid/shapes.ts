@@ -1,7 +1,7 @@
 /*
  * The figures the paint tools, the region brush, Smart Build, the agent's terraform tools and the
  * Help figures lay, as cells: the brush footprint, 4-connected lines, rectangles, circles, ellipses, polygons and the
- * anchor-chain spline's spine. Pure and map-free.
+ * anchor-chain spline's spine, and a one-cell trace of a path or of an area's edge. Pure and map-free.
  */
 import { splineSamples, type CurveAnchor } from '../base/spline';
 import type { MacroCoord } from '../base/coords';
@@ -190,6 +190,38 @@ export function splineCells(anchors: readonly CurveAnchor[], width: number): Mac
   return expandLine(splinePath(anchors), width);
 }
 
+/** How a trace one cell wide links its cells: along sides alone, or across corners too. */
+export type CellLink = 'sides' | 'corners';
+
+const touchAtCorner = (a: MacroCoord, b: MacroCoord): boolean => Math.abs(a.x - b.x) === 1 && Math.abs(a.y - b.y) === 1;
+
+/** A path whose consecutive cells share a side, linked as `link` asks: as it is along sides, or
+ *  across corners with each cell dropped whose neighbours on the path touch at a corner, so a slant
+ *  runs in single diagonal steps. Every cell but the last is fixed once the cell after it is known,
+ *  so tracing a path that grows gives what tracing its earlier part gave, short of its last cell. */
+export function tracePath(path: readonly MacroCoord[], link: CellLink): MacroCoord[] {
+  if (link === 'sides' || path.length < 3) return [...path];
+  const out: MacroCoord[] = [path[0]!];
+  for (let i = 1; i < path.length; i++) {
+    const next = path[i + 1];
+    if (next && touchAtCorner(out[out.length - 1]!, next)) continue;
+    out.push(path[i]!);
+  }
+  return out;
+}
+
+const SIDE_STEPS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const RING_STEPS: readonly (readonly [number, number])[] = [...SIDE_STEPS, [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+/** The edge of the area `cells`, one cell wide and linked as `link` asks, in the area's order: along
+ *  sides, each cell with any of its eight neighbours outside the area; across corners, each with a
+ *  side neighbour outside. */
+function outlineCells(cells: readonly MacroCoord[], link: CellLink): MacroCoord[] {
+  const inside = new Set(cells.map((c) => cellKey(c.x, c.y)));
+  const steps = link === 'sides' ? RING_STEPS : SIDE_STEPS;
+  return cells.filter((c) => steps.some(([dx, dy]) => !inside.has(cellKey(c.x + dx, c.y + dy))));
+}
+
 /** The drag shapes a tool can lay or take back by dragging a box out. */
 export type DragShapeKind = 'line' | 'rect' | 'circle';
 
@@ -198,16 +230,19 @@ export type DragShapeKind = 'line' | 'rect' | 'circle';
  * different figures, and so the eraser takes back exactly the shape the brush lays.
  *
  * `brushSize` widens a line only: a rectangle and a circle are the size they were dragged out to.
+ * With `outline`, a rectangle or circle is its edge alone (`outlineCells`); a line is unchanged.
  */
 export function dragShapeCells(
-  shape: DragShapeKind, origin: MacroCoord, end: MacroCoord, brushSize: number,
+  shape: DragShapeKind, origin: MacroCoord, end: MacroCoord, brushSize: number, outline?: CellLink,
 ): MacroCoord[] {
   switch (shape) {
     case 'line': return expandLine(line4(origin.x, origin.y, end.x, end.y), brushSize);
-    case 'rect': return rectCells(origin, end);
-    case 'circle': return circleCells(origin, Math.abs(end.x - origin.x), Math.abs(end.y - origin.y));
+    case 'rect': return outlined(rectCells(origin, end), outline);
+    case 'circle': return outlined(circleCells(origin, Math.abs(end.x - origin.x), Math.abs(end.y - origin.y)), outline);
   }
 }
+
+const outlined = (cells: MacroCoord[], outline: CellLink | undefined): MacroCoord[] => (outline ? outlineCells(cells, outline) : cells);
 
 /** The same figure as row spans, for a preview that must not expand a map-size drag to a cell list.
  *  A line has no span form (it is not row-convex), so it is built as cells and left to the caller. */

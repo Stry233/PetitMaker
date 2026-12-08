@@ -10,7 +10,7 @@
 
 import { CommandType, TerrainType, type Command } from './types';
 import { copyCorners, sameCorners } from './corners';
-import { OFF_MAP_ZONE, type CellZone } from '../game/zones';
+import { OFF_MAP_ZONE, isBuildableZone, type CellZone } from '../game/zones';
 import type { GridState, MacroCell, MacroCoord, MapTemplate, ObjectsDelta, PlacedObject, TerrainCell } from './types';
 import { TERRAIN_GRID, PLACEMENT_GRID } from '../game/profile';
 import type { GridId } from '../grid/grids';
@@ -40,6 +40,11 @@ export function createGrid(template: MapTemplate): MacroCell[][] {
 }
 
 /** Returns null for out-of-bounds coordinates. Never throws. */
+/** Whether `state`'s cell (x, y) is on the map and its zone buildable, as the cell holds it now. */
+export function buildableAt(state: { cells: MacroCell[][] }, x: number, y: number): boolean {
+  return isBuildableZone(getCell(state.cells, x, y)?.zone);
+}
+
 export function getCell(cells: MacroCell[][], x: number, y: number): MacroCell | null {
   const row = cells[y];
   if (!row) return null;
@@ -131,6 +136,16 @@ export function scratchGrid(state: GridState, cells: readonly MacroCoord[]): Gri
       rows.set(y, row);
     }
     row[x] = cloneCell(src);
+  }
+  return scratch;
+}
+
+/** A `scratchGrid` copy of `state` with each of `cells` holding its `terrain` (null is bare ground). */
+export function scratchWithTerrain(state: GridState, cells: readonly (MacroCoord & { terrain: TerrainCell | null })[]): GridState {
+  const scratch = scratchGrid(state, cells);
+  for (const c of cells) {
+    const cell = scratch.cells[c.y]?.[c.x];
+    if (cell) cell.terrain = c.terrain;
   }
   return scratch;
 }

@@ -82,25 +82,26 @@ const REFINE = 24;      // bisection iterations for a sub-millimeter hit point
 
 export function pickSurface(state: GridState, origin: Vec3, dir: Vec3): SurfacePick | null {
   const at = (t: number): Vec3 => ({ x: origin.x + dir.x * t, y: origin.y + dir.y * t, z: origin.z + dir.z * t });
-  const below = (p: Vec3): SurfaceAt | null => {
-    const s = surfaceAt(state, p.x, p.z);
-    return s && p.y <= s.h ? s : null;
+  /** Whether the ray's point at `t` is at or under the surface there. */
+  const below = (t: number): boolean => {
+    const s = surfaceAt(state, origin.x + dir.x * t, origin.z + dir.z * t);
+    return !!s && origin.y + dir.y * t <= s.h;
   };
 
   // The origin may start under the surface (a camera dived into a hill): step
   // out of it first so the pick lands on the next surface ahead.
   let t0 = 0;
-  while (t0 < MAX_DIST && below(at(t0))) t0 += STEP;
+  while (t0 < MAX_DIST && below(t0)) t0 += STEP;
 
   for (let t = t0 + STEP; t <= MAX_DIST; t += STEP) {
-    if (!below(at(t))) continue;
+    if (!below(t)) continue;
     // Bisection between the last above-sample and this below-sample pins the
     // crossing; classify at the refined point, nudged just past the crossing
     // so wall hits attribute to the column entered.
     let lo = t - STEP, hi = t;
     for (let i = 0; i < REFINE; i++) {
       const mid = (lo + hi) / 2;
-      if (below(at(mid))) hi = mid; else lo = mid;
+      if (below(mid)) hi = mid; else lo = mid;
     }
     const p = at(hi);
     const s = surfaceAt(state, p.x, p.z);

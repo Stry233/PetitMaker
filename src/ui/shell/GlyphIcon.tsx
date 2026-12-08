@@ -3,7 +3,7 @@
  * box; the rail and the terrain bar share it.
  */
 import type { Glyph } from './frame';
-import { apparentSize, opticalCentre } from './frame';
+import { apparentSize, opticalCentre } from './glyph-metrics';
 
 /** `size` is how big the drawing reads: it is scaled by its measured ink and shifted so the ink balances on centre. */
 export function GlyphIcon({ glyph, size, flip }: { glyph: Glyph; size: number; flip?: boolean }) {

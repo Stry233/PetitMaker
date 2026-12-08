@@ -17,7 +17,7 @@ import type { CameraAngle, View2dCamera, ViewCameras } from '../../state/view-ca
 import { paintSpinRing } from '../../view/shared/overlay/selection-paint';
 import { singleSelection } from '../../state/selection';
 import { useEditorStore } from '../../state/store';
-import { layerNumbersShown } from '../../state/layer-utils';
+import { layerNumbersDrawn } from '../../state/layer-utils';
 import type { GridState, MacroCoord, PlacedObject } from '../../core/model/types';
 import { captureMapStills } from '../../view/map3d/capture/stills';
 import type { Rect } from '../../core/grid/rect';
@@ -103,7 +103,7 @@ export const host = {
         if (!view || !s.gridState) return;
         const sel = singleSelection(s.selection);
         if (sel?.kind === 'object' && sel.id === id) {
-          paintSpinRing(view.overlay, s.gridState, id, eased, layerNumbersShown(s));
+          paintSpinRing(view.overlay, s.gridState, id, eased, layerNumbersDrawn(s));
         }
       };
       getActiveView()?.animateRotation(id, from, to, onFrame);

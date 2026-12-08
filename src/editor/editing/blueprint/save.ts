@@ -6,7 +6,7 @@ import { blueprintThumbs, MY_FOLDER, type BlueprintRecord, type ThumbView } from
 import { newBlueprintId, type BlueprintLibrary } from '../../../io/storage/blueprint-library';
 import { APP_VERSION } from '../../../platform/build/build-info';
 import { writePref } from '../../../platform/storage/prefs';
-import { blueprintSavable } from '../../../state/slices/shell';
+import { blueprintSavable } from '../../../state/tour-gates';
 import { useEditorStore } from '../../../state/store';
 import { captureBlueprint, type CaptureRefusal } from '../../../tools/blueprint';
 import { adaptedFrom, authorAllowed, lastBlueprintAuthor, originFor, seedOf } from './authorship';
@@ -61,8 +61,9 @@ export function saveAllowed(fields: SaveFields, approved: { readonly name: boole
   return (fields.name.trim() === '' || approved.name) && (fields.anonymous || approved.author) && !saving;
 }
 
-/** Captures `draft.frame` of `state`, draws its thumbnails and saves it into `library` naming
- *  `origin` as adapted from unless the saver is that author; the record as stored, or why the frame was refused. */
+/** Captures `draft.frame` of `state`, draws its thumbnails, keeps their framing and saves it into
+ *  `library` naming `origin` as adapted from unless the saver is that author; the record as stored, or
+ *  why the frame was refused. */
 export async function saveBlueprintTo(
   library: BlueprintLibrary, state: GridState, draft: BlueprintDraft, origin: string | null,
 ): Promise<BlueprintRecord | CaptureRefusal> {
@@ -73,6 +74,7 @@ export async function saveBlueprintTo(
     origin: adaptedFrom(origin, draft.author),
     savedAt: Date.now(), appVersion: APP_VERSION, body: out.body,
     thumbs: await blueprintThumbs(out.body, state.template, draft.framing),
+    ...(draft.framing ? { framing: { ...draft.framing, template: state.template.id } } : {}),
   };
   await library.save(record);
   return library.records().find((r) => r.id === record.id) ?? record;

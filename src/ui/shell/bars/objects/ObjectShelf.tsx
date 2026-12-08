@@ -8,6 +8,7 @@
  * of cards, folding to the armed card once one is armed so the map is free. While a finger carries a
  * card off the row, the band shows only the line saying a release over it puts the card back.
  */
+import type { MotionId } from '../../../design/motion/registry';
 import { ShelfSearchField } from './ShelfSearchField';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
@@ -19,7 +20,7 @@ import { roleSize } from '../../../design/text-weight';
 import { RAIL, SHELF_SCALE, SHELF_TABS } from '../../units';
 import { CardNameBubble, TILE_NAME_H, type CardNameReach } from '../CardNameBubble';
 import { useTouchMode } from '../../../design/input-mode';
-import { centreIn } from '../row-scroll';
+import { centreSpanIn } from '../row-scroll';
 import { useBarSurface } from '../bar-panel';
 import { CarryCancel } from './CarryCancel';
 import { ItemCard, SmartCard } from './ItemCard';
@@ -28,7 +29,7 @@ import { ShelfBrushButton } from './ShelfBrushButton';
 import { ROW, SCROLL, SEARCH, SHELF_BOX, searchFolds, tabRowGap, twoNamesWide } from './object-shelf';
 import { ShelfSearchPill, underOpenSearch } from './ShelfSearchPill';
 import { plateShapeEdge } from '../../../design/tokens';
-import { PAIR_GAP } from '../generate/generate-shelf';
+import { PAIR_GAP } from '../shelf-card';
 import { useEditorStore } from '../../../../state/store';
 import { unfoldObjectShelf } from '../../../../editor/editing/object-shelf';
 import { ExplorerKept, UnfoldingShelf } from '../explorer/UnfoldingShelf';
@@ -41,15 +42,23 @@ import { NoMatch, ShelfCategoryTabs, useObjectShelf, type ObjectShelfModel, type
 import { useFrameZoom } from '../../use-frame-zoom';
 import { useFrameLayout, usePlanGlide, useRailClearance } from '../../frame-layout';
 import { LANDSCAPE_BAR } from '../../frame-plan';
-import { cssMotion, seconds } from '../../../design/motion';
+import { cssMotion } from '../../../design/motion';
+import { useAfterMotion } from '../../../primitives/use-after-motion';
 import { ShelfScrollbar, useShelfScrollbar } from '../ShelfScrollbar';
 import { TAB_ROW, namesIndent } from '../ShelfTabs';
 import { helpTargetAttr } from '../../../session/help-targets';
 import { useObservedSize } from '../../../primitives/use-observed-size';
 import { useMorph, useMorphGroup } from '../../../primitives/morph';
+import { useWindowRange } from '../../../primitives/use-window-range';
 
 /** The card row's id, which its scrollbar names as what it scrolls. */
 const ROW_ID = 'shell-shelf-row';
+
+/** How the wide shelf unfolds into its explorer and folds back. */
+export const OBJECT_UNFOLD: MotionId = 'objects.explorer.unfold';
+
+/** Past the search grow motion's length before the round button stands in for the folded field, in ms. */
+const SEARCH_ROUND_SLACK_MS = 50;
 
 /** The shelf under its own scale; the body reads `usePx` for its own measurements, so the scale wraps it. */
 export function ObjectShelf(props: ObjectShelfProps = {}) {
@@ -101,7 +110,7 @@ function WideObjectShelf({ model }: { model: ObjectShelfModel }) {
   return (
     <UnfoldingShelf surface={surface} unfolded={unfolded} change={unfolded ? `unfolded|${view}` : 'folded'}
       changing={() => (wasUnfolded.current !== unfolded ? 'unfold' : 'arrange')}
-      unfold="objects.explorer.unfold" arrange={{ motion: 'objects.explorer.arrange', view: objectsViewIn }}
+      unfold={OBJECT_UNFOLD} arrange={{ motion: 'objects.explorer.arrange', view: objectsViewIn }}
       {...(unfoldable ? { onPull: () => unfoldObjectShelf(true) } : {})}>
       {(height) => (
         <>
@@ -150,17 +159,23 @@ function ObjectRow({ model, unfoldable, fromRest }: { model: ObjectShelfModel; u
   // A narrower result can leave the row scrolled past its end, and the hovered name's card is gone.
   // The wheel glides the row itself (`primitives/scroll-input.ts:wheelGlider`).
   const scroll = useShelfScrollbar(rowRef, { id: ROW_ID, content: [items.length, model.tab], reset: `${model.tab}|${query}` });
-  const { scrollLeft } = scroll;
+  const scrollLeft = scroll.offset;
   useEffect(() => setReached(null), [model.tab, query]);
+  // Only the cards near the row's view stand in the page, the planting card first among them; the
+  // window's width, before the row has one, is the window's.
+  const leads = model.patch ? 1 : 0;
+  const cards = useWindowRange(rowRef, {
+    count: items.length + leads, axis: 'x', reset: reelKey,
+    guess: layout ? { stride: px(ROW.card) + px(ROW.gap), lead: px(ROW.pad), per: 1, view: layout.width } : null,
+  });
 
   useEffect(() => {
     const row = rowRef.current;
-    if (!revealing || !row) return;
-    const card = Array.from(row.querySelectorAll<HTMLElement>('[data-catalog-id]')).find(el => el.dataset.catalogId === revealing);
-    if (!card) return;
-    centreIn(row, card, 'x');
+    const index = revealing ? items.findIndex((item) => item.id === revealing) : -1;
+    if (index < 0 || !row) return;
+    centreSpanIn(row, cards.at(index + leads), px(ROW.card), 'x');
     revealed();
-  }, [revealing, items, revealed]);
+  }, [revealing, items, revealed, cards, leads, px]);
 
   // Where the names start past the character the row is shortest, and a tab's gap of air keeps their
   // fade clear of the group.
@@ -187,13 +202,10 @@ function ObjectRow({ model, unfoldable, fromRest }: { model: ObjectShelfModel; u
   }, []);
   const [round, setRound] = useState(false);
   const atOnce = !glides || reduced || query !== '';
-  useEffect(() => {
-    if (!folds) { setRound(false); return undefined; }
-    if (atOnce) { setRound(true); return undefined; }
-    // A width that does not change fires no transition end; the motion's own length stands in for it.
-    const late = setTimeout(() => setRound(true), seconds('shelf.search.expand') * 1000 + 50);
-    return () => clearTimeout(late);
-  }, [folds, atOnce]);
+  useEffect(() => { if (!folds) setRound(false); }, [folds]);
+  // A width that does not change fires no transition end, so the motion's own length stands in for
+  // it, with slack for the transition starting at the next style pass rather than at this commit.
+  useAfterMotion(folds ? true : null, 'shelf.search.expand', atOnce, () => setRound(true), SEARCH_ROUND_SLACK_MS);
   const fieldShows = !folds || !round;
   // A query typed before the field folded stays in sight.
   const searchShown = folds && (searchOpen || query !== '');
@@ -310,12 +322,12 @@ function ObjectRow({ model, unfoldable, fromRest }: { model: ObjectShelfModel; u
             <motion.div
               key={reelKey}
               {...swap.reel}
-              style={{ display: 'flex', alignItems: 'center', gap: px(ROW.gap), flex: 'none' }}
+              style={{ display: 'flex', alignItems: 'center', gap: px(ROW.gap), flex: 'none', paddingLeft: cards.before, paddingRight: cards.after }}
             >
               {/* The planting card stands first, only in the categories it plants and never in a search. */}
               {/* A narrowed shelf offers no planting card: a patch is not an item a caller can use. */}
-              {model.patch ? (
-                <span {...piece(itemPiece(null))} style={{ display: 'flex', flex: 'none' }}>
+              {model.patch && cards.start === 0 ? (
+                <span {...piece(itemPiece(null))} {...cards.mark(0)} style={{ display: 'flex', flex: 'none' }}>
                   <SmartCard
                     selected={model.patch.selected}
                     onToggle={model.patch.onToggle}
@@ -324,8 +336,8 @@ function ObjectRow({ model, unfoldable, fromRest }: { model: ObjectShelfModel; u
                   />
                 </span>
               ) : null}
-              {items.map((item) => (
-                <span key={item.id} {...piece(itemPiece(item.id))} style={{ display: 'flex', flex: 'none' }}>
+              {items.slice(Math.max(0, cards.start - leads), Math.max(0, cards.end - leads)).map((item, i) => (
+                <span key={item.id} {...piece(itemPiece(item.id))} {...cards.mark(Math.max(cards.start, leads) + i)} style={{ display: 'flex', flex: 'none' }}>
                   <ItemCard
                     item={item}
                     placed={counts?.get(item.id) ?? 0}

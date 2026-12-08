@@ -15,10 +15,10 @@ import { restoreSession } from '../../../editor/session/restore';
 import { buildSaveFile } from '../../../io/save/json-codec';
 import { createDefaultRegistry } from '../../../rules';
 import { footprintTerrain } from '../../../core/grid/footprint';
-import { groupBody, groupRecipe, liveMembers, mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
+import { liveMembers, mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
 import { CommandType, type GridState, type PlacedObject, type TerrainCell } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
-import { orientBody, type BlueprintBody } from '../../../tools/blueprint';
+import { orientBody, standingBody, standingRecipe, type BlueprintBody } from '../../../tools/blueprint';
 import { PRESETS } from '../../../state/keymap/registry';
 import { effectiveCombo, currentBinds, overridesFor } from '../../../state/keymap/resolve';
 import { normalizeCombo } from '../../../platform/input/combo';
@@ -172,11 +172,11 @@ spec('BLUE-14', 'an armed blueprint steps through the cycle before it is placed 
   placeArmedAt(sc.free);
   const frame = { ...sc.frame, x: sc.free.x, y: sc.free.y };
   expect(roads(sc.w).filter((o) => o.position.x >= frame.x).map((o) => o.position.x - frame.x).sort()).toEqual([2, 3]);
-  expect(inOrder(groupBody(sc.w.state, theGroup(sc.w.state)))).toEqual(inOrder(orientBody(record.body, { quarters: 0, mirror: true })));
+  expect(inOrder(standingBody(sc.w.state, theGroup(sc.w.state)))).toEqual(inOrder(orientBody(record.body, { quarters: 0, mirror: true })));
   // The placed group carries on from the armed blueprint's place in the cycle: next comes top to bottom.
   selectGroup();
   flipSelectedGroup();
-  expect(inOrder(groupBody(sc.w.state, theGroup(sc.w.state)))).toEqual(inOrder(orientBody(record.body, { quarters: 2, mirror: true })));
+  expect(inOrder(standingBody(sc.w.state, theGroup(sc.w.state)))).toEqual(inOrder(orientBody(record.body, { quarters: 2, mirror: true })));
 });
 
 spec('BLUE-14', 'a door, a ramp\'s downhill side and a print\'s exits face the mirrored side, and a bridge keeps its axis', async () => {
@@ -275,15 +275,15 @@ spec('BLUE-14', 'a flipped group keeps its blueprint flipped: turned or moved la
   const { sc, record } = await placedScene();
   flipSelectedGroup();
   expect(moveSelectedGroup(shift(sc.free, 8, 0))).toBe(true);
-  expect(inOrder(groupBody(sc.w.state, theGroup(sc.w.state)))).toEqual(inOrder(orientBody(record.body, { quarters: 0, mirror: true })));
+  expect(inOrder(standingBody(sc.w.state, theGroup(sc.w.state)))).toEqual(inOrder(orientBody(record.body, { quarters: 0, mirror: true })));
   key('selection.rotate_cw');
   expect(moveSelectedGroup(shift(sc.free, 16, 0))).toBe(true);
-  expect(inOrder(groupBody(sc.w.state, theGroup(sc.w.state)))).toEqual(inOrder(orientBody(record.body, { quarters: 1, mirror: true })));
+  expect(inOrder(standingBody(sc.w.state, theGroup(sc.w.state)))).toEqual(inOrder(orientBody(record.body, { quarters: 1, mirror: true })));
 
   // A Ctrl+drag copy lays it as it stands, flipped, what did not fit kept to lay later, and starts its own cycle.
   selectedGroupDrag.copy(shift(sc.free, 0, 8));
   const [, copy] = mapGroups(sc.w.state);
-  expect(inOrder(groupRecipe(sc.w.state, copy!))).toEqual(inOrder(orientBody(record.body, { quarters: 1, mirror: true })));
+  expect(inOrder(standingRecipe(sc.w.state, copy!))).toEqual(inOrder(orientBody(record.body, { quarters: 1, mirror: true })));
   expect(copy!.flip ?? 0).toBe(0);
 });
 
@@ -333,13 +333,13 @@ spec('BLUE-14', 'a flipped group reopened or restored lays flipped when moved or
   s().setEditMode({ mode: 'blueprint' });
   selectGroup();
   expect(moveSelectedGroup(shift(sc.free, 8, 0))).toBe(true);
-  expect(inOrder(groupBody(s().gridState!, theGroup(s().gridState!))), 'a move lays the flipped layout').toEqual(mirrored);
+  expect(inOrder(standingBody(s().gridState!, theGroup(s().gridState!))), 'a move lays the flipped layout').toEqual(mirrored);
   key('selection.rotate_cw');
-  expect(inOrder(groupBody(s().gridState!, theGroup(s().gridState!)))).toEqual(inOrder(orientBody(record.body, { quarters: 1, mirror: true })));
+  expect(inOrder(standingBody(s().gridState!, theGroup(s().gridState!)))).toEqual(inOrder(orientBody(record.body, { quarters: 1, mirror: true })));
   key('selection.rotate_ccw');
   // The reopened group starts the cycle as it stands: its next press mirrors it left to right, back to the blueprint.
   flipSelectedGroup();
-  expect(inOrder(groupBody(s().gridState!, theGroup(s().gridState!)))).toEqual(inOrder(record.body));
+  expect(inOrder(standingBody(s().gridState!, theGroup(s().gridState!)))).toEqual(inOrder(record.body));
 
   const autosave = createAutosave({ camera: () => undefined, history: () => undefined });
   autosave.schedule(sc.w.state);
@@ -350,9 +350,9 @@ spec('BLUE-14', 'a flipped group reopened or restored lays flipped when moved or
   s().setEditMode({ mode: 'blueprint' });
   selectGroup();
   expect(moveSelectedGroup(shift(sc.free, 16, 0))).toBe(true);
-  expect(inOrder(groupBody(s().gridState!, theGroup(s().gridState!))), 'a restored group lays flipped').toEqual(mirrored);
+  expect(inOrder(standingBody(s().gridState!, theGroup(s().gridState!))), 'a restored group lays flipped').toEqual(mirrored);
   flipSelectedGroup();
-  expect(inOrder(groupBody(s().gridState!, theGroup(s().gridState!)))).toEqual(inOrder(record.body));
+  expect(inOrder(standingBody(s().gridState!, theGroup(s().gridState!)))).toEqual(inOrder(record.body));
 });
 
 spec('BLUE-14', 'F flips by default, Pro puts it on the slash beside its rotate keys, and no style binds two commands to one key', () => {

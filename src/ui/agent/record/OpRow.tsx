@@ -3,7 +3,7 @@ import { Disclosure, DisclosureStack } from '../../primitives/Disclosure';
 import { useReadingIntent } from '../parts/scroll-intent';
 import { describeToolArgs, displayAgentText, PROTOCOL, toolVerbKey, type OpRow as OpRowData } from '../../../agent/panel';
 import { getRecordedItem } from '../../../state/catalog';
-import { useState, type ReactNode, type KeyboardEvent } from 'react';
+import { memo, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { amplitude, cssMotion, framerMotion } from '../../design/motion';
 import { Icon } from '../parts/sprite';
@@ -121,9 +121,10 @@ const GHOST_EDGE = `1px dashed ${rgbaOf(INK, 0.35)}`;
 /**
  * One op, one line. Only a new row animates in; `OpsList` keys by `callId`. `lane` is the live helper
  * lane, which only a running `delegate_task` row wears; a settled delegate row builds its own from
- * the record (`laneRollup`).
+ * the record (`laneRollup`). Memoised: the projection keeps a row's object while its call stands
+ * unchanged, so a streaming turn re-renders only the rows that moved.
  */
-function OpRow({ op, lane }: { op: OpRowData; lane?: LaneView }) {
+const OpRow = memo(function OpRow({ op, lane }: { op: OpRowData; lane?: LaneView }) {
   const t = useT();
   const locale = useLocale();
   const verbKey = toolVerbKey(op.name);
@@ -262,7 +263,7 @@ function OpRow({ op, lane }: { op: OpRowData; lane?: LaneView }) {
       )}
     </>
   );
-}
+});
 
 /** How many op rows a collapsed list keeps showing. */
 const TAIL = 3;

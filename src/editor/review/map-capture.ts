@@ -18,16 +18,19 @@ export async function captureReviewViews(includeIllustration: boolean, includeAn
   }
   const version = includeIllustration ? selectedVersion() : null;
   if (version) sources.push(version.image);
-  return sources.map(source => {
-    const scale = Math.min(1, 1200 / Math.max(source.width, source.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(source.width * scale)); canvas.height = Math.max(1, Math.round(source.height * scale));
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) throw new Error('Canvas unavailable');
-    ctx.fillStyle = CAPTURE_MATTE; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-    const raster = { width: canvas.width, height: canvas.height, pixels: ctx.getImageData(0, 0, canvas.width, canvas.height).data };
-    canvas.width = canvas.height = 0;
-    return raster;
-  });
+  return sources.map(reviewRaster);
+}
+
+/** `source` as the map check reads a picture: at most 1200 px on its long side, over the capture matte. */
+export function reviewRaster(source: HTMLImageElement | ImageBitmap | HTMLCanvasElement): MapRaster {
+  const scale = Math.min(1, 1200 / Math.max(source.width, source.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(source.width * scale)); canvas.height = Math.max(1, Math.round(source.height * scale));
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('Canvas unavailable');
+  ctx.fillStyle = CAPTURE_MATTE; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const raster = { width: canvas.width, height: canvas.height, pixels: ctx.getImageData(0, 0, canvas.width, canvas.height).data };
+  canvas.width = canvas.height = 0;
+  return raster;
 }

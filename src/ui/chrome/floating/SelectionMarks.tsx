@@ -1,7 +1,8 @@
 /**
  * The selection marks of a view that projects bodies rather than footprints (the 3D view), drawn in
  * screen space over each member's projected box: corner brackets around one member, a ring per
- * member with brackets around the whole of a group. They are the 2D view's marks in the same
+ * member with brackets around the whole of a group, the rings giving way to the view's own body
+ * outlines as far as it draws them (`ringShareNow`). They are the 2D view's marks in the same
  * map-label treatment, and they stand over the scenery, so an occluded member still shows it is
  * selected. The hover outline around what a click would select is drawn the same way. A terrain
  * cell or a lone road is regular, so the scene draws its exact box instead, and the scene drapes the hover shadow on
@@ -21,7 +22,7 @@ import { easingCss, seconds } from '../../design/motion';
 import { z } from '../../design/styles';
 import { isCoatingItem } from '../../../core/model/traits';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
-import { HOVER_BOX, SELECTION_MARKS, bracketArm, ringRadius } from '../../../view/shared/overlay/selection-marks';
+import { HOVER_BOX, SELECTION_MARKS, bracketArm, onRingShareChange, ringRadius, ringShareNow } from '../../../view/shared/overlay/selection-marks';
 import { groupScreenBox } from './projected-box';
 import { cellKey, rectsBounds } from '../../../core/grid/rect';
 import { groupsSelectable, selectedGroup } from '../../../state/placed-groups';
@@ -107,7 +108,8 @@ export function SelectionMarks() {
     }
     const layer = (path: string, width: number, stroke: string) =>
       path ? `<path d="${path}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>` : '';
-    svg.innerHTML = `${hoverSvg}<g>${layer(rings, RING_EDGE, edgeInk)}${layer(rings, RING_STROKE, MAP_TEXT)}${layer(d, EDGE, edgeInk)}${layer(d, STROKE, MAP_TEXT)}</g>`;
+    const ringLayers = rings ? `<g data-rings opacity="${ringShareNow()}">${layer(rings, RING_EDGE, edgeInk)}${layer(rings, RING_STROKE, MAP_TEXT)}</g>` : '';
+    svg.innerHTML = `${hoverSvg}<g>${ringLayers}${layer(d, EDGE, edgeInk)}${layer(d, STROKE, MAP_TEXT)}</g>`;
     // A new selection lands with the same beat the 2D marks pop with; a re-track does not.
     const key = sel.map((b) => (b.kind === 'object' ? b.id : cellKey(b.x, b.y))).join(',');
     if (key !== lastKey.current && !reduced) {
@@ -126,7 +128,10 @@ export function SelectionMarks() {
     const onEvent = () => draw.current();
     const offProjection = onProjectionChange(bus, onEvent, { objects: true });
     const offHover = onHoverTargetChange(onEvent);
+    // The view runs the hand-over between its outlines and the rings, so the rings follow it per frame.
+    const offRings = onRingShareChange(() => svgRef.current?.querySelector('[data-rings]')?.setAttribute('opacity', String(ringShareNow())));
     return () => {
+      offRings();
       offHover();
       offProjection();
     };

@@ -127,6 +127,8 @@ interface ObjectSummary {
   placed: number;
   /** The item's cap on one map, if it has one. */
   maxCount: number | undefined;
+  /** The layer it stands on (`objectElevation`). */
+  layer: number;
 }
 
 export function objectSummary(state: GridState, obj: PlacedObject): ObjectSummary {
@@ -137,5 +139,6 @@ export function objectSummary(state: GridState, obj: PlacedObject): ObjectSummar
     loadUnknown: item?.loadUnknown,
     placed: getObjectIndex(state).countByCatalog.get(obj.catalogId) ?? 0,
     maxCount: item?.maxCount,
+    layer: objectElevation(state, obj),
   };
 }

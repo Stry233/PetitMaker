@@ -18,7 +18,7 @@ import type { CatalogItem } from '../../../../core/model/types';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
 import { usePx } from '../../../design/scale';
 import { btnReset, cursors } from '../../../design/styles';
-import { ACTIVE, PLATE } from '../../../design/tokens';
+import { ACTIVE, ON_DARK, PLATE } from '../../../design/tokens';
 import { GlyphIcon } from '../../GlyphIcon';
 import { CardCount, Plate } from '../bar-atoms';
 import { CARD, ROW, cardIconSize } from './object-shelf';
@@ -141,7 +141,8 @@ export function ItemCard({ item, placed, selected, onToggle, onReach, carries, p
         initial={false}
         animate={{ scale: carry.lifted ? LIFT_SCALE : 1 }}
         transition={liftMotion}
-        style={{ position: 'absolute', inset: 0, display: 'block', pointerEvents: 'none' }}
+        // The card plate is a dark surface, so what draws in its ink (a picture still waiting) reads `ON_DARK`.
+        style={{ position: 'absolute', inset: 0, display: 'block', pointerEvents: 'none', color: ON_DARK }}
       >
         <Plate src={cardPlate} style={{ inset: 0, width: '100%', height: '100%' }} />
 
@@ -187,7 +188,7 @@ export function ItemPicture({ item, side }: { item: CatalogItem; side: number })
   const scale = side / ROW.card;
   const sprite = art ? cardIconSize(art.w, art.h, Math.max(item.width, item.height)) : CARD.icon;
   return (
-    <span aria-hidden style={{ position: 'relative', display: 'block', width: side, height: side, flex: 'none', pointerEvents: 'none' }}>
+    <span aria-hidden style={{ position: 'relative', display: 'block', width: side, height: side, flex: 'none', pointerEvents: 'none', color: ON_DARK }}>
       <Plate src={cardPlate} style={{ inset: 0, width: '100%', height: '100%' }} />
       {icon ? (
         <IconImage art={icon} width={sprite.w * scale} height={sprite.h * scale} onSize={setArt} decoding="async"

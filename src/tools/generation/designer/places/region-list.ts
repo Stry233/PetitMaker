@@ -1,6 +1,7 @@
 /** Catalog anchors and seeded theme regions are sized before the layout stage places them. */
 import { GENERATION_STYLE } from '../../../../config/generation-style';
 import type { CatalogItem } from '../../../../core/model/types';
+import { CLEARANCE } from '../../../../core/game/profile';
 import { makeRng, shuffled, weightedIndex, type Rng } from '../../../../core/base/rng';
 import { clamp01 } from '../../../../core/base/math';
 import { getPlaceableByRole, itemRole } from '../../../../state/catalog';
@@ -40,9 +41,14 @@ function themeCount(richness: number): number {
 
 // --- anchor lot sizing ---------------------------------------------------------------------------
 
-/** Room a home needs beside its neighbours: the gate strip is 3 wide and 2 deep
- *  (`placement/object.ts:buildingGate`), plus the 1-cell street margin the populator keeps. */
-const HOME_PAD = { x: 2, y: 3 };
+/** The cells a home's gate strip (`placement/object.ts:buildingGate`) reaches past its footprint:
+ *  the strip's first row is the door cell, on the footprint's own edge. */
+const GATE_REACH = CLEARANCE.gateStripDepth - 1;
+/** The street margin the populator keeps on each side of a home. */
+const HOME_MARGIN = 1;
+/** Room a home needs beside its neighbours: its margin on both sides, and in front the gate strip's
+ *  reach as well. */
+const HOME_PAD = { x: 2 * HOME_MARGIN, y: GATE_REACH + 2 * HOME_MARGIN };
 /** Border inside a lot, so a building never sits on the lot's own edge. */
 const LOT_BORDER = 2;
 
@@ -67,7 +73,7 @@ function anchorLotSize(
     // blocks that can hold a fronted lot, and a terraced seed does not always have twelve
     // roomy ones; placing every building is the hard rule, so the last resort is
     // a lot with no garden rather than a map missing a home.
-    minSize: { w: cols * side + LOT_BORDER, h: rows * (side + 1) + LOT_BORDER },
+    minSize: { w: cols * side + LOT_BORDER, h: rows * (side + GATE_REACH) + LOT_BORDER },
   };
 }
 
@@ -173,12 +179,12 @@ function ensureCompanion(
   if (!wanted || picked.some((t) => t.tags.includes(partner))) return;
   const candidate = remaining
     .filter((t) => t.tags.includes(partner))
-    .sort((a, b) => b.weight - a.weight || a.id.localeCompare(b.id))[0];
+    .sort((a, b) => b.weight - a.weight || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
   if (!candidate) return;
   const victim = picked
     .map((t, i) => ({ t, i }))
     .filter(({ t }) => t.tags.length === 0 && t.minRichness === undefined)
-    .sort((a, b) => a.t.weight - b.t.weight || a.t.id.localeCompare(b.t.id))[0];
+    .sort((a, b) => a.t.weight - b.t.weight || (a.t.id < b.t.id ? -1 : a.t.id > b.t.id ? 1 : 0))[0];
   if (victim) {
     remaining.push(victim.t);
     picked[victim.i] = candidate;

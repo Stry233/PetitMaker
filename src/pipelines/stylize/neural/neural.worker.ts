@@ -6,14 +6,16 @@
  * per-file limit); everywhere else, and whenever WebGPU fails to load or run a model, the
  * single-threaded WASM build is the floor (the page is not cross-origin isolated, so there are no
  * threads). Every binary ships with the app and is addressed by URL, which keeps the runtime inside
- * `script-src 'self'`. The worker fetches the runtime's binary and the weights itself, so it can
- * count their bytes, and hands the runtime bytes rather than addresses.
+ * `script-src 'self'`. The worker fetches the runtime's binary (gzip-compressed in a web build) and the
+ * weights itself, so it can count their bytes, and hands the runtime bytes rather than addresses.
  */
 import { workerScope, type Keyed } from '../../../platform/async/worker-client';
 import { ASSET_SIZES_FILE, assetSizeKey, type AssetSizes } from '../../../platform/build/asset-sizes';
+import { siteUrl } from '../../../platform/build/site-root';
 import { concatBytes } from '../../../core/base/bytes';
 import { neuralBackend } from './backend';
 import { ORT_FILES, type NeuralBackend } from './runtime-files';
+import { runtimeBinary } from './binary';
 
 export type { NeuralBackend } from './runtime-files';
 type Ort = typeof import('onnxruntime-web');
@@ -68,13 +70,13 @@ function runtime(backend: Backend): Promise<Runtime> {
       if (backend === 'webgpu') {
         const ort = await import('onnxruntime-web/webgpu');
         ort.env.wasm.numThreads = 1;
-        ort.env.wasm.wasmPaths = { ...ORT_FILES.webgpu };
+        ort.env.wasm.wasmPaths = { mjs: ORT_FILES.webgpu.mjs };
         quiet(ort as unknown as Ort);
         return { ort: ort as unknown as Ort, backend };
       }
       const ort = await import('onnxruntime-web');
       ort.env.wasm.numThreads = 1;
-      ort.env.wasm.wasmPaths = { ...ORT_FILES.wasm };
+      ort.env.wasm.wasmPaths = { mjs: ORT_FILES.wasm.mjs };
       quiet(ort);
       return { ort, backend };
     })();
@@ -87,7 +89,7 @@ function runtime(backend: Backend): Promise<Runtime> {
 /** The build's size manifest, read once, and only for a reply that states no plain length. */
 let manifest: Promise<AssetSizes> | null = null;
 function assetSizes(): Promise<AssetSizes> {
-  manifest ??= fetch(`${import.meta.env.BASE_URL}${ASSET_SIZES_FILE}`, { cache: 'no-cache' })
+  manifest ??= fetch(siteUrl(ASSET_SIZES_FILE), { cache: 'no-cache' })
     .then((reply) => (reply.ok ? reply.json() as Promise<unknown> : null))
     .then((parsed) => (parsed && typeof parsed === 'object' ? parsed as AssetSizes : {}))
     .catch(() => ({}));
@@ -100,7 +102,7 @@ async function lengthOf(url: string, reply: Response): Promise<number | null> {
   const encoding = reply.headers.get('content-encoding');
   const stated = Number(reply.headers.get('content-length'));
   if ((!encoding || encoding === 'identity') && stated > 0) return stated;
-  const built = (await assetSizes())[assetSizeKey(url, import.meta.env.BASE_URL)];
+  const built = (await assetSizes())[assetSizeKey(url)];
   return typeof built === 'number' && built > 0 ? built : null;
 }
 
@@ -163,7 +165,7 @@ async function open(modelUrl: string, backend: Backend, report: Report, calibrat
   const [rt, files] = await Promise.all([runtime(backend), download([...binary, modelUrl], report)]);
   report({ step: 'load' });
   const wasm = rt.ort.env.wasm as { wasmBinary?: Uint8Array };
-  if (binary.length > 0) wasm.wasmBinary = files[0];
+  if (binary.length > 0) wasm.wasmBinary = await runtimeBinary(files[0]!);
   let session: Session;
   try {
     session = await rt.ort.InferenceSession.create(files[files.length - 1]!, { executionProviders: [backend] });

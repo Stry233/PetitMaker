@@ -81,11 +81,11 @@ export interface KitStyle {
 }
 
 /** What a kit furnishes with: the kinds of set its block's one place may repeat (none for a block
- *  whose buildings hold its street side), the set beside each of its houses, and the themes of the
- *  game's series its pieces are drawn from. */
+ *  whose buildings hold its street side), the kinds of set its houses may take beside them (one kind
+ *  per region), and the themes of the game's series its pieces are drawn from. */
 export interface KitSets {
   kinds: readonly SetKind[];
-  yard?: SetKind;
+  yards?: readonly SetKind[];
   themes: readonly FurnishingTheme[];
 }
 

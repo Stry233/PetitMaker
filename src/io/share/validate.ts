@@ -13,6 +13,11 @@ interface RecordedIdentity { templateHash: number; catalogHash: number }
 export function importDriftWarnings(template: MapTemplate, recorded: RecordedIdentity): ImportWarning[] {
   const warnings: ImportWarning[] = [];
   if (!isCustomTemplate(template) && templateHash(template) !== recorded.templateHash) warnings.push({ kind: 'template-drift' });
-  if (catalogHash() !== recorded.catalogHash) warnings.push({ kind: 'catalog-drift' });
+  warnings.push(...catalogDriftWarnings(recorded));
   return warnings;
+}
+
+/** Drift between the catalog a share code recorded and this build's, for a code that carries no map. */
+export function catalogDriftWarnings(recorded: Pick<RecordedIdentity, 'catalogHash'>): ImportWarning[] {
+  return catalogHash() !== recorded.catalogHash ? [{ kind: 'catalog-drift' }] : [];
 }

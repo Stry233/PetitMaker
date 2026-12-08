@@ -31,7 +31,7 @@ import { BUILDABLE_ZONES, SAND_ZONE, zoneName } from '../core/game/zones';
 import { evidenceOn } from '../core/grid/grids';
 import { findTrait, isSelfSnappingTrait, RAMP_UPPER_RUN, ridesTables, standsOn, terrainSurfacesOf, type SelfSnappingTrait } from '../core/model/traits';
 import { tableStanding, tableUnder } from '../state/table-top';
-import type { Rect } from '../core/grid/rect';
+import { rectGap, type Rect } from '../core/grid/rect';
 import type { RuleMessageKey } from './messages';
 import { definePreRule, type Fail } from './define';
 
@@ -125,14 +125,6 @@ function surfaceOffenders(state: GridState, item: CatalogItem, body: Rect): Macr
   return [...bySurface.values()].reduce((fewest, cells) => (cells.length < fewest.length ? cells : fewest));
 }
 
-/** Open cells between two footprints, the larger of the two axes' gaps (0 where they touch or
- *  overlap): a diagonal neighbour is as close as a side neighbour. */
-function footprintGap(a: Rect, b: Rect): number {
-  const gx = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w), 0);
-  const gy = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h), 0);
-  return Math.max(gx, gy);
-}
-
 let widest: { items: readonly CatalogItem[]; radius: number } | undefined;
 
 /** The largest `exclusionRadius` the catalog holds: how far a neighbour's own spacing reaches. */
@@ -165,16 +157,18 @@ export function spacingClash(
     if (!e.item || e.obj.id === selfId) continue;
     const theirs = findTrait(e.item, 'exclusionRadius');
     const need = Math.max(own.radius, theirs?.radius ?? 0);
-    if (!theirs || footprintGap(rect, e.rect) >= need) continue;
+    if (!theirs || rectGap(rect, e.rect) >= need) continue;
     offenders.push(...footprintCells(e.rect.x, e.rect.y, e.rect.w, e.rect.h));
     first ??= { message: spacingMessage(item, e.item), n: need };
   }
   return first && { offenders, ...first };
 }
 
-/** The refusal two spaced items too close give: two homes, a home and a tree, or two of one kind. */
+/** The refusal two spaced items too close give: two homes, a home and a tree, a facility and a home
+ *  or facility, a facility and a tree, or two of one kind. */
 function spacingMessage(a: CatalogItem, b: CatalogItem): RuleMessageKey {
   const roles = new Set([itemRole(a), itemRole(b)]);
+  if (roles.has('amenity')) return roles.has('canopy') ? 'error.building_tree_too_close' : 'error.building_too_close';
   if (roles.size === 1 && roles.has('home')) return 'error.house_too_close';
   if (roles.has('home') && roles.has('canopy')) return 'error.house_tree_too_close';
   return 'error.too_close_same_kind';
@@ -306,6 +300,11 @@ const TRAIT_VALIDATORS: { [K in PlacementTrait['type']]: TraitEntry<K> } = {
   // Read by V-PLACE-OVERLAP, the object index's pick order and the 2D object layer.
   rug: {
     description: 'A rug: it lies flat on the ground and adds no height. Any solid but another rug or a landmark may share its cells, standing on the ground under it as if the rug were not there, and a rug may be laid under such solids; it draws and is picked beneath them. Moving or deleting a rug leaves what stands on it, and moving or deleting what stands on it leaves the rug.',
+    validate: passive,
+  },
+  // Read by `state/fence-joins.ts`, which the 3D view's fence shapes follow.
+  joinsSameItem: {
+    description: 'Joins fences of the same item on its eight neighbouring cells on the same layer, drawn as one continuous fence in 3D; never stored. With `sidesOnly` it joins only the four cells along its sides, never a diagonal one.',
     validate: passive,
   },
   // Read by the planet session (editor/operations/planet-session).

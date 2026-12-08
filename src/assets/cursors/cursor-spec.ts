@@ -18,24 +18,28 @@ export type CursorId =
  * Logical pixel size of every cursor image, which is its on-screen size: a CSS cursor is drawn at
  * its image's intrinsic size.
  *
- * 32 is a ceiling. Blink and Gecko show a custom cursor larger than 32 CSS px only while the whole
- * image, placed by its hotspot, is inside the visual viewport, and otherwise draw the fallback
- * keyword (an anti-spoofing rule); at 32 the test never applies.
+ * 32 is a ceiling. Blink shows the fallback keyword whenever a custom cursor's image, placed by its
+ * hotspot, is not wholly inside the visual viewport, and Gecko does so for an image larger than
+ * 32 CSS px (an anti-spoofing rule), so near the window's right and bottom edges the OS pointer
+ * stands in for as far as the image reaches past the hotspot. The plain arrow therefore ships on
+ * the smaller `ARROW_TILE`.
  *
- * The art is generated at this size, and hotspots are in pixels of this intrinsic tile, so
- * `cursors.test.ts` fails if the two disagree. Each SVG is rasterised for the screen's device
- * pixels without changing that.
+ * The art is generated at this size, and hotspots are in pixels of this intrinsic tile; the
+ * generator's `SIZE` must equal it. Each SVG is rasterised for the screen's device pixels without
+ * changing that.
  */
 export const CURSOR_SIZE = 32;
+
+/** The plain arrow's image, width and height, cut to its drawing and the margin the rasterisers need
+ *  to draw it as on the 32 square; the generator's `ARROW_TILE` must equal it. */
+const ARROW_TILE = [24, 30] as const;
 
 interface CursorSpec {
   /** The acting pixel, in image coordinates. */
   hotspot: readonly [number, number];
-  /** Pixel size of this cursor's image, when it is not `CURSOR_SIZE`. A cursor whose composition
-   *  needs more room around the same-sized art gets a bigger tile rather than bigger art. Nothing
-   *  needs one today: every drawing is rendered smaller than its tile, so the marks and the band
-   *  the selection cursors carry fit in the room that leaves. */
-  size?: number;
+  /** Pixel width and height of this cursor's plain image, when it is not the `CURSOR_SIZE` square;
+   *  its badged variant keeps the square. */
+  size?: readonly [number, number];
   /** Used when the image cannot be (the CSS grammar requires it after url()). */
   fallback: string;
   /** False for cursors left to the OS. */
@@ -53,19 +57,19 @@ export const CURSORS: Readonly<Record<CursorId, CursorSpec>> = {
   // The three build brushes and the object placer are one arrow: putting something on the map is
   // one act, whatever is being put there. So they share the tip they act from, and switching
   // between them leaves the pointer looking and pointing exactly where it was.
-  mountain: { hotspot: [2, 2], fallback: 'crosshair', hasArt: true },
-  water: { hotspot: [2, 2], fallback: 'crosshair', hasArt: true },
-  road: { hotspot: [2, 2], fallback: 'crosshair', hasArt: true },
-  place: { hotspot: [2, 2], fallback: 'copy', hasArt: true },
+  mountain: { hotspot: [2, 2], fallback: 'crosshair', hasArt: true, size: ARROW_TILE },
+  water: { hotspot: [2, 2], fallback: 'crosshair', hasArt: true, size: ARROW_TILE },
+  road: { hotspot: [2, 2], fallback: 'crosshair', hasArt: true, size: ARROW_TILE },
+  place: { hotspot: [2, 2], fallback: 'copy', hasArt: true, size: ARROW_TILE },
   // The trimmer and the eraser are that same arrow. A cursor whose only message is "this tool is
   // armed" has nothing left to say: the preview cell under the pointer carries the tool's own
   // picture, so the pointer says where it points and the cell says what will happen there.
-  'edge-cut': { hotspot: [2, 2], fallback: 'crosshair', hasArt: true },
-  eraser: { hotspot: [2, 2], fallback: 'crosshair', hasArt: true },
+  'edge-cut': { hotspot: [2, 2], fallback: 'crosshair', hasArt: true, size: ARROW_TILE },
+  eraser: { hotspot: [2, 2], fallback: 'crosshair', hasArt: true, size: ARROW_TILE },
   // Each arrow cursor acts from its own arrow's tip. The four below share one number because they
   // are one arrow with a mark added, and the app swaps between them under a standing pointer —
   // the arrow is the same arrow at the same place, and the mark goes in the room beside it.
-  select: { hotspot: [2, 2], fallback: 'default', hasArt: true },
+  select: { hotspot: [2, 2], fallback: 'default', hasArt: true, size: ARROW_TILE },
   'select-add': { hotspot: [2, 2], fallback: 'default', hasArt: true },
   'select-remove': { hotspot: [2, 2], fallback: 'default', hasArt: true },
   marquee: { hotspot: [2, 2], fallback: 'crosshair', hasArt: true },
@@ -94,8 +98,8 @@ export const CURSORS: Readonly<Record<CursorId, CursorSpec>> = {
 
   // The DOM set: everything outside the canvas is one of these four. The plain arrow and the
   // canvas's `select` are the same drawing, so they act from the same pixel of it.
-  default: { hotspot: [2, 2], fallback: 'default', hasArt: true },
-  clickable: { hotspot: [2, 2], fallback: 'pointer', hasArt: true },
+  default: { hotspot: [2, 2], fallback: 'default', hasArt: true, size: ARROW_TILE },
+  clickable: { hotspot: [2, 2], fallback: 'pointer', hasArt: true, size: ARROW_TILE },
   // A refusal sign is a symbol rather than a pointer: it marks the spot it refuses.
   blocked: { hotspot: [16, 16], fallback: 'not-allowed', hasArt: true },
   // An I-beam marks a caret position, so it acts from the middle of its stem. That stem is one pixel

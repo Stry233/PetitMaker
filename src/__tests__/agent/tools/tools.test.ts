@@ -48,7 +48,7 @@ describe('agent tools', () => {
       expect(result.isError).toBe(false);
     }
     expect(mapSummary(state)).toContain('Regional load enforcement: on');
-    expect(mapSummary(state)).toContain('remaining=0');
+    expect(mapSummary(state)).toContain(`remaining=${CHUNK_LOAD_LIMIT - count * catalogLoadValue(catalogId)}`);
     const refused = await executeToolCall(call('place_object', { catalogId, x: 12, y: 12 }), deps);
     expect(refused.isError).toBe(true);
     expect(refused.content).toContain('V-CHUNK-01');
@@ -402,11 +402,20 @@ describe('place_object strips coatings by the placer\'s plan', () => {
 
   it('strips nothing when the placement itself is refused', async () => {
     const { state, deps } = setup(12, 12);
-    expect((await executeToolCall(call('place_object', { catalogId: 'path-overgrown-dirt', x: 5, y: 5 }), deps)).isError).toBe(false);
+    expect((await executeToolCall(call('place_object', { catalogId: 'tree-apple', x: 6, y: 5 }), deps)).isError).toBe(false);
+    expect((await executeToolCall(call('place_object', { catalogId: 'path-cobblestone', x: 5, y: 5 }), deps)).isError).toBe(false);
     const road = coatingIds(state);
-    const refused = await executeToolCall(call('place_object', { catalogId: 'path-garden-stone', x: 5, y: 5 }), deps);
+    // A second tree on the road, against the first, is refused.
+    const refused = await executeToolCall(call('place_object', { catalogId: 'tree-apple', x: 5, y: 5 }), deps);
     expect(refused.isError).toBe(true);
     expect(coatingIds(state)).toEqual(road);
+  });
+
+  it('lays a road tile of another material in place of the one beneath it', async () => {
+    const { state, deps } = setup(12, 12);
+    expect((await executeToolCall(call('place_object', { catalogId: 'path-overgrown-dirt', x: 5, y: 5 }), deps)).isError).toBe(false);
+    expect((await executeToolCall(call('place_object', { catalogId: 'path-garden-stone', x: 5, y: 5 }), deps)).isError).toBe(false);
+    expect([...state.objects.values()].map(o => o.catalogId)).toEqual(['path-garden-stone']);
   });
 });
 
@@ -799,9 +808,9 @@ describe('pro terraforming tools', () => {
 });
 
 describe('find_ramp_sites', () => {
-  it('finds and places a ramp on a two-cell lower terrace', async () => {
+  it('finds and places a ramp on a three-cell lower terrace', async () => {
     const { state, deps } = setup(24, 24);
-    for (let y = 0; y < 12; y++) for (let x = 0; x < 24; x++) {
+    for (let y = 0; y < 13; y++) for (let x = 0; x < 24; x++) {
       setTerrain(state, x, y, TerrainType.Mountain, y <= 9 ? 2 : 1);
     }
     const found = await executeToolCall(call('find_ramp_sites', { nearX: 8, nearY: 9, limit: 1 }), deps);

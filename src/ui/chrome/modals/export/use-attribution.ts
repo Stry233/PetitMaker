@@ -14,10 +14,10 @@ export const setMapNotes = ({ title = '', description = '' }: MapNotes): void =>
  *  notes as they stand and holds nothing. */
 export function useAttribution(open: boolean) {
   const map = useEditorStore(s => s.gridState);
-  const notes = useEditorStore(s => s.gridState?.notes);
-  // The notes say the map moved in place as well as its revision.
+  const notesEpoch = useEditorStore(s => s.mapNotesEpoch);
+  // The notes change on the map in place, apart from its revision.
   return useMapDerived(
     () => (open && map ? noteAttribution(map) : { notes: { ...map?.notes }, ...UNLOCKED }),
-    [open, map, notes], { listening: open },
+    [open, map, notesEpoch], { listening: open },
   );
 }

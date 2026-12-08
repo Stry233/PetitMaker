@@ -1,5 +1,6 @@
 /** Local mounds use a seeded outline and nested terraces. A held stroke supplies its original
  *  footing and owned cells so later bursts cannot rebase on their own new height. */
+import { buildableAt } from '../../../core/model/grid-model';
 import { flatIndex } from '../../../core/grid/rect';
 import { valueNoise01 } from '../../../core/base/noise';
 import { type GridState, type MacroCoord } from '../../../core/model/types';
@@ -7,7 +8,7 @@ import { type AutoEdgeCut } from '../../../state/editing/vocabulary';
 import { circleCells } from '../../../core/grid/shapes';
 import type { MacroContext } from '../context';
 import { terraceRings } from './terrace';
-import { canBuildAt, isClean, isWaterAt, surfaceAt, trimWithin } from './terrain';
+import { isClean, isWaterAt, surfaceAt, trimWithin } from './terrain';
 import { TerrainDraft } from './terrain-draft';
 import { ELEVATION_MAX } from '../../../core/game/profile';
 
@@ -129,7 +130,7 @@ export function raiseTerrain(ctx: MacroContext, input: RaiseInput): RaiseResult 
 export function raiseFooting(state: GridState, at: MacroCoord, radius: number): number {
   const surfaces: number[] = [];
   for (const c of circleCells(at, radius, radius)) {
-    if (canBuildAt(state, c.x, c.y)) surfaces.push(surfaceAt(state, c.x, c.y));
+    if (buildableAt(state, c.x, c.y)) surfaces.push(surfaceAt(state, c.x, c.y));
   }
   if (surfaces.length === 0) return 0;
   surfaces.sort((a, b) => a - b);
@@ -148,7 +149,7 @@ function footprint(state: GridState, { at, radius, held, seed }: Pick<RaiseInput
   const noise = valueNoise01((seed ^ 0x4d0e91) >>> 0);
   const cells: MacroCoord[] = [];
   for (const c of circleCells(at, radius, radius)) {
-    if (!canBuildAt(state, c.x, c.y)) continue;
+    if (!buildableAt(state, c.x, c.y)) continue;
     // The rim is pushed in and out by the noise, so what the dial sets is the mound's size and what
     // the seed sets is its shape.
     const wobble = 1 + OUTLINE_AMOUNT * (noise(c.x / OUTLINE_SCALE, c.y / OUTLINE_SCALE) - 0.5) * 2;

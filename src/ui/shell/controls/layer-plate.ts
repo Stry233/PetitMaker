@@ -27,12 +27,23 @@ export const PANEL = {
    *  does to the layer-numbers toggle beside them. */
   arrowGap: 5,
   headSplitGap: 8,
+  /** Between the layer numbers' mark and the name touch mode shows beside it. */
+  headNameGap: 6,
   /** The plate's own corner, in the frame's px like every other length here. */
   radius: 20,
 } as const;
+/** The head's controls in touch mode: a fingertip's drawn height, the arrows a little wider than tall. */
+const TOUCH_HEAD = { headPadY: (40 - roleSize('head')) / 2, headPadX: 15, headGlyph: 18 } as const;
+/** The head controls' padding and mark at the input mode's size. */
+export const headOf = (touch = false): { headPadY: number; headPadX: number; headGlyph: number } =>
+  (touch ? TOUCH_HEAD : PANEL);
+/** The head's depth: one control's drawn height. */
+export const headDepth = (touch = false): number => 2 * headOf(touch).headPadY + roleSize('head');
 /** What one floor's tile is built out of. Every length in css px. */
 interface TileMetrics {
   padX: number;
+  /** The trailing side's padding where it differs from `padX`. */
+  padEnd?: number;
   padY: number;
   /** Between two lines of one tile. */
   line: number;
@@ -55,6 +66,8 @@ interface TileMetrics {
   radius: number;
   /** The air between tiles, following the tile's depth: it is the only thing separating floors. */
   gap: number;
+  /** The round plate each toggle stands on, where the tile draws one (touch mode). */
+  disc?: number;
 }
 /**
  * One floor's tile per size. The square has width to spare and depth to spend (name, count with the
@@ -71,21 +84,31 @@ const TILE: Record<'grid' | 'column', TileMetrics> = {
     swatch: 12, count: 38, icon: 20, bar: 6, radius: 12, gap: 6,
   },
 };
+/** The touch toggles' round plate and the drawing on it, one pair for the file, the square and the notes row. */
+const TOUCH_DISC = 40;
+const TOUCH_ICON = 20;
+const TOUCH_COLUMN_GAP = 2;
 /**
- * A tile in touch mode: the eye and the lock stand a fingertip apart, and the file's one line stands
- * a fingertip's half clear of the tile's top, so each toggle's 44 px hit area keeps inside its own
- * tile and off its neighbour's. The square's toggles stand under its name already. Both keep their
- * side padding, so the leading column stays where it is.
+ * The file in touch mode: the name with its count over the bar, as one block beside the eye and the
+ * lock on round plates. A row and its gap span a fingertip's reach, so each plate's hit area meets its
+ * neighbours' above and below without covering them.
  */
-function touchTile(tile: TileMetrics, lines: number): TileMetrics {
-  const reach = (TOUCH_FRAME_REACH - tile.icon) / 2;
-  return {
-    ...tile,
-    toggleGap: Math.max(tile.toggleGap, 2 * reach),
-    padY: lines === 1 ? Math.max(tile.padY, reach) : tile.padY,
-  };
-}
-const TOUCH_TILE = { grid: touchTile(TILE.grid, 2), column: touchTile(TILE.column, 1) } as const;
+const TOUCH_COLUMN: TileMetrics = {
+  ...TILE.column, padEnd: 6, padY: (TOUCH_FRAME_REACH - TOUCH_DISC - TOUCH_COLUMN_GAP) / 2,
+  line: 5, toggleGap: 10, icon: TOUCH_ICON, gap: TOUCH_COLUMN_GAP, disc: TOUCH_DISC,
+};
+/**
+ * The square in touch mode keeps its three lines, the count beside the eye and the lock on the file's
+ * round plates. The plates carry their own air, so the lines close up round them and a tile stands
+ * about as deep as with the plain toggles; a tile and its gap still stand deeper than a fingertip's
+ * reach, so each plate's hit area keeps clear of the next tile's. The trailing edge is the file's, so
+ * the last plate lines up with the notes row's.
+ */
+const TOUCH_GRID: TileMetrics = {
+  ...TILE.grid, padEnd: TOUCH_COLUMN.padEnd, padY: 7, line: 3, toggleGap: TOUCH_COLUMN.toggleGap,
+  icon: TOUCH_ICON, disc: TOUCH_DISC,
+};
+const TOUCH_TILE = { grid: TOUCH_GRID, column: TOUCH_COLUMN } as const;
 /** Width needed to keep all three header controls visible at either panel size. */
 export const PLATE_MIN_WIDTH = 2 * (PANEL.pad + PANEL.edge + Math.max(TILE.grid.padX, TILE.column.padX))
   + 3 * (PANEL.headGlyph + 2 * PANEL.headPadX) + PANEL.arrowGap + PANEL.headSplitGap;
@@ -101,7 +124,7 @@ const GRID_COLS = Math.ceil(Math.sqrt(FLOORS));
  *  way; the name ends in an ellipsis rather than widening the tile past it. */
 function tileLeastWidth(mode: LayerMode, touch = false): number {
   const tile = tileOf(mode, touch);
-  return 2 * tile.padX + tile.count + tile.readingGap + 2 * tile.icon + tile.toggleGap;
+  return tile.padX + (tile.padEnd ?? tile.padX) + tile.count + tile.readingGap + 2 * (tile.disc ?? tile.icon) + tile.toggleGap;
 }
 /**
  * How many floors a row holds on a plate at most `width` css px wide (border-box), less a standing
@@ -119,9 +142,11 @@ const rowsOf = (mode: LayerMode, cols = colsOf(mode)) => Math.ceil(FLOORS / cols
 /** One tile's depth, following its layout; a line is as tall as the toggle standing on it. */
 function tileDepth(mode: LayerMode, touch: boolean): number {
   const tile = tileOf(mode, touch);
+  const toggle = tile.disc ?? tile.icon;
+  if (mode !== 'grid' && tile.disc) return 2 * tile.padY + Math.max(tile.disc, roleSize('label') + tile.line + tile.bar);
   const words = mode === 'grid'
-    ? roleSize('label') + tile.line + tile.icon
-    : Math.max(tile.icon, roleSize('label'));
+    ? roleSize('label') + tile.line + toggle
+    : Math.max(toggle, roleSize('label'));
   return 2 * tile.padY + words + tile.line + tile.bar;
 }
 /** The notes row's "?", drawn at `help` css px over the file's chip slot and centred on it. */
@@ -129,21 +154,20 @@ const HELP = 16;
 /** The pinned plan-notes row between the head and the floors, one line at either size, counted in every
  *  depth. `helpMarginX` is how far the "?" overhangs the chip slot either side (negative). */
 export const NOTES_ROW = { padY: 5, gap: 6, help: HELP, helpMarginX: (TILE.column.swatch - HELP) / 2 } as const;
-/** The notes row's own air above and below its line, a fingertip's depth in touch mode. */
-export const notesPadY = (touch = false): number =>
-  (touch ? Math.max(NOTES_ROW.padY, (TOUCH_FRAME_REACH - Math.max(TILE.column.icon, roleSize('label'))) / 2) : NOTES_ROW.padY);
+/** The notes row's own air above and below its line, a floor row's in touch mode. */
+export const notesPadY = (touch = false): number => (touch ? TOUCH_COLUMN.padY : NOTES_ROW.padY);
 /** The panel's leading column, from the plate's content edge: the head's numbers toggle, the notes row's
  *  "?" and every floor's chip start on it at both sizes. */
 export const LEAD_X = TILE.column.padX + NOTES_ROW.helpMarginX;
 /** How far a size's chip stands left of its tile's padding to start on the leading column; the name keeps its place. */
 export const chipShift = (mode: LayerMode): number => LEAD_X - tileOf(mode).padX;
 function notesRowDepth(touch: boolean): number {
-  return 2 * notesPadY(touch) + Math.max(TILE.column.icon, roleSize('label')) + NOTES_ROW.gap;
+  return 2 * notesPadY(touch) + Math.max(tileOf('column', touch).disc ?? TILE.column.icon, roleSize('label')) + NOTES_ROW.gap;
 }
 /** What a plate drawing `rows` rows of floors at this size comes to: the head, the notes row, the
  *  rows, and the plate's own air and edge. */
 function depthOf(mode: LayerMode, rows: number, touch: boolean): number {
-  return 2 * PANEL.edge + PANEL.pad + (2 * PANEL.headPadY + roleSize('head')) + PANEL.headGap
+  return 2 * PANEL.edge + PANEL.pad + headDepth(touch) + PANEL.headGap
     + notesRowDepth(touch)
     + rows * tileDepth(mode, touch) + (rows - 1) * tileOf(mode, touch).gap + PANEL.pad;
 }
@@ -159,12 +183,13 @@ function fileFloorsWithin(touch: boolean): number {
   while (floors < FLOORS && depthOf('column', floors + 1, touch) <= depth) floors++;
   return floors;
 }
-/** How many rows of floors a size actually draws: the square shows the whole stack in its `cols`,
- *  the file as many floors as the square is deep in its own. */
-const shownRows = (mode: LayerMode, touch: boolean, cols: number) => (mode === 'grid' ? rowsOf(mode, cols) : fileFloorsWithin(touch));
+/** How many rows of floors a size actually draws: the square shows the whole stack in its `cols`, the
+ *  file every floor on an upright window, whose column has the depth, else as many as the square is deep. */
+const shownRows = (mode: LayerMode, touch: boolean, cols: number, upright: boolean) =>
+  (mode === 'grid' ? rowsOf(mode, cols) : upright ? FLOORS : fileFloorsWithin(touch));
 /** Natural panel depth in CSS pixels with the square in `cols` columns; the rail may supply a smaller scrollable height. */
-export function plateDepth(mode: LayerMode, touch = false, cols = colsOf(mode)): number {
-  return depthOf(mode, shownRows(mode, touch, cols), touch);
+export function plateDepth(mode: LayerMode, touch = false, cols = colsOf(mode), upright = false): number {
+  return depthOf(mode, shownRows(mode, touch, cols, upright), touch);
 }
 /** The header, notes and one complete row remain visible when the floor list scrolls. */
 export function plateMinDepth(mode: LayerMode, touch = false): number {

@@ -1,5 +1,5 @@
 /* Turn a blueprint body clockwise by quarter turns, or mirror it left to right, inside its own frame. */
-import type { Orientation } from '../../core/base/coords';
+import { normQuarters, type Orientation } from '../../core/base/coords';
 import { mirrorCorners, turnCorners } from '../../core/model/corners';
 import type { BlueprintBody, BlueprintCell, BlueprintObject } from '../../core/model/blueprint';
 import { getCatalogItem } from '../../state/catalog';
@@ -11,7 +11,7 @@ import { mirroredFacing, turnedFacing } from '../../core/domain/terrain/facing';
  *  spans turn with what carries them. */
 export function turnBody(body: BlueprintBody, quarters: number): BlueprintBody {
   let out = body;
-  for (let q = ((quarters % 4) + 4) % 4; q > 0; q--) out = quarterTurn(out);
+  for (let q = normQuarters(quarters); q > 0; q--) out = quarterTurn(out);
   return out;
 }
 

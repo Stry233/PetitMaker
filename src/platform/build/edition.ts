@@ -2,18 +2,21 @@
  * The edition profile: what this build can do and the copy it speaks with.
  *
  * Interface code asks a capability or reads a copy variant here, and a record that only some
- * editions offer carries `lite` or `needs` (see `EditionVariant`), so no surface tests the edition
- * or the Lite host by id. `IS_LITE` itself is read by the version identity, the brand name and the
+ * editions offer carries `lite` or `needs` (see `EditionVariant`), so no surface tests the edition,
+ * the Lite host or the web host by id. `IS_LITE` itself is read by the version identity, the brand name and the
  * renderer's quality tuning.
  */
 import { LOCALES, type Locale } from '../../core/model/locale.ts';
 import { activeLiteHost } from './lite-hosts';
+import { activeWebHost } from './web-hosts';
 
 /** The offline edition is selected at build time. Defined here, beside the constants derived from
  *  it, so the build folds them and drops what the edition cannot use. */
 export const IS_LITE = typeof __PETIT_LITE__ !== 'undefined' && __PETIT_LITE__;
 /** The container a Lite build is packaged for (`lite-hosts.ts`); null in the web edition. */
 const LITE_HOST = IS_LITE ? activeLiteHost() : null;
+/** The platform a web build is packaged for (`web-hosts.ts`); null on the site and in Lite. */
+const WEB_HOST = IS_LITE ? null : activeWebHost();
 
 // Named constants keep unavailable imports removable from the offline bundle.
 export const SUPPORTS_ASSISTANT = !IS_LITE;
@@ -22,8 +25,17 @@ export const SUPPORTS_CLIPBOARD = !IS_LITE;
 export const SUPPORTS_EXTERNAL_LINKS = !IS_LITE;
 export const SUPPORTS_WORKERS = !IS_LITE;
 export const SUPPORTS_FULLSCREEN = !IS_LITE;
-/** Installing the page as an app; the offline package runs inside its host's container. */
-export const SUPPORTS_APP_INSTALL = !IS_LITE;
+/** Whether the page is served from its deployment's own site; a web host's package is served from the
+ *  host's origin. */
+export const ON_OWN_SITE = !WEB_HOST;
+/** Installing the page as an app; a package runs inside its host's container, which is the app. */
+export const SUPPORTS_APP_INSTALL = !IS_LITE && ON_OWN_SITE;
+/** Signing in with an assistant provider in place of pasting a key: the provider returns to the site's
+ *  own address, and the mainland exchange is the site's own function. */
+export const SUPPORTS_SIGN_IN = SUPPORTS_ASSISTANT && ON_OWN_SITE;
+/** Advising a visitor in an app's built-in view or an older engine to open the site in another browser;
+ *  a host's container is the browser its package is built for. */
+export const ADVISES_OTHER_BROWSER = ON_OWN_SITE;
 export const SUPPORTS_DOWNLOADS = !IS_LITE;
 /** The welcome tips' reels: the offline package cannot hold them, and its container has no fetch. */
 export const SUPPORTS_TOUR_REELS = !IS_LITE;
@@ -76,6 +88,8 @@ export const EDITION_COPY = IS_LITE ? {
 
 /** What a record may need from the build: it is offered only where the capability holds. */
 const NEEDS = {
+  appInstall: SUPPORTS_APP_INSTALL,
+  signIn: SUPPORTS_SIGN_IN,
   pictureImport: SUPPORTS_PICTURE_IMPORT,
   letterGeneration: SUPPORTS_LETTER_GENERATION,
   pictureGeneration: SUPPORTS_PICTURE_GENERATION,
@@ -84,8 +98,13 @@ export type EditionNeed = keyof typeof NEEDS;
 
 /** A record's edition fields: `lite: false` leaves it out of the offline edition and an object
  *  replaces those fields there; `needs` leaves it out of every build that lacks that capability,
- *  which is how a record differs between Lite hosts without naming one. */
-export interface EditionVariant<T> { lite?: false | Partial<T>; needs?: EditionNeed }
+ *  and `lacking` replaces fields in every build that lacks the capability it is keyed by, which is
+ *  how a record differs between hosts without naming one. */
+export interface EditionVariant<T> {
+  lite?: false | Partial<T>;
+  needs?: EditionNeed;
+  lacking?: Partial<Record<EditionNeed, Partial<T>>>;
+}
 
 /** Whether this build offers `record`. */
 export function inEdition(record: { lite?: unknown; needs?: EditionNeed }): boolean {
@@ -95,7 +114,8 @@ export function inEdition(record: { lite?: unknown; needs?: EditionNeed }): bool
 /** `records` as this build offers them, in order: the ones it leaves out dropped, its replacements
  *  applied and the edition fields removed. */
 export function forEdition<T extends object>(records: readonly (T & EditionVariant<T>)[]): T[] {
-  return records.filter(inEdition).map(({ lite, needs: _needs, ...record }) => (
-    IS_LITE && lite ? { ...record, ...lite } : record
-  ) as T);
+  return records.filter(inEdition).map(({ lite, needs: _needs, lacking, ...record }) => {
+    const missing = Object.entries(lacking ?? {}).filter(([need]) => !NEEDS[need as EditionNeed]);
+    return Object.assign({}, record, IS_LITE && lite ? lite : {}, ...missing.map(([, fields]) => fields)) as T;
+  });
 }

@@ -8,14 +8,14 @@
  */
 import { ELEVATION_MAX, TERRAIN_GRID } from '../../core/game/profile';
 import type { FlipStep, Orientation } from '../../core/base/coords';
-import { isBuildableZone } from '../../core/game/zones';
 import { NEIGHBORS4 } from '../../core/grid/directions';
 import { footprintTerrain, terrainCellsUnder } from '../../core/grid/footprint';
 import { cellKey, type Rect } from '../../core/grid/rect';
+import { terrainCellAt } from '../../core/grid/grid-convert';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 import type { CommandSink } from '../../core/model/command-sink';
 import { isSquareCorners, sameCorners } from '../../core/model/corners';
-import { clonePlacedObject, cloneTerrain, getCell, mapVersionKey, scratchGrid } from '../../core/model/grid-model';
+import { buildableAt, clonePlacedObject, cloneTerrain, getCell, mapVersionKey, scratchGrid } from '../../core/model/grid-model';
 import { generateId, generateObjectId } from '../../core/model/object-id';
 import { mapGroups, withSkipped, type GroupCell, type GroupSeed, type PlacedGroup } from '../../core/model/placed-group';
 import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
@@ -78,7 +78,12 @@ export interface BlueprintPreview {
   readonly terrain: readonly TerrainCell[];
   readonly blocked: readonly MacroCoord[];
   readonly objects: readonly PlacedObject[];
+  /** The body's objects that would not land here, standing where they would have. */
+  readonly skippedObjects: readonly PlacedObject[];
   readonly base: number;
+  /** The standing objects the placement takes up to lay again, for a placed group moved, turned or
+   *  flipped whole; absent for a placement that adds alone. */
+  readonly moves?: readonly string[];
 }
 
 /** The surface elevation most of the map's terrain cells in `area` stand at, the lower on a tie;
@@ -104,8 +109,7 @@ function baseOf(state: GridState, area: Rect): number {
  *  (`edge-cut/cut-reconcile.ts`), so new mass beside a cut could square or drop it; a cell with no
  *  cut around it leaves every existing cut out of that repair's reach. */
 function groundTakes(state: GridState, index: ObjectIndex, x: number, y: number): boolean {
-  const cell = getCell(state.cells, x, y);
-  return !!cell && isBuildableZone(cell.zone)
+  return buildableAt(state, x, y)
     && !paintBleedsOffBuildable(state, { x, y }) && !objectBlocksTerrainCell(index, x, y, false)
     && !aroundCell(x, y).some((c) => isCut(getCell(state.cells, c.x, c.y)?.terrain));
 }
@@ -157,6 +161,30 @@ function footingRise(o: BlueprintObject, item: CatalogItem | undefined): number 
   if (!item) return null;
   if (isRamp(item)) return o.rise - rampDropLayers(item);
   return snapsOwnPlacement(item) ? null : o.rise;
+}
+
+/**
+ * `body` with every object that stands on the ground at the rise of the body's ground under its
+ * anchor, read as `state/object-geometry.ts:surfaceElevationAt` reads a map's, a null cell being the
+ * body's lowest ground: like a map object's elevation, the rise a file writes for one is a cache of
+ * that ground, and a placement lays the object only at the height it names (`landsAsPlanned`). A
+ * bridge, a ramp and an item this build lacks keep the rise written, which no cell under them holds.
+ */
+export function standingRises(body: BlueprintBody): BlueprintBody {
+  const side = body.w + 1;
+  let changed = false;
+  const objects = body.objects.map((o) => {
+    const item = getCatalogItem(o.catalogId);
+    if (!item || snapsOwnPlacement(item)) return o;
+    const c = terrainCellAt(o.x, o.y);
+    if (c.x < 0 || c.y < 0 || c.x > body.w || c.y > body.h) return o;
+    const cell = body.cells[c.y * side + c.x];
+    const rise = cell ? surfaceElevation(absolute(cell, 0)) : 0;
+    if (rise === o.rise) return o;
+    changed = true;
+    return { ...o, rise };
+  });
+  return changed ? { ...body, objects } : body;
 }
 
 /** The terrain cells, keyed, that the body leaves as ground but one of its objects stands on there,
@@ -432,8 +460,13 @@ export function previewBlueprint(door: PasteDoor, body: BlueprintBody, p: Bluepr
   const laid = new Set(laying.map((l) => cellKey(l.at.x, l.at.y)));
   let n = 0;
   const { offers } = objectOffers(state, turned, p.at, base, () => `blueprint-ghost-${n++}`);
-  const objects = landingOffers(door, laid, offers).map(({ obj }) => obj);
-  return { cells: laying.map((l) => l.at), terrain: laying.map((l) => landing(l.t)), blocked: lays.filter(skipped).map((l) => l.at), objects, base };
+  const landed = new Set(landingOffers(door, laid, offers));
+  const objects = offers.filter((o) => landed.has(o)).map(({ obj }) => obj);
+  const skippedObjects = offers.filter((o) => !landed.has(o)).map(({ obj }) => obj);
+  return {
+    cells: laying.map((l) => l.at), terrain: laying.map((l) => landing(l.t)), blocked: lays.filter(skipped).map((l) => l.at),
+    objects, skippedObjects, base,
+  };
 }
 
 /**

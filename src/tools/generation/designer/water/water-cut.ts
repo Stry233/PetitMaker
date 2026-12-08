@@ -16,12 +16,14 @@ import { flatIndex, rectContains, cellsBounds } from '../../../../core/grid/rect
 import type { MacroCoord } from '../../../../core/model/types';
 import type { Rect } from '../../../../core/grid/rect';
 import type { TerrainPlan } from '../../terrain-plan/types';
+import { stepDistance } from '../../../../core/grid/cell-sets';
+import type { DesignPlan } from '../types';
 
 /** Whether a cell is standing mountain at exactly `tier`: a cap. */
-export function capsAt(t: TerrainPlan, grass: Uint8Array, c: MacroCoord, tier: number): boolean {
+export function capsAt(t: TerrainPlan, paintable: Uint8Array, c: MacroCoord, tier: number): boolean {
   if (c.x < 0 || c.y < 0 || c.x >= t.width || c.y >= t.height) return false;
   const i = flatIndex(c.x, c.y, t.width);
-  return grass[i] === 1 && t.water[i]! < 0 && t.tier[i] === tier;
+  return paintable[i] === 1 && t.water[i]! < 0 && t.tier[i] === tier;
 }
 
 /**
@@ -38,22 +40,22 @@ export function surfaceOf(t: TerrainPlan, x: number, y: number): number {
   return t.water[i]! >= 0 ? t.water[i]! : t.tier[i]!;
 }
 
-/** The planet a water cut reads: the terrain plan, which cells are grass, and which are kept flat. */
-export interface WaterGround { t: TerrainPlan; grass: Uint8Array; flat: Uint8Array }
+/** The planet a water cut reads: the terrain plan, which cells may be painted, and which are kept flat. */
+export interface WaterGround { t: TerrainPlan; paintable: Uint8Array; flat: Uint8Array }
 
 /** Whether a cell is untouched planet terrace standing at `tier`: what a cut may take. */
 export function freeAt(ground: WaterGround, x: number, y: number, tier: number): boolean {
-  const { t, grass, flat } = ground;
+  const { t, paintable, flat } = ground;
   if (x < 1 || y < 1 || x >= t.width - 1 || y >= t.height - 1) return false;
   const i = flatIndex(x, y, t.width);
-  return grass[i] === 1 && !flat[i] && t.water[i]! < 0 && t.tier[i] === tier;
+  return paintable[i] === 1 && !flat[i] && t.water[i]! < 0 && t.tier[i] === tier;
 }
 
 /** Whether every cell of a rect is untouched planet terrace standing at `tier`. */
 export function atTier(
-  t: TerrainPlan, grass: Uint8Array, flat: Uint8Array, rect: Rect, tier: number,
+  t: TerrainPlan, paintable: Uint8Array, flat: Uint8Array, rect: Rect, tier: number,
 ): boolean {
-  const ground: WaterGround = { t, grass, flat };
+  const ground: WaterGround = { t, paintable, flat };
   for (let y = rect.y; y < rect.y + rect.h; y++) {
     for (let x = rect.x; x < rect.x + rect.w; x++) if (!freeAt(ground, x, y, tier)) return false;
   }
@@ -68,11 +70,11 @@ export function atTier(
  * finished body shows no face and needs no caps.
  */
 export function cellsFit(
-  t: TerrainPlan, grass: Uint8Array, flat: Uint8Array, cells: readonly MacroCoord[], tier: number,
+  t: TerrainPlan, paintable: Uint8Array, flat: Uint8Array, cells: readonly MacroCoord[], tier: number,
 ): boolean {
   if (cells.length === 0) return false;
   const own = new Set(cells.map((c) => flatIndex(c.x, c.y, t.width)));
-  const ground: WaterGround = { t, grass, flat };
+  const ground: WaterGround = { t, paintable, flat };
   for (const c of cells) {
     if (!freeAt(ground, c.x, c.y, tier)) return false;
     for (let dy = -1; dy <= 1; dy++) {
@@ -91,11 +93,11 @@ export function cellsFit(
 /** Whether a rect may be flooded at `tier`: every cell of it untouched terrace at that tier, and
  *  every cell of the ring around it standing at that tier or higher, so the body shows no face. */
 export function poolFits(
-  t: TerrainPlan, grass: Uint8Array, flat: Uint8Array, rect: Rect, tier: number,
+  t: TerrainPlan, paintable: Uint8Array, flat: Uint8Array, rect: Rect, tier: number,
 ): boolean {
   if (rect.w < 1 || rect.h < 1) return false;
   if (rect.x < 1 || rect.y < 1 || rect.x + rect.w + 1 > t.width || rect.y + rect.h + 1 > t.height) return false;
-  const ground: WaterGround = { t, grass, flat };
+  const ground: WaterGround = { t, paintable, flat };
   for (let y = rect.y - 1; y <= rect.y + rect.h; y++) {
     for (let x = rect.x - 1; x <= rect.x + rect.w; x++) {
       const inside = rectContains(rect, x, y);
@@ -115,12 +117,12 @@ export function poolFits(
 
 /** Whether every cell of a rect stands at one surface level and is on the planet: the reading
  *  V-WTR-03 makes of the row a fall pours onto. */
-export function uniform(t: TerrainPlan, grass: Uint8Array, rect: Rect): boolean {
+export function uniform(t: TerrainPlan, paintable: Uint8Array, rect: Rect): boolean {
   let level: number | null = null;
   for (let y = rect.y; y < rect.y + rect.h; y++) {
     for (let x = rect.x; x < rect.x + rect.w; x++) {
       if (x < 0 || y < 0 || x >= t.width || y >= t.height) return false;
-      if (!grass[flatIndex(x, y, t.width)]) return false;
+      if (!paintable[flatIndex(x, y, t.width)]) return false;
       const here = surfaceOf(t, x, y);
       if (level === null) level = here;
       else if (here !== level) return false;
@@ -151,4 +153,24 @@ function floodCell(t: TerrainPlan, x: number, y: number, tier: number): void {
 /** The bounding box of a set of cells; an empty set answers a zero rect. */
 export function boundsOfCells(cells: readonly MacroCoord[]): Rect {
   return cellsBounds(cells) ?? { x: 0, y: 0, w: 0, h: 0 };
+}
+
+/** Chebyshev distance from every cell to the nearest one a body of water must keep clear of: the
+ *  sea, a place's own lot, the plaza, the reserved road space, and — where a `TerrainPlan` is
+ *  passed — the water already cut. */
+export function waterClearance(
+  flat: Uint8Array, plan: DesignPlan, W: number, H: number, cut?: TerrainPlan,
+): Int16Array {
+  const seeds: number[] = [];
+  const near = new Uint8Array(flat);
+  if (cut) for (let i = 0; i < near.length; i++) if (cut.water[i]! >= 0) near[i] = 1;
+  for (const region of plan.regions) {
+    for (const lot of region.lot) {
+      for (let y = Math.max(0, lot.y); y < Math.min(H, lot.y + lot.h); y++) {
+        for (let x = Math.max(0, lot.x); x < Math.min(W, lot.x + lot.w); x++) near[flatIndex(x, y, W)] = 1;
+      }
+    }
+  }
+  for (let i = 0; i < near.length; i++) if (near[i]) seeds.push(i);
+  return stepDistance(seeds, W, H, true);
 }

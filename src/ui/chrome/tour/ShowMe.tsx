@@ -7,14 +7,14 @@
  * and Next moves on regardless. A step whose controls do not arrive is passed over, and so is one
  * for the other input mode; one that rings nothing stands its callout near the top of the screen.
  * Back to the tips beside the callout's Next, the last step's Done and Escape return to the card, and the store's move out of
- * the Show me gives back whatever the steps borrowed and the visitor built (`state/slices/shell.ts:tourPhase`).
+ * the Show me gives back whatever the steps borrowed and the visitor built (`state/slices/tour.ts:tourPhase`).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { useEditorStore } from '../../../state/store';
 import { viewportSize } from '../../../platform/device/viewport-space';
-import { useReadingT } from '../../design/reading';
+import { useReadingT } from '../../session/use-reading';
 import { useCurrentInputMode } from '../../design/input-mode';
 import { readTourWatch, useTourWatch, type TourWatch } from '../../session/tour-watch';
 import { framerMotion, NO_MOTION } from '../../design/motion';

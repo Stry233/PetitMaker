@@ -8,7 +8,7 @@
 import { EDITION_COPY, forEdition, type EditionVariant } from '../../../platform/build/edition';
 import type { CommandId } from '../../../state/keymap/registry';
 import type { CommandArgs } from '../../../editor/commands/types';
-import type { TourPose } from '../../../state/slices/shell';
+import type { TourPose } from '../../../state/slices/tour';
 import type { Arming, BuildMode } from '../../../state/editing/edit-mode';
 import type { InputMode } from '../../../platform/device/input-mode';
 import type { I18nKey } from '../../../i18n/keys';
@@ -175,11 +175,11 @@ const CARDS: readonly CardEntry[] = [
         done: (_from, now) => now.blueprintStep === 'frame' },
       { id: 'frame', textKey: 'tour.show.blueprint_frame', ring: ['region-done'], map: true, pose: BLUEPRINT, side: 'above',
         done: (_from, now) => now.blueprintStep === 'save' },
-      // Saving stands unavailable while a Show me stands (`state/slices/shell.ts:blueprintSavable`).
+      // Saving stands unavailable while a Show me stands (`state/tour-gates.ts:blueprintSavable`).
       { id: 'save', textKey: 'tour.show.blueprint_save', ring: ['blueprint-save'], pose: BLUEPRINT, side: 'above' },
       { id: 'unfold', textKey: 'tour.show.blueprint_unfold', ring: ['blueprint-unfold'], pose: { mode: 'blueprint', blueprint: 'strip' }, side: 'above',
         done: (_from, now) => now.explorer },
-      { id: 'library', textKey: 'tour.show.blueprint_library', ring: ['blueprint-folders', 'blueprint-export', 'blueprint-import'], pose: BLUEPRINT, side: 'above',
+      { id: 'library', textKey: 'tour.show.blueprint_library', ring: ['blueprint-folders', 'blueprint-share', 'blueprint-import'], pose: BLUEPRINT, side: 'above',
         lite: { textKey: 'lite.tour_blueprint_library' } },
     ],
   },

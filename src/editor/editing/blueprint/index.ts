@@ -6,15 +6,16 @@
  */
 export { adaptedFrom, authorAllowed, knownAuthor, lastBlueprintAuthor, originAmong, originFor, platformAuthor } from './authorship';
 export {
-  addBlueprintFolder, arrangeBlueprints, deleteBlueprintFolder, deleteBlueprints, deleteSelectedBlueprints, dropBlueprints, exportBlueprints,
-  fileBlueprints, moveBlueprints, renameBlueprint, renameBlueprintFolder, setAsideBlueprints, type BlueprintDrop,
+  addBlueprintFolder, arrangeBlueprints, blueprintsGoingOut, deleteBlueprintFolder, deleteBlueprints, deleteSelectedBlueprints, dropBlueprints,
+  blueprintFileSizes, exportBlueprints, type BlueprintFilePart,
+  fileBlueprints, moveBlueprints, renameBlueprint, renameBlueprintFolder, setAsideBlueprints, type BlueprintDrop, type BlueprintScope,
 } from './filing';
 export {
   flipSelectedGroup, moveSelectedGroup, pasteGroupCopy, selectedGroupDrag, selectedGroupName, takeBackSelectedGroup, turnSelectedGroup,
 } from './groups';
-export { giveBlueprintExamples } from './examples';
-export { blueprintFolderVerbs, blueprintVerbs, type BlueprintVerb, type FolderVerb } from './folders';
-export { importBlueprintFile } from './import-file';
+export { giveBlueprintExamples, HELP_SHARE_EXAMPLES, shippedExamples } from './examples';
+export { blueprintFolderVerbs, blueprintVerbs, SHARES_BLUEPRINTS, type BlueprintVerb, type FolderVerb } from './folders';
+export { importBlueprintFile, importBlueprints, readBlueprintFile } from './import-file';
 export {
   __setBlueprintLibrary, blueprintFolders, blueprintLibraryVersion, blueprintOrderShifts, editorBlueprintLibrary, watchBlueprintLibrary,
   watchUnreviewedBlueprints,
@@ -23,7 +24,7 @@ export {
   blueprintFolderName, blueprintPlaceholderName, folderNameProblem, newBlueprintPlaceholderName, shownBlueprint, shownBlueprints,
 } from './names';
 export {
-  fitFrameToViewfinder, redrawBlankThumbs, watchBlankThumbs, watchFramedThumbs, type FramedPictures,
+  askBlankThumbs, fitFrameToViewfinder, redrawBlankThumbs, watchBlankThumbs, watchFramedThumbs, type FramedPictures,
 } from './pictures';
 export {
   armBlueprint, armedBlueprintPlaced, carryBlueprint, flipArmedBlueprint, layBlueprint, placeArmedAt, selectPlacement, turnArmedBlueprint,

@@ -12,7 +12,9 @@ import decoration_bazaar_castle_decoration from './decoration-bazaar-castle-deco
 import decoration_floradise_stage from './decoration-floradise-stage.json';
 import decoration_sprouting_star_large_planter from './decoration-sprouting-star-large-planter.json';
 import decoration_stone_garden_square_gate_wall from './decoration-stone-garden-square-gate-wall.json';
+import outdoor_stone_garden_basic_wall from './outdoor-stone-garden-basic-wall.json';
 import decoration_green_street_fence from './decoration-green-street-fence.json';
+import outdoor_rustic_wooden_fence from './outdoor-rustic-wooden-fence.json';
 import decoration_grainharvesters_golden_stalk_fence from './decoration-grainharvesters-golden-stalk-fence.json';
 import decoration_sandstone_fence from './decoration-sandstone-fence.json';
 import decoration_hedge_fence from './decoration-hedge-fence.json';
@@ -70,7 +72,9 @@ export const outdoor: CatalogItem[] = [
   decoration_floradise_stage,
   decoration_sprouting_star_large_planter,
   decoration_stone_garden_square_gate_wall,
+  outdoor_stone_garden_basic_wall,
   decoration_green_street_fence,
+  outdoor_rustic_wooden_fence,
   decoration_grainharvesters_golden_stalk_fence,
   decoration_sandstone_fence,
   decoration_hedge_fence,

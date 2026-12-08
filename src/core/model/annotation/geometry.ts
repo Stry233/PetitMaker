@@ -185,6 +185,14 @@ export function zoneLabelAnchor(cells: readonly MacroCoord[], grid: ZoneGridId =
   return zoneCellCentre(best, grid);
 }
 
+/** Where a note's chrome stands in map points: a zone's label anchor, a chip's place, a measure's
+ *  first cell centre, a route's first point. */
+export function noteAnchor(note: MapAnnotation): { x: number; y: number } {
+  if (note.kind === 'zone') return zoneLabelAnchor(note.cells, zoneGrid(note));
+  if (note.kind === 'chip') return { x: note.x, y: note.y };
+  return note.kind === 'measure' ? zoneCellCentre(note.points[0]) : { x: note.points[0]!.x, y: note.points[0]!.y };
+}
+
 /** Sample a route with the same spline implementation used by terrain curves. */
 export function routeSamples(points: readonly CurveAnchor[], perSegment?: number): Array<[number, number]> {
   if (points.length < 2) return points.map((p) => [p.x, p.y]);

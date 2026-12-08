@@ -2,6 +2,7 @@
 import { colorBucket, colorDistance } from './color';
 import { floodFrom } from '../../../core/grid/cell-sets';
 import type { SourcePixels } from './stencil-sample';
+import { ALPHA_DRAWN } from './stencil';
 
 /** How close a pixel has to be to the backdrop's colour to be part of it. Wide enough for a JPEG's
  *  noise and a watermark's faint pattern over a white field, narrow enough that a subject drawn in a
@@ -45,7 +46,7 @@ export function backgroundMask(src: SourcePixels): Uint8Array | null {
   if (w < 2 || h < 2) return null;
   const rgbAt = (i: number): number =>
     ((src.data[i * 4]! << 16) | (src.data[i * 4 + 1]! << 8) | src.data[i * 4 + 2]!) >>> 0;
-  const opaque = (i: number): boolean => src.data[i * 4 + 3]! >= 128;
+  const opaque = (i: number): boolean => src.data[i * 4 + 3]! >= ALPHA_DRAWN;
 
   const border: number[] = [];
   for (let x = 0; x < w; x++) { border.push(x); border.push((h - 1) * w + x); }

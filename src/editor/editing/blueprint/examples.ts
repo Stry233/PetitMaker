@@ -66,3 +66,22 @@ export async function giveBlueprintExamples(library: BlueprintLibrary): Promise<
   }
   writePref('blueprintExamplesGiven', { edition: EXAMPLES_EDITION, joined });
 }
+
+/** The examples Help's picture of the share window shares: six of the app's own, one image's worth at
+ *  the opening count per image, by their ids in the example file. */
+export const HELP_SHARE_EXAMPLES: readonly string[] = [
+  'example-flower-garden', 'example-pond-bridge', 'example-orchard', 'example-lotus-pond', 'example-hot-spring', 'example-campfire-circle',
+];
+
+/** The app's example blueprints `ids`, in that order, as a library is given them (in Examples, under
+ *  the app's names), read from the app's example file whatever the library holds. */
+export async function shippedExamples(ids: readonly string[]): Promise<BlueprintRecord[]> {
+  const { EXAMPLE_BLUEPRINTS_FILE } = await import('../../../config/blueprints');
+  const read = decodeBlueprints(EXAMPLE_BLUEPRINTS_FILE);
+  if ('error' in read) throw new Error(`the example blueprints do not read: ${read.error}`);
+  const byId = new Map(read.records.map((r) => [r.id, r]));
+  return ids.flatMap((id) => {
+    const r = byId.get(id);
+    return r ? [{ ...r, folder: EXAMPLES_FOLDER, appName: true }] : [];
+  });
+}

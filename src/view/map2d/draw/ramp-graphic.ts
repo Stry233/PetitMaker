@@ -9,7 +9,8 @@ import { objectSpritePose } from './object-sprite';
 import { hexStringToNumber, lerpColor } from '../../../core/base/color';
 import { rampDropLayers } from '../../../core/model/traits';
 import { rampOrientation } from '../../../core/domain/terrain/ramp-span';
-import { OBJECT_CHILD } from './object-children';
+import { numeralText } from './numeral-text';
+import { layerNumeral } from '../../../i18n/terms/layer-name';
 
 const RAMP_ARROWS: Record<number, string> = { 0: '↑', 90: '←', 180: '↓', 270: '→' };
 
@@ -82,28 +83,13 @@ export function drawRamp(
   arrowLabel.y = fh / 2;
   wrapper.addChild(arrowLabel);
 
-  const numStyle = {
-    fontSize: 14, fontWeight: 'bold' as const, fontFamily: APP_FONT_FAMILY,
-    fill: 0xffffff, stroke: 0x000000, strokeThickness: 3,
-  };
-  const highNum = new PIXI.Text(String(highElev), numStyle);
-  const lowNum = new PIXI.Text(String(lowElev), numStyle);
-  highNum.name = OBJECT_CHILD.elevation;
-  lowNum.name = OBJECT_CHILD.elevation;
-  highNum.visible = showNumbers;
-  lowNum.visible = showNumbers;
-
-  if (spanAxis === 'y') {
-    const hRow = highAtStart ? 0 : size.h - 1;
-    const lRow = highAtStart ? size.h - 1 : 0;
-    highNum.x = 3; highNum.y = (hRow + 1) * TILE_SIZE - 3; highNum.anchor.set(0, 1);
-    lowNum.x = 3; lowNum.y = (lRow + 1) * TILE_SIZE - 3; lowNum.anchor.set(0, 1);
-  } else {
-    const hCol = highAtStart ? 0 : size.w - 1;
-    const lCol = highAtStart ? size.w - 1 : 0;
-    highNum.x = hCol * TILE_SIZE + 3; highNum.y = size.h * TILE_SIZE - 3; highNum.anchor.set(0, 1);
-    lowNum.x = lCol * TILE_SIZE + 3; lowNum.y = size.h * TILE_SIZE - 3; lowNum.anchor.set(0, 1);
+  // Each number stands in the bottom-left corner of its end's first cell.
+  const [high, low] = spanAxis === 'y'
+    ? [highAtStart ? 0 : size.h - 1, highAtStart ? size.h - 1 : 0].map((row) => ({ left: 0, bottom: (row + 1) * TILE_SIZE }))
+    : [highAtStart ? 0 : size.w - 1, highAtStart ? size.w - 1 : 0].map((col) => ({ left: col * TILE_SIZE, bottom: size.h * TILE_SIZE }));
+  for (const [elev, at] of [[highElev, high!], [lowElev, low!]] as const) {
+    const label = numeralText(layerNumeral(elev), at.left, at.bottom);
+    label.visible = showNumbers;
+    wrapper.addChild(label);
   }
-  wrapper.addChild(highNum);
-  wrapper.addChild(lowNum);
 }

@@ -5,7 +5,7 @@
 import { flatIndex, type Rect } from '../../../../core/grid/rect';
 import type { MacroCoord } from '../../../../core/model/types';
 import type { TerrainPlan } from '../../terrain-plan/types';
-import type { StreetPlan } from '../streets/model';
+import { pavedMask, type StreetPlan } from '../streets/model';
 import { eachTerminus } from '../../../reading/street-ends';
 import { flood, poolFits, type WaterGround } from '../water/water-cut';
 import { ELEVATION_MAX } from '../../../../core/game/profile';
@@ -51,7 +51,7 @@ const NOISE_SPAN = 21;
 
 interface AccentInput {
   t: TerrainPlan;
-  grass: Uint8Array;
+  paintable: Uint8Array;
   flat: Uint8Array;
   room: Int16Array;
   hub: MacroCoord;
@@ -65,7 +65,7 @@ interface AccentInput {
 /** What a street-end pool needs: the plan's own street ends, and the walk's last stop to leave alone. */
 interface EndPoolInput {
   t: TerrainPlan;
-  grass: Uint8Array;
+  paintable: Uint8Array;
   flat: Uint8Array;
   streets: StreetPlan;
   /** Where the walk ends, which is the one street end that gets no pool: see `ARRIVAL_KEEP`. */
@@ -87,7 +87,7 @@ interface EndPoolInput {
  * terminus names.
  */
 export function cutEndPools(input: EndPoolInput): WaterFeature[] {
-  const { t, grass, flat, streets, seed, arrival } = input;
+  const { t, paintable, flat, streets, seed, arrival } = input;
   const out: WaterFeature[] = [];
   const taken: MacroCoord[] = [];
   let budget = Math.max(0, input.budget);
@@ -98,7 +98,7 @@ export function cutEndPools(input: EndPoolInput): WaterFeature[] {
     // The same spacing the profile keeps: two pools that touch are one body, and a body over the accent
     // size has to account for itself to the water ledger.
     if (taken.some((c) => Math.abs(c.x - site.x) + Math.abs(c.y - site.y) < ACCENT_GAP)) continue;
-    const laid = cutAccentAt({ t, grass, flat }, site, seed, END_POOL_SIZES);
+    const laid = cutAccentAt({ t, paintable, flat }, site, seed, END_POOL_SIZES);
     if (!laid) continue;
     out.push(laid);
     taken.push(site);
@@ -118,7 +118,7 @@ export function cutEndPools(input: EndPoolInput): WaterFeature[] {
  * groups rather than speckling every terrace.
  */
 export function cutAccents(input: AccentInput): WaterFeature[] {
-  const { t, grass, flat, room, hub, richness, seed } = input;
+  const { t, paintable, flat, room, hub, richness, seed } = input;
   let budget = Math.max(0, input.budget);
   const count = Math.round(lerpClamped(ACCENT_COUNT.min, ACCENT_COUNT.max, richness));
   if (budget <= 0 || count <= 0) return [];
@@ -143,7 +143,7 @@ export function cutAccents(input: AccentInput): WaterFeature[] {
     if (taken.some((c) => Math.abs(c.x - x) + Math.abs(c.y - y) < ACCENT_GAP)) continue;
     const tier = t.tier[anchor]!;
     if (tier === 0 && room[anchor]! < ACCENT_KEEP) continue;
-    const laid = cutAccentAt({ t, grass, flat }, { x, y }, seed);
+    const laid = cutAccentAt({ t, paintable, flat }, { x, y }, seed);
     if (!laid) continue;
     out.push(laid);
     taken.push({ x, y });
@@ -156,14 +156,14 @@ export function cutAccents(input: AccentInput): WaterFeature[] {
 function cutAccentAt(
   ground: WaterGround, at: MacroCoord, seed: number, sizes: readonly { w: number; h: number }[] = ACCENT_SIZES,
 ): WaterFeature | null {
-  const { t, grass, flat } = ground;
+  const { t, paintable, flat } = ground;
   if (at.x < 1 || at.y < 1 || at.x >= t.width - 1 || at.y >= t.height - 1) return null;
   const tier = t.tier[flatIndex(at.x, at.y, t.width)]!;
   const first = Math.floor(seedHash01(seed ^ 0x4ac1, flatIndex(at.x, at.y, t.width)) * sizes.length);
   for (let k = 0; k < sizes.length; k++) {
     const size = sizes[(first + k) % sizes.length]!;
     const rect: Rect = { x: at.x, y: at.y, w: size.w, h: size.h };
-    if (!poolFits(t, grass, flat, rect, tier)) continue;
+    if (!poolFits(t, paintable, flat, rect, tier)) continue;
     flood(t, rect, tier);
     return { kind: 'accent', regionId: '', rect, tier };
   }
@@ -173,10 +173,7 @@ function cutAccentAt(
 /** The cell a pool would stand in at each planned street end: the middle of the face, two cells
  *  ahead of it, which is where a walker coming down the street is looking. */
 function endPools(streets: StreetPlan, W: number, H: number): MacroCoord[] {
-  const paved = new Uint8Array(W * H);
-  for (const c of streets.cells) {
-    if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) paved[flatIndex(c.x, c.y, W)] = 1;
-  }
+  const paved = pavedMask(streets, W, H);
   const out: MacroCoord[] = [];
   eachTerminus(paved, W, H, (face, dx, dy) => {
     const mid = face[face.length >> 1]!;

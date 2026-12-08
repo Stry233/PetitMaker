@@ -3,7 +3,7 @@
  *  Ctrl+drag lays a copy, and a copy of it pastes as a placement of its blueprint. */
 import { rectContains } from '../../../core/grid/rect';
 import type { GridState, MacroCoord } from '../../../core/model/types';
-import { groupRecipe, liveMembers, mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
+import { liveMembers, mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
 import { translate } from '../../../i18n/context';
 import { blueprintSkipNotices, pasteNotices } from '../../../i18n/terms/copy-notices';
 import type { Arrangement } from '../../../state/clipboard';
@@ -12,7 +12,7 @@ import { useEditorStore, type EditorStore } from '../../../state/store';
 import { textApproved } from '../../../state/text-verdicts';
 import {
   copyGroup, flippedPlacement, groupFlip, groupTurn, layGroupCopy, mapWithout, movedPlacement, pasteGroupAt, previewBlueprint, previewGroupAt,
-  relayGroup, takeBackGroup, turnedPlacement,
+  relayGroup, standingRecipe, takeBackGroup, turnedPlacement,
   type BlueprintLaid, type BlueprintPlacement, type BlueprintPreview,
 } from '../../../tools/blueprint';
 import type { PlacementDrag } from '../../../tools/pointer/blueprint';
@@ -131,7 +131,7 @@ export function takeBackSelectedGroup(): boolean {
  *  stands, the group included. */
 function previewCopy(group: PlacedGroup, at: MacroCoord): BlueprintPreview | null {
   const ed = currentEditor();
-  return ed ? previewBlueprint(doorOf(ed), groupRecipe(ed.state, group), movedPlacement(at)) : null;
+  return ed ? previewBlueprint(doorOf(ed), standingRecipe(ed.state, group), movedPlacement(at)) : null;
 }
 
 /**

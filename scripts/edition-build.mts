@@ -25,7 +25,9 @@ export const liteAliases = [
 
 /** Each Lite host's own adapters, ahead of the shared ones; a host without an entry uses the modules as written. */
 export const LITE_HOST_ALIASES: Readonly<Record<LiteHostId, readonly { find: RegExp; replacement: string }[]>> = {
-  xhs: [],
+  xhs: [
+    { find: /^.*\/host-bridge$/, replacement: resolve('src/platform/host/host-bridge-xhs.ts') },
+  ],
   bilibili: [
     { find: /^.*\/host-deliveries$/, replacement: resolve('src/editor/export/host-deliveries-bilibili.ts') },
     { find: /^.*\/host-bridge$/, replacement: resolve('src/platform/host/host-bridge-bilibili.ts') },

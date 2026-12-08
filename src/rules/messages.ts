@@ -20,6 +20,8 @@ export const RULE_MESSAGES = {
   'error.too_close_same_kind': 'rule.category.placement',
   'error.house_too_close': 'rule.category.placement',
   'error.house_tree_too_close': 'rule.category.placement',
+  'error.building_too_close': 'rule.category.placement',
+  'error.building_tree_too_close': 'rule.category.placement',
   'error.object_overlap': 'rule.category.placement',
   'error.object_on_road': 'rule.category.placement',
   'error.max_count': 'rule.category.placement',
@@ -40,4 +42,14 @@ export const RULE_MESSAGES = {
 } as const satisfies Readonly<Partial<Record<I18nKey & `error.${string}`, I18nKey & `rule.category.${string}`>>>;
 
 export type RuleMessageKey = keyof typeof RULE_MESSAGES;
+
+/** The refusals tools make on their own, under ids no rule carries, with their messages: each reads
+ *  as a rule's error, so the toast and the error flash take it unchanged. A rotation is a
+ *  PlaceObject like any other, and a copy's ground is judged by the copy, so neither is a rule. */
+export const TOOL_REFUSALS = {
+  'V-ROTATE-SPAN': 'error.span_no_group_rotate',
+  'V-PASTE-GROUND': 'error.paste_ground',
+} as const satisfies Record<string, I18nKey>;
+
+export type ToolRefusalId = keyof typeof TOOL_REFUSALS;
 

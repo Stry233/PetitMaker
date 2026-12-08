@@ -10,7 +10,8 @@ import { act, cleanup, fireEvent, render, waitFor, within } from '@testing-libra
 import { MotionConfig } from 'framer-motion';
 import { useRef, useState } from 'react';
 import { spec } from '../../_support/spec';
-import { makeJob, makeView, panelProps, renderWithI18n } from '../../_support/agent-panel';
+import { emptyView } from '../../../agent/panel';
+import { makeJob, panelProps, renderWithI18n } from '../../_support/agent-panel';
 import { TOUR_OFFERED, TOUR_SEEN_KEY } from '../../_support/tour';
 import { useKeybinds } from '../../../state/keymap/store';
 import { I18nProvider } from '../../../i18n/context';
@@ -78,7 +79,6 @@ const FACTS: readonly (readonly [string, (st: EditorStore) => string | null])[] 
     ? `${st.editMode.mode}:${JSON.stringify(st.editMode.arming)}` : null)],
   ['selection', (st) => (st.selection.length > 0 ? JSON.stringify(st.selection) : null)],
   ['menu', (st) => (st.contextMenu ? JSON.stringify(st.contextMenu.target) : null)],
-  ['question', (st) => (st.deletePopover ? JSON.stringify(st.deletePopover) : null)],
 ];
 
 const facts = (): Map<string, string> => {
@@ -254,7 +254,7 @@ describe('backing out', () => {
     }
   });
 
-  spec('UI-12', 'Delete acts on the newest state: under the map\'s menu or the delete question it reaches nothing on the map', () => {
+  spec('UI-12', 'Delete acts on the newest state: under the map\'s menu it reaches nothing on the map', () => {
     const { w, a, b } = open();
     s().setSelection([objectRef(a), objectRef(b)]);
     s().setContextMenu({ x: 0, y: 0, target: objectRef(a), mode: 'pc' });
@@ -262,24 +262,17 @@ describe('backing out', () => {
     expect(w.state.objects.has(a.id) && w.state.objects.has(b.id)).toBe(true);
     escape();
     expect(s().contextMenu).toBeNull();
-    s().setSelection([objectRef(a)]);
-    key('selection.delete');
-    expect(s().deletePopover).toEqual(objectRef(a));
-    key('selection.delete');
-    expect(w.state.objects.has(a.id)).toBe(true);
-    escape();
-    expect(s().deletePopover).toBeNull();
-    expect(s().selection).toEqual([objectRef(a)]);
+    expect(s().selection).toEqual([objectRef(a), objectRef(b)]);
   });
 
   spec('UI-12', 'Delete passes over the assistant panel and the brush bar, which give it no meaning, to the selection under them', () => {
-    const { a } = open();
+    const { w, a } = open();
     s().setEditMode({ mode: 'object' });
     s().setSelection([objectRef(a)]);
     s().setAssistantOpen(true);
     s().setObjectBrushBar(true);
     key('selection.delete');
-    expect(s().deletePopover).toEqual(objectRef(a));
+    expect(w.state.objects.has(a.id)).toBe(false);
     expect([s().assistantOpen, s().objectBrushBar]).toEqual([true, true]);
   });
 
@@ -322,7 +315,7 @@ describe('backing out where focus and floating surfaces meet the map', () => {
     spec('UI-12', 'with focus left on an assistant button, Escape clears a map selection made after it and leaves the panel open', () => {
       const { a } = open();
       s().setAssistantOpen(true);
-      const ui = renderWithI18n(<PanelShell {...panelProps({ view: makeView(), connected: true, now: 0, ...VERBS })} />);
+      const ui = renderWithI18n(<PanelShell {...panelProps({ view: emptyView(), connected: true, now: 0, ...VERBS })} />);
       const button = ui.getByTestId('panel-shell').querySelector('button')!;
       button.focus();
       act(() => { s().setSelection([{ kind: 'object', id: a.id }]); });
@@ -335,7 +328,7 @@ describe('backing out where focus and floating surfaces meet the map', () => {
 
     spec('UI-12', 'Escape on a question inside the assistant closes the question alone', async () => {
       s().setAssistantOpen(true);
-      const ui = renderWithI18n(<PanelShell {...panelProps({ view: makeView({ phase: 'executing', current: makeJob() }), connected: true, now: 0, ...VERBS })} />);
+      const ui = renderWithI18n(<PanelShell {...panelProps({ view: emptyView({ phase: 'executing', current: makeJob() }), connected: true, now: 0, ...VERBS })} />);
       fireEvent.click(ui.getByTestId('composer-stop'));
       const cancel = ui.getByTestId('dock-confirm-cancel');
       fireEvent.keyDown(cancel, { key: 'Escape' });
@@ -455,7 +448,6 @@ describe('backing out where focus and floating surfaces meet the map', () => {
       for (const key of ['Delete', 'Backspace', 'r', 'e']) fireEvent.keyDown(inside, { key });
       fireEvent.keyDown(inside, { key: 'a', ctrlKey: true });
       expect(s().gridState!.objects.has(a.id) && s().gridState!.objects.has(b.id)).toBe(true);
-      expect(s().deletePopover).toBeNull();
       expect(s().selection).toEqual([{ kind: 'object', id: a.id }]);
       expect(rotation()).toEqual(before);
     });
@@ -464,7 +456,7 @@ describe('backing out where focus and floating surfaces meet the map', () => {
   describe('surfaces that are away', () => {
     spec('UI-12', 'a folded or leaving assistant offers no control', () => {
       for (const away of ['folded', 'leaving'] as const) {
-        const ui = renderWithI18n(<PanelShell {...panelProps({ view: makeView(), connected: true, now: 0, away, ...VERBS })} />);
+        const ui = renderWithI18n(<PanelShell {...panelProps({ view: emptyView(), connected: true, now: 0, away, ...VERBS })} />);
         expect(within(ui.container).queryAllByRole('button'), away).toEqual([]);
         ui.unmount();
       }

@@ -1,10 +1,11 @@
 /**
  * The expanded layer control: every buildable floor, ground at the bottom, in a one-column file
- * that scrolls inside the square's depth or a three-column square that shows the whole stack. The
+ * that scrolls inside the square's depth (the whole stack upright, where the room holds it) or a
+ * square that shows the whole stack. The
  * head stays outside the scrolling floors; `frame.ts` places the plate, and only its own controls
  * close it, besides the blueprint library unfolding over the column (`bars/blueprint/BlueprintShelf.tsx`).
  */
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { Refusal } from '../../../core/model/types';
 import { LAYER_LOCK_RULE_ID } from '../../../rules/facts';
@@ -30,7 +31,7 @@ import { PANEL, colsOf, fullDepth, plateDepth, tileOf, type Row } from './layer-
 import { LayerHead } from './LayerHead';
 import { NotesRow } from './LayerNotesRow';
 import { LayerTile } from './LayerTile';
-import { useTouchMode } from '../../design/input-mode';
+import { useLayoutShape, useTouchMode } from '../../design/input-mode';
 import { useMorph } from '../../primitives/morph';
 import { useTransient } from '../../primitives/use-transient';
 
@@ -120,6 +121,7 @@ export function LayerPanel({ mode, onMode, right, maxHeight, top, maxWidth, veil
   const zoomed = useZoomedLayoutTransform();
   const zoom = useFrameZoom();
   const touch = useTouchMode();
+  const upright = useLayoutShape() === 'portrait';
   const displayLayer = useEditorStore((s) => s.displayLayer);
   const layerVisibility = useEditorStore((s) => s.layerVisibility);
   const lockedLayers = useEditorStore((s) => s.gridState?.lockedLayers);
@@ -132,13 +134,16 @@ export function LayerPanel({ mode, onMode, right, maxHeight, top, maxWidth, veil
   // first frame. A standing scrollbar's lane only ever takes columns away, so it never stops the scroll.
   const width = maxWidth ?? Infinity;
   const whole = colsOf(mode, width, touch);
-  const drawn = Math.min(plateDepth(mode, touch, whole), maxHeight);
+  const drawn = Math.min(plateDepth(mode, touch, whole, upright), maxHeight);
   const scrolls = open && fullDepth(mode, touch, whole) > drawn;
   const lane = useScrollbarLane(scroller, [scrolls, mode, open, whole]);
   const cols = scrolls ? colsOf(mode, width, touch, lane) : whole;
   const bands = useFloorRows(open, cols);
   const refused = useLockRefusal(scroller);
   const floorsFade = useScrollFade(scroller, 'y');
+  // A size change's layout animation reaches the floors' scroll extent through transforms alone, which
+  // no resize reports, so the fade measures again on the render after the floors land.
+  const [, landed] = useReducer((n: number) => n + 1, 0);
 
   const tile = (row: Row) => (
     <LayerTile
@@ -203,6 +208,7 @@ export function LayerPanel({ mode, onMode, right, maxHeight, top, maxWidth, veil
             transition={resize}
             transformTemplate={zoomed}
             layoutScroll
+            onLayoutAnimationComplete={landed}
             style={{
               // The tracks are fractions of this box, so only transforms pass its sides (the tiles' projection mid-resize,
               // a hovered row's plate); `auto` clipped them just the same but drew a horizontal scrollbar for them.

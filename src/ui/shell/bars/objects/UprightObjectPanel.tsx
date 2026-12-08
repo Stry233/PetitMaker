@@ -18,8 +18,8 @@ import { SCROLL_FADE, useScrollFade } from '../../../primitives/scroll-fade';
 import { withinStop } from '../../../primitives/scroll-geometry';
 import { useWheelToHorizontal } from '../../../primitives/wheel-horizontal';
 import { useSwapReel } from '../../../primitives/use-swap-clip';
-import { MORPH_ANIMATION, MORPH_PIECE_ATTR } from '../../../primitives/morph';
-import { easingCss, seconds } from '../../../design/motion';
+import { MORPH_ANIMATION, MORPH_PIECE_ATTR, MORPH_STAND_IN_ATTR, snapshot } from '../../../primitives/morph';
+import { easingCss, fadeShares, seconds } from '../../../design/motion';
 import { MorphOnChange } from '../../../primitives/MorphOnChange';
 import { useUiPreview } from '../../../design/preview';
 import { SEAM_HANDLE, SeamHandle } from '../../../primitives/SeamHandle';
@@ -30,15 +30,17 @@ import { useFrameZoom } from '../../use-frame-zoom';
 import { EDGE, SHELF_SCALE, UPRIGHT_SPACE } from '../../units';
 import { BarText } from '../bar-atoms';
 import { PanelTone, UPRIGHT_FOOT, useBarSurface } from '../bar-panel';
+import { clipToBand } from '../ShelfBand';
 import { CarryCancel } from './CarryCancel';
 import { CARD_PAN_VAR, ItemCard, SmartCard } from './ItemCard';
 import { CELL_NAME_H, ShelfGridCell } from './ShelfGridCell';
 import { FOLDED_CARD, ROW, UPRIGHT_GRID, uprightCardFit } from './object-shelf';
 import { ShelfSearchPill, underOpenSearch } from './ShelfSearchPill';
 import { ShelfBrushButton } from './ShelfBrushButton';
-import { centreIn } from '../row-scroll';
+import { centreSpanIn } from '../row-scroll';
+import { useWindowRange, type WindowRange } from '../../../primitives/use-window-range';
 import { TAB_MARK_DEPTH } from '../ShelfTabs';
-import { useHandleFollow } from '../use-handle-follow';
+import { nearestStop, useHandleFollow } from '../use-handle-follow';
 import { NoMatch, ShelfCategoryTabs, type ObjectShelfModel } from './use-object-shelf';
 import type { CatalogItem } from '../../../../core/model/types';
 
@@ -59,25 +61,26 @@ function uprightCellH(px: (n: number) => number): number {
 export const GRID_SURROUND = SEAM_HANDLE.h + UPRIGHT_HEAD_H + UPRIGHT_SPACE.row + UPRIGHT_FOOT;
 
 /**
- * The upright object grid's height and the most a handle may draw it to, in frame px. A height the
- * handle set (`asked`) is kept between one row (`least`) and what the panel's `reach` leaves it, over
- * the column up to the top row; with none set, the grid stands at its `resting` rows, kept within
- * what `room` leaves it, so a resting panel stands clear of undo and redo (`FrameLayout.bar`). A grid
- * that would rest short of `turn`, where its cards stand in a grid, rests at one row instead, since
- * they then stand in one sideways row. `kept` holds any height a handle asks for between least and most,
- * the drag's own clamp; `step` is where a keyboard step of `by` from the resting height asks for, so a
- * step up from one row reaches the grid rather than resting at one row again.
+ * The upright object grid's height, the most a handle may draw it to and the heights it rests at, in
+ * frame px. A height the handle set (`asked`) is kept between one row (`least`) and what the panel's
+ * `reach` leaves it, over the column up to the top row; with none set, the grid stands at its `resting`
+ * rows, kept within what `room` leaves it, so a resting panel stands clear of undo and redo
+ * (`FrameLayout.bar`). A grid that would rest short of `turn`, where its cards stand in a grid, rests at
+ * one row instead, since they then stand in one sideways row. `stops` are where a let-go handle rests:
+ * one row, the resting rows and the most, each once and least first, leaving out any the rule above
+ * would rest at one row.
  */
 export function uprightGridHeight({ asked, least, turn, resting, room, reach }: {
   asked: number | null; least: number; turn: number; resting: number; room?: number; reach?: number;
-}): { height: number; most: number; kept: (h: number) => number; step: (by: number) => number } {
+}): { height: number; most: number; stops: number[] } {
   const gridFor = (panel: number | undefined) => Math.max(least, (panel ?? Infinity) - GRID_SURROUND);
   const most = gridFor(reach ?? room);
   const kept = (h: number) => Math.min(most, Math.max(least, h));
   const rest = (h: number) => (h < turn ? least : h);
-  const height = rest(asked !== null ? kept(asked) : Math.min(gridFor(room), kept(resting)));
-  const step = (by: number) => kept(by > 0 && height < turn ? Math.max(turn, height + by) : height + by);
-  return { most, kept, step, height };
+  const atRest = Math.min(gridFor(room), kept(resting));
+  const height = rest(asked !== null ? kept(asked) : atRest);
+  const stops = [least, rest(atRest), rest(most)].filter((stop, i, all) => i === 0 || stop - all[i - 1]! > 1);
+  return { most, stops, height };
 }
 
 /** The least the upright object panel works in: its handle, its head and one row of cards with the
@@ -101,8 +104,12 @@ function uprightGridTurn(px: (n: number) => number): number {
  *  frame px: half the grid's gap, so a finger resting at the turn never flaps between the two. */
 const TURN_SLACK = UPRIGHT_GRID.gap / 2;
 
-/** Where a cell in view stands in its grid, in the grid's own px from the grid's top left corner. */
-interface CellAt { el: HTMLElement; x: number; y: number }
+/** A drag as the handle reads it: the panel's rubber band, not a clamp, holds it near its ends. */
+const keepDrag = (dy: number) => dy;
+
+/** Where a cell in view stands in its grid and its size, in the grid's own px from the grid's drawn top
+ *  left corner. */
+interface CellAt { el: HTMLElement; x: number; y: number; w: number; h: number }
 
 /** The first card a re-arrangement found in view, and where each cell in view stood, travel included. */
 interface Before { lead: string | null; first: Map<string, CellAt> | null }
@@ -142,9 +149,31 @@ function cellsInView(grid: HTMLElement): Map<string, CellAt> {
     const start = (x ? el.offsetLeft : el.offsetTop) - at;
     if (start + (x ? el.offsetWidth : el.offsetHeight) <= 0 || start >= view) continue;
     const b = el.getBoundingClientRect();
-    out.set(el.getAttribute(MORPH_PIECE_ATTR)!, { el, x: (b.left - g.left) / z, y: (b.top - g.top) / z });
+    out.set(el.getAttribute(MORPH_PIECE_ATTR)!, { el, x: (b.left - g.left) / z, y: (b.top - g.top) / z, w: b.width / z, h: b.height / z });
   }
   return out;
+}
+
+/** What the panel showed as it folds to the armed card or opens from it, taken before the change's DOM
+ *  goes: each card in view with its drawn box and a copy of it, and the folded row with its card. */
+interface FoldBefore {
+  cards: { id: string; box: DOMRect; copy: HTMLElement }[];
+  folded: { id: string | null; card: DOMRect | null; row: DOMRect; copy: HTMLElement } | null;
+}
+
+/** A card's catalog id, which the grid's cells and the folded card both carry. */
+const catalogIdOf = (el: Element | null) => el?.querySelector('[data-catalog-id]')?.getAttribute('data-catalog-id') ?? null;
+
+/** A copy of `el` to fade out where it stood: inert, and unmarked but for its catalog id. */
+function leavingCopy(el: HTMLElement): HTMLElement {
+  const copy = snapshot(el);
+  for (const node of [copy, ...copy.querySelectorAll<HTMLElement>('*')]) {
+    for (const { name } of [...node.attributes]) if (name.startsWith('data-') && name !== 'data-catalog-id') node.removeAttribute(name);
+  }
+  copy.setAttribute(MORPH_STAND_IN_ATTR, '');
+  copy.setAttribute('aria-hidden', 'true');
+  copy.inert = true;
+  return copy;
 }
 
 /** Where the view starts so `offset` stands just past the fade at the start of the view. */
@@ -167,15 +196,18 @@ interface CellActions { toggle: (id: string, multi: boolean) => void; reach: (id
 /** One item's cell of the grid, rendered again only when its own facts change: a commit of the panel
  *  (a hold beginning or ending, a turn between the row and the grid) re-renders none of the hundreds of
  *  cards the All tab holds. Its card takes the touch action the grid names (`CARD_PAN_VAR`). */
-const ItemCell = memo(function ItemCell({ item, name, shown, placed, selected, carries, piece, actions, onCarry }: {
+const ItemCell = memo(function ItemCell({ item, name, shown, placed, selected, carries, piece, index, mark, actions, onCarry }: {
   item: CatalogItem; name: string; shown: boolean; placed: number; selected: boolean; carries: boolean;
   /** Whether the cell is a piece of the grid's morph. */
   piece: boolean;
+  /** The cell's place in the whole grid, and what that place has it wear (`WindowRange.mark`). */
+  index: number;
+  mark: WindowRange['mark'];
   actions: { readonly current: CellActions };
   onCarry: (carried: boolean) => void;
 }) {
   return (
-    <ShelfGridCell name={name} shown={shown} piece={piece ? { [MORPH_PIECE_ATTR]: item.id } : {}}>
+    <ShelfGridCell name={name} shown={shown} piece={{ ...(piece ? { [MORPH_PIECE_ATTR]: item.id } : {}), ...mark(index) }}>
       <ItemCard item={item} placed={placed} selected={selected} onToggle={(multi) => actions.current.toggle(item.id, multi)}
         onReach={(at) => actions.current.reach(item.id, at)} carries={carries} pan="scroller" onCarry={onCarry} lazyArt />
     </ShelfGridCell>
@@ -213,23 +245,41 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
   const cellH = uprightCellH(px);
   const gridLeast = uprightGridLeast(px);
   const turnAt = uprightGridTurn(px);
-  const { most: gridMost, height: settledGrid, kept: keptGrid, step: stepGrid } = uprightGridHeight({
+  const { most: gridMost, height: settledGrid, stops } = uprightGridHeight({
     asked, least: gridLeast, turn: turnAt, resting: UPRIGHT_GRID.rows * (cellH + UPRIGHT_GRID.gap), room: layout.bar.room, reach: layout.bar.reach,
   });
   /** A held handle drives the grid's height, which it writes past React on each move; React hears the
    *  drag only where the cards turn, and the commit re-arranges them at the live height those writes
-   *  left, since the heights it renders have not changed. */
-  const { following, follow } = useHandleFollow({
-    settled: settledGrid, kept: keptGrid, zoom, boxes: () => [gridBoxRef.current, gridRef.current],
-    onMove: (live) => {
-      const row = shownRow.current ? live < turnAt + TURN_SLACK : live < turnAt - TURN_SLACK;
-      if (!carrying && row !== shownRow.current) {
-        shownRow.current = row;
-        setHeldRow(row);
-      }
+   *  left, since the heights it renders have not changed. A throw rests at the stop nearest where it
+   *  lands, on the side of the turn the cards stand on where it lands within the turn's slack. */
+  const drawer = useHandleFollow({
+    settled: settledGrid, least: gridLeast, most: gridMost, stretch: layout.height, stops, zoom,
+    boxes: () => [gridBoxRef.current, gridRef.current],
+    pick: (landing) => {
+      const row = Math.abs(landing - turnAt) <= TURN_SLACK ? shownRow.current : landing < turnAt;
+      const side = stops.filter((stop) => (stop < turnAt) === row);
+      return nearestStop(side.length ? side : stops, landing);
+    },
+    // Set down slowly, the grid keeps the height the finger left on the side of the turn the cards
+    // stand on, so the row rests at one row and the grid no lower than the turn.
+    free: (height) => (shownRow.current ? gridLeast : Math.max(turnAt, height)),
+    // A settle turns the cards to the arrangement of the height it rests at as it sets off, from the
+    // release, never from its spring's frames: a commit in a frame callback paints one frame of the new
+    // arrangement before its turn plays.
+    onSettle: (height) => { askedGrid.emit(height); turnTo(height < turnAt); },
+    // The cards keep the arrangement they stand in until the hold's own height turns them.
+    onBegin: () => setHeldRow(shownRow.current),
+    onMove: (live, settling) => {
+      if (!settling) turnTo(shownRow.current ? live < turnAt + TURN_SLACK : live < turnAt - TURN_SLACK);
     },
     onEnd: () => setHeldRow(null),
   });
+  const { following } = drawer;
+  function turnTo(row: boolean) {
+    if (carrying || row === shownRow.current) return;
+    shownRow.current = row;
+    setHeldRow(row);
+  }
   // Open, the panel needs its head and a row of cards; folded to the armed card, all of it, measured.
   // The grid caps its own height, so the root does not scroll.
   // Open, the handle stands in the panel's top padding.
@@ -253,17 +303,6 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
     if (arming) fold();
   };
 
-  // A revealed card opens the panel, then the grid brings it to the middle.
-  useEffect(() => {
-    if (!revealing) return;
-    if (folded) { setFolded(false); return; }
-    const grid = gridRef.current;
-    const card = Array.from(grid?.querySelectorAll<HTMLElement>('[data-catalog-id]') ?? []).find((el) => el.dataset.catalogId === revealing);
-    if (!grid || !card) return;
-    centreIn(grid, card, 'y');
-    onRevealed();
-  }, [revealing, folded, items, onRevealed]);
-
   // A fresh grid holds no reached card.
   useEffect(() => setReachedId(null), [swapKey]);
 
@@ -280,7 +319,32 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
   /** The arrangement standing now, read by the handle's moves between renders. */
   const shownRow = useRef(oneRow);
   shownRow.current = oneRow;
-  const columnW = (layout.width - layout.edgeLeft - layout.edgeRight - (columns - 1) * UPRIGHT_GRID.gap) / columns;
+  const gridW = layout.width - layout.edgeLeft - layout.edgeRight;
+  const columnW = (gridW - (columns - 1) * UPRIGHT_GRID.gap) / columns;
+  // Only the cards within a screen of the view stand in the grid; spacers stand for the rest.
+  const leads = patch ? 1 : 0;
+  const cards = useWindowRange(gridRef, {
+    count: items.length + leads, axis: oneRow ? 'x' : 'y', reset: swapKey,
+    guess: oneRow ? { stride: columnW + UPRIGHT_GRID.gap, lead: 0, per: 1, view: gridW }
+      : { stride: cellH + UPRIGHT_GRID.gap, lead: 0, per: columns, view: gridMax },
+  });
+  const kept = items.slice(Math.max(0, cards.start - leads), Math.max(0, cards.end - leads));
+  /** What stands for the `lines` of cards left out on one side, `room` css px of them with the gap
+   *  after them: columns spanned in the row, a row of its own in the grid. */
+  const spacer = (key: string, lines: number, room: number) => (lines <= 0 ? null : (
+    <div key={key} aria-hidden style={oneRow ? { gridColumn: `span ${lines}` } : { gridColumn: '1 / -1', height: room - UPRIGHT_GRID.gap }} />
+  ));
+
+  // A revealed card opens the panel, then the grid brings it to the middle.
+  useEffect(() => {
+    if (!revealing) return;
+    if (folded) { setFolded(false); return; }
+    const grid = gridRef.current;
+    const index = items.findIndex((item) => item.id === revealing);
+    if (!grid || index < 0) return;
+    if (!oneRow) centreSpanIn(grid, cards.at(index + leads), cellH, 'y');
+    onRevealed();
+  }, [revealing, folded, items, onRevealed, oneRow, cards, leads, cellH]);
   const gridFade = useScrollFade(gridRef, oneRow ? 'x' : 'y');
   // Laid out in columns the grid scrolls down by itself, and the hook stands aside.
   useWheelToHorizontal(gridRef, { zoom, smooth: true });
@@ -289,7 +353,12 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
   const still = reduced === true || preview;
   /** The travels of the last turn, which a turn after it replaces. */
   const travels = useRef<Animation[]>([]);
-  useEffect(() => () => { for (const a of travels.current) a.cancel(); }, []);
+  /** The copies of the cards the last turn took from where they stood, which a turn after it removes. */
+  const leaving = useRef<HTMLElement[]>([]);
+  useEffect(() => () => {
+    for (const a of travels.current) a.cancel();
+    for (const copy of leaving.current) copy.remove();
+  }, []);
   const arrangement = oneRow ? 'row' : 'grid';
   /** A fresh grid (another tab or the search) has painted; a turn before that has nothing seen to
    *  travel from. A turn soon after another needs no wait: its pass draws each card where it stood, held
@@ -303,62 +372,140 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
     return () => cancelAnimationFrame(frame);
   }, [swapKey]);
   const measureTurn = (grid: HTMLElement): Before => ({ lead: leadIn(grid), first: still || !painted.current ? null : cellsInView(grid) });
-  /** A turn measured as the handle let go, while the grid still stood at the height the finger held: the
-   *  release's commit first sets the old height back (`follow(null)`) and the new one after. */
-  const released = useRef<Before | null>(null);
   const takeTurn = (): Before | null => {
-    const was = released.current;
-    released.current = null;
     const grid = gridRef.current;
-    return was ?? (grid ? measureTurn(grid) : null);
+    return grid ? measureTurn(grid) : null;
   };
-  // A release measured for a turn its commit did not make is dropped.
-  useLayoutEffect(() => { released.current = null; });
   const leadTurn = ({ lead }: Before) => {
     const grid = gridRef.current;
     if (!grid) return;
-    const cell = lead ? cellsOf(grid).find((el) => el.getAttribute(MORPH_PIECE_ATTR) === lead) : null;
-    if (oneRow) grid.scrollLeft = cell ? leadAt(cell.offsetLeft) : 0;
-    else grid.scrollTop = cell ? leadAt(cell.offsetTop) : 0;
+    const index = lead === PATCH ? 0 : lead === null ? -1 : items.findIndex((item) => item.id === lead);
+    const offset = index < 0 ? 0 : leadAt(cards.at(lead === PATCH ? 0 : index + leads));
+    if (oneRow) grid.scrollLeft = offset;
+    else grid.scrollTop = offset;
+    // The cards about the lead stand before the turn's travel measures them.
+    cards.sync();
+  };
+  const endTurn = () => {
+    for (const a of travels.current) a.cancel();
+    travels.current = [];
+    for (const copy of leaving.current) copy.remove();
+    leaving.current = [];
+  };
+  const foldRef = useRef<HTMLDivElement>(null);
+  /** The fold's layer of leaving copies and its travels while one plays. */
+  const folding = useRef<{ layer: HTMLElement | null; runs: Animation[] }>({ layer: null, runs: [] });
+  const endFold = () => {
+    for (const a of folding.current.runs) a.cancel();
+    folding.current.layer?.remove();
+    folding.current = { layer: null, runs: [] };
+  };
+  useEffect(() => endFold, []);
+  const takeFold = (): FoldBefore | null => {
+    if (still) return null;
+    const grid = gridRef.current, row = foldRef.current;
+    const cards = grid ? [...cellsInView(grid).values()].flatMap((at) => {
+      const id = catalogIdOf(at.el);
+      return id ? [{ id, box: at.el.getBoundingClientRect(), copy: leavingCopy(at.el) }] : [];
+    }) : [];
+    const card = row?.querySelector('[data-catalog-id]') ?? null;
+    const folded = row ? { id: catalogIdOf(row), card: card?.getBoundingClientRect() ?? null, row: row.getBoundingClientRect(), copy: leavingCopy(row) } : null;
+    return { cards, folded };
+  };
+  /** The panel folding to the armed card or opening from it, on the band's own glide: the armed card
+   *  travels between its cell and the folded row, and what only one shows fades, leaving early where it
+   *  stood, held to the band's top edge so none of it stands over the map, and arriving late. */
+  const playFold = ({ cards, folded }: FoldBefore) => {
+    const panel = root.ref.current;
+    if (!panel?.parentElement) return;
+    endFold();
+    const timing = { duration: seconds('shell.bar.expand') * 1000, easing: easingCss('shell.bar.expand') };
+    const shares = fadeShares('shell.bar.expand');
+    const out = [{ opacity: 1 }, { opacity: 0, offset: shares.out }, { opacity: 0 }];
+    const late = [{ opacity: 0 }, { opacity: 0, offset: shares.in }, { opacity: 1 }];
+    const zoomOf = (el: HTMLElement) => (el.offsetWidth > 0 ? el.getBoundingClientRect().width / el.offsetWidth : 1);
+    const z = zoomOf(panel);
+    const layer = document.createElement('div');
+    layer.setAttribute('aria-hidden', 'true');
+    Object.assign(layer.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: getComputedStyle(panel).zIndex });
+    // Under the panel, so the travelling card passes over what leaves.
+    panel.parentElement.insertBefore(layer, panel);
+    const runs: Animation[] = [];
+    const leave = (copy: HTMLElement, box: DOMRect) => {
+      Object.assign(copy.style, { position: 'absolute', margin: '0', boxSizing: 'border-box', left: `${box.left / z}px`, top: `${box.top / z}px`, width: `${box.width / z}px`, height: `${box.height / z}px` });
+      layer.appendChild(copy);
+      runs.push(copy.animate(out, { ...timing, fill: 'forwards' }));
+    };
+    /** `el` set off from `from`, a drawn box, to where it stands. */
+    const travel = (el: HTMLElement, from: DOMRect) => {
+      const to = el.getBoundingClientRect(), k = zoomOf(el);
+      if (to.width < 1 || to.height < 1) return;
+      el.style.transformOrigin = '0 0';
+      runs.push(el.animate([
+        { transform: `translate(${(from.left - to.left) / k}px, ${(from.top - to.top) / k}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+        { transform: 'none' },
+      ], timing));
+    };
+    const row = foldRef.current, grid = gridRef.current;
+    if (row) {
+      // Folding: the armed card's cell travels into the folded card, and the rest of the row arrives late.
+      const armed = cards.find((c) => c.id === catalogIdOf(row));
+      const card = row.firstElementChild instanceof HTMLElement ? row.firstElementChild : null;
+      for (const c of cards) if (c !== armed) leave(c.copy, c.box);
+      if (armed && card) travel(card, armed.box);
+      for (const kid of row.children) if (kid instanceof HTMLElement && kid !== card) runs.push(kid.animate(late, timing));
+    } else if (grid && folded) {
+      // Opening: the folded card travels into its cell, and every other cell arrives late.
+      leave(folded.copy, folded.row);
+      const copied = folded.card ? folded.copy.firstElementChild : null;
+      if (copied instanceof HTMLElement) copied.style.visibility = 'hidden';
+      for (const at of cellsInView(grid).values()) {
+        if (folded.card && catalogIdOf(at.el) === folded.id) travel(at.el, folded.card);
+        else runs.push(at.el.animate(late, timing));
+      }
+    }
+    folding.current = { layer, runs };
+    clipToBand(layer);
+    const last = runs[runs.length - 1];
+    if (last) last.onfinish = () => { if (folding.current.layer === layer) endFold(); };
+    else endFold();
   };
   /** A cell in view in both arrangements that moves less than half its size along its column or its line
-   *  travels from its measured box to its new one, so no card crosses another; every other cell stands
-   *  where the new arrangement puts it, one in a traveller's path arriving as the travel ends. */
+   *  travels from its measured box to its new one, so no card crosses another; every other cell in view
+   *  before the turn leaves early where it stood, as a copy fading out, and every other cell in view
+   *  after it arrives late where the new arrangement puts it, on the re-arrangement's fade shares. */
   const playTurn = ({ first }: Before) => {
     const grid = gridRef.current;
     if (!first || !grid) return;
-    for (const a of travels.current) a.cancel();
-    travels.current = [];
+    endTurn();
     const timing = { id: MORPH_ANIMATION, duration: seconds('shelf.layout.morph') * 1000, easing: easingCss('shelf.layout.morph') };
+    const shares = fadeShares('shelf.layout.morph');
     const now = cellsInView(grid);
-    const paths: { x0: number; y0: number; x1: number; y1: number }[] = [];
+    const travelled = new Set<string>();
     for (const [id, at] of now) {
       const was = first.get(id);
-      if (!was) continue;
-      const dx = was.x - at.x, dy = was.y - at.y;
-      const w = at.el.offsetWidth, h = at.el.offsetHeight;
-      if ((Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) || (Math.abs(dx) >= w / 2 && Math.abs(dy) >= h / 2)) continue;
-      paths.push({ x0: Math.min(was.x, at.x), y0: Math.min(was.y, at.y), x1: Math.max(was.x, at.x) + w, y1: Math.max(was.y, at.y) + h });
-      travels.current.push(at.el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], timing));
+      const dx = was ? was.x - at.x : 0, dy = was ? was.y - at.y : 0;
+      if (was && Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) { travelled.add(id); continue; }
+      if (was && (Math.abs(dx) < at.w / 2 || Math.abs(dy) < at.h / 2)) {
+        travelled.add(id);
+        travels.current.push(at.el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], timing));
+        continue;
+      }
+      travels.current.push(at.el.animate([{ opacity: 0 }, { opacity: 0, offset: shares.in }, { opacity: 1 }], timing));
     }
-    for (const [id, at] of now) {
-      if (first.has(id)) continue;
-      const x1 = at.x + at.el.offsetWidth, y1 = at.y + at.el.offsetHeight;
-      if (!paths.some((p) => at.x < p.x1 && x1 > p.x0 && at.y < p.y1 && y1 > p.y0)) continue;
-      travels.current.push(at.el.animate([{ opacity: 0 }, { opacity: 0, offset: 0.8 }, { opacity: 1 }], timing));
+    for (const [id, was] of first) {
+      if (travelled.has(id)) continue;
+      const copy = leavingCopy(was.el);
+      Object.assign(copy.style, {
+        position: 'absolute', margin: '0', pointerEvents: 'none', boxSizing: 'border-box',
+        left: `${was.x + grid.scrollLeft}px`, top: `${was.y + grid.scrollTop}px`, width: `${was.w}px`, height: `${was.h}px`,
+      });
+      grid.appendChild(copy);
+      leaving.current.push(copy);
+      const fade = copy.animate([{ opacity: 1 }, { opacity: 0, offset: shares.out }, { opacity: 0 }], { ...timing, fill: 'forwards' });
+      fade.onfinish = () => copy.remove();
     }
   };
-  const release = (dy: number) => {
-    let next = keptGrid(settledGrid - dy / zoom);
-    // Let go within the slack, the height keeps to the side of the turn the cards stand on, so they
-    // stay as the finger left them.
-    if (heldRow !== null) next = heldRow ? Math.min(next, turnAt - 1) : Math.max(next, turnAt);
-    const grid = gridRef.current;
-    if (grid && !carrying && (next < turnAt) !== oneRow) released.current = measureTurn(grid);
-    askedGrid.emit(next);
-  };
-  /** A drag of `dy` visual px kept to what leaves the grid between its least and most. */
-  const clampDrag = (dy: number) => Math.min((settledGrid - gridLeast) * zoom, Math.max((settledGrid - gridMost) * zoom, dy));
   const touch = useTouchMode();
   const nameShown = (id: string, selected: boolean) => touch || (reachedId ? reachedId === id : selected);
   const onReach = (id: string) => (at: unknown) => setReachedId((was) => (at ? id : was === id ? null : was));
@@ -366,7 +513,7 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
   const cellActions = useRef(actions);
   cellActions.current = actions;
   const cell = (key: string, name: string, shown: boolean, card: ReactNode) => (
-    <ShelfGridCell key={key} name={name} shown={shown} piece={preview ? {} : { [MORPH_PIECE_ATTR]: key }}>{card}</ShelfGridCell>
+    <ShelfGridCell key={key} name={name} shown={shown} piece={{ ...(preview ? {} : { [MORPH_PIECE_ATTR]: key }), ...cards.mark(0) }}>{card}</ShelfGridCell>
   );
   // The folded card shows its name beside it, so it reports no reach.
   const quiet = () => {};
@@ -390,16 +537,20 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
           ? { position: 'absolute', left: 0, right: 0, top: 0, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: UPRIGHT_SPACE.row, visibility: 'hidden' }
           : { display: 'contents' }}
         >
+          <MorphOnChange<FoldBefore> change={isFolded} measure={takeFold} play={playFold} stop={endFold}>
           {isFolded ? null : (
             <SeamHandle
               label={t('shelf.resize')}
               zoom={zoom}
               value={{ now: Math.round(gridMax), min: Math.round(gridLeast), max: Math.round(gridMost) }}
-              clamp={clampDrag}
-              onDrag={follow}
-              onRelease={release}
+              clamp={keepDrag}
+              onDrag={drawer.follow}
+              onRelease={drawer.release}
+              onGrab={drawer.grab}
+              onTap={drawer.tap}
+              onCancel={drawer.cancel}
               follows
-              onStep={(direction) => askedGrid.emit(stepGrid(-direction * (cellH + UPRIGHT_GRID.gap) / 2))}
+              onStep={drawer.step}
               plate="dark"
               testId="shell-shelf-handle"
               helpTarget={{ page: 'touch', anchor: 'touch-upright' }}
@@ -414,7 +565,7 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
           )}
           {isFolded ? (
             // The panel folded to the armed card: a press anywhere on it opens the panel again.
-            <div data-testid="shell-shelf-folded" onClick={unfold} style={{ display: 'flex', alignItems: 'center', gap: EDGE, cursor: cursors.clickable }}>
+            <div ref={foldRef} data-testid="shell-shelf-folded" onClick={unfold} style={{ display: 'flex', alignItems: 'center', gap: EDGE, cursor: cursors.clickable }}>
               <ScaleProvider value={SHELF_SCALE * FOLDED_CARD}>
                 {armedItem ? (
                   <ItemCard item={armedItem} placed={counts?.get(armedItem.id) ?? 0} selected onToggle={unfold} onReach={quiet}
@@ -477,14 +628,16 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
                       }}
                     >
                       <ScaleProvider value={scale * cardFit}>
-                        {patch ? cell(PATCH, t('smart.patch'), nameShown(PATCH, patch.selected),
+                        {spacer('before', cards.start / (oneRow ? 1 : columns), cards.before)}
+                        {patch && cards.start === 0 ? cell(PATCH, t('smart.patch'), nameShown(PATCH, patch.selected),
                           <SmartCard selected={patch.selected} onToggle={togglePatch} onReach={onReach(PATCH)} />) : null}
-                        {items.map((item) => {
+                        {kept.map((item, i) => {
                           const selected = isSelected(item.id);
                           return <ItemCell key={item.id} item={item} name={localizedName(item.name, locale)} shown={nameShown(item.id, selected)}
                             placed={counts?.get(item.id) ?? 0} selected={selected} carries={carries} piece={!preview}
-                            actions={cellActions} onCarry={setCarrying} />;
+                            index={Math.max(cards.start, leads) + i} mark={cards.mark} actions={cellActions} onCarry={setCarrying} />;
                         })}
+                        {spacer('after', Math.ceil((items.length + leads) / (oneRow ? 1 : columns)) - Math.ceil(cards.end / (oneRow ? 1 : columns)), cards.after)}
                       </ScaleProvider>
                     </motion.div>
                   </MorphOnChange>
@@ -492,6 +645,7 @@ export function UprightObjectPanel({ model }: { model: ObjectShelfModel }) {
               )}
             </>
           )}
+          </MorphOnChange>
         </div>
       </PanelTone>
     </motion.div>

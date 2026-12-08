@@ -4,10 +4,10 @@
  * Indexing the same keys the pages render (title, headings, bodies, Q&A) in the active locale and
  * English is what makes the search a view of the docs rather than a second copy of them, and it is
  * the catalog search's own bilingual habit. Each key is indexed as the reader's input mode and
- * layout shape read it (`device-readings.ts`), so a search finds the wording the page shows. Ranking reuses `state/fuzzy` so a typo tolerated
+ * layout shape read it (`device-readings.ts`), so a search finds the wording the page shows. Ranking reuses `core/base/fuzzy.ts` so a typo tolerated
  * by the item search is tolerated here too.
  */
-import { fuzzyScore } from '../../state/fuzzy';
+import { TIER_STEP, fold, foldedScore } from '../../core/base/fuzzy';
 import { translateFor } from '../../i18n/context';
 import type { Locale } from '../../core/model/locale';
 import { HELP_PAGES, HELP_PAGE_ORDER } from './catalog';
@@ -24,13 +24,20 @@ export interface HelpHit {
   snippet: string;
 }
 
+/** Every string below is folded (`fold`) once at indexing, except `lede` and a head's `text`, which are shown. */
 interface Entry {
   page: HelpPageId;
   title: string;
   lede: string;
-  heads: { anchor: string; text: string }[];
+  heads: { anchor: string; text: string; folded: string }[];
   body: string;
 }
+
+/** A term in the title outranks one in a heading, which outranks one only in the text; a title
+ *  match adds its own fuzzy score on top. */
+const TITLE_WEIGHT = TIER_STEP;
+const HEAD_WEIGHT = TIER_STEP / 2;
+const BODY_WEIGHT = TIER_STEP / 1000;
 
 /** A mouse in the wide arrangement, the reading every key is written for. */
 export const WRITTEN: Reading = { inputMode: 'pc', shape: 'landscape' };
@@ -58,17 +65,18 @@ function buildIndex(locale: Locale, above: HelpFactsOf | undefined, reading: Rea
     for (const s of page.sections) {
       if (s.kind === 'callout') { body.push(resolveAll(s.bodyKey)); continue; }
       // Display text stays in the reader's locale; the search blob carries the English twin too.
-      heads.push({ anchor: s.anchor, text: shown(s.titleKey) });
+      const text = shown(s.titleKey);
+      heads.push({ anchor: s.anchor, text, folded: fold(text) });
       body.push(resolveAll(s.titleKey));
       for (const k of sectionBodyKeys(s)) body.push(resolveAll(k));
     }
     for (const qa of page.qa) { body.push(resolveAll(qa.qKey)); body.push(resolveAll(qa.aKey)); }
     return {
       page: id,
-      title: resolveAll(page.titleKey),
+      title: fold(resolveAll(page.titleKey)),
       lede: shown(page.ledeKey),
       heads,
-      body: body.join(' ').toLowerCase(),
+      body: fold(body.join(' ')),
     };
   });
 }
@@ -78,7 +86,7 @@ let indexed: { locale: Locale; reading: string; above: HelpFactsOf | undefined; 
 /** The pages matching `query`, searched as a reader in `reading` sees them, best first; `above` fills
  *  the `{token}` params this layer cannot (`facts.ts:helpFacts`). */
 export function searchHelp(locale: Locale, query: string, above?: HelpFactsOf, reading: Reading = WRITTEN): HelpHit[] {
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   if (!q) return [];
   const read = `${reading.inputMode}/${reading.shape}`;
   if (!indexed || indexed.locale !== locale || indexed.reading !== read || indexed.above !== above) {
@@ -90,15 +98,14 @@ export function searchHelp(locale: Locale, query: string, above?: HelpFactsOf, r
     let score = 0;
     let ok = true;
     for (const term of terms) {
-      const inTitle = fuzzyScore(term, e.title);
-      const head = e.heads.find((h) => h.text.toLowerCase().includes(term));
-      if (inTitle !== null) score += inTitle + 1_000_000;
-      else if (head) score += 500_000;
-      else if (e.body.includes(term)) score += 1_000;
+      const inTitle = foldedScore(term, e.title);
+      if (inTitle !== null) score += inTitle + TITLE_WEIGHT;
+      else if (e.heads.some((h) => h.folded.includes(term))) score += HEAD_WEIGHT;
+      else if (e.body.includes(term)) score += BODY_WEIGHT;
       else { ok = false; break; }
     }
     if (!ok) continue;
-    const anchorHit = e.heads.find((h) => terms.some((term) => h.text.toLowerCase().includes(term)));
+    const anchorHit = e.heads.find((h) => terms.some((term) => h.folded.includes(term)));
     hits.push({
       score,
       hit: { page: e.page, anchor: anchorHit?.anchor, snippet: anchorHit ? anchorHit.text : e.lede },

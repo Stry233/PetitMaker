@@ -99,7 +99,7 @@ const OPENABLE_WINDOWS: readonly ModalId[] = MODAL_IDS.filter((id) => !FLOW_WIND
 const WINDOW_LABELS: Readonly<Partial<Record<ModalId, I18nKey>>> = {
   help: 'modal.help_title', keyboard: 'modal.keyboard_title', settings: 'modal.settings_title', about: 'modal.about_title',
   newProject: 'modal.new_title', preview3d: 'view3d.preview_title', import: 'import.title', share: 'share.title',
-  stylize: 'stylize.win_title', regionLoad: 'hud.region_load',
+  stylize: 'stylize.win_title', regionLoad: 'hud.region_load', blueprintShare: 'blueprint.share',
 };
 
 /** Opens the save-and-share window at `section`. A window already open is closed first and opened
@@ -146,6 +146,18 @@ export const KEY_FORMS: Readonly<Partial<Record<RunCommandId, KeyForm>>> = {
       if (value === undefined) key();
       else store().setGridMode(value as GridMode);
       return `overlay.grid is now ${store().gridMode}.`;
+    },
+  },
+  // On closes Help, as the key's switch does; the tips running hold it off as they hold off the key.
+  'app.whats_this': {
+    args: [{ ...ON_ARG, optional: true, description: 'The state to set; left out, the command switches it.' }],
+    current: () => store().whatsThis,
+    run({ on }, key) {
+      const s = store();
+      if (on === undefined) key();
+      else if (on === true && s.tourRunning) return refuse('What\'s this cannot turn on while the welcome tips run.');
+      else if (on !== s.whatsThis) s.toggleWhatsThis();
+      return `app.whats_this is now ${store().whatsThis ? 'on' : 'off'}.`;
     },
   },
   'overlay.chunks': switchForm('overlay.chunks', () => store().showChunkBounds, (on) => store().setShowChunkBounds(on)),
@@ -290,6 +302,15 @@ export const UNBOUND_COMMANDS: readonly Command[] = [
     },
   },
   {
+    id: 'window.close', effect: 'change', target: 'app', labelKey: 'hint.close',
+    description: 'Closes one of the app\'s windows, as its close button does; a window that is not open stays closed.',
+    args: [{ name: 'window', kind: 'enum', values: OPENABLE_WINDOWS, labels: WINDOW_LABELS, description: 'The window to close.' }],
+    invoke({ window: id }) {
+      store().setModal(id as ModalId, false);
+      return `The ${String(id)} window is closed.`;
+    },
+  },
+  {
     id: 'window.open', effect: 'change', target: 'app', labelKey: 'modal.window',
     description: 'Opens one of the app\'s windows. newProject is Change planet, share is Save and share; import is where the user chooses a file to open, and opening it reads nothing.',
     args: [
@@ -300,6 +321,7 @@ export const UNBOUND_COMMANDS: readonly Command[] = [
     ],
     async invoke({ window: id, section, page, anchor }) {
       if (id === 'import' && !SUPPORTS_PICTURE_IMPORT) return refuse('This edition has no Import window.');
+      if (id === 'blueprintShare') return refuse('The blueprint share window opens on the blueprints it shares; blueprints.share opens it.');
       if (!sessionOpens(framePose(store()), id as ModalId)) {
         return refuse('A planet is being edited or the map is under repair, where that window is not offered; finish that first.');
       }

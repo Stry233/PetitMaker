@@ -14,7 +14,7 @@ import { getCell } from '../../../core/model/grid-model';
 import { getCatalogItem, itemRole } from '../../../state/catalog';
 import { isCoatingItem, isCrossing, isPlantRole, isStructureRole, type CategoryRole } from '../../../core/model/traits';
 import { loadedModel } from '../../../config/catalog/models';
-import { objectRect } from '../../../state/object-geometry';
+import { objectElevation, objectRect } from '../../../state/object-geometry';
 import { signedDistanceField } from '../../../core/base/fields';
 
 /** One placed object, resolved against its catalog entry and reduced to what a pack draws. */
@@ -98,7 +98,7 @@ function topColors(item: CatalogItem | undefined, obj: PlacedObject): [string, s
   return [top, big[1]?.color ?? top];
 }
 
-function resolve(obj: PlacedObject): ProcObject {
+function resolve(state: GridState, obj: PlacedObject): ProcObject {
   const item = getCatalogItem(obj.catalogId);
   const rect = objectRect(obj, item);
   const [topColor, midColor] = topColors(item, obj);
@@ -109,7 +109,7 @@ function resolve(obj: PlacedObject): ProcObject {
     w: rect.w,
     h: rect.h,
     rotation: obj.rotation,
-    elevation: obj.elevation,
+    elevation: objectElevation(state, obj),
     role: itemRole(item),
     item,
     topColor,
@@ -169,7 +169,7 @@ export function buildProcFields(state: GridState, seed: number, locale = 'en'): 
   const plants: ProcObject[] = [];
   const buildings: ProcObject[] = [];
   for (const raw of state.objects.values()) {
-    const o = resolve(raw);
+    const o = resolve(state, raw);
     objects.push(o);
     // A surface or a crossing draws as a road strip; an unknown item draws as a structure.
     if (isCoatingItem(o.item) || isCrossing(o.item)) {

@@ -11,7 +11,7 @@
     "fr": "Rampe en bois simple"
   },
   "width": 1,
-  "height": 2,
+  "height": 3,
   "loadValue": 100,
   "rotatable": false,
   "placementMode": "point",

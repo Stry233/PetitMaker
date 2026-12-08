@@ -13,16 +13,28 @@ vi.mock('../../../io/export/download', async (load) => ({
   downloadJSON: download.downloadJSON,
 }));
 
+// jsdom has no WebGL2, so the 3D picture comes from this stand-in, which counts what it was asked to draw;
+// jsdom decodes no image either, so the picture reads as no larger than any size it is kept at.
+const stills = vi.hoisted(() => {
+  HTMLImageElement.prototype.decode ??= () => Promise.resolve();
+  return { captureMapStills: vi.fn(async () => ['data:image/png;base64,LIFTED']) };
+});
+vi.mock('../../../view/map3d/capture/stills', async (load) => ({
+  ...await load<typeof import('../../../view/map3d/capture/stills')>(),
+  captureMapStills: stills.captureMapStills,
+}));
+
 import { spec } from '../../_support/spec';
 import { translateFor } from '../../../i18n/context';
 import { classifyImportFile } from '../../../io/import/kind';
-import { BLUEPRINT_FILE_FORMAT, encodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
+import { BLUEPRINT_FILE_FORMAT, blueprintThumbs, encodeBlueprints, type BlueprintRecord, type ThumbView } from '../../../io/blueprint';
 import { routeImport } from '../../../editor/session/import-flow';
 import {
-  __setBlueprintLibrary, blueprintFolderName, deleteBlueprintFolder, deleteBlueprints, exportBlueprints, importBlueprintFile, redrawBlankThumbs,
+  __setBlueprintLibrary, askBlankThumbs, blueprintFolderName, deleteBlueprintFolder, deleteBlueprints, exportBlueprints, importBlueprintFile, redrawBlankThumbs,
   saveBlueprintTo, shownBlueprint, shownBlueprints, watchUnreviewedBlueprints,
 } from '../../../editor/editing/blueprint';
-import { installPictureRenderer } from '../../_support/picture-renderer';
+import { installPictureRenderer, type PictureCall } from '../../_support/picture-renderer';
+import { THUMB_ASPECT } from '../../../io/blueprint/facts';
 import { reviewBlueprintText } from '../../../editor/review/edition-review';
 import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/background-review';
 import { useEditorStore } from '../../../state/store';
@@ -193,7 +205,114 @@ describe('blueprint import', () => {
     }
   });
 
-  spec('BLUE-11', 'a blueprint imported with no map open gets its pictures once a map is open, drawn once', async () => {
+  /** A save of the scene's frame framed as the save step would: the flat crop turned, the 3D camera turned. */
+  const turnedFraming = (frame: { x: number; y: number }) => ({
+    at: { x: frame.x, y: frame.y },
+    flat: { x: frame.x - 2, y: frame.y - 1, width: 9, height: 9 / THUMB_ASPECT, turn: 0.5 },
+    lifted: { az: 140, el: 30, dist: 0.2, tx: 1, tz: -2 },
+  });
+
+  /** The cells the flat picture of the scene's frame captures as `view` frames it. */
+  async function flatCapture(sc: ReturnType<typeof scene>, view?: ThumbView): Promise<unknown> {
+    const out = captureBlueprint(sc.w.state, sc.frame);
+    if ('refusal' in out) throw new Error(out.refusal);
+    const picture = installPictureRenderer();
+    try {
+      await blueprintThumbs(out.body, sc.w.state.template, view, ['flat']);
+      return picture.calls[0]!.options.frame;
+    } finally { picture.uninstall(); }
+  }
+
+  /** Imports `text` on the open map shown in 3D; what the two pictures were drawn from. */
+  async function drawnFrom(text: string): Promise<{ flat: PictureCall['options']; lifted: unknown }> {
+    useEditorStore.getState().setViewMode('3d');
+    stills.captureMapStills.mockClear();
+    const picture = installPictureRenderer();
+    try {
+      expect(await importBlueprintFile(text)).toBe(true);
+      expect(picture.calls).toHaveLength(1);
+      expect(stills.captureMapStills).toHaveBeenCalledOnce();
+      return { flat: picture.calls[0]!.options, lifted: (stills.captureMapStills.mock.calls[0] as unknown as [unknown, unknown[]])[1][0] };
+    } finally {
+      picture.uninstall();
+      useEditorStore.getState().setViewMode('2d');
+    }
+  }
+
+  spec('BLUE-11', 'a blueprint saved with its pictures framed imports from its file with that framing', async () => {
+    const sc = scene();
+    open(sc.w);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,DRAWN');
+    const framing = turnedFraming(sc.frame);
+    try {
+      const saved = await saveBlueprintTo(editor.lib(), sc.w.state, { frame: sc.frame, name: 'Terrace', author: 'Mei', folder: null, framing }, null);
+      if (typeof saved === 'string') throw new Error(saved);
+      await exportBlueprints([saved.id], { confirmNotice: async () => true });
+      const [json] = download.downloadJSON.mock.calls[0] as [string, string];
+      // The file carries the framing and no pictures.
+      expect(json).not.toMatch(/data:image/);
+      const file = JSON.parse(json) as { records: { id: string }[] };
+      file.records[0]!.id = 'imp2';
+
+      const drawn = await drawnFrom(JSON.stringify(file));
+      expect(drawn.lifted).toEqual(framing.lifted);
+      expect(drawn.flat.frame).toEqual(await flatCapture(sc, framing));
+      expect(drawn.flat.frame).not.toEqual(await flatCapture(sc));
+      expect(editor.lib().records().find((r) => r.id === 'imp2')!.framing).toMatchObject(framing);
+    } finally { vi.restoreAllMocks(); }
+  });
+
+  spec('BLUE-11', 'a file written with pictures and no framing imports at the default framing', async () => {
+    const sc = scene();
+    open(sc.w);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,DRAWN');
+    try {
+      const foreign = 'data:image/png;base64,FOREIGN';
+      const drawn = await drawnFrom(await readImportText(fileOf('Terrace', 'Mei', undefined, { thumbs: { flat: foreign, lifted: foreign } })) ?? '');
+      expect(drawn.lifted).toMatchObject({ az: 35, el: 38 });
+      expect(drawn.flat.frame).toEqual(await flatCapture(sc));
+      expect(editor.lib().records()[0]!.framing).toBeUndefined();
+    } finally { vi.restoreAllMocks(); }
+  });
+
+  spec('BLUE-11', 'a framing from another planet or a malformed one imports at the default framing', async () => {
+    const sc = scene();
+    open(sc.w);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,DRAWN');
+    const framing = turnedFraming(sc.frame);
+    try {
+      const elsewhere = await drawnFrom(await readImportText(fileOf('Terrace', 'Mei', undefined, { framing: { ...framing, template: 'elsewhere' } })) ?? '');
+      expect(elsewhere.lifted).toMatchObject({ az: 35, el: 38 });
+      expect(elsewhere.flat.frame).toEqual(await flatCapture(sc));
+
+      const text = JSON.parse(await readImportText(fileOf('Steps', 'Mei', undefined, { id: 'imp2', framing: { ...framing, template: sc.w.state.template.id } })) ?? '') as { records: { framing: { lifted: unknown } }[] };
+      text.records[0]!.framing.lifted = { az: 'turned', el: 30, dist: 0.2 };
+      const malformed = await drawnFrom(JSON.stringify(text));
+      expect(malformed.lifted).toMatchObject({ az: 35, el: 38 });
+      expect(editor.lib().records().map((r) => r.name)).toEqual(['Steps', 'Terrace']);
+    } finally { vi.restoreAllMocks(); }
+  });
+
+  spec('BLUE-11', 'a framed blueprint imported with no map open gets its pictures with its framing once a map is open', async () => {
+    const sc = scene();
+    const framing = { ...turnedFraming(sc.frame), template: sc.w.state.template.id };
+    await routeImport(fileOf('Terrace', 'Mei', undefined, { framing }), 'plots.json', ROUTING);
+    open(sc.w);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,DRAWN');
+    const picture = installPictureRenderer();
+    const card = askBlankThumbs('imp1', ['flat']);
+    try {
+      await redrawBlankThumbs();
+      expect(picture.calls).toHaveLength(1);
+      expect(picture.calls[0]!.options.frame).toEqual(await flatCapture(sc, framing));
+    } finally {
+      card();
+      picture.uninstall();
+      vi.restoreAllMocks();
+    }
+  });
+
+  spec('BLUE-11', 'a blueprint imported with no map open gets its pictures once a map is open and its card shows, drawn once', async () => {
     await routeImport(fileOf('Terrace', 'Mei'), 'plots.json', ROUTING);
     expect(editor.lib().records()[0]!.thumbs).toEqual({ flat: '', lifted: '' });
 
@@ -201,12 +320,70 @@ describe('blueprint import', () => {
     open(sc.w);
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,DRAWN');
     const picture = installPictureRenderer();
+    const cards = [askBlankThumbs('imp1'), askBlankThumbs('imp1')];
     try {
       await Promise.all([redrawBlankThumbs(), redrawBlankThumbs()]);
       expect(editor.lib().records()[0]!.thumbs.flat).toBe('data:image/png;base64,DRAWN');
       expect(picture.calls).toHaveLength(1);
     } finally {
+      for (const release of cards) release();
       picture.uninstall();
+      vi.restoreAllMocks();
+    }
+  });
+
+  spec('BLUE-11', 'a blank picture waits for its card to show, and the cards shown are drawn smallest first', async () => {
+    const sc = scene();
+    // The scene's two road cells alone, against the whole 4 by 5 frame; imported first, so the
+    // library lists it after the larger one.
+    const small = captureBlueprint(sc.w.state, { x: sc.frame.x, y: sc.frame.y + 4, w: 2, h: 1 });
+    if ('refusal' in small) throw new Error(small.refusal);
+    await routeImport(fileOf('Steps', 'Mei', undefined, { id: 'imp2', savedAt: 2, body: small.body }), 'steps.json', ROUTING);
+    await routeImport(fileOf('Terrace', 'Mei'), 'plots.json', ROUTING);
+    await routeImport(fileOf('Unseen', 'Mei', undefined, { id: 'imp3', savedAt: 3 }), 'unseen.json', ROUTING);
+    open(scene().w);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,DRAWN');
+    const picture = installPictureRenderer();
+    try {
+      await redrawBlankThumbs();
+      expect(picture.calls).toHaveLength(0);
+      const cards = [askBlankThumbs('imp1'), askBlankThumbs('imp2')];
+      await redrawBlankThumbs();
+      for (const release of cards) release();
+      const drawn = new Map(editor.lib().records().map((r) => [r.id, r.thumbs.flat]));
+      expect(drawn).toEqual(new Map([['imp1', 'data:image/png;base64,DRAWN'], ['imp2', 'data:image/png;base64,DRAWN'], ['imp3', '']]));
+      // The flat pictures frame their bodies: the 2 by 1 blueprint's was drawn first.
+      const widths = picture.calls.map((c) => c.options.frame?.width ?? 0);
+      expect(widths).toHaveLength(2);
+      expect(widths[0]).toBeLessThan(widths[1]!);
+    } finally {
+      picture.uninstall();
+      vi.restoreAllMocks();
+    }
+  });
+
+  spec('BLUE-11', 'an owed 3D picture is drawn only once the map is shown in 3D', async () => {
+    await routeImport(fileOf('Terrace', 'Mei'), 'plots.json', ROUTING);
+    open(scene().w);
+    useEditorStore.getState().setViewMode('2d');
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,DRAWN');
+    stills.captureMapStills.mockClear();
+    const picture = installPictureRenderer();
+    const card = askBlankThumbs('imp1');
+    try {
+      await redrawBlankThumbs();
+      expect(editor.lib().records()[0]!.thumbs).toEqual({ flat: 'data:image/png;base64,DRAWN', lifted: '' });
+      expect(stills.captureMapStills).not.toHaveBeenCalled();
+
+      useEditorStore.getState().setViewMode('3d');
+      await redrawBlankThumbs();
+      expect(editor.lib().records()[0]!.thumbs).toEqual({ flat: 'data:image/png;base64,DRAWN', lifted: 'data:image/png;base64,LIFTED' });
+      expect(stills.captureMapStills).toHaveBeenCalledTimes(1);
+      expect(picture.calls).toHaveLength(1);
+    } finally {
+      card();
+      picture.uninstall();
+      useEditorStore.getState().setViewMode('2d');
       vi.restoreAllMocks();
     }
   });
@@ -217,6 +394,7 @@ describe('blueprint import', () => {
     open(scene().w);
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,DRAWN');
     const picture = installPictureRenderer();
+    const cards = [askBlankThumbs('imp1'), askBlankThumbs('imp2')];
     try {
       const owed = redrawBlankThumbs();
       // Another planet opens before the redraws asked for the first one run; its own watch asks again.
@@ -227,6 +405,7 @@ describe('blueprint import', () => {
       expect(picture.calls.every((c) => c.state.template === other.state.template)).toBe(true);
       expect(editor.lib().records().map((r) => r.thumbs.flat)).toEqual(['data:image/png;base64,DRAWN', 'data:image/png;base64,DRAWN']);
     } finally {
+      for (const release of cards) release();
       picture.uninstall();
       vi.restoreAllMocks();
     }

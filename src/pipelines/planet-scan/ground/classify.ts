@@ -121,6 +121,9 @@ interface CellReadings {
   readonly rows: number;
   /** Seen: the centre's weight exceeds `SCAN_PROFILE.evidence.known`. */
   readonly known: Uint8Array;
+  /** Seen clearly: seen, and one frame at least weighed its centre above `SCAN_PROFILE.evidence.clear`
+   *  (`evidence.ts:CellEvidence.peak`); ground only the views' blurred margins showed is not. */
+  readonly clear: Uint8Array;
   /** Vote shares over the inner area; unseen points count as sea. */
   readonly grass: Float32Array;
   readonly sand: Float32Array;
@@ -160,6 +163,7 @@ function cellReadings(ev: CellEvidence, sandRadius: number = G.localSand.radius)
   const pw = ev.points.width;
   const n = cols * rows;
   const known = new Uint8Array(n);
+  const clear = new Uint8Array(n);
   const grass = new Float32Array(n);
   const sand = new Float32Array(n);
   const sea = new Float32Array(n);
@@ -173,6 +177,7 @@ function cellReadings(ev: CellEvidence, sandRadius: number = G.localSand.radius)
     for (let c = 0; c < cols; c++) {
       const cell = r * cols + c;
       known[cell] = ev.weight[cell]! > SCAN_PROFILE.evidence.known ? 1 : 0;
+      clear[cell] = known[cell] && ev.peak[cell]! > SCAN_PROFILE.evidence.clear ? 1 : 0;
       let g = 0, w = 0, b = 0, cnt = 0;
       for (let j = 0; j < s; j++) {
         for (let i = 0; i < s; i++) {
@@ -223,7 +228,7 @@ function cellReadings(ev: CellEvidence, sandRadius: number = G.localSand.radius)
     localSandDistance[i] = w > 0 && ev.inner.weight[i]! > 0
       ? Math.hypot(ev.inner.l[i]! - ll[i]! / w, ev.inner.a[i]! - la[i]! / w, ev.inner.b[i]! - lb[i]! / w) : Infinity;
   }
-  return { cols, rows, known, grass, sand, sea, blob: blobShare, texture, sandDistance, localSandDistance };
+  return { cols, rows, known, clear, grass, sand, sea, blob: blobShare, texture, sandDistance, localSandDistance };
 }
 
 /** Rounds to the nearest integer, a half to the even neighbour, so an outline midway between two

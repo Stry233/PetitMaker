@@ -3,7 +3,7 @@
  * from the session projection. Ancestors of the character's seat stay untransformed, because the
  * fixed character is placed from their measured rectangles.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, motion, useMotionValue, useReducedMotionConfig, useTransform } from 'framer-motion';
 import { composerRoute, rolledBackSeqs, signIn, type RepairAct } from '../../agent/panel';
 import { useT } from '../../i18n/context';
@@ -27,7 +27,6 @@ import {
 import { PinControls } from './desk/PinControls';
 import { useSecondClock } from './hooks/use-clock';
 import { usePanelZone } from './hooks/use-panel-zone';
-import { useStorageNotice } from './hooks/use-storage-notice';
 import { IconSprite } from './parts/sprite';
 import { PHASE } from './derive/phase';
 import { incidentWords } from './derive/repair';
@@ -54,7 +53,7 @@ const NO_DECKS: ReadonlySet<string> = new Set();
 export function PanelShell({ panel, connection, records = {}, region: area = {}, dock = {}, verbs, pictures = {} }: PanelShellProps) {
   const { view, open = true, visit = 0, now, maxHeight, hosted = false, veiled = false } = panel;
   const { connected, ready = true } = connection;
-  const { filed = NONE_FILED, cleared = NONE_FILED, storageNotice, restored = false, undoDepth } = records;
+  const { filed = NONE_FILED, cleared = NONE_FILED, storageNotice, storageDown = false, restored = false, undoDepth } = records;
   const { bounds: region = null, marking = false, onMarkRegion, onClearRegion } = area;
   const { pinned = false, edge = 'left', away } = dock;
   const { onStop, onResume, onFileAway, onRepair } = verbs;
@@ -77,7 +76,11 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
   };
   const { zone, dispatch, repairSteps } = usePanelZone({ connected, ready, open, visit, jobInFlight: view.current !== undefined, cleared }, panel.initialZone);
   const [dismissed, setDismissed] = useState<number | null>(null);
-  const storage = useStorageNotice(storageNotice, verbs.onDismissStorage, onRepair);
+  // The store decides what dismissing the storage notice does; its other answers are repairs.
+  const storage = {
+    standing: storageDown,
+    onAction: (act: RepairAct) => { if (act === 'dismiss') verbs.onDismissStorage?.(); else onRepair?.(act); },
+  };
   const [setupFace, setSetupFace] = useState<SetupFace | null>(null);
   // A dropped suggestion belongs to its order, even where a later question offers the same words.
   const [droppedGhost, setDroppedGhost] = useState<{ orderSeq: number | undefined; text: string | null } | null>(null);
@@ -90,6 +93,7 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
   // The control a stop was asked from, for the job it was asked about.
   const [stopFrom, setStopFrom] = useState<{ anchor: RefObject<HTMLElement | null>; seq: number | undefined } | null>(null);
   const askStop = (anchor: RefObject<HTMLElement | null>) => setStopFrom({ anchor, seq: currentSeq });
+  const openRecord = useCallback((job: { orderSeq: number }) => dispatch({ type: 'open-record', seq: job.orderSeq }), [dispatch]);
 
   const hasAsk = asksStand(view);
   const layout = sessionLayout({
@@ -203,7 +207,7 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
           : {}),
       }}
       onRepair={repair}
-      onOpenRecord={(job) => dispatch({ type: 'open-record', seq: job.orderSeq })}
+      onOpenRecord={openRecord}
       onAskStop={askStop}
     />
   );

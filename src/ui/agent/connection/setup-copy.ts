@@ -80,6 +80,14 @@ export const FOOT_LABEL: Record<SetupRepair, I18nKey> = {
   reenter: 'agent.setup_back',
 };
 
+/** What a sign-in round says at each standing: the setup note while it stands, the toast once it ends. */
+export const SIGN_IN_COPY = {
+  waiting: 'agent.setup_sign_in_waiting',
+  blocked: 'agent.setup_sign_in_blocked',
+  denied: 'agent.setup_sign_in_denied',
+  failed: 'agent.setup_sign_in_failed',
+} as const satisfies Record<string, I18nKey>;
+
 /** Provider-menu items, with compatibility hints for ambiguous keys. */
 export function rosterItems(t: Translate, shape: KeyShape, pinned: boolean, regionProvider: ProviderId | null): FloatMenuItem[] {
   const amb = shape === 'ambiguous';

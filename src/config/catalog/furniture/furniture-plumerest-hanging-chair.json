@@ -4,7 +4,7 @@
   "name": {
     "en": "Plumerest Hanging Chair",
     "zh": "羽栖吊椅",
-    "ja": "羽休めのハンギングチェア  ",
+    "ja": "羽休めのハンギングチェア",
     "ru": "Подвесное кресло «Гнёздышко»",
     "fr": "Chaise suspendue Nid de plumes",
     "th": "เก้าอี้แขวนขนนก",
@@ -37,8 +37,7 @@
     "part": "swing"
   },
   "mainColors": [
-    "brown",
-    "orange"
+    "brown"
   ],
   "gameWords": [
     "座椅",

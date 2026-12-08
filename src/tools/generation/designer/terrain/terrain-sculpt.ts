@@ -14,10 +14,10 @@ import type { PlanetReading } from '../planet';
 import type { KitGround } from '../dressing/types';
 import { carveLandmark, landmarkCells, landmarkRegion, type LandmarkPlan } from './landmark';
 import type { MovementLine } from '../composition/movement-line';
-import type { StreetPlan } from '../streets/model';
+import { pavedMask, type StreetPlan } from '../streets/model';
 import { carveCascadeStairs, type CascadeStair } from '../water/cascade-stair';
 import { carveFountains, type FountainCourt } from '../water/fountain';
-import { boundsOfCells } from '../water/water-cut';
+import { boundsOfCells, waterClearance } from '../water/water-cut';
 import { cutComposedBodies, type ComposedBody } from '../water/water-forms';
 import { carveWaterStory } from '../water/water-story';
 import type { WaterStory } from '../water/story-model';
@@ -25,7 +25,7 @@ import type { DesignPlan } from '../types';
 import { ELEVATION_MAX } from '../../../../core/game/profile';
 import { lerpClamped, clamp01 } from '../../../../core/base/math';
 import { cutAccents, cutEndPools } from './accents';
-import { cascadeRects, cutFalls, openGround, openLineCrossings, pavedMask } from './falls';
+import { cascadeRects, cutFalls, openLineCrossings } from './falls';
 import { erodeSeams, flatReservation, markRect, raiseBackings, raiseRings, sinkCourts, terracePlaces } from './places-ground';
 
 // --- tunables -----------------------------------------------------------------------------------
@@ -143,14 +143,14 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
   const richness = clamp01(input.richness);
   const waterScale = Math.max(0, input.waterScale ?? 1);
 
-  const { paintable: grass, tiers } = input.planet;
-  const flat = flatReservation(template, plan, anchors, streets, grass);
+  const { paintable, tiers } = input.planet;
+  const flat = flatReservation(template, plan, anchors, streets, paintable);
 
   const terrain: TerrainPlan = {
     width: W, height: H, tier: new Int8Array(N), water: new Int8Array(N).fill(-1),
   };
-  for (let i = 0; i < N; i++) if (grass[i]) terrain.tier[i] = tiers[i]!;
-  carveLandings(terrain, grass, streets);
+  for (let i = 0; i < N; i++) if (paintable[i]) terrain.tier[i] = tiers[i]!;
+  carveLandings(terrain, paintable, streets);
 
   const ground = new Map((input.ground ?? []).map((g) => [g.regionId, g] as const));
   // The ceiling is the one the plan was drawn under, whether or not the caller repeats it. The three
@@ -174,7 +174,7 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
   // The walk's own water is cut whatever the planet kind, because a channel the primary trunk was
   // planned to step over is a hole in the walk if it is not there: `streets.ts` already took the gap
   // out of the pavement, and a dry gap is a break rather than a crossing.
-  water.push(...openLineCrossings(terrain, grass, flat, streets, waterScale > 0));
+  water.push(...openLineCrossings(terrain, paintable, flat, streets, waterScale > 0));
   // The landmark goes before every pass that spends open ground — the ornamental terraces as much as
   // the water. It is the map's primary set piece — a phrase or a pattern written at planet scale, which
   // is the one thing on a map that happens once — and what it needs is the largest panel of one tier the
@@ -198,7 +198,7 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
   // `earth` kind saying it holds none, and the figure is skipped rather than made the one pass that
   // ignores the answer: cut before this gate, it puts a hundred-odd water cells on an earth planet.
   const landmark = waterScale > 0 ? carveLandmark({
-    terrain, grass, flat, clearance: openGround(flat, plan, W, H, terrain),
+    terrain, paintable, flat, clearance: waterClearance(flat, plan, W, H, terrain),
     wall, hub, seed: input.seed, richness, ...(region ? { region } : {}),
   }) : null;
   if (landmark) {
@@ -208,7 +208,7 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
   // One pass may raise a cell, and only one. The three scenery passes below each read the tier under
   // them and add one, so where two of them claim the same lot the ground climbs twice, and a place
   // standing two tiers above its own ground is scenery nobody composed.
-  const raising = { t: terrain, grass, flat, raised };
+  const raising = { t: terrain, paintable, flat, raised };
   const terraces = terracePlaces(raising, plan, { richness, seed: input.seed, ceiling });
   const backings = raiseBackings(raising, plan, ceiling);
   const rings = raiseRings(raising, plan, ground, ceiling);
@@ -217,7 +217,7 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
   // reservation the water passes read, so planning a place moves no pool or stream.
   const sited = flat.slice();
   for (const g of ground.values()) if (g.place) markRect(sited, g.place.rect, W, H);
-  const sunken = sinkCourts(terrain, grass, sited, plan, ground);
+  const sunken = sinkCourts(terrain, paintable, sited, plan, ground);
   // And the terrace edges are eaten into, wherever nothing is built against them.
   erodeSeams(raising, input.seed);
 
@@ -227,13 +227,13 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
   let figures: ComposedBody[] = [];
   const endPoolsCut: WaterFeature[] = [];
   if (waterScale > 0 && richness > WATER_FROM) {
-    const budget = Math.round(waterScale * countLand(grass)
+    const budget = Math.round(waterScale * countLand(paintable)
       * lerpClamped(WATER_SHARE.min, WATER_SHARE.max, (richness - WATER_FROM) / (1 - WATER_FROM)));
     // The courts first, because they are anchored — at the plaza, at the middle of a place, against a
     // street — and the course is not: a court that lost its ground to a stream has nowhere else to
     // stand, while a stream routes around a reserved court without noticing it.
     fountains = carveFountains({
-      t: terrain, grass, flat, plan, paved: pavedMask(streets, W, H), richness, seed: input.seed,
+      t: terrain, paintable, flat, plan, paved: pavedMask(streets, W, H), richness, seed: input.seed,
       ceiling,
     });
     for (const court of fountains) {
@@ -244,7 +244,7 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
     // pool is four cells at most. Cut after the figures, the ground in front of an end is taken by one and
     // the planting that would otherwise mark the end has nowhere to stand.
     endPoolsCut.push(...cutEndPools({
-      t: terrain, grass, flat, streets, seed: input.seed,
+      t: terrain, paintable, flat, streets, seed: input.seed,
       budget: budget - countWater(terrain),
       ...(input.line ? { arrival: input.line.terminus } : {}),
     }));
@@ -254,7 +254,7 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
     // the ambient falls will happily spend a cell of; and it is the planet's own biggest water figure,
     // so it is worth the whole flank it stands on.
     stairs = carveCascadeStairs({
-      t: terrain, grass, flat, richness, ...(input.line ? { line: input.line } : {}),
+      t: terrain, paintable, flat, richness, ...(input.line ? { line: input.line } : {}),
     });
     for (const stair of stairs) {
       water.push({ kind: 'stair', regionId: '', rect: boundsOfCells(stair.cells), tier: stair.bands[0]!.tier });
@@ -268,7 +268,7 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
       (best, s) => (best === null || s.footTier < best.footTier ? s : best), null);
     const mouth = lowest ? { at: lowest.foot, tier: lowest.footTier } : undefined;
     story = carveWaterStory({
-      t: terrain, grass, flat, plan, richness, seed: input.seed,
+      t: terrain, paintable, inland: input.planet.inland, flat, plan, richness, seed: input.seed,
       ...(input.line ? { line: input.line } : {}), ...(mouth ? { mouth } : {}),
     });
     if (story) {
@@ -287,7 +287,7 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
     // hold most of it and a long tail of accents the rest, which is the distribution the accent pass
     // on its own could never produce.
     figures = cutComposedBodies({
-      t: terrain, grass, flat, plan, hub, richness, seed: input.seed,
+      t: terrain, paintable, flat, plan, hub, richness, seed: input.seed,
       ...(input.line ? { line: input.line } : {}),
       budget: Math.round(FIGURE_SHARE * (budget - countWater(terrain))),
     });
@@ -295,14 +295,14 @@ export function sculptTerrain(input: SculptInput): TerrainSculpt {
       water.push({ kind: 'figure', regionId: body.regionId, rect: body.rect, tier: body.tier });
     }
     // The ambient cascades: the steps the walk asked for by name, plus a seeded share of the rest.
-    const ambient = cutFalls({ t: terrain, grass, flat }, richness, input.seed, cascadeRects(input.line));
+    const ambient = cutFalls({ t: terrain, paintable, flat }, richness, input.seed, cascadeRects(input.line));
     falls.push(...ambient);
     for (const band of ambient) water.push({ kind: 'fall', regionId: '', rect: band.rect, tier: band.tier });
     // What is left goes in as accents, never as beds. A landscape pool is six cells or fewer, a thing
     // beside a path, and the moment it is allowed to grow it becomes a rectangle with a mountain
     // border round it.
     water.push(...cutAccents({
-      t: terrain, grass, flat, room: openGround(flat, plan, W, H, terrain),
+      t: terrain, paintable, flat, room: waterClearance(flat, plan, W, H, terrain),
       hub, taken: endPoolsCut.map((f) => ({ x: f.rect.x, y: f.rect.y })),
       budget: budget - countWater(terrain), richness, seed: input.seed,
     }));
@@ -325,14 +325,14 @@ function wallOf(composition: CompositionPlan): WallProfile {
 /** The terraces a flight steps down. Every ramp but the last lands on one, and the sculptor is the
  *  only thing that can put it there: stage B declared the rect and the tier, having already cleared
  *  the pavement out of the corridor and reserved it. */
-function carveLandings(t: TerrainPlan, grass: Uint8Array, streets: StreetPlan): void {
+function carveLandings(t: TerrainPlan, paintable: Uint8Array, streets: StreetPlan): void {
   for (const flight of streets.flights) {
     for (const landing of flight.landings) {
       for (let y = landing.rect.y; y < landing.rect.y + landing.rect.h; y++) {
         for (let x = landing.rect.x; x < landing.rect.x + landing.rect.w; x++) {
           if (x < 0 || y < 0 || x >= t.width || y >= t.height) continue;
           const i = flatIndex(x, y, t.width);
-          if (!grass[i]) continue;
+          if (!paintable[i]) continue;
           t.tier[i] = landing.tier;
           t.water[i] = -1;
         }
@@ -343,9 +343,9 @@ function carveLandings(t: TerrainPlan, grass: Uint8Array, streets: StreetPlan): 
 
 // --- small helpers ------------------------------------------------------------------------------
 
-const countLand = (grass: Uint8Array): number => {
+const countLand = (paintable: Uint8Array): number => {
   let n = 0;
-  for (let i = 0; i < grass.length; i++) if (grass[i]) n++;
+  for (let i = 0; i < paintable.length; i++) if (paintable[i]) n++;
   return n;
 };
 

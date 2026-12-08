@@ -6,8 +6,9 @@ import { TOOL_FACTS } from '../../../agent/tools';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 
 /** Counts undo/redo calls over a stack of `size` entries with `undone` more already taken back,
- *  without a map or a rule registry. */
-function fakeExecutor(size: number, undone = 0) {
+ *  without a map or a rule registry. `perEdit` entries go at once, as one map undo takes several
+ *  back while it restores the map's legality. */
+function fakeExecutor(size: number, undone = 0, perEdit = 1) {
   let depth = size;
   let popped = undone;
   let undoCalls = 0;
@@ -16,30 +17,34 @@ function fakeExecutor(size: number, undone = 0) {
     historyDepth: () => depth,
     undoEdit: () => {
       if (depth === 0) return false;
-      depth -= 1;
-      popped += 1;
+      const n = Math.min(perEdit, depth);
+      depth -= n;
+      popped += n;
       undoCalls += 1;
       return true;
     },
     redoEdit: () => {
       if (popped === 0) return false;
-      popped -= 1; depth += 1; redoCalls += 1;
+      const n = Math.min(perEdit, popped);
+      popped -= n; depth += n; redoCalls += 1;
       return true;
     },
   };
   return {
     exec: exec as unknown as CommandExecutor,
+    depth: () => depth,
     undoCalls: () => undoCalls,
     redoCalls: () => redoCalls,
   };
 }
 
-function makeDeps(over: { exec: CommandExecutor; undoFloor?: () => number }): AgentToolDeps {
+function makeDeps(over: { exec: CommandExecutor; undoFloor?: () => number; redoCeiling?: { depth: number } }): AgentToolDeps {
   return {
     getState: () => ({}) as never,
     getExecutor: () => over.exec,
     getRegion: () => [],
     ...(over.undoFloor ? { undoFloor: over.undoFloor } : {}),
+    ...(over.redoCeiling ? { redoCeiling: over.redoCeiling } : {}),
   };
 }
 
@@ -53,6 +58,39 @@ describe('agent undo floor', () => {
     expect(undoCalls()).toBe(2);
     expect(r.isError).toBe(false);
     expect(r.content).toContain('2');
+  });
+
+  it('[ASST-08] stops at the floor when one undo takes several entries back', async () => {
+    const { exec, depth } = fakeExecutor(5, 0, 2);
+    const deps = makeDeps({ exec, undoFloor: () => 3 });
+    await executeToolCall(call('undo', { steps: 10 }), deps);
+    expect(depth()).toBe(3);
+  });
+
+  it('[ASST-08] leaves an undo that would cross the floor', async () => {
+    const { exec, depth } = fakeExecutor(6, 0, 2);
+    const deps = makeDeps({ exec, undoFloor: () => 3 });
+    const r = await executeToolCall(call('undo', { steps: 10 }), deps);
+    expect(depth()).toBeGreaterThanOrEqual(3);
+    expect(r.content).toContain('Undid 1 step');
+  });
+
+  it('[ASST-08] redoes nothing the user undid before the job', async () => {
+    const { exec, redoCalls, depth } = fakeExecutor(3, 2);
+    const deps = makeDeps({ exec, undoFloor: () => 3, redoCeiling: { depth: 0 } });
+    const r = await executeToolCall(call('redo', { steps: 5 }), deps);
+    expect(depth()).toBe(3);
+    expect(r.content).toContain('0');
+    expect(redoCalls()).toBe(0);
+  });
+
+  it('[ASST-08] redoes only as far as its own undo took back', async () => {
+    const { exec, depth } = fakeExecutor(5, 2);
+    const deps = makeDeps({ exec, undoFloor: () => 3, redoCeiling: { depth: 0 } });
+    await executeToolCall(call('undo', { steps: 1 }), deps);
+    expect(depth()).toBe(4);
+    await executeToolCall(call('redo', { steps: 5 }), deps);
+    expect(depth()).toBe(5);
   });
 
   it('reports zero rather than an error when nothing sits above the floor', async () => {

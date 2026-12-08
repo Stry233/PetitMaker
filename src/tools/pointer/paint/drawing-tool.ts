@@ -34,6 +34,7 @@ import { FRESH_STROKE, strokeLay, trimOfCells, trimOfSpans } from './stroke-prev
 import { spanCells } from '../../../core/grid/cell-spans';
 import type { TrimmedCell } from '../../trim/trim-preview';
 import { showStrokeLayer } from './display-layer';
+import { HoverMemo } from '../runtime/hover-memo';
 
 
 export type { ContentType } from './paint-plan';
@@ -43,6 +44,9 @@ export type { ContentType } from './paint-plan';
 function groundOutline(ground: readonly GhostGround[]): MixedCellSet {
   return cellSet(PLACEMENT_GRID, ground.map(({ x, y }) => ({ x, y })));
 }
+
+/** A ghost worked out: the trimmed shape it outlines and the placement it tints. */
+interface GhostPlan { trim: TrimmedCell[] | undefined; paint: PlacementPaint }
 
 export class DrawingTool implements Tool<GridId, CurveToolContext> {
   readonly id = ToolType.TerrainBrush;
@@ -62,6 +66,10 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
    *  already painted this stroke), which is a no-op rather than a refusal; a plan that refused
    *  the cell (a tile on water) is a refusal even though it issues nothing. */
   canActAt(coord: MacroCoord, ctx: CurveToolContext): boolean {
+    return this.verdict.get(ctx, [coord.x, coord.y, this.start, ctx.arming], () => this.actsAt(coord, ctx));
+  }
+
+  private actsAt(coord: MacroCoord, ctx: CurveToolContext): boolean {
     const plan = planPaint([coord], ctx, ctx.arming.contentType, FRESH_STROKE, this.start ?? undefined);
     const first = plan.commands[0];
     if (!first) return !plan.refused;
@@ -95,6 +103,10 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
    *  the time a repaint is asked for, so a refusal has nothing to go back to without this. */
   private curveAnchors: CurveAnchor[] = [];
   private readonly laid = new StrokeCells();
+  /** The hovered cell's verdict, which the ghost's tint and the cursor's badge share. */
+  private readonly verdict = new HoverMemo<boolean>();
+  /** The ghost a hover with no press shows, kept while the pointer stays in one cell. */
+  private readonly hoverGhost = new HoverMemo<GhostPlan>();
 
   onActivate(ctx: CurveToolContext): void {
     this.reset(ctx);
@@ -106,6 +118,8 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
   }
 
   onPointerDown(coord: GridCell, _point: MapPoint, ctx: CurveToolContext): void {
+    // A press clears what the last stroke laid, which the kept ghost read.
+    this.hoverGhost.clear();
     // A click anywhere on the map puts the adjust handles away — a press on one never reaches the
     // tool, since they are React elements above the canvas. In curve mode that is all the click
     // does: dismissing is its own act, not the first anchor of the next curve.
@@ -146,7 +160,11 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
   }
 
   onPointerMove(coord: GridCell, _point: MapPoint, ctx: CurveToolContext): void {
-    this.showGesture(this.gesture.ghost(coord, ctx.arming.shape, ctx.arming.brushSize, ctx.modifiers.constrain), ctx);
+    const { shape, brushSize } = ctx.arming;
+    const { constrain } = ctx.modifiers;
+    // With no press open the ghost is the brush or figure at `coord` alone, so it is kept per cell.
+    const hover = this.stroke ? undefined : [coord.x, coord.y, this.start, ctx.arming, constrain];
+    this.showGesture(this.gesture.ghost(coord, shape, brushSize, constrain), ctx, hover);
     if (ctx.arming.shape !== 'free') return;
     const dab = this.gesture.sweep(coord, ctx.arming.brushSize);
     if (!dab) return;
@@ -157,11 +175,13 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
   /** Draw what the gesture shows. Terrain renders on the micro-grid (`TERRAIN_GRID_OFFSET_PX`) and
    *  tiles on the macro grid with no offset, so the ghost uses the stroke's own grid; a dragged
    *  rectangle or circle previews as spans, so a map-size drag never expands to its cell list. */
-  private showGesture(shown: GestureGhost, ctx: CurveToolContext): void {
-    if ('cells' in shown) { this.ghost(shown.cells, ctx, shown.at); return; }
-    const start = this.start ?? strokeStartAt(shown.at, ctx);
-    const trim = trimOfSpans(shown.spans, ctx, this.laid.tiles, start);
-    const paint = this.paint(spanCells(shown.spans), ctx, shown.at, start, { trim });
+  private showGesture(shown: GestureGhost, ctx: CurveToolContext, hover?: readonly unknown[]): void {
+    if ('cells' in shown) { this.drawGhost(shown.cells, ctx, this.hoverGhost.get(ctx, hover, () => this.ghostPlan(shown.cells, ctx, shown.at))); return; }
+    const { trim, paint } = this.hoverGhost.get(ctx, hover, () => {
+      const start = this.start ?? strokeStartAt(shown.at, ctx);
+      const spanTrim = trimOfSpans(shown.spans, ctx, this.laid.tiles, start);
+      return { trim: spanTrim, paint: this.paint(spanCells(shown.spans), ctx, shown.at, start, { trim: spanTrim }) };
+    });
     if (paint.ground?.length && !paint.blocks?.length) { ctx.overlay.showGhost(groundOutline(paint.ground), paint); return; }
     ctx.overlay.showGhostSpans(shown.spans, paint, this.grid(ctx), trim);
   }
@@ -400,10 +420,19 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
    * not produce. The preview runs the real trim pass (`stroke-preview.ts`).
    */
   private ghost(cells: MacroCoord[], ctx: CurveToolContext, at?: MacroCoord, before: Command[] = [], held = this.start): void {
+    this.drawGhost(cells, ctx, this.ghostPlan(cells, ctx, at, before, held));
+  }
+
+  private ghostPlan(
+    cells: MacroCoord[], ctx: CurveToolContext, at?: MacroCoord, before: Command[] = [], held = this.start,
+  ): GhostPlan {
     const aim = at ?? cells[0];
     const start = held ?? (aim ? strokeStartAt(aim, ctx) : 0);
     const trim = trimOfCells(cells, ctx, before, this.laid.tiles, start);
-    const paint = this.paint(cells, ctx, aim, start, { trim, before });
+    return { trim, paint: this.paint(cells, ctx, aim, start, { trim, before }) };
+  }
+
+  private drawGhost(cells: MacroCoord[], ctx: CurveToolContext, { trim, paint }: GhostPlan): void {
     if (paint.ground?.length && !paint.blocks?.length) { ctx.overlay.showGhost(groundOutline(paint.ground), paint); return; }
     ctx.overlay.showGhost(cellSet(this.grid(ctx), cells), paint, trim);
   }
@@ -464,6 +493,7 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
     if (ctx.curve.isOpen()) ctx.curve.end();
     this.gesture.clear();
     this.laid.clear();
+    this.hoverGhost.clear();
     this.start = null;
   }
 }

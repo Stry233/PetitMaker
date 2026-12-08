@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { EXAMPLES_FOLDER, BLUEPRINT_NAME_MAX, decodeBlueprints, encodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
+import { admitBlueprintRecord, EXAMPLES_FOLDER, BLUEPRINT_NAME_MAX, decodeBlueprints, storedBlueprintRecord, encodeBlueprints, WHOLE_BLUEPRINT_FILE, type BlueprintRecord } from '../../../io/blueprint';
 import { TerrainType } from '../../../core/model/types';
 
 const THUMB = 'data:image/png;base64,AAAA';
+const FRAMING = {
+  template: 'meadow', at: { x: 12, y: 30 },
+  flat: { x: 10, y: 28.5, width: 8, height: 4.7, turn: -0.4 }, lifted: { az: 140, el: 30, dist: 0.2, tx: 1, tz: -2 },
+};
 function record(id: string, over: Partial<BlueprintRecord> = {}): BlueprintRecord {
   const cells = Array.from({ length: 9 }, (_, i) => (i === 4 ? { type: TerrainType.Water, rise: 0 } : i === 5 ? { type: TerrainType.Mountain, rise: 2, corners: ['fan', 'square', 'square', 'empty'] as never } : null));
   return {
@@ -18,11 +22,42 @@ const ok = (text: string) => {
 };
 
 describe('blueprint files', () => {
-  it('[BLUE-11] round-trips one and many records', () => {
-    const one = [record('a')];
-    expect(ok(encodeBlueprints(one)).records).toEqual(one);
-    const many = [record('a'), record('b', { author: null, origin: 'Bo', folder: 'Barn' }), record('c', { folder: null })];
-    expect(ok(encodeBlueprints(many)).records).toEqual(many);
+  it('[BLUE-11] round-trips one and many records, their framing in place of their pictures', () => {
+    const unpictured = (r: BlueprintRecord): BlueprintRecord => ({ ...r, thumbs: { flat: '', lifted: '' } });
+    const one = [record('a', { framing: FRAMING })];
+    expect(ok(encodeBlueprints(one)).records).toEqual(one.map(unpictured));
+    const many = [record('a'), record('b', { author: null, origin: 'Bo', folder: 'Barn' }), record('c', { folder: null, framing: FRAMING })];
+    expect(ok(encodeBlueprints(many)).records).toEqual(many.map(unpictured));
+    expect(encodeBlueprints(many)).not.toMatch(/data:image/);
+  });
+
+  it('[BLUE-05] keeps a record\'s framing and pictures in the library across a reload', () => {
+    const r = record('a', { framing: FRAMING });
+    expect(admitBlueprintRecord(JSON.parse(JSON.stringify(storedBlueprintRecord(r))))).toEqual(r);
+  });
+
+  it('[BLUE-11] leaves the framing out of a file without thumbnails', () => {
+    const file = encodeBlueprints([record('a', { framing: FRAMING })], { ...WHOLE_BLUEPRINT_FILE, pictures: false });
+    expect(ok(file).records[0]!.framing).toBeUndefined();
+  });
+
+  it('[BLUE-11] reads a malformed framing as none and keeps the record', () => {
+    const malformed: unknown[] = [
+      'turned', { ...FRAMING, template: 7 }, { ...FRAMING, at: { x: 1.5, y: 2 } }, { ...FRAMING, at: { x: -3, y: 2 } },
+      { ...FRAMING, flat: { x: 1, y: 2, width: -4, height: 2 } }, { ...FRAMING, flat: { x: 1, y: 2, width: 4, height: 2, turn: Infinity } },
+      { ...FRAMING, lifted: { az: 30, el: 120, dist: 0.2 } }, { ...FRAMING, lifted: { az: 30, el: 30, dist: 0 } },
+      { ...FRAMING, lifted: { eye: { x: 0, y: 1, z: 2 }, target: { x: 0, y: 0, z: 0 }, aspect: 1.7, part: { x: 0, y: 0, w: 2, h: 1 } } },
+      { ...FRAMING, lifted: { eye: { x: 0, y: 1, z: 2 }, target: { x: 0, y: 0, z: 'far' }, aspect: 1.7, part: { x: 0, y: 0, w: 1, h: 1 } } },
+    ];
+    for (const framing of malformed) {
+      const f = JSON.parse(encodeBlueprints([record('a')]));
+      f.records[0].framing = framing;
+      const r = ok(JSON.stringify(f)).records[0]!;
+      expect(r.framing, JSON.stringify(framing)).toBeUndefined();
+      expect(r.name).toBe('Plot a');
+    }
+    const seen = { ...FRAMING, lifted: { eye: { x: 0, y: 1, z: 2 }, target: { x: 0, y: 0, z: 0 }, aspect: 1.7, part: { x: 0.1, y: 0.2, w: 0.5, h: 0.5 } } };
+    expect(ok(encodeBlueprints([record('a', { framing: seen })])).records[0]!.framing).toEqual(seen);
   });
 
   it('[BLUE-11] reads a version 1 file\'s one folder as every record\'s', () => {
@@ -79,5 +114,19 @@ describe('blueprint files', () => {
     const r = ok(JSON.stringify(f)).records[0]!;
     expect(r.thumbs).toEqual({ flat: '', lifted: '' });
     expect('extra' in r).toBe(false);
+  });
+
+  it('[BLUE-08] stands an object written off its ground on the ground under it, a ramp at the height it reaches', () => {
+    // A 2 by 2 frame rests on 3 by 3 terrain cells; a lamp anchored at (0.5, 0.5) covers cell 4 alone,
+    // and the first is written at the rise of cell 0, the higher ground diagonally beside it.
+    const rises = new Map([[0, 2], [5, 1]]);
+    const cells = Array.from({ length: 9 }, (_, i) => (rises.has(i) ? { type: TerrainType.Mountain, rise: rises.get(i)! } : null));
+    const objects = [
+      { catalogId: 'decoration-floradise-streetlamp', x: 0.5, y: 0.5, rotation: 0 as const, rise: 2 },
+      { catalogId: 'decoration-floradise-streetlamp', x: 1.5, y: 0.5, rotation: 0 as const, rise: 0 },
+      { catalogId: 'ramp-park-steps', x: 0, y: 0, rotation: 0 as const, rise: 1 },
+    ];
+    const r = record('a', { body: { w: 2, h: 2, cells, objects } });
+    expect(ok(encodeBlueprints([r])).records[0]!.body.objects.map((o) => o.rise)).toEqual([0, 1, 1]);
   });
 });

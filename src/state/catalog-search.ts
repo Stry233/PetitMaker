@@ -4,7 +4,7 @@ import type { CategoryId, CatalogItem } from '../core/model/types';
 import type { FurnishingPart } from '../core/model/furnishing';
 import type { CatalogEntry, MainColor } from '../config/catalog/catalog-entry';
 import { type Locale } from '../core/model/locale';
-import { fold, foldedEquals, foldedScore, isLiteralMatch, tierAndBonus, writtenWithoutSpaces, MAX_BONUS } from './fuzzy';
+import { fold, foldedEquals, foldedScore, isLiteralMatch, tierAndBonus, writtenWithoutSpaces, MAX_BONUS } from '../core/base/fuzzy';
 import { getAllItems } from './catalog';
 
 /** The words a search may use for a category, supplied by the caller in its own locale. */
@@ -88,7 +88,7 @@ function indexForLocale(locale: Locale): SearchEntry[] {
  * flower actually named for the colour. Disjoint bonus bands per field type settle it
  * unconditionally within a tier: alias tops out at `ALIAS_BONUS_CAP`, name starts strictly above at
  * `NAME_BONUS_FLOOR`. Both bands stay under `MAX_BONUS`, so the tier itself (word-start substring
- * / mid-word substring / subsequence — `fuzzy.ts`) still dominates everything: a name match can
+ * / mid-word substring / subsequence — `core/base/fuzzy.ts`) still dominates everything: a name match can
  * never leapfrog into a higher tier than its own text quality earned.
  */
 const ALIAS_BONUS_CAP = 400_000;

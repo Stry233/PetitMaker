@@ -20,7 +20,7 @@ import { tourSettled } from '../../../state/tour-offer';
 import { SpeechBubble } from './SpeechBubble';
 import { brushHintOwed, bubblesReleased, markBrushHintSeen, menuBubble, subscribeBrushHint } from '../../../state/greetings';
 import { useShelfBrushStanding } from '../../session/shelf-brush-standing';
-import { useReadingT } from '../../design/reading';
+import { useReadingT } from '../../session/use-reading';
 import { pressCommand } from '../../../editor/commands/run';
 
 export function MenuBubbles({ splashActive }: { splashActive: boolean }) {

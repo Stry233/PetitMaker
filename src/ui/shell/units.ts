@@ -6,6 +6,7 @@
 
 import { TEXT_ROLES } from '../design/text-weight';
 import { SPACE } from '../design/styles';
+import { apparentSize, discInk } from './glyph-metrics';
 
 /** Ratio between the frame and chrome scales; both use `design/scale.tsx:fittedUiScale`. */
 export const ZOOM = 1.25;
@@ -111,8 +112,8 @@ export const LABEL_BOX_DEPTH = 1.179;
 
 const RAIL_BUTTON = 44;
 
-/** How big a solid disc of diameter `d` reads by `frame.ts:apparentSize`. */
-const discApparent = (d: number) => Math.sqrt(Math.hypot(d, d) * Math.sqrt((Math.PI * d * d) / 4));
+/** How big a solid disc of diameter `d` reads. */
+const discApparent = (d: number) => apparentSize(discInk(d));
 
 /** The air between the corner's controls, as a share of how big one reads, so they stay three controls. */
 export const TOP_RIGHT_GAP = Math.round(0.47 * discApparent(RAIL_BUTTON));
@@ -124,7 +125,7 @@ export const TOP_RIGHT_GAP = Math.round(0.47 * discApparent(RAIL_BUTTON));
 export const RAIL = {
   /** One round button, and the width of the cluster it stands in. */
   button: RAIL_BUTTON,
-  /** How big the glyph on it reads (`frame.ts:apparentSize` turns this into a per-drawing scale).
+  /** How big the glyph on it reads (`glyph-metrics.ts:apparentSize` turns this into a per-drawing scale).
    *  Small enough that the plate reads as a plate. */
   glyph: 21,
   /** The word on the 2D/3D switch, the frame's `lead`: big enough on the plate that it reads as a

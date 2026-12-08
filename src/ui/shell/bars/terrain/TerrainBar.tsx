@@ -81,7 +81,7 @@ function useTerrainRow({ surface, activeTool, activeShape, eraserShape, sizeCont
     ...(takesThickness(surface, activeTool, planetSession) ? [{ id: 'thickness', node: <Thickness value={thickness} onChange={value => press?.('tool.thickness', { value })}/> }] : []),
   ] : [];
   return {
-    pills, activePill, pillAttrs: { ...tourTargetAttr('bar'), ...helpTargetAttr('terrain') }, options,
+    pills, pillAttrs: { ...tourTargetAttr('bar'), ...helpTargetAttr('terrain') }, options,
     trailing: toolTakesSize(activeTool, shape) ? [{ id: 'size', end: true, sizeSlider: true, node: sizeControl }] : [],
     frameAttrs: helpTargetAttr('terrain'),
   };

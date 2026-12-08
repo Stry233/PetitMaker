@@ -4,7 +4,7 @@
   "name": {
     "en": "Bird of Paradise Bush",
     "zh": "鹤望兰丛",
-    "ja": "極楽鳥花の茂み",
+    "ja": "ストレリチアの低木",
     "ru": "Куст стрелитции",
     "th": "พุ่มปักษาสวรรค์",
     "id": "Bird of Paradise Bush",
@@ -18,7 +18,7 @@
   "iconColor": "#8e9b69",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 75,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

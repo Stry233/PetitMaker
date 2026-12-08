@@ -9,13 +9,13 @@ import { components, stepDistance } from '../../../../core/grid/cell-sets';
 import { flatIndex, indexBounds, rectsBounds, type Rect } from '../../../../core/grid/rect';
 import { DIRECTIONS, DIR_OFFSETS, NEIGHBORS4, NEIGHBORS8 } from '../../../../core/grid/directions';
 import { makeRng, type Rng, mix, hash01, weightedIndex } from '../../../../core/base/rng';
-import { clamp01, lerpClamped } from '../../../../core/base/math';
+import { clamp, clamp01, lerpClamped } from '../../../../core/base/math';
 import type { DesignInput } from '../types';
 import { maxRampRun } from '../ramps';
 import { anchorTier, coastDistance, landBox, landCentroid, landMask, hubCentre, hubRect, TIER_PER_CELL } from '../planet';
 import { directionOf, TRUNK_W, type Direction, type SeedInfo } from '../types';
 import { BASE_SUPPORT, ELEVATION_MAX } from '../../../../core/game/profile';
-import { type Plate, clampInt, cutPlates, nearestPlateTo, plateAdjacency, plateTarget } from './plates';
+import { type Plate, cutPlates, nearestPlateTo, plateAdjacency, plateTarget } from './plates';
 
 // --- what a composition is -----------------------------------------------------------------------
 
@@ -178,10 +178,10 @@ export function planComposition(
   const coast = coastDistance(land, W, H);
   // The map's own ceiling is applied here and nowhere later: clamping the tiers after the streets
   // were planned on them would leave a flight with no step to climb.
-  const ceiling = clampInt(maxTier, 1, ELEVATION_MAX);
+  const ceiling = clamp(Math.round(maxTier), 1, ELEVATION_MAX);
   const peakTier = choice.archetype === 'low-relief'
-    ? clampInt(Math.round(lerpClamped(LOW_RELIEF_PEAK.low, LOW_RELIEF_PEAK.high, r)), 1, ceiling)
-    : clampInt(Math.round(lerpClamped(PEAK_TIER.low, PEAK_TIER.high, r)), 1, ceiling);
+    ? clamp(Math.round(lerpClamped(LOW_RELIEF_PEAK.low, LOW_RELIEF_PEAK.high, r)), 1, ceiling)
+    : clamp(Math.round(lerpClamped(PEAK_TIER.low, PEAK_TIER.high, r)), 1, ceiling);
   const field = potentialField({ archetype: choice.archetype, axis: choice.axis, crossAxis: choice.crossAxis, land, W, H, hub, coast, rng });
   // The side away from the mass is the bottom terrace, not sea level: a terraced planet's far quarters
   // read mean elevation 1.5 and only a sixth of it stands at ground level.

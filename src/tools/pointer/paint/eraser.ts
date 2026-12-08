@@ -1,3 +1,4 @@
+import { HoverMemo } from '../runtime/hover-memo';
 import { removeObjectCommand } from '../../../core/model/command-build';
 import type { Stroke } from '../../../core/commands/command-executor';
 import { coatingLayer } from '../../../core/model/traits';
@@ -66,7 +67,14 @@ export class EraserTool implements Tool<GridId, CurveToolContext> {
   cursor(): CursorId { return 'eraser'; }
   grid(ctx: Pick<CurveToolContext, 'arming'>): GridId { return CONTENT_GRID[ctx.arming.contentType]; }
 
+  /** The verdict for the hovered cell, which the ghost's card and the cursor's badge share. */
+  private readonly verdict = new HoverMemo<boolean>();
+
   canActAt(coord: MacroCoord, ctx: CurveToolContext): boolean {
+    return this.verdict.get(ctx, [coord.x, coord.y, this.start, ctx.arming], () => this.actsAt(coord, ctx));
+  }
+
+  private actsAt(coord: MacroCoord, ctx: CurveToolContext): boolean {
     if (ctx.arming.contentType === 'road') {
       return overlappingCoatings(
         ctx.state, [coord], coatingLayer(getCatalogItem(ctx.arming.tileMaterial)),

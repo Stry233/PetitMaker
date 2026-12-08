@@ -65,12 +65,12 @@ describe('regional load policy', () => {
 
   it('tracks unknown entries and removes decimal loads without residue', () => {
     const state = makeState();
-    const a = makeObject('tree-bamboo', 2, 2);
+    const a = makeObject('furniture-daisy-sideboard', 2, 2);
     const b = makeObject('facility-station', 6, 6);
     state.objects.set(a.id, a);
     state.objects.set(b.id, b);
     const stats = getMapStats(state);
-    expect(stats.chunks.get('0,0')).toMatchObject({ load: 599.4, unknownLoads: 1 });
+    expect(stats.chunks.get('0,0')).toMatchObject({ load: 148.2, unknownLoads: 1 });
     state.objects.delete(a.id);
     bumpObjectsVersion(state, { removed: [a] });
     expect(getMapStats(state).chunks.get('0,0')).toMatchObject({ load: 0, unknownLoads: 1 });

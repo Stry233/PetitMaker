@@ -6,9 +6,6 @@ import type { Locale } from '../../core/model/locale';
 import type { PlanetStart } from '../../core/model/template';
 import { EDITION_LOCALES } from '../build/edition';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../../core/game/profile';
-import { stepIn } from '../../core/base/cycle';
-import type { InputMode } from '../device/input-mode';
-import type { LayoutShape } from '../device/layout-shape';
 
 const HINT_LEVELS = ['full', 'concise', 'off'] as const;
 export type HintLevel = typeof HINT_LEVELS[number];
@@ -32,10 +29,6 @@ export function resolveReducedMotion(pref: MotionPref, os: boolean): boolean {
  *  only places notes and is never drawn. */
 export const GRID_MODES = ['auto', PLACEMENT_GRID, TERRAIN_GRID, 'off'] as const;
 export type GridMode = typeof GRID_MODES[number];
-/** The mode the Settings grid tile moves to from `mode`, wrapping from the last to the first. */
-export function nextGridMode(mode: GridMode): GridMode {
-  return stepIn(GRID_MODES, mode, 1);
-}
 /** Which end of the window the assistant's panel docks at. */
 export const DOCK_SIDES = ['left', 'right'] as const;
 export type DockSide = typeof DOCK_SIDES[number];
@@ -109,50 +102,15 @@ export const TOUCH_UI_ZOOM_DEFAULT = 1.1;
 /** Touch mode's default UI scale on a wide screen, whose short height crowds the upright size. */
 export const TOUCH_WIDE_UI_ZOOM_DEFAULT = 1.05;
 
-/** Which UI scale is in force: PC mode's, or touch mode's on an upright or on a wide screen. */
-type ScaleProfile = 'pc' | 'touch' | 'touchWide';
-
-/** The scale profile for an input mode and arrangement. */
-export function scaleProfileOf(mode: InputMode, shape: LayoutShape): ScaleProfile {
-  return mode === 'pc' ? 'pc' : shape === 'portrait' ? 'touch' : 'touchWide';
-}
+/** Which UI scale is in force: PC mode's, or touch mode's on an upright or on a wide screen
+ *  (`state/ui-scale.ts:scaleProfileOf`). */
+export type ScaleProfile = 'pc' | 'touch' | 'touchWide';
 
 /** Each profile keeps its own UI scale; the one in force is the current mode's and arrangement's. */
 export const UI_ZOOM_PREFS = { pc: 'uiZoom', touch: 'touchUiZoom', touchWide: 'touchWideUiZoom' } as const satisfies Record<ScaleProfile, string>;
 export const UI_ZOOM_DEFAULTS: Readonly<Record<ScaleProfile, number>> = {
   pc: UI_ZOOM_DEFAULT, touch: TOUCH_UI_ZOOM_DEFAULT, touchWide: TOUCH_WIDE_UI_ZOOM_DEFAULT,
 };
-
-/** One step of the UI scale, for the Settings slider and the scale shortcuts alike. */
-export const UI_SCALE_STEP = 0.05;
-
-/** The UI scale's stops for a scale whose default is `anchor`: the default plus or minus whole steps,
- *  from the lowest at or above `UI_ZOOM_MIN` to the highest at or below `reach`, never short of the
- *  default, so every default sits on its own track. */
-export function scaleLattice(anchor: number, reach: number): { lo: number; hi: number; snap: (z: number) => number } {
-  const at = (k: number) => +(anchor + k * UI_SCALE_STEP).toFixed(2);
-  const lo = at(-Math.floor((anchor - UI_ZOOM_MIN) / UI_SCALE_STEP + 1e-6));
-  const hi = Math.max(at(Math.max(0, Math.floor((reach - anchor) / UI_SCALE_STEP + 1e-6))), +(lo + UI_SCALE_STEP).toFixed(2));
-  const snap = (z: number) => Math.min(hi, Math.max(lo, at(Math.round((z - anchor) / UI_SCALE_STEP))));
-  return { lo, hi, snap };
-}
-
-/**
- * The stored UI scale `steps` stops from the stored one, as the Settings slider's arrows and the scale
- * shortcuts step: on the stops of the scale in force (each through its own default) up to `reach`,
- * the window's reach, past which a step changes nothing; null where the step would not move the scale
- * its way, so a preference saved past the reach steps down from the reach and never up toward it.
- */
-export function uiZoomStep(s: { uiZoom: number; inputMode: InputMode; layoutShape: LayoutShape }, reach: number, steps: number): number | null {
-  const { snap } = scaleLattice(UI_ZOOM_DEFAULTS[scaleProfileOf(s.inputMode, s.layoutShape)], reach);
-  const next = snap(snap(s.uiZoom) + steps * UI_SCALE_STEP);
-  return (steps > 0 ? next > s.uiZoom : next < s.uiZoom) ? next : null;
-}
-
-/** A UI scale clamped to its range and rounded to two decimals, as the preference stores it. */
-export function clampUiZoom(z: number): number {
-  return Math.max(UI_ZOOM_MIN, Math.min(UI_ZOOM_MAX, +z.toFixed(2)));
-}
 
 export const PREFS = {
   locale:         pref<Locale>({    key: 'petit-planet-locale',          parse: oneOf(EDITION_LOCALES), fallback: browserLocale }),
@@ -216,6 +174,8 @@ export const PREFS = {
   ownImageExports: jsonRecord('petit-planet-own-image-exports'),
   // Export preset, parts, footer template, and size; title and description are not persisted.
   exportOptions: jsonRecord('petit-planet-export-options'),
+  // The blueprint share image's preset and parts; the blueprints and their words are never kept.
+  blueprintImageOptions: jsonRecord('petit-planet-blueprint-image-options'),
   // Custom planets the player saved or opened, in the owner's record envelope.
   customPlanets: jsonRecord('petit-planet-custom-planets'),
   // The last blueprint author name used; null reads as anonymous.
@@ -289,9 +249,14 @@ export function writePref<K extends PrefId>(id: K, value: ValueOf<K>): boolean {
  */
 export function jsonPref<T>(id: JsonPrefId, validate: (data: unknown) => T | null, decode: (stored: string) => string = (s) => s): T | null {
   const stored = readStoredPref(id);
-  if (!stored.available || !stored.raw) return null;
+  return stored.available ? jsonRecordOf(stored.raw, validate, decode) : null;
+}
+
+/** `jsonPref` over `raw`, a JSON record's stored text its caller already read (`readStoredPref`). */
+export function jsonRecordOf<T>(raw: string | null, validate: (data: unknown) => T | null, decode: (stored: string) => string = (s) => s): T | null {
+  if (!raw) return null;
   let data: unknown;
-  try { data = JSON.parse(decode(stored.raw)); } catch (err) {
+  try { data = JSON.parse(decode(raw)); } catch (err) {
     if (err instanceof SyntaxError) return null;
     throw err;
   }

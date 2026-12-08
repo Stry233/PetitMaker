@@ -6,6 +6,7 @@ import type { StencilKind } from '../kinds';
 import { letterRecipe, pictureRecipe, type StencilFillKind } from './fill-recipes';
 import type { PlanInputs } from './stencil-plan';
 import { islandBox, regionBox, type StencilBox } from './stencil-raster';
+import { regionIndices } from '../terrain-plan/scope';
 
 /** The region's bounding box, or the buildable map's: a stencil has exactly as many cells as the
  *  area it fills. */
@@ -13,12 +14,11 @@ export function stencilBoxFor(grid: GridState | null, region: readonly MacroCoor
   return regionBox(region) ?? (grid ? islandBox(grid, isBuildableZone) : null);
 }
 
-/** The region itself as flat indices, so everything outside the painted cells stays untouched;
- *  undefined for the whole map. */
+/** The region itself as flat indices (`regionIndices`), so everything outside the painted cells
+ *  stays untouched; undefined for the whole map. */
 export function regionAllow(grid: GridState | null, region: readonly MacroCoord[]): ReadonlySet<number> | undefined {
   if (!grid || region.length === 0) return undefined;
-  const w = grid.template.width;
-  return new Set(region.map((c) => c.y * w + c.x));
+  return new Set(regionIndices(region, grid.template.width, grid.template.height));
 }
 
 export interface PlanKnobs {

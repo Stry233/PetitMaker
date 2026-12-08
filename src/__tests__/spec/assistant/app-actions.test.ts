@@ -158,4 +158,17 @@ describe('app actions and approval', () => {
     expect(s().modals.share).toBe(true);
     s().setModal('share', false);
   });
+
+  spec('ASST-31', 'a window opens and closes, and What\'s this is set on and off rather than switched', async () => {
+    const executor = createExecutor(makeToolDeps({ vision: false, session: agentSessionPort }));
+    const act = (id: string, args: Record<string, unknown>) => executor.execute({ callId: id, name: 'run_app_action', args: { id, args } });
+    await act('window.open', { window: 'settings' });
+    expect(s().modals.settings).toBe(true);
+    expect((await act('window.close', { window: 'settings' })).isError).toBe(false);
+    expect(s().modals.settings).toBe(false);
+    for (const on of [true, true, false, false]) {
+      await act('app.whats_this', { on });
+      expect(s().whatsThis).toBe(on);
+    }
+  });
 });

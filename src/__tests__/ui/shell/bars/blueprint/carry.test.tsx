@@ -16,6 +16,7 @@ import type { BlueprintRecord } from '../../../../../io/blueprint';
 import type { InputMode } from '../../../../../platform/device/input-mode';
 import type { LayoutShape } from '../../../../../platform/device/layout-shape';
 import { GESTURE_TIMING } from '../../../../../platform/input/gesture-timing';
+import { __resetMotionState, setReducedMotion } from '../../../../../platform/channels/motion-state';
 import { isCarried } from '../../../../../view/interaction/pointer/carry';
 import { InputModeProvider } from '../../../../../ui/design/input-mode';
 import { FrameLayoutProvider } from '../../../../../ui/shell/frame-layout';
@@ -48,12 +49,14 @@ beforeEach(async () => {
   Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
   under = () => null;
   document.elementFromPoint = (() => under()) as typeof document.elementFromPoint;
+  setReducedMotion(true);
 });
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
   delete (document as { elementFromPoint?: unknown }).elementFromPoint;
+  __resetMotionState();
 });
 
 function mount(shape: LayoutShape = 'landscape', inputMode: InputMode = 'pc') {

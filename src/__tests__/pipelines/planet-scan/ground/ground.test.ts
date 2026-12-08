@@ -11,6 +11,7 @@ import { detectLandmarks } from '../../../../pipelines/planet-scan/ground/landma
 import { shiftGrass } from '../../../../pipelines/planet-scan/ground/grass-shift';
 import { SCAN_PROFILE } from '../../../../pipelines/planet-scan/profile';
 import { scannedPlanet } from '../../../../pipelines/planet-scan/to-template';
+import { coastCoverage } from '../../../../pipelines/planet-scan/ground/review';
 import { SHORE_MODEL, type ShoreModel } from '../../../../pipelines/planet-scan/ground/shore-model';
 import { groundUnderRim } from '../../../../core/model/shore';
 import { enterPlanetSession, leavePlanetSession } from '../../../../editor/operations/planet-session';
@@ -19,7 +20,7 @@ import { editorPort } from '../../../../editor/session/context';
 import { useEditorStore } from '../../../../state/store';
 import { sessionCut } from '../../../_support/planet-session';
 import { ScanError } from '../../../../pipelines/planet-scan/errors';
-import { islandScene, PLAZA_AT, SAND_NOTCH, SHADOW_NOTCH, testLattice, type CellRect } from './ground-synthetic';
+import { islandScene, PLAZA_AT, SAND_NOTCH, SHADOW_NOTCH, testLattice, twoLawnScene, type CellRect } from './ground-synthetic';
 import { at, cellsOf, islandScans, scan, truth, W, H, type Run } from './_ground-scan';
 
 const { withPlaza, withoutPlaza } = islandScans();
@@ -77,6 +78,45 @@ describe('reading the ground of a synthetic scan', () => {
     expect(unseen[0]).toBe(1);
     const { cellX0, cellY0 } = withoutPlaza.ev.grid;
     expect(unseen[(48 - cellY0) * cols + 56 - cellX0]).toBe(0);
+  });
+});
+
+describe('a scan that saw the west coast only at its frames\' edge', () => {
+  // The westmost frames stop with the sea past the island's west coast (column 18) within an eighth
+  // of a frame of their left side: that sea falls only in the frames' blurred margin, however many
+  // frames pass over it.
+  const westX = testLattice(37.3, 81.9).cellToTile(18, 0, { x: 0, y: 0 }).x;
+  const thin = scan(islandScene(), (p) => p.x >= westX - 0.12 * W);
+
+  it('reports the planet as partly covered', () => {
+    expect(coastCoverage(thin.reading)).toBeLessThan(SCAN_PROFILE.import.fullCoast);
+  });
+
+  it('reports a scan past the whole coast as fully covered', () => {
+    expect(coastCoverage(withoutPlaza.reading)).toBeGreaterThanOrEqual(SCAN_PROFILE.import.fullCoast);
+  });
+});
+
+describe('a scan that stops on grass short of its coast', () => {
+  // The frames reach only partway into the north lawn, whose grass runs off the scan's top edge and
+  // which the cut gives to the sea: nearly a third of the grass the scan saw lies there.
+  const run = scan(twoLawnScene(), (p, all) => {
+    const ys = all.map((q) => q.y);
+    const top = Math.min(...ys);
+    return p.y >= top + 0.2 * (Math.max(...ys) - top);
+  });
+
+  it('keeps the island it covered voting grass, not sea', () => {
+    const { sub, points } = run.ev;
+    const { cols, rows } = run.reading;
+    const lawn: number[] = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (r + run.ev.grid.cellY0 >= 44 && truth(run, c, r) === GRASS) lawn.push((r * sub + (sub >> 1)) * points.width + c * sub + (sub >> 1));
+      }
+    }
+    expect(lawn.length).toBeGreaterThan(2000);
+    expect(lawn.filter((i) => points.sea[i]! > 0.5)).toEqual([]);
   });
 });
 

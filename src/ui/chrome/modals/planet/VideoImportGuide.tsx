@@ -1,6 +1,6 @@
 /**
- * The video import's guide: the recording steps beside a looping example recording, with the way
- * into the full guide in Help, the reason the last video was refused with the way to its fix there,
+ * The video import's guide: the recording steps beside a looping example recording, or under it
+ * across the window where the window is narrow, with the way into the full guide in Help, the reason the last video was refused with the way to its fix there,
  * and the drop zone that takes the next one.
  *
  * The example loads when the guide mounts, plays muted and loops; under reduced motion it rests on
@@ -79,7 +79,7 @@ function ExampleVideo() {
 export function VideoImportGuide({ failure, stacked, onFile }: {
   /** Why the last video was refused, or null. */
   failure: ImportFailure | null;
-  /** The protocol stands above the example where the window is narrow. */
+  /** The example stands above the steps, across the window, where the window is narrow. */
   stacked: boolean;
   /** A dropped or picked file, a video or not. */
   onFile: (file: File) => void;
@@ -91,16 +91,19 @@ export function VideoImportGuide({ failure, stacked, onFile }: {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <input {...file.input} data-testid="scan-file" />
-      <div style={{ display: 'flex', flexDirection: stacked ? 'column' : 'row', gap: 20, alignItems: stacked ? 'stretch' : 'center' }}>
+      <div style={{ display: 'flex', flexDirection: stacked ? 'column' : 'row', gap: stacked ? 16 : 20, alignItems: stacked ? 'stretch' : 'center' }}>
+        {stacked && <ExampleVideo />}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <ol style={listStyle} data-testid="scan-steps">
             {VIDEO_STEPS.map((key) => <li key={key}>{t(key)}</li>)}
           </ol>
           <GuideLink anchor={VIDEO_GUIDE_HELP.anchor} label={t('planet.video_guide_link')} testId="scan-guide-help" />
         </div>
-        <div style={{ flex: stacked ? 'none' : '0 0 46%', minWidth: 0 }}>
-          <ExampleVideo />
-        </div>
+        {!stacked && (
+          <div style={{ flex: '0 0 46%', minWidth: 0 }}>
+            <ExampleVideo />
+          </div>
+        )}
       </div>
       <AnimatePresence initial={false}>
         {failure && (

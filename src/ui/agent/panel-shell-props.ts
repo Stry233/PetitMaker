@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { AskRecord, GateOption, JobView, LiveConnection, PanelView, PanelZone, ProviderId, RepairAct } from '../../agent/panel';
+import type { AskRecord, GateOption, JobView, LiveConnection, PanelView, PanelZone, ProviderId, RepairAct, StorageNotice } from '../../agent/panel';
 import type { RegionBounds } from '../../core/grid/rect';
 import type { DockEdge } from '../shell/panel-frame';
 import type { LaneViews } from './record/Lane';
@@ -67,7 +67,9 @@ export interface PanelRecordProps {
   /** Whether the session is an untouched restoration. */
   restored?: boolean;
   /** Session-storage health reported by the store. */
-  storageNotice?: 'pruned' | 'lost' | 'corrupt' | null;
+  storageNotice?: StorageNotice;
+  /** The store put the standing storage notice down. */
+  storageDown?: boolean;
 }
 
 /** The painted region a job works inside. */

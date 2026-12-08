@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { catalogInlinePlugin } from './scripts/catalog-inline-plugin.mts';
+import { gzipAssetPlugin } from './scripts/gzip-asset-plugin.mts';
 import { HANG_MS, SLOW_HANG_MS } from './src/__tests__/_support/limits.ts';
 
 // Browser journeys run as their own project, by hand, outside `npm run test:run`.
@@ -55,7 +56,7 @@ export const SHARED_UNIT_FILES = globSync(SHARED_FOLDERS.map((dir) => `${dir}*.t
 const PACKAGES_HOME = dirname(realpathSync(join(ROOT, 'node_modules')));
 
 export default defineConfig({
-  plugins: [react(), catalogInlinePlugin()],
+  plugins: [react(), catalogInlinePlugin(), gzipAssetPlugin()],
   server: { fs: { allow: [...new Set([ROOT, PACKAGES_HOME])] } },
   test: {
     globals: true,

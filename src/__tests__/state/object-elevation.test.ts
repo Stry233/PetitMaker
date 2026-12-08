@@ -10,7 +10,8 @@
  * elevation, the same field the base-support rule reads.
  */
 import { describe, expect, it } from 'vitest';
-import { objectElevation } from '../../state/object-geometry';
+import { laidElevation, objectElevation } from '../../state/object-geometry';
+import { objectSummary } from '../../state/selection';
 import { surfaceElevation } from '../../core/domain/terrain/terrain-surface';
 import { makeState, setTerrain } from '../_support/map-state';
 import { TerrainType, type GridState, type PlacedObject } from '../../core/model/types';
@@ -67,6 +68,27 @@ describe('objectElevation', () => {
     const house = put(state, 'building-myhouse', 10, 10);
     for (let y = 9; y <= 13; y++) for (let x = 9; x <= 13; x++) setTerrain(state, x, y, TerrainType.Mountain, 1);
     expect(objectElevation(state, house)).toBe(1);
+  });
+
+  it('an item on half cells stands on the ground its footprint covers, never on higher ground beside it', () => {
+    // A 1 by 1 street lamp anchored at (9.5, 10.5) covers exactly terrain cell (10, 11). The cells
+    // left of it, above it and diagonally above-left are a tier-3 plateau it only touches.
+    const state = flatMap();
+    for (let y = 5; y <= 14; y++) for (let x = 5; x <= 14; x++) setTerrain(state, x, y, TerrainType.Mountain, 1);
+    for (const [x, y] of [[9, 10], [10, 10], [9, 11]] as const) setTerrain(state, x, y, TerrainType.Mountain, 3);
+    const lamp = put(state, 'decoration-floradise-streetlamp', 9.5, 10.5, 3);
+    expect(objectElevation(state, lamp)).toBe(1);
+    expect(laidElevation(state, lamp)).toBe(1);
+    // On the plateau side of the same corner it stands on the plateau.
+    const onPlateau = put(state, 'decoration-floradise-streetlamp', 8.5, 9.5, 1);
+    expect(objectElevation(state, onPlateau)).toBe(3);
+  });
+
+  it('the selection card names the layer an object stands on, not the height it recorded', () => {
+    const state = flatMap();
+    setTerrain(state, 9, 10, TerrainType.Mountain, 2);
+    const lamp = put(state, 'decoration-floradise-streetlamp', 9.5, 10.5, 2);
+    expect(objectSummary(state, lamp).layer).toBe(0);
   });
 
   it('a landmark stands on the surface under its anchor, whatever it stored', () => {

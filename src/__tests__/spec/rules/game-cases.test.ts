@@ -26,7 +26,7 @@ import { groundCommand } from '../../../tools/placement/ground-command';
 
 const M = TerrainType.Mountain;
 const W = TerrainType.Water;
-const HOUSE = 'building-bamboo-cabin';
+const HOUSE = 'building-myhouse';
 const OTHER_HOUSE = 'building-boat-cabin';
 const TREE = 'tree-apple';
 const FLOWER = 'flower-protea';

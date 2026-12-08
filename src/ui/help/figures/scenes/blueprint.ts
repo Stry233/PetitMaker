@@ -225,6 +225,6 @@ const bpturn: HelpScene = {
   },
 };
 
-export const BLUEPRINT_SCENES: Record<string, HelpScene> = {
+export const BLUEPRINT_SCENES = {
   bploop, bpframe, bpsavesel, bpplace, bpflat: surfaceScene(false), bpraised: surfaceScene(true), bpskip, bpturn,
-};
+} satisfies Record<string, HelpScene>;

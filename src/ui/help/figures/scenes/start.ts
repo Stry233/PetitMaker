@@ -101,4 +101,4 @@ const camera: HelpScene = {
 };
 
 
-export const START_SCENES: Record<string, HelpScene> = { welcome, camera };
+export const START_SCENES = { welcome, camera } satisfies Record<string, HelpScene>;

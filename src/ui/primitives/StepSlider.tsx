@@ -6,19 +6,25 @@
  * bubble stay inside the slider's own box at either end, since an owner's scroller clips past it.
  */
 import { useRef, type KeyboardEvent } from 'react';
-import { AnimatePresence, motion, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValue, useMotionValueEvent, useTransform, type MotionValue } from 'framer-motion';
 import { framerMotion } from '../design/motion';
 import { cursors, font, radii, shadows } from '../design/styles';
 import { roleFont } from '../design/text-weight';
 import { skin } from '../design/window-skin';
 import { TouchReach } from './TouchReach';
 import { useSliderInput } from './use-slider-input';
+import { useObservedSize } from './use-observed-size';
+import { CalloutOutline, type CalloutAimer } from './CalloutOutline';
+import { arrowInset, calloutArrow, placeOnEdge } from './callout-shape';
 
 /** The track's height, in the window's px. */
 const STEP_SLIDER_HEIGHT = 34;
 /** The knob's diameter; the groove stands in by half of it at each end so the knob's centre reaches both. */
 const KNOB = 20;
 const INSET = KNOB / 2;
+/** The reading bubble's arrow, at a control name's size. */
+const ARROW = calloutArrow(0.62);
+const ARROW_INSET = arrowInset(radii.md, ARROW);
 
 export function StepSlider({ label, stops, value, valueText, onPick, onRelease, onKeyDown, onDoubleClick, mark, aria }: {
   label: string;
@@ -42,14 +48,28 @@ export function StepSlider({ label, stops, value, valueText, onPick, onRelease, 
 }) {
   const last = Math.max(1, stops - 1);
   const groove = useRef<HTMLDivElement>(null);
-  const { props, glide, reading } = useSliderInput<HTMLDivElement>({
+  const { props, ref: box, glide, reading } = useSliderInput<HTMLDivElement>({
     min: 0, max: last, value, onChange: onPick, label, valueText, track: groove,
     ...(onRelease ? { onRelease } : {}), ...(onKeyDown ? { onKeyDown } : {}), ...(aria ? { aria } : {}),
   });
-  // The bubble slides along the box as the knob does along the groove: its left edge meets the box's at
-  // the first stop and its right edge at the last, and the arrow stands where the knob does inside it.
-  const bubbleX = useTransform(glide.share, (s) => `${-s * 100}%`);
-  const arrowAt = useTransform(glide.share, (s) => `calc(${INSET}px + ${s} * (100% - ${KNOB}px))`);
+  const bubble = useRef<HTMLDivElement>(null);
+  const aimer: CalloutAimer = useRef(null);
+  const widths = useMotionValue({ box: 0, bubble: 0 });
+  useObservedSize(() => [box.current, bubble.current], () => {
+    widths.set({ box: box.current?.offsetWidth ?? 0, bubble: bubble.current?.offsetWidth ?? 0 });
+  }, [reading, widths]);
+  // The bubble slides along the box as the knob does along the groove, its left edge meeting the box's
+  // at the first stop and its right edge at the last, moved as far as its arrow needs to stand on its
+  // straight edge (`callout-shape.ts`); `at` is where the knob's centre falls inside it.
+  const placed = useTransform([glide.share, widths] as MotionValue[], ([s, w]) => {
+    const share = s as number, { box: room, bubble: size } = w as { box: number; bubble: number };
+    const knob = INSET + share * (room - KNOB);
+    const left = placeOnEdge({ target: knob, start: share * (room - size), size, inset: ARROW_INSET, min: 0, max: room });
+    return { left, at: knob - left };
+  });
+  const bubbleLeft = useTransform(placed, (p) => p.left);
+  const origin = useTransform(placed, (p) => `${p.at}px`);
+  useMotionValueEvent(placed, 'change', (p) => aimer.current?.({ side: 'down', at: p.at }));
 
   return (
     <div
@@ -79,14 +99,17 @@ export function StepSlider({ label, stops, value, valueText, onPick, onRelease, 
       {/* Framer owns the bubble's transform, so its slide is the `x` it composes, not a CSS transform. */}
       <AnimatePresence>
         {reading && (
-          <motion.div key="bubble"
+          <motion.div key="bubble" ref={bubble}
             initial={{ opacity: 0, scale: 0.6, y: 4 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.6, y: 4 }}
             transition={framerMotion('surface.arrive')}
-            style={{ position: 'absolute', left: glide.percent, x: bubbleX, originX: arrowAt, originY: '100%', bottom: '100%', marginBottom: 8, background: skin.ink, color: skin.onDark, fontFamily: font.family, ...roleFont('menu'), lineHeight: 1, padding: '4px 10px', borderRadius: radii.md, whiteSpace: 'nowrap', pointerEvents: 'none', boxShadow: shadows.float }}>
+            style={{
+              position: 'absolute', left: bubbleLeft, originX: origin, originY: '100%', bottom: '100%', marginBottom: 8, color: skin.onDark, fontFamily: font.family,
+              ...roleFont('menu'), lineHeight: 1, padding: '4px 10px', minWidth: 2 * ARROW_INSET, textAlign: 'center', whiteSpace: 'nowrap', pointerEvents: 'none', isolation: 'isolate',
+            }}>
+            <CalloutOutline aim={{ side: 'down', at: placed.get().at }} aimer={aimer} radius={radii.md} arrow={ARROW} fill={skin.ink} filter={shadows.floatDrop} />
             {valueText}
-            <motion.span style={{ position: 'absolute', top: '100%', left: arrowAt, x: '-50%', width: 0, height: 0, borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderTop: `6px solid ${skin.ink}` }} />
           </motion.div>
         )}
       </AnimatePresence>

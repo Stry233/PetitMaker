@@ -23,6 +23,7 @@ import { isCoating, isCrossing } from '../../../core/model/traits';
 import { NEIGHBORS4_NESW } from '../../../core/grid/directions';
 import { labelComponents } from '../../../core/grid/cell-sets';
 import { boundsWhere } from '../../../core/grid/rect';
+import { BASE_SUPPORT } from '../../../core/game/profile';
 
 export type { Stencil };
 
@@ -47,6 +48,10 @@ export function tilesAShape(item: CatalogItem): boolean {
 /** Below this, a cell is not considered part of the shape. Half coverage: a glyph's stem should keep
  *  its width, and an antialiased edge should land on the side it mostly covers. */
 export const COVERAGE_ON = 128;
+
+/** Below this alpha, a source pixel is not part of the picture: it is drawn where it is at least half
+ *  opaque, so a sticker on a transparent field is read on the sticker. */
+export const ALPHA_DRAWN = 128;
 
 /**
  * The least coverage that counts as the face having touched a cell: a quarter of the way to the
@@ -254,10 +259,10 @@ export function covered(s: Stencil, x: number, y: number): boolean {
 
 /**
  * Lower whatever cannot stand, until everything can. In colour mode a cell's elevation is its colour,
- * so heights land in any order and V-MTN-03 refuses any cell more than three layers above its 3x3.
- * Heights are relaxed first: a cell more than `FLAT_SAFE_ELEVATION` above its lowest neighbour comes
- * down to exactly that, to a fixpoint (passes only lower, zero is the floor). Off-picture cells read
- * 0, so the edges slope to the ground. It costs the top of the ramp in the brightest places.
+ * so heights land in any order and V-MTN-03 refuses any cell more than `BASE_SUPPORT.reach` layers
+ * above its 3x3. Heights are relaxed first: a cell above the exempt layers (`FLAT_SAFE_ELEVATION`)
+ * standing more than the reach above its lowest neighbour comes down to exactly that, to a fixpoint
+ * (passes only lower, zero is the floor). Off-picture cells read 0, so the edges slope to the ground. It costs the top of the ramp in the brightest places.
  */
 export function relaxHeights(target: Int16Array, width: number, height: number): void {
   let moved = true;
@@ -277,7 +282,7 @@ export function relaxHeights(target: Int16Array, width: number, height: number):
             if (n < lowest) lowest = n;
           }
         }
-        const cap = lowest + FLAT_SAFE_ELEVATION;
+        const cap = lowest + BASE_SUPPORT.reach;
         if (e > cap) { target[i] = cap; moved = true; }
       }
     }

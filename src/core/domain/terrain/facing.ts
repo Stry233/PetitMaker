@@ -1,6 +1,6 @@
 /* The facing an item takes when what it stands in is mirrored or turned: a rotatable item's front, a ramp's
  * downhill side, a bridge's span axis and a print's exits each turn by their own convention. */
-import { turnRotation, type Orientation } from '../../base/coords';
+import { normQuarters, turnRotation, type Orientation } from '../../base/coords';
 import { mirrorExits, rotateExits } from '../../grid/directions';
 import { hasTrait, isBridge, isRamp } from '../../model/traits';
 import type { CatalogItem, Rotation } from '../../model/types';
@@ -36,7 +36,7 @@ function mirroredExits(rotation: Rotation, negated: Rotation, exits: number, squ
 /** The facing an item takes when what it stands in takes orientation `o`: mirrored first, then turned. */
 export function orientedFacing(rotation: Rotation, item: CatalogItem | undefined, o: Orientation): Rotation {
   let out = o.mirror ? mirroredFacing(rotation, item) : rotation;
-  for (let q = ((o.quarters % 4) + 4) % 4; q > 0; q--) out = turnedFacing(out, item);
+  for (let q = normQuarters(o.quarters); q > 0; q--) out = turnedFacing(out, item);
   return out;
 }
 

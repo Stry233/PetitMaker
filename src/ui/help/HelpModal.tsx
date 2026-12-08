@@ -5,7 +5,7 @@
  * a time: each open starts on the catalog, a pick or a deep link shows the page, and Back in the
  * header returns to the catalog.
  */
-import { cssMotion, framerMotion, NO_MOTION } from '../design/motion';
+import { cssMotion, framerMotion, holdSeconds, NO_MOTION } from '../design/motion';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { effectiveCombo } from '../../state/keymap/resolve';
@@ -30,16 +30,19 @@ import { roleFont } from '../design/text-weight';
 import { ACTIVE, INK, LINE, MUTED, PLATE, PLATE_INK, TRACK, WASH, rgbaOf } from '../design/tokens';
 import { cursors, radii, z } from '../design/styles';
 import { HELP_GROUPS, HELP_GROUP_TITLES, HELP_PAGES, HELP_PAGE_ORDER } from '../../editor/help/catalog';
+import { pressCommand } from '../../editor/commands/run';
 import type { HelpPageId } from '../../editor/help/page-schema';
 import { PageView } from './PageView';
 import { FigureReadyContext } from './figures/figure-ready';
 import { FigureSightContext } from './figures/figure-scale';
 import { useObservedSize } from '../primitives/use-observed-size';
+import { useTransient } from '../primitives/use-transient';
 import { searchHelp, type HelpHit } from '../../editor/help/search';
 import { helpFactsAbove } from './facts';
-import { useReading, useReadingT } from '../design/reading';
+import { useReading, useReadingT } from '../session/use-reading';
 
 const NAV_W = 252;
+const HIGHLIGHT_HOLD_MS = holdSeconds('help.highlight') * 1000;
 
 /** Which of the two screens a one-column Help shows. */
 type Screen = 'catalog' | 'page';
@@ -64,9 +67,9 @@ export function HelpModal(props: WindowProps) {
   const reading = useReading();
   const helpTarget = useEditorStore((s) => s.helpTarget);
   const setHelpTarget = useEditorStore((s) => s.setHelpTarget);
-  const setWhatsThis = useEditorStore((s) => s.setWhatsThis);
   const [page, setPage] = useState<HelpPageId>('welcome');
-  const [scrollRequest, setScrollRequest] = useState(0);
+  // Each request to scroll the article names its anchor, so a reader of it re-runs per request.
+  const [scrollRequest, setScrollRequest] = useState<{ target: { page: HelpPageId; anchor?: string } | null }>({ target: null });
   const [query, setQuery] = useState('');
   // The list stands until a pick, an outside press or Escape puts it away; the next keystroke brings
   // it back. Hits follow the live reading, so a mode flip rewords open results.
@@ -103,18 +106,34 @@ export function HelpModal(props: WindowProps) {
       setPage(target);
       setScreen('page');
       pendingAnchor.current = { page: target, anchor: helpTarget.anchor };
-      setScrollRequest((n) => n + 1);
+      setScrollRequest({ target: pendingAnchor.current });
       setQuery('');
       setListed(false);
     }
     setHelpTarget(null);
   }, [open, helpTarget, setHelpTarget]);
 
+  // The section a deep link reached wears the highlight for its hold, then lets it go.
+  const highlight = useTransient<HTMLElement>(HIGHLIGHT_HOLD_MS);
+  const highlighted = highlight.value;
+  useEffect(() => {
+    if (!highlighted) return;
+    highlighted.style.transition = cssMotion('help.highlight', ['background-color'], reduced);
+    const raf = requestAnimationFrame(() => { highlighted.style.backgroundColor = ACTIVE; });
+    return () => {
+      cancelAnimationFrame(raf);
+      highlighted.style.transition = cssMotion('help.highlight.leave', ['background-color'], reduced);
+      highlighted.style.backgroundColor = 'transparent';
+    };
+  }, [highlighted, reduced]);
+  const showHighlight = highlight.show;
+
   // Page transitions can keep the outgoing article mounted; consume the anchor only when the
   // destination article is present, including a new anchor on the current page.
   const onPageReady = useMemo(() => {
-    // Effect replay must use the same anchor, even after the first invocation consumes it.
-    const target = pendingAnchor.current;
+    // Effect replay must use the same anchor, even after the first invocation consumes it; a request
+    // already consumed scrolls to the top.
+    const target = pendingAnchor.current === scrollRequest.target ? scrollRequest.target : null;
     return (readyPage: HelpPageId) => {
       const host = scrollRef.current;
       if (!host || !open) return;
@@ -125,23 +144,16 @@ export function HelpModal(props: WindowProps) {
       const el = host.querySelector<HTMLElement>(`#help-${anchor}`);
       if (!el) { host.scrollTop = 0; return; }
       el.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
-      el.style.transition = cssMotion('help.highlight', ['background-color'], reduced);
-      const raf = requestAnimationFrame(() => { el.style.backgroundColor = ACTIVE; });
-      const timeout = setTimeout(() => {
-        el.style.transition = cssMotion('help.highlight.leave', ['background-color'], reduced);
-        el.style.backgroundColor = 'transparent';
-      }, 900);
-      return () => { cancelAnimationFrame(raf); clearTimeout(timeout); };
+      showHighlight(el);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- each scroll request replays the scroll
-  }, [scrollRequest, open, reduced]);
+  }, [scrollRequest, open, reduced, showHighlight]);
 
   // Search input must not invalidate the memoized article or restart its illustrations.
   const go = useCallback((id: HelpPageId, anchor?: string) => {
     pendingAnchor.current = { page: id, anchor };
     setPage(id);
     setScreen('page');
-    setScrollRequest((n) => n + 1);
+    setScrollRequest({ target: pendingAnchor.current });
     setQuery('');
     setListed(false);
   }, []);
@@ -274,7 +286,7 @@ export function HelpModal(props: WindowProps) {
                 interaction="tile"
                 {...whatsThisName.bind}
                 aria-label={t('help.whats_this')}
-                onClick={() => { setWhatsThis(true); onClose(); }}
+                onClick={() => { pressCommand('app.whats_this', { on: true }); onClose(); }}
                 style={windowIconButton}
              >
                 <QuestionIcon size={18} />

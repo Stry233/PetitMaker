@@ -10,7 +10,7 @@
  */
 import type { CornerTrim, Corners } from './types';
 import { SIDE_DELTA, type Side } from '../grid/directions';
-import type { Orientation } from '../base/coords';
+import { normQuarters, type Orientation } from '../base/coords';
 
 export type CornerPos = 'TL' | 'TR' | 'BL' | 'BR';
 type CornerCompass = 'NW' | 'NE' | 'SW' | 'SE';
@@ -121,6 +121,6 @@ export function mirrorCorners(corners: Readonly<Corners>): Corners {
 /** `corners` after the cell takes orientation `o`: mirrored first, then turned. */
 export function orientCorners(corners: Readonly<Corners>, o: Orientation): Corners {
   let out = o.mirror ? mirrorCorners(corners) : copyCorners(corners);
-  for (let q = ((o.quarters % 4) + 4) % 4; q > 0; q--) out = turnCorners(out, 1);
+  for (let q = normQuarters(o.quarters); q > 0; q--) out = turnCorners(out, 1);
   return out;
 }

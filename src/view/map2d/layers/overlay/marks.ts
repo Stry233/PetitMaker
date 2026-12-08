@@ -14,6 +14,7 @@ import type { OverlayHost } from './host';
 import type { WorldRect } from './paint';
 import { timedBeat } from '../../../shared/viewport/frame-loop';
 import { layerNumeral } from '../../../../i18n/terms/layer-name';
+import { NUMERAL_LOOK } from '../../../shared/terrain/number-cells';
 
 /** Selection marks wear the map-label treatment: warm off-white ink with a translucent dark edge. */
 const SELECTION_CREAM = hexStringToNumber(MAP_TEXT);
@@ -144,12 +145,13 @@ export class OverlayMarks {
       this.selectionLabel = null;
     }
     if (elevation !== undefined) {
+      // The numerals' look, a size up and in the selection's colours.
       const label = new PIXI.Text(layerNumeral(elevation), {
-        fontSize: 16, fontWeight: 'bold', fontFamily: APP_FONT_FAMILY,
-        fill: SELECTION_CREAM, stroke: SELECTION_EDGE, strokeThickness: 3,
+        fontSize: 16, fontWeight: NUMERAL_LOOK.fontWeight, fontFamily: APP_FONT_FAMILY,
+        fill: SELECTION_CREAM, stroke: SELECTION_EDGE, strokeThickness: NUMERAL_LOOK.strokeThickness,
       });
-      label.x = x * TILE_SIZE + 3 + shift.x;
-      label.y = (y + h) * TILE_SIZE - 3 + shift.y;
+      label.x = x * TILE_SIZE + NUMERAL_LOOK.inset + shift.x;
+      label.y = (y + h) * TILE_SIZE - NUMERAL_LOOK.inset + shift.y;
       label.anchor.set(0, 1);
       this.selectionLabel = label;
       this.labelSlot.addChild(label);

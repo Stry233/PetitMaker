@@ -8,7 +8,7 @@ import { useEditorStore } from '../../../../state/store';
 import { getActiveView, onProjectionChange } from '../../../../view/active-view';
 import { DirectionArrow, screenAngleOf } from '../../../chrome/floating/map-direction';
 import { SegmentedControl } from '../../../primitives/SegmentedControl';
-import { STRIP } from './generate-shelf';
+import { STRIP } from '../shelf-card';
 
 const FACINGS = ['0', '90', '180', '270'] as const;
 type Facing = typeof FACINGS[number];

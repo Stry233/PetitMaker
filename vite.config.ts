@@ -12,6 +12,7 @@ import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundleReportPlugin } from './scripts/bundle-report-plugin.mts';
 import { catalogInlinePlugin } from './scripts/catalog-inline-plugin.mts';
+import { gzipAssetPlugin } from './scripts/gzip-asset-plugin.mts';
 import { WORKER_FILES_TOKEN, assetSizeManifest, moderationDir, moderationFingerprint, ocrCoreFiles, workerFileCollector, workerFileInjector } from './scripts/warm-build.mts';
 import {
   HEADERS_POLICY,
@@ -22,6 +23,8 @@ import {
 import { activeTarget } from './src/platform/build/deploy-targets.ts';
 import { SIGN_IN_PATH, handleSignIn } from './edge/sign-in.js';
 import { activeLiteHost } from './src/platform/build/lite-hosts.ts';
+import { activeWebHost } from './src/platform/build/web-hosts.ts';
+import { enginePolyfills, webHostBuildPlugin, webHostBuildFolder, webHostTarget } from './scripts/web-host-build.mts';
 
 // Local endpoints extend only the development CSP; production uses the canonical policy.
 function devCspExtensionPlugin(rawConnect: string | undefined, rawFont: string | undefined) {
@@ -91,8 +94,10 @@ export const DEP_SCAN_ENTRIES = ['index.html', 'scripts/internal/**/*.html'];
 export const SERVE_DENY = ['.env', '.env.*', '*.{crt,pem,key}', '.key', '**/.git/**', `${ROOT}/.claude/**`, `${ROOT}/artifacts/**/node_modules/**`];
 
 const { info: BUILD_INFO, stamped: BUILD_IS_STAMPED } = resolveBuildInfo({ readStamp });
+// The platform a web build is packaged for (PETIT_WEB_HOST), null for the site; it names its deployment.
+const WEB_HOST = activeWebHost();
 // Resolve once so generated HTML and the app receive the same deployment target.
-const TARGET = activeTarget();
+const TARGET = webHostTarget(WEB_HOST, activeTarget());
 // The same for the container a Lite build is packaged for; an unknown PETIT_LITE_HOST fails here.
 const LITE_HOST = activeLiteHost();
 
@@ -174,13 +179,14 @@ function imageCheckTf(): Plugin {
   };
 }
 
-// ONNX emits every runtime variant; unused jsep/jspi binaries exceed static-host file limits.
+// ONNX emits every runtime variant it can address; unused jsep/jspi binaries exceed static-host file
+// limits, and the worker fetches the two it runs from their gzip copies (`?gzip`) and hands ORT bytes.
 function dropUnusedOrtBinariesPlugin(): Plugin {
   return {
     name: 'drop-unused-ort-binaries',
     generateBundle(_opts, bundle) {
       for (const name of Object.keys(bundle)) {
-        if (/ort-wasm-simd-threaded\.(jsep|jspi)[^/]*\.wasm$/.test(name)) delete bundle[name];
+        if (/ort-wasm-simd-threaded[^/]*\.wasm$/.test(name)) delete bundle[name];
       }
     },
   };
@@ -234,7 +240,8 @@ export default defineConfig(({ mode, command }) => {
   }
   return {
     // Path-based previews need the deployment prefix on every emitted resource.
-    base: lite ? './' : process.env.PETIT_BASE_PATH || '/',
+    // A package a platform serves from a folder of its own reaches every file by a relative path.
+    base: lite || WEB_HOST ? './' : process.env.PETIT_BASE_PATH || '/',
     publicDir: lite ? false : 'public',
     ...(lite ? {
       experimental: {
@@ -259,9 +266,11 @@ export default defineConfig(({ mode, command }) => {
         viteEnv.VITE_EXTRA_CONNECT_SRC ?? process.env.VITE_EXTRA_CONNECT_SRC,
         viteEnv.VITE_EXTRA_FONT_SRC ?? process.env.VITE_EXTRA_FONT_SRC,
       )] : []),
-      lite ? liteBuildPlugin(LITE_HOST) : indexHeadPlugin(TARGET, process.env.PETIT_BASE_PATH || '/'),
+      lite ? liteBuildPlugin(LITE_HOST) : indexHeadPlugin(TARGET, WEB_HOST ? './' : process.env.PETIT_BASE_PATH || '/'),
+      ...(!lite && WEB_HOST ? webHostBuildPlugin() : []),
       stampWatchPlugin(),
       dropUnusedOrtBinariesPlugin(),
+      gzipAssetPlugin(),
       imageCheckTf(),
     ],
     resolve: {
@@ -291,6 +300,7 @@ export default defineConfig(({ mode, command }) => {
       __PETIT_LITE__: JSON.stringify(lite),
       __PETIT_TARGET__: JSON.stringify(TARGET.id),
       __PETIT_LITE_HOST__: JSON.stringify(LITE_HOST.id),
+      __PETIT_WEB_HOST__: JSON.stringify(!lite && WEB_HOST ? WEB_HOST.id : ''),
       // Deployments opt into the export footer's public URL and QR code explicitly. Keeping this
       // build-time prevents an exported image's attribution target from becoming a user setting.
       __PETIT_EXPORT_SITE_MARK__: JSON.stringify(exportSiteMark),
@@ -307,12 +317,13 @@ export default defineConfig(({ mode, command }) => {
     // renders identically and ships as one file.
     worker: {
       format: 'es',
-      plugins: () => [imageCheckTf(), ...(webBuild ? [workerFileCollector()] : [])],
+      plugins: () => [imageCheckTf(), gzipAssetPlugin(), ...(webBuild ? [workerFileCollector()] : []), ...(!lite && WEB_HOST ? [enginePolyfills()] : [])],
       ...(minify ? { rolldownOptions: { output: { minify, comments: { annotation: false } } } } : {}),
     },
     build: {
-      outDir: lite ? liteBuildFolder(LITE_HOST.id) : 'dist',
+      outDir: lite ? liteBuildFolder(LITE_HOST.id) : WEB_HOST ? webHostBuildFolder(WEB_HOST.id) : 'dist',
       ...(lite ? { target: ['es2017', 'chrome61'], cssTarget: 'chrome61', cssCodeSplit: false } : {}),
+      ...(!lite && WEB_HOST ? { target: [WEB_HOST.engine], cssTarget: WEB_HOST.engine } : {}),
       sourcemap: false,
       // No inline module-preload polyfill → no inline <script>, so the CSP can keep a strict
       // `script-src 'self'` (no 'unsafe-inline'). Modern browsers support modulepreload natively.

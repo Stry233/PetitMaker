@@ -122,19 +122,18 @@ function regionShape(plan: DesignPlan, W: number, H: number): Int8Array {
 /** The springs worth trying: a `SPRING_SIDE` pool of untouched terrace high on the planet with
  *  somewhere to flow, ordered by height first and by how near the walk passes second. */
 function springs(input: StoryInput, walk: Int16Array | null): { at: MacroCoord; tier: number }[] {
-  const { t, grass, flat } = input;
+  const { t, paintable, flat, inland } = input;
   const found: { at: MacroCoord; tier: number; score: number; key: number }[] = [];
   const half = SPRING_SIDE >> 1;
-  const inland = inlandField(t, grass);
   for (let y = 1 + half; y < t.height - 1 - half; y++) {
     for (let x = 1 + half; x < t.width - 1 - half; x++) {
       const i = flatIndex(x, y, t.width);
       const tier = t.tier[i]!;
-      if (tier < 1 || !grass[i] || flat[i] || t.water[i]! >= 0) continue;
-      if (!hasFallAway(t, grass, x, y, tier)) continue;
+      if (tier < 1 || !paintable[i] || flat[i] || t.water[i]! >= 0) continue;
+      if (!hasFallAway(t, paintable, x, y, tier)) continue;
       const rect: Rect = { x: x - half, y: y - half, w: SPRING_SIDE, h: SPRING_SIDE };
-      if (!atTier(t, grass, flat, rect, tier)) continue;
-      if (!cellsFit(t, grass, flat, getFootprint(rect.x, rect.y, rect.w, rect.h), tier)) continue;
+      if (!atTier(t, paintable, flat, rect, tier)) continue;
+      if (!cellsFit(t, paintable, flat, getFootprint(rect.x, rect.y, rect.w, rect.h), tier)) continue;
       const near = walk ? Math.min(40, walk[i]!) : 0;
       // A spring wants height first, then the walk passing near, then room around it: one on the
       // coastal rim has the drop of the sea beside it and nowhere at all to run.
@@ -152,23 +151,15 @@ function springs(input: StoryInput, walk: Int16Array | null): { at: MacroCoord; 
   return out;
 }
 
-/** Chebyshev distance from every cell to the nearest one off the buildable planet: how far inland it
- *  stands. */
-function inlandField(t: TerrainPlan, grass: Uint8Array): Int16Array {
-  const seeds: number[] = [];
-  for (let i = 0; i < grass.length; i++) if (!grass[i]) seeds.push(i);
-  return stepDistance(seeds, t.width, t.height, true);
-}
-
 /** Whether planet ground within a short reach of (x, y) stands below `tier`: the step the course is
  *  going to look for. The sea is not one — a spring on the coastal rim would find the drop off the
  *  map edge and have nowhere to run. */
-function hasFallAway(t: TerrainPlan, grass: Uint8Array, x: number, y: number, tier: number): boolean {
+function hasFallAway(t: TerrainPlan, paintable: Uint8Array, x: number, y: number, tier: number): boolean {
   for (const d of NEIGHBORS4_ESWN) {
     for (let k = 2; k <= FALL_LOOKAHEAD; k++) {
       const nx = x + d[0] * k, ny = y + d[1] * k;
       if (nx < 0 || ny < 0 || nx >= t.width || ny >= t.height) break;
-      if (!grass[flatIndex(nx, ny, t.width)]) break;
+      if (!paintable[flatIndex(nx, ny, t.width)]) break;
       if (surfaceOf(t, nx, ny) < tier) return true;
     }
   }
@@ -186,7 +177,7 @@ interface ReachEnd {
 function runCourse(
   input: StoryInput, spring: Source, shape: Int8Array,
 ): WaterStory | null {
-  const { t, grass, flat, richness, seed } = input;
+  const { t, paintable, flat, richness, seed } = input;
   const budget = Math.round(lerpClamped(COURSE_LENGTH.min, COURSE_LENGTH.max, richness));
   const half = spring.pool ? SPRING_SIDE >> 1 : 0;
 
@@ -195,7 +186,7 @@ function runCourse(
   const pool = spring.pool
     ? getFootprint(spring.at.x - half, spring.at.y - half, SPRING_SIDE, SPRING_SIDE)
     : [spring.at];
-  if (spring.pool && !cellsFit(t, grass, flat, pool, spring.tier)) return null;
+  if (spring.pool && !cellsFit(t, paintable, flat, pool, spring.tier)) return null;
   // What every flood overwrote, so the course can be cut back to the end of an earlier reach.
   const journal: number[] = [];
   const flood = (list: readonly MacroCoord[], level: number): void => {
@@ -218,7 +209,7 @@ function runCourse(
   // is the way the planet falls away, re-read at every step down; `dir` is what the head is doing
   // now, and it returns to the flow when a bend has run its length. Without the distinction a
   // sequence of sharp bends turns the stream back uphill and the story never finds its step.
-  let flow = downhill(t, grass, spring.at, spring.tier);
+  let flow = downhill(t, paintable, spring.at, spring.tier);
   let dir = flow;
   // The head starts at the pool's downstream edge, so its first step leaves the spring rather than
   // asking to flood a cell the spring already holds.
@@ -252,9 +243,9 @@ function runCourse(
     const drop = surfaceOf(t, beyond.x, beyond.y);
     const overCliff = surfaceOf(t, lip.x, lip.y) === tier && drop >= 0 && drop < tier
       && beyond.x >= 0 && beyond.y >= 0 && beyond.x < t.width && beyond.y < t.height
-      && grass[flatIndex(beyond.x, beyond.y, t.width)] === 1;
+      && paintable[flatIndex(beyond.x, beyond.y, t.width)] === 1;
     const hop = overCliff
-      ? tryFall({ t, grass, flat }, at, flow, Math.min(width, STREAM_WIDTH.max), tier)
+      ? tryFall({ t, paintable, flat }, at, flow, Math.min(width, STREAM_WIDTH.max), tier)
       : null;
     if (hop) {
       reachEnds.push({
@@ -269,7 +260,7 @@ function runCourse(
       tier = hop.landsAt;
       reaches.push({ tier, cells: [...hop.landing] });
       at = hop.at;
-      flow = downhill(t, grass, at, tier, flow);
+      flow = downhill(t, paintable, at, tier, flow);
       dir = hop.dir;
       bendLeft = 0;
       width = hop.landing.length;
@@ -286,7 +277,7 @@ function runCourse(
 
     const wanted = widthWanted(shape, t.width, at, { width, sinceBay, bayLeft, seed, step });
     const moved = advance({
-      t, grass, flat, at, dir, flow, tier, width: wanted.width, seed, step,
+      t, paintable, flat, at, dir, flow, tier, width: wanted.width, seed, step,
       ...(straight >= STRAIGHT_MAX - 1 && lastStep ? { banned: lastStep } : {}),
     })
       // A detour is not a failure. The reservation holds the streets, the buildings and their
@@ -294,7 +285,7 @@ function runCourse(
       // head that stopped at the first of them ran a third of its length and arrived nowhere. One
       // cell wide and free to turn back, bounded so a blocked course still ends rather than
       // wandering the planet.
-      ?? (detours < DETOUR_MAX ? detour({ t, grass, flat }, at, flow, tier) : null);
+      ?? (detours < DETOUR_MAX ? detour({ t, paintable, flat }, at, flow, tier) : null);
     if (!moved) break;
     if (moved.width === 1 && moved.dir[0] * flow[0] + moved.dir[1] * flow[1] < 0) detours++;
     flood(moved.cells, tier);
@@ -320,7 +311,7 @@ function runCourse(
   // was heading for. Where its last reach has no room for one (a ledge between a step and a street),
   // the course is cut back to the end of the reach before it and arrives there instead; a course that
   // arrives nowhere is not a story.
-  const sea = touchesSea(t, grass, at, tier);
+  const sea = touchesSea(t, paintable, at, tier);
   let pond: StoryPond | null = null;
   for (;;) {
     // A wide spring can meet the area floor before the course has travelled beyond its own banks.
@@ -364,7 +355,7 @@ function runCourse(
  * planet carries no terrain and so reads as ground, and a course sent at it has no terrace left to
  * descend.
  */
-function downhill(t: TerrainPlan, grass: Uint8Array, at: MacroCoord, tier: number, prefer?: Vec): Vec {
+function downhill(t: TerrainPlan, paintable: Uint8Array, at: MacroCoord, tier: number, prefer?: Vec): Vec {
   let best: Vec | null = null, bestAt = DOWNHILL_LOOK + 1;
   for (const d of NEIGHBORS4_ESWN) {
     const p = perp(d);
@@ -376,7 +367,7 @@ function downhill(t: TerrainPlan, grass: Uint8Array, at: MacroCoord, tier: numbe
       for (let j = -spread; j <= spread && !found; j++) {
         const x = at.x + d[0] * k + p[0] * j, y = at.y + d[1] * k + p[1] * j;
         if (x < 0 || y < 0 || x >= t.width || y >= t.height) continue;
-        if (!grass[flatIndex(x, y, t.width)] || surfaceOf(t, x, y) >= tier) continue;
+        if (!paintable[flatIndex(x, y, t.width)] || surfaceOf(t, x, y) >= tier) continue;
         found = true;
       }
       if (!found) continue;
@@ -392,7 +383,7 @@ function downhill(t: TerrainPlan, grass: Uint8Array, at: MacroCoord, tier: numbe
 
 interface AdvanceInput {
   t: TerrainPlan;
-  grass: Uint8Array;
+  paintable: Uint8Array;
   flat: Uint8Array;
   at: MacroCoord;
   dir: Vec;
@@ -421,10 +412,12 @@ interface AdvanceInput {
 function advance(
   input: AdvanceInput,
 ): { at: MacroCoord; dir: Vec; cells: MacroCoord[]; width: number } | null {
-  const { t, grass, flat, at, dir, flow, tier, width, seed, step, banned } = input;
-  const bendLeft = seedHash01(seed ^ 0x5721, step) < 0.5;
-  const first = bendLeft ? left(dir) : right(dir);
-  const second = bendLeft ? right(dir) : left(dir);
+  const { t, paintable, flat, at, dir, flow, tier, width, seed, step, banned } = input;
+  // Its own salt: the bend draw in `runCourse` salts 0x5721 at the same step, and sharing it would
+  // always offer first the side a fresh bend has just turned to.
+  const tryLeftFirst = seedHash01(seed ^ 0x6a3c, step) < 0.5;
+  const first = tryLeftFirst ? left(dir) : right(dir);
+  const second = tryLeftFirst ? right(dir) : left(dir);
   const options = [{ dir }, { dir: first }, { dir: second }].filter((o) => o.dir[0] * flow[0] + o.dir[1] * flow[1] >= 0
     && !(banned && o.dir[0] === banned[0] && o.dir[1] === banned[1]));
 
@@ -441,7 +434,7 @@ function advance(
         else if (level !== tier) { clash = true; break; }
       }
       if (clash || fresh.length === 0) continue;
-      if (!cellsFit(t, grass, flat, fresh, tier)) continue;
+      if (!cellsFit(t, paintable, flat, fresh, tier)) continue;
       return { at: next, dir: option.dir, cells: fresh, width: w };
     }
   }
@@ -452,13 +445,13 @@ function advance(
 function detour(
   ground: WaterGround, at: MacroCoord, flow: Vec, tier: number,
 ): { at: MacroCoord; dir: Vec; cells: MacroCoord[]; width: number } | null {
-  const { t, grass, flat } = ground;
+  const { t, paintable, flat } = ground;
   // Down the flow first, then across it, then back: a detour is still trying to get somewhere.
   const order: Vec[] = [flow, left(flow), right(flow), [-flow[0], -flow[1]]];
   for (const d of order) {
     const next = { x: at.x + d[0], y: at.y + d[1] };
-    if (!freeAt({ t, grass, flat }, next.x, next.y, tier)) continue;
-    if (!cellsFit(t, grass, flat, [next], tier)) continue;
+    if (!freeAt({ t, paintable, flat }, next.x, next.y, tier)) continue;
+    if (!cellsFit(t, paintable, flat, [next], tier)) continue;
     return { at: next, dir: d, cells: [next], width: 1 };
   }
   return null;

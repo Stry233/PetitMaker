@@ -7,7 +7,7 @@ import { rectSum, summedArea } from '../summed-area';
 import { flatIndex, indexBounds, type Rect } from '../../../../core/grid/rect';
 import { NEIGHBORS4, NEIGHBORS8 } from '../../../../core/grid/directions';
 import { type Rng, mix, hash01 } from '../../../../core/base/rng';
-import { lerpClamped } from '../../../../core/base/math';
+import { clamp, lerpClamped } from '../../../../core/base/math';
 
 /** One continuous terrace surface: a 4-connected run of buildable cells standing at one tier. */
 export interface Plate {
@@ -56,7 +56,7 @@ const SPLIT_JITTER = 0.3;
 
 export function plateTarget(rng: Rng, richness: number): number {
   const base = Math.round(lerpClamped(PLATE_COUNT.low, PLATE_COUNT.high, richness));
-  return clampInt(base + rng.int(4) - 1, PLATE_COUNT_BAND.min, PLATE_COUNT_BAND.max);
+  return clamp(Math.round(base + rng.int(4) - 1), PLATE_COUNT_BAND.min, PLATE_COUNT_BAND.max);
 }
 
 interface Slab { rect: Rect; land: number }
@@ -130,7 +130,7 @@ function splitSlab(
     if (span < 2 * side) continue;
     const lo = side, hi = span - side;
     const t = 0.5 + (hash01(salt, axis === 'x' ? slab.rect.x : slab.rect.y) - 0.5) * SPLIT_JITTER;
-    const cut = clampInt(Math.round(span * t), lo, hi);
+    const cut = clamp(Math.round(span * t), lo, hi);
     const a: Rect = axis === 'x'
       ? { x: slab.rect.x, y: slab.rect.y, w: cut, h: slab.rect.h }
       : { x: slab.rect.x, y: slab.rect.y, w: slab.rect.w, h: cut };
@@ -294,7 +294,3 @@ export function nearestPlateTo(plates: readonly Plate[], plateOf: Int16Array, W:
   }
   return best;
 }
-
-// --- arithmetic ----------------------------------------------------------------------------------
-
-export const clampInt = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, Math.round(v)));

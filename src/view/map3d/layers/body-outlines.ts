@@ -1,8 +1,9 @@
 import type { GlQuality } from '../../../platform/device/device-quality';
 import * as THREE from 'three';
-import type { GridState } from '../../../core/model/types';
+import type { GridState, PlacedObject } from '../../../core/model/types';
 import { objectElevation } from '../../../state/object-geometry';
-import { objectInstance } from '../geometry/object-meshes';
+import { fencePoseOf } from '../../../state/fence-joins';
+import { objectInstance, type JoinsRead } from '../geometry/object-meshes';
 import { archetypeGeometry } from '../models/object-archetypes';
 import { groupModelGeometry } from '../models/build-model';
 import { DASHED_CONTOUR, clipTrianglesAbove, contourTriangles, silhouetteContours, type ContourDash } from '../geometry/move-silhouette';
@@ -15,6 +16,8 @@ interface Outline {
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   fill: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   triangles: Float32Array;
+  /** The traced contours in CSS px, as the last projection left them; a restyle strokes these. */
+  contours: { x: number; y: number }[][];
   pose: string;
   target: number;
   from: number;
@@ -43,7 +46,7 @@ interface BodyOutlineView {
 }
 
 /** Where a moved object stood while a move preview runs: a dashed white contour over a faint fill. */
-const MOVE_ORIGIN_LOOK: BodyOutlineLook = {
+export const MOVE_ORIGIN_LOOK: BodyOutlineLook = {
   stroke: 0xffffff, opacity: .95, width: 3, dash: DASHED_CONTOUR, fill: 0xe8f4ff, fillOpacity: .14, name: 'move-origin',
 };
 const CLIP_PLANES = [
@@ -51,6 +54,39 @@ const CLIP_PLANES = [
   (v: THREE.Vector4) => v.w + v.y, (v: THREE.Vector4) => v.w - v.y,
   (v: THREE.Vector4) => v.w + v.z, (v: THREE.Vector4) => v.w - v.z,
 ];
+
+/** A placed object's body as the scene draws it: the model or archetype geometry the instances
+ *  share (never the caller's to dispose) and the pose placing it in the world; null for an object
+ *  drawn as a flat face (`flatBodyTriangles`), undefined while its model has not loaded. */
+export function objectBody(
+  state: GridState, obj: PlacedObject, quality: GlQuality, joins: JoinsRead = {},
+): { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 } | null | undefined {
+  const resolved = objectInstance(state, obj, joins);
+  if (!resolved) return null;
+  const { groupKey, inst } = resolved;
+  const geometry = groupKey.startsWith('m:') ? groupModelGeometry(groupKey, quality) : archetypeGeometry(groupKey.slice(2) as ArchetypeKey);
+  if (!geometry) return undefined;
+  const matrix = new THREE.Matrix4().compose(
+    new THREE.Vector3(inst.x, inst.y, inst.z),
+    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), inst.rotationY),
+    new THREE.Vector3(inst.scaleX, inst.scaleY, inst.scaleZ),
+  );
+  return { geometry, matrix };
+}
+
+/** Everything a body's outline or mask is cut from: the quality, the ground under it, the object and,
+ *  for a joining fence, the shape the fences around it give it; an unchanged pose keeps its body. */
+export function bodyPose(state: GridState, obj: PlacedObject, quality: GlQuality, floor: number, joins: JoinsRead = {}): string {
+  const pose = fencePoseOf(joins.on ?? state, obj, joins.preview);
+  return `${quality}:${objectElevation(state, obj)}:${floor}:${JSON.stringify(obj)}:${JSON.stringify(pose)}`;
+}
+
+/** Smoothstep progress `durationMs` after `since`, at once under reduced motion: the curve every
+ *  outline fade and restyle runs on. */
+export function outlineEase(since: number, now: number, durationMs: number): number {
+  const t = isMotionReduced() ? 1 : Math.min(1, Math.max(0, (now - since) / durationMs));
+  return t * t * (3 - 2 * t);
+}
 
 /**
  * Screen-space outlines of placed objects' bodies: the projected triangle union traced, retaining
@@ -60,6 +96,12 @@ const CLIP_PLANES = [
 export class BodyOutlines3D {
   private outlines = new Map<string, Outline>();
   private cameraKey = '';
+  /** The stroke's dash and the fill's opacity now, the look's own until a `restyle`. */
+  private dash: ContourDash | null;
+  private fillOpacity: number;
+  private restroke = false;
+  /** One triangle's projected x/w, y/w per vertex, reused across every triangle traced. */
+  private readonly clip = new Float64Array(6);
 
   private readonly camera: THREE.Camera | undefined;
   private readonly viewport: () => { width: number; height: number };
@@ -71,9 +113,27 @@ export class BodyOutlines3D {
     this.viewport = view.viewport ?? (() => ({ width: 1024, height: 768 }));
     this.nowMs = view.nowMs ?? (() => performance.now());
     this.modelQuality = view.modelQuality ?? (() => 'full');
+    this.dash = look.dash;
+    this.fillOpacity = look.fillOpacity;
   }
 
-  show(state: GridState, ids: readonly string[]): void {
+  /** Strokes every outline with `dash` and fills it at `fillOpacity` (of the look's own opacity
+   *  scale), re-stroking the traced contours without tracing the bodies again. */
+  restyle(dash: ContourDash | null, fillOpacity: number): void {
+    if (dash?.on === this.dash?.on && dash?.period === this.dash?.period && fillOpacity === this.fillOpacity) return;
+    this.dash = dash;
+    this.fillOpacity = fillOpacity;
+    this.restroke = true;
+    for (const outline of this.outlines.values()) outline.fill.material.opacity = this.fillOf(outline.mesh.material.opacity);
+    this.update();
+  }
+
+  private fillOf(strokeOpacity: number): number {
+    return strokeOpacity * this.fillOpacity / this.look.opacity;
+  }
+
+  /** Outlines `ids` on `state`, each fence in the shape `joins` reads. */
+  show(state: GridState, ids: readonly string[], joins: JoinsRead = {}): void {
     this.tick();
     const keep = new Set(ids);
     for (const [id, outline] of this.outlines) if (!keep.has(id)) this.fade(outline, 0);
@@ -82,24 +142,16 @@ export class BodyOutlines3D {
       if (!obj) continue;
       // The ground under it rides in the pose: a terrain edit re-seats the body and its floor.
       const floor = bodyFloorY(state, obj);
-      const pose = `${this.modelQuality()}:${objectElevation(state, obj)}:${floor}:${JSON.stringify(obj)}`;
+      const pose = bodyPose(state, obj, this.modelQuality(), floor, joins);
       const existing = this.outlines.get(id);
       if (existing?.pose === pose) { this.fade(existing, this.look.opacity); continue; }
       if (existing) this.remove(id, existing);
-      const resolved = objectInstance(state, obj);
+      const body = objectBody(state, obj, this.modelQuality(), joins);
+      if (body === undefined) continue;
       let triangles: Float32Array;
-      if (resolved) {
-        const { groupKey, inst } = resolved;
-        const source = groupKey.startsWith('m:')
-          ? groupModelGeometry(groupKey, this.modelQuality())
-          : archetypeGeometry(groupKey.slice(2) as ArchetypeKey);
-        if (!source) continue;
-        const geometry = source.index ? source.toNonIndexed() : source.clone();
-        geometry.applyMatrix4(new THREE.Matrix4().compose(
-          new THREE.Vector3(inst.x, inst.y, inst.z),
-          new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), inst.rotationY),
-          new THREE.Vector3(inst.scaleX, inst.scaleY, inst.scaleZ),
-        ));
+      if (body) {
+        const geometry = body.geometry.index ? body.geometry.toNonIndexed() : body.geometry.clone();
+        geometry.applyMatrix4(body.matrix);
         // What the ground hides is no part of the outline.
         triangles = new Float32Array(clipTrianglesAbove(geometry.getAttribute('position').array, floor));
         geometry.dispose();
@@ -119,13 +171,13 @@ export class BodyOutlines3D {
       mesh.renderOrder = 4;
       const fillMaterial = material.clone();
       fillMaterial.color.setHex(look.fill).convertSRGBToLinear();
-      fillMaterial.opacity = material.opacity * look.fillOpacity / look.opacity;
+      fillMaterial.opacity = this.fillOf(material.opacity);
       const fill = new THREE.Mesh(new THREE.BufferGeometry(), fillMaterial);
       fill.name = `${look.name}-fill-${id}`;
       fill.frustumCulled = false;
       fill.renderOrder = 3;
       mesh.add(fill);
-      this.outlines.set(id, { mesh, fill, triangles, pose, target: look.opacity, from: material.opacity, since: this.nowMs() });
+      this.outlines.set(id, { mesh, fill, triangles, contours: [], pose, target: look.opacity, from: material.opacity, since: this.nowMs() });
       this.parent.add(mesh);
       this.cameraKey = '';
     }
@@ -141,11 +193,32 @@ export class BodyOutlines3D {
     if (width <= 0 || height <= 0) return;
     const matrix = new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
     const key = [...matrix.elements, width, height].join(',');
-    if (key === this.cameraKey) return;
+    if (key === this.cameraKey) {
+      if (this.restroke) for (const outline of this.outlines.values()) this.stroke(outline, width, height);
+      this.restroke = false;
+      return;
+    }
     this.cameraKey = key;
-    for (const { mesh, fill, triangles } of this.outlines.values()) {
+    this.restroke = false;
+    for (const outline of this.outlines.values()) {
+      const { fill, triangles } = outline;
       const projected: number[] = [];
+      const e = matrix.elements, clip = this.clip;
       for (let i = 0; i < triangles.length; i += 9) {
+        // A triangle inside every clip plane projects as it stands, with Vector4.applyMatrix4's own
+        // arithmetic (w = 1) and no allocation; any other is clipped below.
+        let inside = true;
+        for (let o = 0; o < 9 && inside; o += 3) {
+          const x = triangles[i + o]!, y = triangles[i + o + 1]!, z = triangles[i + o + 2]!;
+          const cx = e[0]! * x + e[4]! * y + e[8]! * z + e[12]!, cy = e[1]! * x + e[5]! * y + e[9]! * z + e[13]!;
+          const cz = e[2]! * x + e[6]! * y + e[10]! * z + e[14]!, cw = e[3]! * x + e[7]! * y + e[11]! * z + e[15]!;
+          inside = cw + cx >= 0 && cw - cx >= 0 && cw + cy >= 0 && cw - cy >= 0 && cw + cz >= 0 && cw - cz >= 0;
+          clip[o / 3 * 2] = cx / cw; clip[o / 3 * 2 + 1] = cy / cw;
+        }
+        if (inside) {
+          for (let v = 0; v < 6; v += 2) projected.push((clip[v]! + 1) * width / 2, (1 - clip[v + 1]!) * height / 2);
+          continue;
+        }
         let polygon = [0, 3, 6].map(offset => new THREE.Vector4(
           triangles[i + offset]!, triangles[i + offset + 1]!, triangles[i + offset + 2]!, 1,
         ).applyMatrix4(matrix));
@@ -172,14 +245,15 @@ export class BodyOutlines3D {
         minX = Math.min(minX, projected[i]!); maxX = Math.max(maxX, projected[i]!);
         minY = Math.min(minY, projected[i + 1]!); maxY = Math.max(maxY, projected[i + 1]!);
       }
-      const vertices: number[] = [];
       const fillVertices: number[] = [];
+      outline.contours = [];
       if (maxX > minX && maxY > minY) {
         // Bound camera-orbit work; ordinary object silhouettes use 1.5 samples per CSS pixel.
         const scale = Math.min(1.5, 1536 / Math.max(maxX - minX, maxY - minY));
         const triangles2D = projected.map((value, i) => (value - (i % 2 ? minY : minX)) * scale + 1);
         const contours = silhouetteContours(triangles2D, Math.ceil((maxX - minX) * scale) + 3, Math.ceil((maxY - minY) * scale) + 3)
           .map(loop => loop.map(p => ({ x: (p.x - 1) / scale + minX, y: (p.y - 1) / scale + minY })));
+        outline.contours = contours;
         const point = new THREE.Vector3();
         for (const contour of contours) {
           const boundary = contour.map(p => new THREE.Vector2(p.x, p.y));
@@ -191,19 +265,28 @@ export class BodyOutlines3D {
             }
           }
         }
-        const stroke = contourTriangles(contours, this.look.width, this.look.dash);
-        for (let i = 0; i < stroke.length; i += 2) {
-          point.set(stroke[i]! / width * 2 - 1, 1 - stroke[i + 1]! / height * 2, 0).unproject(this.camera);
-          vertices.push(point.x, point.y, point.z);
-        }
       }
-      mesh.geometry.dispose();
-      mesh.geometry = new THREE.BufferGeometry();
-      mesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      this.stroke(outline, width, height);
       fill.geometry.dispose();
       fill.geometry = new THREE.BufferGeometry();
       fill.geometry.setAttribute('position', new THREE.Float32BufferAttribute(fillVertices, 3));
     }
+  }
+
+  /** Rebuilds an outline's stroke from its traced contours, through the camera that traced them. */
+  private stroke(outline: Outline, width: number, height: number): void {
+    const vertices: number[] = [];
+    if (this.camera && outline.contours.length) {
+      const point = new THREE.Vector3();
+      const stroke = contourTriangles(outline.contours, this.look.width, this.dash);
+      for (let i = 0; i < stroke.length; i += 2) {
+        point.set(stroke[i]! / width * 2 - 1, 1 - stroke[i + 1]! / height * 2, 0).unproject(this.camera);
+        vertices.push(point.x, point.y, point.z);
+      }
+    }
+    outline.mesh.geometry.dispose();
+    outline.mesh.geometry = new THREE.BufferGeometry();
+    outline.mesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   }
 
   private fade(outline: Outline, target: number): void {
@@ -217,10 +300,10 @@ export class BodyOutlines3D {
     let active = false;
     const now = this.nowMs();
     for (const [id, outline] of this.outlines) {
-      const t = isMotionReduced() ? 1 : Math.min(1, (now - outline.since) / animConfig.outlineFade.durationMs);
-      outline.mesh.material.opacity = outline.from + (outline.target - outline.from) * (t * t * (3 - 2 * t));
-      outline.fill.material.opacity = outline.mesh.material.opacity * this.look.fillOpacity / this.look.opacity;
-      if (t < 1 && outline.from !== outline.target) active = true;
+      const eased = outlineEase(outline.since, now, animConfig.outlineFade.durationMs);
+      outline.mesh.material.opacity = outline.from + (outline.target - outline.from) * eased;
+      outline.fill.material.opacity = this.fillOf(outline.mesh.material.opacity);
+      if (eased < 1 && outline.from !== outline.target) active = true;
       else if (!outline.target) this.remove(id, outline);
     }
     return active;

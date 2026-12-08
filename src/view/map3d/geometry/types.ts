@@ -42,7 +42,7 @@ export interface ObjectInstance {
   x: number; y: number; z: number;        // world position of the footprint centre / base
   rotationY: number;                       // radians
   scaleX: number; scaleY: number; scaleZ: number;
-  color: [number, number, number];         // rgb 0..1 — the fallback (category) tint
+  color: readonly [number, number, number];      // rgb 0..1 — the fallback (category) tint
   /** Icon basename for icon-sprite items; the scene refines `color` to this icon's
    *  dominant colour once it loads. Undefined for colour-bearing items (roads, landmark floors). */
   icon?: string;

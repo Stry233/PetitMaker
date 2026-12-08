@@ -27,24 +27,27 @@ import { SHELF_TABS, UPRIGHT_SPACE } from '../../units';
 import { PanelTone, useBarSurface } from '../bar-panel';
 import { useHandleFollow } from '../use-handle-follow';
 import { TAB_MARK_DEPTH } from '../ShelfTabs';
-import { CHOSEN } from '../generate/generate-shelf';
+import { CHOSEN } from '../shelf-card';
 import { UPRIGHT_GRID } from '../objects/object-shelf';
 import { ShelfSearchPill, underOpenSearch } from '../objects/ShelfSearchPill';
 import { GRID_SURROUND, uprightGridHeight } from '../objects/UprightObjectPanel';
 import { CarryCancel } from '../objects/CarryCancel';
 import { useTouchMode } from '../../../design/input-mode';
-import { cardBleed, stripCard } from './BlueprintCard';
+import { BLUEPRINT_CARD_ASPECT, cardBleed, libraryCard, stripCard } from './BlueprintCard';
 import { NewFolderButton } from './blueprint-asks';
 import { StripCards } from './StripCards';
 import { BinSquare, SwapFace } from './BinSquare';
 import { radii } from '../../../design/styles';
 import { FolderTabs } from './FolderTabs';
 import { UprightBlueprintExplorer, uprightExplorerLeast } from './UprightBlueprintExplorer';
-import { explorerViewIn } from './BlueprintExplorer';
+import { explorerViewIn, libraryLine, VIEW_BLEED } from './BlueprintExplorer';
 import { ExplorerKept, type ShelfChange } from '../explorer/UnfoldingShelf';
 import { useShelfChange, type BlueprintShelfModel } from './use-blueprint-shelf';
 import { usePieces } from '../explorer/unfold-pieces';
 import { BLUEPRINT_ORDER_ATTR, BLUEPRINT_SHELF_ATTR, CARRY_EDGE_ATTR, useReorderGlide } from './use-blueprint-carry';
+
+/** A drag as the handle reads it: the panel's rubber band, not a clamp, holds it near its ends. */
+const keepDrag = (dy: number) => dy;
 
 export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel }) {
   const t = useT();
@@ -53,7 +56,6 @@ export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel })
   const { scale } = usePx();
   const reduced = useReducedMotionConfig();
   const preview = useUiPreview();
-  const still = reduced === true || preview;
   const piece = usePieces();
   const [searchOpen, setSearchOpen] = useState(false);
   const under = underOpenSearch(searchOpen, reduced);
@@ -68,7 +70,6 @@ export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel })
   const binning = model.carry.carrying !== null;
 
   // Cards keep the object grid's column measure, so the two panels' cards stand to one scale.
-  const room = layout.width - layout.edgeLeft - layout.edgeRight;
   const { w: cardW, h: cardH } = stripCard(layout, scale);
   const chosenOut = Math.ceil(cardH * CHOSEN.insetY);
   // A button's top, level with the names rather than with the names and their marks.
@@ -77,20 +78,42 @@ export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel })
   // What stands under the head: the strip's one row at rest, the explorer unfolded, which turns where
   // a let-go height passes halfway from the row to the explorer's least.
   const rowH = cardH + 2 * chosenOut;
-  const explorerLeast = uprightExplorerLeast(room, touch);
+  // The explorer's grid stands the panel's width less its chosen rings' room on either side.
+  const library = libraryLine(layout.width - layout.edgeLeft - layout.edgeRight - 2 * VIEW_BLEED, libraryCard(layout, scale).w);
+  const explorerLeast = uprightExplorerLeast(library.card / BLUEPRINT_CARD_ASPECT, touch);
   const turn = (rowH + explorerLeast) / 2;
-  const { most, kept, step, height } = uprightGridHeight({
+  const { most, height } = uprightGridHeight({
     asked: model.unfolded ? asked : null, least: rowH, turn, resting: model.unfolded ? Infinity : rowH,
     room: layout.bar.room, reach: layout.bar.reach,
   });
   const settled = model.unfolded ? Math.max(explorerLeast, height) : rowH;
+  /** Where a let-go handle rests: the strip, the explorer's least and its most. */
+  const stops = [rowH, explorerLeast, Math.max(explorerLeast, most)]
+    .filter((stop, i, all) => i === 0 || stop - all[i - 1]! > 1);
 
   const stageRef = useRef<HTMLDivElement>(null);
-  /** A held handle drives the stage's height, which it writes past React on each move. */
-  const { following, follow } = useHandleFollow({ settled, kept, zoom, boxes: () => [stageRef.current] });
+  /** A held handle drives the stage's height, which it writes past React on each move, and a release
+   *  settles it where it was set down or, thrown, at a stop, turning the strip and the explorer as it
+   *  sets off. */
+  const drawer = useHandleFollow({
+    settled, least: rowH, most: Math.max(most, explorerLeast), stretch: layout.height, stops, zoom,
+    boxes: () => [stageRef.current],
+    // Set down slowly: the strip below the turn, else the explorer at that height, no lower than its least.
+    free: (next) => (next < turn ? rowH : Math.max(explorerLeast, next)),
+    // A turn between the strip and the explorer lands at once and travels on the band's glide: under a
+    // spring the stage would still stand at the height it left as the turn aims its pieces, which then
+    // land where the other arrangement no longer stands.
+    onSettle: (next) => {
+      const turns = model.unfolded !== next >= turn;
+      settle(next);
+      return turns ? 'lands' : undefined;
+    },
+  });
+  const { following } = drawer;
   const { root, reveal } = useBarSurface('dark', { top: 0, scroll: false, following, least: GRID_SURROUND + rowH });
 
-  const [morph] = useState(() => morphScope({ lift: true }));
+  // The stage stands on the panel's foot, so its top moves with every turn's change of height.
+  const [morph] = useState(() => morphScope({ lift: true, carried: false }));
   useEffect(() => () => morph.stop(), [morph]);
   /** A turn measured as the handle let go, while the stage still stood at the height the finger held. */
   const released = useRef<MorphFirst | null>(null);
@@ -100,7 +123,7 @@ export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel })
     const was = released.current;
     released.current = null;
     changing.current = shelfChange.changing();
-    if (was || still || !stageRef.current) return was;
+    if (was || preview || !stageRef.current) return was;
     const view = changing.current === 'arrange' ? explorerViewIn(stageRef.current) : stageRef.current;
     return view ? morph.measure(view) : null;
   };
@@ -111,16 +134,20 @@ export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel })
     stageRef.current?.removeAttribute(MORPHING_ATTR);
   });
 
-  /** Settles the stage at `next` frame px: unfolded at that height past the turn, else the strip. */
-  const settle = (next: number, measure: boolean) => {
+  /** Settles the stage at `next` frame px: unfolded at that height past the turn, else the strip. A turn
+   *  is measured where the stage stands drawn, as its settle sets off. */
+  const settle = (next: number) => {
     const unfolded = next >= turn;
-    if (measure && unfolded !== model.unfolded && !still && stageRef.current) released.current = morph.measure(stageRef.current);
+    if (unfolded !== model.unfolded && !preview && stageRef.current) released.current = morph.measure(stageRef.current);
     if (!unfolded) { if (model.unfolded) model.unfold(false); return; }
     const choice = { uprightHeight: Math.max(explorerLeast, next) };
     if (model.unfolded) setUi(choice); else model.unfold(true, choice);
   };
-  /** A drag of `dy` visual px kept to what leaves the stage between the strip's row and its most. */
-  const clampDrag = (dy: number) => Math.min((settled - rowH) * zoom, Math.max((settled - most) * zoom, dy));
+  /** The turn's travel: the strip unfolding or folding on the band's own glide, the handle's turns as
+   *  every other, and an explorer re-arranging on its own. */
+  const playTurn = (first: MorphFirst) => {
+    morph.play(first, changing.current === 'arrange' ? 'blueprint.library.arrange' : 'shell.bar.expand');
+  };
 
   return (
     <motion.div
@@ -137,10 +164,13 @@ export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel })
           label={t('blueprint.resize')}
           zoom={zoom}
           value={{ now: Math.round(settled), min: Math.round(rowH), max: Math.round(most) }}
-          clamp={clampDrag}
-          onDrag={follow}
-          onRelease={(dy) => settle(kept(settled - dy / zoom), true)}
-          onStep={(direction) => settle(step(-direction * explorerLeast / 2), false)}
+          clamp={keepDrag}
+          onDrag={drawer.follow}
+          onRelease={drawer.release}
+          onGrab={drawer.grab}
+          onTap={drawer.tap}
+          onCancel={drawer.cancel}
+          onStep={drawer.step}
           follows
           plate="dark"
           testId="shell-blueprint-handle"
@@ -173,10 +203,11 @@ export function UprightBlueprintPanel({ model }: { model: BlueprintShelfModel })
           </SwapFace>
         </div>
         <MorphOnChange<MorphFirst> change={shelfChange.change} measure={measureTurn}
-          play={(first) => { morph.play(first, changing.current === 'arrange' ? 'blueprint.library.arrange' : 'blueprint.library.unfold'); }}>
+          play={playTurn}>
             <div ref={stageRef} style={{ position: 'relative', display: 'flex', flexDirection: 'column', height: settled, minHeight: 0 }}>
               {!model.unfolded && carried ? <CarryCancel style={{ position: 'absolute', left: 0, right: 0, top: 0, height: rowH }} /> : null}
-              {model.unfolded || model.carry.keepsExplorer || following ? (
+              {/* Kept under a finger's hold only: a settle's turn must find the arrangement it lands in alone. */}
+              {model.unfolded || model.carry.keepsExplorer || drawer.held ? (
                 <ExplorerKept hidden={!model.unfolded} holds={model.carry.keepsExplorer}><UprightBlueprintExplorer model={model} /></ExplorerKept>
               ) : null}
               {model.unfolded ? null : (

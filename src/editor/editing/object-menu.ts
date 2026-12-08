@@ -1,7 +1,7 @@
 /*
  * What the map offers for an object or a selection, which the selection card, the map's menu, the
  * Delete key and the selection's commands all read: whether it turns, faces or flips, whether it can
- * be copied, picked, moved or deleted and whether Delete asks first.
+ * be copied, picked, moved or deleted, and what Delete does to it.
  * The finger's menu actions start from the object they were opened on: each selects that object
  * alone first, as the selection card's actions act on the selection, and publishes one update.
  */
@@ -21,7 +21,7 @@ import { translate } from '../../i18n/context';
 import { isDraggableObject } from '../../view/interaction/selection-hover';
 import { turnsInSession } from '../operations/planet-session';
 import { pickedMaterial, pickSelection } from './pick-selection';
-import { deleteObjectConfirmed, deleteSelection, rotateSelection } from './group-edit';
+import { deleteOneObject, deleteSelection, peelTerrainAt, rotateSelection } from './group-edit';
 
 /** What a selection can do; locked objects (the plaza) and bare ground take no action. */
 export interface SelectionTarget {
@@ -132,29 +132,25 @@ function lockedOnly(gs: GridState | null, refs: readonly BlockRef[]): boolean {
   return !!gs && refs.length > 0 && refs.every((r) => r.kind === 'object' && gs.objects.get(r.id)?.locked === true);
 }
 
-/** What Delete does to the map's selection, by its key, on the selection card and in the map's menu:
- *  a placed blueprint selected whole and several blocks go at once, as one undo step
- *  (`deleteSelection`), and a selection of locked objects only is refused at once with the lock's
- *  message, asking nothing; one other block asks first, through the delete question; a cell of open
- *  ground or no selection takes nothing. */
+/** What Delete does to the map's selection, by its key, on the selection card and in the map's menu,
+ *  at once and as one undo step, asking nothing: a placed blueprint selected whole and several
+ *  blocks go together (`deleteSelection`), a selection of locked objects only is refused with the
+ *  lock's message, one other object goes and the selection empties, and one cell of mountain or
+ *  water loses its top layer; a cell of open ground or no selection takes nothing. */
 export function selectionDeleteMeaning(s: EditorStore): DeleteMeaning {
   if (s.selection.length > 1 || selectedGroup(s) || lockedOnly(s.gridState, s.selection)) {
     return () => { deleteSelection(translate, selectedObjectIds(useEditorStore.getState().selection)); };
   }
   const one = singleSelection(s.selection);
-  if (!one || (one.kind === 'terrain' && !s.gridState?.cells[one.y]?.[one.x]?.terrain)) return null;
-  return () => useEditorStore.getState().setDeletePopover(one);
+  if (!one) return null;
+  if (one.kind === 'object') return () => { deleteOneObject(translate, one.id); };
+  return s.gridState?.cells[one.y]?.[one.x]?.terrain ? () => { peelTerrainAt(one.x, one.y); } : null;
 }
 
-/** The selection card's Delete: what Delete means on the selection (`selectionDeleteMeaning`), and
- *  a press while the delete question stands closes it. */
+/** The selection card's Delete: what Delete means on the selection (`selectionDeleteMeaning`). */
 export function pressSelectionDelete(): void {
-  const s = useEditorStore.getState();
-  if (s.deletePopover) s.setDeletePopover(null);
-  else {
-    const meaning = selectionDeleteMeaning(s);
-    if (typeof meaning === 'function') meaning();
-  }
+  const meaning = selectionDeleteMeaning(useEditorStore.getState());
+  if (typeof meaning === 'function') meaning();
 }
 
 const selectAlone = (id: string): void => useEditorStore.getState().setSelection([{ kind: 'object', id }]);
@@ -163,7 +159,7 @@ const selectAlone = (id: string): void => useEditorStore.getState().setSelection
  *  object, selected alone as every menu action selects it, is refused as `selectionDeleteMeaning` refuses it. */
 export function deleteMenuObject(id: string): void {
   if (!useEditorStore.getState().gridState?.objects.get(id)?.locked) {
-    deleteObjectConfirmed(translate, id);
+    deleteOneObject(translate, id);
     return;
   }
   batchStore(() => {

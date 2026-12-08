@@ -13,7 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { createPortal } from 'react-dom';
 import { motion, useIsPresent, useReducedMotionConfig } from 'framer-motion';
 import { followToward, frameDt, framerMotion } from '../../design/motion';
-import { useReadingT } from '../../design/reading';
+import { useReadingT } from '../../session/use-reading';
 import { useInteractionProfiles, useTouchMode } from '../../design/input-mode';
 import { TOUCH_TARGET } from '../../design/scale-model';
 import { useViewportSize } from '../../design/scale';
@@ -348,7 +348,7 @@ export function TourReel({ files, width, height, centred, enlarge = null, captio
       caption: said?.offsetHeight ?? 0, span: said?.offsetWidth ?? width,
     });
   };
-  const measureGlide = (): MorphFirst | null => (reduced || !layerRef.current ? null : morph.measure(layerRef.current));
+  const measureGlide = (): MorphFirst | null => (layerRef.current ? morph.measure(layerRef.current) : null);
   const playGlide = (first: MorphFirst): void => {
     const run = morph.play(first, 'tour.reel.enlarge');
     pass.current = run;

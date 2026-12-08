@@ -19,7 +19,7 @@ import { z } from '../../design/styles';
 import { useSettledUiZoom } from '../../design/ui-zoom-anim';
 import { useLayoutShape, useTouchMode } from '../../design/input-mode';
 import { useUiPreview } from '../../design/preview';
-import { DOCK_DEPTH_VAR, dockStrip, frameZoomAt } from '../panel-frame';
+import { DOCK_DEPTH_VAR, dockStrip, frameZoomAt, type DockEdge } from '../panel-frame';
 import { axisOf, dockAside, dockDrag, useDockDepth, useDockStage } from '../use-dock';
 import { ZOOM } from '../units';
 import { liveDockDepth, liveFrameZoom, planeZoomStyle, useLivePlaneWriter, writeFrameZoom } from './plane-zoom';
@@ -55,17 +55,15 @@ function framePlaneBox(g: PlaneGeometry, atLeft: boolean) {
   return { left: atLeft ? g.frameInset : 0, right: atLeft ? 0 : g.frameInset, bottom: g.frameFoot };
 }
 
-type DockSide = 'bottom' | 'left' | 'right';
-
 /** The side the dock stands open or travels on, null while it is shut. */
-function dockedSide(g: PlaneGeometry, bottom: boolean, atLeft: boolean): DockSide | null {
+function dockedSide(g: PlaneGeometry, bottom: boolean, atLeft: boolean): DockEdge | null {
   if (!g.between && g.refW <= 0 && g.foot <= 0) return null;
   return bottom ? 'bottom' : atLeft ? 'left' : 'right';
 }
 
 /** The box of a surface drawn to the screen's edges, in css px from the page's box: inset by the dock's
  *  strip on the `docked` side, and out by the bleed (`viewport-space.ts:viewportBleed`) on every other. */
-function screenBox(g: PlaneGeometry, docked: DockSide | null, bleed: Insets) {
+function screenBox(g: PlaneGeometry, docked: DockEdge | null, bleed: Insets) {
   return {
     top: -bleed.top,
     left: docked === 'left' ? g.left : -bleed.left,

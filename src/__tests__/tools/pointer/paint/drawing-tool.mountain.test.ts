@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { DrawingTool } from '../../../../tools/pointer/paint/drawing-tool';
-import { finishPaintStroke } from '../../../../tools/pointer/paint/stroke-finish';
-import type { EdgeCutCtx } from '../../../../tools/trim/auto-edge-cut';
+import { finishPaintStroke, type TrimCtx } from '../../../../tools/pointer/paint/stroke-finish';
 import { CommandType, TerrainType, type Command, type GridState, type MacroCoord } from '../../../../core/model/types';
 import type { CommandExecutor } from '../../../../core/commands/command-executor';
 import { line4 } from '../../../../core/grid/shapes';
@@ -48,11 +47,12 @@ describe('DrawingTool: auto-trim undo folding (ATOMIC UNDO)', () => {
   });
 });
 
-function ctxOf(state: GridState, ex: CommandExecutor): EdgeCutCtx {
+function ctxOf(state: GridState, ex: CommandExecutor): TrimCtx {
   return {
     state,
     roads: roadLookup(state),
     execute: (cmd) => ex.execute(cmd),
+    beginStroke: () => ex.beginStroke(),
   };
 }
 

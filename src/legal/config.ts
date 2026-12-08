@@ -1,5 +1,6 @@
 import { APP_NAME } from '../i18n/terms/brand';
 import { activeTarget, type DeployTargetId } from '../platform/build/deploy-targets';
+import { ON_OWN_SITE } from '../platform/build/edition';
 
 /** Shared facts for legal documents, About, filing rows and generated site metadata. */
 /** A person the About surfaces credit. `sort` is the lowercase romanization they are ordered by;
@@ -83,6 +84,19 @@ const PRIVACY_HOSTING: Readonly<Record<DeployTargetId, Pick<LegalConfig, 'privac
   },
 };
 
+/** A package another platform serves (`platform/build/web-hosts.ts`): that platform hosts and delivers
+ *  its files. */
+const PLATFORM_HOSTING: Pick<LegalConfig, 'privacyHostNetwork' | 'privacyEdgeDelivery'> = {
+  privacyHostNetwork: {
+    en: "the servers of the platform you opened this copy of the tool from, such as a game community app's tool box, not this project's site",
+    zh: '您打开本工具这一版本所在平台的服务器，例如游戏社区应用的工具箱，而非本项目的网站',
+  },
+  privacyEdgeDelivery: {
+    en: 'That platform delivers the files and handles the requests for them under its own terms and privacy policy.',
+    zh: '这些文件由该平台分发，相关请求按该平台自己的服务条款和隐私政策处理。',
+  },
+};
+
 /** The active deployment owns its origin and filing facts. */
 const TARGET = activeTarget();
 
@@ -96,18 +110,19 @@ export const LEGAL: LegalConfig = {
   securityContactEmail: 'petit.maker@outlook.com',
   qqFeedbackChannel: 'pd76247629',
 
-  icpNumber: TARGET.icpNumber,
-  icpUrl: TARGET.icpUrl,
-  psbNumber: TARGET.psbNumber,
-  psbUrl: TARGET.psbUrl,
-  ...PRIVACY_HOSTING[TARGET.id],
+  // A filing names the deployment's domain; a package another platform serves is not under it.
+  icpNumber: ON_OWN_SITE ? TARGET.icpNumber : null,
+  icpUrl: ON_OWN_SITE ? TARGET.icpUrl : null,
+  psbNumber: ON_OWN_SITE ? TARGET.psbNumber : null,
+  psbUrl: ON_OWN_SITE ? TARGET.psbUrl : null,
+  ...(ON_OWN_SITE ? PRIVACY_HOSTING[TARGET.id] : PLATFORM_HOSTING),
 
   effectiveDates: {
-    privacy: '2026-11-05',
+    privacy: '2026-12-07',
     terms: '2026-11-26',
   },
   policyVersions: {
-    privacy: '1.9',
+    privacy: '1.10',
     terms: '1.4',
   },
 

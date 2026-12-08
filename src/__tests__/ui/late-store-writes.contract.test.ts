@@ -1,18 +1,18 @@
 /**
  * ui calls no store action after an `await`, in a `.then`, `.catch` or `.finally` callback, or in an
  * event-bus or subscription handler: such a write outlives the render whose intent asked for it, so it
- * belongs to an `editor` verb or the session's wiring. A store action is a call on
- * `useEditorStore.getState()`, on a handle bound to it (`const s = useEditorStore.getState()`,
- * `const store = () => useEditorStore.getState()`), `useEditorStore.setState`, or a function selected
- * or destructured from the store; a function of the same file or of another ui module that makes such
- * a call is one too.
+ * belongs to an `editor` verb or the session's wiring. A store is the editor's (`useEditorStore`) or
+ * the keymap's (`useKeybinds`), and a store action is a call on its `getState()`, on a handle bound
+ * to it (`const s = useEditorStore.getState()`, `const store = () => useEditorStore.getState()`), its
+ * `setState`, or a function selected or destructured from it; a function of the same file or of
+ * another ui module that makes such a call is one too.
  */
 import { describe, it, expect } from 'vitest';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { SRC, parseSource, resolveModule, sourceFiles, srcRelative } from '../_support/source-graph';
 
-const STORE = 'useEditorStore';
+const STORES: ReadonlySet<string> = new Set(['useEditorStore', 'useKeybinds']);
 
 const unwrap = (n: ts.Expression): ts.Expression =>
   ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isNonNullExpression(n) || ts.isSatisfiesExpression(n) ? unwrap(n.expression) : n;
@@ -20,9 +20,9 @@ const isFunction = (n: ts.Node): n is ts.FunctionLikeDeclaration =>
   ts.isArrowFunction(n) || ts.isFunctionExpression(n) || ts.isFunctionDeclaration(n) || ts.isMethodDeclaration(n);
 const isStoreCall = (n: ts.Expression, member?: string): n is ts.CallExpression =>
   ts.isCallExpression(n) && (member === undefined
-    ? ts.isIdentifier(n.expression) && n.expression.text === STORE
+    ? ts.isIdentifier(n.expression) && STORES.has(n.expression.text)
     : ts.isPropertyAccessExpression(n.expression) && n.expression.name.text === member
-      && ts.isIdentifier(n.expression.expression) && n.expression.expression.text === STORE);
+      && ts.isIdentifier(n.expression.expression) && STORES.has(n.expression.expression.text));
 
 /** The expression a function returns when its body is that one expression or one `return`. */
 function returned(fn: ts.FunctionLikeDeclaration): ts.Expression | undefined {
@@ -205,11 +205,12 @@ describe('ui writes the store only within a render\'s intent', () => {
       `export function C() { const set = useEditorStore((s) => s.setD); const bus = useEditorStore((s) => s.eventBus);`,
       `  bus.on('x', () => set(1)); useEditorStore.subscribe(() => close()); return () => set(2); }`,
       `export function d(s: { setE(): void }) { void Promise.resolve().then(() => s.setE()); }`,
+      `export async function e() { const apply = useKeybinds((s) => s.applyBinds); await 1; apply(); }`,
     ].join('\n');
     const { found, exports } = lateWrites('sample.ts', text);
     expect(found.map((hit) => hit.replace(/^\d+: /, ''))).toEqual([
-      'store().setB (after await)', 'useEditorStore.getState().setC (.then)', 'set (bus handler)', 'close (subscription)',
+      'store().setB (after await)', 'useEditorStore.getState().setC (.then)', 'set (bus handler)', 'close (subscription)', 'apply (after await)',
     ]);
-    expect([...exports].sort()).toEqual(['C', 'a', 'b', 'close']);
+    expect([...exports].sort()).toEqual(['C', 'a', 'b', 'close', 'e']);
   });
 });

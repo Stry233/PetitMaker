@@ -7,14 +7,21 @@ export function makeMat(color: number, opacity: number): THREE.MeshBasicMaterial
 }
 
 /**
- * Box paint is cached, one material per colour and opacity, and a box never disposes one. three
- * deletes a program when its last material is disposed and links it again on next use, and the
- * hover box is rebuilt on every pointer move; on a software rasterizer each link costs over a
- * second. Colour and opacity are per-role constants (hover, band, selection, footprint), so one
- * material per role paints every box, and the cache lives as long as the overlay.
+ * Overlay paint is cached, one material per role, and a part never disposes one. three deletes a
+ * program when its last material is disposed and links it again on next use, and the hover box and
+ * the ghosts are rebuilt on every pointer move; on a software rasterizer each link costs over a
+ * second. Colour and opacity are per-role constants (hover, band, selection, footprint, each ghost
+ * state), so one material per role paints every part, and the cache lives as long as the overlay.
  */
 export class BoxMaterials {
   private mats = new Map<string, THREE.Material>();
+
+  /** The material under `key`, made by `make` the first time. */
+  cached<M extends THREE.Material>(key: string, make: () => M): M {
+    let mat = this.mats.get(key) as M | undefined;
+    if (!mat) { mat = make(); this.mats.set(key, mat); }
+    return mat;
+  }
 
   /** The shared fill material for a box role. */
   fill(color: number, opacity: number): THREE.MeshBasicMaterial {

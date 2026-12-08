@@ -8,6 +8,7 @@ import tfWasm from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm.wasm?ur
 import tfSimd from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-simd.wasm?url';
 import tfThreaded from '@tensorflow/tfjs-backend-wasm/dist/tfjs-backend-wasm-threaded-simd.wasm?url';
 import { OCR_CORE_DIR, OCR_WORKER_FILE, ocrCoreBinary, ocrCoreLoader } from './ocr-core';
+import { siteUrl } from '../../../platform/build/site-root';
 
 /** The image classifier's backend binaries, by the names the backend asks for. */
 export const TF_WASM_PATHS = {
@@ -32,8 +33,7 @@ export const MAP_CHECK_DATA = [NSFW_MODEL, 'nsfw/weights.bin', ...OCR_LANGUAGES.
 
 /** The moderation folder's absolute URL. */
 export function mapCheckAssetBase(): string {
-  const dir = typeof __PETIT_MODERATION_DIR__ === 'string' ? __PETIT_MODERATION_DIR__ : 'moderation/';
-  return new URL(`${import.meta.env.BASE_URL}${dir}`, location.origin).href;
+  return siteUrl(typeof __PETIT_MODERATION_DIR__ === 'string' ? __PETIT_MODERATION_DIR__ : 'moderation/');
 }
 
 /** The binaries the map check fetches in this browser: the image backend without threads (the page is not

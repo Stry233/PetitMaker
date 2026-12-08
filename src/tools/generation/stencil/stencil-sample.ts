@@ -5,7 +5,7 @@
  * area averages retain subcell detail. The module is pure arithmetic after decoded pixels arrive.
  */
 import type { Stencil, StencilSourceNature } from '../recipe';
-import { COMPACT_IMAGE_LIMIT, COVERAGE_ON } from './stencil';
+import { ALPHA_DRAWN, COMPACT_IMAGE_LIMIT, COVERAGE_ON } from './stencil';
 import { colorBucket } from './color';
 import { backgroundMask } from './stencil-backdrop';
 import { cropPixels, salientCrop, CROP_MAX_SIDE, type SourceRect } from './stencil-crop';
@@ -70,7 +70,7 @@ export function readSourceNature(src: SourcePixels): { nature: StencilSourceNatu
   const counts = new Int32Array(1 << 15);
   let total = 0;
   for (let i = 0; i + 3 < src.data.length; i += 4) {
-    if (src.data[i + 3]! < 128) continue;
+    if (src.data[i + 3]! < ALPHA_DRAWN) continue;
     const key = colorBucket(src.data[i]!, src.data[i + 1]!, src.data[i + 2]!);
     counts[key] = counts[key]! + 1;
     total++;

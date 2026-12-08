@@ -55,9 +55,9 @@ import { DEFAULT_REGION_REQUEST, type RegionRequest, type RegionTool } from '../
 import { cellSet } from '../../core/grid/grids';
 import { terrainCellsUnder } from '../../core/grid/footprint';
 import { TERRAIN_GRID } from '../../core/game/profile';
-import { turnRotation } from '../../core/model/types';
 import { reportRefusal } from '../../core/commands/refusal';
 import { pasteKeyAim, type GroupRotation } from '../../tools/objects';
+import { copyOfSelection, deleteInSelection, turnSelection, type SelectionWorld } from '../operations/selection-verbs';
 import { resolvePointer, toolDeclares } from '../../tools/pointer/runtime';
 import { holdsSelection } from '../../state/editing/edit-mode';
 import { narrowToCatalog, sameRef, sameSelection, selectedObjectIds, standingRefs } from '../../state/selection';
@@ -65,7 +65,7 @@ import { leftBehindFields, rearmFields, selectionWrite, type ArmedFacts } from '
 import { regionCommitFields, regionSelectingFields, regionStepFields } from '../../state/slices/edit';
 import { selectionAside } from '../../state/slices/engine';
 import { REST_BLUEPRINT_UI, REST_STEP, armedUi, turnedUi, type BlueprintStep } from '../../state/slices/blueprint';
-import { layerNumbersShown } from '../../state/layer-utils';
+import { layerNumbersDrawn } from '../../state/layer-utils';
 import { resolvePress, type PressFacts, type PressIntent, type PressPlan } from '../../view/interaction/press/press-plan';
 import { PRIMARY_BUTTON } from '../../view/interaction/press/pointer-buttons';
 import { groupHoverFrame, groupProbeOf, isDraggableObject, pointerTarget } from '../../view/interaction/selection-hover';
@@ -78,11 +78,11 @@ import { createBlueprintLibrary, memoryBlueprintBackend, memoryBlueprintLists } 
 import type { BlueprintRecord } from '../../io/blueprint';
 import {
   captureBlueprint, copyGroup, groupTurn, layGroupCopy, mapWithout, movedPlacement, pasteGroupAt, placeBlueprint as layBody, previewBlueprint, previewGroupAt,
-  relayGroup, takeBackGroup, turnedPlacement,
+  relayGroup, standingBody, takeBackGroup, turnedPlacement,
   type BlueprintBody, type BlueprintLaid, type BlueprintPlacement, type CaptureRefusal, type PlacementSkips,
 } from '../../tools/blueprint';
 import type { PlacementDrag } from '../../tools/pointer/blueprint';
-import { groupBody, liveMembers, type PlacedGroup } from '../../core/model/placed-group';
+import { liveMembers, type PlacedGroup } from '../../core/model/placed-group';
 import { groupRefs, groupUnder, selectedGroup, selectedGroupFrame } from '../../state/placed-groups';
 import type { GhostBlock, GhostPrior } from '../../tools/pointer/runtime';
 import { rectContains, type Rect } from '../../core/grid/rect';
@@ -590,7 +590,7 @@ export class SandboxWorld {
         const group = this.selectedGroup();
         if (!group) return null;
         return copy
-          ? previewBlueprint(this.door(), groupBody(this.state, group), movedPlacement(at))
+          ? previewBlueprint(this.door(), standingBody(this.state, group), movedPlacement(at))
           : previewGroupAt(this.door(), mapWithout(this.state, group), group, movedPlacement(at));
       },
       move: (at) => { const group = this.selectedGroup(); if (group) this.relay(group, movedPlacement(at)); },
@@ -1008,12 +1008,12 @@ export class SandboxWorld {
   /** The menu's Delete on an object. */
   menuDelete(): void {
     const menu = this.takeMenu();
-    if (menu?.block.kind === 'object') this.deleteConfirmed(menu.block.id);
+    if (menu?.block.kind === 'object') this.deleteOne(menu.block.id);
   }
 
-  /** One object's delete once confirmed, by the Delete key's popover or the menu
-   *  (`group-edit.ts:deleteObjectConfirmed`): reported as a group delete is, the selection emptied. */
-  deleteConfirmed(id: string): void {
+  /** One object's delete, by the Delete key on it alone or the menu (`group-edit.ts:deleteOneObject`):
+   *  reported as a group delete is, the selection emptied. */
+  deleteOne(id: string): void {
     this.deleteSelection([id]);
     this.clearSelection(false);
   }
@@ -1024,45 +1024,47 @@ export class SandboxWorld {
     if (menu) this.pasteCopy({ kind: 'cell', cell: cellAtPoint(mapPoint(menu.at), PLACEMENT_GRID) });
   }
 
-  /** The rotate key and the selection card's Rotate (`group-edit.ts:rotateSelection`): a plural
-   *  selection turns as one body, a rotatable object in place; a refusal goes to `refusal`. */
+  /** This world as a selection verb's world (`operations/selection-verbs.ts`). */
+  private selectionWorld(): SelectionWorld {
+    return {
+      executor: this.executor, state: this.state, selection: this.selection, group: this.selectedGroup(),
+      report: (refusal) => reportRefusal(this.bus, refusal),
+    };
+  }
+
+  /** The rotate key and the selection card's Rotate (`group-edit.ts:rotateSelection`): a placed
+   *  blueprint turns whole, a plural selection as one body, a rotatable object in place; a refusal
+   *  goes to `refusal`. A figure's world stands in no planet session. */
   rotateSelection(delta: 90 | -90): void {
-    const turn = delta === 90 ? 1 : -1;
-    const group = this.selectedGroup();
-    if (group) { this.relay(group, turnedPlacement(group, turn), turn); return; }
-    const ids = this.selectedIds();
-    if (this.selection.length > 1) {
-      reportRefusal(this.bus, this.rotateGroup(ids, turn, (spin) => this.feedback.groupSpin(spin)).refusal);
-      return;
-    }
-    const cur = ids.length === 1 ? this.state.objects.get(ids[0]!) : undefined;
-    if (!cur || !getCatalogItem(cur.catalogId)?.rotatable) return;
-    const res = this.rotateObject(cur, turnRotation(cur.rotation, turn), { from: cur.rotation, to: cur.rotation + delta });
-    if (res.ok) this.feedback.spin(cur.id, res.spin!.from, res.spin!.to);
-    else reportRefusal(this.bus, res.refusal);
+    turnSelection(this.selectionWorld(), delta, {
+      turnGroup: (group, turn) => { this.relay(group, turnedPlacement(group, turn), turn); },
+      groupTurn: (spin) => this.feedback.groupSpin(spin),
+      spin: (id, from, to) => this.feedback.spin(id, from, to),
+    });
   }
 
   /** The delete key and the selection card's Delete (`group-edit.ts:deleteSelection`): the unlocked
    *  members go with their poofs, the selection keeps whoever survived, and the result is reported
    *  as the live verb reports it, a refusal on the bus and a partial delete as a notice. */
   deleteSelection(ids: readonly string[] = this.selectedIds()): void {
-    const group = this.selectedGroup();
-    if (group) {
-      this.writeSelection([], { record: false });
-      takeBackGroup(this.door(), group);
-      return;
-    }
-    const result = this.deleteGroup(ids, (obj) => this.feedback.poof(obj.id));
-    this.writeSelection(ids.filter((id) => this.state.objects.has(id)).map((id) => ({ kind: 'object', id }) as const), { record: false });
-    reportRefusal(this.bus, result.refusal);
-    this.hear((t) => groupDeleteNotices(t, result));
+    let takenBack = false;
+    const result = deleteInSelection(this.selectionWorld(), ids, {
+      takeBack: (group) => {
+        takenBack = true;
+        this.writeSelection([], { record: false });
+        takeBackGroup(this.door(), group);
+      },
+      poof: (obj) => this.feedback.poof(obj.id),
+      keep: (refs) => this.writeSelection(refs, { record: false }),
+    });
+    if (!takenBack) this.hear((t) => groupDeleteNotices(t, result));
   }
 
   /** The copy key and the selection card's Copy (`clipboard.ts:copySelection`): the selection taken
    *  as an arrangement, and what it took said. */
   copySelection(): void {
     const group = this.selectedGroup();
-    const taken = group ? { arrangement: copyGroup(this.state, group), leftOut: 0 } : this.copy(this.selectedIds());
+    const taken = copyOfSelection(this.state, this.selection, group);
     if (taken.arrangement === null && taken.leftOut === 0) { this.notice = null; return; }
     if (taken.arrangement) this.clipboard = taken.arrangement;
     this.hear((t) => copyNotices(t, { copied: taken.arrangement?.members.length ?? 0, leftOut: taken.leftOut, blueprint: !!group }));
@@ -1091,9 +1093,10 @@ export class SandboxWorld {
     }
     const outcome = this.paste(this.clipboard, aim, (obj) => this.feedback.plop(obj.id));
     this.hear((t) => pasteNotices(t, outcome));
-    if (outcome.placed.length === 0) return;
+    const copy = [...outcome.placed, ...outcome.merged];
+    if (copy.length === 0) return;
     if (this.arming.armedItem || this.arming.armedMacro || !holdsSelection(this.arming.tool)) this.pick({});
-    this.writeSelection(outcome.placed.map((id) => ({ kind: 'object', id }) as const), { record: false });
+    this.writeSelection(copy.map((id) => ({ kind: 'object', id }) as const), { record: false });
   }
 
   /** Keeps the first notice `say` makes, by key and params, as the live toast would show it. */
@@ -1260,7 +1263,7 @@ export class SandboxWorld {
 
   /** The ring the live selection view sync paints for this selection. */
   private paintSelection(): void {
-    paintSelection(this.overlay, this.state, this.selection, layerNumbersShown(useEditorStore.getInitialState()), {
+    paintSelection(this.overlay, this.state, this.selection, layerNumbersDrawn(useEditorStore.getInitialState()), {
       picked: this.pickedCell, outline: selectedGroupFrame(this.groupView()),
     });
   }

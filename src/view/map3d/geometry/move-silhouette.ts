@@ -4,31 +4,36 @@ interface ScreenPoint { x: number; y: number }
 export function silhouetteContours(triangles: readonly number[], width: number, height: number): ScreenPoint[][] {
   const mask = new Uint8Array(width * height);
   for (let i = 0; i < triangles.length; i += 6) {
-    const xs = [triangles[i]!, triangles[i + 2]!, triangles[i + 4]!];
-    const ys = [triangles[i + 1]!, triangles[i + 3]!, triangles[i + 5]!];
-    const first = Math.max(0, Math.ceil(Math.min(...ys) - .5));
-    const last = Math.min(height - 1, Math.floor(Math.max(...ys) - .5));
+    const x0 = triangles[i]!, y0 = triangles[i + 1]!, x1 = triangles[i + 2]!, y1 = triangles[i + 3]!, x2 = triangles[i + 4]!, y2 = triangles[i + 5]!;
+    const first = Math.max(0, Math.ceil(Math.min(y0, y1, y2) - .5));
+    const last = Math.min(height - 1, Math.floor(Math.max(y0, y1, y2) - .5));
     for (let y = first; y <= last; y++) {
       const scan = y + .5;
       let left = Infinity, right = -Infinity;
-      for (let edge = 0; edge < 3; edge++) {
-        const next = (edge + 1) % 3;
-        const a = ys[edge]!, b = ys[next]!;
-        if ((a <= scan && b > scan) || (b <= scan && a > scan)) {
-          const x = xs[edge]! + (xs[next]! - xs[edge]!) * (scan - a) / (b - a);
-          left = Math.min(left, x); right = Math.max(right, x);
-        }
+      if ((y0 <= scan && y1 > scan) || (y1 <= scan && y0 > scan)) {
+        const x = x0 + (x1 - x0) * (scan - y0) / (y1 - y0);
+        left = Math.min(left, x); right = Math.max(right, x);
+      }
+      if ((y1 <= scan && y2 > scan) || (y2 <= scan && y1 > scan)) {
+        const x = x1 + (x2 - x1) * (scan - y1) / (y2 - y1);
+        left = Math.min(left, x); right = Math.max(right, x);
+      }
+      if ((y2 <= scan && y0 > scan) || (y0 <= scan && y2 > scan)) {
+        const x = x2 + (x0 - x2) * (scan - y2) / (y0 - y2);
+        left = Math.min(left, x); right = Math.max(right, x);
       }
       const start = Math.max(0, Math.ceil(left - .5));
       const end = Math.min(width, Math.ceil(right - .5));
       if (end > start) mask.fill(1, y * width + start, y * width + end);
     }
   }
+  // Each lattice corner leaves by at most two boundary edges (two only where pixels touch at a
+  // diagonal); `order` lists corners as their first edge was found, which fixes where loops start.
   const stride = width + 1;
-  const edges = new Map<number, number[]>();
+  const out = new Int32Array(stride * (height + 1) * 2).fill(-1);
+  const order: number[] = [];
   const add = (a: number, b: number) => {
-    const next = edges.get(a);
-    if (next) next.push(b); else edges.set(a, [b]);
+    if (out[a * 2]! < 0) { out[a * 2] = b; order.push(a); } else out[a * 2 + 1] = b;
   };
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (!mask[y * width + x]) continue;
@@ -40,41 +45,55 @@ export function silhouetteContours(triangles: readonly number[], width: number, 
   }
   const point = (key: number): ScreenPoint => ({ x: key % stride, y: Math.floor(key / stride) });
   const direction = (a: number, b: number) => b === a + 1 ? 0 : b === a + stride ? 1 : b === a - 1 ? 2 : 3;
+  // Right turns keep diagonally touching components on separate boundaries.
+  const RANK = [1, 0, 3, 2];
   const contours: ScreenPoint[][] = [];
-  while (edges.size) {
-    const first = edges.keys().next().value!;
+  for (let next = 0; next < order.length;) {
+    const first = order[next]!;
+    // A corner with an edge left starts the next loop again, so the cursor moves only past spent ones.
+    if (out[first * 2]! < 0) { next++; continue; }
     const loop = [point(first)];
     let at = first, incoming = 0;
     do {
-      const next = edges.get(at)!;
-      // Right turns keep diagonally touching components on separate boundaries.
-      const rank = (to: number) => [1, 0, 3, 2][(direction(at, to) - incoming + 4) % 4]!;
-      next.sort((a, b) => rank(a) - rank(b));
-      const to = next.shift()!;
-      if (!next.length) edges.delete(at);
+      const p = out[at * 2]!, q = out[at * 2 + 1]!;
+      let to = p;
+      if (q >= 0) {
+        if (RANK[(direction(at, q) - incoming + 4) % 4]! < RANK[(direction(at, p) - incoming + 4) % 4]!) { to = q; out[at * 2 + 1] = p; }
+        out[at * 2] = out[at * 2 + 1]!; out[at * 2 + 1] = -1;
+      } else out[at * 2] = -1;
       incoming = direction(at, to);
       at = to;
       loop.push(point(at));
     } while (at !== first);
-    const area = loop.slice(1).reduce((sum, b, i) => sum + loop[i]!.x * b.y - b.x * loop[i]!.y, 0);
+    let area = 0;
+    for (let i = 1; i < loop.length; i++) area = area + loop[i - 1]!.x * loop[i]!.y - loop[i]!.x * loop[i - 1]!.y;
     if (area > 0) contours.push(simplify(loop, .45));
   }
   return contours;
 }
 
+/** Douglas-Peucker over `points`, keeping both ends. */
 function simplify(points: ScreenPoint[], tolerance: number): ScreenPoint[] {
   if (points.length < 3) return points;
-  const a = points[0]!, b = points[points.length - 1]!;
-  const dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
-  let farthest = -1, distance = tolerance * tolerance;
-  for (let i = 1; i < points.length - 1; i++) {
-    const p = points[i]!;
-    const t = length ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length)) : 0;
-    const d = (p.x - a.x - t * dx) ** 2 + (p.y - a.y - t * dy) ** 2;
-    if (d > distance) { distance = d; farthest = i; }
-  }
-  if (farthest < 0) return [a, b];
-  return [...simplify(points.slice(0, farthest + 1), tolerance).slice(0, -1), ...simplify(points.slice(farthest), tolerance)];
+  const kept: ScreenPoint[] = [];
+  const limit = tolerance * tolerance;
+  const span = (lo: number, hi: number): void => {
+    const a = points[lo]!, b = points[hi]!;
+    const dx = b.x - a.x, dy = b.y - a.y, length = dx * dx + dy * dy;
+    let farthest = -1, distance = limit;
+    for (let i = lo + 1; i < hi; i++) {
+      const p = points[i]!;
+      const t = length ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length)) : 0;
+      const d = (p.x - a.x - t * dx) ** 2 + (p.y - a.y - t * dy) ** 2;
+      if (d > distance) { distance = d; farthest = i; }
+    }
+    if (farthest < 0) { kept.push(a); return; }
+    span(lo, farthest);
+    span(farthest, hi);
+  };
+  span(0, points.length - 1);
+  kept.push(points[points.length - 1]!);
+  return kept;
 }
 
 /** A contour's dash, in css px: `on` drawn in every `period`. */
@@ -88,11 +107,10 @@ export const DASHED_CONTOUR: ContourDash = { on: 9, period: 15 };
 export function contourTriangles(contours: readonly ScreenPoint[][], width = 3, pattern: ContourDash | null = DASHED_CONTOUR): number[] {
   const vertices: number[] = [];
   const radius = width / 2;
+  const rimX: number[] = [], rimY: number[] = [];
+  for (let i = 0; i <= 8; i++) { rimX.push(Math.cos(i * Math.PI / 4) * radius); rimY.push(Math.sin(i * Math.PI / 4) * radius); }
   const disk = (x: number, y: number) => {
-    for (let i = 0; i < 8; i++) {
-      const a = i * Math.PI / 4, b = (i + 1) * Math.PI / 4;
-      vertices.push(x, y, x + Math.cos(a) * radius, y + Math.sin(a) * radius, x + Math.cos(b) * radius, y + Math.sin(b) * radius);
-    }
+    for (let i = 0; i < 8; i++) vertices.push(x, y, x + rimX[i]!, y + rimY[i]!, x + rimX[i + 1]!, y + rimY[i + 1]!);
   };
   for (const contour of contours) {
     let distance = 0;

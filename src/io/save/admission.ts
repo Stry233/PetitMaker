@@ -1,12 +1,13 @@
 /** Structural admission shared by map decoding and history restoration. */
 import { CORNER_TRIMS, ROTATIONS, type CatalogItem, type Corners, type MacroCoord, type Rotation } from '../../core/model/types';
 import { isValidElevation } from '../../core/model/terrain-text';
-import { onItemGrid, resizedPosition } from '../../state/object-geometry';
+import { onItemGrid } from '../../state/object-geometry';
 import { isFiniteNumber } from '../../core/base/guards';
 import { isLandmarkItem } from '../../core/model/landmarks';
 import { getCatalogItem } from '../../state/catalog';
 import { currentCatalogId } from '../../config/catalog/retired-ids';
-import type { WrittenFootprints } from './footprints';
+import { standAtWrittenFootprint, writtenAtOtherFootprint, type WrittenFootprints } from './footprints';
+import { SPAN_MAX_LENGTH } from './limits';
 
 export const isValidRotation = (r: unknown): r is Rotation => (ROTATIONS as readonly unknown[]).includes(r);
 
@@ -31,11 +32,12 @@ function isValidObjectGeometry(item: CatalogItem, object: ObjectGeometryInput, b
   if (x < 0 || y < 0 || (bounds && (x >= bounds.width || y >= bounds.height))) return false;
   if (!isValidRotation(rotation) || !isValidElevation(elevation)) return false;
   return spanLength === undefined || (isFiniteNumber(spanLength) && Number.isInteger(spanLength) && spanLength >= 1
-    && (!bounds || spanLength <= Math.max(bounds.width, bounds.height)));
+    && spanLength <= SPAN_MAX_LENGTH && (!bounds || spanLength <= Math.max(bounds.width, bounds.height)));
 }
 
 /** An object record a decoder may place: its current catalog id and item, and where it stands. */
-interface AdmittedObject { catalogId: string; item: CatalogItem; position: MacroCoord }
+/** `resized` is set when the record was written at another footprint than its item's today. */
+interface AdmittedObject { catalogId: string; item: CatalogItem; position: MacroCoord; resized: boolean }
 
 /**
  * The one admission of an object record, in the save's wire shape (`x`, `y`, a corner suffix): a
@@ -58,10 +60,10 @@ export function admitSaveObject(raw: unknown, bounds: ImportBounds | undefined, 
   if (obj.corners !== undefined && typeof obj.corners !== 'string') return null;
   const geometry = { x: obj.x, y: obj.y, rotation: obj.rotation, elevation: obj.elevation === undefined ? 0 : obj.elevation, spanLength: obj.spanLength };
   if (!isValidObjectGeometry(item, geometry, bounds)) return null;
-  const at = { x: obj.x as number, y: obj.y as number };
-  const was = written(obj.catalogId);
-  if (!was) return { catalogId, item, position: at };
-  const spanLength = obj.spanLength as number | undefined;
-  const moved = resizedPosition({ catalogId, position: at, rotation: obj.rotation as Rotation, spanLength }, was, item);
-  return { catalogId, item, position: isValidObjectGeometry(item, { ...geometry, ...moved }, bounds) ? moved : at };
+  const read = {
+    writtenId: obj.catalogId, catalogId, position: { x: obj.x as number, y: obj.y as number },
+    rotation: obj.rotation as Rotation, spanLength: obj.spanLength as number | undefined,
+  };
+  const position = standAtWrittenFootprint(read, written, (at) => isValidObjectGeometry(item, { ...geometry, ...at }, bounds), item);
+  return { catalogId, item, position, resized: writtenAtOtherFootprint(read, written, item) };
 }

@@ -84,7 +84,6 @@ spec('BLUE-05', 'while the save step stands no key or rail button edits the open
   for (const id of ['history.undo', 'history.redo', 'selection.all', 'selection.delete', 'selection.cut', 'selection.paste', 'selection.rotate_cw', 'tool.smart']) {
     key(id);
     expect(now(), id).toEqual(before);
-    expect(store().deletePopover, id).toBeNull();
     expect(store().blueprintStep.at, id).toBe('save');
   }
   // The rail's buttons run the same bodies.

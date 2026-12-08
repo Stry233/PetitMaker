@@ -4,6 +4,7 @@
  * travel between the two (`explorer/UnfoldingShelf.tsx`); upright the panel unfolds by its handle
  * (`UprightBlueprintPanel.tsx`).
  */
+import type { MotionId } from '../../../design/motion/registry';
 import { ScaleProvider } from '../../../design/scale';
 import { helpTargetAttr } from '../../../session/help-targets';
 import { useFrameLayout } from '../../frame-layout';
@@ -54,13 +55,16 @@ function CarriedCopyOf({ model }: { model: BlueprintShelfModel }) {
   ) : null;
 }
 
+/** How the wide strip unfolds into its library and folds back. */
+export const BLUEPRINT_UNFOLD: MotionId = 'blueprint.library.unfold';
+
 /** The wide shelf: the strip and the explorer it unfolds into on one band (`UnfoldingShelf.tsx`). */
 function WideBlueprintShelf({ model }: { model: BlueprintShelfModel }) {
   const surface = useBarSurface('dark', { padRoot: false });
   const shelfChange = useShelfChange(model);
   return (
     <UnfoldingShelf surface={surface} unfolded={model.unfolded} change={shelfChange.change} changing={shelfChange.changing}
-      unfold="blueprint.library.unfold" arrange={{ motion: 'blueprint.library.arrange', view: explorerViewIn }}
+      unfold={BLUEPRINT_UNFOLD} arrange={{ motion: 'blueprint.library.arrange', view: explorerViewIn }}
       onPull={() => model.unfold(true)} attrs={{ ...helpTargetAttr('blueprint'), [BLUEPRINT_SHELF_ATTR]: '' }}>
       {(height) => (
         <>

@@ -4,7 +4,7 @@ import { downloadBlob, downloadJSON, exportFileName } from '../../io/export/down
 import { readImportText } from '../../io/import/read-blob';
 import { SUPPORTS_DOWNLOADS } from '../../platform/build/edition';
 import { dataUrlToBlob } from '../../platform/remote/data-url';
-import { parseKeybinds, serializeKeybinds } from '../../state/keymap/file';
+import { serializeKeybinds } from '../../state/keymap/file';
 import type { Overrides } from '../../state/keymap/resolve';
 import { useEditorStore } from '../../state/store';
 
@@ -37,8 +37,7 @@ export function downloadKeymap(overrides: Overrides): void {
   downloadJSON(serializeKeybinds(overrides), exportFileName(['keybinds'], 'json'));
 }
 
-/** A keybinds file as the keymap reads it; refused when the file cannot be read as text. */
-export async function readKeymapFile(file: Blob): Promise<ReturnType<typeof parseKeybinds> | { ok: false }> {
-  const text = await readImportText(file);
-  return text === null ? { ok: false } : parseKeybinds(text);
+/** A keybinds file's text, for `keymap.import`; null for a file past the import limit, which is never read. */
+export function readKeymapText(file: Blob): Promise<string | null> {
+  return readImportText(file);
 }

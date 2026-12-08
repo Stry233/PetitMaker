@@ -24,6 +24,7 @@ import { APP_NAME } from '../../i18n/terms/brand';
 import { isLocale, type Locale } from '../../core/model/locale';
 import { LOCALE_INFO } from '../../i18n/locale-info';
 import { localizedName } from '../../i18n/context';
+import { fillTokens } from '../../core/base/text';
 
 import identity from './01-identity.md?raw';
 import rulesSection from './02-rules.md?raw';
@@ -39,13 +40,6 @@ import districtLead from './13-district-lead.md?raw';
 import { BASE_SUPPORT, CHUNK_LOAD_LIMIT, CHUNK_SIZE, ELEVATION_MAX, GAME_NAME, layerNumber } from '../../core/game/profile';
 import { BUILDABLE_ZONES, fixedFeatures } from '../tools/game-terms';
 
-/** Replace all occurrences of {key} in template with the corresponding value. */
-function inject(template: string, vars: Record<string, string>): string {
-  return Object.entries(vars).reduce(
-    (s, [k, v]) => s.split(`{${k}}`).join(v),
-    template,
-  );
-}
 
 type TraitType = PlacementTrait['type'];
 
@@ -135,22 +129,22 @@ export function buildSystemPrompt(registry: RuleDispatcher, opts?: { uiLocale?: 
 
   // Sections assemble in file-number order; 10 and 11 are the summarizer and reply-draft prompts.
   const sections = [
-    inject(
+    fillTokens(
       identity,
       {
         elevMax: String(ELEVATION_MAX), topLayer: String(layerNumber(ELEVATION_MAX)),
         app: APP_NAME, game: GAME_NAME, buildable: BUILDABLE_ZONES, uiLanguage: LOCALE_INFO[uiLocale].englishName,
       },
     ),
-    inject(rulesSection, { rules, ...BANNERS }),
-    inject(traitsSection, { traits: traitLines() }),
-    inject(catalogSection, { catalog, chunk: String(CHUNK_SIZE), limit: String(CHUNK_LOAD_LIMIT) }),
+    fillTokens(rulesSection, { rules, ...BANNERS }),
+    fillTokens(traitsSection, { traits: traitLines() }),
+    fillTokens(catalogSection, { catalog, chunk: String(CHUNK_SIZE), limit: String(CHUNK_LOAD_LIMIT) }),
     designPrinciples,
-    inject(recipes, { supportWindow: String(BASE_SUPPORT.window), supportFrom: String(BASE_SUPPORT.fromLayer) }),
+    fillTokens(recipes, { supportWindow: String(BASE_SUPPORT.window), supportFrom: String(BASE_SUPPORT.fromLayer) }),
     trust,
     contentPolicy,
     // An elevation comfortably past the ceiling, for the example of an impossible request.
-    inject(workflow, { elevBeyond: String(ELEVATION_MAX + 4), fixedFeatures: fixedFeatures() }),
+    fillTokens(workflow, { elevBeyond: String(ELEVATION_MAX + 4), fixedFeatures: fixedFeatures() }),
   ];
 
   return sections.join('\n\n');

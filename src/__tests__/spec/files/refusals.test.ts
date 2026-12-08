@@ -17,7 +17,7 @@ const en = (key: Parameters<typeof translateFor>[1], params?: Record<string, str
 /** The toasts Import shows for a file that went no further than inspection. */
 async function refusalOf(body: BlobPart, name: string, type = ''): Promise<string[]> {
   const inspection: ImportInspection = await inspectImportFile(new File([body], name, { type }), name);
-  if (inspection.status === 'ready') throw new Error(`${name} was accepted`);
+  if (inspection.status === 'ready' || inspection.status === 'blueprints') throw new Error(`${name} was accepted`);
   return importToasts(inspection).map((t) => t.text);
 }
 
@@ -45,7 +45,7 @@ describe('a map file Import cannot open', () => {
   spec('FILE-13', 'refuses a file over the import limit and says it is too large', async () => {
     const huge = { type: 'application/json', size: MAX_IMPORT_BYTES + 1, text: async () => '{}' } as unknown as File;
     const inspection = await inspectImportFile(huge, 'huge.json');
-    expect(importToasts(inspection as Exclude<ImportInspection, { status: 'ready' }>).map((t) => t.text))
+    expect(importToasts(inspection as Exclude<ImportInspection, { status: 'ready' | 'blueprints' }>).map((t) => t.text))
       .toEqual([en('import.fail_too_large', { size: MAX_IMPORT_BYTES / (1024 * 1024) })]);
   });
 

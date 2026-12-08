@@ -14,7 +14,7 @@
   "iconColor": "#a15d8b",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 75,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

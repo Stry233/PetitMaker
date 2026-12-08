@@ -44,7 +44,7 @@ interface LandmarkInput {
    *  the side of a panel the walk arrives from. */
   hub: MacroCoord;
   /** Where terrain may be painted at all (the sculpt's zone reading). */
-  grass: Uint8Array;
+  paintable: Uint8Array;
   /** What must stay flat ground: the plaza, the road space, the buildings and their doorsteps. */
   flat: Uint8Array;
   /** Chebyshev distance from every cell to the nearest lot, reservation or coast — the same field
@@ -330,7 +330,7 @@ function bannerSearches(input: LandmarkInput): TierSearches {
         for (let i = 0; i < inside.length; i++) {
           const dry = t.water[i]! < 0;
           if (dry && t.tier[i]! >= tier) ring[i] = 1;
-          if (dry && t.tier[i] === tier && input.grass[i] === 1 && !input.flat[i]) inside[i] = 1;
+          if (dry && t.tier[i] === tier && input.paintable[i] === 1 && !input.flat[i]) inside[i] = 1;
         }
         made = {
           W: t.width, H: t.height, area, toward,
@@ -380,7 +380,7 @@ function fieldSearches(input: LandmarkInput): TierSearches {
           // The open-ground keep is the ground-level form's own: at 0 a field is cut into the town's
           // own floor, and what it leaves beside it must still be a road's width of ground. A raised
           // field stands on a terrace the streets already declined, so its ring is the test instead.
-          if (dry && t.tier[i] === tier && input.grass[i] === 1 && !input.flat[i]
+          if (dry && t.tier[i] === tier && input.paintable[i] === 1 && !input.flat[i]
             && (tier > 0 || input.clearance[i]! >= FIELD_KEEP)) inside[i] = 1;
         }
         made = {
@@ -534,7 +534,7 @@ function courtSearches(input: LandmarkInput): CourtSearches {
         for (let i = 0; i < inside.length; i++) {
           const dry = t.water[i]! < 0;
           if (dry && t.tier[i]! >= tier) ring[i] = 1;
-          if (dry && t.tier[i] === tier && input.grass[i] === 1 && !input.flat[i]) { inside[i] = 1; room++; }
+          if (dry && t.tier[i] === tier && input.paintable[i] === 1 && !input.flat[i]) { inside[i] = 1; room++; }
         }
         // Ground level faces nothing lower, so a court down there needs no ring above it — which is what
         // lets the form still land on a flat garden town.

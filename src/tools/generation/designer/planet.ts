@@ -109,11 +109,9 @@ function paintableMask(template: MapTemplate): Uint8Array {
  */
 export function cellTiers(
   template: MapTemplate, plan: CompositionPlan, paintable: Uint8Array = paintableMask(template),
+  inland: Int16Array = coastDistance(paintable, template.width, template.height),
 ): Int8Array {
   const W = template.width, H = template.height;
-  const seeds: number[] = [];
-  for (let i = 0; i < paintable.length; i++) if (!paintable[i]) seeds.push(i);
-  const inland = stepDistance(seeds, W, H, true);
   const out = new Int8Array(W * H);
   for (let i = 0; i < out.length; i++) {
     if (!paintable[i]) continue;
@@ -172,12 +170,16 @@ export function landMask(template: MapTemplate): Uint8Array {
 }
 
 /** The planet as every stage after the composition reads it, taken once per design: the buildable
- *  land (`landMask`), where terrain may be painted (`paintableMask`), each cell's realized tier
+ *  land (`landMask`), where terrain may be painted (`paintableMask`) and how far inland from it each
+ *  cell stands, each cell's realized tier
  *  (`cellTiers`) and the level road windows (`levelWindows`). The composition never changes after it
  *  is planned, so no stage rebuilds these, and none writes them: a stage that edits one copies it. */
 export interface PlanetReading {
   land: Uint8Array;
   paintable: Uint8Array;
+  /** How far inland each cell stands: its Chebyshev distance from the nearest cell `paintable`
+   *  refuses (`coastDistance`). */
+  inland: Int16Array;
   tiers: Int8Array;
   level: Uint8Array;
 }
@@ -188,15 +190,17 @@ export function readPlanet(
   template: MapTemplate, composition: CompositionPlan, land: Uint8Array = landMask(template),
 ): PlanetReading {
   const paintable = paintableMask(template);
-  const tiers = cellTiers(template, composition, paintable);
-  return { land, paintable, tiers, level: levelWindows(template, tiers) };
+  const inland = coastDistance(paintable, template.width, template.height);
+  const tiers = cellTiers(template, composition, paintable, inland);
+  return { land, paintable, inland, tiers, level: levelWindows(template, tiers) };
 }
 
-/** Chebyshev distance from the nearest unbuildable cell: how much support the ground can offer,
- *  three tiers per cell, exactly as the sculptor reads it. */
-export function coastDistance(land: Uint8Array, W: number, H: number): Int16Array {
+/** Chebyshev distance from the nearest cell `mask` leaves out: over the land, how much support the
+ *  ground can offer, `TIER_PER_CELL` tiers per cell; over the paintable mask, how far inland a cell
+ *  stands for the sculptor. */
+export function coastDistance(mask: Uint8Array, W: number, H: number): Int16Array {
   const seeds: number[] = [];
-  for (let i = 0; i < land.length; i++) if (!land[i]) seeds.push(i);
+  for (let i = 0; i < mask.length; i++) if (!mask[i]) seeds.push(i);
   return stepDistance(seeds, W, H, true);
 }
 

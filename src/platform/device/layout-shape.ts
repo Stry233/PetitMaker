@@ -1,7 +1,7 @@
 /** Which arrangement the interface takes, upright or wide, read from the device and the window. */
 import { raisesKeyboard } from '../input/text-entry';
 import { readInputEnv } from './input-mode';
-import { viewportSize } from './viewport-space';
+import { subscribeViewportSize, viewportSize } from './viewport-space';
 
 /** Which arrangement the interface takes: the upright one or the wide one. */
 export type LayoutShape = 'portrait' | 'landscape';
@@ -71,13 +71,13 @@ export function watchLayoutShape(onChange: (shape: LayoutShape) => void, initial
   const so = typeof screen !== 'undefined' ? screen.orientation : undefined;
   so?.addEventListener?.('change', update);
   window.addEventListener('orientationchange', update);
-  window.addEventListener('resize', update);
+  const offSize = subscribeViewportSize(update);
   window.addEventListener('focusin', update);
   window.addEventListener('focusout', update);
   return () => {
     so?.removeEventListener?.('change', update);
     window.removeEventListener('orientationchange', update);
-    window.removeEventListener('resize', update);
+    offSize();
     window.removeEventListener('focusin', update);
     window.removeEventListener('focusout', update);
   };

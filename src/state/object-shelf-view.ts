@@ -11,7 +11,7 @@ import { CATEGORY_BY_ID, SHELF_TABS, type ItemCategory, type ShelfTabEntry, type
 import { getCatalogByCategory, getCatalogItem, landmarkItems } from './catalog';
 import { searchCatalog, type SearchTerms } from './catalog-search';
 import { armedMacroOf, armedPicksOf, type EditModeInputs } from './editing/edit-mode';
-import { placesOneAtATime } from './object-geometry';
+import { paintsJoined, placesOneAtATime } from './object-geometry';
 
 /** A tab: its id, the short name a tab has room for and the categories its row holds. `menu.place_*`
  *  names a category as a placing verb ("Place building" in Chinese), a sentence where this is a label. */
@@ -158,6 +158,12 @@ export function brushBarRefusal(s: { editMode: EditModeInputs }, paints = true):
   if (armedMacroOf(s) !== null) return 'planting';
   if (armedPicksOf(s).some((id) => placesOneAtATime(getCatalogItem(id)))) return 'one-at-a-time';
   return paints ? null : 'row';
+}
+
+/** Whether the brush bar's spacing applies to what `s` has armed (EDIT-66): not to a joining fence,
+ *  which Paint lays on every cell of its shape so each piece joins the next (EDIT-69). */
+export function spacingApplies(s: { editMode: EditModeInputs }): boolean {
+  return !armedPicksOf(s).some((id) => paintsJoined(getCatalogItem(id)));
 }
 
 /** The card a reveal asked for, once the row it stands in is the one showing: a tab holding it, with

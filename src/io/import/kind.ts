@@ -1,8 +1,9 @@
 /**
  * What an imported file is, decided once for every import surface: a map (a share image or a map
  * save, whatever `file.ts:inspectImportFile` reads), a planet file, a blueprint file, a recorded game video,
- * or none of these. Videos are told by their first bytes, with the type and extension as a
- * fallback; JSON is told apart by its `format` field. Kinds this edition cannot import read as
+ * a zip of share pictures (`archive.ts`), or none of these. Videos and zips are told by their first bytes,
+ * with the type and extension as a fallback; JSON is told apart by its `format` field. A share image's
+ * code may hold blueprints rather than a map, which only its decode tells. Kinds this edition cannot import read as
  * `unknown`, so the offline edition keeps refusing planet files and videos as it always has.
  */
 import { SUPPORTS_JSON_FILES, SUPPORTS_VIDEO_IMPORT } from '../../platform/build/edition';
@@ -12,9 +13,9 @@ import { BLUEPRINT_FILE_FORMAT } from '../blueprint/format';
 import { ISO_FIRST_BOXES, opensEbml } from '../../pipelines/planet-scan/facts';
 import { readBlob } from './read-blob';
 
-export type ImportKind = 'map' | 'planet' | 'blueprint' | 'video' | 'unknown';
+export type ImportKind = 'map' | 'planet' | 'blueprint' | 'video' | 'archive' | 'unknown';
 /** `classifyImportFile`'s decision with a map told apart as a JSON save or a share image. */
-type ImportSource = 'map-save' | 'map-image' | 'planet' | 'blueprint' | 'video' | 'unknown';
+type ImportSource = 'map-save' | 'map-image' | 'planet' | 'blueprint' | 'video' | 'archive' | 'unknown';
 
 /** The recording containers the video picker offers by name as well as by type: macOS greys out
  *  files whose type it does not map to `video/*`, Matroska among them. */
@@ -24,13 +25,19 @@ export const VIDEO_ACCEPT = ['video/*', ...VIDEO_EXTENSIONS].join(',');
 const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp';
 /** What a JSON file picker offers, by name as well as by type. */
 export const JSON_ACCEPT = '.json,application/json';
-/** What the map picker offers: map images, then map and planet files where JSON is read, then game
- *  videos where they are read, so a picked one reaches its own window. */
+/** A zip of share pictures, by name as well as by type. */
+const ZIP_ACCEPT = '.zip,application/zip';
+/** What the map picker offers: map images and zips of share pictures, then map and planet files where
+ *  JSON is read, then game videos where they are read, so a picked one reaches its own window. */
 export const IMPORT_ACCEPT = [
   IMAGE_ACCEPT,
+  ZIP_ACCEPT,
   ...(SUPPORTS_JSON_FILES ? [JSON_ACCEPT] : []),
   ...(SUPPORTS_VIDEO_IMPORT ? [VIDEO_ACCEPT] : []),
 ].join(',');
+/** What the blueprint explorer's Import offers: share pictures and zips of them, and blueprint files
+ *  where JSON is read. */
+export const BLUEPRINT_ACCEPT = [IMAGE_ACCEPT, ZIP_ACCEPT, ...(SUPPORTS_JSON_FILES ? [JSON_ACCEPT] : [])].join(',');
 
 /** `ftyp` major brands of still images (HEIF, AVIF), which share the video container's layout. */
 const IMAGE_BRANDS = new Set(['heic', 'heix', 'heim', 'heis', 'mif1', 'msf1', 'avif', 'avis']);
@@ -65,6 +72,15 @@ function sniffVideo(head: Uint8Array): boolean {
   if (opensEbml(head)) return true;
   if (head.length < 8 || !ISO_FIRST_BOXES.has(ascii(head, 4, 8))) return false;
   return ascii(head, 4, 8) !== 'ftyp' || head.length < 12 || !IMAGE_BRANDS.has(ascii(head, 8, 12));
+}
+
+/** Whether `head` opens a zip archive: a local file header, or the end record an empty zip is alone. */
+function opensZip(head: Uint8Array): boolean {
+  return head.length >= 4 && head[0] === 0x50 && head[1] === 0x4b && ((head[2] === 3 && head[3] === 4) || (head[2] === 5 && head[3] === 6));
+}
+
+function namesZip(file: Blob, name: string): boolean {
+  return /\.zip$/i.test(name) || file.type === 'application/zip' || file.type === 'application/x-zip-compressed';
 }
 
 /** Whether `head` opens a JSON object, after an optional byte order mark and white space. */
@@ -113,8 +129,9 @@ const classified = (source: ImportSource, text: string | null = null): Classifie
 
 /** What `file` is with what was read of it; never throws. */
 export async function classifyImport(file: File | Blob, name = file instanceof File ? file.name : ''): Promise<ClassifiedImport> {
-  const head = SUPPORTS_VIDEO_IMPORT || SUPPORTS_JSON_FILES ? await readHead(file) : null;
+  const head = await readHead(file);
   if (SUPPORTS_VIDEO_IMPORT && head && sniffVideo(head)) return classified('video');
+  if (head ? opensZip(head) : namesZip(file, name)) return classified('archive');
   const json = isJsonFile(file, name) || (head !== null && opensJson(head));
   if (SUPPORTS_JSON_FILES && json) {
     let text: string | null = null;

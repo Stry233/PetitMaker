@@ -78,7 +78,9 @@ export function ImportDropZone({ dragOver: lit = false, busy, onClick, onFiles, 
             would be an invitation the surface cannot honour. */}
         <div style={{ ...roleFont('head'), color: skin.ink, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
           {busy && <Spinner size={18} />}
-          {busy ? t('import.busy') : label ?? t(EDITION_COPY.importPick ?? (onClick ? 'import.drop' : 'import.drop_only'))}
+          {/* In its own span, so the spinner arriving goes in beside an element, never beside a text
+              node a page translator may have replaced. */}
+          <span>{busy ? t('import.busy') : label ?? t(EDITION_COPY.importPick ?? (onClick ? 'import.drop' : 'import.drop_only'))}</span>
         </div>
         {SUPPORTS_CLIPBOARD && label === undefined && <div style={{ ...roleFont('note'), marginTop: 6, opacity: 0.8 }}>{t('import.paste_hint')}</div>}
       </motion.div>

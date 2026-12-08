@@ -7,7 +7,7 @@ import { useNameReveal } from '../../primitives/use-name-reveal';
 import { withBind } from '../../primitives/use-reveal';
 import { Disclosure, DisclosureStack } from '../../primitives/Disclosure';
 import { ScrollArea } from '../../primitives/ScrollArea';
-import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ActionButton, type ActionButtonProps } from '../../primitives/ActionButton';
 import { AnimatePresence, motion, useIsPresent, useReducedMotionConfig } from 'framer-motion';
 import { Icon } from '../parts/sprite';
@@ -97,7 +97,8 @@ interface SteerQueueProps {
   onRecall?: (steerSeq: number) => void;
 }
 
-export function SteerQueue({ steers, onRecall }: SteerQueueProps) {
+/** Memoised: the projection keeps `steers` while the log stands, and the panel renders every frame a turn streams. */
+export const SteerQueue = memo(function SteerQueue({ steers, onRecall }: SteerQueueProps) {
   const t = useT();
   const reduced = useReducedMotionConfig() === true;
   const [expanded, setExpanded] = useState(false);
@@ -172,7 +173,7 @@ export function SteerQueue({ steers, onRecall }: SteerQueueProps) {
       )}
     </div>
   );
-}
+});
 
 /** A leaving chip's cross takes no press: it is already on its way out. It names itself by `label`
  *  (`useNameReveal`). */

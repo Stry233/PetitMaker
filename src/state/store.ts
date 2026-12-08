@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createPrefsSlice, type PrefsSlice } from './slices/prefs';
 import { createShellSlice, type ShellSlice, type ModalId, type ShareSection } from './slices/shell';
+import { createTourSlice, type TourSlice } from './slices/tour';
 import { createEditSlice, type EditSlice } from './slices/edit';
 import { createEngineSlice, type EngineSlice } from './slices/engine';
 import { createAnnotationsSlice, type AnnotationsSlice } from './slices/annotations';
@@ -11,13 +12,13 @@ import { initialInputMode, readInputEnv } from '../platform/device/input-mode';
 
 export type { ModalId, ShareSection };
 
-// The store is eight independently-typed slices composed at one `create()` call. Each factory
+// The store is nine independently-typed slices composed at one `create()` call. Each factory
 // types its own `set`/`get` no wider than the fields it actually touches (see the cross-slice
 // `Deps` picks in `edit.ts`/`engine.ts`/`annotations.ts`), so a slice naming a field outside its
 // declared type is a compile error rather than a convention. `shell` declares no engine field at
 // all, which is the boundary a shell replaces. The check is the type system's, so a cast still
 // defeats it.
-export type EditorStore = PrefsSlice & ShellSlice & EditSlice & EngineSlice & AnnotationsSlice
+export type EditorStore = PrefsSlice & ShellSlice & TourSlice & EditSlice & EngineSlice & AnnotationsSlice
   & PlanetSessionSlice & RepairSessionSlice & BlueprintSlice;
 
 /** The state `batchStore`'s body writes into, published when the body returns; null outside a batch. */
@@ -36,7 +37,8 @@ export const useEditorStore = create<EditorStore>((publish, read, api) => {
   const startMode = initialInputMode(readInputEnv());
   return {
     ...createPrefsSlice(startMode)(set, get, api),
-    ...createShellSlice(startMode, batchStore)(set, get, api),
+    ...createShellSlice(startMode)(set, get, api),
+    ...createTourSlice(batchStore)(set, get, api),
     ...createEditSlice(set, get, api),
     ...createEngineSlice(set, get, api),
     ...createAnnotationsSlice(set, get, api),
