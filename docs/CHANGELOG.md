@@ -4,6 +4,12 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.584] - 2026-12-08
+
+### Fixed
+
+- Fixed some ramps in maps made with earlier versions being left, once the map was opened, where their lower end runs past the ground below onto a lower step. They are now repaired with the map's other problems and placed where they fit.
+
 ## [2.3.568] - 2026-12-08
 
 ### Added

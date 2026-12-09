@@ -13,6 +13,7 @@ import { holdsBase, holdsPlanetTerrain } from '../core/model/template';
 import { TerrainType, type GridState, type MacroCoord, type ValidationError } from '../core/model/types';
 import { cellKey, rectsOverlap, type Rect } from '../core/grid/rect';
 import { GRIDS } from '../core/game/profile';
+import { traitPlacementRule } from './placement';
 import { getCatalogItem } from '../state/catalog';
 import { objectRect } from '../state/object-geometry';
 import { entriesCovering, getObjectIndex } from '../state/object-index';
@@ -111,9 +112,13 @@ export function standingViolations(state: GridState, rules: RuleDispatcher, ids:
       : [];
     const probe = over.length > 0 ? viewWithout(state, over) : state;
     // Judged where it stands as the rules judge an object re-described in place: lifted by its own
-    // stroke, so it is no overlap with itself and its load is credited as a move's.
-    const errors = rules.validatePreCommand(rules.resolve(placeObjectCommand(o), probe), probe, { lifted: new Map([[id, o]]) });
-    const refused = (errors.find((e) => !OVERLAP_RULES.has(e.ruleId)) ?? errors[0])?.ruleId;
+    // stroke, so it is no overlap with itself and its load is credited as a move's. A standing object
+    // resolves to itself, so one the resolve step snaps elsewhere (a ramp or bridge whose site no
+    // longer holds it) does not stand where it is, however well the snapped spot would hold it.
+    const cmd = placeObjectCommand(o);
+    const landed = rules.resolve(cmd, probe);
+    const errors = landed === cmd ? rules.validatePreCommand(cmd, probe, { lifted: new Map([[id, o]]) }) : [];
+    const refused = landed !== cmd ? traitPlacementRule.id : (errors.find((e) => !OVERLAP_RULES.has(e.ruleId)) ?? errors[0])?.ruleId;
     const reason = refused ?? (landmarks.some((l) => rectsOverlap(l, r)) ? UNDER_LANDMARK : flagged.find((f) => rectsOverlap(f.box, r))?.rule);
     if (reason) out.set(id, reason);
   }

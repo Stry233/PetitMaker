@@ -30,6 +30,23 @@ function underAnchor(state: GridState): { x: number; y: number }[] {
   return out;
 }
 
+/** The top-left of a `w` by `h` buildable block with no terrain, far from the landmarks. */
+function openBlock(state: GridState, w: number, h: number): { x: number; y: number } {
+  const anchor = templateAnchor(state.template)!;
+  for (let y = 2; y + h < state.template.height - 2; y++) {
+    for (let x = 2; x + w < state.template.width - 2; x++) {
+      if (Math.abs(x - anchor.x) < 30 && Math.abs(y - anchor.y) < 30) continue;
+      let open = true;
+      for (let dy = 0; dy < h && open; dy++) for (let dx = 0; dx < w && open; dx++) {
+        const c = state.cells[y + dy]![x + dx]!;
+        open = isBuildableZone(c.zone) && !c.terrain;
+      }
+      if (open) return { x, y };
+    }
+  }
+  throw new Error('no open block');
+}
+
 /** A buildable cell with no terrain on it or beside it, far from the landmarks. */
 function openCell(state: GridState): { x: number; y: number } {
   const anchor = templateAnchor(state.template)!;
@@ -96,6 +113,21 @@ describe('clearUnderLandmarks', () => {
       .toEqual(expect.arrayContaining([sea, peak]));
     expect(report.objects).toEqual([expect.objectContaining({ issue: 'invalid', rule: 'V-ZONE-01', object: expect.objectContaining({ id: 'afloat' }) })]);
     expect(isLegalMap(state, createDefaultRegistry())).toBe(true);
+  });
+
+  it('takes off a ramp whose run no longer lies on one level, though another spot near it would hold it', () => {
+    const state = hexia();
+    const at = openBlock(state, 12, 7);
+    // Tiers stepping down westward, 3 | 2 2 | 1 1 1 1 ...: a ramp facing west from the 3 tier runs
+    // over the 2 tier and on down to the 1 tier, while the 1-2 cliff beside it could hold one.
+    for (let dy = 0; dy < 7; dy++) for (let dx = 0; dx < 12; dx++) {
+      state.cells[at.y + dy]![at.x + dx]!.terrain = { type: TerrainType.Mountain, elevation: dx >= 8 ? 3 : dx >= 6 ? 2 : 1 };
+    }
+    state.objects.set('ramp', { id: 'ramp', catalogId: 'ramp-retro-steps', position: { x: at.x + 5, y: at.y + 2 }, rotation: 270, elevation: 3 });
+
+    const cleared = clearUnderLandmarks(state, createDefaultRegistry());
+    expect(cleared.report!.objects).toEqual([expect.objectContaining({ issue: 'invalid', rule: 'V-PLACE-TRAIT', object: expect.objectContaining({ id: 'ramp' }) })]);
+    expect(state.objects.has('ramp')).toBe(false);
   });
 
   it('sets every cell back to its template\'s terrain and plans every object afresh when the rules still fail after the settle', () => {
