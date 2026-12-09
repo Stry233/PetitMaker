@@ -1097,6 +1097,7 @@ export const ru = {
   'export.btn_export': 'Экспорт изображения',
   'export.btn_cancel': 'Отмена',
   'export.exporting': 'Готовим изображение…',
+  'export.tap_to_save': 'Изображение готово, нажмите, чтобы сохранить',
   'export.progress': 'Сборка изображения, {percent}%',
   'export.tok_date': 'Дата',
   'export.tok_time': 'Время',

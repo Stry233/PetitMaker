@@ -6,6 +6,7 @@ import { parseArgs } from '../core/json';
 import { PROVIDER_SILENCE } from '../core/errors';
 import { streamFailureEvent } from './http-failure';
 import type { AdapterRequest } from '../core/adapter';
+import { fnv1a } from '../../core/base/hash';
 
 type Input = OpenAI.Responses.ResponseInput;
 type Output = Extract<OpenAI.Responses.ResponseOutputItem, { type: 'message' | 'reasoning' | 'function_call' }>;
@@ -48,6 +49,12 @@ function responsesInput(messages: ProviderMessage[], sameModel: boolean): Input 
   return input;
 }
 
+/** The key OpenAI routes a request's cache by: one per job, from what every request of the job
+ *  begins with, so its requests reach the machine that holds their prefix. */
+function cacheKey(req: AdapterRequest): string {
+  return `petit-${fnv1a(req.system + JSON.stringify(req.messages[0] ?? null))}`;
+}
+
 export async function* streamResponses(
   client: OpenAI, req: AdapterRequest, signal: AbortSignal, apiKey: string,
 ): AsyncGenerator<StreamEvent> {
@@ -61,6 +68,7 @@ export async function* streamResponses(
       tools: req.tools.map((tool) => ({ type: 'function' as const, name: tool.name, description: tool.description, parameters: tool.parameters, strict: false })),
       ...(req.thinking?.effort ? { reasoning: { effort: req.thinking.effort as OpenAI.ReasoningEffort, summary: 'auto' as const } } : req.capabilities?.reasoning ? { reasoning: { summary: 'auto' as const } } : {}),
       store: false,
+      prompt_cache_key: cacheKey(req),
       include: ['reasoning.encrypted_content'],
       ...(req.maxOutputTokens !== undefined ? { max_output_tokens: req.maxOutputTokens } : {}),
       stream: true,
@@ -101,7 +109,10 @@ export async function* streamResponses(
           t: 'done', stop: event.type === 'response.incomplete' ? 'length' : final.length ? 'tool-calls' : 'stop',
           final, raw: { dialect: 'responses', output: response.output },
           ...(response.usage ? {
-            usage: { input: response.usage.input_tokens, output: response.usage.output_tokens, cacheRead: response.usage.input_tokens_details.cached_tokens },
+            usage: {
+              input: response.usage.input_tokens, context: response.usage.input_tokens,
+              output: response.usage.output_tokens, cacheRead: response.usage.input_tokens_details.cached_tokens,
+            },
           } : {}),
         };
         return;

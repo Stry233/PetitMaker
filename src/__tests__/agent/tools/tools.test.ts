@@ -640,7 +640,7 @@ describe('rejection diagnostics', () => {
     expect(pavilion.width).not.toBe(pavilion.height);
     // Turned 90 degrees the footprint at (10,10) spans width x height swapped.
     const inRotated = { x: 10 + pavilion.height - 2, y: 10 + pavilion.width - 1 };
-    const inUnrotatedOnly = { x: 10 + pavilion.width - 1, y: 10 };
+    const inUnrotatedOnly = { x: 10, y: 10 + pavilion.height - 1 };
     for (const at of [inRotated, inUnrotatedOnly]) {
       const r = await executeToolCall(call('place_object', { catalogId: 'other-medium-trading-rack', ...at }), s.deps);
       expect(r.isError).toBe(false);

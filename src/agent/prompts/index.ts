@@ -19,7 +19,8 @@ import { TRAIT_DESCRIPTIONS } from '../../rules/placement';
 import { BANNERS } from '../tools/feedback';
 import { getAllItems } from '../../state/catalog';
 import { NEIGHBORS } from '../../config/neighbors';
-import type { CatalogItem, PlacementTrait } from '../../core/model/types';
+import type { CatalogItem } from '../../core/model/types';
+import { CATALOG_DIGEST_OVER, TRAIT_FIELDS, categoryDigest, categoryLines } from '../tools/catalog-lines';
 import { APP_NAME } from '../../i18n/terms/brand';
 import { isLocale, type Locale } from '../../core/model/locale';
 import { LOCALE_INFO } from '../../i18n/locale-info';
@@ -41,25 +42,6 @@ import { BASE_SUPPORT, CHUNK_LOAD_LIMIT, CHUNK_SIZE, ELEVATION_MAX, GAME_NAME, l
 import { BUILDABLE_ZONES, fixedFeatures } from '../tools/game-terms';
 
 
-type TraitType = PlacementTrait['type'];
-
-/** How CATALOG writes the fields of a trait that has any: `form` names them as TRAITS lists the
- *  trait, `of` writes one item's values. */
-const TRAIT_FIELDS: { [K in TraitType]?: { form: string; of(t: Extract<PlacementTrait, { type: K }>): string } } = {
-  waterSpan: { form: 'min-max', of: (t) => `${t.min}-${t.max}` },
-  heightDrop: { form: 'layers', of: (t) => `${t.layers}` },
-  exclusionRadius: { form: 'radius', of: (t) => `${t.radius}` },
-  groundZones: {
-    form: 'grass/sand/across',
-    of: (t) => [t.onGrass && 'grass', t.onSand && 'sand', t.acrossBoundary && 'across'].filter(Boolean).join('/'),
-  },
-};
-
-function traitStr(t: PlacementTrait): string {
-  const fields = TRAIT_FIELDS[t.type] as { of(t: PlacementTrait): string } | undefined;
-  return fields ? `${t.type} ${fields.of(t)}` : t.type;
-}
-
 /** One line per registered trait: the name as CATALOG writes it, the trait's own description, and
  *  the assistant's advice where it has any. */
 function traitLines(): string {
@@ -71,32 +53,6 @@ function traitLines(): string {
     .join('\n');
 }
 
-/** What items of one kind share: footprint, traits, cap and whether they turn. */
-function itemKind(i: CatalogItem): string {
-  const traits = i.traits.map(traitStr).join('+') || 'none';
-  const max = i.maxCount !== undefined ? ` max=${i.maxCount}` : '';
-  return `${i.width}x${i.height}, ${traits}${max}${i.rotatable ? ' rotatable' : ''}`;
-}
-
-/** An item's English name where it says more than its id ("Deep Blue Flight Route Print" for
- *  print-flight-blue-route), else nothing: most ids already read as their names. */
-function nameBeyondId(i: CatalogItem): string {
-  const idWords = new Set(i.id.toLowerCase().split('-'));
-  const extra = i.name.en.toLowerCase().split(/[^a-z]+/).filter((w) => w && !idWords.has(w));
-  return extra.length > 0 ? ` "${i.name.en}"` : '';
-}
-
-/** A category's items grouped by kind, one line per kind, each id with its load: most of a category
- *  shares one kind, so the kind is said once instead of once per item. */
-function categoryLines(items: readonly CatalogItem[]): string {
-  const kinds = new Map<string, string[]>();
-  for (const i of items) {
-    const ids = kinds.get(itemKind(i)) ?? [];
-    ids.push(`${i.id}=${i.loadUnknown ? '?' : Math.round(i.loadValue)}${nameBeyondId(i)}`);
-    kinds.set(itemKind(i), ids);
-  }
-  return [...kinds].map(([kind, ids]) => `  (${kind}): ${ids.join(' ')}`).join('\n');
-}
 
 /** Whose home each neighbour's house is, named in English and the interface language, so that a
  *  request naming a neighbour finds their house; their tastes stay in the neighbors skill. */
@@ -117,7 +73,9 @@ export function buildSystemPrompt(registry: RuleDispatcher, opts?: { uiLocale?: 
     byCat.set(item.category, list);
   }
   const catalog = [...byCat.entries()]
-    .map(([cat, items]) => `${cat.toUpperCase()}:\n${categoryLines(items)}`)
+    .map(([cat, items]) => (items.length > CATALOG_DIGEST_OVER
+      ? `${cat.toUpperCase()} (${items.length} items; get_catalog_item with category "${cat}" lists them all):\n${categoryDigest(items)}`
+      : `${cat.toUpperCase()}:\n${categoryLines(items)}`))
     .concat(neighborHomes(uiLocale))
     .join('\n');
 

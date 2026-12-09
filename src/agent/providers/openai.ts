@@ -141,6 +141,7 @@ interface CallBuffer { callId: string; name: string; args: string }
 function usageOf(u: OpenAI.CompletionUsage): Usage {
   return {
     input: u.prompt_tokens,
+    context: u.prompt_tokens,
     output: u.completion_tokens,
     cacheRead: u.prompt_tokens_details?.cached_tokens ?? undefined,
   };
@@ -307,6 +308,8 @@ export function createOpenAIAdapter(opts: { apiKey: string; baseUrl?: string; pr
     defaultHeaders: { ...NO_TELEMETRY_HEADERS, ...(anonymous ? { Authorization: null } : {}) },
   });
   const reasoningFields = opts.quirks.reasoningFields ?? [];
+  const chatPath = opts.baseUrl === undefined ? undefined : opts.quirks.chatPath?.[opts.baseUrl];
+  const requestOpts = (signal: AbortSignal) => (chatPath === undefined ? { signal } : { signal, path: chatPath });
   const imageInToolResult = opts.quirks.imageInToolResult;
   const streamUsage = opts.quirks.streamUsage === true;
   // Per adapter instance, so two turns never mint the same id for their id-less tool calls.
@@ -338,13 +341,13 @@ export function createOpenAIAdapter(opts: { apiKey: string; baseUrl?: string; pr
     try {
       return await client.chat.completions.create(
         askUsage ? { ...params, stream_options: { include_usage: true } } : params,
-        { signal },
+        requestOpts(signal),
       );
     } catch (err) {
       // Usage is a statistic and the refusal would otherwise cost the whole turn.
       if (!askUsage || signal.aborted || !refusesStreamOptions(err)) throw err;
       usageParamRefused = true;
-      return client.chat.completions.create(params, { signal });
+      return client.chat.completions.create(params, requestOpts(signal));
     }
   }
 
@@ -381,7 +384,7 @@ export function createOpenAIAdapter(opts: { apiKey: string; baseUrl?: string; pr
   async function* unstreamed(
     params: OpenAI.ChatCompletionCreateParamsNonStreaming, toolNames: ReadonlySet<string>, signal: AbortSignal,
   ): AsyncGenerator<StreamEvent> {
-    const res = await client.chat.completions.create(params, { signal });
+    const res = await client.chat.completions.create(params, requestOpts(signal));
     const choice = res.choices[0];
     if (!choice) {
       yield { t: 'error', error: classify({ message: PROVIDER_SILENCE }) };

@@ -200,7 +200,7 @@ describe('files from other versions', () => {
   }
 
   for (const rotation of [0, 90, 180, 270] as const) {
-    spec('FILE-35', `opens a map file written before the Omni-Gallery lost a row, turned ${rotation} degrees, with it on its earlier ground`, async () => {
+    spec('FILE-35', `opens a map file written before the Omni-Gallery lost a row, turned ${rotation} degrees, centred where it stood`, async () => {
       const pavilion = getCatalogItem('facility-pavilion')!;
       __setCatalogItem({ ...pavilion, width: 6, height: 5 });
       let file: string, before: ReturnType<typeof objectRect>;
@@ -219,10 +219,8 @@ describe('files from other versions', () => {
       const o = [...opened.state.objects.values()].find((v) => v.catalogId === pavilion.id)!;
       const now = objectRect(o);
       expect([now.w, now.h]).toEqual(rotation % 180 === 0 ? [pavilion.width, pavilion.height] : [pavilion.height, pavilion.width]);
-      expect(now.x).toBeGreaterThanOrEqual(before.x);
-      expect(now.y).toBeGreaterThanOrEqual(before.y);
-      expect(now.x + now.w).toBeLessThanOrEqual(before.x + before.w);
-      expect(now.y + now.h).toBeLessThanOrEqual(before.y + before.h);
+      expect(Math.abs(now.x + now.w / 2 - (before.x + before.w / 2))).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(now.y + now.h / 2 - (before.y + before.h / 2))).toBeLessThanOrEqual(0.5);
     });
   }
 

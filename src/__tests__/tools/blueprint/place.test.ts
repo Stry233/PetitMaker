@@ -436,7 +436,7 @@ describe('turnBody: a turned blueprint turns its cells, cuts and objects', () =>
     };
     const turned = turnBody(body, 1);
     expect(turned.objects).toEqual([
-      { catalogId: PAVILION, x: 3, y: 1, rotation: 90, rise: 0 },
+      { catalogId: PAVILION, x: 1, y: 1, rotation: 90, rise: 0 },
       { catalogId: BRIDGE, x: 0, y: 0, rotation: 90, rise: 1, spanLength: 4 },
     ]);
     for (const q of [1, 2, 3]) {

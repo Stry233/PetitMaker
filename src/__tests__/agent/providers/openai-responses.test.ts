@@ -36,6 +36,20 @@ describe('Responses tool transport', () => {
     expect(result[3]).toMatchObject({ t: 'done', stop: 'tool-calls', final: [{ callId: 'call_1', args: { x: 3 } }], raw: { dialect: 'responses', output: [reasoning, fn] }, usage: { input: 30, output: 10, cacheRead: 4 } });
     expect(create.mock.calls[0]![0]).toMatchObject({ store: false, stream: true, include: ['reasoning.encrypted_content'], reasoning: { effort: 'high', summary: 'auto' }, tools: [{ type: 'function', strict: false }] });
   });
+  it('sends one cache key for every request of a job and another for another job', async () => {
+    const keyOf = async (messages: ProviderMessage[]): Promise<unknown> => {
+      create.mockClear();
+      create.mockResolvedValue(events([]));
+      await collect({ ...req, messages });
+      return (create.mock.calls[0]![0] as { prompt_cache_key?: unknown }).prompt_cache_key;
+    };
+    const order: ProviderMessage = { role: 'user', text: 'build a pond' };
+    const first = await keyOf([order]);
+    const later = await keyOf([order, { role: 'assistant', text: 'ok', toolCalls: [] }, { role: 'user', text: 'go on' }]);
+    expect(typeof first).toBe('string');
+    expect(later).toBe(first);
+    expect(await keyOf([{ role: 'user', text: 'plant trees' }])).not.toBe(first);
+  });
   it('replays same-model reasoning and call IDs, then all results before tool images', async () => {
     const messages: ProviderMessage[] = [
       { role: 'assistant', text: '', toolCalls: [{ callId: 'call_1', name: 'paint_terrain', args: { x: 3 } }], raw: { dialect: 'responses', output: [reasoning, fn] } },

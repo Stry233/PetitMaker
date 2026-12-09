@@ -143,6 +143,9 @@ export interface Quirks {
   imageInToolResult: boolean;
   /** The i18n key of the hint beside the model field, where the platform's model ids need one. */
   modelHintKey?: I18nKey;
+  /** A chat completions path in place of the SDK's, by host: where a host's preflight for the plain
+   *  path carries no CORS headers but one for this path does, so a browser can call it. */
+  chatPath?: Readonly<Record<string, string>>;
   /** Whether a turn of `model` goes over the Responses protocol rather than chat completions. */
   responses?: (model: string, caps: ModelCapabilities | undefined) => boolean;
   /** Whether `model` caps its reply with `max_completion_tokens`, where `max_tokens` serves the rest. */
@@ -212,6 +215,7 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
     thinkingWire: 'toggle',
     catalogSources: ['zai', 'zhipuai'],
     baseUrls: ['https://api.z.ai/api/paas/v4', 'https://open.bigmodel.cn/api/paas/v4'],
+    chatPath: { 'https://open.bigmodel.cn/api/paas/v4': '/chat/completions/' },
     reasoningFields: ['reasoning_content', 'reasoning'],
     vision: { guess: () => false },
   },

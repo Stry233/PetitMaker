@@ -1,7 +1,7 @@
 import * as PIXI from 'pixi.js-legacy';
 import type { IconArt } from '../../../assets/icon-urls';
 import { holdFailedImage } from '../../../platform/async/art-retry';
-import { frameCanvas, iconCut, loadIconPicture, type IconPicture } from '../../shared/icon/icon-picture';
+import { frameCanvas, iconCut, loadIconPicture, onLateCuts, type IconPicture } from '../../shared/icon/icon-picture';
 import { sampleIconRGB } from '../../shared/icon/icon-sampling';
 
 const _iconTexCache = new Map<string, PIXI.Texture>();
@@ -113,6 +113,15 @@ const _frameTexCache = new Map<IconArt, Map<number, PIXI.Texture>>();
  * the LOD pass then swaps in the bucket's. A cut whose atlas failed to decode stays empty and is never
  * retried: the atlas is in the bundle, and decoding it again fails the same way.
  */
+// A packed icon's texture is made on its cut's canvas, which a late atlas fills in place.
+onLateCuts((arts) => {
+  for (const art of arts) {
+    const tex = _cutTexCache.get(art);
+    if (tex && !tex.baseTexture.destroyed) (tex.baseTexture.resource as PIXI.CanvasResource).update();
+  }
+  _iconLodVersion++;
+});
+
 function frameTexture(art: IconArt, bucket: number): PIXI.Texture {
   const cut = iconCut(art);
   if (!cut) {

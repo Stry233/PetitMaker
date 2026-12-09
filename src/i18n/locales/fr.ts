@@ -995,6 +995,7 @@ export const fr = {
   'export.btn_export': "Exporter l'image",
   'export.btn_cancel': 'Annuler',
   'export.exporting': "Préparation de votre image…",
+  'export.tap_to_save': 'Image prête, touchez pour enregistrer',
   'export.progress': "Composition de l'image, {percent}%",
   'export.tok_date': 'Date',
   'export.tok_time': 'Heure',

@@ -1,5 +1,5 @@
 import {
-  compactionSummary, earlierMapContext, earlierRead, gateWords, noResultRecorded, orderMessage, playbookStillLoaded, skippedCallResult,
+  compactionSummary, earlierMapContext, earlierRead, olderResult, gateWords, meterLine, noResultRecorded, orderMessage, playbookStillLoaded, skippedCallResult,
 } from './nudges';
 import { languageCue } from './language-cue';
 import type { SessionLog } from './log';
@@ -7,6 +7,7 @@ import { eventsOf } from './log';
 import { DROPPED_STOPS, estimateTokens } from './types';
 import type { GateAnswer, SessionEvent } from './types';
 import { OccurrenceScan, occurrenceKey } from './occurrence';
+import { fnv1a } from '../../core/base/hash';
 
 export type ProviderMessage =
   | { role: 'user'; text: string; images?: string[] }
@@ -21,6 +22,8 @@ interface ProjectOptions {
   /** Projects only the events before this seq (compaction events always count), the prefix a
    *  compaction evicts. */
   beforeSeq?: number;
+  /** The job's turn limit; when given, each turn of the latest order ends its results with the meter line. */
+  maxTurns?: number;
 }
 
 
@@ -35,9 +38,17 @@ function withLanguageCue(message: string, userWords: string): string {
 
 /** An earlier order's map context or read longer than this many characters replays as a one-line stand-in. */
 const EARLIER_READ_KEPT_CHARS = 400;
+/** The job's latest results longer than the head replay whole; older ones shorten this many at a time. */
+const RESULTS_KEPT = 12;
+const RESULT_BATCH = 8;
+const RESULT_HEAD_CHARS = 300;
 
 /** Provider message plus whether it starts an exchange group kept atomically during trimming. */
-interface Tagged { message: ProviderMessage; opensGroup: boolean }
+interface Tagged {
+  message: ProviderMessage; opensGroup: boolean;
+  /** For an assistant turn, the context its own request carried as the provider counted it. */
+  context?: number;
+}
 
 /** Projects the log into a replay-safe, compacted and budgeted provider message sequence. */
 export function deriveMessages(log: SessionLog, opts: ProjectOptions): ProviderMessage[] {
@@ -49,10 +60,10 @@ export function deriveMessages(log: SessionLog, opts: ProjectOptions): ProviderM
 export function projectRequest(log: SessionLog, opts: ProjectOptions): { messages: ProviderMessage[]; total: number } {
   const { beforeSeq } = opts;
   const events = beforeSeq === undefined ? eventsOf(log) : eventsOf(log).filter((e) => e.kind === 'compaction' || e.seq < beforeSeq);
-  const tagged = buildTagged(events);
+  const tagged = buildTagged(events, opts.maxTurns);
   const groups = groupBy(tagged);
-  const { windowed, total } = applyBudget(groups, opts);
-  const messages = keepLatestImageOnly(windowed);
+  const { windowed, total } = applyBudget(groups, opts, measuredTotal(log, tagged, opts));
+  const messages = keepRecentPictures(windowed);
   return {
     messages: opts.appendSystemNote === undefined ? messages : [...messages, { role: 'user', text: opts.appendSystemNote }],
     total,
@@ -64,7 +75,7 @@ export function rawIsAllFrom(log: SessionLog, model: string): boolean {
   return eventsOf(log).every((e) => e.kind !== 'assistant' || e.raw === undefined || e.rawModel === model);
 }
 
-function buildTagged(events: readonly SessionEvent[]): Tagged[] {
+function buildTagged(events: readonly SessionEvent[], maxTurns?: number): Tagged[] {
   const compaction = latestCompaction(events);
   const retainedFromSeq = compaction?.retainedFromSeq ?? 0;
   const kept = events.filter((e) => e.seq >= retainedFromSeq && e.kind !== 'compaction');
@@ -113,11 +124,24 @@ function buildTagged(events: readonly SessionEvent[]): Tagged[] {
   // loaded skills stay. The stand-ins change the prefix once per order, never within a job.
   const latestOrderSeq = kept.reduce((seq, e) => (e.kind === 'order' ? e.seq : seq), 0);
   const earlier = (seq: number): boolean => seq < latestOrderSeq;
+  // Within the job, results beyond the latest few keep only their head: what landed or what a read
+  // found was acted on by the calls after it. They shorten a batch at a time, so the replayed
+  // prefix changes once every batch rather than on every call. Skills and failures stay whole.
+  const long = (r: Extract<SessionEvent, { kind: 'toolResult' }>): boolean => !earlier(r.seq) && !r.isError && r.detail?.skill === undefined && r.content.length > RESULT_HEAD_CHARS;
+  const longSeqs = kept.filter((e): e is Extract<SessionEvent, { kind: 'toolResult' }> => e.kind === 'toolResult' && long(e)).map((e) => e.seq);
+  const shortened = new Set(longSeqs.slice(0, Math.floor(Math.max(0, longSeqs.length - RESULTS_KEPT) / RESULT_BATCH) * RESULT_BATCH));
   const replayed = (r: Extract<SessionEvent, { kind: 'toolResult' }>): string => (
     earlier(r.seq) && r.write !== true && !r.isError && r.detail?.skill === undefined && r.content.length > EARLIER_READ_KEPT_CHARS
-      ? earlierRead() : r.content);
+      ? earlierRead() : shortened.has(r.seq) ? olderResult(r.content.slice(0, RESULT_HEAD_CHARS)) : r.content);
 
+  const meter = { turn: 0, input: 0, cached: 0, output: 0 };
   for (const e of kept) {
+    if (e.kind === 'assistant' && !earlier(e.seq)) {
+      meter.turn++;
+      meter.input += e.usage?.input ?? 0;
+      meter.cached += e.usage?.cacheRead ?? 0;
+      meter.output += e.usage?.output ?? 0;
+    }
     if (e.kind === 'order') {
       const context = earlier(e.seq) && e.mapContext.length > EARLIER_READ_KEPT_CHARS ? earlierMapContext() : e.mapContext;
       const text = withLanguageCue(orderMessage(context, e.text), e.text);
@@ -138,10 +162,12 @@ function buildTagged(events: readonly SessionEvent[]): Tagged[] {
       const toolCalls: ToolCall[] = e.parts
         .filter((p): p is Extract<typeof p, { kind: 'tool' }> => p.kind === 'tool' && p.argsDone)
         .map((p) => ({ callId: p.callId, name: p.name, args: p.input }));
-      const assistantMessage: ProviderMessage = e.raw === undefined
+      // An earlier order's reasoning goes: thinking providers want it back only within the tool
+      // chain of the request it answered, and the replayed prefix already changes at the order.
+      const assistantMessage: ProviderMessage = e.raw === undefined || earlier(e.seq)
         ? { role: 'assistant', text, toolCalls }
         : { role: 'assistant', text, toolCalls, raw: e.raw };
-      tagged.push({ message: assistantMessage, opensGroup: false });
+      tagged.push({ message: assistantMessage, opensGroup: false, ...(e.usage?.context !== undefined ? { context: e.usage.context } : {}) });
 
       if (toolCalls.length > 0) {
         const results: ToolResultEntry[] = toolCalls.map((call) => {
@@ -155,10 +181,15 @@ function buildTagged(events: readonly SessionEvent[]): Tagged[] {
             }
             return { callId: call.callId, name: call.name, content: noResultRecorded(), isError: true };
           }
-          return r.image === undefined
+          // An earlier order's picture no longer shows the map, and the prefix already changes there.
+          return r.image === undefined || earlier(r.seq)
             ? { callId: r.callId, name: r.name, content: replayed(r), isError: r.isError }
             : { callId: r.callId, name: r.name, content: replayed(r), isError: r.isError, image: r.image };
         });
+        const last = results[results.length - 1];
+        if (maxTurns !== undefined && !earlier(e.seq) && e.usage !== undefined && last !== undefined) {
+          last.content += `\n${meterLine({ ...meter, maxTurns, context: e.usage.context ?? e.usage.input })}`;
+        }
         tagged.push({ message: { role: 'tool', results }, opensGroup: false });
 
         // Typed gate answers replay as user context immediately after the call result.
@@ -195,18 +226,52 @@ function groupBy(tagged: Tagged[]): ProviderMessage[][] {
   return groups;
 }
 
+/** What one replayed map picture (1024 px on its long side) costs a request, at the dearest of the
+ *  providers' image tokenizers; the text estimate cannot see it. */
+const PICTURE_TOKENS = 1600;
+
+const pictureCount = (m: ProviderMessage): number => (m.role === 'tool' ? m.results.filter((r) => r.image !== undefined).length : 0);
+
 function messageText(m: ProviderMessage): string {
   if (m.role === 'user') return m.text;
   if (m.role === 'assistant') return m.text + m.toolCalls.map((c) => JSON.stringify(c.args)).join('');
   return m.results.map((r) => r.content).join('');
 }
 
-function applyBudget(groups: ProviderMessage[][], opts: ProjectOptions): { windowed: ProviderMessage[]; total: number } {
+const messageCost = (m: ProviderMessage, estimate: (text: string) => number): number => estimate(messageText(m)) + pictureCount(m) * PICTURE_TOKENS;
+
+/** The digest of the messages each log's latest request carried, before the loop's note. */
+const sentDigests = new WeakMap<SessionLog, string>();
+const digestOf = (messages: readonly ProviderMessage[]): string => fnv1a(JSON.stringify(messages));
+
+/** Records what a request of `log` carried, so the next projection can trust the provider's count. */
+export function noteSentRequest(log: SessionLog, messages: readonly ProviderMessage[]): void {
+  sentDigests.set(log, digestOf(messages));
+}
+
+/** The replay's size from the provider's own count: the context the latest assistant turn's request
+ *  carried, which holds the system prompt, tools, reasoning and pictures the text estimate misses,
+ *  plus the estimate of what came after it. Undefined, and the estimate decides, when that request
+ *  is not the replay's prefix now (a shortened result, a dropped picture, a trim or a compaction). */
+function measuredTotal(log: SessionLog, tagged: readonly Tagged[], opts: ProjectOptions): number | undefined {
+  if (opts.beforeSeq !== undefined) return undefined;
+  const sent = sentDigests.get(log);
+  if (sent === undefined) return undefined;
+  let anchor = tagged.length - 1;
+  while (anchor >= 0 && tagged[anchor]!.context === undefined) anchor--;
+  if (anchor < 0) return undefined;
+  const full = keepRecentPictures(tagged.map((t) => t.message));
+  if (digestOf(full.slice(0, anchor)) !== sent) return undefined;
   const estimate = opts.estimate ?? estimateTokens;
-  const groupCost = (g: ProviderMessage[]): number => g.reduce((sum, m) => sum + estimate(messageText(m)), 0);
+  return tagged[anchor]!.context! + full.slice(anchor).reduce((sum, m) => sum + messageCost(m, estimate), 0);
+}
+
+function applyBudget(groups: ProviderMessage[][], opts: ProjectOptions, measured?: number): { windowed: ProviderMessage[]; total: number } {
+  const estimate = opts.estimate ?? estimateTokens;
+  const groupCost = (g: ProviderMessage[]): number => g.reduce((sum, m) => sum + messageCost(m, estimate), 0);
 
   const costs = groups.map(groupCost);
-  const total = costs.reduce((sum, cost) => sum + cost, 0);
+  const total = measured ?? costs.reduce((sum, cost) => sum + cost, 0);
   let kept = total;
   let first = 0;
   // Keep the newest exchange intact; provider overflow handling owns a single oversized group.
@@ -217,16 +282,26 @@ function applyBudget(groups: ProviderMessage[][], opts: ProjectOptions): { windo
   return { windowed: groups.slice(first).flat(), total };
 }
 
-function keepLatestImageOnly(messages: ProviderMessage[]): ProviderMessage[] {
-  let lastImageIndex = -1;
-  messages.forEach((m, i) => {
-    if (m.role === 'tool' && m.results.some((r) => r.image !== undefined)) lastImageIndex = i;
-  });
-  if (lastImageIndex === -1) return messages;
+/** Pictures a replay keeps beyond the ones a batch drop leaves, and how many go at once. */
+const PICTURES_KEPT = 8;
+const PICTURE_BATCH = 4;
 
-  return messages.map((m, i) => {
-    if (m.role !== 'tool' || i === lastImageIndex) return m;
-    if (!m.results.some((r) => r.image !== undefined)) return m;
-    return { role: 'tool', results: m.results.map(({ image: _image, ...rest }) => rest) };
+/** Drops the oldest pictures four at a time once more than eight stand, so the replayed prefix,
+ *  which provider caches key on, changes at most once every four pictures rather than on each. */
+function keepRecentPictures(messages: ProviderMessage[]): ProviderMessage[] {
+  const total = messages.reduce((n, m) => n + pictureCount(m), 0);
+  let drop = Math.floor(Math.max(0, total - PICTURES_KEPT) / PICTURE_BATCH) * PICTURE_BATCH;
+  if (drop === 0) return messages;
+  return messages.map((m) => {
+    if (m.role !== 'tool' || drop === 0 || !m.results.some((r) => r.image !== undefined)) return m;
+    return {
+      role: 'tool',
+      results: m.results.map((r) => {
+        if (r.image === undefined || drop === 0) return r;
+        drop--;
+        const { image: _image, ...rest } = r;
+        return rest;
+      }),
+    };
   });
 }

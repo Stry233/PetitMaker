@@ -4,7 +4,7 @@
  * its own module here (`scripts/edition-build.mts:LITE_HOST_ALIASES`), so one container's deliveries
  * never ship in another's package.
  */
-import { hostPictureReady, postHostNote, saveHostAlbum, type HostPictureAction } from '../../platform/host/host-bridge';
+import { hostPictureReady, postHostNote, readyHostAlbum, type HostAlbumTap, type HostPictureAction } from '../../platform/host/host-bridge';
 import { blobToDataUrl } from '../../platform/remote/data-url';
 import type { HostMark } from './brand';
 import type { I18nKey } from '../../i18n/keys';
@@ -15,7 +15,8 @@ interface HostDelivery {
   labelKey: I18nKey;
   /** Whether the container offers it now; asked on every render, since a bridge can arrive late. */
   available: () => boolean;
-  send: (image: Blob) => Promise<void>;
+  /** Sends the picture, or readies it and hands back the tap that sends it, where the container takes it only from a tap. */
+  send: (image: Blob) => Promise<HostAlbumTap | void>;
 }
 
 /** A link that opens the map, where the container shares one. */
@@ -29,7 +30,9 @@ interface HostMapLink {
 }
 
 /** The delivery handing the exported picture to the bridge's `deliver` for `action`. */
-function pictureDelivery(id: string, labelKey: I18nKey, action: HostPictureAction, deliver: ((dataUrl: string) => Promise<void>) | null): HostDelivery {
+function pictureDelivery(
+  id: string, labelKey: I18nKey, action: HostPictureAction, deliver: ((dataUrl: string) => Promise<HostAlbumTap | void>) | null,
+): HostDelivery {
   return {
     id, labelKey,
     available: () => hostPictureReady?.(action) ?? false,
@@ -38,7 +41,7 @@ function pictureDelivery(id: string, labelKey: I18nKey, action: HostPictureActio
 }
 
 export const HOST_DELIVERIES: readonly HostDelivery[] = [
-  pictureDelivery('save', 'lite.save_album', 'album', saveHostAlbum),
+  pictureDelivery('save', 'lite.save_album', 'album', readyHostAlbum),
   pictureDelivery('note', 'lite.open_note', 'note', postHostNote),
 ];
 

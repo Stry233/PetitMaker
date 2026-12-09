@@ -10,6 +10,7 @@ import { MotionConfig } from 'framer-motion';
 import { spec } from '../../_support/spec';
 import { IconImage } from '../../../ui/primitives/IconImage';
 import type { IconArt } from '../../../assets/icon-urls';
+import { retryHeldImages } from '../../../platform/async/art-retry';
 
 /** Every picture the page started loading, in order. */
 let loads: FakeImage[] = [];
@@ -30,6 +31,10 @@ let atlases = 0;
 function packedArt(): IconArt {
   atlases += 1;
   return { url: `/catalog-atlas-${atlases}.png`, frame: { x: 0, y: 0, w: 64, h: 64, sheetW: 256, sheetH: 256 } };
+}
+
+function fail(url: string): void {
+  act(() => { for (const img of loads.filter((l) => l.url === url)) img.onerror?.(); });
 }
 
 function arrive(url: string): void {
@@ -79,5 +84,19 @@ describe('an item picture waits on a plain block until its atlas arrives', () =>
     expect(block(container).style.opacity).toBe('0');
     expect(picture(container).style.opacity).toBe('1');
     expect(picture(container).style.transition).toBe('none');
+  });
+
+  spec('UI-25', 'a picture whose atlas failed to load keeps its block and draws once a retry loads the atlas', () => {
+    const art = packedArt();
+    const { container } = render(<IconImage art={art} width={96} height={96} />);
+    fail(art.url);
+    expect(picture(container).style.opacity).toBe('0');
+    expect(document.documentElement.style.cssText).not.toContain(art.url);
+    loads = [];
+    retryHeldImages();
+    expect(loads.map((l) => l.url)).toEqual([art.url]);
+    arrive(art.url);
+    expect(picture(container).style.opacity).toBe('1');
+    expect(document.documentElement.style.cssText).toContain(art.url);
   });
 });

@@ -150,16 +150,12 @@ export async function catalogAtlases(
   return { sheets: encoded, frames };
 }
 
-/** The page-wide name the atlas script gives its sheets, which the packed `catalog-icons.ts` reads. */
-const ATLAS_GLOBAL = '__PETIT_CATALOG_ATLASES';
-
 /** Decides inlining on the converted WebP bytes; PNG sources are often several times their WebP size. A host
  *  that packs catalog icons loads their atlases in place of `src/assets/catalog-icons.ts`: the sheets ship as
- *  data URIs in a classic script of their own, run ahead of the app, since in the app's script they would carry
- *  it past its host's script limit, and as files in `REMOTE_FOLDER` they could fail to load offline. */
+ *  pictures in `REMOTE_FOLDER`, as the web build's do, which the art recovery loads again when the container
+ *  serves them from afar and one fails; a host's upload check reads long base64 in a script as a secret. */
 function liteInlineWebpPlugin(packing: IconPacking | null, artwork: WebpOptions): Plugin {
   let atlases: ReturnType<typeof catalogAtlases> | undefined;
-  let atlasScript: string | undefined;
   return {
     name: 'petit-lite-inline-webp',
     apply: 'build',
@@ -167,7 +163,7 @@ function liteInlineWebpPlugin(packing: IconPacking | null, artwork: WebpOptions)
     async load(id) {
       if (packing && CATALOG_PICTURES_MODULE.test(id.split('?')[0]!)) {
         const { sheets, frames } = await (atlases ??= catalogAtlases(packing));
-        const sizes = sheets.map(({ w, h }, i) => `{ url: globalThis.${ATLAS_GLOBAL}[${i}], w: ${w}, h: ${h} }`);
+        const sizes = sheets.map(({ webp, w, h }) => `{ url: import.meta.ROLLUP_FILE_URL_${this.emitFile({ type: 'asset', name: 'catalog-atlas.webp', source: webp })}, w: ${w}, h: ${h} }`);
         return `export const CATALOG_PICTURES = { files: {}, sheets: [${sizes.join(', ')}], frames: ${JSON.stringify(frames)} };`;
       }
       const file = /^([^?\0]+\.png)(?:\?url)?$/i.exec(id)?.[1];
@@ -177,18 +173,6 @@ function liteInlineWebpPlugin(packing: IconPacking | null, artwork: WebpOptions)
       const webp = await liteWebp(readFileSync(file), artwork, cells ? Math.ceil(cells * ICON_PX_PER_CELL) : ARTWORK_PX);
       if (!icon && webp.length > INLINE_IMAGE_BYTES) return null;
       return `export default ${JSON.stringify(`data:image/webp;base64,${webp.toString('base64')}`)};`;
-    },
-    async generateBundle() {
-      if (!atlases) return;
-      const { sheets } = await atlases;
-      const source = `window.${ATLAS_GLOBAL}=${JSON.stringify(sheets.map(({ webp }) => `data:image/webp;base64,${webp.toString('base64')}`))};\n`;
-      atlasScript = `catalog-atlases-${createHash('sha256').update(source).digest('base64url').slice(0, 8)}.js`;
-      this.emitFile({ type: 'asset', fileName: atlasScript, source });
-    },
-    writeBundle(options) {
-      if (!atlasScript) return;
-      const path = join(options.dir!, 'index.html');
-      writeFileSync(path, readFileSync(path, 'utf8').replace(/<script\b/, `<script defer src="./${atlasScript}"></script><script`));
     },
   };
 }

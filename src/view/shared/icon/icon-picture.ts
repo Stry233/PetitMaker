@@ -6,6 +6,7 @@
  * cuts stay, as much memory as the icons' own pictures would take.
  */
 import type { IconArt, IconFrame } from '../../../assets/icon-urls';
+import { holdFailedImage } from '../../../platform/async/art-retry';
 import { loadImage } from '../../../platform/async/load-image';
 
 export type IconPicture = HTMLImageElement | HTMLCanvasElement;
@@ -17,7 +18,16 @@ const cuts = new Map<IconArt, HTMLCanvasElement>();
 const cutDone = new Set<IconArt>();
 const pending = new Map<IconArt, Promise<IconPicture | null>>();
 /** The cuts waiting on an atlas's decode, by the atlas's address. */
-const decoding = new Map<string, Array<{ frame: IconFrame; canvas: HTMLCanvasElement; done: (ok: boolean) => void }>>();
+const decoding = new Map<string, Array<{ art: IconArt; frame: IconFrame; canvas: HTMLCanvasElement; done: (ok: boolean) => void }>>();
+/** The cuts of an atlas whose load failed, by its address, made when a retry lands it. */
+const late = new Map<string, Array<{ art: IconArt; frame: IconFrame; canvas: HTMLCanvasElement }>>();
+const lateListeners = new Set<(arts: readonly IconArt[]) => void>();
+
+/** Told the icons whose cuts a retry has just made, their atlas having failed at first; returns the unsubscribe. */
+export function onLateCuts(listener: (arts: readonly IconArt[]) => void): () => void {
+  lateListeners.add(listener);
+  return () => { lateListeners.delete(listener); };
+}
 
 /** A packed icon's cut, once it has been made; undefined for an icon drawn whole. */
 export function iconCut(art: IconArt): HTMLCanvasElement | undefined {
@@ -33,8 +43,8 @@ export function frameCanvas(art: IconArt): HTMLCanvasElement | undefined {
 
 /**
  * `art`'s picture once it has decoded, or null where its load failed. A failure is not remembered for
- * an icon drawn whole, so the next ask loads again; a packed icon's atlas is in the bundle, where a
- * second decode fails as the first did, so its cut stays empty and is never asked for again.
+ * an icon drawn whole, so the next ask loads again; a packed icon's cut is asked for once, and where
+ * its atlas failed it is made when the art recovery's retry lands the atlas (`onLateCuts`).
  */
 export function loadIconPicture(art: IconArt): Promise<IconPicture | null> {
   const cut = iconCut(art);
@@ -48,7 +58,7 @@ export function loadIconPicture(art: IconArt): Promise<IconPicture | null> {
     canvas.width = 0;
     canvas.height = 0;
     cuts.set(art, canvas);
-    load = cutFrame(art.url, frame, canvas).then((ok) => {
+    load = cutFrame(art, frame, canvas).then((ok) => {
       if (ok) cutDone.add(art);
       return ok ? canvas : null;
     });
@@ -64,12 +74,29 @@ export function loadIconPicture(art: IconArt): Promise<IconPicture | null> {
 interface Atlas { picture: CanvasImageSource; release: () => void }
 
 /** Decodes the atlas at `url`. A data URI decodes to an ImageBitmap where the engine has one, whose
- *  pixels `close` frees at once; elsewhere (Safari before 15) to an image, freed when it is collected. */
-function decodeAtlas(url: string): Promise<Atlas> {
+ *  pixels `close` frees at once; elsewhere (Safari before 15) to an image, freed when it is collected.
+ *  A file whose load fails is held for the art recovery's retry, which hands it to `landed`. */
+function decodeAtlas(url: string, landed: (image: HTMLImageElement) => void): Promise<Atlas> {
   const comma = url.indexOf(',');
-  if (typeof createImageBitmap !== 'function' || !/^data:[^,]*;base64,/.test(url.slice(0, comma + 1))) {
-    return loadImage(url).then((image) => ({ picture: image, release: () => {} }));
+  const dataUri = /^data:[^,]*;base64,/.test(url.slice(0, comma + 1));
+  if (!dataUri) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      let first = true;
+      image.onload = () => {
+        if (first) resolve({ picture: image, release: () => {} });
+        else landed(image);
+        first = false;
+      };
+      image.onerror = () => {
+        if (first) reject(new Error('Atlas failed to load'));
+        first = false;
+        holdFailedImage(image);
+      };
+      image.src = url;
+    });
   }
+  if (typeof createImageBitmap !== 'function') return loadImage(url).then((image) => ({ picture: image, release: () => {} }));
   const text = atob(url.slice(comma + 1));
   const bytes = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
@@ -80,18 +107,31 @@ function decodeAtlas(url: string): Promise<Atlas> {
 /** The decode the next atlas waits for, so a map asking for icons of every atlas holds one decoded at a time. */
 let previous: Promise<void> = Promise.resolve();
 
-function cutFrame(url: string, frame: IconFrame, canvas: HTMLCanvasElement): Promise<boolean> {
+/** Makes the cuts of a failed atlas that a retry has just landed, and tells who draws them. */
+function landLate(url: string, image: HTMLImageElement): void {
+  const waiting = late.get(url);
+  if (!waiting) return;
+  late.delete(url);
+  const made: IconArt[] = [];
+  for (const { art, frame, canvas } of waiting) if (cutOut(image, frame, canvas)) { cutDone.add(art); made.push(art); }
+  for (const listener of lateListeners) listener(made);
+}
+
+/** Cuts `art`'s frame out of its atlas; false where the atlas failed, its cut then made if a retry lands it. */
+function cutFrame(art: IconArt, frame: IconFrame, canvas: HTMLCanvasElement): Promise<boolean> {
+  const url = art.url;
   return new Promise((done) => {
     const batch = decoding.get(url);
-    if (batch) { batch.push({ frame, canvas, done }); return; }
-    const cutsOfSheet = [{ frame, canvas, done }];
+    if (batch) { batch.push({ art, frame, canvas, done }); return; }
+    const cutsOfSheet = [{ art, frame, canvas, done }];
     decoding.set(url, cutsOfSheet);
     const settle = (sheet: Atlas | null): void => {
       decoding.delete(url);
+      if (!sheet) late.set(url, [...(late.get(url) ?? []), ...cutsOfSheet]);
       for (const waiting of cutsOfSheet) waiting.done(sheet ? cutOut(sheet.picture, waiting.frame, waiting.canvas) : false);
       sheet?.release();
     };
-    previous = previous.then(() => decodeAtlas(url).then(settle, () => settle(null)));
+    previous = previous.then(() => decodeAtlas(url, (image) => landLate(url, image)).then(settle, () => settle(null)));
   });
 }
 

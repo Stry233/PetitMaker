@@ -947,6 +947,7 @@ export const ja = {
   'export.btn_export': '画像を書き出す',
   'export.btn_cancel': 'キャンセル',
   'export.exporting': '画像を準備しています…',
+  'export.tap_to_save': '画像を用意しました。タップして保存',
   'export.progress': '画像を合成しています、{percent}%',
   'export.tok_date': '日付',
   'export.tok_time': '時刻',

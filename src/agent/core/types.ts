@@ -20,7 +20,11 @@ export const MAP_LEFT: JobStopCause = 'map-left';
 export const DROPPED_STOPS: ReadonlySet<StopReason> = new Set<StopReason>(['aborted', 'error', 'length']);
 
 /** Provider-reported token accounting stored with an assistant turn. */
-export interface Usage { input: number; output: number; cacheRead?: number; cacheWrite?: number }
+export interface Usage {
+  input: number; output: number; cacheRead?: number; cacheWrite?: number;
+  /** Every token the request carried, cached ones included, whatever `input` counts on the provider. */
+  context?: number;
+}
 
 export interface TextPart { kind: 'text'; text: string; done: boolean }
 export interface ReasoningPart {
@@ -91,8 +95,14 @@ export function stageProgress(index: number, stageCount: number): { done: number
   return { done, current: Math.min(done, Math.max(stageCount - 1, 0)) };
 }
 
-/** Default token estimate for text: about four characters a token. */
-export const estimateTokens = (s: string): number => Math.ceil(s.length / 4);
+/** Kana, CJK ideographs, Hangul and full-width forms, which tokenizers take at about one a token. */
+const WIDE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/g;
+
+/** Default token estimate for text: a wide character a token, about four other characters a token. */
+export const estimateTokens = (s: string): number => {
+  const wide = s.match(WIDE)?.length ?? 0;
+  return Math.ceil(wide + (s.length - wide) / 4);
+};
 
 export type GateAnswer = 'allow' | 'allow-always' | 'skip' | 'words';
 

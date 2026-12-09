@@ -4,6 +4,17 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.622] - 2026-12-09
+
+### Changed
+
+- The assistant finishes builds in fewer steps and uses fewer tokens, and no longer clears and rebuilds work it has started.
+
+### Fixed
+
+- Fixed assistant replies failing with a network error when connected with a Zhipu key from the mainland China site.
+- Fixed the width and depth of Yunguo's and Medowlyn's houses, now 4 by 5 cells, and of the Omni-Gallery, now 4 by 6; they were swapped. On existing maps, each house's door keeps its place.
+
 ## [2.3.584] - 2026-12-08
 
 ### Fixed

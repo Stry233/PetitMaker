@@ -15,8 +15,8 @@
     "green"
   ],
   "icon": "facility-pavilion",
-  "width": 6,
-  "height": 4,
+  "width": 4,
+  "height": 6,
   "loadValue": 575,
   "maxCount": 1,
   "rotatable": true,

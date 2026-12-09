@@ -20,14 +20,14 @@ describe('ground zones', () => {
 
   spec('V-ZONE-01', 'takes a house wholly on sand, refuses a tree there and the house one cell onto the shore rim', () => {
     const w = world();
-    // A 5-by-5 sand patch with sand before its door and the shore rim just past its right side.
+    // A 4-by-5 house on a 5-wide sand patch with sand before its door and the shore rim just past its right side.
     const sand = (x: number, y: number) => groundAt(w, x, y) === SAND_ZONE;
     const at = findCell(w, (x, y) => y >= 2
       && rect({ x, y }, 5, 8).every((c) => sand(c.x, c.y))
       && !sand(x + 5, y) && groundAt(w, x + 5, y) !== null);
     const before = w.fingerprint();
     expect(w.place('tree-apple', at.x, at.y).refusedBy).toContain('V-ZONE-01');
-    expect(w.place('building-bamboo-cabin', at.x + 1, at.y).refusedBy).toContain('V-ZONE-01');
+    expect(w.place('building-bamboo-cabin', at.x + 2, at.y).refusedBy).toContain('V-ZONE-01');
     expect(w.fingerprint()).toBe(before);
     expect(w.place('building-bamboo-cabin', at.x, at.y).ok).toBe(true);
   });

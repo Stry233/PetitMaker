@@ -328,7 +328,7 @@ const CASES: readonly GameCase[] = [
   } },
   { rule: 'V-PLACE-OVERLAP', title: 'a flower inside a turned pavilion\'s footprint', verdict: ['V-PLACE-OVERLAP'], arrange: () => {
     const w = world(); const at = spot(w, 8, 8); placed(w, 'facility-pavilion', at.x, at.y, { rotation: 90 });
-    return { w, act: () => w.place(FLOWER, at.x + 2, at.y + 5) };
+    return { w, act: () => w.place(FLOWER, at.x + 5, at.y + 2) };
   } },
   // Ground zones.
   { rule: 'V-ZONE-01', title: 'a tree on the sea', verdict: ['V-ZONE-01'], arrange: () => {

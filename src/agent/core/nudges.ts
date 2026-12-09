@@ -100,6 +100,14 @@ export function budgetWarning(turnsUsed: number, maxTurns: number): string | und
     + 'now, or ask the user for more room if the job genuinely needs it.';
 }
 
+/** Where the job stands after a turn, stated without advice and written once, so the replayed
+ *  prefix stays the same: the turn against the limit, the request that turn read, and the job's
+ *  tokens so far. */
+export function meterLine(m: { turn: number; maxTurns: number; context: number; input: number; cached: number; output: number }): string {
+  const n = (v: number): string => v.toLocaleString('en-US');
+  return `${NOTE_MARK} turn ${m.turn} of ${m.maxTurns} | context ${n(m.context)} tokens | job so far: in ${n(m.input)} (cached ${n(m.cached)}) out ${n(m.output)}`;
+}
+
 /** How many nudged retries a silent or truncated streak gets before the loop ends the job. */
 export const NUDGE_RETRIES = 2;
 
@@ -119,13 +127,15 @@ export function reasoningOnlyNudge(consecutiveSilent: number): string | undefine
 
 /** A bounded nudge for a truncated turn. The turn itself is dropped from replay (`DROPPED_STOPS`), so
  *  without it the next request would repeat the one that truncated. */
-export function lengthStopNudge(streak: number): string | undefined {
+export function lengthStopNudge(streak: number, cutThought?: string): string | undefined {
   if (streak < 1 || streak > NUDGE_RETRIES) return undefined;
+  const resume = cutThought === undefined ? '' : '\nYour cut-off turn ended with the lines below. Continue from '
+    + 'where they stop and act on the decisions they reached instead of planning again:\n' + cutThought;
   return NOTE_MARK + ' Your last turn was cut off by the output limit before it finished, and its tool '
     + 'calls were not run. The limit covers your thinking as well as your calls. If it went on thinking, '
     + 'decide less in one turn: think briefly, then act, and write a drawing or a long argument straight '
     + 'into the call instead of working it out first. If it went on the call, issue smaller calls (fewer '
-    + 'cells, a smaller area, a large drawing in parts) or give a shorter answer.';
+    + 'cells, a smaller area, a large drawing in parts) or give a shorter answer.' + resume;
 }
 
 /** The final turn appended at the iteration limit, handing the rest back to the user. */
@@ -359,6 +369,11 @@ export function earlierMapContext(): string {
 }
 
 /** What stands in for a long read from an earlier order, whose ground later edits may have changed. */
+/** An older result of this job, cut to its head. */
+export function olderResult(head: string): string {
+  return `${head}\n[Older result shortened. Read again if you need the rest.]`;
+}
+
 export function earlierRead(): string {
   return 'Omitted: a read from an earlier order. The map may have changed since; read again if the current order needs it.';
 }

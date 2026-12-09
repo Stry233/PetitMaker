@@ -22,7 +22,7 @@ import { RETIRED_CATALOG_IDS } from '../../../config/catalog/retired-ids';
  *  the map its share code was written from. */
 interface PinnedCase { payload: string; canonical: string; templateId: string; opened?: string }
 const CASES = Object.entries(pinned.cases as Record<string, PinnedCase>);
-const CURRENT_CATALOG_HASH = 938544040;
+const CURRENT_CATALOG_HASH = 3495374024;
 
 beforeAll(() => setToastPresenter(() => {}));
 

@@ -212,7 +212,7 @@ describe('providers/openai: streaming', () => {
           { callId: callA.id, name: 'place_object', args: { catalogId: 'building-bamboo-cabin', x: 68, y: 48 }, rawArgs: callA.function.arguments },
           { callId: callB.id, name: 'place_object', args: { catalogId: 'building-sunset-cabin', x: 75, y: 48 }, rawArgs: callB.function.arguments },
         ],
-        usage: { input: 14020, output: 155 },
+        usage: { input: 14020, context: 14020, output: 155 },
       },
     ]);
   });
@@ -398,6 +398,22 @@ describe('providers/openai: streaming', () => {
         'x-stainless-timeout': null,
       },
     });
+  });
+
+  it('sends Zhipu China chat to the slashed path, the one whose preflight lets a web page call it', async () => {
+    createMock.mockResolvedValue(fakeChunkStream([]));
+    const china = QUIRKS.zhipu.baseUrls![1]!;
+    const adapter = createOpenAIAdapter({ apiKey: 'k', baseUrl: china, providerId: 'zhipu', quirks: QUIRKS.zhipu });
+    await collect(adapter.stream(baseRequest(), new AbortController().signal));
+    expect(createMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ path: '/chat/completions/' }));
+  });
+
+  it('keeps the SDK path for a host that answers the plain preflight', async () => {
+    createMock.mockResolvedValue(fakeChunkStream([]));
+    const global = QUIRKS.zhipu.baseUrls![0]!;
+    const adapter = createOpenAIAdapter({ apiKey: 'k', baseUrl: global, providerId: 'zhipu', quirks: QUIRKS.zhipu });
+    await collect(adapter.stream(baseRequest(), new AbortController().signal));
+    expect(createMock.mock.calls.at(-1)![1]).not.toHaveProperty('path');
   });
 
   it('passes no baseURL to the SDK constructor when the caller omits one (the openai provider, whose SDK carries its own default)', async () => {
@@ -622,7 +638,7 @@ describe('providers/openai: streaming', () => {
         t: 'done',
         stop: 'tool-calls',
         final: [{ callId: 'call_real', name: 'find_flat_areas', args: { limit: 5 }, rawArgs: '{"limit":5}' }],
-        usage: { input: 900, output: 40, cacheRead: undefined },
+        usage: { input: 900, context: 900, output: 40, cacheRead: undefined },
       },
     ]);
   });

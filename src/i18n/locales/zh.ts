@@ -947,6 +947,7 @@ export const zh = {
   'export.btn_export': '导出图片',
   'export.btn_cancel': '取消',
   'export.exporting': '正在准备图片…',
+  'export.tap_to_save': '图片已准备好，点按保存',
   'export.progress': '正在合成图片，{percent}%',
   'export.tok_date': '日期',
   'export.tok_time': '时间',

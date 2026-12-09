@@ -58,30 +58,39 @@ function toAnthropicMessages(messages: ProviderMessage[], sameModel: boolean): A
   });
 }
 
+/** The conversation's breakpoints: the system prefix owns the fourth of Anthropic's four. */
+const CONVERSATION_BREAKPOINTS = 3;
+
+/** `messages[i]` with a breakpoint on its last eligible block, or null when it has none. Raw echo
+ *  blocks may be shared with the log, so marking is copy-on-write. */
+function marked(m: Anthropic.MessageParam): Anthropic.MessageParam | null {
+  if (typeof m.content === 'string') return { ...m, content: [{ type: 'text', text: m.content, cache_control: { type: 'ephemeral' } }] };
+  const last = m.content[m.content.length - 1];
+  if (!last || !MARKABLE.has(last.type)) return null;
+  return { ...m, content: [...m.content.slice(0, -1), { ...last, cache_control: { type: 'ephemeral' } } as Anthropic.ContentBlockParam] };
+}
+
 /**
- * Places the conversation's cache breakpoint on its last eligible block. The system prefix owns
- * the other breakpoint. Raw echo blocks may be shared with the log, so marking is copy-on-write.
+ * Places breakpoints at the end of this request and where the two requests before it ended (the
+ * message before each of the latest assistant turns). When a trim or a dropped picture changes the
+ * replay near its end, an earlier request's entry is still within reach, so the provider re-reads
+ * from there instead of writing the whole prefix again at the cache-write price.
  */
-function withConversationBreakpoint(messages: Anthropic.MessageParam[]): Anthropic.MessageParam[] {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const m = messages[i];
-    if (!m) continue;
-    if (typeof m.content === 'string') {
-      const marked = [...messages];
-      marked[i] = { ...m, content: [{ type: 'text', text: m.content, cache_control: { type: 'ephemeral' } }] };
-      return marked;
-    }
-    const last = m.content[m.content.length - 1];
-    if (last && MARKABLE.has(last.type)) {
-      const marked = [...messages];
-      marked[i] = {
-        ...m,
-        content: [...m.content.slice(0, -1), { ...last, cache_control: { type: 'ephemeral' } } as Anthropic.ContentBlockParam],
-      };
-      return marked;
+function withConversationBreakpoints(messages: Anthropic.MessageParam[]): Anthropic.MessageParam[] {
+  const ends: number[] = [messages.length - 1];
+  for (let i = messages.length - 1; i > 0 && ends.length < CONVERSATION_BREAKPOINTS; i--) {
+    if (messages[i]?.role === 'assistant' && i - 1 < ends[ends.length - 1]!) ends.push(i - 1);
+  }
+  const out = [...messages];
+  for (const at of ends) {
+    // The latest request's end falls back to the last message that can carry a breakpoint.
+    for (let i = at; i >= 0; i--) {
+      const m = out[i] && marked(out[i]!);
+      if (m) { out[i] = m; break; }
+      if (at !== messages.length - 1) break;
     }
   }
-  return messages;
+  return out;
 }
 
 function mapStop(reason: Anthropic.Message['stop_reason']): StopReason {
@@ -93,6 +102,7 @@ function mapStop(reason: Anthropic.Message['stop_reason']): StopReason {
 function usageOf(u: Anthropic.Message['usage']): Usage {
   return {
     input: u.input_tokens,
+    context: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
     output: u.output_tokens,
     cacheRead: u.cache_read_input_tokens ?? undefined,
     cacheWrite: u.cache_creation_input_tokens ?? undefined,
@@ -117,7 +127,7 @@ export function createAnthropicAdapter(opts: { apiKey: string; baseUrl?: string 
               description: t.description,
               input_schema: t.parameters as Anthropic.Tool['input_schema'],
             })),
-            messages: withConversationBreakpoint(toAnthropicMessages(req.messages, req.sameModel)),
+            messages: withConversationBreakpoints(toAnthropicMessages(req.messages, req.sameModel)),
           },
           { signal },
         );

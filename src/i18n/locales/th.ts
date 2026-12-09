@@ -947,6 +947,7 @@ export const th = {
   'export.btn_export': 'ส่งออกรูปภาพ',
   'export.btn_cancel': 'ยกเลิก',
   'export.exporting': 'กำลังเตรียมรูปภาพ…',
+  'export.tap_to_save': 'รูปภาพพร้อมแล้ว แตะเพื่อบันทึก',
   'export.progress': 'กำลังประกอบภาพ {percent}%',
   'export.tok_date': 'วันที่',
   'export.tok_time': 'เวลา',

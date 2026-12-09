@@ -130,6 +130,8 @@ export const saveHostAlbum: typeof Host.saveHostAlbum = async (dataUrl, hint) =>
   await toy()!.saveImageToAlbum!({ base64Data: dataUrl, ...(hint ? { hintMsg: hint } : {}) });
 };
 
+export const readyHostAlbum: typeof Host.readyHostAlbum = null;
+
 export const postHostNote: typeof Host.postHostNote = null;
 
 export const hostPictureReady: typeof Host.hostPictureReady = null;

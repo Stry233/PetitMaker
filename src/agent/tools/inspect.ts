@@ -1,14 +1,15 @@
 /** Read tools: the map, its objects, the selection and the catalog, as the model inspects them. */
 import { TerrainType, type GridState, type MacroCoord, type PlacedObject } from '../../core/model/types';
 import { getCell } from '../../core/model/grid-model';
-import { getCatalogItem, getOfferedItem } from '../../state/catalog';
+import { getAllItems, getCatalogItem, getOfferedItem } from '../../state/catalog';
+import { categoryLines } from './catalog-lines';
 import { localizedName } from '../../i18n/context';
 import type { AgentToolDeps } from './deps';
 import { objectCellsOver, terrainRectUnder, type Corners } from './cells';
 import { argError } from './feedback';
 import { corners } from './geometry';
 import { qualityReport, renderScorecard, speckleFindings, type QualityReport } from './quality';
-import { int, num, obj, oneOf, req, str } from './schema';
+import { int, num, obj, oneOf, str } from './schema';
 import { mapOverview, mapSummary, objectLine, regionTokens, selectionContext, REGION_CAP } from './serialize';
 import { annotationContext } from './annotations';
 import { defineTool, type ToolOutcome } from './spec';
@@ -66,18 +67,39 @@ export const getSelectionTool = defineTool({
   run: (deps) => ({ isError: false, content: `${selectionContext(deps.getRegion())}\n${selectedBlockContext(deps)}` }),
 });
 
+/** The most items one catalogue listing names; a wider ask is told to narrow. */
+const CATALOG_LIST_CAP = 120;
+
+const categoryIds = (): string[] => [...new Set(getAllItems().map((i) => i.category))];
+
 export const getCatalogItemTool = defineTool({
-  description: 'Full catalog details for one item id (size, traits, display name, maxCount, and for furniture its part in a set and its series).',
-  input: obj({ id: req(str()) }),
+  description: 'Catalog details. With id: one item in full (size, traits, display name, maxCount, and for furniture its part in a set and its series). With category and or query instead: every matching item in CATALOG\'s form, for the categories CATALOG only summarizes; query matches ids and names in any language.',
+  input: obj({
+    id: str(),
+    category: oneOf(categoryIds),
+    query: str({ description: 'Words an id or a name contains, such as "lantern" or "灯".' }),
+  }),
   access: 'read',
-  run(_deps, { id }) {
-    const item = getOfferedItem(id);
-    if (!item) return argError(`unknown item id "${id}", use ids from the CATALOG section.`);
-    const set = item.furnishing ? `, set part=${item.furnishing.part}, series=${item.furnishing.series ?? 'none'}` : '';
-    return {
-      isError: false,
-      content: `${item.id}: "${localizedName(item.name, 'en')}" — category ${item.category}, ${item.width}x${item.height}, rotatable=${item.rotatable}, maxCount=${item.maxCount ?? 'unlimited'}, load=${item.loadUnknown ? 'unknown (counted as 0)' : item.loadValue}${set}, traits=${JSON.stringify(item.traits)}`,
-    };
+  run(_deps, { id, category, query }) {
+    if (id !== undefined) {
+      const item = getOfferedItem(id);
+      if (!item) return argError(`unknown item id "${id}", use ids from the CATALOG section or list a category.`);
+      const set = item.furnishing ? `, set part=${item.furnishing.part}, series=${item.furnishing.series ?? 'none'}` : '';
+      return {
+        isError: false,
+        content: `${item.id}: "${localizedName(item.name, 'en')}" — category ${item.category}, ${item.width}x${item.height}, rotatable=${item.rotatable}, maxCount=${item.maxCount ?? 'unlimited'}, load=${item.loadUnknown ? 'unknown (counted as 0)' : item.loadValue}${set}, traits=${JSON.stringify(item.traits)}`,
+      };
+    }
+    if (category === undefined && (query === undefined || query.trim() === '')) {
+      return argError('give an id, a category or a query.');
+    }
+    const words = (query ?? '').trim().toLowerCase();
+    const matches = getAllItems().filter((i) => (category === undefined || i.category === category)
+      && (words === '' || i.id.toLowerCase().includes(words) || Object.values(i.name).some((n) => n?.toLowerCase().includes(words))));
+    if (matches.length === 0) return { isError: false, content: `No item matches${category ? ` in ${category}` : ''}${words ? ` "${words}"` : ''}.` };
+    const shown = matches.slice(0, CATALOG_LIST_CAP);
+    const more = matches.length > shown.length ? `\n${matches.length - shown.length} more; add a query to narrow.` : '';
+    return { isError: false, content: `${matches.length} items (WxH, traits, max, rotatable): id=load:\n${categoryLines(shown)}${more}` };
   },
 });
 

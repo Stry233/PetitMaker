@@ -11,13 +11,13 @@ import {
   reasoningOnlyNudge, reviewNudge, unfinishedPlanNudge, unfiledSketchNudge, NUDGE_RETRIES,
 } from './nudges';
 import { append, eventsOf, type SessionLog } from './log';
-import { projectRequest } from './project-messages';
+import { noteSentRequest, projectRequest } from './project-messages';
 import { PROTOCOL } from './protocol';
 import { deliverScreenedSteers, deliverSteers } from './steering';
 import { estimateTokens, type JobOutcome, type Part, type SessionEvent, type ToolResultDetail } from './types';
 import { writesMap, type ToolFacts } from './tool-facts';
 import { endJob, isToolPart, parkIfPausePending, processCalls, realSleep, resumeLeftoverCalls, syncStageCheckpoints } from './calls';
-import { countAssistantTurns, deriveBadCallIds, jobEvents, pacingWaitMs, silentTurnState } from './job-reads';
+import { countAssistantTurns, cutOffThought, deriveBadCallIds, jobEvents, pacingWaitMs, silentTurnState } from './job-reads';
 import { runAdapterTurn } from './turn';
 
 export interface ExecutedResult { content: string; isError: boolean; image?: string; detail?: ToolResultDetail }
@@ -75,6 +75,8 @@ async function screenNotes(log: SessionLog, deps: LoopDeps, checked: Set<string>
 
 /** The context window a job assumes when its model reports none. */
 const DEFAULT_CONTEXT_TOKENS = 128_000;
+/** How much of a cut-off turn's end the retry sees: its last decisions, about a thousand tokens. */
+const CUT_THOUGHT_CHARS = 2_000;
 
 export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcome | 'paused'> {
   const maxTurns = deps.maxTurns ?? MAX_TURNS_DEFAULT;
@@ -110,12 +112,12 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
     syncStageCheckpoints(log, deps);
 
     // One projection serves the compaction check and the request, until the log changes under it.
-    let window = projectRequest(log, { budgetTokens, estimate });
+    let window = projectRequest(log, { budgetTokens, estimate, maxTurns });
     let projectedAt = eventsOf(log).length;
     if (needsCompaction(window.total, contextWindow)) {
       const ok = await compact(log, { adapter: deps.adapter, model: deps.model, budgetTokens, signal: deps.signal, estimate });
       if (deps.signal.aborted) return abort();
-      window = projectRequest(log, { budgetTokens, estimate });
+      window = projectRequest(log, { budgetTokens, estimate, maxTurns });
       projectedAt = eventsOf(log).length;
       if (!ok && needsCompaction(window.total, contextWindow)) {
         append(log, { kind: 'incident', error: { cls: 'overflow', detail: contextOverflow() } });
@@ -141,14 +143,15 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
     const isFinalTurn = turnsUsed === maxTurns - 1;
     const appendSystemNote = isFinalTurn
       ? capMessage()
-      : lengthStopNudge(lengthStreak) ?? budgetWarning(turnsUsed, maxTurns)
+      : lengthStopNudge(lengthStreak, lengthStreak > 0 ? cutOffThought(log, CUT_THOUGHT_CHARS) : undefined) ?? budgetWarning(turnsUsed, maxTurns)
         ?? (silent.reasoningOnly ? reasoningOnlyNudge(silent.n) : emptyTurnNudge(silent.n));
 
     const buildRequest = (): AdapterRequest => {
       if (eventsOf(log).length !== projectedAt) {
-        window = projectRequest(log, { budgetTokens, estimate });
+        window = projectRequest(log, { budgetTokens, estimate, maxTurns });
         projectedAt = eventsOf(log).length;
       }
+      noteSentRequest(log, window.messages);
       return {
         system: deps.system,
         // The loop's note goes after the budget's trim, so it always reaches the request.

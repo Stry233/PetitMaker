@@ -191,12 +191,12 @@ describe('objects and one another', () => {
   spec('V-PLACE-OVERLAP', 'judges a turned footprint', () => {
     const w = world();
     const at = w.openGround(8, 8);
-    // The 6-by-5 pavilion turned a quarter stands 5 wide and 6 tall.
+    // The 4-by-6 pavilion turned a quarter stands 6 wide and 4 tall.
     placed(w, 'facility-pavilion', at.x, at.y, { rotation: 90 });
     const before = w.fingerprint();
-    expect(w.place('flower-protea', at.x + 2, at.y + 5).refusedBy).toContain('V-PLACE-OVERLAP');
+    expect(w.place('flower-protea', at.x + 5, at.y + 2).refusedBy).toContain('V-PLACE-OVERLAP');
     expect(w.fingerprint()).toBe(before);
-    expect(w.place('flower-protea', at.x + 5, at.y + 2).ok).toBe(true);
+    expect(w.place('flower-protea', at.x + 2, at.y + 4).ok).toBe(true);
   });
 
   spec('V-PLACE-OVERLAP', 'lays a road under a building made to stand on pavement, and only a plantable road under a tree', () => {

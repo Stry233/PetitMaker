@@ -152,3 +152,19 @@ export function retryAttemptsLogged(log: SessionLog): number {
   const scoped = sinceAssistant < 0 ? events : events.slice(sinceAssistant + 1);
   return scoped.filter((e) => e.kind === 'retry').length;
 }
+
+/** The end of the thinking and text of the job's latest turn when the output limit cut it, for the
+ *  retry to continue from; a reloaded turn keeps only a reasoning excerpt, so it yields nothing. */
+export function cutOffThought(log: SessionLog, maxChars: number): string | undefined {
+  const events = jobEvents(log);
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.kind !== 'assistant') continue;
+    if (e.stop !== 'length') return undefined;
+    if (e.parts.some((p) => p.kind === 'reasoning' && p.chars !== undefined)) return undefined;
+    const said = e.parts.flatMap((p) => (p.kind === 'reasoning' || p.kind === 'text' ? [p.text] : [])).join('\n').trim();
+    return said.length === 0 ? undefined : said.slice(-maxChars);
+  }
+  return undefined;
+}
+

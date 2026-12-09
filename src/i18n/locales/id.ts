@@ -947,6 +947,7 @@ export const id = {
   'export.btn_export': 'Ekspor gambar',
   'export.btn_cancel': 'Batal',
   'export.exporting': 'Menyiapkan gambar Anda…',
+  'export.tap_to_save': 'Gambar siap, ketuk untuk menyimpan',
   'export.progress': 'Menyusun gambar, {percent}%',
   'export.tok_date': 'Tanggal',
   'export.tok_time': 'Waktu',

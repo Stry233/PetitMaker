@@ -993,6 +993,7 @@ export const en = {
   'export.btn_export': 'Export image',
   'export.btn_cancel': 'Cancel',
   'export.exporting': 'Preparing your image…',
+  'export.tap_to_save': 'Image ready, tap to save',
   'export.progress': 'Composing the image, {percent}%',
   'export.tok_date': 'Date',
   'export.tok_time': 'Time',

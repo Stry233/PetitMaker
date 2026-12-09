@@ -5,7 +5,7 @@ import { useMapReview } from './review/use-map-review';
 import { useTextReview } from './review/use-text-review';
 import { MapReviewStatus } from './review/MapReviewStatus';
 import { useExportNotice } from './review/ExportNotice';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { radii, font } from '../../../design/styles';
 import { skin } from '../../../design/window-skin';
@@ -43,11 +43,15 @@ function footerDimsSample(res: ExportOptions['resolution']): string {
   return `${w}×${Math.round(w / FALLBACK_MAP_ASPECT)}`;
 }
 
+/** Sends a readied picture from the player's next tap on `button`, inside that tap's own listener. */
+type DeliveryTap = (button: HTMLElement, signal: AbortSignal) => Promise<void>;
+
 interface ImageDelivery {
   id: string;
   label: string;
   available: boolean;
-  send: (image: Blob) => Promise<void>;
+  /** Sends the picture, or readies it and hands back the tap that sends it. */
+  send: (image: Blob) => Promise<DeliveryTap | void>;
 }
 
 /** A link that opens the map, which the host shares without a picture. */
@@ -103,6 +107,9 @@ export function ExportPanel(
   /** A picture its delivery refused as too large, with the size expected to fit. */
   const [tooLarge, setTooLarge] = useState<{ fits: ResolutionKey | null; delivery: ImageDelivery } | null>(null);
   const [sharingLink, setSharingLink] = useState(false);
+  /** A readied picture waiting for the tap that sends it, and the delivery it waits under. */
+  const [tap, setTap] = useState<{ id: string; arm: (button: HTMLButtonElement) => void } | null>(null);
+  const waiting = exporting && !tap;
   const notice = useExportNotice(open, options, gridState);
   const exportRun = useRef<AbortController | null>(null);
   function cancelExport() {
@@ -114,6 +121,8 @@ export function ExportPanel(
     return () => { exportRun.current?.abort(); exportRun.current = null; };
   }, [open]);
   useEffect(() => { setReviewIssue(null); setTooLarge(null); }, [options]);
+  // A picture readied for a tap is the one the settings made; changing them lets it go.
+  useEffect(() => { if (tap) cancelExport(); }, [options]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The entrance comes first. The preview's capture, its paint and the share-code encode are all
   // synchronous main-thread work that would land inside the card's opening spring and stall it, so
@@ -161,6 +170,27 @@ export function ExportPanel(
     return () => { live = false; };
   }, [ready, mark, options.resolution]);
 
+  /** Sends `image` through `delivery`; one it readies for a tap waits, the window unveiled, for the
+   *  player's tap on the delivery's button, armed again on whichever button stands there. */
+  async function deliverImage(delivery: ImageDelivery, image: Blob, signal: AbortSignal): Promise<void> {
+    const send = await delivery.send(image);
+    if (!send || signal.aborted) return;
+    try {
+      await new Promise<void>((resolve, reject) => {
+        let armed: AbortController | null = null;
+        signal.addEventListener('abort', () => { armed?.abort(); reject(signal.reason); }, { once: true });
+        setTap({ id: delivery.id, arm: (button) => {
+          armed?.abort();
+          const own = new AbortController();
+          armed = own;
+          send(button, own.signal).then(resolve, (error: unknown) => { if (!own.signal.aborted) reject(error); });
+        } });
+      });
+    } finally {
+      setTap(null);
+    }
+  }
+
   async function handleExport(withoutText = false, delivery?: ImageDelivery, resolution?: ResolutionKey) {
     if (delivery && !delivery.available) return;
     if (exportRun.current || !open || (withoutText ? textlessExportDisabled : exportDisabled)) return;
@@ -190,7 +220,7 @@ export function ExportPanel(
           reviewing: (checking) => setReviewProgress(checking ? { phase: 'checking' } : null),
           progress: setExportProgress,
           confirmNotice: (carriesCode) => notice.request(carriesCode),
-          ...(delivery ? { deliver: delivery.send } : {}),
+          ...(delivery ? { deliver: (image: Blob) => deliverImage(delivery, image, signal) } : {}),
         },
       );
       if (outcome.status === 'held' && !signal.aborted) setReviewIssue(outcome.issue);
@@ -252,13 +282,16 @@ export function ExportPanel(
     </>
   );
 
+  const tapButton = useCallback((button: HTMLButtonElement | null) => { if (button) tap?.arm(button); }, [tap]);
   // A host's deliveries stand one under another, and like any footer join the settings' end where the
   // window is too short to keep them apart.
   const actions = deliveries ? (
     <WindowFooter stack style={{ marginTop: 14, flex: 'none' }}
       cancel={<ActionButton appearance="secondary" onClick={onDone}>{t('export.btn_cancel')}</ActionButton>}
       primary={<>
-      {deliveries.map((delivery) => <ActionButton key={delivery.id} appearance="primary" onClick={() => void handleExport(false, delivery)} disabled={exportDisabled || !delivery.available} aria-busy={exporting}>{delivery.label}</ActionButton>)}
+      {deliveries.map((delivery) => tap?.id === delivery.id
+        ? <ActionButton key={`${delivery.id}-tap`} ref={tapButton} appearance="primary">{t('export.tap_to_save')}</ActionButton>
+        : <ActionButton key={delivery.id} appearance="primary" onClick={() => void handleExport(false, delivery)} disabled={exportDisabled || !delivery.available || !!tap} aria-busy={waiting}>{delivery.label}</ActionButton>)}
       {link && <ActionButton appearance="primary" disabled={exporting || sharingLink} busy={sharingLink}
         onClick={() => {
           setSharingLink(true);
@@ -304,7 +337,7 @@ export function ExportPanel(
       {/* Loading overlay — covers the panel while the (partly synchronous) export runs, so the
           modal reads as busy instead of frozen. */}
       <AnimatePresence>
-        {exporting && (
+        {waiting && (
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={framerMotion('control.detail')}
@@ -321,15 +354,15 @@ export function ExportPanel(
           full height. One column: the preview stands above the settings in the window's body and the
           buttons stay at the window's foot, so the window never scrolls as a whole. */}
       {columns === 2 ? (
-        <div {...(exporting ? { inert: '' } : {})} style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: 24, flex: '1 1 auto', minHeight: 0 }}>
+        <div {...(waiting ? { inert: '' } : {})} style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: 24, flex: '1 1 auto', minHeight: 0 }}>
           {form}{preview}
         </div>
       ) : (
-        <WindowBody {...(exporting ? { inert: '' } : {})} contentStyle={{ display: 'flex', flexDirection: 'column' }}>
+        <WindowBody {...(waiting ? { inert: '' } : {})} contentStyle={{ display: 'flex', flexDirection: 'column' }}>
           {preview}{form}
         </WindowBody>
       )}
-      {columns === 1 && <div {...(exporting ? { inert: '' } : {})} style={{ display: 'flex', flexDirection: 'column', flex: 'none' }}>{actions}</div>}
+      {columns === 1 && <div {...(waiting ? { inert: '' } : {})} style={{ display: 'flex', flexDirection: 'column', flex: 'none' }}>{actions}</div>}
     </div>
   );
 }

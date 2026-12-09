@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import type { IconArt, IconFrame } from '../../assets/icon-urls';
+import { holdFailedImage } from '../../platform/async/art-retry';
 import { ICON_WAIT_INK } from '../design/tokens';
 import { cssMotion } from '../design/motion';
 
@@ -42,10 +43,10 @@ function spriteOf(frame: IconFrame, width: number, height: number, fit: 'contain
 /** Each atlas's custom property on the document root, named on first use and set before the first
  *  sprite of it paints, then kept for the page: every sprite names the one value, so an atlas's
  *  address, a data URI of some hundred kilobytes, is held and parsed once rather than per sprite. */
-const sheetVars = new Map<string, { name: string; set: boolean }>();
-function sheetVar(url: string): { name: string; set: boolean } {
+const sheetVars = new Map<string, { name: string; set: boolean; painted: boolean }>();
+function sheetVar(url: string): { name: string; set: boolean; painted: boolean } {
   let entry = sheetVars.get(url);
-  if (!entry) { entry = { name: `--icon-sheet-${sheetVars.size}`, set: false }; sheetVars.set(url, entry); }
+  if (!entry) { entry = { name: `--icon-sheet-${sheetVars.size}`, set: false, painted: false }; sheetVars.set(url, entry); }
   return entry;
 }
 
@@ -60,7 +61,8 @@ export function knownIconSize(art: IconArt): { w: number; h: number } | undefine
 }
 
 /** Each atlas's arrival, by address, kept for the page: `arrived` once its picture has loaded, and
- *  who to tell when it does. A failed load stays waiting and is asked again by the next sprite set. */
+ *  who to tell when it does. A failed load stays waiting and is asked again by the next sprite set or
+ *  the art recovery's retry. */
 const sheetLoads = new Map<string, { asked: boolean; arrived: boolean; tell: Set<() => void> }>();
 function sheetLoad(url: string): { asked: boolean; arrived: boolean; tell: Set<() => void> } {
   let load = sheetLoads.get(url);
@@ -73,12 +75,17 @@ function askSheet(url: string): void {
   const load = sheetLoad(url);
   if (load.asked || load.arrived) return;
   load.asked = true;
-  const arrive = (): void => { load.arrived = true; for (const tell of load.tell) tell(); };
+  const arrive = (): void => {
+    if (load.arrived) return;
+    load.arrived = true;
+    paintSheet(url);
+    for (const tell of load.tell) tell();
+  };
   if (typeof Image === 'undefined') { arrive(); return; }
   const img = new Image();
   img.decoding = 'async';
   img.onload = arrive;
-  img.onerror = () => { load.asked = false; };
+  img.onerror = () => { load.asked = false; holdFailedImage(img); };
   img.src = url;
   // A picture already in memory has loaded before its load event: its sprites draw at once, unfaded.
   if (img.complete && img.naturalWidth > 0) arrive();
@@ -96,14 +103,22 @@ function useSheetArrived(url: string | null): boolean {
   return useSyncExternalStore(subscribe, arrived, arrived);
 }
 
-/** Sets `art`'s atlas on the document root, where it is a frame whose atlas is not set yet. */
+/** Sets the atlas at `url` on the document root once a sprite has asked for it and it has arrived, so
+ *  the sprites' background reads a loaded picture: a background whose load failed is not asked again. */
+function paintSheet(url: string): void {
+  const sheet = sheetVars.get(url);
+  if (!sheet?.set || !sheetLoad(url).arrived || sheet.painted) return;
+  sheet.painted = true;
+  document.documentElement.style.setProperty(sheet.name, `url("${url}")`);
+}
+
+/** Asks for `art`'s atlas on the document root, where it is a frame. */
 function setSheet(art: IconArt): void {
   const sheet = art.frame ? sheetVar(art.url) : null;
   if (!sheet) return;
-  askSheet(art.url);
-  if (sheet.set) return;
   sheet.set = true;
-  document.documentElement.style.setProperty(sheet.name, `url("${art.url}")`);
+  askSheet(art.url);
+  paintSheet(art.url);
 }
 
 /** Loads ahead each whole picture not loaded yet, once per address. */

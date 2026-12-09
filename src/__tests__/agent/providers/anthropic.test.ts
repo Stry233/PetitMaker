@@ -89,7 +89,7 @@ describe('providers/anthropic: streaming', () => {
       {
         t: 'done',
         stop: 'tool-calls',
-        usage: { input: 10, output: 5, cacheRead: undefined, cacheWrite: undefined },
+        usage: { input: 10, context: 10, output: 5, cacheRead: undefined, cacheWrite: undefined },
         raw: [
           { type: 'text', text: 'Hello' },
           { type: 'tool_use', id: 'call_1', name: 'place_object', input: { x: 1 } },
@@ -124,7 +124,7 @@ describe('providers/anthropic: streaming', () => {
       {
         t: 'done',
         stop: 'tool-calls',
-        usage: { input: 4, output: 2, cacheRead: undefined, cacheWrite: undefined },
+        usage: { input: 4, context: 4, output: 2, cacheRead: undefined, cacheWrite: undefined },
         raw: [{ type: 'tool_use', id: 'call_9', name: 'place_object', input: { id: 'tree-1' } }],
         final: [{ callId: 'call_9', name: 'place_object', args: { id: 'tree-1' }, rawArgs: '{"id":"tree-1"}' }],
       },
@@ -149,7 +149,7 @@ describe('providers/anthropic: streaming', () => {
     expect(streamOpts.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('sends the conversation with a trailing cache breakpoint, so the prefix is cached and only the new tail is fresh', async () => {
+  it('sends the conversation with breakpoints at its end and where the last request ended, so the prefix is cached and only the new tail is fresh', async () => {
     streamMock.mockReturnValue(fakeSdkStream([], () => ({
       content: [],
       stop_reason: 'end_turn',
@@ -166,7 +166,7 @@ describe('providers/anthropic: streaming', () => {
 
     const [params] = streamMock.mock.calls[0] as [{ messages: Anthropic.MessageParam[] }];
     expect(params.messages).toEqual([
-      { role: 'user', content: 'build a tower' },
+      { role: 'user', content: [{ type: 'text', text: 'build a tower', cache_control: { type: 'ephemeral' } }] },
       { role: 'assistant', content: [{ type: 'text', text: 'on it' }, { type: 'tool_use', id: 'call_1', name: 'x', input: {} }] },
       {
         role: 'user',
@@ -176,7 +176,21 @@ describe('providers/anthropic: streaming', () => {
 
     const done = events[events.length - 1];
     if (done?.t !== 'done') throw new Error('expected a done event');
-    expect(done.usage).toEqual({ input: 3, output: 1, cacheRead: 900, cacheWrite: 40 });
+    expect(done.usage).toEqual({ input: 3, context: 943, output: 1, cacheRead: 900, cacheWrite: 40 });
+  });
+
+  it('keeps breakpoints where the two requests before this one ended, three in all beside the system prompt', async () => {
+    streamMock.mockReturnValue(fakeSdkStream([], () => ({ content: [], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } })));
+    const turn = (n: number): ProviderMessage[] => [
+      { role: 'assistant', text: '', toolCalls: [{ callId: `call_${n}`, name: 'x', args: {} }] },
+      { role: 'tool', results: [{ callId: `call_${n}`, name: 'x', content: `done ${n}`, isError: false }] },
+    ];
+    const messages: ProviderMessage[] = [{ role: 'user', text: 'build' }, ...turn(1), ...turn(2), ...turn(3), ...turn(4)];
+    await collect(createAnthropicAdapter({ apiKey: 'sk-ant-test' }).stream(baseRequest({ messages }), new AbortController().signal));
+    const [params] = streamMock.mock.calls[0] as [{ messages: Anthropic.MessageParam[] }];
+    const marked = params.messages.flatMap((m, i) => (Array.isArray(m.content) && m.content.some((b) => 'cache_control' in b && b.cache_control) ? [i] : []));
+    // The tool results answering calls 2, 3 and 4: this request's end and the two before it.
+    expect(marked).toEqual([4, 6, 8]);
   });
 
   it('ends with a stop:"aborted" done event and never throws, carrying whatever text already streamed', async () => {

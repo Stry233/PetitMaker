@@ -38,6 +38,15 @@ export const hostOffers: ((ability: HostShareAbility) => Promise<boolean>) | nul
  *  and is never sent. Null where the host has no album. */
 export const saveHostAlbum: ((dataUrl: string, hint?: string) => Promise<void>) | null = null;
 
+/** A picture ready for the container's album, saved by the player's next tap on `button`: the album
+ *  call runs inside that tap's own click listener, for a container that takes a picture into its album
+ *  only from a tap. Resolves once saved; rejects where the album refuses or `signal` aborts first. */
+export type HostAlbumTap = (button: HTMLElement, signal: AbortSignal) => Promise<void>;
+
+/** Readies a picture, a PNG, JPEG or WebP data URI, for the album, for a tap to save (`HostAlbumTap`).
+ *  Null where the host has no album or saves at once (`saveHostAlbum`). */
+export const readyHostAlbum: ((dataUrl: string) => Promise<HostAlbumTap>) | null = null;
+
 /** Opens the container's note composer on a picture, a PNG, JPEG or WebP data URI, with nothing else
  *  prefilled. Null where the host has no note composer. */
 export const postHostNote: ((dataUrl: string) => Promise<void>) | null = null;

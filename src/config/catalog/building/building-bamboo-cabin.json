@@ -15,8 +15,8 @@
     "red"
   ],
   "icon": "building-bamboo-cabin",
-  "width": 5,
-  "height": 4,
+  "width": 4,
+  "height": 5,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,
