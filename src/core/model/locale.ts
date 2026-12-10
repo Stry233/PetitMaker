@@ -1,5 +1,5 @@
 /** The UI locales, in the order the language picker lists them. */
-export const LOCALES = ['zh', 'en', 'ja', 'ru', 'th', 'id', 'fr'] as const;
+export const LOCALES = ['zh', 'en', 'ja', 'ru', 'th', 'id', 'fr', 'vi'] as const;
 export type Locale = typeof LOCALES[number];
 
 export function isLocale(value: unknown): value is Locale {

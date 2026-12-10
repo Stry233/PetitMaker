@@ -7,6 +7,7 @@ import { brandName, GLYPH_NAME } from './terms/brand';
 import type { Locale, LocalizedName } from '../core/model/locale';
 import type { ParamsFor, TextKey, Translate } from './keys';
 import { localeTag, pluralCategory } from './locale-info';
+import { FONT_STACK_PROPERTY, fontFamilyFor } from '../assets/fonts/family';
 
 /** Resolve a content name for the active locale, falling back to English. */
 export function localizedName(name: LocalizedName, locale: Locale): string {
@@ -125,9 +126,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   useEffect(() => { loadLocale(locale).catch(() => {}); }, [locale]);
   // The served head keeps the deployment's language for crawlers; the live page declares the one it
   // shows, windows portalled outside the root included, or the browser offers to translate it, and a
-  // translation rewrites text nodes React owns.
+  // translation rewrites text nodes React owns. The root also carries the locale's font stack.
   useEffect(() => {
     document.documentElement.setAttribute('lang', localeTag(locale));
+    document.documentElement.style.setProperty(FONT_STACK_PROPERTY, fontFamilyFor(locale));
   }, [locale]);
   return <I18nContext.Provider value={t}>{children}</I18nContext.Provider>;
 }

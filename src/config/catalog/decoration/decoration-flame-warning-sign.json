@@ -8,7 +8,8 @@
     "ru": "Табличка «Осторожно, огонь!»",
     "fr": "Panneau « Attention aux flammes »",
     "th": "ป้ายให้ระวังไฟ",
-    "id": "Flame Warning Sign"
+    "id": "Flame Warning Sign",
+    "vi": "Biển Báo Cẩn Thận Lửa"
   },
   "icon": "decoration-flame-warning-sign",
   "width": 1,

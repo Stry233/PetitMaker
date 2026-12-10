@@ -24,6 +24,7 @@ const LOADERS: Readonly<Record<Exclude<Locale, 'en'>, () => Promise<Table | unde
   th: () => import('./locales/th').then((m) => m.th),
   id: () => import('./locales/id').then((m) => m.id),
   fr: () => import('./locales/fr').then((m) => m.fr),
+  vi: () => import('./locales/vi').then((m) => m.vi),
 };
 
 const HELP_LOADERS: Readonly<Record<Locale, () => Promise<Table | undefined>>> = {
@@ -34,6 +35,7 @@ const HELP_LOADERS: Readonly<Record<Locale, () => Promise<Table | undefined>>> =
   th: () => import('./locales/help/th').then((m) => m.helpTh),
   id: () => import('./locales/help/id').then((m) => m.helpId),
   fr: () => import('./locales/help/fr').then((m) => m.helpFr),
+  vi: () => import('./locales/help/vi').then((m) => m.helpVi),
 };
 
 /** Counts the tables that arrived, so a reader of the registry can re-read when one does. */

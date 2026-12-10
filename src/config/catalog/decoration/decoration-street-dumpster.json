@@ -8,7 +8,8 @@
     "ru": "Уличный мусорный бак",
     "fr": "Poubelle de rue",
     "th": "ถังขยะริมทาง",
-    "id": "Street Trash Can"
+    "id": "Street Trash Can",
+    "vi": "Thùng Rác Đường Phố"
   },
   "icon": "decoration-street-dumpster",
   "width": 1,

@@ -8,7 +8,8 @@
     "ru": "Ноутбук",
     "fr": "PC portable",
     "th": "แล็ปท็อป",
-    "id": "Laptop"
+    "id": "Laptop",
+    "vi": "Laptop"
   },
   "icon": "utility-laptop",
   "width": 1,

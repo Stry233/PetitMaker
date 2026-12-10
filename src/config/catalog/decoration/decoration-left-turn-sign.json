@@ -8,7 +8,8 @@
     "ru": "Дорожный знак «Поворот налево»",
     "fr": "Panneau « Tourner à gauche »",
     "th": "ป้ายบอกทางเลี้ยวซ้าย",
-    "id": "Left Turn Sign"
+    "id": "Left Turn Sign",
+    "vi": "Biển Báo Rẽ Trái"
   },
   "icon": "decoration-left-turn-sign",
   "width": 1,

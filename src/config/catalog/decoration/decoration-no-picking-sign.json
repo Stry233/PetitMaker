@@ -8,7 +8,8 @@
     "ru": "Табличка «Сбор запрещён!»",
     "fr": "Panneau « Cueillette interdite »",
     "th": "ป้ายห้ามเด็ด",
-    "id": "No Picking Sign"
+    "id": "No Picking Sign",
+    "vi": "Biển Báo Cấm Hái"
   },
   "icon": "decoration-no-picking-sign",
   "width": 1,

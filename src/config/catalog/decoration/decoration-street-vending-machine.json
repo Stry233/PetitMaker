@@ -8,7 +8,8 @@
     "ru": "Уличный торговый автомат",
     "fr": "Distributeur automatique de rue",
     "th": "ตู้ขายของอัตโนมัติริมทาง",
-    "id": "Street Vending Machine"
+    "id": "Street Vending Machine",
+    "vi": "Máy Bán Hàng Đường Phố"
   },
   "icon": "decoration-street-vending-machine",
   "width": 1,

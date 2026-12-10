@@ -1,6 +1,6 @@
 /**
  * Every string the assistant says, in every locale: what `parity.test.ts` set-equality cannot see.
- * Nothing is blank or left in English, and every `{token}` is filled by a caller (an unfilled one reaches the user as literal braces in all seven locales).
+ * Nothing is blank or left in English, and every `{token}` is filled by a caller (an unfilled one reaches the user as literal braces in every locale).
  */
 import { describe, it, expect } from 'vitest';
 import { translations } from '../_support/locale-tables';
@@ -129,7 +129,7 @@ describe('the assistant panel speaks every locale', () => {
     }
   });
 
-  it('defines every agent key in all seven locales, with nothing blank', () => {
+  it('defines every agent key in every locale, with nothing blank', () => {
     for (const loc of locales) {
       const missing = agentKeys.filter((k) => translations[loc][k] === undefined);
       const blank = agentKeys.filter((k) => (translations[loc][k] ?? '').trim() === '');

@@ -78,10 +78,17 @@
       chrome: 'Télécharger Chrome',
       firefox: 'Télécharger Firefox',
       proceed: 'Continuer quand même'
+    },
+    vi: {
+      title: 'Đã xảy ra lỗi',
+      body: 'Hãy thử tải lại trang sau giây lát. Nếu sự cố vẫn tiếp diễn, bạn nên cập nhật trình duyệt.',
+      chrome: 'Tải Chrome',
+      firefox: 'Tải Firefox',
+      proceed: 'Vẫn tiếp tục'
     }
   };
 
-  var LOCALES = ['zh', 'ja', 'ru', 'th', 'id', 'fr', 'en'];
+  var LOCALES = ['zh', 'ja', 'ru', 'th', 'id', 'fr', 'vi', 'en'];
 
   function pageLang() {
     var el = document.documentElement;

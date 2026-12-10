@@ -40,7 +40,7 @@ Source: [scripts/layers.mts](../scripts/layers.mts), `LAYERS`, `CORE_FOLDERS`, `
 │            `pointer/`, and the map-edit libraries and generation they  │
 │            share, each behind an index.ts door                         │
 ├────────────────────────────────────────────────────────────────────────┤
-│ i18n/      the seven locale tables, localizedName and the brand name   │
+│ i18n/      the eight locale tables, localizedName and the brand name   │
 ├────────────────────────────────────────────────────────────────────────┤
 │ rules/     two-phase validators, one rule family per file, in a        │
 │            RuleRegistry                                                │
@@ -74,7 +74,7 @@ Source: [scripts/layers.mts](../scripts/layers.mts), `LAYERS`, `CORE_FOLDERS`, `
 | `assets/` | static icons, fonts and team art (resolved by `icon-urls.ts`), the cursor catalogue and the brand palette | `core`, `platform`, and `config` beside it |
 | `state/` | the Zustand store (wires executor, registry and bus), the item catalog, object-footprint geometry, the memoized whole-map derivations (`map-stats`, `layer-utils`), the pure selection derivations and `BlockRef` (`selection`), the editor's vocabulary above the kernel (`editing/`: tool types and modes, the edit-mode selectors, `EditorEvents`), the per-view camera pose (`view-camera`), the keymap and the fuzzy scorer (`fuzzy`) | `core` through `assets` |
 | `rules/` | two-phase validators (pre-command and post-stroke), one rule family per file, and the reading of whether a map stands within them (`legality.ts`) | `core` through `state` |
-| `i18n/` | the seven-locale translation tables, the `localizedName` and `translate` helpers, and the brand name (`terms/brand.ts`) | `core` through `rules` |
+| `i18n/` | the eight-locale translation tables, the `localizedName` and `translate` helpers, and the brand name (`terms/brand.ts`) | `core` through `rules` |
 | `tools/` | interaction handlers (gesture to `Command`) behind the `pointer/runtime/` contract, and the libraries, which import no pointer tool: shared placement and object edits, Smart Build macros, map readings, the map repair a load runs (`repair/`) and `generation/` (designed planets, mazes, stencil pictures, the carry between planets, and the run that builds candidates in a worker pool) | `core` through `i18n` |
 | `pipelines/` | self-contained feature pipelines, one folder each behind its own door: `planet-scan/` (ground from a game recording), `stylize/` (the export illustration), `moderation/` (text and picture checks); pipelines never import one another, and what one needs from a higher layer arrives as an argument | `core` through `tools` |
 | `view/` | the view side of the seam (`active-view.ts`, implementing `tools/pointer/runtime/view-seam.ts`), the shared `interaction/` pointer machine, which executes the plan the pointer-semantics floor in `interaction/press/` resolves (the button constants, the camera-verb catalogue and `resolvePress`, the one function that answers what a press, a tap and a drag each mean) and drives the active view, and the two live editing views: `map2d/` (PixiJS) and `map3d/` (three.js) | `core` through `pipelines` |

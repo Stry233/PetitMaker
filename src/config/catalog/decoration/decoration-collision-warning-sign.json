@@ -8,7 +8,8 @@
     "ru": "Табличка «Остерегайтесь столкновения!»",
     "fr": "Panneau « Attention aux collisions »",
     "th": "ป้ายระวังชน",
-    "id": "Collision Warning Sign"
+    "id": "Collision Warning Sign",
+    "vi": "Biển Báo Cẩn Thận Va Chạm"
   },
   "icon": "decoration-collision-warning-sign",
   "width": 1,

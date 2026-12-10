@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { APP_FONT_FAMILY as FONT_FAMILY } from '../../assets/fonts/family';
+import { INTERFACE_FONT_FAMILY as FONT_FAMILY } from '../../assets/fonts/family';
 import { DOM_CURSORS } from '../../assets/cursors/cursor-spec';
 import { BLEED_VARS } from '../../platform/device/viewport-space';
 import { roleFont } from './text-weight';
