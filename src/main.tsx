@@ -1,4 +1,4 @@
-import { APP_FONT_FAMILY } from './assets/fonts/family';
+import { INTERFACE_FONT_FAMILY } from './assets/fonts/family';
 import './ui/design/animations.css';
 import './ui/design/cursors/cursors.css';
 import App from './ui/app/App';
@@ -41,7 +41,7 @@ if (useEditorStore.getState().viewMode === '3d') preloadScene3D();
 
 printConsoleBanner();
 
-document.documentElement.style.fontFamily = APP_FONT_FAMILY;
+document.documentElement.style.fontFamily = INTERFACE_FONT_FAMILY;
 // The ground beyond the page's box: the safe areas an installed app draws under where no plane reaches.
 document.documentElement.style.background = PLATE;
 // A visit with this build's files cached registers the faces before the first render, decided while

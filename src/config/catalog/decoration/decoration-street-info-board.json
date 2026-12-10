@@ -8,7 +8,8 @@
     "ru": "Уличный инфостенд",
     "fr": "Panneau d'informations de rue",
     "th": "ป้ายข้อมูลริมทาง",
-    "id": "Street Info Board"
+    "id": "Street Info Board",
+    "vi": "Bảng Thông Tin Đường Phố"
   },
   "icon": "decoration-street-info-board",
   "width": 2,

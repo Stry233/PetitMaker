@@ -35,6 +35,6 @@ describe('the locale tables', () => {
   it('bring every locale in for a reader that offers them all', async () => {
     const registry = await freshRegistry();
     await registry.loadAllLocales();
-    expect((['zh', 'ja', 'ru', 'th', 'id', 'fr'] as const).every(registry.localeLoaded)).toBe(true);
+    expect((['zh', 'ja', 'ru', 'th', 'id', 'fr', 'vi'] as const).every(registry.localeLoaded)).toBe(true);
   });
 });

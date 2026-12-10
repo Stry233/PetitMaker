@@ -8,7 +8,8 @@
     "ru": "Инфостенд станции",
     "fr": "Panneau d'informations de la gare",
     "th": "ป้ายข้อมูลสถานีแบบมีกรอบ",
-    "id": "Stop Info Board"
+    "id": "Stop Info Board",
+    "vi": "Bảng Thông Tin Điểm Dừng"
   },
   "icon": "decoration-stop-info-board",
   "width": 1,

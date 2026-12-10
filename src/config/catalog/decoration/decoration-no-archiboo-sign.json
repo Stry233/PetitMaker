@@ -8,7 +8,8 @@
     "ru": "Табличка «Арчибу вход запрещен!»",
     "fr": "Panneau « Interdit aux Archibous »",
     "th": "ป้ายห้ามอาชิบู",
-    "id": "No Archiboo Sign"
+    "id": "No Archiboo Sign",
+    "vi": "Biển Báo Cấm Archiboo"
   },
   "icon": "decoration-no-archiboo-sign",
   "width": 1,

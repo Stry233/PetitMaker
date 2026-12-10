@@ -114,6 +114,7 @@ describe('i18n locale parity', () => {
       id: 'belum tentu menghilangkan',
       th: 'อาจไม่สามารถลบ',
       fr: 'ne supprime pas forcément',
+      vi: 'không chắc chắn loại bỏ được',
     };
     for (const loc of LOCALES) {
       expect(translations[loc]['export.importable_sub'], `${loc} caveat`).toContain(CAVEAT_SUBSTRING[loc]);

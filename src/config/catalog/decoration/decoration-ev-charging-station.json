@@ -8,7 +8,8 @@
     "ru": "Зарядный столб",
     "fr": "Station de recharge pour véhicule électrique",
     "th": "แท่นชาร์จรถไฟฟ้า",
-    "id": "EV Charging Station"
+    "id": "EV Charging Station",
+    "vi": "Trạm Sạc Xe Điện"
   },
   "icon": "decoration-ev-charging-station",
   "width": 1,

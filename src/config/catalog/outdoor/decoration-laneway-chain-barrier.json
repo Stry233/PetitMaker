@@ -8,7 +8,8 @@
     "ru": "Уличный забор",
     "fr": "Clôture rue urbaine",
     "th": "รั้วรายทาง",
-    "id": "Laneway Chain Barrier"
+    "id": "Laneway Chain Barrier",
+    "vi": "Hàng Rào Ngõ Nhỏ"
   },
   "icon": "decoration-laneway-chain-barrier",
   "width": 1,

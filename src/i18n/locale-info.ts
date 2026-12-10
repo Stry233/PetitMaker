@@ -20,7 +20,7 @@ interface LocaleInfo {
   readonly plural: (n: number) => Intl.LDMLPluralRule;
 }
 
-/** Chinese, Japanese, Thai and Indonesian copy has one form for every count. */
+/** Chinese, Japanese, Thai, Indonesian and Vietnamese copy has one form for every count. */
 const noPlural = (): Intl.LDMLPluralRule => 'other';
 
 /** Russian: whole counts by their last digits, fractions `other`. */
@@ -41,6 +41,7 @@ export const LOCALE_INFO: Readonly<Record<Locale, LocaleInfo>> = {
   id: { tag: 'id', label: 'Indonesia', englishName: 'Indonesian', list: { sep: ', ', and: ' dan ' }, plural: noPlural },
   fr: { tag: 'fr', label: 'Français', englishName: 'French', list: { sep: ', ', and: ' et ' },
     plural: (n) => (n < 2 ? 'one' : Number.isInteger(n) && n % 1_000_000 === 0 ? 'many' : 'other') },
+  vi: { tag: 'vi', label: 'Tiếng Việt', englishName: 'Vietnamese', list: { sep: ', ', and: ' và ' }, plural: noPlural },
 };
 
 /** The BCP 47 tag for a UI locale. */

@@ -103,8 +103,8 @@ export const LAYER_DOCS: Readonly<Record<Layer, { summary: string; owns: string 
     owns: 'two-phase validators (pre-command and post-stroke), one rule family per file, and the reading of whether a map stands within them (`legality.ts`)',
   },
   i18n: {
-    summary: 'the seven locale tables, localizedName and the brand name',
-    owns: 'the seven-locale translation tables, the `localizedName` and `translate` helpers, and the brand name (`terms/brand.ts`)',
+    summary: 'the eight locale tables, localizedName and the brand name',
+    owns: 'the eight-locale translation tables, the `localizedName` and `translate` helpers, and the brand name (`terms/brand.ts`)',
   },
   tools: {
     summary: 'the pointer tools and their Tool/ToolContext contract in `pointer/`, and the map-edit libraries and generation they share, each behind an index.ts door',

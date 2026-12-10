@@ -8,7 +8,8 @@
     "ru": "Уличный внешний блок кондиционера",
     "fr": "Unité extérieure de climatiseur de rue",
     "th": "คอมเพรสเซอร์เครื่องปรับอากาศริมทาง",
-    "id": "Street AC Unit"
+    "id": "Street AC Unit",
+    "vi": "Cục Nóng Máy Điều Hòa Đường Phố"
   },
   "icon": "utility-street-ac-unit",
   "width": 1,

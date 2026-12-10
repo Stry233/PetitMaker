@@ -8,7 +8,8 @@
     "ru": "Табличка «Осторожно, молния!»",
     "fr": "Panneau « Attention à la foudre »",
     "th": "ป้ายให้ระวังฟ้าผ่า",
-    "id": "Lightning Warning Sign"
+    "id": "Lightning Warning Sign",
+    "vi": "Biển Báo Cẩn Thận Sấm Sét"
   },
   "icon": "decoration-lightning-warning-sign",
   "width": 1,

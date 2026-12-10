@@ -1,6 +1,6 @@
 import { fitToContainer } from '../platform/device/container-fit';
 import { installArtRecovery } from '../platform/async/art-recovery';
-import { APP_FONT_FAMILY } from '../assets/fonts/family';
+import { INTERFACE_FONT_FAMILY } from '../assets/fonts/family';
 import '../ui/design/animations.css';
 import '../ui/design/cursors/cursors.css';
 import LiteApp from '../ui/lite/LiteApp';
@@ -10,5 +10,5 @@ import { publishStoredCursorPreference } from '../ui/session/cursor-preference';
 fitToContainer();
 installArtRecovery();
 publishStoredCursorPreference();
-document.documentElement.style.fontFamily = APP_FONT_FAMILY;
+document.documentElement.style.fontFamily = INTERFACE_FONT_FAMILY;
 mountApp(document.getElementById('root')!, <LiteApp />);

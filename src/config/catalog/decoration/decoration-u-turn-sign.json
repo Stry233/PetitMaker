@@ -8,7 +8,8 @@
     "ru": "Дорожный знак «Разворот»",
     "fr": "Panneau « Demi-tour »",
     "th": "ป้ายบอกทางกลับรถ",
-    "id": "U-Turn Sign"
+    "id": "U-Turn Sign",
+    "vi": "Biển Báo Quay Đầu"
   },
   "icon": "decoration-u-turn-sign",
   "width": 1,

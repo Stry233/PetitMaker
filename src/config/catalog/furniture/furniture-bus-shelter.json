@@ -8,7 +8,8 @@
     "ru": "Крытая автобусная остановка",
     "fr": "Abri de bus",
     "th": "จุดรอรถบัส",
-    "id": "Bus Shelter"
+    "id": "Bus Shelter",
+    "vi": "Trạm Chờ Xe Buýt"
   },
   "icon": "furniture-bus-shelter",
   "width": 2,

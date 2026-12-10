@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The editor's seven languages: complete tables, the language a visit opens in, and the languages each
+/** The editor's eight languages: complete tables, the language a visit opens in, and the languages each
  *  Lite host's package offers. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -21,9 +21,9 @@ afterEach(() => {
 });
 
 describe('the languages', () => {
-  spec('UI-01', 'are the seven the editor promises, and Help leaves no value blank in any of them', () => {
+  spec('UI-01', 'are the eight the editor promises, and Help leaves no value blank in any of them', () => {
     expect(LOCALES.map((l) => LOCALE_INFO[l].englishName).sort())
-      .toEqual(['English', 'French', 'Indonesian', 'Japanese', 'Russian', 'Simplified Chinese', 'Thai']);
+      .toEqual(['English', 'French', 'Indonesian', 'Japanese', 'Russian', 'Simplified Chinese', 'Thai', 'Vietnamese']);
     for (const locale of LOCALES) {
       const blank = Object.entries(HELP_TABLES[locale]).filter(([, text]) => text.trim() === '').map(([key]) => key);
       expect({ locale, blank }).toEqual({ locale, blank: [] });
@@ -32,8 +32,8 @@ describe('the languages', () => {
 });
 
 describe('the language a visit opens in', () => {
-  spec('UI-02', 'follows the browser language on a first visit when it is one of the seven, and is English otherwise', () => {
-    for (const [language, opens] of [['ja-JP', 'ja'], ['zh-Hant-TW', 'zh'], ['fr-CA', 'fr'], ['th', 'th'], ['de-DE', 'en'], ['pt-BR', 'en']] as const) {
+  spec('UI-02', 'follows the browser language on a first visit when it is one of the eight, and is English otherwise', () => {
+    for (const [language, opens] of [['ja-JP', 'ja'], ['zh-Hant-TW', 'zh'], ['fr-CA', 'fr'], ['th', 'th'], ['vi-VN', 'vi'], ['de-DE', 'en'], ['pt-BR', 'en']] as const) {
       visit(language);
       expect(readPref('locale'), language).toBe(opens);
     }
@@ -121,7 +121,7 @@ describe('the languages of each Lite package', () => {
     expect(await tablesAfterAsking('xhs')).toEqual({ offered: ['zh', 'en'], ui: ['en', 'zh'], help: ['en', 'zh'] });
   });
 
-  spec('UI-25', 'offer all seven in the Bilibili package', async () => {
+  spec('UI-25', 'offer all eight in the Bilibili package', async () => {
     const all = [...LOCALES].sort();
     expect(await tablesAfterAsking('bilibili')).toEqual({ offered: LOCALES, ui: all, help: all });
   });

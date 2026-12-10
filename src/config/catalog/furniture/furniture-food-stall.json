@@ -8,7 +8,8 @@
     "ru": "Стойка с едой",
     "fr": "Stand foire gourmande",
     "th": "ซุ้มขายอาหาร",
-    "id": "Food Stall"
+    "id": "Food Stall",
+    "vi": "Gian Hàng Ẩm Thực"
   },
   "icon": "furniture-food-stall",
   "width": 2,

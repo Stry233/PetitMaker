@@ -8,7 +8,8 @@
     "ru": "Уличный почтовый ящик",
     "fr": "Boîte aux lettres de rue",
     "th": "ตู้ไปรษณีย์ริมทาง",
-    "id": "Street Mailbox"
+    "id": "Street Mailbox",
+    "vi": "Hộp Thư Đường Phố"
   },
   "icon": "decoration-street-mailbox",
   "width": 1,

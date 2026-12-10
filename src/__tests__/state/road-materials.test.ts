@@ -50,7 +50,7 @@ describe('path tile surfaces', () => {
     ]);
   });
 
-  it('names every path in all 7 locales', () => {
+  it('names every path in every locale', () => {
     for (const r of getRoadMaterials()) {
       for (const loc of LOCALES) {
         expect(r.name[loc], `${r.id} ${loc}`).toBeTruthy();
