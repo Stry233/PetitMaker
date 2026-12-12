@@ -22,8 +22,6 @@ export type { PreviewPalette };
 export const CURVE_FOOTPRINT = { color: 0xffd75e, alpha: 0.3 } as const;
 /** The yellow a route wears in both views: the curve footprint's hue. */
 export const ROUTE_TINT = CURVE_FOOTPRINT.color;
-/** The blue of the Ctrl+drag rubber band, distinct from the cream selection marks and the grey hover wash, in both views. */
-export const BAND_COLOR = 0x4da6ff;
 
 export function isPreviewCell(paint: GhostPaint): paint is PreviewCell {
   return !('placement' in paint);

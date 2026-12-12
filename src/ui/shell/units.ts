@@ -61,7 +61,7 @@ export const EDGE_RIGHT = FRAME_MARGIN - PLATE_OVERHANG;
 
 /**
  * The margin above the mode row, measured to its tallest drawing; smaller than the sides because the rail
- * hangs its run from this line (`frame-margins.test.ts` holds the arithmetic).
+ * hangs its run from this line.
  */
 export const EDGE_TOP = 28;
 

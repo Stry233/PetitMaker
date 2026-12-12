@@ -5,6 +5,7 @@
     "en": "White Lily",
     "zh": "白百合",
     "ja": "白いユリ",
+    "ko": "하얀 백합",
     "ru": "Белая лилия",
     "th": "ลิลลี่สีขาว",
     "id": "White Lily",
@@ -28,6 +29,10 @@
   "plant": {
     "species": "flower-lily",
     "colorFamily": "white"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

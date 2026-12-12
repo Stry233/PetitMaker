@@ -5,6 +5,7 @@
     "en": "Pink Mooncycle Rose",
     "zh": "粉月季",
     "ja": "ピンクのコウシンバラ",
+    "ko": "분홍 월계화",
     "ru": "Розовая чайная роза",
     "th": "กุหลาบจันทราสีชมพู",
     "id": "Pink Mooncycle Rose",
@@ -31,6 +32,10 @@
   "plant": {
     "species": "flower-rose",
     "colorFamily": "pink"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "pink",

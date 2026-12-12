@@ -5,6 +5,7 @@
     "en": "Stone Garden Pond",
     "zh": "石园静水池",
     "ja": "石庭の水鉢",
+    "ko": "돌 정원의 고요한 연못",
     "ru": "Тихий пруд «Сад камней»",
     "fr": "Bassin tranquille jardin de pierre",
     "th": "สระน้ำนิ่งสวนหิน",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "fountain",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 520,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

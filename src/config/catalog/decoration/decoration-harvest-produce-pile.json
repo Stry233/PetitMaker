@@ -4,7 +4,8 @@
   "name": {
     "en": "Harvest Produce Pile",
     "zh": "收获蔬果堆",
-    "ja": "収穫された作物の山",
+    "ja": "豊穣の作物の山",
+    "ko": "채소 과일 더미",
     "ru": "Куча собранных овощей и фруктов",
     "fr": "Tas de récoltes",
     "th": "กองผักผลไม้เก็บเกี่ยว",
@@ -13,7 +14,7 @@
   "icon": "decoration-harvest-produce-pile",
   "width": 1,
   "height": 1,
-  "loadValue": 103.5,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,13 @@
   "furnishing": {
     "part": "farm",
     "series": "harvest"
+  },
+  "aliases": [
+    "収穫された作物の山"
+  ],
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "red",

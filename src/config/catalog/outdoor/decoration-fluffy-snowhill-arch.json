@@ -2,13 +2,14 @@
   "id": "decoration-fluffy-snowhill-arch",
   "category": "outdoor",
   "name": {
-    "en": "Fluffy Snowhill Arch",
+    "en": "Fluffy Snowdrift Arch",
     "zh": "绒绒雪丘拱门",
-    "ja": "モフモフの雪の丘のアーバー",
+    "ja": "ふわふわ雪山のアーチ",
+    "ko": "폭신폭신 눈 언덕 아치",
     "ru": "Арка «Пушистый сугроб»",
     "fr": "Arche colline de neige duveteuse",
     "th": "ซุ้มประตูเนินหิมะนุ่มฟู",
-    "id": "Fluffy Snowhill Arch"
+    "id": "Fluffy Snowdrift Arch"
   },
   "icon": "decoration-fluffy-snowhill-arch",
   "width": 3,
@@ -37,6 +38,10 @@
     "part": "arch",
     "series": "fluffy-snow"
   },
+  "aliases": [
+    "Fluffy Snowhill Arch",
+    "モフモフの雪の丘のアーバー"
+  ],
   "mainColors": [
     "blue"
   ],

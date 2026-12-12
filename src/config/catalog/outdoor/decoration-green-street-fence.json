@@ -5,6 +5,7 @@
     "en": "Green Street Fence",
     "zh": "深绿街心栅栏",
     "ja": "深緑のガードレール",
+    "ko": "짙은 녹색 울타리",
     "ru": "Тёмно-зелёный уличный забор",
     "fr": "Clôture de rue verte",
     "th": "รั้วถนนสีเขียว",
@@ -38,6 +39,10 @@
   ],
   "furnishing": {
     "part": "fence"
+  },
+  "shopPrice": {
+    "amount": 20,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

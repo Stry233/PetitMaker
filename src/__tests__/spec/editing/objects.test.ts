@@ -14,6 +14,9 @@ const TREE = 'tree-apple';
 const ROAD = 'path-overgrown-dirt';
 const CABIN = 'building-bamboo-cabin';
 const RAMP = 'ramp-park-steps';
+/** A 1 by 1 table and a 1 by 1 item that stands on one; both may stand on half cells. */
+const TABLE = 'furniture-afternoon-garden-table';
+const GEMS = 'decoration-amberfall-blue-gemstones';
 const shift = (c: MacroCoord, dx: number, dy: number): MacroCoord => ({ x: c.x + dx, y: c.y + dy });
 /** The centre of the cell an object's anchor stands in, where a press grabs it. */
 const grip = (o: PlacedObject) => pointAt(o.position.x + 0.5, o.position.y + 0.5);
@@ -21,6 +24,11 @@ const place = (w: SpecWorld, item: string, c: MacroCoord): PlacedObject => {
   const o = placeItem(w, item, c);
   if (!o) throw new Error(`${item} refused at ${c.x},${c.y}`);
   return o;
+};
+const lay = (w: SpecWorld, item: string, c: MacroCoord): PlacedObject => {
+  const placed = w.place(item, c.x, c.y);
+  if (!placed.ok) throw new Error(`${item} refused at ${c.x},${c.y}: ${placed.refusedBy.join(', ')}`);
+  return w.object(placed.id!)!;
 };
 const landmark = (w: SpecWorld) => [...w.state.objects.values()].find((o) => o.locked)!;
 const where = (w: SpecWorld, ids: readonly string[]) => ids.map((id) => {
@@ -51,6 +59,64 @@ describe('moving objects', () => {
     expect(where(w, [a.id, b.id])).toEqual([{ x: at.x + 6, y: at.y + 3, rotation: 0 }, { x: at.x + 9, y: at.y + 4, rotation: 0 }]);
     w.undo();
     expect(picture(w)).toBe(before);
+  });
+
+  spec('EDIT-27', 'a selection grabbed by the middle of an object moves as far as the pointer travels and comes back the same way', () => {
+    const w = world();
+    const at = w.openGround(12, 8);
+    const a = lay(w, TABLE, shift(at, 1, 1));
+    const b = lay(w, TABLE, shift(at, 3, 1));
+    const ids = [a.id, b.id];
+    expect(dragObject(w, ids, a.id, grip(a), pointAt(at.x + 4.5, at.y + 3.5))).toBeNull();
+    expect(where(w, ids)).toEqual([{ x: at.x + 4, y: at.y + 3, rotation: 0 }, { x: at.x + 6, y: at.y + 3, rotation: 0 }]);
+    expect(dragObject(w, ids, a.id, pointAt(at.x + 4.5, at.y + 3.5), grip(a))).toBeNull();
+    expect(where(w, ids)).toEqual([{ ...a.position, rotation: 0 }, { ...b.position, rotation: 0 }]);
+  });
+
+  spec('EDIT-27', 'a table with something on it moves as the table alone does: by half cells, and back onto whole ones', () => {
+    const w = world();
+    const at = w.openGround(12, 6);
+    const table = lay(w, TABLE, shift(at, 2, 2));
+    const gems = lay(w, GEMS, shift(at, 2, 2));
+    const ids = [table.id, gems.id];
+    expect(dragObject(w, [table.id], table.id, grip(table), pointAt(at.x + 5.5, at.y + 2.5))).toBeNull();
+    expect(where(w, ids).map(({ x, y }) => ({ x, y }))).toEqual([shift(at, 5, 2), shift(at, 5, 2)]);
+    expect(dragObject(w, [table.id], table.id, pointAt(at.x + 5.5, at.y + 2.5), pointAt(at.x + 6, at.y + 2.5))).toBeNull();
+    expect(where(w, ids).map(({ x, y }) => ({ x, y }))).toEqual([shift(at, 5.5, 2), shift(at, 5.5, 2)]);
+    expect(dragObject(w, [table.id], table.id, pointAt(at.x + 6, at.y + 2.5), pointAt(at.x + 5.5, at.y + 2.5))).toBeNull();
+    expect(where(w, ids).map(({ x, y }) => ({ x, y }))).toEqual([shift(at, 5, 2), shift(at, 5, 2)]);
+  });
+
+  spec('EDIT-27', 'a selection holding an object that stands on whole cells moves by whole cells wherever it is grabbed', () => {
+    const w = world();
+    const at = w.openGround(14, 8);
+    const tree = place(w, TREE, shift(at, 1, 1));
+    const table = lay(w, TABLE, shift(at, 1, 5));
+    const ids = [tree.id, table.id];
+    expect(dragObject(w, ids, table.id, grip(table), pointAt(at.x + 6.8, at.y + 5.5))).toBeNull();
+    expect(where(w, ids).map(({ x, y }) => ({ x, y }))).toEqual([
+      { x: tree.position.x + 5, y: tree.position.y }, shift(at, 6, 5),
+    ]);
+  });
+
+  spec('EDIT-27', 'a selection moves once the pointer has travelled half a step, however near a cell edge it was pressed', () => {
+    const w = world();
+    const at = w.openGround(14, 8);
+    const a = lay(w, TABLE, shift(at, 1, 1));
+    const b = lay(w, TABLE, shift(at, 3, 1));
+    const halves = [a.id, b.id];
+    const xs = (ids: string[]) => where(w, ids).map(({ x }) => x - at.x);
+    expect(dragObject(w, halves, a.id, pointAt(at.x + 1.2, at.y + 1.5), pointAt(at.x + 1.3, at.y + 1.5))).toBeNull();
+    expect(xs(halves), 'a tenth of a cell is no step').toEqual([1, 3]);
+    expect(dragObject(w, halves, a.id, pointAt(at.x + 1.2, at.y + 1.5), pointAt(at.x + 1.5, at.y + 1.5))).toBeNull();
+    expect(xs(halves), 'three tenths is nearest half a cell').toEqual([1.5, 3.5]);
+    const tree = place(w, TREE, shift(at, 1, 4));
+    const table = lay(w, TABLE, shift(at, 5, 5));
+    const wholes = [tree.id, table.id];
+    expect(dragObject(w, wholes, table.id, pointAt(at.x + 5.9, at.y + 5.5), pointAt(at.x + 6.1, at.y + 5.5))).toBeNull();
+    expect(xs([table.id]), 'crossing a cell edge by a fifth of a cell is no step').toEqual([5]);
+    expect(dragObject(w, wholes, table.id, pointAt(at.x + 5.9, at.y + 5.5), pointAt(at.x + 6.5, at.y + 5.5))).toBeNull();
+    expect(xs([table.id]), 'six tenths is nearest one cell').toEqual([6]);
   });
 
   spec('EDIT-27', 'ramps moved together onto a plateau of the same shape stay against its cliffs as they were turned', () => {
@@ -188,10 +254,10 @@ describe('rotating objects', () => {
     expect(w.sandbox.rotateObject(w.object(house.id)!, 90, { from: 0, to: 90 }).ok, 'on open ground it turns').toBe(true);
     const turned = groupBounds([w.object(house.id)!]);
     w.undo();
-    // Turned, the house reaches a row further: a tree just past that row keeps its spacing from the
-    // house as it stands and is too close to it turned.
-    expect(turned.maxY).toBeGreaterThan(flat.maxY);
-    place(w, TREE, { x: turned.minX, y: turned.maxY });
+    // Turned, the house reaches a column further: a tree just past that column keeps its spacing from
+    // the house as it stands and is too close to it turned.
+    expect(turned.maxX).toBeGreaterThan(flat.maxX);
+    place(w, TREE, { x: turned.maxX, y: turned.minY });
     const before = picture(w);
     const res = w.sandbox.rotateObject(w.object(house.id)!, 90, { from: 0, to: 90 });
     expect(res.ok, 'with a tree where the turned house would reach').toBe(false);

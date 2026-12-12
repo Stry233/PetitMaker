@@ -94,7 +94,7 @@ export function useScaleReach(): number {
   return reachOf(useScaleView());
 }
 
-/** The zoom the nearest zoomed surface draws at (the frame, the docked desk, a window, a lifted
+/** The zoom the nearest zoomed surface draws at (the frame, the docked panel, a window, a lifted
  *  card), which it tells its content so a weight, a scroll row or a hit area inside reads the zoom it
  *  actually stands under rather than choosing a scale of its own. */
 const SurfaceZoomContext = createContext<number | null>(null);

@@ -5,6 +5,7 @@
     "en": "Wooden A-Frame Chalkboard",
     "zh": "木制小黑板",
     "ja": "木製のブラックボード",
+    "ko": "목제 칠판",
     "ru": "Маленькая грифельная доска",
     "fr": "Chevalet de trottoir en bois",
     "th": "กระดานดำไม้",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "sign"
+  },
+  "shopPrice": {
+    "amount": 230,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

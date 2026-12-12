@@ -5,6 +5,7 @@
     "en": "Mango Tree",
     "zh": "芒果树",
     "ja": "マンゴーの木",
+    "ko": "망고나무",
     "ru": "Манговое дерево",
     "th": "ต้นมะม่วง",
     "id": "Mango Tree",
@@ -36,6 +37,10 @@
   "plant": {
     "species": "tree-mango",
     "colorFamily": "green"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

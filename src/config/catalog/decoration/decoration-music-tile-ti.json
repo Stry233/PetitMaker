@@ -5,9 +5,10 @@
     "en": "Music Tile: Ti",
     "zh": "音乐地砖西",
     "ja": "音楽タイル・シ",
+    "ko": "뮤직 타일·시",
     "ru": "Музыкальная плитка «Си»",
     "fr": "Dalle musicale : Si",
-    "th": "กระเบื้องดนตรี ที",
+    "th": "กระเบื้องดนตรี: ที",
     "id": "Music Tile: Ti"
   },
   "icon": "decoration-music-tile-ti",
@@ -37,6 +38,9 @@
     "part": "play",
     "series": "music-tiles"
   },
+  "aliases": [
+    "กระเบื้องดนตรี ที"
+  ],
   "mainColors": [
     "brown"
   ]

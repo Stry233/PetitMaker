@@ -5,6 +5,7 @@
     "en": "Daisy Privacy Screen",
     "zh": "小雏菊屏风",
     "ja": "デイジーのパーテーション",
+    "ko": "데이지 파티션",
     "ru": "Ширма «Маргаритка»",
     "fr": "Paravent marguerite",
     "th": "ฉากกั้นเดซี่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "screen",
     "series": "daisy"
+  },
+  "shopPrice": {
+    "amount": 600,
+    "currency": "footprint"
   },
   "mainColors": [
     "green",

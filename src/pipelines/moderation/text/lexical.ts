@@ -13,8 +13,9 @@ const matcher = new RegExpMatcher({ ...englishDataset.build(), ...englishRecomme
 // match is consumed instead of asserted, which changes nothing for a yes-or-no test.
 const LEAD = '(?:^|[^\\p{L}\\p{N}\\p{M}])';
 
-/** The 2Toad word lists for the languages the app ships, matched exactly as the library's whole-word
- *  Unicode mode matches them: a word may not touch a letter, digit or mark, and may end at an underscore. */
+/** The 2Toad word lists for the app's languages, matched exactly as the library's whole-word Unicode
+ *  mode matches them: a word may not touch a letter, digit or mark, and may end at an underscore. The
+ *  package has no Thai or Indonesian list, and its Korean list holds everyday words, so it stays out. */
 const MULTILINGUAL = new RegExp(
   `${LEAD}(?:${['en', 'fr', 'ru', 'ja', 'zh'].flatMap(language => profaneWords.get(language) ?? []).map(escape).join('|')})(?:_|(?![\\p{L}\\p{N}\\p{M}_]))`,
   'iu',

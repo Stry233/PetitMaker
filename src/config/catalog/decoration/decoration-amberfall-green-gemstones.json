@@ -2,13 +2,14 @@
   "id": "decoration-amberfall-green-gemstones",
   "category": "decoration",
   "name": {
-    "en": "Amberfall Green Gemstones",
+    "en": "Amberfall Rough Green Gems",
     "zh": "千珀彩宝绿",
     "ja": "アンバーフォールの宝石・グリーン",
+    "ko": "초록 천호박 채색 보석",
     "ru": "Зелёный переливчатый самоцвет",
-    "fr": "Gemmes vertes Ambre millénaire",
+    "fr": "Gemmes vertes ambre millénaire",
     "th": "อัญมณีแอมเบอร์ฟอลล์สีเขียว",
-    "id": "Amberfall Green Gems"
+    "id": "Amberfall Rough Green Gems"
   },
   "icon": "decoration-amberfall-green-gemstones",
   "width": 1,
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Amberfall Green Gemstones"
+  ],
   "mainColors": [
     "brown",
     "green"

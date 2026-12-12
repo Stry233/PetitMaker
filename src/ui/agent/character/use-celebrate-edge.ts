@@ -25,11 +25,9 @@ export function useCelebrateEdge(view: PanelView): PoseName | undefined {
     seeded.current = true;
     if (seq === seen.current) return undefined;
     seen.current = seq;
-    // The first run only records what was already on the log. There is no edge to a session that
-    // was restored mid-sentence, and a panel that danced on every mount would be lying about when.
+    // The first run only records what the log already held: a restored session has no edge.
     if (first || seq === undefined || !worth) {
-      // Any other settlement ends a dance in progress rather than leaving it standing. Setting
-      // undefined over undefined is a no-op React bails out of, so the ordinary path costs nothing.
+      // Any other settlement ends a celebration in progress.
       setCelebratingFor(undefined);
       return undefined;
     }
@@ -38,7 +36,6 @@ export function useCelebrateEdge(view: PanelView): PoseName | undefined {
     return () => clearTimeout(timer);
   }, [seq, worth]);
 
-  // The equality, not just the presence: a state that named a job the log has moved past cannot
-  // paint, whatever order the render and the effect happen to run in.
+  // A state naming a job the log has moved past never paints, whichever of render and effect runs first.
   return celebratingFor !== undefined && celebratingFor === seq ? 'celebrating' : undefined;
 }

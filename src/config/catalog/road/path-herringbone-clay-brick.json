@@ -6,8 +6,9 @@
     "en": "Herringbone Clay Brick Path",
     "zh": "波纹陶土砖路",
     "ja": "ヘリンボーンレンガの道",
+    "ko": "헤링본 벽돌 길",
     "ru": "Терракотовая дорога",
-    "th": "ทางเดินอิฐลายก้างปลา",
+    "th": "ทางอิฐก้างปลา",
     "id": "Herringbone Clay Brick Path",
     "fr": "Chemin de briques d'argile en chevrons"
   },
@@ -36,5 +37,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางเดินอิฐลายก้างปลา"
+  ],
+  "shopPrice": {
+    "amount": 1000,
+    "currency": "dough"
   }
 }

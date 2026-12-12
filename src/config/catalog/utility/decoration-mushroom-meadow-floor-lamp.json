@@ -5,6 +5,7 @@
     "en": "Mushroom Meadow Floor Lamp",
     "zh": "小菇草地灯",
     "ja": "キノコのガーデンライト",
+    "ko": "버섯 가든 플로어 램프",
     "ru": "Газонный светильник «Грибочки»",
     "fr": "Lampe champiprairie",
     "th": "โคมไฟสนามทรงเห็ด",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "table-lamp"
+  },
+  "shopPrice": {
+    "amount": 200,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

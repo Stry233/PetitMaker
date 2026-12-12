@@ -1,7 +1,8 @@
 import { append, createLog, deepFreeze, eventsOf, type SessionLog } from '../core/log';
-import { isCallResolved, isJobActive } from '../core/job-reads';
-import { jobEvents } from '../core/job-reads';
-import { clearedWhilePending } from '../core/nudges';
+import { isCallResolved, isJobActive } from '../core/loop/job-reads';
+import { jobEvents } from '../core/loop/job-reads';
+import { clearedWhilePending } from '../core/loop/nudges';
+import { deriveHold } from '../core/view/view-phase';
 
 /** Resuming must re-plan interrupted operations rather than replay decisions made with erased context. */
 function retirePendingCalls(log: SessionLog): void {
@@ -42,7 +43,8 @@ export function eraseRecords(log: SessionLog, cleared: ReadonlySet<number>): Ses
   let changed = false;
   const retained = events.filter((e) => {
     while (boundary + 1 < boundaries.length && boundaries[boundary + 1]! <= e.seq) boundary++;
-    const remove = deleted.has(boundaries[boundary] ?? -1)
+    // A rewind belongs to the job it names, wherever in the log it was recorded.
+    const remove = deleted.has(e.kind === 'rewound' ? e.orderSeq : boundaries[boundary] ?? -1)
       || e.kind === 'compaction' && e.seq > firstDeleted;
     changed ||= remove;
     return !remove;
@@ -57,9 +59,11 @@ export function eraseRecords(log: SessionLog, cleared: ReadonlySet<number>): Ses
   const next = createLog(log.now);
   next.events.push(...retained);
   next.nextSeq = log.nextSeq;
-  if (isJobActive(next)) {
+  // A job that can still go on plans its pending calls again, whether it runs or is held.
+  const running = isJobActive(next);
+  if (running || deriveHold(next) !== undefined) {
     retirePendingCalls(next);
-    if (next.events[next.events.length - 1]?.kind !== 'paused') append(next, { kind: 'paused' });
+    if (running) append(next, { kind: 'paused' });
   }
   return next;
 }

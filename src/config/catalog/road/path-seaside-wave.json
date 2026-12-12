@@ -6,6 +6,7 @@
     "en": "Seaside Wave Path",
     "zh": "度假海浪路",
     "ja": "波打つ水面の道",
+    "ko": "바캉스 파도 길",
     "ru": "Прибрежная дорожка волной",
     "th": "ทางเดินคลื่นริมทะเล",
     "id": "Seaside Wave Path",
@@ -36,5 +37,9 @@
       }
     },
     "layers": []
+  },
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

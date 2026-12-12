@@ -4,7 +4,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, waitFor, fireEvent } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
-import { I18nProvider } from '../../../../../i18n/context';
+import { I18nProvider, translateFor } from '../../../../../i18n/context';
 import { makeState, setTerrain } from '../../../../_support/map-state';
 import { TerrainType } from '../../../../../core/model/types';
 import { ModalShell } from '../../../../../ui/primitives/ModalShell';
@@ -113,7 +113,7 @@ describe('DropImportOverlay', () => {
     const file = { name: 'my-map.json', type: 'application/json', text: async () => '{}' };
     fireWindow(dragEvent('dragenter'));
     fireWindow(dragEvent('drop', { files: [file] }));
-    await waitFor(() => expect(screen.getByText("It replaces the map you're working on.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(translateFor('en', 'import.confirm_replace'))).toBeTruthy());
     expect(commitMock).not.toHaveBeenCalled();
     expect(screen.getByText('Replace')).toBeTruthy();
   });
@@ -148,7 +148,7 @@ describe('DropImportOverlay', () => {
     render(<DropImportOverlay />, { wrapper: Wrapper });
     fireWindow(dragEvent('drop', { files: [{ name: 'photo.jpg', type: 'image/jpeg' }] }));
     await waitFor(() => expect(inspectMock).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.queryByText('Reading map…')).toBeNull());
+    await waitFor(() => expect(screen.queryByText(translateFor('en', 'import.busy'))).toBeNull());
     expect(screen.queryByText('Import this map?')).toBeNull();
     expect(commitMock).not.toHaveBeenCalled();
   });
@@ -258,10 +258,10 @@ describe('DropImportOverlay', () => {
       render(<DropImportOverlay />, { wrapper: Wrapper });
       const file = { name: 'map.json', type: 'application/json', text: async () => '{}' };
       fireWindow(dragEvent('drop', { files: [file] }));
-      expect(screen.getByText('Reading map…')).toBeTruthy();
+      expect(screen.getByText(translateFor('en', 'import.busy'))).toBeTruthy();
 
       act(() => { window.dispatchEvent(new Event('blur')); });
-      expect(screen.getByText('Reading map…')).toBeTruthy();
+      expect(screen.getByText(translateFor('en', 'import.busy'))).toBeTruthy();
       await waitFor(() => expect(inspectMock).toHaveBeenCalledTimes(1));
 
       await act(async () => { resolveInspect(ready()); });

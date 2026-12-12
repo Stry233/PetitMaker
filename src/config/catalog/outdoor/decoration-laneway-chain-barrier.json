@@ -5,6 +5,7 @@
     "en": "Laneway Chain Barrier",
     "zh": "街巷栅栏",
     "ja": "街頭のポール",
+    "ko": "골목 울타리",
     "ru": "Уличный забор",
     "fr": "Clôture rue urbaine",
     "th": "รั้วรายทาง",
@@ -13,7 +14,7 @@
   "icon": "decoration-laneway-chain-barrier",
   "width": 1,
   "height": 1,
-  "loadValue": 102,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -39,6 +40,10 @@
   "furnishing": {
     "part": "fence",
     "series": "laneway"
+  },
+  "shopPrice": {
+    "amount": 40,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

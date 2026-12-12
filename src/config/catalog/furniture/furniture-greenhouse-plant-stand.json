@@ -4,7 +4,8 @@
   "name": {
     "en": "Greenhouse Plant Stand",
     "zh": "温室盆栽架",
-    "ja": "温室の観葉植物棚",
+    "ja": "温室のプランターラック",
+    "ko": "온실 화분 선반",
     "ru": "Тепличный стеллаж для растений в горшках",
     "fr": "Présentoir de plantes de serre",
     "th": "ชั้นวางกระถางโรงเรือน",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "shelf",
     "series": "greenhouse"
+  },
+  "aliases": [
+    "温室の観葉植物棚"
+  ],
+  "shopPrice": {
+    "amount": 520,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

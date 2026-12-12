@@ -5,6 +5,7 @@
     "en": "Floral Stool",
     "zh": "碎花小圆凳",
     "ja": "花柄の丸イス",
+    "ko": "잔꽃무늬 원형 작은 의자",
     "ru": "Табурет в цветочек",
     "fr": "Tabouret floral",
     "th": "เก้าอี้สตูลกลมลายดอกไม้",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "seat"
+  },
+  "shopPrice": {
+    "amount": 340,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

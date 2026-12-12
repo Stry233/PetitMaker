@@ -2,13 +2,14 @@
   "id": "decoration-wonderland-dream-gate",
   "category": "decoration",
   "name": {
-    "en": "Wonderland Dream Gate",
-    "zh": "梦游奇境闸机",
-    "ja": "ワンダーランドのゲート",
-    "ru": "Турникет «Сон в стране чудес»",
-    "fr": "Portail pays des merveilles",
-    "th": "ทางเข้าแดนฝันสุดอัศจรรย์",
-    "id": "Wonderland Dream Gate"
+    "en": "Fabled Forest Gate",
+    "zh": "传说森林闸门",
+    "ja": "伝説の森のゲート",
+    "ko": "전설의 숲 문",
+    "ru": "Ворота «Лес легенд»",
+    "fr": "Portail forêt légendaire",
+    "th": "ประตูกั้นป่าในตำนาน",
+    "id": "Fabled Forest Gate"
   },
   "icon": "decoration-wonderland-dream-gate",
   "width": 2,
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "play"
   },
+  "aliases": [
+    "Wonderland Dream Gate",
+    "梦游奇境闸机",
+    "ワンダーランドのゲート",
+    "Турникет «Сон в стране чудес»",
+    "Portail pays des merveilles",
+    "ทางเข้าแดนฝันสุดอัศจรรย์"
+  ],
   "mainColors": [
     "brown"
   ]

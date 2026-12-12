@@ -5,6 +5,7 @@
     "en": "Cuddly Nook Plushie Stand",
     "zh": "毛绒偶憩玩偶台",
     "ja": "憩いのふわもこぬいぐるみスタンド",
+    "ko": "포슬포슬 인형 스탠드",
     "ru": "Подставка для игрушек «Плюшевый уют»",
     "fr": "Étagère à peluches coin douillet",
     "th": "แท่นวางตุ๊กตาขนฟูนุ่มสบาย",
@@ -13,7 +14,7 @@
   "icon": "decoration-cuddly-nook-plushie-stand",
   "width": 2,
   "height": 2,
-  "loadValue": 147,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

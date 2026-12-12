@@ -5,6 +5,7 @@
     "en": "Sprouting Star Round Table",
     "zh": "露芽星圆桌",
     "ja": "芽吹く星の丸テーブル",
+    "ko": "루아 스타 원형 테이블",
     "ru": "Круглый стол «Росток Луки»",
     "fr": "Table ronde étoile germée",
     "th": "โต๊ะกลมดาวต้นอ่อนลูก้า",
@@ -13,7 +14,7 @@
   "icon": "furniture-sprouting-star-round-table",
   "width": 2,
   "height": 2,
-  "loadValue": 106.5,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

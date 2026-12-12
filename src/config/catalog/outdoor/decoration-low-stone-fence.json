@@ -5,6 +5,7 @@
     "en": "Low Stone Fence",
     "zh": "自然矮石栏",
     "ja": "自然の石の境界",
+    "ko": "자연풍 낮은 돌 울타리",
     "ru": "Низкая каменная ограда",
     "fr": "Balustrade naturelle basse en pierre",
     "th": "รั้วหินเตี้ยธรรมชาติ",
@@ -38,6 +39,10 @@
   ],
   "furnishing": {
     "part": "fence"
+  },
+  "shopPrice": {
+    "amount": 40,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

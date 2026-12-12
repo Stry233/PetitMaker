@@ -10,13 +10,14 @@ import type { CommandExecutor, Stroke } from '../../core/commands/command-execut
 import type { HistoryEntry } from '../../core/commands/command-apply';
 import { getPlacedObjectSize } from '../../state/object-geometry';
 import { footprintCells } from '../../core/grid/footprint';
-import { regionBounds, cellKey } from '../../core/grid/rect';
+import { cellsBounds, regionBounds, cellKey } from '../../core/grid/rect';
 import { ProvSource, type SourceContext } from '../../core/provenance/types';
 import type { CellSet } from '../../core/grid/grids';
 import type { ToolResultDetail } from '../core/types';
-import { regionTokens } from './serialize';
+import { regionTokens } from './reading/serialize';
 import { objectCellsOver, terrainUnder } from './cells';
 import type { AgentToolDeps } from './deps';
+import { unionBox, type CellBox } from './geometry';
 import { allRejectedOutcome, BANNERS, capLines, dedupe, formatErrors, revertedOutcome } from './feedback';
 import type { ToolOutcome } from './spec';
 
@@ -160,6 +161,36 @@ function entriesTally(entries: readonly HistoryEntry[], ground = changedGround(e
   return { ...(ground.length > 0 ? { cells: ground.length } : {}), ...(objects.size > 0 ? { objects: objects.size } : {}) };
 }
 
+/** The cells `entries` changed, as their box: the cells over the terrain that differs across them and
+ *  the cells of every object they put on or took off. */
+function changedBox(entries: readonly HistoryEntry[]): CellBox | undefined {
+  const over = objectCellsOver(changedGround(entries));
+  const objects = cellsBounds(entries.flatMap((entry) => entryCells(entry).objects));
+  return unionBox([
+    over ? { origin: { x: over.x1, y: over.y1 }, width: over.x2 - over.x1 + 1, height: over.y2 - over.y1 + 1 } : undefined,
+    objects ? { origin: { x: objects.x, y: objects.y }, width: objects.w, height: objects.h } : undefined,
+  ]);
+}
+
+/**
+ * What a call did to the map's history, read around it: `before` is the history as the call found
+ * it. Entries are compared by identity, so an undo's pops, a redo's returns and a collapsed group
+ * all read as they stand. Nothing for a call that left the history alone, unless `always`.
+ */
+export function historyChange(
+  exec: Pick<CommandExecutor, 'getUndoEntries' | 'sourceOf'>, before: readonly HistoryEntry[], always: boolean,
+): Pick<ToolResultDetail, 'history' | 'changed'> {
+  const after = exec.getUndoEntries();
+  let from = 0;
+  while (from < before.length && from < after.length && before[from] === after[from]) from++;
+  // Only the assistant's entries are what the call changed: the user may edit while a call waits.
+  const mine = ownStep({});
+  const left = after.slice(from).filter((entry) => mine(exec.sourceOf(entry)));
+  if (!always && from === before.length && left.length === 0) return {};
+  const changed = changedBox(left);
+  return { history: { from, to: after.length }, ...(changed ? { changed } : {}) };
+}
+
 function postStrokeDetail(stroke: Stroke, violations: ValidationError[]): ToolResultDetail {
   const entries = stroke.entries();
   return {
@@ -181,10 +212,105 @@ export function outOfRegionResult(at: string, guard: RegionGuard): ToolOutcome {
   };
 }
 
+/** The tool every stroke of the assistant's is recorded under. */
+const AGENT = 'agent';
+
 /** The author both stroke runners name: a model wrote this content, accepted by the user or not. */
 function agentSource(deps: AgentToolDeps): SourceContext {
   const src = deps.getProvenanceSource?.() ?? {};
-  return { source: src.userApproved ? ProvSource.AiAccepted : ProvSource.AiWrite, tool: 'agent', ai: src };
+  return { source: src.userApproved ? ProvSource.AiAccepted : ProvSource.AiWrite, tool: AGENT, ai: src, ...(deps.work ? { work: deps.work } : {}) };
+}
+
+/**
+ * Whether a history step recorded under a source is the assistant's own, and, where `deps` names a
+ * piece of work (a script), that work's own. The one test of whose step it is: a step is never
+ * the assistant's for standing where its work stands or for arriving while it worked.
+ */
+export function ownStep(deps: Pick<AgentToolDeps, 'work'>): (source: SourceContext | undefined) => boolean {
+  const work = deps.work;
+  return (source) => source?.tool === AGENT && (work === undefined || source.work === work);
+}
+
+/** Whose step a take-back may cross; `beside` tells a step beside the map (a selection) from a map entry. */
+export type OwnStep = (source: SourceContext | undefined, beside: boolean) => boolean;
+
+type History = Pick<CommandExecutor,
+  'historyDepth' | 'ownOnTop' | 'undoEdit' | 'redoEdit' | 'discardEdit' | 'getUndoEntries' | 'getRedoEntries' | 'takeOf' | 'sourceOf' | 'heldOpen'>;
+
+/**
+ * The map entries one job's own undo took back, each with the take-back that removed it (`CommandExecutor.takeOf`): the
+ * only steps that job's redo may bring back. An entry the user undid, or redid and undid again since, reads another
+ * take-back and is theirs.
+ */
+export type TakenBack = Map<HistoryEntry, number>;
+
+/** Files what the redo history gained since it held `had` entries as taken back by this job. */
+function fileTaken(exec: History, had: number, taken: TakenBack | undefined): void {
+  if (!taken) return;
+  for (const entry of exec.getRedoEntries().slice(had)) taken.set(entry, exec.takeOf(entry)!);
+}
+
+/**
+ * Takes the newest map entry back when it is `own`, with the steps beside the map above it. Every take-back of the
+ * assistant's goes through here, so nothing is taken back for standing above a depth or for arriving while a call waited.
+ * `forGood` forgets the entry, so no redo by hand repeats it; otherwise it is filed in `taken`, which is what the job's
+ * redo may bring back. `held`, `foreign` and `stuck` leave everything as it was: a stroke of someone else's is open over
+ * the history; the newest step, or one the undo would also take to keep the map legal, is not `own`; or there was
+ * nothing to take.
+ */
+export function takeBackOne(exec: History, own: OwnStep, forGood = false, taken?: TakenBack): 'taken' | 'held' | 'foreign' | 'stuck' {
+  const depth = exec.historyDepth();
+  if (depth === 0) return 'stuck';
+  if (exec.heldOpen()) return 'held';
+  const reach = exec.ownOnTop(own);
+  if (reach === 0) return 'foreign';
+  if (forGood) return exec.discardEdit() ? 'taken' : 'stuck';
+  const had = exec.getRedoEntries().length;
+  if (!exec.undoEdit()) return 'stuck';
+  if (depth - exec.historyDepth() > reach) { exec.redoEdit(); return 'foreign'; }
+  fileTaken(exec, had, taken);
+  return 'taken';
+}
+
+/**
+ * Redoes one step when everything it brings back is `own` and was taken back by this job's own undo (`taken`): a step the
+ * user undid stays undone, and so does everything beneath it. Whether one came back.
+ */
+export function bringBackOne(exec: History, own: OwnStep, taken: TakenBack | undefined): boolean {
+  const depth = exec.historyDepth();
+  const waiting = exec.getRedoEntries();
+  const next = waiting[waiting.length - 1];
+  if (!next || !taken || taken.get(next) !== exec.takeOf(next) || exec.heldOpen() || !exec.redoEdit()) return false;
+  const came = exec.getUndoEntries().slice(depth);
+  if (exec.ownOnTop(own) >= came.length && came.every((entry) => taken.get(entry) === exec.takeOf(entry))) {
+    for (const entry of came) taken.delete(entry);
+    return true;
+  }
+  // The undo that puts them back is a new take-back: the entries that were this job's to bring back stay so.
+  const mine = came.filter((entry) => taken.get(entry) === exec.takeOf(entry));
+  exec.undoEdit();
+  for (const entry of mine) taken.set(entry, exec.takeOf(entry)!);
+  return false;
+}
+
+/** The entries `own` recorded that the history holds now and `before` did not: what one call left, whatever else arrived while it waited. */
+export function leftSince(exec: History, before: readonly HistoryEntry[], own: OwnStep): HistoryEntry[] {
+  const had = new Set(before);
+  return exec.getUndoEntries().filter((entry) => !had.has(entry) && own(exec.sourceOf(entry), false));
+}
+
+/**
+ * Takes `entries` back for good, newest first, each only while it is the newest step of the history: it stops at a step
+ * of anyone else's. How many of them still stand.
+ */
+export function takeBackEntries(exec: History, entries: readonly HistoryEntry[], own: OwnStep): number {
+  const left = [...entries];
+  while (left.length > 0) {
+    const stack = exec.getUndoEntries();
+    if (stack[stack.length - 1] !== left[left.length - 1] || takeBackOne(exec, own, true) !== 'taken') break;
+    left.pop();
+  }
+  return left.length;
 }
 
 /**
@@ -201,6 +327,48 @@ function closeStroke(
     return { refusal: outOfRegionResult(stray, guard!) };
   }
   return { violations: tx.commit({ reconcile }) };
+}
+
+/** A write waits this long, in steps, for a stroke of someone else's to close, and a job's writes stop waiting once this many in a row were refused. */
+const HELD_STEPS = 40;
+const HELD_STEP_MS = 50;
+const HELD_PATIENCE = 3;
+/** What the assistant owes back waits this long, in steps, for that stroke: as long as a script may hang. */
+const OWED_STEPS = 2400;
+
+const timer = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * Waits, where the user's gesture or a generation run holds a stroke open, for it to close: up to the bound, cut short by
+ * Stop, and not at all once the job has been refused `HELD_PATIENCE` writes in a row. Whether the map is free to write now.
+ * Nothing of the assistant's is recorded or taken back while one is open, so the user's stroke commits, cancels and
+ * undoes as if the assistant were not there. `owed` is the wait of a take-back the assistant owes (a failed script's
+ * writes): a held button is no reason for them to stay, so it waits out the press, cut only by Stop and its own bound.
+ */
+export async function freeToWrite(deps: AgentToolDeps, owed = false): Promise<boolean> {
+  const exec = deps.getExecutor();
+  if (!exec.heldOpen()) return true;
+  if (!owed && (deps.script?.heldOff ?? 0) >= HELD_PATIENCE) return false;
+  const pause = deps.pause ?? timer;
+  for (let step = 0; step < (owed ? OWED_STEPS : HELD_STEPS) && exec.heldOpen() && !deps.stopped?.(); step++) await pause(HELD_STEP_MS);
+  return !exec.heldOpen();
+}
+
+/** What a call earns that found a stroke of someone else's still open. Counted per job, so a job is told to stop trying. */
+export function heldResult(deps: AgentToolDeps): ToolOutcome {
+  const refused = deps.script ? ++deps.script.heldOff : 1;
+  return {
+    isError: true,
+    content: refused < HELD_PATIENCE
+      ? 'The user is editing the map just now, so this edit was not made and nothing changed. Make the same call again.'
+      : `The user is still editing the map: ${refused} edits in a row were not made, and nothing changed. `
+        + 'Stop editing, say what is left to do, and let the user tell you when to go on.',
+  };
+}
+
+/** The job's count of writes refused in a row ends with a write that was let in. */
+function letIn(deps: AgentToolDeps): void {
+  if (deps.script) deps.script.heldOff = 0;
 }
 
 interface StrokeOptions {
@@ -220,6 +388,8 @@ export function runStroke(
 ): ToolOutcome {
   const { snapshot, afterApply } = opts;
   const exec = deps.getExecutor();
+  if (exec.heldOpen()) return heldResult(deps);
+  letIn(deps);
   let ok = 0; const failures: string[] = [];
   // The refusals as rules, beside the model's English (see `detailViolations`).
   const rejected: ValidationError[] = [];
@@ -266,19 +436,22 @@ type StrokeBodyOutcome<T> = { refusal: ToolOutcome } | { result: T; detail?: Too
  * The callback variant of runStroke, for a stroke body that issues its own commands (a per-cell loop
  * or a populator call). Same stroke group, author and region check, read off the stroke once the
  * body settles. A stray or a post-stroke revert comes back as the refusal, the revert worded with
- * `label`.
+ * `label`. The body never waits: the stroke names the assistant as author of every command issued
+ * while it is open, so nothing else may run before it closes. Where a stroke of someone else's is
+ * open, the body waits for it to close first (`freeToWrite`) and is refused if it does not.
  */
-export async function runStrokeBody<T>(
+export function runStrokeBody<T>(
   deps: AgentToolDeps,
   label: string,
-  body: () => T | Promise<T>,
+  body: () => T,
   opts: StrokeOptions = {},
 ): Promise<StrokeBodyOutcome<T>> {
   const exec = deps.getExecutor();
   const guard = regionGuard(deps);
   // Same guarantee as runStroke: a crash never leaves half-applied, unvalidated edits.
-  return exec.transactionAsync({ source: agentSource(deps) }, async (tx): Promise<StrokeBodyOutcome<T>> => {
-    const result = await exec.transactionAsync({ silent: true }, async () => body());
+  const record = (): StrokeBodyOutcome<T> => exec.transaction({ source: agentSource(deps) }, (tx): StrokeBodyOutcome<T> => {
+    const result = exec.transaction({ silent: true }, () => body());
+    if (result instanceof Promise) throw new Error('a stroke body cannot wait: its stroke closes when it returns');
     const ground = changedGround(tx.entries());
     const tally = entriesTally(tx.entries(), ground);
     const closed = closeStroke(tx, guard, opts.reconcile);
@@ -288,4 +461,11 @@ export async function runStrokeBody<T>(
     }
     return { result, ground, ...(Object.keys(tally).length > 0 ? { detail: tally } : {}) };
   });
+  const run = (): StrokeBodyOutcome<T> => {
+    if (exec.heldOpen()) return { refusal: heldResult(deps) };
+    letIn(deps);
+    return record();
+  };
+  if (exec.heldOpen()) return freeToWrite(deps).then(run);
+  try { return Promise.resolve(run()); } catch (err) { return Promise.reject(err instanceof Error ? err : new Error(String(err))); }
 }

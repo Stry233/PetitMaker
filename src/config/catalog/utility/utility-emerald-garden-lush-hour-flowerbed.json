@@ -5,8 +5,9 @@
     "en": "Emerald Garden Lush-Hour Flowerbed",
     "zh": "绿野匆匆花坛",
     "ja": "緑葉の移ろい花時計",
+    "ko": "초록뜰 총총 화단",
     "ru": "Пышная зелёная клумба",
-    "fr": "Parterre fleuri de l'heure verdoyante du jardin émeraude",
+    "fr": "Parterre fleuri heure verdoyante du jardin émeraude",
     "th": "แปลงดอกไม้ทุ่งหญ้าไวว่อง",
     "id": "Emerald Garden Lush-Hour Flowerbed"
   },
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "ornament",
     "series": "emerald-garden"
+  },
+  "aliases": [
+    "Parterre fleuri de l'heure verdoyante du jardin émeraude"
+  ],
+  "shopPrice": {
+    "amount": 60,
+    "currency": "omniVoucher"
   },
   "mainColors": [
     "grey"

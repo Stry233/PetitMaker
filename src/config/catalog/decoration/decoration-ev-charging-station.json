@@ -5,6 +5,7 @@
     "en": "EV Charging Station",
     "zh": "有电充电桩",
     "ja": "充電スタンド",
+    "ko": "전기 충전소",
     "ru": "Зарядный столб",
     "fr": "Station de recharge pour véhicule électrique",
     "th": "แท่นชาร์จรถไฟฟ้า",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "street-fixture"
+  },
+  "shopPrice": {
+    "amount": 230,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

@@ -5,8 +5,9 @@
     "en": "Holiday Darkwood Stall",
     "zh": "假日深木小摊",
     "ja": "ホリデーの木製屋根の屋台",
+    "ko": "휴일 짙은색 목제 가판대",
     "ru": "Киоск из тёмного дерева «Каникулы»",
-    "fr": "Échoppe en bois sombre Vacances",
+    "fr": "Échoppe en bois sombre vacances",
     "th": "แผงไม้สีเข้มวันหยุด",
     "id": "Holiday Darkwood Stall"
   },
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "table",
     "series": "holiday"
+  },
+  "shopPrice": {
+    "amount": 680,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

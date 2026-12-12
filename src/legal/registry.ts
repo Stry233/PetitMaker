@@ -1,7 +1,7 @@
 /**
  * Registry shared by the in-app viewer and static-page generator.
  * `sourceKind` distinguishes app-authored bodies, canonical repository documents, and generated documents.
- * `sourcePath` is checked against the imported bytes so every render surface reads the same source.
+ * `sourcePath` names the repository file each import reads, so every render surface reads the same source.
  */
 
 import { memberUrl, type LegalConfig } from './config';

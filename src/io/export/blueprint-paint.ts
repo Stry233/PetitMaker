@@ -21,8 +21,9 @@ const FRAME_HAIRLINE = rgbaOf(FRAME_INK, 0.1);
 /** An item's picture as loaded: a whole image, or the part of an atlas `frame` marks. */
 export interface LoadedIcon { image: CanvasImageSource & { width: number; height: number }; frame?: IconFrame }
 
-/** One entry of a card's item list: the item's icon (or a road's swatch), its name and its count. */
-export interface BlueprintTile { icon: LoadedIcon | null; color?: string; name: string; count: string }
+/** One entry of a card's item list: the item's icon (or a road's swatch), its name, its count and,
+ *  for an item the game's shop prices, what the entry costs there, which a list row shows. */
+export interface BlueprintTile { icon: LoadedIcon | null; color?: string; name: string; count: string; cost?: string }
 
 /** What one card shows, its words already translated. */
 export interface BlueprintCardAssets {
@@ -161,7 +162,7 @@ function drawEnds(ctx: CanvasRenderingContext2D, rect: Rect, left: string, right
 }
 
 /** One blueprint's item list: its heading, then on a panel each section's head and its items by
- *  name and count, and the row counting the kinds left out. */
+ *  name, cost where the shop prices them and count, and the row counting the kinds left out. */
 function drawList(p: BlueprintPainter, list: BlueprintListLayout, card: BlueprintCardAssets): void {
   const { ctx, S, FF, assets } = p;
   const isz = 15 * S, cy = list.label.y + list.label.h / 2;
@@ -193,9 +194,18 @@ function drawList(p: BlueprintPainter, list: BlueprintListLayout, card: Blueprin
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     ctx.fillText(tile.count, rect.x + rect.w, mid);
+    // A row's cost stands before its count, so the counts keep their one right edge.
+    let taken = countW + 8 * S;
+    if (tile.cost) {
+      ctx.fillStyle = TEXT_SECONDARY;
+      ctx.font = `700 ${10.5 * S}px ${FF}`;
+      ctx.fillText(tile.cost, rect.x + rect.w - taken, mid);
+      taken += ctx.measureText(tile.cost).width + 8 * S;
+      ctx.fillStyle = EXPORT_CAPTION;
+    }
     ctx.textAlign = 'left';
     ctx.font = `700 ${11.5 * S}px ${FF}`;
-    ctx.fillText(ellipsize(ctx, tile.name, rect.x + rect.w - countW - 8 * S - nameX), nameX, mid);
+    ctx.fillText(ellipsize(ctx, tile.name, rect.x + rect.w - taken - nameX), nameX, mid);
     ctx.textBaseline = 'alphabetic';
   });
   if (list.more) {

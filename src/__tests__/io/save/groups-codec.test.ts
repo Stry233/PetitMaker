@@ -5,6 +5,7 @@ import { getMapTemplate } from '../../../config/maps';
 import { TerrainType, type GridState } from '../../../core/model/types';
 import { decodeGroups, encodeGroups, type SaveGroup } from '../../../io/save/groups-codec';
 import { buildSaveFile } from '../../../io/save/json-codec';
+import { BLUEPRINT_MAX_SIDE } from '../../../tools/blueprint';
 import { deserialize } from '../../_support/save-file';
 
 function map(): GridState {
@@ -47,7 +48,7 @@ describe('groups in a save', () => {
     const { width } = state.template;
     const out = decodeGroups([
       { ...good, id: 'huge', frame: [0, 0, 5000, 5000] },
-      { ...good, id: 'wide', frame: [0, 20, 40, 3] },
+      { ...good, id: 'wide', frame: [0, 20, BLUEPRINT_MAX_SIDE + 8, 3] },
       { ...good, id: 'off', frame: [width - 1, 20, 3, 3] },
       { ...good, id: 'stray', frame: [30, 30, 3, 3] },
       { ...good, id: 'ok' },

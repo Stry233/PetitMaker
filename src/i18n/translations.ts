@@ -20,6 +20,7 @@ export const helpTranslations: Partial<Record<Locale, Table>> = {};
 const LOADERS: Readonly<Record<Exclude<Locale, 'en'>, () => Promise<Table | undefined>>> = {
   zh: () => import('./locales/zh').then((m) => m.zh),
   ja: () => import('./locales/ja').then((m) => m.ja),
+  ko: () => import('./locales/ko').then((m) => m.ko),
   ru: () => import('./locales/ru').then((m) => m.ru),
   th: () => import('./locales/th').then((m) => m.th),
   id: () => import('./locales/id').then((m) => m.id),
@@ -30,6 +31,7 @@ const HELP_LOADERS: Readonly<Record<Locale, () => Promise<Table | undefined>>> =
   en: () => import('./locales/help/en').then((m) => m.helpEn),
   zh: () => import('./locales/help/zh').then((m) => m.helpZh),
   ja: () => import('./locales/help/ja').then((m) => m.helpJa),
+  ko: () => import('./locales/help/ko').then((m) => m.helpKo),
   ru: () => import('./locales/help/ru').then((m) => m.helpRu),
   th: () => import('./locales/help/th').then((m) => m.helpTh),
   id: () => import('./locales/help/id').then((m) => m.helpId),

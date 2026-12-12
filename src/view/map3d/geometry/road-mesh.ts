@@ -155,18 +155,23 @@ export function coatingSurfaceY(state: GridState, obj: PlacedObject): number {
  * textures carry their colours over white vertices; authored materials draw tinted bands, batched
  * per finish, and their swatch-coloured core until the clipper loads. `offsets` moves named roads
  * on the ground for the group tweens: a region carried whole travels whole, and a partly carried
- * one draws as `shared/road/flight.ts` describes.
+ * one draws as `shared/road/flight.ts` describes. `read.frame` is where the cell (0, 0) of the
+ * state's objects lies on the map, for a state built in a frame of its own (`RoadGhostFrame`): the
+ * meshes stand on the map, at the height of the ground there, their patterns phased at the map's origin.
  */
 export function buildRoadTrimMeshes(
   state: GridState,
   hiddenLayers?: ReadonlySet<number>,
   offsets?: ReadonlyMap<string, { dx: number; dz: number }>,
   cache: RoadTrimCache = new RoadTrimCache(),
-  roads: RoadLookup = roadLookup(state),
+  read: { roads?: RoadLookup; frame?: { x: number; y: number } } = {},
 ): RoadTrimPart[] {
+  const { roads = roadLookup(state), frame = { x: 0, y: 0 } } = read;
   const { width, height } = state.template;
   const roadObjs = roadSurfaceTiles(state);
   const origin = cellCornerWorld(0, 0, width, height, PLACEMENT_GRID);
+  const onMap = (o: PlacedObject): PlacedObject =>
+    (frame.x === 0 && frame.y === 0 ? o : { ...o, position: { x: o.position.x + frame.x, y: o.position.y + frame.y } });
   const bands = roadMaterialReady(cache.onMaterialReady);
 
   const parts = new Map<string, RoadTrimPart>();
@@ -191,7 +196,7 @@ export function buildRoadTrimMeshes(
     const col: Rgb = banded ? hexToRgb01(spec.edge.color)
       : spec ? hexToRgb01(item.color ?? spec.edge.color)
         : part.icon ? [1, 1, 1] : objectColor(region.members[0]!, item);
-    const dx = origin.x + (off?.dx ?? 0), dz = origin.z + (off?.dz ?? 0);
+    const dx = origin.x + frame.x + (off?.dx ?? 0), dz = origin.z + frame.y + (off?.dz ?? 0);
     const place = (pts: readonly (readonly [number, number])[]): Pt[] =>
       pts.map(([px, pz]) => [px + dx, pz + dz] as Pt);
     const cores: Pt[][] = [];
@@ -222,12 +227,14 @@ export function buildRoadTrimMeshes(
   const inFlight = !!offsets && [...offsets.values()].some(moving);
   const carried = (id: string): boolean => inFlight && offsets!.has(id);
 
-  for (const region of cache.regions.regionsFor(state, roadObjs, roads)) {
-    const elev = objectElevation(state, region.members[0]!);
+  // A state in a frame of its own is rebuilt in part on every move, and is drawn as one built whole.
+  for (const region of cache.regions.regionsFor(state, roadObjs, roads, !!read.frame)) {
+    const first = onMap(region.members[0]!);
+    const elev = objectElevation(state, first);
     if (hiddenLayers?.has(elev)) continue; // hides with its layer
     // A road is a flat decal: one face a hair above the surface it coats, no walls and no
     // thickness of its own.
-    const y = coatingSurfaceY(state, region.members[0]!);
+    const y = coatingSurfaceY(state, first);
     const flying = region.members.filter((o) => carried(o.id));
     if (flying.length === 0) { drawSurface(region, y); continue; }
     const off = offsets!.get(flying[0]!.id)!;
@@ -247,9 +254,10 @@ export function buildRoadTrimMeshes(
   cache.finish();
   const out = [...parts.values()].filter((p) => p.mesh.positions.length > 0);
   for (const p of out) fillGridUvs(p.mesh, origin);
-  for (const obj of state.objects.values()) {
-    const pattern = getCatalogItem(obj.catalogId)?.surfacePrint;
+  for (const framed of state.objects.values()) {
+    const pattern = getCatalogItem(framed.catalogId)?.surfacePrint;
     if (!pattern) continue;
+    const obj = onMap(framed);
     const elevation = objectElevation(state, obj);
     if (hiddenLayers?.has(elevation)) continue;
     let part = parts.get(obj.catalogId);

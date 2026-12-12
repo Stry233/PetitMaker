@@ -4,7 +4,7 @@
  * show side by side. `editor/help/facts.ts` builds every other value and merges these over them.
  */
 import {
-  BETWEEN_EVENT_IDLE_MS, FIRST_EVENT_IDLE_MS, MAX_TURNS_DEFAULT, MAX_TURN_ATTEMPTS, SUBAGENT_MAX_TURNS,
+  ASK_LIMITS, BETWEEN_EVENT_IDLE_MS, FIRST_EVENT_IDLE_MS, MAX_TURNS_DEFAULT, MAX_TURN_ATTEMPTS, SUBAGENT_MAX_TURNS,
 } from '../../agent/limits';
 import type { Locale } from '../../core/model/locale';
 import { helpFacts } from '../../editor/help/facts';
@@ -31,6 +31,7 @@ export const helpFactsAbove: HelpFactsOf = (locale) => {
     agentTries: MAX_TURN_ATTEMPTS,
     agentFirstWaitMinutes: FIRST_EVENT_IDLE_MS / 60_000,
     agentBetweenWaitMinutes: BETWEEN_EVENT_IDLE_MS / 60_000,
+    agentAskQuestions: ASK_LIMITS.questions,
     agentProviderCount: agentIds.length,
     agentProviders: joinList(locale, agentIds.map((id) => providerName(id, t))),
     regionalAgentProviders: joinList(locale, regionalAgentIds.map((id) => providerName(id, t))),

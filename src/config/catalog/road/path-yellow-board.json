@@ -6,6 +6,7 @@
     "en": "Yellow Board Path",
     "zh": "黄色棋格路",
     "ja": "黄色ボードの道",
+    "ko": "옐로우보드 길",
     "ru": "Жёлтая клетчатая дорога",
     "th": "ทางเดินตารางหมากรุกสีเหลือง",
     "id": "Yellow Board Path",
@@ -36,5 +37,9 @@
       }
     },
     "layers": []
+  },
+  "shopPrice": {
+    "amount": 1000,
+    "currency": "dough"
   }
 }

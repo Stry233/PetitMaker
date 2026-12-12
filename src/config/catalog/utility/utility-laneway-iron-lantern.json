@@ -5,6 +5,7 @@
     "en": "Laneway Iron Lantern",
     "zh": "街巷铁艺地灯",
     "ja": "街頭の鉄製ガーデンライト",
+    "ko": "골목길 철제 플로어 램프",
     "ru": "Уличный кованый фонарь",
     "fr": "Lampe en fer rue urbaine",
     "th": "โคมไฟตั้งพื้นเหล็กดัดรายทาง",
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "table-lamp",
     "series": "laneway"
+  },
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

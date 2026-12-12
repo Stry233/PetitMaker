@@ -61,6 +61,9 @@ export class Pointer {
   body: { at: MacroCoord; valid: boolean } | null = null;
   /** The ghost's cells as last drawn: whether they read as taken, and how many are washed as skipped. */
   cells: { valid: boolean; skipped: number } | null = null;
+  /** The size the plate beside the pointer reads, as the tools last gave it: the width and height
+   *  in cells of the figure being dragged, null with none. */
+  size: { w: number; h: number } | null = null;
   private readonly overlay = new Proxy({} as ToolOverlay, {
     get: (_t, prop) => {
       if (prop === 'showGroupPlacementGhost') return (members: readonly PlacementGhost[]) => { this.ghost = members; };
@@ -94,6 +97,7 @@ export class Pointer {
       setDisplayLayer: (layer) => { this.shownLayer = layer; this.shownLayers.push(layer); },
       modifiers: { get constrain() { return held.constrain; }, get multiSelect() { return held.multiSelect; } },
       curve: this.curve,
+      figureSize: (size) => { this.size = size && { w: size.w, h: size.h }; },
     });
     this.manager.syncArming();
   }
@@ -178,9 +182,11 @@ export function objectsOf(world: SpecWorld, catalogId: string): PlacedObject[] {
   return [...world.state.objects.values()].filter((o) => o.catalogId === catalogId);
 }
 
-/** Drag-to-move as the map's pointer machine drives it, over `selection`: grab `id` at map point
- *  `from`, drop at `to`. Returns the refusal the drop reported, if any. */
-export function dragObject(world: SpecWorld, selection: readonly string[], id: string, from: MapPoint, to: MapPoint): Refusal | null {
+/** A drag of `id` over `selection` as the map's pointer machine drives it: grabbed at map point
+ *  `from`, dropped at `to`; with `copy`, the drag Ctrl makes of it. */
+interface ObjectDrag { selection: readonly string[]; id: string; from: MapPoint; to: MapPoint; copy?: boolean }
+
+function runObjectDrag(world: SpecWorld, { selection, id, from, to, copy = false }: ObjectDrag): Refusal | null {
   let reported: Refusal | null = null;
   let selected: BlockRef[] = selection.map((s) => ({ kind: 'object', id: s }));
   const session = new ObjectDragSession({
@@ -193,10 +199,21 @@ export function dragObject(world: SpecWorld, selection: readonly string[], id: s
     t: (key) => key,
   });
   const view = { overlay, plopObject: noop };
-  session.begin(id, from, from);
+  session.begin(id, from, from, copy);
   session.preview(view, to);
   session.commit(view, to);
   return reported;
+}
+
+/** Drag-to-move as the map's pointer machine drives it, over `selection`: grab `id` at map point
+ *  `from`, drop at `to`. Returns the refusal the drop reported, if any. */
+export function dragObject(world: SpecWorld, selection: readonly string[], id: string, from: MapPoint, to: MapPoint): Refusal | null {
+  return runObjectDrag(world, { selection, id, from, to });
+}
+
+/** The same drag with Ctrl held, which lays a copy of the selection and leaves the originals. */
+export function dragCopy(world: SpecWorld, selection: readonly string[], id: string, from: MapPoint, to: MapPoint): Refusal | null {
+  return runObjectDrag(world, { selection, id, from, to, copy: true });
 }
 
 /** Map point (x, y), for a pointer read at a sub-cell position. */

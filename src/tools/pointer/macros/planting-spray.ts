@@ -49,12 +49,15 @@ export class PlantingSpray {
   private spray: Spray | null = null;
   private applying: Promise<void> = Promise.resolve();
   private ghostKey = '';
+  /** Holds begun whose stroke has not settled. */
+  private unsettled = 0;
   private readonly ghosts = new LatestRequest<GhostRequest>((ask, fresh) => this.showGhost(ask, fresh));
 
   constructor(private readonly seeds: SeedCounter) {}
 
   down(coord: MacroCoord, ctx: MacroToolContext, id: MacroId): void {
     this.finish();
+    this.unsettled++;
     this.spray = {
       id, at: coord, last: coord, stroke: ctx.beginStroke(), changes: 0,
       pending: 0, done: false, ctx: adjustContext(ctx), anchor: coord, stage: 0, anchorSeed: this.seeds.peek(),
@@ -75,6 +78,9 @@ export class PlantingSpray {
     if (key === this.ghostKey) { this.ghosts.drop(); return; }
     this.ghosts.ask({ coord, key, ctx, id, seed, radius, ...regionOf(ctx) });
   }
+
+  /** Whether a hold's stroke is still open: one held now, or one released whose bursts in flight have yet to land. */
+  building(): boolean { return this.unsettled > 0; }
 
   /** End the hold in progress; it settles once its bursts in flight land. */
   finish(): void {
@@ -127,6 +133,7 @@ export class PlantingSpray {
   }
 
   private settle(spray: Spray): void {
+    this.unsettled--;
     if (spray.stroke.size > 1) spray.stroke.collapse();
     if (spray.changes === 0) spray.ctx.notify(spray.ctx.t('smart.empty'), 'warning');
   }

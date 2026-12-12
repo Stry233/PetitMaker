@@ -5,6 +5,7 @@
     "en": "Daisy Stool",
     "zh": "印花小圆凳",
     "ja": "デイジーの丸イス",
+    "ko": "꽃무늬 작은 원형 의자",
     "ru": "Табурет «Ромашка»",
     "fr": "Tabouret marguerite",
     "th": "เก้าอี้สตูลพิมพ์ลายดอก",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "seat"
+  },
+  "shopPrice": {
+    "amount": 340,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

@@ -5,6 +5,7 @@
     "en": "Iron Daikabutomaru Statue",
     "zh": "铁大兜丸像",
     "ja": "鉄のオオカブト丸像",
+    "ko": "철제 오오카부토마루 조각상",
     "ru": "Железная статуя Дайкабутомару",
     "fr": "Statue de daikabutomaru en fer",
     "th": "รูปปั้นไดคาบุโตะมารุเหล็ก",
@@ -13,7 +14,7 @@
   "icon": "decoration-iron-daikabutomaru-statue",
   "width": 1,
   "height": 1,
-  "loadValue": 192,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

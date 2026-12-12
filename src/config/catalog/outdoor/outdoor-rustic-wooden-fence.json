@@ -5,6 +5,7 @@
     "en": "Rustic Wooden Fence",
     "zh": "旷野木栅栏",
     "ja": "広野の木の柵",
+    "ko": "광야 목제 울타리",
     "ru": "Деревенский забор из досок",
     "fr": "Clôture bois rustique",
     "th": "รั้วไม้ในทุ่งกว้าง",
@@ -38,6 +39,10 @@
   ],
   "furnishing": {
     "part": "fence"
+  },
+  "shopPrice": {
+    "amount": 20,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

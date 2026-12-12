@@ -28,9 +28,10 @@ interface HoldTimer {
 /** Starts the hold of the press `e`: `due` runs once it has been held its pointer's hold time, and a
  *  finger or pen fills the ring above itself until then; a mouse press shows none. */
 function startHold(e: ReactPointerEvent<HTMLElement>, due: () => void): HoldTimer {
+  const timing = timingFor(e.nativeEvent);
   return {
-    timer: setTimeout(due, timingFor(e.nativeEvent).holdMs),
-    ring: modalityOf(e.nativeEvent) === 'touch' ? showHoldPress(clientPoint(e), 'control') : null,
+    timer: setTimeout(due, timing.holdMs),
+    ring: modalityOf(e.nativeEvent) === 'touch' ? showHoldPress(clientPoint(e), timing, 'control') : null,
   };
 }
 

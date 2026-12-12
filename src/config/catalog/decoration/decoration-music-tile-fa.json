@@ -5,9 +5,10 @@
     "en": "Music Tile: Fa",
     "zh": "音乐地砖发",
     "ja": "音楽タイル・ファ",
+    "ko": "뮤직 타일·파",
     "ru": "Музыкальная плитка «Фа»",
     "fr": "Dalle musicale : Fa",
-    "th": "กระเบื้องดนตรี ฟา",
+    "th": "กระเบื้องดนตรี: ฟา",
     "id": "Music Tile: Fa"
   },
   "icon": "decoration-music-tile-fa",
@@ -37,6 +38,9 @@
     "part": "play",
     "series": "music-tiles"
   },
+  "aliases": [
+    "กระเบื้องดนตรี ฟา"
+  ],
   "mainColors": [
     "green"
   ]

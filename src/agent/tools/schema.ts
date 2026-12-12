@@ -88,6 +88,25 @@ export function bool(opts?: Described): Field<boolean> {
   };
 }
 
+export type ScalarKind = 'boolean' | 'number' | 'string';
+
+/**
+ * A plain value of any of `kinds`, for an argument another argument of the call decides the use of.
+ * The wire names one kind, text where there are several, since a schema offering two kinds for one
+ * field is refused by some decoders; the check takes any of them. The wire admits null beside it,
+ * which reads as the argument left out (`leftOut`): a decoder that sends every declared field then
+ * has a way to send one it does not mean, where false is a value.
+ */
+export function scalar(kinds: readonly ScalarKind[], opts?: Described): Field<boolean | number | string> {
+  return {
+    required: false,
+    json: () => withDescription({ type: [kinds.length === 1 ? kinds[0] : 'string', 'null'] }, opts),
+    check: (value, at) => (kinds.includes(typeof value as ScalarKind) && (typeof value !== 'number' || Number.isFinite(value))
+      ? ok(value as boolean | number | string)
+      : bad(`${at} must be ${kinds.map((kind) => (kind === 'boolean' ? 'true or false' : `a ${kind}`)).join(' or ')}, got ${shown(value)}.`)),
+  };
+}
+
 type Literal = string | number | null;
 
 /**
@@ -114,9 +133,10 @@ export function oneOf<const V extends Literal>(values: readonly V[] | (() => rea
 
 interface ListOpts extends Described { minItems?: number; maxItems?: number }
 
-export function list<F extends AnyField>(item: F, opts?: ListOpts): Field<Infer<F>[]> {
+export function list<F extends AnyField>(item: F, opts?: ListOpts): Field<Infer<F>[]> & { readonly item: F } {
   return {
     required: false,
+    item,
     json: () => withDescription({
       type: 'array',
       ...(opts?.minItems !== undefined ? { minItems: opts.minItems } : {}),
@@ -147,10 +167,27 @@ export interface ObjField<S extends Shape> extends Field<InferShape<S>> {
   readonly shape: S;
 }
 
+/** A value that says nothing: blank text, or a list or an object holding nothing but such values and nulls. */
+function hollow(value: unknown): boolean {
+  if (typeof value === 'string') return value.trim() === '';
+  if (Array.isArray(value)) return value.every((v) => v === null || hollow(v));
+  return typeof value === 'object' && value !== null && Object.values(value).every((v) => v === null || hollow(v));
+}
+
 /**
- * An object of named fields; a field is optional unless wrapped in `req`. An optional field sent as
- * null reads as absent, since some providers fill every unused optional with null; a field whose
- * own values include null keeps it.
+ * Whether `value` stands for an optional argument the call left out. Some providers send every
+ * argument and fill the unused ones: a hollow value always reads as left out, and a null or a zero
+ * where the field refuses it, so a zero that is a coordinate and a null a field lists stay values.
+ */
+function leftOut(field: AnyField, value: unknown): boolean {
+  if (value === undefined) return true;
+  if (field.required) return false;
+  return hollow(value) || ((value === null || value === 0) && !field.check(value, '').ok);
+}
+
+/**
+ * An object of named fields; a field is optional unless wrapped in `req`. An optional field sent
+ * empty reads as absent (`leftOut`); a required one sent null does too, and is then missing.
  */
 export function obj<S extends Shape>(shape: S, opts?: ObjOpts): ObjField<S> {
   const required = Object.keys(shape).filter((k) => shape[k]!.required);
@@ -170,7 +207,7 @@ export function obj<S extends Shape>(shape: S, opts?: ObjOpts): ObjField<S> {
       const prefix = at === '' ? '' : `${at}.`;
       for (const [key, field] of Object.entries(shape)) {
         const v = input[key];
-        if (v === undefined || (v === null && !field.check(null, key).ok)) {
+        if (leftOut(field, v) || (v === null && !field.check(null, key).ok)) {
           if (field.required) return bad(`${prefix}${key} is required.`);
           continue;
         }
@@ -201,8 +238,8 @@ export function toJsonSchema(field: AnyField): Json {
   return field.json();
 }
 
-/** A tool call's arguments checked against its schema: the accepted arguments (optional nulls
- *  dropped), or the first problem found. */
+/** A tool call's arguments checked against its schema: the accepted arguments (optional ones sent
+ *  empty dropped), or the first problem found. */
 export function checkArgs<S extends Shape>(schema: ObjField<S>, value: unknown): { ok: true; value: InferShape<S> } | { ok: false; problem: Problem } {
   return schema.check(value ?? {}, '');
 }

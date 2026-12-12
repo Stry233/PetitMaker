@@ -5,6 +5,7 @@
     "en": "Fluffy Clouds Coffee Table",
     "zh": "毛绒天空茶几",
     "ja": "ふわもこ天空のティーテーブル",
+    "ko": "포근구름 티테이블",
     "ru": "Чайный столик «Пушистое облачко»",
     "fr": "Table basse nuages douillets",
     "th": "โต๊ะกาแฟปุยเมฆ",
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "low-table",
     "series": "fluffy-clouds"
+  },
+  "shopPrice": {
+    "amount": 410,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

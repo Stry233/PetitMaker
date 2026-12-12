@@ -5,6 +5,7 @@
     "en": "Cream Recycling Bin",
     "zh": "浅黄循环回收箱",
     "ja": "クリーム色のリサイクルボックス",
+    "ko": "크림색 재활용통",
     "ru": "Кремовый контейнер для переработки",
     "fr": "Poubelle de recyclage crème",
     "th": "ถังขยะสีครีม",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "bin"
+  },
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

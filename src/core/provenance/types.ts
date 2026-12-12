@@ -87,4 +87,8 @@ export interface SourceContext {
   tool?: string;
   ai?: AiMeta;
   procedural?: ProceduralMeta;
+  /** The piece of work the commands belong to, told by identity alone and never saved: the history
+   *  keeps the source each step was recorded under, so whoever names its work here can ask which
+   *  steps are its own. */
+  work?: object;
 }

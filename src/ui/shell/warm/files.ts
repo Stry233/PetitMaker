@@ -10,7 +10,7 @@ import { SUPPORTS_VIDEO_IMPORT } from '../../../platform/build/edition';
 import { CONTENT_CHECK_WORKER_ENTRIES } from '../../../pipelines/moderation/map-facts';
 import { VIDEO_WORKER_ENTRIES } from '../../../pipelines/planet-scan/facts';
 import { NEURAL_WORKER_ENTRY } from '../../../pipelines/stylize/file-facts';
-import { EDITION_WARM_FILES } from '../edition-surfaces';
+import { editionWarmFiles } from '../edition-surfaces';
 import { tourWarmFiles } from '../../chrome/tour/use-tour';
 import { siteUrl, workerFiles } from './worker-files';
 
@@ -28,7 +28,7 @@ export function warmFiles(tier: WarmTier): string[] {
       .filter(([entry]) => entry !== NEURAL_WORKER_ENTRY && !CONTENT_CHECK_WORKER_ENTRIES.includes(entry)
         && (SUPPORTS_VIDEO_IMPORT || !VIDEO_WORKER_ENTRIES.includes(entry)))
       .flatMap(([, files]) => files.chunks.map(siteUrl)),
-    ...EDITION_WARM_FILES,
+    ...editionWarmFiles(),
     // The tour's opening card shows as the loading screen lifts; its clip loads in its own `<video>`.
     ...tourWarmFiles(),
   ];

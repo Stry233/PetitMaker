@@ -5,6 +5,7 @@
     "en": "Fragrant Flowerbox #3",
     "zh": "花香花箱3号",
     "ja": "フラワーボックス・3",
+    "ko": "꽃향기 화분 상자 3호",
     "ru": "Цветочный ящик «Аромат» №3",
     "fr": "Jardinière parfumée n°3",
     "th": "กล่องดอกไม้หอม 3",
@@ -13,7 +14,7 @@
   "icon": "greenery-fragrant-flowerbox-3",
   "width": 1,
   "height": 1,
-  "loadValue": 191.1,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

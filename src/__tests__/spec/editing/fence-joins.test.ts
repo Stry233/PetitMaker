@@ -302,4 +302,50 @@ describe('walls joining along their sides alone', () => {
     }
     expect([...reached].sort()).toEqual(['corner', 'cross', 'end', 'lone', 'side-arm', 'straight', 'tee']);
   });
+
+  spec('EDIT-94', 'joins a wall and the gate it stands in line with, at either end and at any turn, and never beside the gate', () => {
+    const WALL = 'outdoor-stone-garden-basic-wall';
+    const GATE = 'decoration-stone-garden-square-gate-wall';
+    const w = world();
+    const at = w.openGround(8, 8);
+    const gate = put(w, at.x + 2, at.y + 1, { item: GATE });
+    const west = put(w, at.x + 1, at.y + 1, { item: WALL });
+    const east = put(w, at.x + 5, at.y + 1, { item: WALL });
+    const beside = put(w, at.x + 3, at.y + 2, { item: WALL });
+    const apart = put(w, at.x + 7, at.y + 1, { item: WALL });
+    expect(fenceJoins(w.state, west)).toBe(JOIN.E);
+    expect(fenceJoins(w.state, east)).toBe(JOIN.W);
+    expect(fenceJoins(w.state, beside)).toBe(0);
+    expect(fenceJoins(w.state, apart)).toBe(0);
+    expect(shapeOf(w, west)).toBe('end');
+    // The gate joins back at both ends and at no other side, and runs on to meet each wall.
+    expect(fenceJoins(w.state, gate)).toBe(JOIN.E | JOIN.W);
+    expect(shapeOf(w, gate)).toBe('straight');
+    w.remove(east.id);
+    expect(pose(w, gate)).toEqual({ shape: 'end', turns: 0, mirror: true });
+    w.remove(west.id);
+    expect(pose(w, gate)).toEqual({ shape: 'lone', turns: 0, mirror: false });
+
+    const upright = put(w, at.x, at.y + 4, { item: GATE, rotation: 90 });
+    const north = put(w, at.x, at.y + 3, { item: WALL });
+    const south = put(w, at.x, at.y + 7, { item: WALL });
+    expect(fenceJoins(w.state, north)).toBe(JOIN.S);
+    expect(fenceJoins(w.state, south)).toBe(JOIN.N);
+    expect(fenceJoins(w.state, upright)).toBe(JOIN.N | JOIN.S);
+    // The walls at its ends are the ones a change to the gate redraws.
+    expect(joinNeighbourIds(w.state, upright).sort()).toEqual([north.id, south.id].sort());
+  });
+
+  spec('EDIT-94', 'shows a wall joined to a gate that is carried to its end and not yet let go', () => {
+    const WALL = 'outdoor-stone-garden-basic-wall';
+    const GATE = 'decoration-stone-garden-square-gate-wall';
+    const w = world();
+    const at = w.openGround(8, 4);
+    const wall = put(w, at.x, at.y + 1, { item: WALL });
+    const carried: PlacedObject = { ...put(w, at.x + 2, at.y + 3, { item: GATE }), position: { x: at.x + 1, y: at.y + 1 } };
+    expect(fenceJoins(w.state, wall)).toBe(0);
+    const preview = joinPreviewOf(w.state, [carried])!;
+    expect(fenceJoins(w.state, wall, preview)).toBe(JOIN.E);
+    expect(fencePoseOf(w.state, carried, preview)?.shape).toBe('end');
+  });
 });

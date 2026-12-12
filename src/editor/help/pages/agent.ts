@@ -1,6 +1,6 @@
 /*
- * The Agent group: what the assistant is, connecting a key, ordering and oversight,
- * the working record, the region lock, trouble and limits, undo.
+ * The Agent group: what the assistant is, connecting a provider, jobs, oversight with plans and
+ * questions, the job's record, the region limit, trouble and limits, rewinding.
  *
  * Descriptor data only: copy uses full i18n key literals and key tables name command ids.
  */
@@ -16,20 +16,22 @@ export const AGENT_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.agentintro.lede',
     entryKey: 'help.agentintro.entry',
     sections: [
-      { kind: 'prose', anchor: 'agintro-what', titleKey: 'help.agentintro.what_t', bodyKeys: ['help.agentintro.what_b1'] },
-      { kind: 'prose', anchor: 'agintro-can', titleKey: 'help.agentintro.can_t', bodyKeys: ['help.agentintro.can_b1', 'help.agentintro.can_b2'] },
+      { kind: 'prose', anchor: 'agintro-where', titleKey: 'help.agentintro.where_t', bodyKeys: ['help.agentintro.where_b1', 'help.agentintro.where_b2'] },
+      { kind: 'prose', anchor: 'agintro-panel', titleKey: 'help.agentintro.panel_t', bodyKeys: ['help.agentintro.panel_b1'] },
+      { kind: 'prose', anchor: 'agintro-can', titleKey: 'help.agentintro.can_t', bodyKeys: ['help.agentintro.can_b1'] },
+      { kind: 'prose', anchor: 'agintro-read', titleKey: 'help.agentintro.read_t', bodyKeys: ['help.agentintro.read_b1'] },
+      { kind: 'prose', anchor: 'agintro-app', titleKey: 'help.agentintro.app_t', bodyKeys: ['help.agentintro.app_b1'] },
       { kind: 'prose', anchor: 'agintro-cannot', titleKey: 'help.agentintro.cannot_t', bodyKeys: ['help.agentintro.cannot_b1'] },
-      { kind: 'prose', anchor: 'agintro-where', titleKey: 'help.agentintro.where_t', bodyKeys: ['help.agentintro.where_b1'] },
-      { kind: 'prose', anchor: 'agintro-privacy', titleKey: 'help.agentintro.privacy_t', bodyKeys: ['help.agentintro.privacy_b1'] },
+      { kind: 'prose', anchor: 'agintro-what', titleKey: 'help.agentintro.what_t', bodyKeys: ['help.agentintro.what_b1', 'help.agentintro.what_b2'] },
+      { kind: 'prose', anchor: 'agintro-privacy', titleKey: 'help.agentintro.privacy_t', bodyKeys: ['help.agentintro.privacy_b1', 'help.agentintro.privacy_b2', 'help.agentintro.privacy_b3'] },
       { kind: 'prose', anchor: 'agintro-record', titleKey: 'help.agentintro.record_t', bodyKeys: ['help.agentintro.record_b1'] },
     ],
     qa: [
       { qKey: 'help.agentintro.q1', aKey: 'help.agentintro.a1' },
       { qKey: 'help.agentintro.q2', aKey: 'help.agentintro.a2' },
       { qKey: 'help.agentintro.q3', aKey: 'help.agentintro.a3' },
-      { qKey: 'help.agentintro.q4', aKey: 'help.agentintro.a4' },
     ],
-    seeAlso: ['agent-setup', 'agent-run', 'agent-trail'],
+    seeAlso: ['agent-setup', 'agent-run', 'agent-oversight', 'agent-trail'],
   },
   {
     id: 'agent-setup',
@@ -39,7 +41,10 @@ export const AGENT_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.agentsetup.lede',
     entryKey: 'help.agentsetup.entry',
     sections: [
-      { kind: 'prose', anchor: 'agsetup-providers', titleKey: 'help.agentsetup.providers_t', bodyKeys: ['help.agentsetup.providers_b1'] },
+      { kind: 'prose', anchor: 'agsetup-providers', titleKey: 'help.agentsetup.providers_t', bodyKeys: ['help.agentsetup.providers_b1', 'help.agentsetup.providers_b2'] },
+      { kind: 'prose', anchor: 'agsetup-signin', titleKey: 'help.agentsetup.signin_t', bodyKeys: ['help.agentsetup.signin_b1', 'help.agentsetup.signin_b2'], needs: 'signIn' },
+      { kind: 'prose', anchor: 'agsetup-paste', titleKey: 'help.agentsetup.paste_t', bodyKeys: ['help.agentsetup.paste_b1', 'help.agentsetup.paste_b2'] },
+      { kind: 'prose', anchor: 'agsetup-unknown', titleKey: 'help.agentsetup.unknown_t', bodyKeys: ['help.agentsetup.unknown_b1'] },
       {
         kind: 'steps', anchor: 'agsetup-keys', titleKey: 'help.agentsetup.keys_t', bodyKeys: ['help.agentsetup.keys_b1'],
         groups: [
@@ -56,20 +61,12 @@ export const AGENT_PAGES: readonly HelpPage[] = [
           { provider: 'modelscope', stepKeys: ['help.agentsetup.keys_modelscope_1', 'help.agentsetup.keys_modelscope_2', 'help.agentsetup.keys_modelscope_3'] },
         ],
       },
-      { kind: 'prose', anchor: 'agsetup-signin', titleKey: 'help.agentsetup.signin_t', bodyKeys: ['help.agentsetup.signin_b1'], needs: 'signIn' },
-      { kind: 'prose', anchor: 'agsetup-paste', titleKey: 'help.agentsetup.paste_t', bodyKeys: ['help.agentsetup.paste_b1'] },
-      { kind: 'prose', anchor: 'agsetup-unknown', titleKey: 'help.agentsetup.unknown_t', bodyKeys: ['help.agentsetup.unknown_b1'] },
       { kind: 'prose', anchor: 'agsetup-model', titleKey: 'help.agentsetup.model_t', bodyKeys: ['help.agentsetup.model_b1'] },
-      { kind: 'prose', anchor: 'agsetup-custom', titleKey: 'help.agentsetup.custom_t', bodyKeys: ['help.agentsetup.custom_b1'] },
-      { kind: 'prose', anchor: 'agsetup-safety', titleKey: 'help.agentsetup.safety_t', bodyKeys: ['help.agentsetup.safety_b1'] },
-      { kind: 'prose', anchor: 'agsetup-manage', titleKey: 'help.agentsetup.manage_t', bodyKeys: ['help.agentsetup.manage_b1'] },
+      { kind: 'prose', anchor: 'agsetup-custom', titleKey: 'help.agentsetup.custom_t', bodyKeys: ['help.agentsetup.custom_b1', 'help.agentsetup.custom_b2'] },
+      { kind: 'prose', anchor: 'agsetup-manage', titleKey: 'help.agentsetup.manage_t', bodyKeys: ['help.agentsetup.manage_b1', 'help.agentsetup.manage_b2'] },
+      { kind: 'prose', anchor: 'agsetup-safety', titleKey: 'help.agentsetup.safety_t', bodyKeys: ['help.agentsetup.safety_b1', 'help.agentsetup.safety_b2', 'help.agentsetup.safety_b3'] },
     ],
-    qa: [
-      { qKey: 'help.agentsetup.q3', aKey: 'help.agentsetup.a3' },
-      { qKey: 'help.agentsetup.q4', aKey: 'help.agentsetup.a4' },
-      { qKey: 'help.agentsetup.q5', aKey: 'help.agentsetup.a5' },
-      { qKey: 'help.agentsetup.q6', aKey: 'help.agentsetup.a6' },
-    ],
+    qa: [],
     seeAlso: ['agent-intro', 'agent-run', 'agent-trouble', 'settings'],
   },
   {
@@ -80,19 +77,34 @@ export const AGENT_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.agentrun.lede',
     entryKey: 'help.agentrun.entry',
     sections: [
-      { kind: 'prose', anchor: 'agrun-order', titleKey: 'help.agentrun.order_t', bodyKeys: ['help.agentrun.order_b1', 'help.agentrun.order_b2'] },
-      { kind: 'prose', anchor: 'agrun-oversight', titleKey: 'help.agentrun.oversight_t', bodyKeys: ['help.agentrun.oversight_b1'] },
-      { kind: 'prose', anchor: 'agrun-plan', titleKey: 'help.agentrun.plan_t', bodyKeys: ['help.agentrun.plan_b1', 'help.agentrun.plan_b2'] },
-      { kind: 'prose', anchor: 'agrun-mapplan', titleKey: 'help.agentrun.mapplan_t', bodyKeys: ['help.agentrun.mapplan_b1'] },
-      { kind: 'prose', anchor: 'agrun-notes', titleKey: 'help.agentrun.notes_t', bodyKeys: ['help.agentrun.notes_b1'] },
+      { kind: 'prose', anchor: 'agrun-order', titleKey: 'help.agentrun.order_t', bodyKeys: ['help.agentrun.order_b1', 'help.agentrun.order_b2', 'help.agentrun.order_b3'] },
+      { kind: 'prose', anchor: 'agrun-panel', titleKey: 'help.agentrun.panel_t', bodyKeys: ['help.agentrun.panel_b1', 'help.agentrun.panel_b2', 'help.agentrun.panel_b3'] },
+      { kind: 'prose', anchor: 'agrun-site', titleKey: 'help.agentrun.site_t', bodyKeys: ['help.agentrun.site_b1'] },
       { kind: 'prose', anchor: 'agrun-steer', titleKey: 'help.agentrun.steer_t', bodyKeys: ['help.agentrun.steer_b1'] },
-      { kind: 'prose', anchor: 'agrun-stop', titleKey: 'help.agentrun.stop_t', bodyKeys: ['help.agentrun.stop_b1', 'help.agentrun.stop_b2'] },
+      { kind: 'prose', anchor: 'agrun-stop', titleKey: 'help.agentrun.stop_t', bodyKeys: ['help.agentrun.stop_b1', 'help.agentrun.stop_b2', 'help.agentrun.stop_b3', 'help.agentrun.stop_b4'] },
+      { kind: 'prose', anchor: 'agrun-helpers', titleKey: 'help.agentrun.helpers_t', bodyKeys: ['help.agentrun.helpers_b1', 'help.agentrun.helpers_b2'] },
       { kind: 'prose', anchor: 'agrun-idle', titleKey: 'help.agentrun.idle_t', bodyKeys: ['help.agentrun.idle_b1'] },
     ],
-    qa: [
-      { qKey: 'help.agentrun.q2', aKey: 'help.agentrun.a2' },
+    qa: [],
+    seeAlso: ['agent-oversight', 'agent-trail', 'agent-region', 'agent-undo', 'agent-trouble', 'agent-intro'],
+  },
+  {
+    id: 'agent-oversight',
+    lite: false,
+    group: 'agent',
+    titleKey: 'help.agentoversight.title',
+    ledeKey: 'help.agentoversight.lede',
+    entryKey: 'help.agentoversight.entry',
+    sections: [
+      { kind: 'prose', anchor: 'agover-levels', titleKey: 'help.agentoversight.levels_t', bodyKeys: ['help.agentoversight.levels_b1'] },
+      { kind: 'prose', anchor: 'agover-ask', titleKey: 'help.agentoversight.ask_t', bodyKeys: ['help.agentoversight.ask_b1'] },
+      { kind: 'prose', anchor: 'agover-plan', titleKey: 'help.agentoversight.plan_t', bodyKeys: ['help.agentoversight.plan_b1'] },
+      { kind: 'prose', anchor: 'agover-approve', titleKey: 'help.agentoversight.approve_t', bodyKeys: ['help.agentoversight.approve_b1', 'help.agentoversight.approve_b2'] },
+      { kind: 'prose', anchor: 'agover-mapplan', titleKey: 'help.agentoversight.mapplan_t', bodyKeys: ['help.agentoversight.mapplan_b1'] },
+      { kind: 'prose', anchor: 'agover-notes', titleKey: 'help.agentoversight.notes_t', bodyKeys: ['help.agentoversight.notes_b1'] },
     ],
-    seeAlso: ['agent-intro', 'agent-trail', 'agent-region', 'notes', 'agent-undo'],
+    qa: [],
+    seeAlso: ['agent-run', 'agent-setup', 'notes', 'agent-undo', 'agent-trail'],
   },
   {
     id: 'agent-trail',
@@ -103,18 +115,18 @@ export const AGENT_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.agenttrail.lede',
     entryKey: 'help.agenttrail.entry',
     sections: [
-      { kind: 'prose', anchor: 'agtrail-ticket', titleKey: 'help.agenttrail.ticket_t', bodyKeys: ['help.agenttrail.ticket_b1'] },
-      { kind: 'prose', anchor: 'agtrail-ops', titleKey: 'help.agenttrail.ops_t', bodyKeys: ['help.agenttrail.ops_b1', 'help.agenttrail.ops_b2'] },
+      { kind: 'prose', anchor: 'agtrail-ops', titleKey: 'help.agenttrail.ops_t', bodyKeys: ['help.agenttrail.ops_b1', 'help.agenttrail.ops_b2', 'help.agenttrail.ops_b3'] },
+      { kind: 'prose', anchor: 'agtrail-helper', titleKey: 'help.agenttrail.helper_t', bodyKeys: ['help.agenttrail.helper_b1'] },
       { kind: 'prose', anchor: 'agtrail-saw', titleKey: 'help.agenttrail.saw_t', bodyKeys: ['help.agenttrail.saw_b1'] },
       { kind: 'prose', anchor: 'agtrail-thoughts', titleKey: 'help.agenttrail.thoughts_t', bodyKeys: ['help.agenttrail.thoughts_b1'] },
       { kind: 'prose', anchor: 'agtrail-words', titleKey: 'help.agenttrail.words_t', bodyKeys: ['help.agenttrail.words_b1'] },
       { kind: 'prose', anchor: 'agtrail-receipt', titleKey: 'help.agenttrail.receipt_t', bodyKeys: ['help.agenttrail.receipt_b1'] },
+      { kind: 'prose', anchor: 'agtrail-past', titleKey: 'help.agenttrail.past_t', bodyKeys: ['help.agenttrail.past_b1', 'help.agenttrail.past_b2'] },
     ],
     qa: [
       { qKey: 'help.agenttrail.q2', aKey: 'help.agenttrail.a2' },
-      { qKey: 'help.agenttrail.q4', aKey: 'help.agenttrail.a4' },
     ],
-    seeAlso: ['agent-run', 'agent-undo', 'agent-region'],
+    seeAlso: ['agent-run', 'agent-undo', 'agent-region', 'agent-trouble'],
   },
   {
     id: 'agent-region',
@@ -124,16 +136,12 @@ export const AGENT_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.agentregion.lede',
     entryKey: 'help.agentregion.entry',
     sections: [
-      { kind: 'prose', anchor: 'agregion-mark', titleKey: 'help.agentregion.mark_t', bodyKeys: ['help.agentregion.mark_b1'] },
-      { kind: 'prose', anchor: 'agregion-inside', titleKey: 'help.agentregion.inside_t', bodyKeys: ['help.agentregion.inside_b1'] },
-      { kind: 'prose', anchor: 'agregion-change', titleKey: 'help.agentregion.change_t', bodyKeys: ['help.agentregion.change_b1'] },
-      { kind: 'prose', anchor: 'agregion-helpers', titleKey: 'help.agentregion.helpers_t', bodyKeys: ['help.agentregion.helpers_b1'] },
+      { kind: 'prose', anchor: 'agregion-mark', titleKey: 'help.agentregion.mark_t', bodyKeys: ['help.agentregion.mark_b1', 'help.agentregion.mark_b2'] },
+      { kind: 'prose', anchor: 'agregion-inside', titleKey: 'help.agentregion.inside_t', bodyKeys: ['help.agentregion.inside_b1', 'help.agentregion.inside_b2'] },
+      { kind: 'prose', anchor: 'agregion-when', titleKey: 'help.agentregion.when_t', bodyKeys: ['help.agentregion.when_b1'] },
       { kind: 'callout', bodyKey: 'help.agentregion.co1' },
     ],
-    qa: [
-      { qKey: 'help.agentregion.q4', aKey: 'help.agentregion.a4' },
-      { qKey: 'help.agentregion.q5', aKey: 'help.agentregion.a5' },
-    ],
+    qa: [],
     seeAlso: ['region', 'agent-run', 'agent-undo'],
   },
   {
@@ -145,19 +153,19 @@ export const AGENT_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.agenttrouble.lede',
     entryKey: 'help.agenttrouble.entry',
     sections: [
-      { kind: 'prose', anchor: 'agtrouble-banners', titleKey: 'help.agenttrouble.banners_t', bodyKeys: ['help.agenttrouble.banners_b1', 'help.agenttrouble.banners_b2', 'help.agenttrouble.banners_b3'] },
-      { kind: 'prose', anchor: 'agtrouble-waiting', titleKey: 'help.agenttrouble.waiting_t', bodyKeys: ['help.agenttrouble.waiting_b1'] },
+      { kind: 'prose', anchor: 'agtrouble-banners', titleKey: 'help.agenttrouble.banners_t', bodyKeys: ['help.agenttrouble.read_b1'] },
+      { kind: 'prose', anchor: 'agtrouble-repair', titleKey: 'help.agenttrouble.repair_t', bodyKeys: ['help.agenttrouble.repair_b1', 'help.agenttrouble.repair_b2', 'help.agenttrouble.repair_b3'] },
+      { kind: 'prose', anchor: 'agtrouble-provider', titleKey: 'help.agenttrouble.provider_t', bodyKeys: ['help.agenttrouble.provider_b1', 'help.agenttrouble.provider_b2'] },
+      { kind: 'prose', anchor: 'agtrouble-long', titleKey: 'help.agenttrouble.long_t', bodyKeys: ['help.agenttrouble.long_b1'] },
+      { kind: 'prose', anchor: 'agtrouble-waiting', titleKey: 'help.agenttrouble.waiting_t', bodyKeys: ['help.agenttrouble.waiting_b1', 'help.agenttrouble.waiting_b2'] },
       { kind: 'prose', anchor: 'agtrouble-caps', titleKey: 'help.agenttrouble.caps_t', bodyKeys: ['help.agenttrouble.caps_b1'] },
-      { kind: 'prose', anchor: 'agtrouble-cost', titleKey: 'help.agenttrouble.cost_t', bodyKeys: ['help.agenttrouble.cost_b1'] },
       { kind: 'prose', anchor: 'agtrouble-storage', titleKey: 'help.agenttrouble.storage_t', bodyKeys: ['help.agenttrouble.storage_b1'] },
     ],
     qa: [
       { qKey: 'help.agenttrouble.q1', aKey: 'help.agenttrouble.a1' },
       { qKey: 'help.agenttrouble.q2', aKey: 'help.agenttrouble.a2' },
-      { qKey: 'help.agenttrouble.q3', aKey: 'help.agenttrouble.a3' },
-      { qKey: 'help.agenttrouble.q4', aKey: 'help.agenttrouble.a4' },
     ],
-    seeAlso: ['agent-setup', 'agent-run'],
+    seeAlso: ['agent-setup', 'agent-run', 'agent-undo', 'agent-trail'],
   },
   {
     id: 'agent-undo',
@@ -167,14 +175,16 @@ export const AGENT_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.agentundo.lede',
     entryKey: 'help.agentundo.entry',
     sections: [
+      { kind: 'prose', anchor: 'agundo-what', titleKey: 'help.agentundo.what_t', bodyKeys: ['help.agentundo.what_b1'] },
       { kind: 'prose', anchor: 'agundo-one', titleKey: 'help.agentundo.one_t', bodyKeys: ['help.agentundo.one_b1'] },
       { kind: 'prose', anchor: 'agundo-count', titleKey: 'help.agentundo.count_t', bodyKeys: ['help.agentundo.count_b1'] },
-      { kind: 'prose', anchor: 'agundo-cant', titleKey: 'help.agentundo.cant_t', bodyKeys: ['help.agentundo.cant_b1'] },
+      { kind: 'prose', anchor: 'agundo-cant', titleKey: 'help.agentundo.cant_t', bodyKeys: ['help.agentundo.cant_b1', 'help.agentundo.cant_b2'] },
+      { kind: 'prose', anchor: 'agundo-after', titleKey: 'help.agentundo.after_t', bodyKeys: ['help.agentundo.after_b1'] },
       { kind: 'prose', anchor: 'agundo-vs', titleKey: 'help.agentundo.vs_t', bodyKeys: ['help.agentundo.vs_b1'] },
     ],
     qa: [
       { qKey: 'help.agentundo.q5', aKey: 'help.agentundo.a5' },
     ],
-    seeAlso: ['undo', 'agent-run', 'save'],
+    seeAlso: ['undo', 'agent-run', 'agent-trail', 'save'],
   },
 ];

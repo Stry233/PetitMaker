@@ -1,10 +1,10 @@
 /**
  * Persists the session envelope (`log-codec.ts`) under quota pressure and restores an interrupted
- * job as paused. Record visibility marks live beside the log and share its lifecycle.
+ * job as held. The marks of cleared records live beside the log and share its lifecycle.
  */
 import { readPref, removePref, writePref } from '../../platform/storage/prefs';
 import { append, eventsOf, type SessionLog } from '../core/log';
-import { isJobActive } from '../core/job-reads';
+import { isJobActive } from '../core/loop/job-reads';
 import type { SessionEvent } from '../core/types';
 import { deserializeLog, LOG_VERSION, serializeLog } from './log-codec';
 
@@ -32,31 +32,32 @@ export function saveLog(log: SessionLog): StorageHealth {
   return writePref('agentLogV3', serializeLog(pruned)) ? 'pruned' : 'lost';
 }
 
-/** Settled record IDs filed out of the job zone or removed from history. */
-interface RecordMarks { filed: readonly number[]; cleared: readonly number[] }
+/** Record IDs removed from history. */
+interface RecordMarks { cleared: readonly number[] }
 
-export const NO_MARKS: RecordMarks = { filed: [], cleared: [] };
+export const NO_MARKS: RecordMarks = { cleared: [] };
 
-interface StoredMarks { v: number; filed: number[]; cleared: number[] }
+interface StoredMarks { v: number; cleared: number[] }
 
 const seqList = (value: unknown): number[] =>
   (Array.isArray(value) ? value.filter((n): n is number => typeof n === 'number') : []);
 
 export function saveMarks(marks: RecordMarks): void {
-  const envelope: StoredMarks = { v: LOG_VERSION, filed: [...marks.filed], cleared: [...marks.cleared] };
+  const envelope: StoredMarks = { v: LOG_VERSION, cleared: [...marks.cleared] };
   writePref('agentMarksV3', JSON.stringify(envelope));
 }
 
-/** Reads matching-version marks, otherwise returns the empty set. */
+/** Reads matching-version marks, otherwise returns the empty set. Marks stored with a set of
+ *  filed records keep only their cleared ones: those records read as ordinary past jobs. */
 export function loadMarks(): RecordMarks {
   const raw = readPref('agentMarksV3');
   if (raw === null) return NO_MARKS;
   let parsed: unknown;
   try { parsed = JSON.parse(raw); } catch { return NO_MARKS; }
   if (!parsed || typeof parsed !== 'object') return NO_MARKS;
-  const { v, filed, cleared } = parsed as Partial<StoredMarks>;
+  const { v, cleared } = parsed as Partial<StoredMarks>;
   if (v !== LOG_VERSION) return NO_MARKS;
-  return { filed: seqList(filed), cleared: seqList(cleared) };
+  return { cleared: seqList(cleared) };
 }
 
 /** Removes the marks envelope. */
@@ -71,13 +72,7 @@ export function loadLog(): { log: SessionLog | null; corrupt: boolean; corruptRa
   if (!log) {
     return raw !== null ? { log: null, corrupt: true, corruptRaw: raw } : { log: null, corrupt: false };
   }
-  if (isJobActive(log)) {
-    const events = eventsOf(log);
-    const last = events[events.length - 1];
-    // An active restored job is held in a resumable paused state.
-    if (last?.kind !== 'paused') {
-      append(log, { kind: 'paused' });
-    }
-  }
+  // A job the reload cut off is held, as a stop holds it; one already held keeps its own cause.
+  if (isJobActive(log)) append(log, { kind: 'paused', by: 'reload' });
   return { log, corrupt: false };
 }

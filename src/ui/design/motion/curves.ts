@@ -5,6 +5,8 @@
  * job no member already does.
  */
 
+import { DURATIONS } from './durations';
+
 /** Every tween's control points, as CSS. Only this module spells a `cubic-bezier`. */
 const easing = {
   /** Decelerates into its mark and stops flat. */
@@ -102,6 +104,13 @@ export const CURVES = {
 } as const;
 
 export type CurveId = keyof typeof CURVES;
+
+/** The settle `easing.springBouncy` was fitted over, in seconds: the length a CSS transition runs the
+ *  bouncy spring for, where the spring itself cannot run. */
+export const BOUNCY_CSS_SECONDS = 0.5;
+/** The settle `easing.springStiff` was fitted over, in seconds: the length a CSS transition runs the
+ *  stiff spring for, where the spring itself cannot run. */
+export const STIFF_CSS_SECONDS = DURATIONS.quick;
 
 /** Whether a curve needs a duration to be a complete answer. A spring carries its own timing in its
  *  physics; a bezier is a shape with no length until something gives it one. */

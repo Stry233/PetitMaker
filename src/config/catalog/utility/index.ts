@@ -1,4 +1,4 @@
-// Written by scripts/internal/catalog/import-game-items.mts from its selection file; do not edit by hand.
+// Generated from the catalog's item selection, in selection order; do not edit by hand.
 import type { CatalogItem } from '../../../core/model/types';
 import utility_rainforest_rhapsody_table_lamp from './utility-rainforest-rhapsody-table-lamp.json';
 import utility_soft_glow_vintage_table_lamp from './utility-soft-glow-vintage-table-lamp.json';

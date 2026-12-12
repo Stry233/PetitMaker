@@ -19,8 +19,8 @@ const TESTS = ts.readConfigFile(`${ROOT}/${LINT_PROGRAM}`, ts.sys.readFile).conf
   .map((pattern) => (/[*.]/.test(pattern) ? pattern : `${pattern}/**`));
 
 export default defineConfig(
-  // JavaScript is not linted: the ES5 boot guard, Lite's classic polyfills, the compat page driver
-  // (`unchecked-scripts-allowlist.json`) and this config. Scripts are TypeScript.
+  // JavaScript is not linted: the ES5 boot guard, Lite's classic polyfills, a function body sent to a
+  // released build's page, and this config. Scripts are TypeScript.
   // Nested worktrees, scratch and build output carry their own copies of the tree.
   { ignores: ['**/*.{js,mjs,cjs,jsx}', '.claude/**', '.superpowers/**', 'artifacts/**', 'dist*/**', 'node_modules/**'] },
   { linterOptions: { reportUnusedDisableDirectives: 'error' } },

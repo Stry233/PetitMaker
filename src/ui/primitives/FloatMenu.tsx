@@ -42,6 +42,8 @@ export interface FloatMenuItem {
   disabled?: boolean;
   /** Draws a divider above this row. */
   separated?: boolean;
+  /** A heading over this row, which starts a group of rows. */
+  heading?: ReactNode;
   /** Extra attributes for the row, such as its help target. */
   attrs?: Record<string, string>;
   /** What a search matches the row by besides its id, where its label is not plain text. */
@@ -71,11 +73,10 @@ interface FloatMenuProps {
   /** The list, where the list really is one choice per row. */
   items?: readonly FloatMenuItem[];
   /**
-   * The card's contents, instead of `items`, for the one list shape a row of `menuitem` buttons
-   * cannot hold: a row carrying a second control of its own. A button cannot nest in a button, so a
-   * list whose rows have their own action (the panel's past jobs, where the row opens the ticket and
-   * a square beside it rolls the job back) builds its own rows and takes the card, the layer, the
-   * anchor, the clamp and both ways out from here.
+   * The card's contents, instead of `items`, for a list a flat run of `menuitem` buttons cannot
+   * hold: rows under headings (the panel's past jobs, grouped by day), or a row carrying a second
+   * control of its own, since a button cannot nest in a button. Such a list builds its own rows and
+   * takes the card, the layer, the anchor, the clamp and both ways out from here.
    */
   body?: ReactNode;
   /** The host owns this. The menu asks to open and to close; it never decides. */
@@ -133,6 +134,8 @@ interface FloatMenuProps {
   layer?: number;
   /** The card has finished leaving. */
   onExitComplete?: () => void;
+  /** Why the list cannot open now: the closed row stands unavailable and says it. */
+  unavailable?: string;
 }
 
 /**
@@ -144,7 +147,7 @@ interface FloatMenuProps {
 export function FloatMenu({
   row, items = [], body, open, onOpen, onClose, onPick, activeId, header, search, loading = false, note,
   anchor, width, keepFocus = false, highlightId,
-  'aria-label': ariaLabel, 'data-testid': testId, trigger, point, touch = false, helpTarget, backId, layer, onExitComplete,
+  'aria-label': ariaLabel, 'data-testid': testId, trigger, point, touch = false, helpTarget, backId, layer, onExitComplete, unavailable,
 }: FloatMenuProps) {
   const ownRow = useRef<HTMLButtonElement>(null);
   const rowRef = trigger?.ref ?? anchor ?? ownRow;
@@ -202,8 +205,9 @@ export function FloatMenu({
       {searchBody ? null : items.map((item, index) => (
         <Fragment key={item.id}>
           {item.separated ? <div style={dividerStyle} /> : null}
+          {item.heading != null ? <div style={groupHeadStyle}>{item.heading}</div> : null}
           <MenuRow item={item} active={item.id === activeId} highlighted={item.id === highlightId} action={!!hang} touch={touch}
-            edge={cardBody ? undefined : menuEdge(index, items.length, !!header)}
+            edge={cardBody ? undefined : menuEdge(index, items.length, !!header || item.heading != null)}
             keepFocus={keepFocus} onPick={(e) => {
               if (point && e.detail !== 0 && !pressedHere.current) return;
               onPick?.(item.id);
@@ -225,8 +229,10 @@ export function FloatMenu({
         aria-controls={open ? menuId : undefined}
         onKeyDown={(event) => { if (!open && ['ArrowDown', 'ArrowUp'].includes(event.key)) { event.preventDefault(); onOpen(); } }}
         aria-label={ariaLabel}
+        unavailable={unavailable !== undefined}
+        {...(unavailable !== undefined ? { title: unavailable, 'aria-description': unavailable } : {})}
         onClick={() => (open ? onClose() : onOpen())}
-        style={rowStyle}
+        style={unavailable !== undefined ? { ...rowStyle, cursor: cursors.blocked } : rowStyle}
       >
         <span style={rowValue}>{row}</span>
         <Chevron open={open} />
@@ -448,6 +454,15 @@ const headStyle: CSSProperties = {
   fontFamily: font.family,
   color: MUTED,
   padding: '6px 10px 2px',
+  flex: '0 0 auto',
+};
+
+const groupHeadStyle: CSSProperties = {
+  ...roleFont('caption'),
+  fontFamily: font.family,
+  color: MUTED,
+  lineHeight: 1.3,
+  padding: '6px 14px 2px',
   flex: '0 0 auto',
 };
 

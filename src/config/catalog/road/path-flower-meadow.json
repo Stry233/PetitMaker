@@ -6,10 +6,11 @@
     "en": "Floradise Blossom Path",
     "zh": "花野栖居花径路",
     "ja": "花薫る里の道",
+    "ko": "플로라 보금자리 꽃길",
     "ru": "Дорожка «Цветочная обитель»",
     "th": "ทางเดินบุปผาที่พำนักทุ่งดอกไม้",
     "id": "Floradise Blossom Path",
-    "fr": "Parterre fleuri floradis"
+    "fr": "Chemin fleuri floradis"
   },
   "color": "#599f91",
   "width": 1,
@@ -49,5 +50,8 @@
         }
       }
     ]
-  }
+  },
+  "aliases": [
+    "Parterre fleuri floradis"
+  ]
 }

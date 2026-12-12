@@ -4,7 +4,8 @@
   "name": {
     "en": "Glacial Cloudstone Table",
     "zh": "冰川流云原石桌",
-    "ja": "氷河流雲の原石テーブル",
+    "ja": "氷河と流雲の原石テーブル",
+    "ko": "빙하 구름 원석 테이블",
     "ru": "Каменный стол «Ледниковые облака»",
     "fr": "Table en pierre-nuage glaciale",
     "th": "โต๊ะหินดิบธาราเมฆคล้อย",
@@ -39,6 +40,13 @@
   ],
   "furnishing": {
     "part": "table"
+  },
+  "aliases": [
+    "氷河流雲の原石テーブル"
+  ],
+  "shopPrice": {
+    "amount": 1100,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

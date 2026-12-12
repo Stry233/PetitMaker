@@ -5,6 +5,7 @@
     "en": "Rustic Lightwood Divider",
     "zh": "田园浅木隔板",
     "ja": "カントリー風の白い間仕切り",
+    "ko": "가든 라이트우드 칸막이",
     "ru": "Светлая панель по-деревенски",
     "fr": "Cloison rustique en bois clair",
     "th": "ฉากกั้นไม้สีอ่อนแนวคันทรี",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "screen"
+  },
+  "shopPrice": {
+    "amount": 50,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

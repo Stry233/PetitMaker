@@ -6,23 +6,29 @@ import type { SeenView } from '../../view/map3d/camera/camera-pose';
 import type { CameraAngle } from '../../state/view-camera';
 
 export const BLUEPRINT_FILE_FORMAT = 'petitmaker.blueprint';
-/** Append-only: a breaking change adds a reader for the older version and raises this. Version 1
- *  files each name one folder for every record they hold, or none; from version 2 each record's own
- *  `folder` names where it lands, and one naming none lands in its author's folder. */
+/** Append-only. Version 1 files each name one folder for every record they hold, or none; from
+ *  version 2 each record's own `folder` names where it lands, and one naming none lands in its
+ *  author's folder. Nothing else is read by this number: the reader takes every other field by the
+ *  shape the file wrote it in (`codec.ts`), so writing a field in another shape raises no version. */
 export const BLUEPRINT_FILE_VERSION = 2;
 
 /** The longest blueprint, folder or author name a record keeps, in UTF-16 units. */
 export const BLUEPRINT_NAME_MAX = 40;
+/** The longest folder name a file's reader takes, in UTF-16 units. A file names an author's folder as
+ *  it shows, the author's name of up to `BLUEPRINT_NAME_MAX` inside the interface language's words, so
+ *  the reader takes that whole; a name that reads as no such folder is cut to `BLUEPRINT_NAME_MAX`
+ *  where it is filed. */
+export const BLUEPRINT_FOLDER_LABEL_MAX = BLUEPRINT_NAME_MAX * 3;
 /** Records one file may hold. */
 export const BLUEPRINT_FILE_MAX_RECORDS = 500;
 /** Longest thumbnail data URL kept, in characters. */
 export const BLUEPRINT_THUMB_MAX_CHARS = 200_000;
 
-/** The app's own folders, each with a role: the examples, under the name the player gave it once
- *  renamed; the player's own; and the folder of an author's imported blueprints, an anonymous
- *  author's for null. */
+/** The app's own folders, each with a role: a folder of the app's examples, the first for a null
+ *  `set` and a further one by its set's id, under the name the player gave it once renamed; the
+ *  player's own; and the folder of an author's imported blueprints, an anonymous author's for null. */
 export type BuiltInFolder =
-  | { readonly role: 'examples'; readonly name: string | null }
+  | { readonly role: 'examples'; readonly set: string | null; readonly name: string | null }
   | { readonly role: 'mine' }
   | { readonly role: 'author'; readonly author: string | null };
 
@@ -32,7 +38,10 @@ export const EXAMPLES_FOLDER = ' examples';
 export const MY_FOLDER = ' mine';
 const ANONYMOUS_FOLDER = ' anonymous';
 const RENAMED_EXAMPLES = ' examples:';
+const EXAMPLE_SET = ' examples/';
 const AUTHOR_FOLDER = ' author:';
+/** A set's id as a stored folder id carries it: no colon, which starts the player's name for the folder. */
+const SET_ID = /^[a-z0-9-]+$/;
 
 /** A name as a record keeps it: trimmed and at most `BLUEPRINT_NAME_MAX` long, or null when nothing is left. */
 const keptName = (name: string): string | null => clampText(name, BLUEPRINT_NAME_MAX);
@@ -42,7 +51,8 @@ export function builtInFolderId(folder: BuiltInFolder): string {
   if (folder.role === 'mine') return MY_FOLDER;
   if (folder.role === 'examples') {
     const name = folder.name === null ? null : keptName(folder.name);
-    return name === null ? EXAMPLES_FOLDER : RENAMED_EXAMPLES + name;
+    if (folder.set === null) return name === null ? EXAMPLES_FOLDER : RENAMED_EXAMPLES + name;
+    return name === null ? EXAMPLE_SET + folder.set : `${EXAMPLE_SET}${folder.set}:${name}`;
   }
   const author = folder.author === null ? null : keptName(folder.author);
   return author === null ? ANONYMOUS_FOLDER : AUTHOR_FOLDER + author;
@@ -50,7 +60,7 @@ export function builtInFolderId(folder: BuiltInFolder): string {
 
 /** The built-in folder stored as `id`, or null for a folder named as typed. */
 export function builtInFolderOf(id: string): BuiltInFolder | null {
-  if (id === EXAMPLES_FOLDER) return { role: 'examples', name: null };
+  if (id === EXAMPLES_FOLDER) return { role: 'examples', set: null, name: null };
   if (id === MY_FOLDER) return { role: 'mine' };
   if (id === ANONYMOUS_FOLDER) return { role: 'author', author: null };
   const named = (prefix: string): string | null => {
@@ -59,7 +69,16 @@ export function builtInFolderOf(id: string): BuiltInFolder | null {
     return keptName(name) === name ? name : null;
   };
   const examples = named(RENAMED_EXAMPLES);
-  if (examples !== null) return { role: 'examples', name: examples };
+  if (examples !== null) return { role: 'examples', set: null, name: examples };
+  if (id.startsWith(EXAMPLE_SET)) {
+    const rest = id.slice(EXAMPLE_SET.length);
+    const colon = rest.indexOf(':');
+    const set = colon < 0 ? rest : rest.slice(0, colon);
+    if (!SET_ID.test(set)) return null;
+    if (colon < 0) return { role: 'examples', set, name: null };
+    const name = rest.slice(colon + 1);
+    return keptName(name) === name ? { role: 'examples', set, name } : null;
+  }
   const author = named(AUTHOR_FOLDER);
   return author !== null ? { role: 'author', author } : null;
 }

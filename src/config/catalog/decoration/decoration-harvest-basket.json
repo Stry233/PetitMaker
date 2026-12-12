@@ -4,7 +4,8 @@
   "name": {
     "en": "Harvest Basket",
     "zh": "收获蔬菜篮",
-    "ja": "野菜収穫かご",
+    "ja": "野菜の収穫カゴ",
+    "ko": "수확 야채 바구니",
     "ru": "Корзина овощей «Урожай»",
     "fr": "Panier de récolte",
     "th": "ตะกร้าเก็บเกี่ยวผัก",
@@ -13,7 +14,7 @@
   "icon": "decoration-harvest-basket",
   "width": 1,
   "height": 1,
-  "loadValue": 147.9,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "farm",
     "series": "harvest"
+  },
+  "aliases": [
+    "野菜収穫かご"
+  ],
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

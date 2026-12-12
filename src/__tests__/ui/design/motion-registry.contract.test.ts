@@ -32,9 +32,9 @@ describe('the motion registry', () => {
     expect(ids.length).toBeGreaterThan(0);
   });
 
-  /** The dock's state flip is its own motion, distinct from `panel.dock.paper`'s in-place crossfade. */
+  /** The dock's state flip is its own motion, distinct from `panel.repaint`'s in-place crossfade. */
   it('declares the dock flip as an informing motion', () => {
-    expect(MOTIONS['panel.dock.flip'].tier).toBe('inform');
+    expect(MOTIONS['panel.status.turn'].tier).toBe('inform');
   });
 
   /** A follow closes on a target that can move every frame, so a curve would never be read. */

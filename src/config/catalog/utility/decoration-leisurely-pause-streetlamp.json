@@ -5,15 +5,16 @@
     "en": "Leisurely Pause Streetlamp",
     "zh": "得闲路灯",
     "ja": "閑暇の街灯",
+    "ko": "한가로이 가로등",
     "ru": "Уличный фонарь «Блаженное безделье»",
-    "fr": "Réverbère Loisirs paisibles",
+    "fr": "Réverbère loisirs paisibles",
     "th": "โคมไฟถนนยามว่าง",
     "id": "Leisurely Pause Streetlamp"
   },
   "icon": "decoration-leisurely-pause-streetlamp",
   "width": 1,
   "height": 1,
-  "loadValue": 200,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "street-lamp",
     "series": "leisurely-pause"
+  },
+  "shopPrice": {
+    "amount": 480,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

@@ -5,6 +5,7 @@
     "en": "Daisy Flower Stand",
     "zh": "小雏菊落地花架",
     "ja": "デイジーのフラワースタンド",
+    "ko": "데이지 플로어 꽃 스탠드",
     "ru": "Напольная подставка для цветов «Маргаритка»",
     "fr": "Stand de fleurs marguerite",
     "th": "ชั้นวางดอกไม้แบบตั้งพื้นเดซี่",
@@ -13,7 +14,7 @@
   "icon": "furniture-daisy-flower-stand",
   "width": 1,
   "height": 1,
-  "loadValue": 120,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "shelf",
     "series": "daisy"
+  },
+  "shopPrice": {
+    "amount": 1000,
+    "currency": "footprint"
   },
   "mainColors": [
     "green"

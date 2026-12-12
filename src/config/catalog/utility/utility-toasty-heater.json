@@ -4,7 +4,8 @@
   "name": {
     "en": "Toasty Heater",
     "zh": "烘烘小电暖",
-    "ja": "ぽかぽかミニヒーター",
+    "ja": "ぽかぽかストーブ",
+    "ko": "따끈따끈 소형 난로",
     "ru": "Обогреватель «Пыл и жар»",
     "fr": "Radiateur réconfortant",
     "th": "ฮีตเตอร์จิ๋วแสนอบอุ่น",
@@ -13,7 +14,7 @@
   "icon": "utility-toasty-heater",
   "width": 1,
   "height": 1,
-  "loadValue": 168,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "aliases": [
+    "ぽかぽかミニヒーター"
+  ],
+  "shopPrice": {
+    "amount": 300,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

@@ -9,7 +9,7 @@
 import type { PlacedObject } from '../../../core/model/types';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
 import { iconArt, type IconArt } from '../../../assets/icon-urls';
-import { isBridge, isRamp, isSurfacePrint } from '../../../core/model/traits';
+import { isBridge, isRamp, isSurfacePrint, isYoungPlant } from '../../../core/model/traits';
 import { getPlacedObjectSize } from '../../../state/object-geometry';
 import { isQuarterTurn } from '../../../core/grid/footprint';
 import { TILE_SIZE } from '../geometry/world';
@@ -32,6 +32,10 @@ function spriteTurns(item: CatalogEntry | undefined): boolean {
 /** Sprite size relative to the object footprint: every catalog icon carries the same thin transparent
  *  margin, so this small overshoot makes each drawing read at the size of its cells. */
 const SPRITE_FILL = 1.1;
+
+/** A young plant's picture relative to its footprint: it takes the cell its grown plant takes, so it
+ *  draws at under two thirds of that plant's size and reads as the smaller of the two beside it. */
+const YOUNG_PLANT_FILL = 0.7;
 
 /** The share of a ramp footprint's short side its badge spans. */
 const RAMP_BADGE = 0.8;
@@ -74,7 +78,7 @@ export interface SpritePose {
 /**
  * The picture `obj` draws, or null when it draws none (a road, whose surface draws it). A print is
  * stretched over its footprint, a ramp's icon is a badge on its short side, and any other icon is
- * contained in its footprint at one scale on both axes. Art that turns a quarter with the object is
+ * contained in its footprint at one scale on both axes, a young plant's smaller than a grown one's. Art that turns a quarter with the object is
  * fitted to the footprint turned back, so a turn never resizes the picture (a turn's frames swing the
  * landed picture back through the poses before it).
  */
@@ -102,7 +106,7 @@ export function objectSpritePose(
   const turns = spriteTurns(item);
   const { bw, bh } = box(turns);
   // A self-described object (a landmark) carries a filled platform image, contained within its box.
-  const fill = obj.icon || item?.artInFootprint ? 1 : SPRITE_FILL;
+  const fill = obj.icon || item?.artInFootprint ? 1 : isYoungPlant(item) ? YOUNG_PLANT_FILL : SPRITE_FILL;
   const contain = (tw: number, th: number) => { const s = Math.min(bw / tw, bh / th) * fill; return { x: s, y: s }; };
   return { art, ...at, rotation: turns ? objTurn : 0, flipX: false, scale: contain };
 }

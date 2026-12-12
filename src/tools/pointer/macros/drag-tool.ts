@@ -196,6 +196,7 @@ export class SmartDrag {
   }
 
   hasPending(): boolean { return this.gesture !== null || this.pending || this.adjustment !== null; }
+  building(): boolean { return this.pending; }
 
   cancel(ctx: MacroToolContext): boolean {
     const had = this.hasPending();

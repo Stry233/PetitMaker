@@ -4,9 +4,10 @@
   "name": {
     "en": "Harborlight Patrol Chair",
     "zh": "泊光巡查椅",
-    "ja": "泊光の巡査デスクチェア",
+    "ja": "泊光のパトロールチェア",
+    "ko": "정박의 빛 순찰 의자",
     "ru": "Стул инспектора «Гавань света»",
-    "fr": "Chaise de patrouille Portluisant",
+    "fr": "Chaise de surveillance lumidock",
     "th": "เก้าอี้ลาดตระเวนจรัสแสง",
     "id": "Harborlight Patrol Chair"
   },
@@ -37,6 +38,10 @@
     "part": "seat",
     "series": "harborlight"
   },
+  "aliases": [
+    "泊光の巡査デスクチェア",
+    "Chaise de patrouille Portluisant"
+  ],
   "mainColors": [
     "white",
     "brown"

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, relative, sep } from 'node:path';
 import { constants as zlib, zstdCompressSync } from 'node:zlib';
@@ -10,6 +10,13 @@ import { REMOTE_FILE, REMOTE_FOLDER } from './lite-validation.mts';
 import { editionWording } from '../src/legal/edition-wording.ts';
 import { encodeModels, type EncodedModel } from '../src/config/catalog/model-codec.ts';
 import type { CatalogModel } from '../src/config/catalog/model-spec.ts';
+import { FAILURE_WORDS, PILL_LABEL, bootGroundMarkup } from '../src/ui/shell/splash/splash-look.ts';
+import type { BootSetup } from '../src/platform/build/boot-ground.ts';
+import { PREFS } from '../src/platform/storage/prefs.ts';
+import { LOCALES } from '../src/core/model/locale.ts';
+import { localeTag } from '../src/i18n/locale-info.ts';
+import { loadLocale, loadedTable } from '../src/i18n/translations.ts';
+import { splitScript, type BootSplit } from './lite-boot-parts.mts';
 
 /** Images at or below this size share the script; each separate file counts against the ZIP's 200-file limit (`lite-package-core.mts`). */
 const INLINE_IMAGE_BYTES = 8 * 1024;
@@ -52,6 +59,29 @@ const ARTWORK_WEBP: Readonly<Record<LiteHostId, WebpOptions>> = {
   xhs: { quality: 75, alphaQuality: 80, effort: 6 },
   bilibili: { quality: 85, alphaQuality: 100 },
 };
+
+/** The hosts whose entry page draws the boot ground and loads the script in parts behind it (`src/lite/boot.js`),
+ *  with the masthead it shows, the mainland site's; the others load their one script directly. A part of
+ *  about a mebibyte moves the bar some four hundredths. */
+const BOOT_GROUND: Readonly<Record<LiteHostId, (BootSplit & { banner: string }) | null>> = {
+  xhs: null,
+  bilibili: { leastChars: 512, partChars: 1024 * 1024, banner: 'banner-zh.svg' },
+};
+const BOOT_LOADER = 'boot.js';
+
+/** What the boot ground's loader words it by: the storage keys the editor keeps its language and motion
+ *  preference under, and the label and the failure's words in every language `host`'s package carries, in
+ *  the order the editor guesses a language by (`platform/storage/prefs.ts`), read from the tables the
+ *  loading screen and the editor's own load failure read. */
+export async function bootWords(host: LiteHost): Promise<Omit<BootSetup, 'room'>> {
+  const locales = LOCALES.filter((locale) => host.locales.includes(locale));
+  await Promise.all(locales.map(loadLocale));
+  const labels = locales.map((locale) => {
+    const table = loadedTable(locale);
+    return { locale, tag: localeTag(locale), text: table[PILL_LABEL]!, failed: table[FAILURE_WORDS.reason]!, retry: table[FAILURE_WORDS.action]! };
+  });
+  return { localeKey: PREFS.locale.key, motionKey: PREFS.motionPref.key, labels };
+}
 
 /** Each catalog icon's footprint length in cells and its item's category, by icon name. */
 const catalogIcons = (() => {
@@ -296,9 +326,12 @@ export function liteBuildPlugin(host: LiteHost): Plugin[] {
 function liteShellPlugin(host: LiteHost): Plugin {
   // A host's SDK runs ahead of the app, so its bridge stands before the app's first line.
   const sdk = host.sdkScript ? `<script src="${host.sdkScript}"></script>` : '';
+  const boot = BOOT_GROUND[host.id];
   let development = false;
   let preview = false;
   const assets = new Map<string, Buffer>();
+  /** The script files the boot ground's loader fetches, the app's own last. */
+  const bootFiles: string[] = [];
   return {
     name: 'petit-lite',
     config(_config, env) {
@@ -345,21 +378,37 @@ function liteShellPlugin(host: LiteHost): Plugin {
         if (item.type !== 'chunk') continue;
         for (const [before, after] of replacements) item.code = item.code.split(before.slice(before.lastIndexOf('/') + 1)).join(after.slice(after.lastIndexOf('/') + 1));
       }
+      if (boot) {
+        for (const item of Object.values(bundle)) {
+          if (item.type !== 'chunk' || !item.isEntry) continue;
+          const split = splitScript(item.code, boot);
+          item.code = split.code;
+          for (const part of split.parts) this.emitFile({ type: 'asset', fileName: part.fileName, source: part.code });
+          bootFiles.push(...split.parts.map((part) => part.fileName), item.fileName);
+        }
+        this.emitFile({ type: 'asset', fileName: BOOT_LOADER, source: readFileSync('src/lite/boot.js') });
+      }
       this.emitFile({ type: 'asset', fileName: 'compat.js', source: readFileSync('src/lite/compat.js') });
       for (const [fileName, source] of assets) this.emitFile({ type: 'asset', fileName, source });
       for (const item of Object.values(bundle)) {
         if (item.type !== 'chunk') continue;
         for (const id of Object.keys(item.modules)) {
-          if (/\/node_modules\/(?:onnxruntime|@tensorflow|tesseract|nsfwjs)|\/src\/agent\/(?:providers|session)\/|\/src\/.*\.worker\.[cm]?[jt]s/.test(id)) {
+          if (/\/node_modules\/(?:onnxruntime|@tensorflow|tesseract|nsfwjs|quickjs-emscripten|@jitl)|\/src\/agent\/(?:providers|session)\/|\/src\/.*\.worker\.[cm]?[jt]s/.test(id)) {
             this.error(`Unsupported module in Lite: ${id}`);
           }
         }
       }
     },
     // Vite discovers the entry as a module; the emitted bundle is a single classic IIFE.
-    writeBundle(options) {
+    async writeBundle(options) {
       const path = join(options.dir!, 'index.html');
-      writeFileSync(path, readFileSync(path, 'utf8').replace('<body>', '<body><script src="./compat.js"></script>').replace(/ type="module"/g, ' defer').replace(/ crossorigin/g, '').replace(/<link rel="modulepreload"[^>]*>/g, '').replace(/<script\b/, `${sdk}<script`));
+      let html = readFileSync(path, 'utf8').replace('<body>', '<body><script src="./compat.js"></script>').replace(/ type="module"/g, ' defer').replace(/ crossorigin/g, '').replace(/<link rel="modulepreload"[^>]*>/g, '');
+      if (boot) {
+        // The loader fetches the app's script in the page's place, after the root it renders into stands.
+        const files = bootFiles.map((name) => ({ name, bytes: statSync(join(options.dir!, name)).size }));
+        html = html.replace(/<script defer src="[^"]*"><\/script>/, '').replace('</body>', `${bootGroundMarkup(`./${boot.banner}`, files, await bootWords(host))}<script src="./${BOOT_LOADER}"></script></body>`);
+      }
+      writeFileSync(path, html.replace(/<script\b/, `${sdk}<script`));
     },
     transformIndexHtml: {
       order: 'pre',

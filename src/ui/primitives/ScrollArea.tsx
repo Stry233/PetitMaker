@@ -14,12 +14,14 @@ interface ScrollAreaProps extends HTMLAttributes<HTMLDivElement> {
   /** Pinned headings retain an opaque start edge; fades never mask the viewport or its scrollbar. */
   fade?: 'both' | 'end' | 'none';
   surface?: string;
+  /** The viewport takes keyboard focus while it has somewhere to scroll, for a region that may hold no control. */
+  keyboard?: boolean;
   onGeometry?: (geometry: ScrollGeometry, change: ScrollChange) => void;
 }
 
 /** The ref and native scroll/keyboard attributes belong to the viewport; style sizes the outer box. */
 export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function ScrollArea({
-  children, style, contentStyle, viewportStyle, gutter, fade = 'both', surface = PLATE, onGeometry, className, ...props
+  children, style, contentStyle, viewportStyle, gutter, fade = 'both', surface = PLATE, keyboard = false, onGeometry, className, ...props
 }, ref) {
   const viewport = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => viewport.current!);
@@ -37,7 +39,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
   };
   return (
     <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', minHeight: 0, minWidth: 0, ...style }}>
-      <div {...props} ref={viewport} data-scroll-viewport="" className={[className, gutter !== 'auto' && 'pw-scroll-stable', gutter === 'stable both-edges' && 'pw-scroll-balanced'].filter(Boolean).join(' ')}
+      <div {...props} {...(keyboard && (edges.start || edges.end) ? { tabIndex: 0 } : null)} ref={viewport} data-scroll-viewport="" className={[className, gutter !== 'auto' && 'pw-scroll-stable', gutter === 'stable both-edges' && 'pw-scroll-balanced'].filter(Boolean).join(' ')}
         style={{ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overflowX: 'hidden', scrollbarGutter: gutter, overflowAnchor: 'none', ...viewportStyle }}>
         <div data-scroll-content="" style={{ display: 'flow-root', ...contentStyle }}>{children}</div>
       </div>

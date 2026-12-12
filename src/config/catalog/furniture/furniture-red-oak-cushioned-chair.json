@@ -4,7 +4,8 @@
   "name": {
     "en": "Red Oak Cushioned Chair",
     "zh": "红橡木软垫单人椅",
-    "ja": "レッドオークのクッション付きイス",
+    "ja": "レッドオークのクッションチェア",
+    "ko": "레드 오크 쿠션 1인용 의자",
     "ru": "Красное кресло из дуба",
     "fr": "Chaise rembourrée en chêne rouge",
     "th": "เก้าอี้ไม้โอ๊กแดงบุนวม",
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "seat"
+  },
+  "aliases": [
+    "レッドオークのクッション付きイス"
+  ],
+  "shopPrice": {
+    "amount": 400,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

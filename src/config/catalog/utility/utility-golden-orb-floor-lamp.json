@@ -4,7 +4,8 @@
   "name": {
     "en": "Golden Orb Floor Lamp",
     "zh": "辉光星落地灯",
-    "ja": "輝光星のフロアライト",
+    "ja": "光輝く星のフロアライト",
+    "ko": "빛나는 별 플로어 램프",
     "ru": "Напольная лампа «Сияние звёзд»",
     "fr": "Lampadaire orbe doré",
     "th": "โคมไฟตั้งพื้นอาบแสงดาว",
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "floor-lamp"
+  },
+  "aliases": [
+    "輝光星のフロアライト"
+  ],
+  "shopPrice": {
+    "amount": 660,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

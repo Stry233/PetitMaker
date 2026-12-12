@@ -5,6 +5,7 @@
     "en": "Cuddly Nook Plushie Basket",
     "zh": "毛绒偶憩玩偶筐",
     "ja": "憩いのふわもこ収納ボックス",
+    "ko": "포근한 휴식 인형 바구니",
     "ru": "Корзина для игрушек «Плюшевый уют»",
     "fr": "Panier à peluches coin douillet",
     "th": "ตะกร้าตุ๊กตาขนฟูนุ่มสบาย",
@@ -13,7 +14,7 @@
   "icon": "decoration-cuddly-nook-plushie-basket",
   "width": 1,
   "height": 1,
-  "loadValue": 109.8,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

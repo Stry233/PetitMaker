@@ -5,6 +5,7 @@
     "en": "Yellow Lily",
     "zh": "黄百合",
     "ja": "黄色いユリ",
+    "ko": "노란 백합",
     "ru": "Жёлтая лилия",
     "th": "ลิลลี่สีเหลือง",
     "id": "Yellow Lily",
@@ -28,6 +29,10 @@
   "plant": {
     "species": "flower-lily",
     "colorFamily": "yellow"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "yellow"

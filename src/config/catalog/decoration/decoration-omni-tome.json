@@ -5,10 +5,11 @@
     "en": "Omni-Tome",
     "zh": "万象之书",
     "ja": "万象の書",
-    "ru": "Книга мироздания",
-    "fr": "Livre de récompenses du catalogue",
+    "ko": "만물의 책",
+    "ru": "Книга всех вещей",
+    "fr": "Omni-ouvrage",
     "th": "หนังสือแห่งโอมนิ",
-    "id": "Kitab Wanxiang"
+    "id": "Omni-Tome"
   },
   "icon": "decoration-omni-tome",
   "width": 2,
@@ -36,6 +37,11 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Книга мироздания",
+    "Livre de récompenses du catalogue",
+    "Kitab Wanxiang"
+  ],
   "mainColors": [
     "blue"
   ]

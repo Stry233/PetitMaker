@@ -5,6 +5,7 @@
     "en": "Food Fair Sign",
     "zh": "美食展招牌",
     "ja": "フードフェアの看板",
+    "ko": "푸드 부스 간판",
     "ru": "Рекламный плакат гастрофестиваля",
     "fr": "Panneau foire gourmande",
     "th": "ป้ายงานมหกรรมอาหาร",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "sign",
     "series": "food-fair"
+  },
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

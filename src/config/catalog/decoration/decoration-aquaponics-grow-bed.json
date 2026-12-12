@@ -5,6 +5,7 @@
     "en": "Aquaponics Grow Bed",
     "zh": "鱼菜共生种植架",
     "ja": "アクアポニックス栽培ラック",
+    "ko": "아쿠아포닉스 재배 선반",
     "ru": "Аквапонный стеллаж",
     "fr": "Système de culture aquaponique",
     "th": "ชั้นปลูกอควาโปนิกส์",
@@ -13,7 +14,7 @@
   "icon": "decoration-aquaponics-grow-bed",
   "width": 1,
   "height": 1,
-  "loadValue": 135.3,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

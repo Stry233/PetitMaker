@@ -5,6 +5,7 @@
     "en": "Taffean Flower Tree",
     "zh": "塔法花树",
     "ja": "タファの花木",
+    "ko": "타파 꽃나무",
     "ru": "Цветущее дерево Тафиса",
     "th": "ต้นดอกทัฟเฟ่",
     "id": "Taffean Flower Tree",
@@ -40,6 +41,10 @@
   "plant": {
     "species": "tree-flame",
     "colorFamily": "orange"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

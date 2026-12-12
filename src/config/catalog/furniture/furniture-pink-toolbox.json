@@ -5,6 +5,7 @@
     "en": "Pink Toolbox",
     "zh": "粉红工具箱",
     "ja": "ピンクの工具箱",
+    "ko": "분홍색 공구함",
     "ru": "Розовый набор инструментов",
     "fr": "Boîte à outils rose",
     "th": "กล่องเครื่องมือสีชมพู",
@@ -13,7 +14,7 @@
   "icon": "furniture-pink-toolbox",
   "width": 1,
   "height": 1,
-  "loadValue": 152.4,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

@@ -4,7 +4,8 @@
   "name": {
     "en": "Street Trash Bags",
     "zh": "街头垃圾袋",
-    "ja": "街角のゴミ袋",
+    "ja": "街中のゴミ袋",
+    "ko": "길거리 쓰레기봉투",
     "ru": "Уличный мусорный пакет",
     "fr": "Sac poubelle de rue",
     "th": "ถุงขยะริมทาง",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "ornament",
     "series": "street"
+  },
+  "aliases": [
+    "街角のゴミ袋"
+  ],
+  "shopPrice": {
+    "amount": 310,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

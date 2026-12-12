@@ -3,6 +3,7 @@ import { Script } from 'node:vm';
 import ts from 'typescript';
 import { JSDOM } from 'jsdom';
 import { DEFAULT_LITE_HOST, LITE_HOSTS, type LiteHostId } from '../src/platform/build/lite-hosts.ts';
+import { BOOT_GROUND, readBootFileList, readBootSetup } from '../src/platform/build/boot-ground.ts';
 
 const MIB = 1024 * 1024;
 
@@ -18,6 +19,12 @@ export interface LitePackageRules {
   maxScriptBytes: number | null;
   /** Whether `REMOTE_FOLDER` may hold only pictures. */
   picturesOnlyRemoteFolder: boolean;
+  /** Whether the entry page may draw the boot ground, whose loader fetches the script in parts
+   *  (`src/lite/boot.js`); elsewhere the page loads its one script itself. A ground carries the map,
+   *  and the bar's label in every language the package carries. */
+  bootGround: boolean;
+  /** Whether the package may carry font files; elsewhere its text is set in the device's faces. */
+  fontFiles: boolean;
   /** The platform's own size audit: past these it warns but accepts. */
   advisories: { fileTextBytes: number; totalTextBytes: number; zipBytes: number } | null;
   /** The folder below the site root the platform serves the package from; empty at the root. */
@@ -26,9 +33,9 @@ export interface LitePackageRules {
 
 export const LITE_PACKAGE_RULES: Readonly<Record<LiteHostId, LitePackageRules>> = {
   // The 200-file count and the 15 MiB script limit come from upload refusals, not the documentation.
-  xhs: { maxFiles: 200, maxZipBytes: 10 * MIB, maxEntryBytes: null, maxScriptBytes: 15 * MIB, picturesOnlyRemoteFolder: true, advisories: { fileTextBytes: 2 * MIB, totalTextBytes: 5 * MIB, zipBytes: 2 * MIB }, servedFrom: '' },
+  xhs: { maxFiles: 200, maxZipBytes: 10 * MIB, maxEntryBytes: null, maxScriptBytes: 15 * MIB, picturesOnlyRemoteFolder: true, bootGround: false, fontFiles: false, advisories: { fileTextBytes: 2 * MIB, totalTextBytes: 5 * MIB, zipBytes: 2 * MIB }, servedFrom: '' },
   // "50MB" read as decimal megabytes, the stricter reading; the entry limit is the one the Toy doctor applies.
-  bilibili: { maxFiles: null, maxZipBytes: 50 * 1000 * 1000, maxEntryBytes: MIB, maxScriptBytes: null, picturesOnlyRemoteFolder: false, advisories: null, servedFrom: 'toy/petitmaker' },
+  bilibili: { maxFiles: null, maxZipBytes: 50 * 1000 * 1000, maxEntryBytes: MIB, maxScriptBytes: null, picturesOnlyRemoteFolder: false, bootGround: true, fontFiles: true, advisories: null, servedFrom: 'toy/petitmaker' },
 };
 
 /** A byte limit as its rule states it. */
@@ -42,6 +49,18 @@ export const REMOTE_FILE = /\.(?:png|jpe?g|gif|webp|svg)$/i;
  *  package carries one, in any file or file name. */
 export function otherPlatformNames(host: LiteHostId): string[] {
   return (Object.keys(LITE_HOSTS) as LiteHostId[]).filter((other) => other !== host).flatMap((other) => LITE_HOSTS[other].names);
+}
+
+/** Every spelling of `name` by letter case. */
+const caseSpellings = (name: string): string[] => [...name].reduce<string[]>(
+  (spellings, char) => [...new Set([char.toLowerCase(), char.toUpperCase()])].flatMap((cased) => spellings.map((spelling) => spelling + cased)),
+  [''],
+);
+/** The other hosts' names a minifier could coin as a binding's short name, in every case since the check
+ *  ignores case: the build reserves them. A coined name gains a character only when its scope's bindings
+ *  grow some sixty-fold, and three characters already serve about 220,000. */
+export function coinablePlatformNames(host: LiteHostId): string[] {
+  return otherPlatformNames(host).filter((name) => /^[A-Za-z_$][\w$]{0,3}$/.test(name)).flatMap(caseSpellings);
 }
 
 /** Text as a reader meets it: `\uXXXX` escapes and the text a base64 data URI encodes read as their
@@ -139,7 +158,8 @@ export function validateLiteScript(name: string, code: string): void {
 
 export function validateLiteResources(entries: Record<string, Uint8Array>, host: LiteHostId = DEFAULT_LITE_HOST): string[] {
   const advisories: string[] = [];
-  const { sdkScript } = LITE_HOSTS[host];
+  const { sdkScript, locales } = LITE_HOSTS[host];
+  const { bootGround } = LITE_PACKAGE_RULES[host];
   function resource(raw: string, name: string, memoryImage = false): void {
     if (raw.startsWith('#')) return;
     if (memoryImage && /^(?:data:image\/|blob:)/i.test(raw)) return;
@@ -189,6 +209,21 @@ export function validateLiteResources(entries: Record<string, Uint8Array>, host:
         const scripts = [...doc.querySelectorAll('script')].map(script => script.getAttribute('src'));
         if (sdkScript !== null && (scripts[0] !== sdkScript || scripts.filter(src => src === sdkScript).length !== 1)) {
           throw new Error(`The entry page must load the host SDK once, ahead of every other script: ${sdkScript}`);
+        }
+        const listed = doc.querySelector(`[${BOOT_GROUND.files}]`);
+        if (listed) {
+          if (!bootGround) throw new Error('The entry page names script files for a loader, which this host\'s page never has: it loads its one script itself');
+          const files = readBootFileList(listed.getAttribute(BOOT_GROUND.files) ?? '');
+          if (!files || new Set(files.map((file) => file.name)).size !== files.length) throw new Error('The boot ground\'s file list is malformed');
+          for (const { name: file, bytes } of files) {
+            if (entries[file]?.length !== bytes) throw new Error(`The boot ground counts ${bytes} bytes for ${file}, which the package ${entries[file] ? `holds as ${entries[file].length}` : 'lacks'}`);
+          }
+          const setup = readBootSetup(listed.getAttribute(BOOT_GROUND.setup) ?? '');
+          if (!setup) throw new Error('The boot ground\'s setup is missing or malformed');
+          const unworded = locales.filter((locale) => !setup.labels.some((label) => label.locale === locale));
+          if (unworded.length) throw new Error(`The boot ground has no label in ${unworded.join(', ')}, which the package carries`);
+          if (!listed.querySelector(`[${BOOT_GROUND.label}]`) || !listed.querySelector(`[${BOOT_GROUND.tile}]`)) throw new Error('The boot ground lacks the map or the label its loader fills');
+          if (!listed.querySelector(`[${BOOT_GROUND.failure}] [${BOOT_GROUND.reason}]`) || !listed.querySelector(`[${BOOT_GROUND.failure}] button[${BOOT_GROUND.retry}]`)) throw new Error('The boot ground lacks the reason or the action its loader shows once a file has never arrived');
         }
         const viewport = doc.querySelector('meta[name="viewport"]')?.getAttribute('content') ?? '';
         if (!doc.doctype || !doc.documentElement.lang || !doc.querySelector('meta[charset]')

@@ -165,6 +165,8 @@ export const SETTINGS_COMMANDS: readonly Command[] = [
   {
     id: 'tour.start', effect: 'change', target: 'app', labelKey: 'modal.settings_tour',
     description: 'Shows the welcome tips from their first card, over the app.',
+    // Starting over a standing Show me ends it, which returns the map to where the Show me began.
+    rewinds: true,
     args: [],
     offered: {
       now: () => tourOpenable(useEditorStore.getState()),
@@ -242,8 +244,9 @@ export const SETTINGS_COMMANDS: readonly Command[] = [
     description: 'Erases everything this browser keeps for the app (the saved map, blueprints, settings, keys) and reloads the page.',
     args: [],
     async invoke() {
-      await resetLocalData();
-      return 'Local data is erased and the page reloads.';
+      if (await resetLocalData()) return 'Local data is erased and the page reloads.';
+      showToast(translate('modal.settings_reset_unfinished'), 'error');
+      return refuse('The browser could not delete all of the app\'s data, as happens while another tab of the app is open; the page was not reloaded and stores nothing more. Run it again once the other tabs are closed.');
     },
   },
 ];

@@ -4,7 +4,8 @@
   "name": {
     "en": "Street Shrub Planter",
     "zh": "街头灌木箱",
-    "ja": "街角のプランター",
+    "ja": "街中の低木プランター",
+    "ko": "길거리 덤불 상자",
     "ru": "Уличный кустарник в ящике",
     "fr": "Bac de buissons de rue",
     "th": "กล่องพุ่มไม้ริมทาง",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "planter",
     "series": "street"
+  },
+  "aliases": [
+    "街角のプランター"
+  ],
+  "shopPrice": {
+    "amount": 590,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

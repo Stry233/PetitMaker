@@ -5,15 +5,16 @@
     "en": "Sprouting Star Wheelbarrow",
     "zh": "露芽星手推车",
     "ja": "芽吹く星の手押し車",
+    "ko": "루아 스타 손수레",
     "ru": "Тележка «Росток Луки»",
-    "fr": "Chariot étoile germée",
+    "fr": "Brouette étoile germée",
     "th": "รถเข็นดาวต้นอ่อนลูก้า",
     "id": "Sprouting Star Wheelbarrow"
   },
   "icon": "decoration-sprouting-star-wheelbarrow",
   "width": 1,
   "height": 1,
-  "loadValue": 137.1,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,9 @@
     "part": "stall",
     "series": "sprouting-star"
   },
+  "aliases": [
+    "Chariot étoile germée"
+  ],
   "mainColors": [
     "brown",
     "orange"

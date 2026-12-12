@@ -5,6 +5,7 @@
     "en": "Glowspire Round Table",
     "zh": "映央大圆桌",
     "ja": "陽光のテーブル",
+    "ko": "영롱 대형 원탁",
     "ru": "Круглый стол «Центр сияния»",
     "fr": "Table ronde halo d'espoir",
     "th": "โต๊ะกลมสะท้อนที่ใจกลาง",
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "table",
     "series": "glowspire"
+  },
+  "shopPrice": {
+    "amount": 440,
+    "currency": "dough"
   },
   "mainColors": [
     "yellow",

@@ -5,15 +5,16 @@
     "en": "Harborlight Charging Bookcase",
     "zh": "泊光充能书柜",
     "ja": "泊光のリチャージ本棚",
+    "ko": "정박의 빛 충전 책장",
     "ru": "Книжный шкаф с зарядкой «Гавань света»",
-    "fr": "Bibliothèque de recharge Portluisant",
+    "fr": "Bibliothèque de recharge lumidock",
     "th": "ตู้หนังสือชาร์จพลังจรัสแสง",
     "id": "Harborlight Charging Bookcase"
   },
   "icon": "furniture-harborlight-charging-bookcase",
   "width": 1,
   "height": 1,
-  "loadValue": 111.3,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,9 @@
     "part": "shelf",
     "series": "harborlight"
   },
+  "aliases": [
+    "Bibliothèque de recharge Portluisant"
+  ],
   "mainColors": [
     "orange"
   ],

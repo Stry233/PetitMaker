@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import type { AskRecord, GateOption, JobView, LiveConnection, PanelView, PanelZone, ProviderId, RepairAct, StorageNotice } from '../../agent/panel';
+import type { AskRecord, FailedOn, JobView, LiveConnection, PanelView, PanelZone, ProviderId, RepairAct, StorageNotice } from '../../agent/panel';
 import type { RegionBounds } from '../../core/grid/rect';
 import type { DockEdge } from '../shell/panel-frame';
-import type { LaneViews } from './record/Lane';
+import type { HelperOf } from './derive/helpers';
+import type { HeldView } from './hooks/use-held-view';
 
 /** The projection and the shell's own state: what is shown, and whether the panel is open. */
 export interface PanelViewProps {
@@ -21,14 +22,27 @@ export interface PanelViewProps {
   liveAt?: number;
   /** Maximum height supplied by the surrounding frame. */
   maxHeight?: string;
-  /** Current map name for the status card's metadata. */
+  /** The stage's block the window holds in view, where one stands, and what stands around the body (`hooks/use-held-view.ts`). */
+  holds?: HeldView;
+  /** Told both as they are laid out, and undefined once nothing is held. */
+  onHolds?(held: HeldView | undefined): void;
+  /** Told the height the floating window needs to show the foot's request whole over the body's floor, and undefined while it has that room. */
+  onNeeds?(height: number | undefined): void;
+  /** Current map name, the status card's fact where no model is chosen. */
   mapName?: string;
-  /** Ephemeral helper progress, kept outside the replayable PanelView. */
-  lane?: LaneViews;
-  /** Optional idle sketch card, already rendered by the caller. */
-  sketchbook?: ReactNode;
-  /** External composer fill; seq distinguishes repeated identical text. */
+  /** How many helpers are at work, which the head's word says. */
+  helpersWorking?: number;
+  /** Finds the helper a hand-over row briefed: one at work, kept outside the replayable PanelView, or
+   *  one its record kept. */
+  helperOf?: HelperOf;
+  /** The welcome's proposals, already rendered by the caller. */
+  proposals?: ReactNode;
+  /** Text handed to the field; seq distinguishes repeated identical text. */
   fill?: { text: string; seq: number };
+  /** Told the field's text as it changes, which the welcome reads its chosen order from. */
+  onDraft?(text: string): void;
+  /** Notes their job never read, waiting in the session for the field to take them as text. */
+  returned?: string;
   /** Whether CharacterHost owns the live character outside this tree. */
   hosted?: boolean;
   /** The interface is hidden, and the panel with it. */
@@ -41,23 +55,22 @@ export interface PanelConnectionProps {
   connected: boolean;
   /** Whether the credential, endpoint and model form a usable connection. */
   ready?: boolean;
-  /** Armed provider display name. */
-  providerName?: string;
   /** Armed model display name. */
   modelName?: string;
   /** Connection captured by the running job. */
   liveConnection?: LiveConnection;
-  connectionMeta?: string;
   /** The armed provider where the user can sign in with it, and when its held key came from a sign-in. */
   signIn?: { provider: ProviderId; at?: number };
+  /** The armed connection as an incident records it; a standing error's repair is measured against it. */
+  armed?: FailedOn;
 }
 
-/** The records: which are filed, cleared or belong to another map, and how storage holds them. */
+/** The records: which are cleared or belong to another map, and how storage holds them. */
 export interface PanelRecordProps {
-  /** Live undo depth used to identify rolled-back jobs. */
+  /** The map history's depth, which a rewind's reach and cost are measured against. */
   undoDepth?: number;
-  /** Settled records filed into history. */
-  filed?: ReadonlySet<number>;
+  /** Whose each entry of the map's history is (`agent/panel.ts:TakeBackFacts.byHand`). */
+  byHand?: readonly (boolean | undefined)[];
   /** Record identities removed from both the active card and history. */
   cleared?: ReadonlySet<number>;
   /** Records tied to another known map. */
@@ -74,7 +87,7 @@ export interface PanelRecordProps {
 
 /** The painted region a job works inside. */
 export interface PanelRegionProps {
-  /** Live painted region. Running tickets retain their own captured JobView region. */
+  /** Live painted region. A job keeps the region it was ordered under in its own JobView. */
   bounds?: RegionBounds | null;
   /** Whether the map is currently selecting a region. */
   marking?: boolean;
@@ -98,29 +111,29 @@ export interface PanelDockProps {
   onSwitchSide?(): void;
 }
 
-/** What a gate's card answers with: a verdict, the user's words (typed, or a quick answer taken) or
- *  one of the options it offered, by index. */
-export type GateReply = 'allow' | 'skip' | { words: string } | { option: number };
+/** What a question's request answers with: a verdict, the approval of the rest of the job, the user's
+ *  words (typed, or a quick answer taken). */
+export type GateReply = 'allow' | 'allow-rest' | 'skip' | { words: string };
 
 /** Every verb the panel routes out to the runner and the record store. */
 export interface PanelVerbProps {
   onSend(text: string): void;
+  /** Holds the running job at once. */
   onStop(): void;
-  onPause(): void;
+  /** Ends the held job. */
+  onEnd?(): void;
+  /** Continues the held job. */
   onResume?(): void;
   onGateAnswer(gateId: string, reply: GateReply): void;
   onRetryNow?(): void;
-  /** A repair from the desk card, a banner or a held offer, after the panel took its own part. */
+  /** A repair from the foot's request, after the panel took its own part. */
   onRepair?(act: RepairAct): void;
   onRecallSteer?(steerSeq: number): void;
+  /** Takes the returned notes from the session, which gives them up. */
+  onTakeReturned?(): string | null;
   /** Takes `job` back to its checkpoint at this index. */
   onRewind?(job: JobView, checkpointIndex: number): void;
-  onRollBack?(job: JobView): void;
   onRewindAll?(job: JobView): void;
-  onKeepGoing?(job: JobView): void;
-  /** Settles and files a currently held job. */
-  onSetAside?(orderSeq: number): void;
-  onFileAway?(orderSeq: number): void;
   onClearRecord?(orderSeq: number): void;
   onClearJobs?(): void;
   onDismissStorage?(): void;
@@ -130,13 +143,15 @@ export interface PanelVerbProps {
 export interface PanelPictureProps {
   /** Per-ask map thumbnail. */
   gateThumb?(ask: AskRecord): ReactNode;
-  /** Per-option map thumbnail. */
-  optionThumb?(option: GateOption): ReactNode;
-  /** Captures a live map region at the requested size. */
-  regionShot?(bounds: RegionBounds, width: number, height: number): ReactNode;
-  /** Captures a settled build for its receipt. */
-  recordShot?(job: JobView): ReactNode;
-  recordStamp?(job: JobView): string;
+  /** A running or waiting job's place, standing only while it is out of the map's view, `gap` px
+   *  clear of what follows it; null for a job that has changed nothing yet. */
+  liveSite?(job: JobView, gap?: number): ReactNode;
+  /** A finished job's place as built, which a hold turns to the place before; null for a job that
+   *  changed nothing. */
+  resultSite?(job: JobView): ReactNode;
+  /** A past job's place as the job left it, or with `rewound` the place its take-back restored;
+   *  draws nothing where no picture is kept. */
+  pastSite?(job: JobView, rewound: boolean): ReactNode;
 }
 
 /** What the panel is handed, by group: the projection, its connection, records, region, dock,

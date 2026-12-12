@@ -4,16 +4,17 @@
   "name": {
     "en": "Peach Grove Master Potted Plant",
     "zh": "桃林侠风盆栽",
-    "ja": "桃林武侠風観葉植物",
+    "ja": "桃林義侠の盆栽",
+    "ko": "도원무림 화분",
     "ru": "Растение в горшке «Персиковый сад»",
-    "fr": "Plante en pot Pêchers de la chevalerie",
+    "fr": "Plante en pot pêcheraie de la chevalerie",
     "th": "กระถางจอมยุทธ์ในป่าท้อ",
     "id": "Peach Grove Master Potted Plant"
   },
   "icon": "greenery-peach-grove-master-potted-plant",
   "width": 1,
   "height": 1,
-  "loadValue": 208.2,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,10 @@
     "part": "planter",
     "series": "peach-grove"
   },
+  "aliases": [
+    "桃林武侠風観葉植物",
+    "Plante en pot Pêchers de la chevalerie"
+  ],
   "mainColors": [
     "brown",
     "green"

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Exercises representative SDK and gateway failure payloads through adapters, classification,
- * retries, redaction, and user-facing banners. Empty provider streams remain distinct from valid
+ * retries, redaction, and what the panel asks of the user. Empty provider streams remain distinct from valid
  * model responses with no text.
  */
 import { createElement } from 'react';
@@ -11,14 +11,16 @@ import { stubFacts } from '../../_support/tool-facts';
 
 import { append, createLog, eventsOf, type SessionLog } from '../../../agent/core/log';
 import { classify, isRetryable } from '../../../agent/core/errors';
-import { MAX_TURN_ATTEMPTS } from '../../../agent/core/retry';
-import { runJob, type ExecutedResult, type LoopDeps, type ToolExecutor } from '../../../agent/core/loop';
+import { MAX_TURN_ATTEMPTS } from '../../../agent/core/loop/retry';
+import { runJob, type ExecutedResult, type LoopDeps, type ToolExecutor } from '../../../agent/core/loop/loop';
+import { deriveView } from '../../../agent/core/view/project-view';
 import type { ErrorClass, StreamEvent } from '../../../agent/core/types';
 import { toRawFailure } from '../../../agent/providers/http-failure';
 import { QUIRKS } from '../../../agent/providers/defaults';
 import type { Adapter, AdapterRequest } from '../../../agent/core/adapter';
 import { I18nProvider } from '../../../i18n/context';
-import { Banner, BANNER_CLASSES } from '../../../ui/agent/desk/Banner';
+import { troubleSentence } from '../../../ui/agent/derive/repair';
+import { ErrorRequest } from '../../../ui/agent/foot/HeldRequest';
 
 const { createMock, streamMock, ctorMock, listMock } = vi.hoisted(() => ({
   createMock: vi.fn(),
@@ -98,6 +100,7 @@ const ZOO: Shape[] = [
   { what: 'openai 401 invalid_api_key', cls: 'auth', retry: false, thrown: openAiBody(401, 'Incorrect API key provided. You can find your API key at https://platform.openai.com/account/api-keys.') },
   { what: 'openai 429 rate_limit_exceeded', cls: 'rate-limit', retry: true, thrown: apiError(429, '429 Rate limit reached for gpt-4o in organization org-x on requests per min (RPM): Limit 500, Used 500.', { 'retry-after': '2' }) },
   { what: 'openai 429 insufficient_quota', cls: 'rate-limit', retry: true, thrown: openAiBody(429, 'You exceeded your current quota, please check your plan and billing details.') },
+  { what: 'a 429 that refuses for an empty balance, in Chinese', cls: 'quota', retry: false, thrown: apiError(429, '429 {"error":{"code":"1113","message":"余额不足或无可用资源包,请充值。"}}') },
   { what: 'openai 403 with a billing reason', cls: 'quota', retry: false, thrown: openAiBody(403, 'Your account is not active, please check your billing details on our website.') },
   { what: 'the perplexity-router 403 gating an unpaid organization', cls: 'quota', retry: false, thrown: openAiBody(403, 'The Router API requires paid credits. Add paid credit at https://console.perplexity.ai to upgrade your organization.') },
   { what: 'openai 500 server_error', cls: 'overloaded', retry: true, thrown: openAiBody(500, 'The server had an error while processing your request. Sorry about that!') },
@@ -371,7 +374,7 @@ describe('the zoo: silence on a 200, which is the platform\'s and not the model\
     ]);
   });
 
-  it('keeps a turn that said something but never sent a finish reason', async () => {
+  it('[ASST-38] reads a turn that said something but never sent a finish reason as a connection that dropped', async () => {
     createMock.mockResolvedValue(chunkStream([
       { choices: [{ index: 0, delta: { content: 'The ridge is up.' }, finish_reason: null }] },
     ]));
@@ -379,8 +382,9 @@ describe('the zoo: silence on a 200, which is the platform\'s and not the model\
 
     expect(events).toEqual([
       { t: 'text', delta: 'The ridge is up.' },
-      { t: 'done', stop: 'stop', final: [] },
+      { t: 'error', error: expect.objectContaining({ cls: 'network' }) },
     ]);
+    expect(isRetryable('network')).toBe(true);
   });
 
   /** On the anthropic dialect the silence arrives as a throw from `finalMessage`. */
@@ -436,7 +440,7 @@ describe('the zoo: a stream that dies after partial content', () => {
 });
 
 describe('the zoo: what reaches the user', () => {
-  /** The detail reaches the transcript, the banner and exported logs, so the adapter redacts it. */
+  /** The detail reaches the transcript and exported logs, so the adapter redacts it. */
   it('redacts a key quoted inside a provider\'s own error body', async () => {
     const leaky = openAiBody(401, 'Incorrect API key provided: sk-abcdef0123456789abcdef. Check your key.');
     createMock.mockRejectedValue(leaky);
@@ -449,12 +453,12 @@ describe('the zoo: what reaches the user', () => {
     expect(detail).toContain('<redacted-key>');
   });
 
-  /** The banner table also covers classes outside `ErrorClass`, so the check runs from the zoo side. */
-  it('gives every class in the zoo a banner row', () => {
+  /** The sentence table also covers classes outside `ErrorClass`, so the check runs from the zoo side. */
+  it('gives every class in the zoo a sentence of its own', () => {
     const produced = new Set<ErrorClass>(ZOO.map((s) => s.cls));
     produced.add('overloaded'); // the adapters' own platform-silence class
     for (const cls of produced) {
-      expect(BANNER_CLASSES, cls).toContain(cls);
+      expect(troubleSentence(cls).key, cls).toMatch(/^agent\./);
     }
   });
 
@@ -467,13 +471,28 @@ describe('the zoo: what reaches the user', () => {
     }
   });
 
+  it('[ASST-91] shows what the provider answered a request it refused for a reason no class names', async () => {
+    const log = seeded();
+    createMock.mockRejectedValue(openAiBody(400, 'Requests which include `tool_use` blocks must define tools. See https://gateway.example/docs'));
+    await runJob(log, loopDeps(openAi(), async () => {}));
+    const job = deriveView(log).jobs[0]!;
+    expect(job.errorCls).toBe('unknown');
+
+    const view = render(createElement(I18nProvider, null,
+      createElement(ErrorRequest, { notice: 'unknown', job, rewind: null, onRepair: () => {} })));
+    const shown = view.getByTestId('request-error').textContent ?? '';
+    expect(shown).toContain('must define tools');
+    expect(shown).not.toContain('gateway.example');
+    expect(view.queryByTestId('request-continue')).toBeTruthy();
+    view.unmount();
+  });
+
   /** A silent gateway must not read like a wrong key. */
-  it('draws the platform silence on the wait paper, with a retry on it', () => {
-    const view = render(createElement(I18nProvider, null, createElement(Banner, { cls: 'overloaded', onAction: () => {} })));
-    const banner = view.getByTestId('banner');
-    expect(banner.getAttribute('data-paper')).toBe('wait');
-    expect(banner.querySelector('[data-action="try-again"]')).toBeTruthy();
-    expect(banner.querySelector('[data-action="fix-key"]')).toBeNull();
+  it('answers the platform silence with Continue, never with a key to fix', () => {
+    const view = render(createElement(I18nProvider, null,
+      createElement(ErrorRequest, { notice: 'overloaded', rewind: null, onRepair: () => {} })));
+    expect(view.queryByTestId('request-continue')).toBeTruthy();
+    expect(view.queryByTestId('request-fix-key')).toBeNull();
     view.unmount();
   });
 });
@@ -549,6 +568,13 @@ describe('classifying a message with no status, and account refusals', () => {
     expect(classify({ status: 403, message: 'please make sure your associated Aliyun account is real-name verified' }).cls).toBe('account');
     expect(classify({ status: 401, message: 'Invalid API key' }).cls).toBe('auth');
     expect(classify({ status: 500, message: 'email verification service is down' }).cls).toBe('overloaded');
+  });
+  it('reads a model a platform lists but does not serve as a model fault, never as a refused key', () => {
+    expect(classify({ status: 400, message: '400 Model id : deepseek-ai/DeepSeek-V4-Flash , has no provider supported' }).cls).toBe('model');
+    expect(classify({ status: 400, message: '400 Unsupported model (model=LongCat-Flash-Chat)' }).cls).toBe('model');
+    expect(classify({ status: 401, message: '401 The model does not exist or you do not have access to it.' }).cls).toBe('model');
+    expect(classify({ status: 403, message: '403 The requested model does not exist or you do not have access to it.' }).cls).toBe('model');
+    expect(classify({ status: 401, message: '401 Authentication failed, please make sure that a valid ModelScope token is supplied.' }).cls).toBe('auth');
   });
   it('a plain 403 with no billing words reads as auth, not quota', () => {
     expect(classify({ status: 403, message: 'forbidden' }).cls).toBe('auth');

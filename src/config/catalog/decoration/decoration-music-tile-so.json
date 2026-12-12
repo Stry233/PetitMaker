@@ -5,9 +5,10 @@
     "en": "Music Tile: So",
     "zh": "音乐地砖嗦",
     "ja": "音楽タイル・ソ",
+    "ko": "뮤직 타일·솔",
     "ru": "Музыкальная плитка «Соль»",
     "fr": "Dalle musicale : Sol",
-    "th": "กระเบื้องดนตรี ซอล",
+    "th": "กระเบื้องดนตรี: ซอล",
     "id": "Music Tile: So"
   },
   "icon": "decoration-music-tile-so",
@@ -37,6 +38,9 @@
     "part": "play",
     "series": "music-tiles"
   },
+  "aliases": [
+    "กระเบื้องดนตรี ซอล"
+  ],
   "mainColors": [
     "brown"
   ]

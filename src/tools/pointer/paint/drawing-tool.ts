@@ -15,6 +15,7 @@ import { getCell } from '../../../core/model/grid-model';
 import { cellKey, uniqueCells } from '../../../core/grid/rect';
 import type { Tool } from '../runtime/types';
 import type { CurveToolContext } from './curve-session';
+import { showFigureSize } from './figure-size';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';
 import { placeTileCell } from './tile-coating';
 import { strippableRefusal } from '../../placement/coatings';
@@ -164,7 +165,9 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
     const { constrain } = ctx.modifiers;
     // With no press open the ghost is the brush or figure at `coord` alone, so it is kept per cell.
     const hover = this.stroke ? undefined : [coord.x, coord.y, this.start, ctx.arming, constrain];
-    this.showGesture(this.gesture.ghost(coord, shape, brushSize, constrain), ctx, hover);
+    const shown = this.gesture.ghost(coord, shape, brushSize, constrain);
+    this.showGesture(shown, ctx, hover);
+    showFigureSize(ctx, this.gesture.drag.active ? shown : null);
     if (ctx.arming.shape !== 'free') return;
     const dab = this.gesture.sweep(coord, ctx.arming.brushSize);
     if (!dab) return;
@@ -345,6 +348,7 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
   /** Shared commit path for the three drag shapes (pointer-up). */
   private commitShape(mode: DragShapeKind, coord: MacroCoord, ctx: CurveToolContext): void {
     const figure = this.gesture.releaseFigure(coord, mode, ctx.arming.brushSize, ctx.modifiers.constrain);
+    showFigureSize(ctx, null);
     if (!figure) return;
     this.stroke = ctx.beginStroke();
     this.paintCells(figure.cells, ctx);
@@ -358,6 +362,7 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
     if (this.gesture.endFree()) this.stroke?.rollback();
     this.chain.cancelPress();
     this.gesture.drag.clear();
+    showFigureSize(ctx, null);
     if (ctx.arming.shape !== 'curve' || this.chain.length === 0) {
       this.laid.clear();
       this.start = null;
@@ -492,6 +497,7 @@ export class DrawingTool implements Tool<GridId, CurveToolContext> {
   private reset(ctx: CurveToolContext): void {
     if (ctx.curve.isOpen()) ctx.curve.end();
     this.gesture.clear();
+    showFigureSize(ctx, null);
     this.laid.clear();
     this.hoverGhost.clear();
     this.start = null;

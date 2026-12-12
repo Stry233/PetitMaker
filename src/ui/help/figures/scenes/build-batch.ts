@@ -102,7 +102,7 @@ const copypaste: HelpScene = {
  *  the paste says so (EDIT-57). */
 const pasteblock: HelpScene = {
   stage: INTERIOR,
-  plot: { x1: 65, y1: 99, x2: 78, y2: 102 },
+  plot: { x1: 65, y1: 99, x2: 78, y2: 103 },
   run: (ctx, _t, form) => {
     freshSession(ctx);
     const { world } = ctx;
@@ -221,7 +221,7 @@ const objmix: HelpScene = {
 /** The last one a map may hold puts its card down once placed (EDIT-52). */
 const objlimit: HelpScene = {
   stage: INTERIOR,
-  plot: { x1: 72, y1: 100, x2: 76, y2: 103 },
+  plot: { x1: 72, y1: 100, x2: 76, y2: 104 },
   strip: { kind: 'shelf', items: [CABIN, TREE] },
   run: (ctx, _t, form) => {
     freshSession(ctx);
@@ -231,7 +231,7 @@ const objlimit: HelpScene = {
       { press: true, dur: 160, on: (c) => armItem(c, CABIN) },
       { press: false, strip: 0, pointer: 'place', dur: 400 },
       // The cabin is one per map, so placing it puts its card down (EDIT-52), as the shelf does.
-      ...placeThrough(hand, form, [[74.5, 101.5, { dur: 1000 }]], { dur: 160 }, { dur: 500 }),
+      ...placeThrough(hand, form, [[74.5, 102.5, { dur: 1000 }]], { dur: 160 }, { dur: 500 }),
       { capKey: 'help.fig.objlimit_2', pointer: 'select', strip: null, dur: 1800 },
       { dur: 500 },
     ];

@@ -6,8 +6,9 @@
     "en": "Floral Brick Path",
     "zh": "花径砖路",
     "ja": "花小路タイルの道",
+    "ko": "플라워 벽돌 길",
     "ru": "Садовая дорожка из кирпича",
-    "th": "ทางเดินอิฐบุปผา",
+    "th": "ทางอิฐบุปผา",
     "id": "Floral Brick Path",
     "fr": "Chemin pavé fleuri"
   },
@@ -46,5 +47,12 @@
         }
       }
     ]
+  },
+  "aliases": [
+    "ทางเดินอิฐบุปผา"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

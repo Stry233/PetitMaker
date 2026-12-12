@@ -51,8 +51,8 @@ export const SHARED_UNIT_FILES = globSync(SHARED_FOLDERS.map((dir) => `${dir}*.t
   .filter((p) => !/\.(e2e|contract)\./.test(p) && !NEEDS_ISOLATION.test(readFileSync(join(ROOT, p), 'utf8')))
   .sort();
 
-/** A worktree links the main checkout's packages (`scripts/internal/worktree/setup.mts`), and Vite
- *  refuses to serve a file outside the root, so the folder holding the real `node_modules` is allowed. */
+/** A worktree may link another checkout's packages, and Vite refuses to serve a file outside the
+ *  root, so the folder holding the real `node_modules` is allowed. */
 const PACKAGES_HOME = dirname(realpathSync(join(ROOT, 'node_modules')));
 
 export default defineConfig({
@@ -72,9 +72,9 @@ export default defineConfig({
     // Files that need a DOM open with a `// @vitest-environment jsdom` docblock; jsdom setup costs
     // most of a small file's run time, so it is not the default.
     environment: 'node',
-    // `assets/fonts/faces.ts` reads the face declarations as `fonts.css?raw`, which Vitest would
-    // otherwise empty like every CSS import it does not include.
-    css: { include: [/assets\/fonts\/fonts\.css/] },
+    // `assets/fonts/faces.ts` reads the face declarations as `fonts.css?raw` and `sans-sc.css?raw`,
+    // which Vitest would otherwise empty like every CSS import it does not include.
+    css: { include: [/assets\/fonts\/(?:fonts|sans-sc)\.css/] },
     setupFiles: ['./src/__tests__/_support/setup.ts'],
     // Transformed modules persist, keyed by content, so a rerun skips the transform. An entry keeps the
     // import paths it resolved, and worktrees share one linked node_modules, so each checkout keeps its

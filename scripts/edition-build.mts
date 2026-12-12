@@ -33,6 +33,10 @@ export const LITE_HOST_ALIASES: Readonly<Record<LiteHostId, readonly { find: Reg
     { find: /^.*\/host-bridge$/, replacement: resolve('src/platform/host/host-bridge-bilibili.ts') },
     // Typed text is checked once committed, which keeps to the Toy SDK check's rate limit.
     { find: /^.*\/edition-review$/, replacement: resolve('src/editor/review/edition-review-bilibili.ts') },
+    // The entry page draws the boot ground, which the app clears once it has rendered.
+    { find: /^.*\/boot-handoff$/, replacement: resolve('src/lite/boot-handoff-ground.ts') },
+    // The package carries the web edition's font files, where 50 MB leaves them room.
+    { find: /^.*\/shipped-fonts$/, replacement: resolve('src/lite/shipped-fonts-faces.ts') },
   ],
 };
 

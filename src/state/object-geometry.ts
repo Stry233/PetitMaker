@@ -26,6 +26,18 @@ export function doorOf(r: Rect, rotation: Rotation = 0): { gate: MacroCoord; fac
   return { gate: { x: midX, y: y1 }, facing: { x: 0, y: 1 } };
 }
 
+/** The cells in front of a house's door side that lie on the house's centre line: the one before the
+ *  door on an odd side, that and its neighbour before the other middle cell on an even side, where the
+ *  centre line is a cell boundary. A path covering them all meets the house on its centre. `r` is the
+ *  turned footprint. */
+export function doorwayCells(r: Rect, rotation: Rotation = 0): MacroCoord[] {
+  const { gate, facing } = doorOf(r, rotation);
+  const front = { x: gate.x + facing.x, y: gate.y + facing.y };
+  const side = Math.ceil(facing.x !== 0 ? r.h : r.w);
+  if (side % 2 !== 0) return [front];
+  return facing.x !== 0 ? [{ x: front.x, y: front.y - 1 }, front] : [{ x: front.x - 1, y: front.y }, front];
+}
+
 /** The ground in front of a house's door side on the object grid: the whole footprint side that
  *  carries the door, and `depth` out from it. */
 export function doorGroundRect(r: Rect, rotation: Rotation, depth: number): Rect {
@@ -85,7 +97,7 @@ export function placesOneAtATime(item: CatalogItem | undefined | null): boolean 
 }
 
 /** Whether Paint lays `item` as one joined run (EDIT-69): a fence that joins its neighbours
- *  (`joinsSameItem`), laid one per whole cell along the shape's trace with no spacing. */
+ *  (`joinsSameItem`), laid one per cell along the shape's trace with no spacing. */
 export const paintsJoined = (item: CatalogItem | undefined | null): boolean => joinsSameItem(item);
 
 /** Whether `item` is armed alone (EDIT-70): one placed one at a time, or a joining fence, since

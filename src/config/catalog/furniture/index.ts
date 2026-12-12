@@ -1,4 +1,4 @@
-// Written by scripts/internal/catalog/import-game-items.mts from its selection file; do not edit by hand.
+// Generated from the catalog's item selection, in selection order; do not edit by hand.
 import type { CatalogItem } from '../../../core/model/types';
 import furniture_fresh_start_floral_bed from './furniture-fresh-start-floral-bed.json';
 import furniture_fresh_start_green_diamond_bed from './furniture-fresh-start-green-diamond-bed.json';

@@ -5,6 +5,7 @@
     "en": "Green Street Patio Umbrella",
     "zh": "绿色街心遮阳伞",
     "ja": "緑のガーデンパラソル",
+    "ko": "초록색 광장 파라솔",
     "ru": "Зелёный уличный зонт",
     "fr": "Parasol de terrasse rue verte",
     "th": "ร่มกันแดดถนนสีเขียว",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "parasol"
+  },
+  "shopPrice": {
+    "amount": 280,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

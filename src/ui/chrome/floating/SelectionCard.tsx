@@ -14,7 +14,7 @@
  * figure's box, takes no input, and its actions do nothing.
  */
 import { AnimatePresence, PresenceContext, motion } from 'framer-motion';
-import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { onTextVerdicts, textVerdictsVersion } from '../../../state/text-verdicts';
 import { getCell } from '../../../core/model/grid-model';
 import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
@@ -29,30 +29,28 @@ import { getCatalogItem } from '../../../state/catalog';
 import { formatLoad } from '../../../i18n/load';
 import { localizedName, useLocale, useT } from '../../../i18n/context';
 import { iconArt, type IconArt } from '../../../assets/icon-urls';
-import { IconImage } from '../../primitives/IconImage';
 import { pressCommand } from '../../../editor/commands/run';
 import { selectedGroup } from '../../../state/placed-groups';
 import { selectedGroupName } from '../../../editor/editing/blueprint';
 import { selectionTarget, type SelectionTarget as Target } from '../../../editor/editing/object-menu';
-import { useGlidingChromeLift } from '../../primitives/chrome-layer';
 import { useInteractionProfiles, useTouchMode } from '../../design/input-mode';
 import { useSurfaceZoom } from '../../design/scale';
 import { btnReset, font, radii, z } from '../../design/styles';
 import { INK, INSET, LINE, PLATE, PLATE_INK, ERROR } from '../../design/tokens';
-import { ShapeEdge, isWebKitEngine } from '../../design/shape-edge';
-import { CalloutOutline, type CalloutAim } from '../../primitives/CalloutOutline';
-import { calloutArrow } from '../../primitives/callout-shape';
 import { skin } from '../../design/window-skin';
 import { roleFont } from '../../design/text-weight';
 import { amplitude, framerMotion } from '../../design/motion';
 import { SegmentedControl } from '../../primitives/SegmentedControl';
 import { ActionButton } from '../../primitives/ActionButton';
 import { Disclosure } from '../../primitives/Disclosure';
-import { ChevronIcon, DuplicateIcon, FlipIcon, PickIcon, RegionIcon, RotateIcon, SaveBlueprintIcon, TrashIcon } from '../../primitives/line-glyphs';
+import { ChevronIcon, DuplicateIcon, FlipIcon, MinusIcon, PickIcon, RegionIcon, RotateIcon, SaveBlueprintIcon, TrashIcon } from '../../primitives/line-glyphs';
 import { MODE_ICONS } from '../mode-icons';
 import { layerName } from '../../../i18n/terms/layer-name';
 import { helpTargetAttr } from '../../session/help-targets';
-import { facingAngle, TITLE_MAX, TITLE_MIN, useSelectionCardPlace, type CardPlaceSource } from './use-selection-card-place';
+import { facingAngle, useSelectionCardPlace, type CardPlaceSource } from './use-selection-card-place';
+import {
+  CARD_BUTTON, CARD_NAME, CARD_NAME_MAX, CARD_NAME_MIN, CARD_NAME_WRAPPED, CARD_ROW, CARD_SHAPE, CARD_THUMB_GLYPH, CardPlate, Thumb, useCardLift,
+} from './card-plate';
 import { useScrollFade } from '../../primitives/scroll-fade';
 import { DirectionArrow } from './map-direction';
 import type { Area, ViewportSize } from './selection-card-layout';
@@ -60,23 +58,9 @@ import { useNameReveal } from '../../primitives/use-name-reveal';
 import { useMapRevision } from '../../session/use-map-revision';
 import { tourTargetAttr } from '../tour/steps';
 
-/** Header row height in css px; its ends are half-circles. */
-const ROW = 48;
-/** The name on one line, cut with an ellipsis (its full text then rides a hover title). */
+/** The name on one line, cut with an ellipsis (its full text then rides a hover title); in touch
+ *  mode, where nothing is read by hovering, it wraps (`CARD_NAME_WRAPPED`). */
 const NAME: CSSProperties = { whiteSpace: 'nowrap', textOverflow: 'ellipsis' };
-/** In touch mode, where nothing is read by hovering, a long name wraps onto a second line inside the
- *  button's height before it is cut. */
-const TOUCH_NAME: CSSProperties = {
-  display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, lineHeight: 1.15, overflowWrap: 'break-word', textAlign: 'left',
-};
-const BUTTON = 40;
-const THUMB = 36;
-/** A line glyph's size on the thumb's plate. */
-const THUMB_GLYPH = 24;
-/** The plate's arrow at full size; the hook places it, so the first aim only stands until then. */
-const ARROW = calloutArrow();
-const CARD_SHAPE = { row: ROW, arrow: ARROW };
-const FIRST_AIM: CalloutAim = { side: 'down', at: 'centre' };
 type Facing = `${Rotation}`;
 const FACINGS: readonly Facing[] = ROTATIONS.map((r) => `${r}` as const);
 
@@ -86,7 +70,7 @@ const noop = () => {};
 const cardButton: CSSProperties = { ...btnReset, margin: 0, fontFamily: font.family, WebkitTapHighlightColor: 'transparent' };
 
 const iconButton: CSSProperties = {
-  ...cardButton, position: 'relative', width: BUTTON, height: BUTTON, flex: 'none', borderRadius: '50%',
+  ...cardButton, position: 'relative', width: CARD_BUTTON, height: CARD_BUTTON, flex: 'none', borderRadius: '50%',
   display: 'flex', alignItems: 'center', justifyContent: 'center', color: INK,
 };
 
@@ -106,23 +90,19 @@ function CardTool({ name, side, onPress, danger = false, attrs, children }: {
   );
 }
 
-/** The round picture a selection is named by: its item's icon or colour, a count for a group. */
-export function Thumb({ art, color, count, glyph }: { art?: IconArt; color?: string; count?: number; glyph?: ReactNode }) {
-  return (
-    <span data-testid="selection-thumb" style={{ position: 'relative', width: THUMB, height: THUMB, flex: 'none', borderRadius: '50%', background: INSET, color: INK, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-      {glyph ?? (art ? <IconImage art={art} width={THUMB * 0.8} height={THUMB * 0.8} style={{ pointerEvents: 'none' }} />
-        : color ? <span style={{ width: '56%', height: '56%', borderRadius: radii.sm, background: color }} /> : null)}
-      {count !== undefined && (
-        <span style={{ position: 'absolute', right: -3, bottom: -3, minWidth: 18, height: 18, padding: '0 4px', borderRadius: radii.pill, background: INK, color: PLATE, ...roleFont('small'), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{count}</span>
-      )}
-    </span>
-  );
-}
-
 /** A row of the details' list: a kind of object, or a placed blueprint's terrain of one kind. */
 const KIND_ROW: CSSProperties = {
   display: 'flex', alignItems: 'center', gap: 10, height: 40, padding: '0 12px 0 4px', borderRadius: radii.md, background: INSET, color: PLATE_INK, ...roleFont('label'),
 };
+/** A kind's row with its remove control, which stands over the row's end as a button of its own. */
+const KIND_SLOT: CSSProperties = { position: 'relative', display: 'flex' };
+const KIND_PRESS: CSSProperties = { flex: 1, minWidth: 0, paddingRight: CARD_BUTTON };
+const KIND_DROP: CSSProperties = { position: 'absolute', top: 0, right: 0, display: 'flex' };
+/** The remove control's disc, a plate on the row, and the bold minus on it. */
+const DROP_DISC: CSSProperties = {
+  width: 24, height: 24, borderRadius: '50%', background: PLATE, color: PLATE_INK, display: 'flex', alignItems: 'center', justifyContent: 'center',
+};
+const DROP_GLYPH = 16;
 const ROW_NAME: CSSProperties = { flex: 1, minWidth: 0, textAlign: 'left', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' };
 
 function Fact({ label, value }: { label: string; value: string }) {
@@ -181,10 +161,17 @@ export function SelectionCard({ source }: { source?: SelectionCardSource } = {})
     : pictured ? selectionTarget(selection, gridState, false, { planet: null, repairing: false, group: picturedGroup(pictured) })
       : selectionTarget(selection, gridState, !!livePlanet, { planet: livePlanet, repairing: liveRepairing, group: liveGroup });
 
+  // A kind taken out of the selection brings a new card, which arrives with its details open as the
+  // card before it had them; any other new card arrives closed.
+  const keepDetails = useRef(false);
+  const detailsOpen = keepDetails.current;
+  useEffect(() => { keepDetails.current = false; });
+
   return (
     <AnimatePresence>
       {target && gridState && (
-        <CardBody key={target.key} target={target} selection={selection} gs={gridState} t={t} locale={locale} source={source} />
+        <CardBody key={target.key} target={target} selection={selection} gs={gridState} t={t} locale={locale} source={source}
+          detailsOpen={detailsOpen} onDrop={() => { keepDetails.current = true; }} />
       )}
     </AnimatePresence>
   );
@@ -207,7 +194,7 @@ function usePicturedPlace(source: SelectionCardSource | undefined): CardPlaceSou
   } : undefined), [watch]);
 }
 
-function CardBody({ target, selection, gs, t, locale, source }: {
+function CardBody({ target, selection, gs, t, locale, source, detailsOpen, onDrop }: {
   target: Target;
   /** The selection the card stands for; a card leaving keeps the one it last had. */
   selection: readonly BlockRef[];
@@ -215,9 +202,13 @@ function CardBody({ target, selection, gs, t, locale, source }: {
   t: ReturnType<typeof useT>;
   locale: ReturnType<typeof useEditorStore.getState>['locale'];
   source?: SelectionCardSource;
+  /** Whether the card arrives with its details open. */
+  detailsOpen: boolean;
+  /** Told as a kind's remove control is pressed, before the selection changes. */
+  onDrop: () => void;
 }) {
   const pictured = !!source;
-  const lift = useGlidingChromeLift(BUTTON);
+  const lift = useCardLift();
   // A pictured card stands under the Help window's zoom, so it divides that back out to draw the
   // size the live card draws, shrunk as far as its figure asks.
   const surface = useSurfaceZoom();
@@ -235,7 +226,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
     const title = header?.querySelector<HTMLElement>('[data-card-title]');
     if (!fit || !header || !title) return;
     // Css px inside the card, which its zoom leaves as they are.
-    setShare(fit((header.offsetWidth - title.offsetWidth + TITLE_MIN) * live));
+    setShare(fit((header.offsetWidth - title.offsetWidth + CARD_NAME_MIN) * live));
   }, [fit, live, refs]);
   const profiles = useInteractionProfiles();
   const touch = useTouchMode();
@@ -247,7 +238,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
   // A figure's placement goes by the name its scene laid it under, which is the app's own copy.
   const placed = pictured ? picturedGroup(shown) : livePlaced;
   const placementName = pictured ? placed?.name ?? null : livePlacementName;
-  const [openNow, setOpen] = useState(false);
+  const [openNow, setOpen] = useState(detailsOpen);
   const open = shown?.details ?? openNow;
   // The glyph buttons' names hang toward the card's body, away from the selection.
   const nameSide = growUp ? 'above' : 'below';
@@ -263,6 +254,10 @@ function CardBody({ target, selection, gs, t, locale, source }: {
   const pick = acts(() => pressCommand('selection.pick'));
   const saveBlueprint = acts(() => pressCommand('selection.save_blueprint'));
   const narrow = acts((catalogId: string) => pressCommand('selection.narrow', { item: catalogId }));
+  const drop = acts((catalogId: string) => {
+    onDrop();
+    pressCommand('selection.drop', { item: catalogId });
+  });
 
   // What the card says about its selection.
   let title = '';
@@ -281,7 +276,7 @@ function CardBody({ target, selection, gs, t, locale, source }: {
       // A placed blueprint is one thing, named by the map: its frame, its load and the layer it stands
       // on, then what it holds, its objects by kind and its terrain cells by kind.
       title = placementName ?? '';
-      thumb = <Thumb glyph={<RegionIcon size={THUMB_GLYPH} />} />;
+      thumb = <Thumb glyph={<RegionIcon size={CARD_THUMB_GLYPH} />} />;
       const { mountain, water } = placedTerrainCounts(gs, placed);
       const cellsOf = (key: 'mode.mountain' | 'mode.water', n: number) => t('selection.terrain_cells', { terrain: t(key), cells: t('units.cells', { n }) });
       if (mountain > 0) terrains.push({ id: 'mountain', label: cellsOf('mode.mountain', mountain), color: ELEVATION_COLORS[1]! });
@@ -341,12 +336,10 @@ function CardBody({ target, selection, gs, t, locale, source }: {
             position: 'relative', color: INK, fontFamily: font.family, pointerEvents: pictured ? 'none' : 'auto',
           }}
         >
-          {/* The plate and its arrow are one silhouette under the map's hairline, so the outline runs
-              on around the arrow without a seam wherever it stands. ShapeEdge paints WebKit at double size. */}
-          <ShapeEdge style={{ position: 'absolute', inset: 0 }}>
-            <CalloutOutline aim={FIRST_AIM} aimer={refs.aim} radius={ROW / 2} arrow={ARROW} fill={PLATE} scale={isWebKitEngine() ? 2 : 1} />
-          </ShapeEdge>
-          <div ref={refs.header} style={{ position: 'relative', display: 'flex', alignItems: 'center', height: ROW, padding: '0 6px 0 6px', gap: 4, width: 'max-content' }}>
+          {/* The plate and its arrow are one silhouette, so the outline runs on around the arrow
+              without a seam wherever it stands. */}
+          <CardPlate aimer={refs.aim} />
+          <div ref={refs.header} style={{ position: 'relative', display: 'flex', alignItems: 'center', height: CARD_ROW, padding: '0 6px 0 6px', gap: 4, width: 'max-content' }}>
             {thumb}
             <motion.button
               type="button"
@@ -355,9 +348,9 @@ function CardBody({ target, selection, gs, t, locale, source }: {
               aria-expanded={open}
               aria-label={t('selection.details_for', { name: title })}
               onClick={() => setOpen((v) => !v)}
-              style={{ ...cardButton, display: 'flex', alignItems: 'center', gap: 4, height: BUTTON, padding: '0 8px 0 6px', borderRadius: radii.pill, color: PLATE_INK }}
+              style={{ ...cardButton, display: 'flex', alignItems: 'center', gap: 4, height: CARD_BUTTON, padding: '0 8px 0 6px', borderRadius: radii.pill, color: PLATE_INK }}
             >
-              <span data-card-title style={{ ...roleFont('head'), maxWidth: `var(--title-max, ${TITLE_MAX}px)`, overflow: 'hidden', ...(touch ? TOUCH_NAME : NAME) }}>{title}</span>
+              <span data-card-title style={{ ...CARD_NAME, maxWidth: `var(--title-max, ${CARD_NAME_MAX}px)`, overflow: 'hidden', ...(touch ? CARD_NAME_WRAPPED : NAME) }}>{title}</span>
               <motion.span aria-hidden animate={{ rotate: open !== growUp ? 180 : 0 }} transition={framerMotion('surface.arrive')} style={{ display: 'flex', color: skin.muted, flex: 'none' }}>
                 <ChevronIcon size={13} />
               </motion.span>
@@ -401,8 +394,8 @@ function CardBody({ target, selection, gs, t, locale, source }: {
           <div ref={refs.scroll} data-testid="selection-details-scroll" style={{
             position: 'relative', width: 0, minWidth: '100%', maxHeight: 'var(--details-max)', overflowY: 'auto', overscrollBehavior: 'contain',
             ...(growUp
-              ? { borderTopLeftRadius: ROW / 2, borderTopRightRadius: ROW / 2 }
-              : { borderBottomLeftRadius: ROW / 2, borderBottomRightRadius: ROW / 2 }),
+              ? { borderTopLeftRadius: CARD_ROW / 2, borderTopRightRadius: CARD_ROW / 2 }
+              : { borderBottomLeftRadius: CARD_ROW / 2, borderBottomRightRadius: CARD_ROW / 2 }),
             ...detailsFade,
           }}>
             {/* The details stand as they are while the card leaves: the card's own exit carries them. */}
@@ -422,13 +415,20 @@ function CardBody({ target, selection, gs, t, locale, source }: {
                 {(kinds.length > 1 || (placed && kinds.length + terrains.length > 0)) && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                     {(placed ? kinds : kinds.slice(0, 5)).map((k) => (
-                      <motion.button key={k.catalogId} type="button" data-testid="selection-kind" {...profiles.row} onClick={() => narrow(k.catalogId)}
-                        aria-label={t('selection.only_kind', { name: k.name })}
-                        style={{ ...cardButton, ...KIND_ROW }}>
-                        <Thumb art={k.icon} />
-                        <span style={ROW_NAME}>{k.name}</span>
-                        <span style={{ color: skin.muted }}>×{k.n}</span>
-                      </motion.button>
+                      <div key={k.catalogId} style={KIND_SLOT}>
+                        <motion.button type="button" data-testid="selection-kind" {...profiles.row} onClick={() => narrow(k.catalogId)}
+                          aria-label={t('selection.only_kind', { name: k.name })}
+                          style={{ ...cardButton, ...KIND_ROW, ...KIND_PRESS }}>
+                          <Thumb art={k.icon} />
+                          <span style={ROW_NAME}>{k.name}</span>
+                          <span style={{ color: skin.muted }}>×{k.n}</span>
+                        </motion.button>
+                        <span style={KIND_DROP}>
+                          <CardTool name={t('selection.drop_kind', { name: k.name })} side={nameSide} onPress={() => drop(k.catalogId)} attrs={{ 'data-testid': 'selection-kind-drop' }}>
+                            <span style={DROP_DISC}><MinusIcon size={DROP_GLYPH} bold /></span>
+                          </CardTool>
+                        </span>
+                      </div>
                     ))}
                     {terrains.map((k) => (
                       <div key={k.id} data-testid="selection-terrain" style={KIND_ROW}>

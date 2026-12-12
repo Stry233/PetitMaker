@@ -5,6 +5,7 @@
     "en": "Stained Glass Floor Lamp",
     "zh": "彩绘玻璃落地灯",
     "ja": "ステンドグラスのフロアライト",
+    "ko": "스테인드글라스 플로어 램프",
     "ru": "Напольная лампа с витражом",
     "fr": "Lampe en vitrail",
     "th": "โคมไฟตั้งพื้นกระจกหลากสี",
@@ -13,7 +14,7 @@
   "icon": "utility-stained-glass-floor-lamp",
   "width": 1,
   "height": 1,
-  "loadValue": 145.2,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

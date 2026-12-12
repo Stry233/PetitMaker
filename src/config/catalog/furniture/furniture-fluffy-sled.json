@@ -4,7 +4,8 @@
   "name": {
     "en": "Fluffy Sled",
     "zh": "绒绒雪橇椅",
-    "ja": "ふわもこソリチェア",
+    "ja": "ふわふわ雪のソリベンチ",
+    "ko": "포슬포슬 썰매 의자",
     "ru": "Сани «Пушистый снег»",
     "fr": "Luge neige duveteuse",
     "th": "เก้าอี้เลื่อนหิมะนุ่มฟู",
@@ -37,6 +38,9 @@
     "part": "seat",
     "series": "fluffy-snow"
   },
+  "aliases": [
+    "ふわもこソリチェア"
+  ],
   "mainColors": [
     "blue"
   ],

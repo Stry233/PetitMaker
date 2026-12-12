@@ -8,7 +8,7 @@ import { MAP_LIST } from '../../../config/maps';
 import { agentSessionPort } from '../../../agent/exec/session-port';
 import { makeToolDeps } from '../../../agent/exec/tool-deps';
 import { createExecutor } from '../../../agent/exec/executor';
-import { describeToolArgs } from '../../../agent/panel';
+import { describeToolSubject } from '../../../agent/tools/describe';
 import { ALL_COMMANDS, listCommands, runCommand } from '../../../editor/commands/run';
 import { blueprintFolderName, blueprintFolders, shownBlueprints } from '../../../editor/editing/blueprint';
 import { newMap } from '../../../editor/operations';
@@ -95,16 +95,16 @@ describe('the blueprint library by command', () => {
   });
 
   spec('ASST-34', 'a blueprint is renamed as its name card renames it, and a blank, overlong, refused or unknown one changes nothing', async () => {
-    await ran('blueprints.rename', { id: 'a', name: '  Old harbour ' });
+    await ran('blueprints.rename', { blueprint: 'a', name: '  Old harbour ' });
     expect(shownBlueprints().find((r) => r.id === 'a')!.name).toBe('Old harbour');
     expect(review.checked).toContain('Old harbour');
     const before = library();
     review.refused.add('Refused name');
-    await refused('blueprints.rename', { id: 'a', name: 'Refused name' });
-    await refused('blueprints.rename', { id: 'a', name: '   ' });
-    await refused('blueprints.rename', { id: 'a', name: 'x'.repeat(BLUEPRINT_NAME_MAX + 1) });
-    await refused('blueprints.rename', { id: 'missing', name: 'Anything' });
-    await refused('blueprints.rename', { id: 'a' });
+    await refused('blueprints.rename', { blueprint: 'a', name: 'Refused name' });
+    await refused('blueprints.rename', { blueprint: 'a', name: '   ' });
+    await refused('blueprints.rename', { blueprint: 'a', name: 'x'.repeat(BLUEPRINT_NAME_MAX + 1) });
+    await refused('blueprints.rename', { blueprint: 'missing', name: 'Anything' });
+    await refused('blueprints.rename', { blueprint: 'a' });
     expect(library()).toEqual(before);
   });
 
@@ -335,10 +335,10 @@ describe('what the assistant is offered of them', () => {
   spec('ASST-17', 'a question about blueprints, a folder or a planet names them as the library shows them, never by id', () => {
     newMap(editorPort, MAP_LIST[0]!.id);
     const names = { catalog: () => undefined, object: () => undefined, action: (id: string) => listCommands().find((command) => command.id === id) };
-    const asked = (id: string, args: Record<string, unknown>) => describeToolArgs({ name: 'run_app_action', input: { id, args } }, translate, names);
+    const asked = (id: string, args: Record<string, unknown>) => describeToolSubject({ name: 'run_app_action', input: { id, args } }, translate, names);
 
     expect(asked('blueprints.move', { ids: 'a, d', folder: MY_FOLDER })).toBe(`${translate('blueprint.move')}: Harbour, Pier, ${blueprintFolderName(MY_FOLDER)}`);
-    expect(asked('blueprints.rename', { id: 'c', name: 'High street' })).toBe(`${translate('blueprint.rename_title')}: Market street, High street`);
+    expect(asked('blueprints.rename', { blueprint: 'c', name: 'High street' })).toBe(`${translate('blueprint.rename_title')}: Market street, High street`);
     const other = MAP_LIST[1]!;
     const shown = asked('planets.switch', { planet: other.id })!;
     expect(shown).not.toContain(other.id);

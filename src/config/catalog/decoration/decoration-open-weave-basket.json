@@ -5,6 +5,7 @@
     "en": "Open-Weave Basket",
     "zh": "藤空编篓",
     "ja": "藤の透かし編みかご",
+    "ko": "빈 라탄 바구니",
     "ru": "Корзина с открытым плетением",
     "fr": "Panier en osier",
     "th": "ตะกร้าหวายสาน",
@@ -13,7 +14,7 @@
   "icon": "decoration-open-weave-basket",
   "width": 1,
   "height": 1,
-  "loadValue": 119.1,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

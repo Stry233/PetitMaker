@@ -4,7 +4,8 @@
   "name": {
     "en": "Palm Breeze Rattan Side Table",
     "zh": "蕉风藤织边几",
-    "ja": "南国風ラタン編みサイドテーブル",
+    "ja": "南国風ラタンのサイドテーブル",
+    "ko": "파초풍 라탄 사이드 테이블",
     "ru": "Столик из ротанга «Пальмовый бриз»",
     "fr": "Guéridon en rotin brise de palmier",
     "th": "โต๊ะข้างหวายสานสายลมใบไม้",
@@ -13,7 +14,7 @@
   "icon": "furniture-palm-breeze-rattan-side-table",
   "width": 1,
   "height": 1,
-  "loadValue": 142.8,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -39,6 +40,13 @@
   ],
   "furnishing": {
     "part": "low-table"
+  },
+  "aliases": [
+    "南国風ラタン編みサイドテーブル"
+  ],
+  "shopPrice": {
+    "amount": 460,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

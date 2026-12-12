@@ -5,6 +5,7 @@
     "en": "Bright Skies Tea Set",
     "zh": "晴空排云茶具组",
     "ja": "晴雲の茶器セット",
+    "ko": "맑은 하늘 다기 세트",
     "ru": "Чайный сервиз «Ясное небо»",
     "fr": "Service à thé clair-ciel",
     "th": "ชุดถ้วยชาฟ้าครามเมฆคล้อย",
@@ -13,7 +14,7 @@
   "icon": "decoration-bright-skies-tea-set",
   "width": 1,
   "height": 1,
-  "loadValue": 355.2,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

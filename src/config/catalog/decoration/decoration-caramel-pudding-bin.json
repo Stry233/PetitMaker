@@ -5,6 +5,7 @@
     "en": "Caramel Pudding Bin",
     "zh": "焦糖布丁杂物桶",
     "ja": "キャラメルプリンのゴミ箱",
+    "ko": "캐러멜 푸딩 잡동사니 통",
     "ru": "Контейнер «Карамельный пудинг»",
     "fr": "Seau crème caramel",
     "th": "ถังใส่ของจิปาถะพุดดิ้งคาราเมล",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "bin"
+  },
+  "shopPrice": {
+    "amount": 330,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

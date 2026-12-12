@@ -2,13 +2,14 @@
   "id": "decoration-amberfall-pink-gemstones",
   "category": "decoration",
   "name": {
-    "en": "Amberfall Pink Gemstones",
+    "en": "Amberfall Rough Pink Gems",
     "zh": "千珀彩宝粉",
     "ja": "アンバーフォールの宝石・ピンク",
+    "ko": "분홍 천호박 채색 보석",
     "ru": "Розовый переливчатый самоцвет",
-    "fr": "Gemmes roses Ambre millénaire",
+    "fr": "Gemmes roses ambre millénaire",
     "th": "อัญมณีแอมเบอร์ฟอลล์สีชมพู",
-    "id": "Amberfall Pink Gems"
+    "id": "Amberfall Rough Pink Gems"
   },
   "icon": "decoration-amberfall-pink-gemstones",
   "width": 1,
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Amberfall Pink Gemstones"
+  ],
   "mainColors": [
     "brown",
     "pink"

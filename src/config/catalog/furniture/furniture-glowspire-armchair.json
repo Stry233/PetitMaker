@@ -5,6 +5,7 @@
     "en": "Glowspire Armchair",
     "zh": "映央扶手椅",
     "ja": "陽光のアームチェア",
+    "ko": "영롱 암체어",
     "ru": "Кресло «Центр сияния»",
     "fr": "Fauteuil halo d'espoir",
     "th": "เก้าอี้เท้าแขนสะท้อนที่ใจกลาง",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "glowspire"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

@@ -1,0 +1,43 @@
+{
+  "id": "other-composter",
+  "category": "other",
+  "name": {
+    "en": "Composter",
+    "zh": "肥料桶",
+    "ja": "コンポスター",
+    "ko": "비료통",
+    "ru": "Компостер",
+    "fr": "Composteur",
+    "th": "ถังปุ๋ย",
+    "id": "Composter"
+  },
+  "icon": "other-composter",
+  "width": 2,
+  "height": 1,
+  "loadValue": 0,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "workbench"
+  },
+  "mainColors": [
+    "brown"
+  ]
+}

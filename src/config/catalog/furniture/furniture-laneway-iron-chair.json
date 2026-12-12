@@ -5,6 +5,7 @@
     "en": "Laneway Iron Chair",
     "zh": "街巷铁艺椅",
     "ja": "街頭の鉄製チェア",
+    "ko": "골목 철제 의자",
     "ru": "Уличный кованый стул",
     "fr": "Chaise en fer rue urbaine",
     "th": "เก้าอี้เหล็กดัดรายทาง",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "laneway"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

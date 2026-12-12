@@ -1,0 +1,38 @@
+{
+  "id": "tree-baobab-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Baobab Sapling",
+    "zh": "猴面包树苗",
+    "ja": "バオバブの苗木",
+    "ko": "바오밥나무 묘목",
+    "ru": "Росток баобаба",
+    "th": "ต้นกล้าต้นเบาบับ",
+    "id": "Baobab Sapling",
+    "fr": "Pousse de baobab"
+  },
+  "icon": "tree-baobab-sapling",
+  "iconColor": "#918650",
+  "width": 1,
+  "height": 1,
+  "loadValue": 275,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-baobab",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

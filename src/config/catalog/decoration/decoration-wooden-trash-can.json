@@ -5,6 +5,7 @@
     "en": "Wooden Trash Can",
     "zh": "木制垃圾桶",
     "ja": "木製のゴミ箱",
+    "ko": "목제 휴지통",
     "ru": "Деревянная урна",
     "fr": "Poubelle en bois",
     "th": "ถังขยะไม้",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "bin"
+  },
+  "shopPrice": {
+    "amount": 200,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

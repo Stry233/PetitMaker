@@ -122,7 +122,7 @@ async function main(): Promise<void> {
     await writeLicenseTree(audits, join(rootDir, 'licenses'));
     console.log(`[license-audit] wrote THIRD_PARTY_NOTICES.md (${audits.length} packages).`);
     console.log(
-      '[license-audit] Font license entries (licenses/{alibaba-puhuiti-3,quicksand}/LICENSE) are ' +
+      '[license-audit] Font license entries (licenses/{noto-sans-sc,quicksand}/LICENSE) are ' +
         'fetched/verified manually — this script does not regenerate them.'
     );
   }

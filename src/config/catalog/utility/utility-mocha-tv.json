@@ -5,6 +5,7 @@
     "en": "Mocha TV",
     "zh": "棕色有线电视",
     "ja": "茶色のテレビ",
+    "ko": "브라운 레트로 TV",
     "ru": "Коричневый телевизор",
     "fr": "Télévision mocha",
     "th": "ทีวีสีน้ำตาล",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 650,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

@@ -1,5 +1,5 @@
 /** Where a write may land: the cells a call's geometry names, clipped to buildable, unoccupied ground. */
-import type { GridState, MacroCoord } from '../../core/model/types';
+import type { GridState, MacroCoord, PlacedObject } from '../../core/model/types';
 import { entriesNear, getObjectIndex } from '../../state/object-index';
 import { circleCells, lineCells } from '../../core/grid/shapes';
 import { rectsOverlap, cellKey, regionBounds } from '../../core/grid/rect';
@@ -11,7 +11,7 @@ import { footprintCells, footprintTerrain, terrainCellsUnder } from '../../core/
 import { normalizeGeometry, pictureCells, type FlatDefault } from './geometry';
 import { argError } from './feedback';
 import type { ToolOutcome } from './spec';
-import { BUILDABLE_ZONES, UNBUILDABLE_ZONES, lockedNote, orList } from './game-terms';
+import { BUILDABLE_ZONES, UNBUILDABLE_ZONES, lockedNote, orList } from './reading/game-terms';
 
 /* ── the one grid the assistant works in ─────────────────────────────── */
 
@@ -38,6 +38,11 @@ export function terrainUnder(cells: readonly MacroCoord[], state: GridState): Ma
 }
 
 export type Corners = { x1: number; y1: number; x2: number; y2: number };
+
+/** Whether `o` is in the rectangle `r` of object cells, either corner order: its anchor lies inside. */
+export const anchorIn = (o: PlacedObject, r: Corners): boolean =>
+  o.position.x >= Math.min(r.x1, r.x2) && o.position.x <= Math.max(r.x1, r.x2)
+  && o.position.y >= Math.min(r.y1, r.y2) && o.position.y <= Math.max(r.y1, r.y2);
 
 /** `terrainUnder` for a whole rectangle of object cells, as inclusive corners of terrain cells. */
 export function terrainRectUnder(r: Corners): Corners {

@@ -5,7 +5,7 @@
  * provider-specific. Errors and aborts become terminal stream events.
  */
 import Anthropic from '@anthropic-ai/sdk';
-import type { ProviderMessage } from '../core/project-messages';
+import type { ProviderMessage } from '../core/loop/project-messages';
 import type { FinalToolCall, StopReason, StreamEvent, Usage } from '../core/types';
 import { parseDataUrl } from '../../platform/remote/data-url';
 import { streamFailureEvent } from './http-failure';
@@ -96,6 +96,7 @@ function withConversationBreakpoints(messages: Anthropic.MessageParam[]): Anthro
 function mapStop(reason: Anthropic.Message['stop_reason']): StopReason {
   if (reason === 'tool_use') return 'tool-calls';
   if (reason === 'max_tokens') return 'length';
+  if (reason === 'refusal') return 'refused';
   return 'stop'; // All remaining terminal reasons end the turn without tool calls.
 }
 

@@ -4,7 +4,8 @@
   "name": {
     "en": "Street AC Unit",
     "zh": "街头空调外机",
-    "ja": "街角のエアコン室外機",
+    "ja": "街中のエアコン室外機",
+    "ko": "길거리 에어컨 실외기",
     "ru": "Уличный внешний блок кондиционера",
     "fr": "Unité extérieure de climatiseur de rue",
     "th": "คอมเพรสเซอร์เครื่องปรับอากาศริมทาง",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "appliance",
     "series": "street"
+  },
+  "aliases": [
+    "街角のエアコン室外機"
+  ],
+  "shopPrice": {
+    "amount": 780,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

@@ -35,6 +35,9 @@ interface RoadSurfacesHost {
   clip?(mesh: MeshData): MeshData;
   /** The road lookup the surfaces of `state` read; the state's own roads by default. */
   roads?(state: GridState): RoadLookup;
+  /** Where the cell (0, 0) of a rebuilt state lies on the map, in cells, for a state built in a
+   *  frame of its own (`RoadGhostFrame`); the map's origin by default. */
+  origin?(): { x: number; y: number };
   /** Applied once to every material the surfaces create, after its own colour: a ghost's look. */
   paint?(mat: THREE.MeshLambertMaterial): void;
 }
@@ -69,11 +72,9 @@ export class RoadSurfaces3D {
    *  on the ground plane: the group-rotation tween's per-frame arc for a road that has no instance
    *  matrix to back-date. */
   rebuild(offsets?: ReadonlyMap<string, { dx: number; dz: number }>, state = this.host.state()): void {
-    for (const mesh of this.meshes) this.host.scene.remove(mesh);
-    for (const geo of this.geometries) geo.dispose(); // the materials are cached per material, not per rebuild
-    this.meshes = [];
-    this.geometries = [];
-    for (const part of buildRoadTrimMeshes(state, this.host.hiddenLayers(), offsets, this.cache, this.host.roads?.(state))) {
+    this.clear();
+    const read = { roads: this.host.roads?.(state), frame: this.host.origin?.() };
+    for (const part of buildRoadTrimMeshes(state, this.host.hiddenLayers(), offsets, this.cache, read)) {
       const drawn = this.host.clip ? this.host.clip(part.mesh) : part.mesh;
       if (drawn.index.length === 0) continue;
       const geo = toGeometry(drawn, 'road trim');
@@ -87,6 +88,14 @@ export class RoadSurfaces3D {
       this.meshes.push(mesh);
       this.geometries.push(geo);
     }
+  }
+
+  /** Takes the surfaces down; what the last rebuild kept for the next one stands. */
+  clear(): void {
+    for (const mesh of this.meshes) this.host.scene.remove(mesh);
+    for (const geo of this.geometries) geo.dispose(); // the materials are cached per material, not per rebuild
+    this.meshes = [];
+    this.geometries = [];
   }
 
   dispose(): void {

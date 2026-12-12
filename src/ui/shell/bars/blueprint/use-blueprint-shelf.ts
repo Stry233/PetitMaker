@@ -177,7 +177,7 @@ export function useBlueprintShelf(): BlueprintShelfModel {
     setQuery: (next) => { setQuery(next); setUi({ selected: [] }); },
     setFolder: (folder) => { setQuery(''); setUi({ folder, selected: [] }); },
     armed: view.armed,
-    toggle: (id) => run('blueprints.arm', id === ui.armed ? {} : { id }),
+    toggle: (id) => run('blueprints.arm', id === ui.armed ? {} : { blueprint: id }),
     newBlueprint: () => {
       // The command folds an open explorer itself; where the fold plays, the step waits for it to land.
       if (!unfolded || still) run('blueprints.frame'); else setFraming(foldBlueprintLibraryForFrame());
@@ -186,7 +186,7 @@ export function useBlueprintShelf(): BlueprintShelfModel {
       // The command opens the folder it made; the search gives way to it.
       void runCommand('blueprints.folder_create', { name }).then((made) => { if (made.ok) setQuery(''); });
     },
-    rename: (id, name) => pressCommand('blueprints.rename', { id, name }),
+    rename: (id, name) => pressCommand('blueprints.rename', { blueprint: id, name }),
     move: (ids, folder) => pressCommand('blueprints.move', { ids: ids.join(','), ...(folder === null ? {} : { folder }) }),
     exportScope,
     remove: (ids) => { void deleteBlueprints(ids); },
@@ -194,7 +194,7 @@ export function useBlueprintShelf(): BlueprintShelfModel {
     removeFolder: (folder) => { void deleteBlueprintFolder(folder); },
     unfolded,
     unfold: (next, choice) => { if (next) setFraming(null); unfoldBlueprintLibrary(next, choice); },
-    take: (id) => run('blueprints.arm', { id }),
+    take: (id) => run('blueprints.arm', { blueprint: id }),
     selected: view.selected,
     selectedNow,
     select: (ids) => setUi({ selected: ids }),

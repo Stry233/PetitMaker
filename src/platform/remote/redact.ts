@@ -13,6 +13,18 @@ const SECRET_PATTERNS: readonly RegExp[] = [
   /\b(Bearer\s+|api[-_]?key[=:]\s*)[A-Za-z0-9._~+/-]{16,}/gi, // auth headers / key= fragments
 ];
 
+/** Web addresses, e-mail addresses and numeric hosts, with a port or a path where one follows. */
+const ADDRESS_PATTERNS: readonly RegExp[] = [
+  /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>)\]]+/gi,
+  /\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g,
+  /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?(?:\/[^\s"'<>)\]]*)?/g,
+];
+
+/** Replaces the addresses a provider's message quotes with `mask`, for text shown where it may be copied. */
+export function redactAddresses(text: string, mask = '<address>'): string {
+  return ADDRESS_PATTERNS.reduce((out, re) => out.replace(re, mask), text);
+}
+
 /**
  * Replaces key-shaped tokens in `text` with `mask`. Every non-empty entry in `secrets` is replaced
  * by value first, which covers opaque gateway tokens that match no shape.

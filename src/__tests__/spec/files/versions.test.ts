@@ -38,11 +38,11 @@ describe('files from other versions', () => {
   spec('FILE-35', 'opens a map file written before three houses took the game\'s footprints with each door where it stood', async () => {
     const text = fixture('house-footprints-v3.json');
     const { state } = (await preview(text, 'old.json')).preview;
-    // The player's house lost a cell each side of its door and gained a row at its back, the pine house
-    // lost a row at its back, and the peach house, turned to face +x, the column away from its door.
+    // The player's house lost a cell each side of its door and gained a row at its back; the pine house
+    // and the peach house, turned to face +x, each lost the line of cells along one side of its door.
     expect(state.objects.get('my-house')?.position).toEqual({ x: 19, y: 9 });
-    expect(state.objects.get('pine-house')?.position).toEqual({ x: 29, y: 11 });
-    expect(state.objects.get('peach-house')?.position).toEqual({ x: 41, y: 10 });
+    expect(state.objects.get('pine-house')?.position).toEqual({ x: 29, y: 10 });
+    expect(state.objects.get('peach-house')?.position).toEqual({ x: 40, y: 10 });
     expect(state.objects.get('my-door')?.position).toEqual({ x: 21, y: 14 });
     // Saved again, the map opens as it now stands.
     expect(seen((await preview(exportJson(state))).preview.state)).toBe(seen(state));
@@ -386,6 +386,30 @@ describe('files from other versions', () => {
     if (!result.ok) throw new Error(result.error.code);
     if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
     expect([...result.state.objects.values()].filter((o) => o.catalogId === 'other-medium-trading-rack')).toHaveLength(2);
+    expect(seen(result.state)).toBe(before);
+  });
+
+  spec('FILE-14', 'opens the small trading rack the shelf offers as itself, beside an older one read as the medium', async () => {
+    const w = builtMap();
+    const at = w.openGround(4, 3);
+    const placed = [w.place('other-small-trading-rack', at.x + 1, at.y + 1, { rotation: 90 }), w.place('other-medium-trading-rack', at.x + 3, at.y + 1)];
+    if (!placed.every((p) => p.ok)) throw new Error('a rack was refused');
+    const [small, older] = placed.map((p) => p.id!);
+    const before = seen(w.state);
+    const file = JSON.parse(exportJson(w.state, []).replaceAll('"other-medium-trading-rack"', '"building-stall"')) as { manifest: { integrity?: string } };
+    delete file.manifest.integrity;
+    const { preview: opened } = await preview(JSON.stringify(file));
+    expect(opened.report?.objects ?? []).toEqual([]);
+    expect(opened.state.objects.get(small!)?.catalogId).toBe('other-small-trading-rack');
+    expect(opened.state.objects.get(older!)?.catalogId).toBe('other-medium-trading-rack');
+    expect(seen(opened.state)).toBe(before);
+
+    w.state.objects.get(older!)!.catalogId = 'building-stall';
+    const result = await importCode(await shareCode(w.state));
+    if (!result.ok) throw new Error(result.error.code);
+    if (result.kind !== 'map') throw new Error('the code carries blueprints, not a map');
+    expect([...result.state.objects.values()].map((o) => o.catalogId).filter((id) => id.endsWith('trading-rack')).sort())
+      .toEqual(['other-medium-trading-rack', 'other-small-trading-rack']);
     expect(seen(result.state)).toBe(before);
   });
 

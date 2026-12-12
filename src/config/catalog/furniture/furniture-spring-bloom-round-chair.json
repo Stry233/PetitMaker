@@ -4,7 +4,8 @@
   "name": {
     "en": "Spring Bloom Round Chair",
     "zh": "春日盛放圆椅",
-    "ja": "春咲きの丸椅子",
+    "ja": "春爛漫のイス",
+    "ko": "만개한 봄 원형 의자",
     "ru": "Круглый стул «Весеннее цветение»",
     "fr": "Fauteuil rond floraison printanière",
     "th": "เก้าอี้กลมฤดูใบไม้ผลิที่เบ่งบาน",
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "seat"
+  },
+  "aliases": [
+    "春咲きの丸椅子"
+  ],
+  "shopPrice": {
+    "amount": 360,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

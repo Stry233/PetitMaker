@@ -5,6 +5,7 @@
     "en": "Floradise Stage",
     "zh": "花野栖居舞台",
     "ja": "花薫る里のステージ",
+    "ko": "플로라 보금자리 무대",
     "ru": "Сцена «Цветочная обитель»",
     "fr": "Scène floradis",
     "th": "เวทีที่พำนักทุ่งดอกไม้",
@@ -13,7 +14,7 @@
   "icon": "decoration-floradise-stage",
   "width": 5,
   "height": 5,
-  "loadValue": 400,
+  "loadValue": 350,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

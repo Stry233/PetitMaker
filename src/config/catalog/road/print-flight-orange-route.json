@@ -6,10 +6,11 @@
     "en": "Orange Flight Path Decal",
     "zh": "橙色航线印花",
     "ja": "航空路（オレンジ）",
-    "ru": "Оранжевая разметка «Направление»",
-    "th": "ลายพิมพ์เส้นทางการบินสีส้ม",
+    "ko": "주황색 항로 프린트",
+    "ru": "Оранжевый паттерн «Полёт»",
+    "th": "ลายเส้นทาง (สีส้ม)",
     "id": "Orange Flight Path Decal",
-    "fr": "Imprimé trajectoire de vol orange"
+    "fr": "Motif trajectoire de vol orange"
   },
   "color": "#e5bd78",
   "width": 1,
@@ -30,5 +31,15 @@
     "kind": "image",
     "image": "print-flight-orange-route",
     "repeat": 1
+  },
+  "aliases": [
+    "Оранжевая разметка «Направление»",
+    "ลายพิมพ์เส้นทางการบินสีส้ม",
+    "Imprimé trajectoire de vol orange"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

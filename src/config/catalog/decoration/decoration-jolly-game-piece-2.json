@@ -2,13 +2,14 @@
   "id": "decoration-jolly-game-piece-2",
   "category": "decoration",
   "name": {
-    "en": "Jolly Game Piece 2",
+    "en": "Jolly Game Piece No. 2",
     "zh": "戏游棋子2号",
-    "ja": "ゲームのコマ2号",
+    "ja": "ゲームの駒・2",
+    "ko": "놀이 체스 말 2호",
     "ru": "Игровая фигура №2",
     "fr": "Pièce de jeu n°2",
     "th": "เกมหมากหรรษา 2",
-    "id": "Jolly Game Piece 2"
+    "id": "Jolly Game Piece No. 2"
   },
   "icon": "decoration-jolly-game-piece-2",
   "width": 1,
@@ -35,6 +36,14 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "aliases": [
+    "Jolly Game Piece 2",
+    "ゲームのコマ2号"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

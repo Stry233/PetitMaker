@@ -1,4 +1,4 @@
-// Written by scripts/internal/catalog/import-game-items.mts from its selection file; do not edit by hand.
+// Generated from the catalog's item selection, in selection order; do not edit by hand.
 import type { CatalogItem } from '../../../core/model/types';
 import greenery_verdant_black_ceramic_planter from './greenery-verdant-black-ceramic-planter.json';
 import greenery_fragrant_flower_vase from './greenery-fragrant-flower-vase.json';

@@ -5,6 +5,7 @@
     "en": "Persimmon-Crowned Capybara",
     "zh": "顶柿子的水豚",
     "ja": "カキを乗せたカピバラ",
+    "ko": "머리에 감을 얹은 카피바라",
     "ru": "Капибара с хурмой на голове",
     "fr": "Capybara avec un kaki sur la tête",
     "th": "คาปิบาร่าลูกพลับ",
@@ -13,7 +14,7 @@
   "icon": "decoration-persimmon-crowned-capybara",
   "width": 1,
   "height": 1,
-  "loadValue": 209.7,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

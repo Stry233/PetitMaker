@@ -5,6 +5,7 @@
     "en": "Verdant Guardian Topiary",
     "zh": "绿野守候植雕",
     "ja": "緑葉の見守りトピアリー",
+    "ko": "초록뜰 수호자 토피어리",
     "ru": "Топиарий «Зелёная стража»",
     "fr": "Sculpture végétale gardien verdoyante",
     "th": "ประติมากรรมพฤกษาเฝ้าพงไพร",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "topiary",
     "series": "emerald-garden"
+  },
+  "shopPrice": {
+    "amount": 15,
+    "currency": "omniVoucher"
   },
   "mainColors": [
     "green"

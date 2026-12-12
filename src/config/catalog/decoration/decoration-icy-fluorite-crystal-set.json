@@ -5,10 +5,11 @@
     "en": "Icy Fluorite Crystal Set",
     "zh": "萤雪岩原矿组",
     "ja": "スノーライトの原石セット",
+    "ko": "스노우라이트 원석 세트",
     "ru": "Набор минералов «Снежное свечение»",
     "fr": "Ensemble de fluorite glacée",
     "th": "ชุดแร่ดิบหินหิมะเรืองแสง",
-    "id": "Icy Fluorite Crystal Cluster"
+    "id": "Icy Fluorite Crystal Set"
   },
   "icon": "decoration-icy-fluorite-crystal-set",
   "width": 1,
@@ -44,6 +45,9 @@
     "part": "ornament",
     "series": "icy-fluorite"
   },
+  "aliases": [
+    "Icy Fluorite Crystal Cluster"
+  ],
   "mainColors": [
     "brown"
   ],

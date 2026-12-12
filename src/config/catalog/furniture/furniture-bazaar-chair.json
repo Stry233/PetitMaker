@@ -5,6 +5,7 @@
     "en": "Bazaar Chair",
     "zh": "星空街单人椅",
     "ja": "マーケットのスツール",
+    "ko": "별하늘 바자 의자",
     "ru": "Стул с Галактического базара",
     "fr": "Fauteuil bazar",
     "th": "เก้าอี้ห้วงดารา",
@@ -13,7 +14,7 @@
   "icon": "furniture-bazaar-chair",
   "width": 1,
   "height": 1,
-  "loadValue": 208.5,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "bazaar"
+  },
+  "shopPrice": {
+    "amount": 150,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "blue",

@@ -2,13 +2,14 @@
   "id": "decoration-fluffy-snow-duckie",
   "category": "decoration",
   "name": {
-    "en": "Fluffy Snow Duckie",
+    "en": "Fluffy Snow Ducky",
     "zh": "绒绒雪嘎嘎",
-    "ja": "モフモフ雪アヒル",
+    "ja": "ふわふわ雪のアヒル",
+    "ko": "포슬포슬 눈꽥꽥",
     "ru": "Пушистая снежная уточка",
     "fr": "Canard neige duveteuse",
     "th": "ก้าบก้าบหิมะนุ่มฟู",
-    "id": "Fluffy Snow Duckie"
+    "id": "Fluffy Snow Ducky"
   },
   "icon": "decoration-fluffy-snow-duckie",
   "width": 1,
@@ -44,6 +45,10 @@
     "part": "tabletop",
     "series": "fluffy-snow"
   },
+  "aliases": [
+    "Fluffy Snow Duckie",
+    "モフモフ雪アヒル"
+  ],
   "mainColors": [
     "white",
     "blue"

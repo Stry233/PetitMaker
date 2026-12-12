@@ -184,7 +184,7 @@ spec('BLUE-11', 'File offers no thumbnail framing for blueprints saved without o
   fireEvent.click(shareButton());
   await waitFor(() => shareWindow());
   fireEvent.click(tab(translate('share.tab_keep')));
-  const thumbnails = within(shareWindow()).getByRole('switch', { name: 'Thumbnails' });
+  const thumbnails = within(shareWindow()).getByRole('switch', { name: translate('blueprint.file_pictures') });
   expect(thumbnails.hasAttribute('disabled') || thumbnails.getAttribute('aria-disabled') === 'true').toBe(true);
   expect(within(shareWindow()).getByText(translateFor('en', 'blueprint.file_pictures_none'))).toBeTruthy();
 });
@@ -193,8 +193,9 @@ spec('BLUE-11', 'File leaves out the authors, folders and thumbnails its switche
   shareDocks();
   await waitFor(() => shareWindow());
   fireEvent.click(tab(translate('share.tab_keep')));
-  for (const part of ['Authors', 'Folders', 'Thumbnails']) fireEvent.click(within(shareWindow()).getByRole('switch', { name: part }));
-  fireEvent.click(within(shareWindow()).getByRole('switch', { name: 'Pretty-print' }));
+  for (const part of ['blueprint.file_authors', 'blueprint.file_folders', 'blueprint.file_pictures', 'export.json_pretty'] as const) {
+    fireEvent.click(within(shareWindow()).getByRole('switch', { name: translate(part) }));
+  }
   fireEvent.click(within(shareWindow()).getByRole('button', { name: translate('export.json_btn_export') }));
   await waitFor(() => expect(io.downloadJSON).toHaveBeenCalledOnce());
   const [text] = io.downloadJSON.mock.calls[0]! as unknown as [string];

@@ -4,16 +4,17 @@
   "name": {
     "en": "Fresh Start Green Diamond Bed",
     "zh": "新生活绿菱小床",
-    "ja": "新生活のグリーンダイヤ柄ベッド",
-    "ru": "Маленькая кровать «Новая жизнь» с зелеными ромбами",
+    "ja": "新生活のグリーンアーガイルベッド",
+    "ko": "새출발 그린 다이아 침대",
+    "ru": "Кровать с зелёными ромбами «Новая жизнь»",
     "fr": "Lit diamant vert nouveau départ",
     "th": "เตียงลายฝักเขียวชีวิตใหม่",
-    "id": "Ranjang Kecil Hijau Kehidupan Baru"
+    "id": "Fresh Start Green Diamond Bed"
   },
   "icon": "furniture-fresh-start-green-diamond-bed",
   "width": 1.5,
   "height": 2.5,
-  "loadValue": 372.9,
+  "loadValue": 375,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,15 @@
   "furnishing": {
     "part": "bed",
     "series": "fresh-start"
+  },
+  "aliases": [
+    "新生活のグリーンダイヤ柄ベッド",
+    "Маленькая кровать «Новая жизнь» с зелеными ромбами",
+    "Ranjang Kecil Hijau Kehidupan Baru"
+  ],
+  "shopPrice": {
+    "amount": 400,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

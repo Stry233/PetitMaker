@@ -247,7 +247,7 @@
  },
  {
   "name": "inspect_region",
-  "description": "Read a rectangle (max 45x45) as a compact token grid: what an object on each cell stands on. Use this before editing — do not guess current terrain.",
+  "description": "Read a rectangle (max 45x45) as rows of runs, each with its x range, of what an object on each cell stands on, then the objects with their anchors. Use this before editing — do not guess current terrain.",
   "parameters": {
    "type": "object",
    "properties": {
@@ -322,17 +322,37 @@
  },
  {
   "name": "get_catalog_item",
-  "description": "Full catalog details for one item id (size, traits, display name, maxCount, and for furniture its part in a set and its series).",
+  "description": "Catalog details. With id: one item in full (size, traits, display name, maxCount, and for furniture its part in a set and its series). With category and or query instead: every matching item in CATALOG's form, for the categories CATALOG only summarizes; query matches ids and names in any language.",
   "parameters": {
    "type": "object",
    "properties": {
     "id": {
      "type": "string"
+    },
+    "category": {
+     "type": "string",
+     "enum": [
+      "facility",
+      "building",
+      "tree",
+      "flora",
+      "road",
+      "bridge",
+      "ramp",
+      "decoration",
+      "furniture",
+      "utility",
+      "greenery",
+      "outdoor",
+      "fixture",
+      "other"
+     ]
+    },
+    "query": {
+     "type": "string",
+     "description": "Words an id or a name contains, such as \"lantern\" or \"灯\"."
     }
-   },
-   "required": [
-    "id"
-   ]
+   }
   }
  },
  {
@@ -825,17 +845,88 @@
  },
  {
   "name": "remove_object",
-  "description": "Remove a placed object by its id (from get_objects).",
+  "description": "Remove objects only, never terrain, in one undo step. Select by objectId, ids, rectangle x1,y1,x2,y2 (objects anchored inside) or all:true (the user's selection, else the whole map); categories and catalogIds narrow the selection. Locked objects are skipped.",
   "parameters": {
    "type": "object",
    "properties": {
     "objectId": {
-     "type": "string"
+     "type": "string",
+     "description": "One id from get_objects."
+    },
+    "ids": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "x1": {
+     "type": "integer"
+    },
+    "y1": {
+     "type": "integer"
+    },
+    "x2": {
+     "type": "integer"
+    },
+    "y2": {
+     "type": "integer"
+    },
+    "rect": {
+     "type": "object",
+     "properties": {
+      "x1": {
+       "type": "integer"
+      },
+      "y1": {
+       "type": "integer"
+      },
+      "x2": {
+       "type": "integer"
+      },
+      "y2": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "x1",
+      "y1",
+      "x2",
+      "y2"
+     ],
+     "description": "Nested alternative to x1,y1,x2,y2."
+    },
+    "all": {
+     "type": "boolean"
+    },
+    "categories": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "building",
+       "tree",
+       "flora",
+       "road",
+       "bridge",
+       "ramp",
+       "facility",
+       "decoration",
+       "furniture",
+       "utility",
+       "greenery",
+       "outdoor",
+       "fixture",
+       "other"
+      ]
+     }
+    },
+    "catalogIds": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
     }
-   },
-   "required": [
-    "objectId"
-   ]
+   }
   }
  },
  {
@@ -1405,7 +1496,7 @@
  },
  {
   "name": "place_set",
-  "description": "Lay one furniture set in one step, composed for you: a focal piece (a table, a fountain, a farm piece), the seats facing it, what stands on its tables, lights, a rug under it, planters and a canopy, mirrored about the line through the focal piece and the side it opens to. Give the frame x1,y1,x2,y2 it may take, the side it opens to (facing, where its way in and its view are), the kind of place it serves (theme), and optionally a series of the game to draw its pieces from. The set is centred in the frame and lays the largest version of itself that stands whole there; sets asked alike are alike, so two in mirrored frames opening to opposite sides mirror each other exactly; the result names what it laid, what it left out and why, its mirror line, and the series that hold its core. Its pieces are placed one by one as place_object places them, all on one level, and stand as ordinary objects; the set undoes in one step. Lay sets after the ground and the paving, before the planting round them.",
+  "description": "Lay one furniture set in one step, composed for you: a focal piece (a table, a fountain, a farm piece), the seats facing it, what stands on its tables, lights, a rug under it, planters and a canopy, mirrored about the line through the focal piece and the side it opens to. Give the frame x1,y1,x2,y2 it may take, the side it opens to (facing, where its way in and its view are), the kind of place it serves (theme), and optionally a series of the game to draw its pieces from. The set is centred in the frame; a frame too small grows from its top-left corner to the whole set where it stands there, else the largest version that stands whole in the frame is laid; sets asked alike are alike, so two in mirrored frames opening to opposite sides mirror each other exactly; the result names what it laid, what it left out and why, its mirror line, and the series that hold its core. Its pieces are placed one by one as place_object places them, all on one level, and stand as ordinary objects; the set undoes in one step. Lay sets after the ground and the paving, before the planting round them.",
   "parameters": {
    "type": "object",
    "properties": {
@@ -1419,9 +1510,19 @@
       "centrepiece",
       "terminal",
       "house-front",
-      "harvest"
+      "harvest",
+      "campfire",
+      "swing",
+      "study",
+      "market",
+      "play",
+      "tea-pavilion",
+      "sun-deck",
+      "arbour",
+      "workshop",
+      "flower-row"
      ],
-     "description": "dining: a table with a chair either side facing it, a piece on the table, lamps at the open corners, planters at the far corners and a parasol behind, up to 11 cells across its axis and 3 along it; lounge: two seats or benches facing across a low table on a rug, lamps behind them, a shelf or counter at the back and planters at the open corners, up to 11 cells across its axis and 5 along it; picnic: a low table on a rug with seats on three sides, planters or topiary framing the back and ornaments or plush toys at the open corners, up to 10 cells across its axis and 4 along it; overlook: seats, loungers or benches facing out of the open side either side of a small table, lamps outside them and planters at the far corners, up to 12 cells across its axis and 3 along it; centrepiece: a fountain, statue or rockery faced by benches from four sides, with lamps and planters in the corners, up to 9 cells across its axis and 9 along it; terminal: the end of a street: a planter or topiary with a bench either side facing out, lamps outside them and a bin or sign at the ends, up to 14 cells across its axis and 1 along it; house-front: benches or seats either side of a door's path, lamps at the open corners and planters outside them, laid with the frame against the house, up to 13 cells across its axis and 2 along it; harvest: a farm piece with farm pieces or crates either side, lamps at the far corners and crates or farm pieces at the open corners, up to 15 cells across its axis and 2 along it."
+     "description": "dining: a table with a chair either side facing it, a piece on the table, lamps at the open corners, planters at the far corners and a parasol behind, up to 11 cells across its axis and 3 along it; lounge: two seats or benches facing across a low table on a rug, lamps behind them, a shelf or counter at the back and planters at the open corners, up to 11 cells across its axis and 5 along it; picnic: a low table on a rug with seats on three sides, planters or topiary framing the back and ornaments or plush toys at the open corners, up to 10 cells across its axis and 4 along it; overlook: seats, loungers or benches facing out of the open side either side of a small table, lamps outside them and planters at the far corners, up to 12 cells across its axis and 3 along it; centrepiece: a fountain, statue or rockery faced by benches from four sides, with lamps and planters in the corners, up to 9 cells across its axis and 9 along it; terminal: the end of a street: a planter or topiary with a bench either side facing out, lamps outside them and a bin or sign at the ends, up to 14 cells across its axis and 1 along it; house-front: benches or seats either side of a door's path, lamps at the open corners and planters outside them, laid with the frame against the house, up to 13 cells across its axis and 2 along it; harvest: a farm piece with farm pieces or crates either side, lamps at the far corners and crates or farm pieces at the open corners, up to 15 cells across its axis and 2 along it; campfire: a fire with a seat or bench either side and a bench behind, all facing it, crates or camp packs at the far corners and lamps at the open corners, up to 12 cells across its axis and 4 along it; swing: a swing facing out with planters or topiary either side, topiary behind it and lamps at the open corners, up to 8 cells across its axis and 2 along it; study: a desk with a seat in front facing it, a lamp or ornament on the desk, shelves either side and lamps at the far corners, up to 8 cells across its axis and 2 along it; market: a stall or counter facing out with stalls or crates either side, a parasol behind, signs outside them and lamps at the open corners, up to 13 cells across its axis and 3 along it; play: a play piece between two more in a row, a bench behind facing it, topiary at the far corners and plush toys or ornaments at the open corners, up to 17 cells across its axis and 4 along it; tea-pavilion: a tea table with a seat either side facing it and a pot on it, a pavilion behind and topiary at the open corners, up to 6 cells across its axis and 7 along it; sun-deck: a parasol with a lounger either side facing out, a low table with a drink outside each and lamps at the open corners, up to 11 cells across its axis and 3 along it; arbour: an arch or arbour with topiary either side and planters outside them, a bench behind facing out through it and lamps at the open corners, up to 10 cells across its axis and 3 along it; workshop: a workbench facing out with crates either side, a shelf or counter behind and lamps at the open corners, up to 9 cells across its axis and 6 along it; flower-row: a row of planters with topiary at its ends, a bench behind facing out over it and lamps outside the ends, up to 11 cells across its axis and 3 along it."
     },
     "x1": {
      "type": "integer"
@@ -1553,7 +1654,7 @@
  },
  {
   "name": "clear_area",
-  "description": "Make room: in ONE step, remove every (non-locked) object touching the given cells AND erase the terrain under them back to flat grass. Use before reshaping an area instead of removing objects one by one. NEVER answer a refused placement by clearing a district you built — fix the exact cells instead. A clear removing more than 25 objects or covering more than 400 cells refuses unless demolish:true acknowledges the scale.",
+  "description": "Make room: in ONE step, remove every (non-locked) object touching the given cells AND erase the terrain under them back to flat grass. Use before reshaping an area; to remove objects and keep the terrain, use remove_object. NEVER answer a refused placement by clearing a district you built — fix the exact cells instead. A clear removing more than 25 objects or covering more than 400 cells refuses unless demolish:true acknowledges the scale.",
   "parameters": {
    "type": "object",
    "properties": {
@@ -1985,7 +2086,7 @@
      "items": {
       "type": "string"
      },
-     "description": "The drawing, top row first; every row the same length. Write a run of one mark as the mark and its count in braces: \"2{26}3{20}\" is twenty-six 2s then twenty 3s."
+     "description": "The drawing, top row first. A row short of or past the area is padded with \".\" or cropped on the right. Write a run of one mark as the mark and its count in braces: \"2{26}3{20}\" is twenty-six 2s then twenty 3s."
     },
     "legend": {
      "type": "array",
@@ -2176,7 +2277,7 @@
  },
  {
   "name": "redo",
-  "description": "Redo the last N undone edit steps (default 1), like the editor Redo button.",
+  "description": "Redo the last N steps your own undo took back (default 1).",
   "parameters": {
    "type": "object",
    "properties": {

@@ -5,6 +5,7 @@
     "en": "Sunflower Fountain",
     "zh": "向日葵流水池",
     "ja": "ヒマワリの噴水",
+    "ko": "해바라기 연못",
     "ru": "Водопад «Подсолнух»",
     "fr": "Fontaine tournesol",
     "th": "น้ำพุลายดอกทานตะวัน",
@@ -13,7 +14,7 @@
   "icon": "decoration-sunflower-fountain",
   "width": 1,
   "height": 1,
-  "loadValue": 111.9,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

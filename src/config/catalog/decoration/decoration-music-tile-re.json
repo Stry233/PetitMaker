@@ -5,9 +5,10 @@
     "en": "Music Tile: Re",
     "zh": "音乐地砖唻",
     "ja": "音楽タイル・レ",
+    "ko": "뮤직 타일·레",
     "ru": "Музыкальная плитка «Ре»",
     "fr": "Dalle musicale : Ré",
-    "th": "กระเบื้องดนตรี เร",
+    "th": "กระเบื้องดนตรี: เร",
     "id": "Music Tile: Re"
   },
   "icon": "decoration-music-tile-re",
@@ -37,6 +38,9 @@
     "part": "play",
     "series": "music-tiles"
   },
+  "aliases": [
+    "กระเบื้องดนตรี เร"
+  ],
   "mainColors": [
     "grey",
     "white"

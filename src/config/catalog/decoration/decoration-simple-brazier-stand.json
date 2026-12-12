@@ -4,7 +4,8 @@
   "name": {
     "en": "Simple Brazier Stand",
     "zh": "简易火盆架",
-    "ja": "簡易焚き火台",
+    "ja": "シンプルな火鉢の台",
+    "ko": "간이 화로대",
     "ru": "Простая подставка для жаровни",
     "fr": "Support de brasero simple",
     "th": "ขาตั้งกระถางไฟแบบเรียบง่าย",
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "hearth"
+  },
+  "aliases": [
+    "簡易焚き火台"
+  ],
+  "shopPrice": {
+    "amount": 190,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

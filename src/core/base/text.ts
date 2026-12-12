@@ -8,6 +8,24 @@ export function clampText(v: unknown, max: number, { trim = true }: { trim?: boo
   return text || null;
 }
 
+/** Everything that ends or breaks a line (line ends, tabs, control characters), with the space around it. */
+const BREAKS = /[\s\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g;
+
+/** Characters that draw nothing and change how text reads or is ordered: the soft hyphen, zero-width spaces and joiners,
+ *  the marks, embeddings, overrides and isolates of text direction, and the byte-order mark. */
+const UNSEEN = /[\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g;
+const PICTOGRAPH_BEFORE = /[\udc00-\udfff\ufe0f\u2600-\u27bf]/;
+const PICTOGRAPH_AFTER = /[\ud800-\udbff\u2600-\u27bf]/;
+
+/** `text` on one line, as it is seen: no character that draws nothing stays but a joiner between two pictographs, which
+ *  makes one emoji of them, and every run of line ends, control characters and space is one space, with none at either end. */
+export function oneLine(text: string): string {
+  const seen = text.replace(UNSEEN, (mark, at: number) => (
+    mark === '\u200d' && PICTOGRAPH_BEFORE.test(text.charAt(at - 1)) && PICTOGRAPH_AFTER.test(text.charAt(at + 1)) ? mark : ''
+  ));
+  return seen.replace(BREAKS, ' ').trim();
+}
+
 /** `template` with every `{key}` of `vars` replaced by its value; any other brace stays as written. */
 export function fillTokens(template: string, vars: Readonly<Record<string, string>>): string {
   return Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), template);

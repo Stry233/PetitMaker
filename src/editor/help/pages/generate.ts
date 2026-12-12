@@ -17,13 +17,14 @@ export const GENERATE_PAGES: readonly HelpPage[] = [
     ledeKey: 'help.generate.lede',
     entryKey: 'help.generate.entry',
     sections: [
+      // What generating costs, before anything else, the page's figure included: it clears what was built by hand in its range.
+      { kind: 'callout', bodyKey: 'help.generate.co1' },
       { kind: 'prose', anchor: 'generate-kinds', titleKey: 'help.generate.kinds_t', bodyKeys: ['help.generate.kinds_b1'], lite: false },
       { kind: 'prose', anchor: 'generate-scope', titleKey: 'help.generate.scope_t', bodyKeys: ['help.generate.scope_b1'] },
       { kind: 'prose', anchor: 'generate-batch', titleKey: 'help.generate.batch_t', bodyKeys: ['help.generate.batch_b1'] },
       { kind: 'prose', anchor: 'generate-clear', titleKey: 'help.generate.clear_t', bodyKeys: ['help.generate.clear_b1'] },
       { kind: 'prose', anchor: 'generate-empty', titleKey: 'help.generate.empty_t', bodyKeys: ['help.generate.empty_b1'] },
       { kind: 'keys', anchor: 'generate-keys', titleKey: 'help.share.keys_t', rows: [{ doKey: 'menu.generate', tokens: [{ kind: 'cmd', id: 'app.generate' }] }] },
-      { kind: 'callout', bodyKey: 'help.generate.co1' },
     ],
     qa: [
       { qKey: 'help.generate.q1', aKey: 'help.generate.a1', lite: false },
@@ -148,7 +149,7 @@ export const GENERATE_PAGES: readonly HelpPage[] = [
       { kind: 'prose', anchor: 'region-ground', titleKey: 'help.region.ground_t', bodyKeys: ['help.region.ground_b1'] },
       { kind: 'prose', anchor: 'region-move', titleKey: 'help.region.move_t', bodyKeys: ['help.region.move_b1'] },
       { kind: 'prose', anchor: 'region-undo', titleKey: 'help.region.undo_t', bodyKeys: ['help.region.undo_b1'] },
-      { kind: 'prose', anchor: 'region-done', titleKey: 'help.region.done_t', bodyKeys: ['help.region.done_b1'], lite: { bodyKeys: ['help.region.done_lite'] } },
+      { kind: 'prose', anchor: 'region-done', titleKey: 'help.region.done_t', bodyKeys: ['help.region.done_b1', 'help.region.done_b2'], lite: { bodyKeys: ['help.region.done_lite'] } },
       { kind: 'callout', bodyKey: 'help.region.co1', lite: false },
     ],
     qa: [

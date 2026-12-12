@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@t
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { createRef } from 'react';
 import { spec } from '../../_support/spec';
-import { I18nProvider } from '../../../i18n/context';
+import { I18nProvider, translateFor } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import NewTagCard from '../../../ui/shell/bars/annotation/NewTagCard';
 import { useStencilReview } from '../../../ui/shell/bars/generate/use-stencil-review';
@@ -95,11 +95,11 @@ describe('the Bilibili text check', () => {
     const card = tagCard();
     await card.type('Pd');
     fireEvent.click(card.add);
-    expect(await screen.findByText('The tag check could not finish. Try again.')).toBeTruthy();
+    expect(await screen.findByText(translateFor('en', 'annot.tag_unavailable'))).toBeTruthy();
     expect(edit.addOrArmTag).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
     await waitFor(() => expect(toy.checkInputSafety).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(screen.queryByText('The tag check could not finish. Try again.')).toBeNull());
+    await waitFor(() => expect(screen.queryByText(translateFor('en', 'annot.tag_unavailable'))).toBeNull());
     expect(edit.addOrArmTag).not.toHaveBeenCalled();
     fireEvent.click(card.add);
     await waitFor(() => expect(edit.addOrArmTag).toHaveBeenCalledWith('Pd', expect.any(Function), []));

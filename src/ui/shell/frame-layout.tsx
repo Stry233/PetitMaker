@@ -126,9 +126,10 @@ export function FrameLayoutProvider({ children }: { children: ReactNode }) {
   let { width, height } = frameRoomBeside(viewport.w, viewport.h, zoom, dock);
   const held = useDockHeld() && edge === 'bottom' && aside >= 1;
   // Reserve the tightest end during a slide or a held seam's drag without subscribing React to its
-  // individual frames: the zoom rises with the dock's strip, so the tightest room is at an end, and a
-  // held seam may reach as deep as the dock's most. A scale glide plans for its settled end, the plan
-  // it lands on, so nothing the plan places moves when it ends; only the rail re-plans on its frames.
+  // individual frames: a side dock's room shrinks as its strip grows and a bottom dock's as it deepens,
+  // so the tightest room is at an end, and a held seam may reach as deep as the dock's most. A scale
+  // glide plans for its settled end, the plan it lands on, so nothing the plan places moves when it
+  // ends; only the rail re-plans on its frames.
   const sliding = aside > 0 && aside < 1;
   if (sliding || held) {
     width = Infinity;
@@ -182,8 +183,8 @@ export function FrameLayoutProvider({ children }: { children: ReactNode }) {
       const kept = fold.kit !== plan.rail.kitFiles || fold.history !== plan.rail.historyFiles;
       if (kept) plan = planWithPlate(width, height, { ...opts, railFold: fold }, layerMode);
     }
-    // The frame bounds the bottom dock by the least height it can stand in, drawn at the zoom it has
-    // with no dock, which is never smaller than the docked one; through a scale glide, at its settled
+    // The frame bounds the bottom dock by the least height it can stand in, drawn at the window's own
+    // zoom, which a bottom dock leaves alone at every depth; through a scale glide, at its settled
     // end, as the plan, so the dock does not move when the glide ends.
     const free = frameZoomAt(0, viewport.w, viewport.h, uiZoom, { touch, upright });
     // It yields down to its handle, so the panel on the bar never scrolls while the window has room.

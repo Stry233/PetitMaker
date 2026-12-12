@@ -122,7 +122,7 @@ How a provider retains request content, reviews it or uses it for product improv
 
 Where the assistant offers sign-in, a window opens on the provider's own page. After you consent there, the provider returns a one-time code to this site, and the application exchanges it for a key or token of your own account with that provider; usage is charged to that account. The provider learns that the sign-in came from this site.
 
-With OpenRouter the exchange goes directly from your browser to OpenRouter. ModelScope requires a secret that a web page cannot hold, so on the mainland China site the code, and later a renewal token, pass through an edge function the project operates. The function adds the secret, forwards the request to ModelScope and returns the token to your browser. It does not store or record the code or the token, and requests to models still go directly from your browser to the provider.
+With OpenRouter the exchange goes directly from your browser to OpenRouter. ModelScope requires a secret that a web page cannot hold, so on the mainland China site the code passes through an edge function the project operates. The function adds the secret, forwards the request to ModelScope and returns the token to your browser. It does not store or record the code or the token, and requests to models still go directly from your browser to the provider.
 
 ## 7. API-Key Storage and Protection
 

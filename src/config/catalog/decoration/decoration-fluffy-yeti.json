@@ -4,10 +4,11 @@
   "name": {
     "en": "Fluffy Yeti",
     "zh": "绒绒小雪怪",
-    "ja": "もふもふスノーモンスター",
+    "ja": "ふわふわ雪のモンスター",
+    "ko": "포슬포슬 꼬마 설인",
     "ru": "Пушистый йети",
-    "fr": "Petit monstre des neiges pelucheux",
-    "th": "สโนว์โคนนุ่มฟู",
+    "fr": "Yéti duveteux",
+    "th": "มอนสเตอร์หิมะนุ่มฟู",
     "id": "Fluffy Yeti"
   },
   "icon": "decoration-fluffy-yeti",
@@ -36,6 +37,11 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "もふもふスノーモンスター",
+    "Petit monstre des neiges pelucheux",
+    "สโนว์โคนนุ่มฟู"
+  ],
   "mainColors": [
     "white"
   ]

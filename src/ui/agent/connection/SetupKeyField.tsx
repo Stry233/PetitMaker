@@ -6,7 +6,7 @@ import { Icon } from '../parts/sprite';
 import { TextField } from '../../primitives/TextField';
 
 /** How far the refused field shakes, per its own declaration. */
-const SHAKE = amplitude('panel.setup.refuse') ?? 0;
+const SHAKE = amplitude('panel.setup.refuse');
 
 /** The mark the field and the provider row carry together: the reading's own state. */
 export type Mark = 'spin' | 'cross' | null;

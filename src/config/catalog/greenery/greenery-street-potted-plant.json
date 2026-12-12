@@ -4,7 +4,8 @@
   "name": {
     "en": "Street Potted Plant",
     "zh": "街头盆栽",
-    "ja": "街角の観葉植物",
+    "ja": "街中の鉢植え",
+    "ko": "길거리 화분",
     "ru": "Уличное растение в горшке",
     "fr": "Plante en pot de rue",
     "th": "กระถางริมทาง",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "planter",
     "series": "street"
+  },
+  "aliases": [
+    "街角の観葉植物"
+  ],
+  "shopPrice": {
+    "amount": 630,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

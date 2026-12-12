@@ -226,6 +226,9 @@ function ToastBand({ toasts, onEmptied, onDismiss }: { toasts: ToastMessage[]; o
         {toasts.map((toast) => (
           <motion.div
             key={toast.id}
+            // A toast leaves by itself, so it is announced as it arrives: a refusal interrupts, the rest
+            // wait their turn. The role stands here, not on the face, which a Help figure stands still.
+            role={toast.type === 'error' ? 'alert' : 'status'}
             initial={{ opacity: 0, y: -20, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             // Exit uses its own non-bouncy ease so the toast slides out cleanly

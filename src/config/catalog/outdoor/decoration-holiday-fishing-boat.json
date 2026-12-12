@@ -5,15 +5,16 @@
     "en": "Holiday Fishing Boat",
     "zh": "假日渔船",
     "ja": "ホリデーの漁船",
+    "ko": "휴일 낚싯배",
     "ru": "Рыболовная лодка «Каникулы»",
-    "fr": "Bateau de pêche Vacances",
+    "fr": "Bateau de pêche vacances",
     "th": "เรือหาปลาวันหยุด",
     "id": "Holiday Fishing Boat"
   },
   "icon": "decoration-holiday-fishing-boat",
   "width": 2,
   "height": 1,
-  "loadValue": 260.4,
+  "loadValue": 275,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "on-water",
     "series": "holiday"
+  },
+  "shopPrice": {
+    "amount": 620,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

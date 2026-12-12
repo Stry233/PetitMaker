@@ -5,15 +5,16 @@
     "en": "Bazaar Melody Post",
     "zh": "星空街音符柱",
     "ja": "マーケットの音符の柱",
+    "ko": "별하늘 바자 음표 기둥",
     "ru": "Нотная колонна с Галактического базара",
-    "fr": "Colonne note de musique bazar",
+    "fr": "Note de musique bazar",
     "th": "เสาตัวโน้ตห้วงดารา",
     "id": "Bazaar Melody Post"
   },
   "icon": "decoration-bazaar-melody-post",
   "width": 1.5,
   "height": 1,
-  "loadValue": 147.6,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "play",
     "series": "bazaar"
+  },
+  "aliases": [
+    "Colonne note de musique bazar"
+  ],
+  "shopPrice": {
+    "amount": 200,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "red",

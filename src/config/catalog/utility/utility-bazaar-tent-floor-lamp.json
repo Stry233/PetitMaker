@@ -5,15 +5,16 @@
     "en": "Bazaar Tent Floor Lamp",
     "zh": "星空街帐篷地灯",
     "ja": "マーケットのテントフロアライト",
+    "ko": "별하늘 바자 텐트 플로어 램프",
     "ru": "Лампа палатки с Галактического базара",
-    "fr": "Lanterne de tente boulevard des étoiles",
+    "fr": "Lanterne tente bazar",
     "th": "โคมไฟตั้งพื้นเต็นท์ห้วงดารา",
     "id": "Bazaar Tent Floor Lamp"
   },
   "icon": "utility-bazaar-tent-floor-lamp",
   "width": 1,
   "height": 1,
-  "loadValue": 270.6,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,13 @@
   "furnishing": {
     "part": "floor-lamp",
     "series": "bazaar"
+  },
+  "aliases": [
+    "Lanterne de tente boulevard des étoiles"
+  ],
+  "shopPrice": {
+    "amount": 220,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "blue",

@@ -5,6 +5,7 @@
     "en": "Scented Candlestick",
     "zh": "芳香烛台",
     "ja": "アロマキャンドルスタンド",
+    "ko": "향기로운 촛대",
     "ru": "Подставка под благовония",
     "fr": "Bougeoir parfumé",
     "th": "เชิงเทียนหอม",
@@ -13,7 +14,7 @@
   "icon": "utility-scented-candlestick",
   "width": 1,
   "height": 1,
-  "loadValue": 500,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "table-lamp"
+  },
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

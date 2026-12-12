@@ -4,9 +4,10 @@
   "name": {
     "en": "Reading Room Lounge Chair",
     "zh": "阅读室休闲椅",
-    "ja": "読書室のリラックスチェア",
+    "ja": "読書室のラウンジチェア",
+    "ko": "독서실 안락의자",
     "ru": "Кресло «Читальный зал»",
-    "fr": "Fauteuil de détente de salle de lecture",
+    "fr": "Chaise de détente de salle de lecture",
     "th": "เก้าอี้พักผ่อนห้องอ่านหนังสือ",
     "id": "Reading Room Lounge Chair"
   },
@@ -37,6 +38,10 @@
     "part": "seat",
     "series": "reading-room"
   },
+  "aliases": [
+    "読書室のリラックスチェア",
+    "Fauteuil de détente de salle de lecture"
+  ],
   "mainColors": [
     "white",
     "brown"

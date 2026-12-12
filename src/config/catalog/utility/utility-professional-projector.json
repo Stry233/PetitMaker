@@ -4,7 +4,8 @@
   "name": {
     "en": "Professional Projector",
     "zh": "专业放映机",
-    "ja": "プロ用映写機",
+    "ja": "プロ仕様の映写機",
+    "ko": "전문 프로젝터",
     "ru": "Профессиональный проектор",
     "fr": "Projecteur professionnel",
     "th": "เครื่องฉายภาพมืออาชีพ",
@@ -13,7 +14,7 @@
   "icon": "utility-professional-projector",
   "width": 1,
   "height": 1,
-  "loadValue": 255.6,
+  "loadValue": 275,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "aliases": [
+    "プロ用映写機"
+  ],
+  "shopPrice": {
+    "amount": 390,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

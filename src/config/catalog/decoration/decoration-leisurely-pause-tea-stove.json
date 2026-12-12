@@ -4,9 +4,10 @@
   "name": {
     "en": "Leisurely Pause Tea Stove",
     "zh": "得闲茶炉",
-    "ja": "閑暇のやかん",
+    "ja": "閑暇の茶炉",
+    "ko": "한가로이 찻주전자",
     "ru": "Жаровня для чаепития «Блаженная нега»",
-    "fr": "Réchaud à thé Loisirs paisibles",
+    "fr": "Réchaud à thé loisirs paisibles",
     "th": "เตาอุ่นชายามว่าง",
     "id": "Leisurely Pause Tea Stove"
   },
@@ -43,6 +44,13 @@
   "furnishing": {
     "part": "hearth",
     "series": "leisurely-pause"
+  },
+  "aliases": [
+    "閑暇のやかん"
+  ],
+  "shopPrice": {
+    "amount": 300,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

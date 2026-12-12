@@ -1,42 +1,52 @@
 /**
- * The runner: live app state assembled into `LoopDeps` per job, and the one place `send`, `stop`,
- * `pause` and `resume` reach the log. `makeToolDeps()` is called fresh at every job start, so a
- * `GridState` captured at mount time never reaches a later job.
+ * The runner: live app state assembled into `LoopDeps` per job, and the one place `send`, `stop`
+ * and `resume` reach the log. `makeToolDeps()` is called fresh at every launch, so a `GridState`
+ * captured at mount time never reaches a later job.
  *
  * One job runs at a time. `composerRoute` turns a mid-job `send` into a steer once the phase shows
  * the job, and the `inflight` promise guards the gap between reading the phase and appending: a
- * `send` or `resume` that would start a second `runJob` queues a steer instead. `active()` reads
- * that promise, so it always matches whether a job is running.
+ * `send` that would start a second `runJob` queues a steer instead. `active()` reads that promise,
+ * so it always matches whether a job is running.
  */
 import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
 import { append, type SessionLog } from '../core/log';
 import type { Adapter } from '../core/adapter';
-import { pendingGate, type Oversight } from '../core/gates';
-import { runJob, type LoopDeps } from '../core/loop';
-import { isJobActive } from '../core/job-reads';
-import { ordersRefused, type KeyStanding } from '../core/repair-policy';
-import { derivePhase, deriveView } from '../core/project-view';
-import { createSkippableSleeper } from '../core/skippable-sleep';
-import { requestReplySuggestion } from '../core/reply-suggestion';
-import { MAP_LEFT, type JobOutcome } from '../core/types';
-import { queueSteer } from '../core/steering';
+import type { Oversight } from '../core/loop/gates';
+import { runJob, type LoopDeps } from '../core/loop/loop';
+import { hasJobCheckpoint, isJobActive, jobRegion, jobUndoFloor } from '../core/loop/job-reads';
+import { putAwayWhileBuilding } from './annotations-layer';
+import { ordersRefused, type KeyStanding } from '../core/view/repair-policy';
+import { derivePhase, deriveView } from '../core/view/project-view';
+import { deriveHold } from '../core/view/view-phase';
+import { createSkippableSleeper } from '../core/loop/skippable-sleep';
+import { requestReplySuggestion } from '../core/loop/reply-suggestion';
+import { orderRegion } from '../core/order-region';
+import { MAP_LEFT, type JobOutcome, type JobStopCause } from '../core/types';
+import { connectionStamp } from '../connection/connection-store';
+import { queueSteer, returnSteers } from '../core/loop/steering';
 import { buildAdapter } from '../providers/connect';
 import type { ProviderId, ProviderRegion } from '../providers/defaults';
 import { modelCapabilities } from '../providers/model-catalog';
 import { lightestEffort, thinkingChoices, thinkingChoiceKey } from '../providers/reasoning';
 import { redactSecrets } from '../../platform/remote/redact';
-import { composerRoute, submitComposer } from '../session/composer-routing';
+import { composerRoute, submitComposer } from '../core/loop/composer-routing';
 import { buildSystemPrompt } from '../prompts';
 import { buildMapContext, type AgentToolDeps } from '../tools';
-import { regionBounds } from '../../core/grid/rect';
+import type { ScriptSession } from '../tools/deps';
+import { drawShortlist, type JobShortlist } from '../tools/reading/shortlist';
+import { scriptSession } from './executor';
 import { jobLoopDeps } from './job-deps';
-import { screenText } from './screen';
+import { screenText } from './content-check';
 import type { SessionPort } from './session-port';
 
 export interface RunnerConfig {
   providerId: ProviderId; apiKey: string; model: string; customBaseUrl?: string;
   /** Ignored by every provider that is not region-split. */
   region?: ProviderRegion;
+  /** The armed key's stamp (`connection/connection-store.ts:AgentConnectionState.keyStamp`). */
+  keyStamp?: number;
+  /** The custom endpoint's answer stamp (`connection/connection-store.ts:AgentConnectionState.endpointAnswered`). */
+  endpointAnswered?: number;
   oversight: Oversight;
   effort?: string;
   /** The editor's display language, as the system prompt's `{uiLanguage}` fallback: the language to
@@ -48,7 +58,7 @@ export interface RunnerConfig {
   registry: RuleDispatcher;
   /** The session the runner reads its log from and publishes live parts to. */
   session: SessionPort;
-  /** How the armed key stands as an order arrives; a caller with none to report holds a pasted key. */
+  /** How the armed connection stands as words arrive; a caller with none to report holds a pasted key. */
   keyStanding?: () => KeyStanding;
 }
 
@@ -80,7 +90,7 @@ function suggestReply(
   const view = deriveView(log);
   const job = view.jobs[view.jobs.length - 1];
   const current = () => {
-    if (!job || session.log() !== log || session.isFiled(job.orderSeq) || isJobActive(log)) return false;
+    if (!job || session.log() !== log || isJobActive(log)) return false;
     const jobs = deriveView(log).jobs;
     return jobs[jobs.length - 1]?.orderSeq === job.orderSeq;
   };
@@ -97,22 +107,29 @@ function suggestReply(
 }
 
 export function createRunner(cfg: RunnerConfig): {
-  /** Takes typed text as an order, a note or an answer by the phase; nothing while the repair policy
-   *  refuses orders (`core/repair-policy.ts:ordersRefused`). */
+  /** Takes typed text by the phase: an order, a note for the running job, a gate's answer, or a
+   *  note that continues the held job. Nothing while the repair policy refuses words
+   *  (`core/view/repair-policy.ts:ordersRefused`). */
   send(text: string): void;
-  /** Files `text` again as a new order (Try again, Keep going), only while no job runs, since a send
-   *  then would be read as steering; nothing without a text. It is a repair, so no fault refuses it. */
-  resend(text: string | undefined): void;
-  stop(): void;
-  pause(): void;
-  /** Continues a paused job with no note (the panel's Resume button, as opposed to `send` with
-   *  typed text, which carries the note as a queued steer). */
+  /**
+   * Stops the running job: it is cut at once and held where it stands, no request or edit follows,
+   * and the edits made stay. `by` names a cause other than the user. Nothing where no job runs.
+   */
+  stop(by?: JobStopCause): void;
+  /** Ends the held job: it cannot be continued after. Nothing where no job is held. */
+  end(): void;
+  /**
+   * Continues the held job as the same job, with no note (`send` carries one): from a stop where
+   * it stopped, from a spent turn allowance with a new one, from an error at the turn that failed.
+   * Nothing where no job is held, while one runs, or while the policy refuses words. A held job
+   * whose map is no longer the open one is settled instead (`mapChanged`).
+   */
   resume(): void;
-  /** Sets the job of `orderSeq` aside: a held one settles as aborted first, then its record is
-   *  filed. A live job is left to `stop()` and only filed. */
-  setAside(orderSeq: number): void;
+  /** Settles the held job where the open map is not the one it was ordered on: it goes on nowhere
+   *  else. A running job watches its own map. */
+  mapChanged(): void;
   active(): boolean;
-  /** Ends a standing retry backoff early (the dock's countdown press); a no-op when none is
+  /** Ends a standing retry backoff early (the request cell's retry press); a no-op when none is
    *  pending. Never touches `withIdleTimeout`'s stream-idle bound or the summary idle bound: this
    *  is the retry ladder's own wait, and skipping it changes timing and nothing else. */
   retryNow(): void;
@@ -124,15 +141,55 @@ export function createRunner(cfg: RunnerConfig): {
   // Set beside `inflight` and cleared with it, so the two can never disagree about whether there is
   // a job whose connection this describes.
   let launched: LiveConnection | undefined;
+  // What the job on `log` works from across its launches: the materials drawn at its order and what
+  // its scripts keep. It lives in this page alone, so a job a reload held continues with neither.
+  let memory: { log: SessionLog; shortlist?: JobShortlist; script: ScriptSession } | undefined;
   // One sleeper per runner: a retryNow() press has no view of job boundaries, and skip() resolves
   // only a sleep pending at that moment.
   const sleeper = createSkippableSleeper();
   let cancelReply = () => {};
+  let unwatchHeld = () => {};
   const { session } = cfg;
+
+  /** Hands the notes queued on `log` back to the user once no loop is there to read them, so none
+   *  waits for another job. A log the session has replaced keeps its own. */
+  function handBackNotes(log: SessionLog): void {
+    if (session.log() === log) session.returnNotes(returnSteers(log));
+  }
+
+  /** Ends the job held on `log` because another map took its map's place. */
+  function endOffMap(log: SessionLog): void {
+    // The undo depth of another map says nothing of this job's edits, so the end records none.
+    append(log, { kind: 'jobEnd', outcome: 'aborted', stoppedBy: MAP_LEFT });
+  }
+
+  /** Keeps watching the map of a job that rests held, since no loop is left to see another map
+   *  take its place. */
+  function watchHeld(log: SessionLog, toolDeps: AgentToolDeps): void {
+    if (session.log() !== log || !deriveHold(log)) return;
+    unwatchHeld = toolDeps.onMapLeft?.(() => {
+      if (!inflight && session.log() === log && deriveHold(log)) endOffMap(log);
+    }) ?? (() => {});
+  }
+
+  /** Whether this page still holds what the job on `log` works from. */
+  function remembers(log: SessionLog): boolean {
+    return memory?.log === log;
+  }
 
   function launch(toolDeps: AgentToolDeps): void {
     cancelReply();
+    unwatchHeld();
+    unwatchHeld = () => {};
     const log = session.log();
+    // Every launch of a job works in the region its order records, whatever the page holds since.
+    const own = jobRegion(log);
+    if (own) toolDeps.getRegion = () => own;
+    // A continuation that found nothing kept starts the job's memory again, without a draw.
+    const kept = memory?.log === log ? memory : memory = { log, script: scriptSession('lead') };
+    if (kept.shortlist) toolDeps.shortlist = kept.shortlist;
+    // No script outlives the launch it ran in.
+    kept.script.running = false;
     const controller = new AbortController();
     abortController = controller;
     // A job owns the log it launched with. Replacing that log aborts the job before it can edit the
@@ -142,6 +199,11 @@ export function createRunner(cfg: RunnerConfig): {
     });
     // A job owns the map it launched on too: another map taking its place stops it, as Stop does.
     const unwatchMap = toolDeps.onMapLeft?.(() => controller.abort(MAP_LEFT)) ?? (() => {});
+    // The annotations go away once the job has an edit of its own on the map's history.
+    const layer = toolDeps.annotationsLayer;
+    const unwatchBuilt = layer
+      ? putAwayWhileBuilding(log, layer, () => hasJobCheckpoint(log) && toolDeps.getExecutor().historyDepth() > jobUndoFloor(log))
+      : () => {};
     const adapter = buildAdapter(cfg);
     const capabilities = modelCapabilities(cfg.providerId, cfg.model, cfg.customBaseUrl);
     const thinking = thinkingChoices(capabilities, cfg.providerId).find((choice) => thinkingChoiceKey(choice) === cfg.effort);
@@ -159,7 +221,7 @@ export function createRunner(cfg: RunnerConfig): {
     // write of the running job.
     const loopDeps: LoopDeps = Object.assign(jobLoopDeps({
       toolDeps, adapter, model: cfg.model, capabilities, thinking, system,
-      oversight: () => cfg.oversight, signal: controller.signal, log,
+      oversight: () => cfg.oversight, signal: controller.signal, log, script: kept.script,
       onChildProgress: (callId, p) => {
         if (session.log() === log) session.setChildLive(callId, p);
       },
@@ -167,6 +229,7 @@ export function createRunner(cfg: RunnerConfig): {
       // The user's words meet the export content check before any provider does.
       screen: (text: string) => screenText(text, cfg.uiLocale),
       sleep: sleeper.sleep,
+      failedOn: connectionStamp(cfg),
       // The turn as it arrives. Everything the panel shows while a turn is in flight comes through
       // here: the loop appends nothing until the turn closes, so without this the phase never
       // leaves `thinking`, the assistant's sentence appears only once it is finished, and a tool
@@ -192,6 +255,9 @@ export function createRunner(cfg: RunnerConfig): {
         if (abortController === controller) abortController = undefined;
         unwatchLog();
         unwatchMap();
+        unwatchBuilt();
+        watchHeld(log, toolDeps);
+        handBackNotes(log);
         // The loop clears the live parts on every path it takes itself; this covers the one it
         // does not, the stray throw caught above, which would otherwise leave a half-streamed turn
         // standing in the panel for the rest of the session.
@@ -199,40 +265,26 @@ export function createRunner(cfg: RunnerConfig): {
       });
   }
 
-  /**
-   * Settles a job no loop is running as aborted: a parked job, or an order with no end that a reload
-   * or a restored session left behind. `stop()`, `setAside()` and a removed key all end here.
-   */
-  function settleUnheld(): void {
-    const log = session.log();
-    if (!isJobActive(log)) return;
-    append(log, {
-      kind: 'jobEnd', outcome: 'aborted',
-      undoIndex: cfg.makeToolDeps().getExecutor().historyDepth(),
-    });
-  }
-
-  /**
-   * Pauses a job no loop is running by writing the hold directly, since no loop boundary will grant a
-   * request. The job stays resumable through `resumeLeftoverCalls`.
-   */
-  function parkUnheld(): void {
-    const log = session.log();
-    if (!isJobActive(log)) return;
-    const phase = derivePhase(log);
-    // A pause under an open gate would withhold the gate card the answer needs.
-    if (phase === 'paused' || phase === 'gated') return;
-    append(log, { kind: 'paused' });
-  }
-
-  /** Whether the policy refuses an order on `log` now; a filed record's incident counts as put down. */
-  function refuses(log: SessionLog): boolean {
+  /** Settles the job held on `log` where the open map is not the one its order names, and says
+   *  whether it did. This is all a session read from storage can tell; a job this page ran is
+   *  watched by `watchHeld`. */
+  function settleOffMap(log: SessionLog): boolean {
     const view = deriveView(log);
-    const filed = new Set(view.jobs.map((job) => job.orderSeq).filter((seq) => session.isFiled(seq)));
-    return ordersRefused(view, cfg.keyStanding?.() ?? KEY_HELD, filed);
+    const held = view.held ? view.current ?? view.jobs[view.jobs.length - 1] : undefined;
+    if (!held) return false;
+    const open = cfg.makeToolDeps().getState().template.id || undefined;
+    // A job whose order names no map cannot be told from this one.
+    if (held.mapId === undefined || held.mapId === open) return false;
+    endOffMap(log);
+    return true;
   }
 
-  /** Routes `trimmed` by the phase: an order, a steer, a resume note or a gate's answer. */
+  /** Whether the policy refuses typed words on `log` now. */
+  function refuses(log: SessionLog): boolean {
+    return ordersRefused(deriveView(log), cfg.keyStanding?.() ?? KEY_HELD);
+  }
+
+  /** Routes `trimmed` by the phase: an order, a steer, a gate's answer or a note that continues the held job. */
   function file(trimmed: string): void {
     const log = session.log();
     const phase = derivePhase(log);
@@ -245,8 +297,11 @@ export function createRunner(cfg: RunnerConfig): {
 
     if (route === 'order') {
       const toolDeps = cfg.makeToolDeps();
+      // Drawn once when the order is filed: the order reads it and the job's scripts and helpers build from the same draw.
+      memory = { log, shortlist: drawShortlist(), script: scriptSession('lead') };
+      toolDeps.shortlist = memory.shortlist;
       const mapContext = buildMapContext(toolDeps.getState(), toolDeps.getRegion(), toolDeps);
-      const region = regionBounds(toolDeps.getRegion());
+      const region = orderRegion(toolDeps.getRegion());
       // The map the order is filed against, stamped at submission for the panel's rollback guard.
       const mapId = toolDeps.getState().template.id;
       const result = submitComposer(log, phase, trimmed, {
@@ -256,45 +311,52 @@ export function createRunner(cfg: RunnerConfig): {
       return;
     }
 
-    const result = submitComposer(log, phase, trimmed);
+    // Words typed to a job another map has replaced start an order on the open map.
+    if (route === 'resume-note' && settleOffMap(log)) { file(trimmed); return; }
+
+    const result = submitComposer(log, phase, trimmed, remembers(log) ? undefined : { memoryLost: true });
     if (result.route === 'resume-note') launch(cfg.makeToolDeps());
+    // A phase that reads as working with no loop behind it has nothing to read a note.
+    else if (!inflight) handBackNotes(log);
   }
 
   const runner: ReturnType<typeof createRunner> = {
-    resend(text: string | undefined): void {
-      if (text === undefined || inflight || text.trim() === '') return;
-      file(text.trim());
-    },
     send(text: string): void {
       const trimmed = text.trim();
       if (trimmed === '' || refuses(session.log())) return;
       file(trimmed);
     },
-    stop(): void {
+    stop(by?: JobStopCause): void {
       cancelReply();
-      // A job no loop is running is settled directly, including one held when its key is removed.
-      if (!inflight) { settleUnheld(); return; }
-      abortController?.abort();
-    },
-    pause(): void {
-      // With no loop, the hold is written here rather than requested.
-      if (!inflight) { parkUnheld(); return; }
+      if (inflight) { abortController?.abort(by); return; }
+      // An order no loop took up is held like any other stop, written here.
       const log = session.log();
-      // Never over an open gate: a gate appended from a promise can precede the frame that hides
-      // Pause, and a pause under it would leave `awaitGate` waiting with no question on screen.
-      if (pendingGate(log)) return;
-      if (isJobActive(log)) append(log, { kind: 'pauseRequested' });
+      if (isJobActive(log)) append(log, { kind: 'paused', ...(by ? { by } : {}) });
+    },
+    end(): void {
+      if (inflight) return;
+      const log = session.log();
+      const hold = deriveHold(log);
+      if (!hold || settleOffMap(log)) return;
+      cancelReply();
+      unwatchHeld();
+      unwatchHeld = () => {};
+      append(log, {
+        kind: 'jobEnd', outcome: 'aborted',
+        undoIndex: cfg.makeToolDeps().getExecutor().historyDepth(),
+        // A job a reload or a removed key stopped keeps that cause on its record.
+        ...(hold.by ? { stoppedBy: hold.by } : {}),
+      });
     },
     resume(): void {
       if (inflight) return;
       const log = session.log();
-      if (derivePhase(log) !== 'paused') return;
-      append(log, { kind: 'resumed' });
+      if (!deriveHold(log) || refuses(log) || settleOffMap(log)) return;
+      append(log, { kind: 'resumed', ...(remembers(log) ? {} : { memoryLost: true as const }) });
       launch(cfg.makeToolDeps());
     },
-    setAside(orderSeq: number): void {
-      if (!inflight) settleUnheld();
-      session.fileAway(orderSeq);
+    mapChanged(): void {
+      if (!inflight) settleOffMap(session.log());
     },
     active(): boolean {
       return inflight !== undefined;

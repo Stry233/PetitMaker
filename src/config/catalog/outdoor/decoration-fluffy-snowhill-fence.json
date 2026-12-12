@@ -2,13 +2,14 @@
   "id": "decoration-fluffy-snowhill-fence",
   "category": "outdoor",
   "name": {
-    "en": "Fluffy Snowhill Fence",
+    "en": "Fluffy Snowdrift Wall",
     "zh": "绒绒雪丘围墙",
-    "ja": "モフモフの雪の丘の塀",
+    "ja": "ふわふわ雪山の塀",
+    "ko": "폭신폭신 눈 언덕 담장",
     "ru": "Ограда «Пушистый сугроб»",
-    "fr": "Mur colline de neige duveteuse",
+    "fr": "Clôture colline de neige duveteuse",
     "th": "กำแพงเนินหิมะนุ่มฟู",
-    "id": "Fluffy Snowhill Fence"
+    "id": "Fluffy Snowdrift Wall"
   },
   "icon": "decoration-fluffy-snowhill-fence",
   "width": 1,
@@ -37,6 +38,11 @@
     "part": "fence",
     "series": "fluffy-snow"
   },
+  "aliases": [
+    "Fluffy Snowhill Fence",
+    "モフモフの雪の丘の塀",
+    "Mur colline de neige duveteuse"
+  ],
   "mainColors": [
     "blue"
   ],

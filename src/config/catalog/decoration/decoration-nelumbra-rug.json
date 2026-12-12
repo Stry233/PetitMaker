@@ -5,6 +5,7 @@
     "en": "Nelumbra Rug",
     "zh": "裁荷地毯",
     "ja": "ハスの葉のラグ",
+    "ko": "연꽃 러그",
     "ru": "Ковёр «Нелумбра»",
     "fr": "Tapis nelumbra",
     "th": "พรมลายบัวตัด",
@@ -13,7 +14,7 @@
   "icon": "decoration-nelumbra-rug",
   "width": 2,
   "height": 2,
-  "loadValue": 200,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

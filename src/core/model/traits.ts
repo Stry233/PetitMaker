@@ -1,4 +1,5 @@
 import type { CatalogItem, PlacementTrait, StandingSurface } from './types';
+import type { JoinReach } from './fence-joins';
 import { TERRAIN_GRID_OFFSET } from '../grid/grid-convert';
 
 /** Whether a catalog item carries a placement trait of the given type. The one shared
@@ -40,6 +41,11 @@ export const isPlantRole = (role: CategoryRole | undefined): boolean => role ===
 
 /** Whether a role's items are structures, lived in or serving. */
 export const isStructureRole = (role: CategoryRole | undefined): boolean => role === 'home' || role === 'amenity';
+
+/** Whether the item is a plant's young stage (`plant.stage`): a person places it, and no pool an
+ *  engine draws from on its own holds it, so a generator, a planting or a set never lays one where it
+ *  means a tree. False for a missing item. */
+export const isYoungPlant = (item: CatalogItem | undefined | null): boolean => !!item?.plant?.stage;
 
 /** Whether the item is a surface coating; false for a missing item. */
 export const isCoatingItem = (item: CatalogItem | undefined | null): boolean => !!item && isCoating(item);
@@ -118,6 +124,19 @@ export const joinsSameItem = (item: CatalogItem | undefined | null): boolean => 
 /** Whether a joining fence joins its four side neighbours alone, never a diagonal one (`joinsSameItem`'s
  *  `sidesOnly`); false for any other item. */
 export const joinsSidesOnly = (item: CatalogItem | undefined | null): boolean => findTrait(item, 'joinsSameItem')?.sidesOnly === true;
+
+/** The join family an item belongs to, named by the fence whose run it is part of: its own id for a
+ *  joining fence (`joinsSameItem`), the fence a fixed piece names (`joinsAtEnds`); undefined for an
+ *  item that takes no part in joins. Members of one family join where they meet. */
+export const joinFamily = (item: CatalogItem | undefined | null): string | undefined =>
+  !item ? undefined : joinsSameItem(item) ? item.id : findTrait(item, 'joinsAtEnds')?.item;
+
+/** Where a member of a join family joins (`core/model/fence-joins.ts:JoinReach`); undefined for an
+ *  item that takes no part in joins. */
+export const joinReach = (item: CatalogItem | undefined | null): JoinReach | undefined =>
+  !item ? undefined
+    : joinsSameItem(item) ? (joinsSidesOnly(item) ? 'sides' : 'around')
+      : hasTrait(item, 'joinsAtEnds') ? 'ends' : undefined;
 
 /** Whether the item is a crossing: a bridge or a ramp, which detects its own site and may stand over coatings. */
 export const isCrossing = (item: CatalogItem | undefined | null): boolean => isBridge(item) || isRamp(item);

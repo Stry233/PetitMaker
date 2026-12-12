@@ -1,0 +1,38 @@
+{
+  "id": "tree-apple-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Apple Sapling",
+    "zh": "苹果树苗",
+    "ja": "リンゴの苗木",
+    "ko": "사과 나무 묘목",
+    "ru": "Росток яблони",
+    "th": "ต้นกล้าแอปเปิล",
+    "id": "Apple Seedling",
+    "fr": "Pousse de pommier"
+  },
+  "icon": "tree-apple-sapling",
+  "iconColor": "#8e8d49",
+  "width": 1,
+  "height": 1,
+  "loadValue": 375,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-apple",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

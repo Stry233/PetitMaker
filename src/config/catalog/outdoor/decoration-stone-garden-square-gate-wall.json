@@ -5,6 +5,7 @@
     "en": "Stone Garden Square Gate Wall",
     "zh": "石园方门墙",
     "ja": "石庭の門塀",
+    "ko": "돌 정원 사각문 담장",
     "ru": "Стена с воротами «Сад камней»",
     "fr": "Mur de porte carrée jardin de pierre",
     "th": "ผนังประตูทรงเหลี่ยมสวนหิน",
@@ -27,6 +28,10 @@
       "type": "coatingSupport"
     },
     {
+      "type": "joinsAtEnds",
+      "item": "outdoor-stone-garden-basic-wall"
+    },
+    {
       "type": "groundZones",
       "onGrass": true,
       "onSand": true,
@@ -36,6 +41,10 @@
   "furnishing": {
     "part": "fence",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 140,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

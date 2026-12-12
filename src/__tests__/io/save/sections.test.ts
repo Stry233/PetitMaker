@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest';
-import { carrying, serializeWithSections, sectionSizeFormats, verifyIntegrity, type ExportJsonOptions, type SectionKey } from '../../../io/save/sections';
+import { carrying, serializeWithSections, sectionSizeFormats, type ExportJsonOptions, type SectionKey } from '../../../io/save/sections';
+import { verifyIntegrity } from '../../../io/save/manifest';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
 import { makeState, makeExecutor } from '../../_support/map-state';
 import { roundLoad } from '../../../core/model/load';
 import { catalogLoadValue } from '../../../state/catalog';
+import { SHOP_CURRENCIES } from '../../../config/catalog/shop-currencies';
+import { soldItem, soldSets, unpricedItem } from '../../_support/shop-items';
 import { placedLoad } from '../../../state/map-stats';
 import { CommandType, TerrainType } from '../../../core/model/types';
-import type { PersistedCamera } from '../../../io/save/format';
+import { MAP_FILE_FORMAT, type PersistedCamera } from '../../../io/save/format';
 import { applyOptionalSections } from '../../../io/import/sections-restore';
 import { defaultConfig } from '../../../tools/generation/recipe';
 import { exportable } from '../../_support/exportable';
@@ -28,6 +31,18 @@ function edited() {
 }
 
 describe('serializeWithSections', () => {
+  it('[FILE-42] opens an exported map file with the format marker a blueprint file and a planet file open with, which a plain save record lacks', () => {
+    const s = edited();
+    const out = JSON.parse(serializeWithSections(exportable(s), { ...BASE }));
+    expect(Object.keys(out).slice(0, 2)).toEqual(['format', 'version']);
+    expect(out.format).toBe(MAP_FILE_FORMAT);
+    expect(JSON.parse(serialize(s))).not.toHaveProperty('format');
+    // The marker changes nothing of what the file opens as.
+    const { format: _format, manifest: _manifest, ...unmarked } = out;
+    const cellsOf = (file: object): string => JSON.parse(serialize(deserialize(JSON.stringify(file), s.template))).cells;
+    expect(cellsOf(out)).toBe(cellsOf(unmarked));
+  });
+
   it('no options ≈ plain serialize + manifest (loads with today\'s loader)', () => {
     const s = edited();
     const out = JSON.parse(serializeWithSections(exportable(s), { ...BASE }));
@@ -260,5 +275,40 @@ describe('a sectioned save, exported and opened again', () => {
     // The stroke is one undo entry, so a single undo reverts every painted cell, including the last (x=6, y=3).
     expect(back.cells[3]![6]!.terrain).toBeNull();
     expect(back.cells[3]![2]!.terrain).toBeNull();
+  });
+
+  it('[FILE-41] carries what the map costs at the shops, one total per currency: priced items by their count, a road and a set once, the rest counted as unpriced', () => {
+    const [main, second] = SHOP_CURRENCIES;
+    const [priced, other, road, unpriced] = [soldItem(main.id), soldItem(second.id), soldItem(main.id, true), unpricedItem()];
+    const inSet = soldSets()[0]!;
+    const set = inSet[0]!.shopPrice!;
+    const s = makeState();
+    const put = (id: string, catalogId: string, x: number, y: number) => s.objects.set(id, { id, catalogId, position: { x, y }, rotation: 0, elevation: 0 });
+    put('a', priced.id, 2, 2); put('b', priced.id, 6, 2); put('c', unpriced.id, 10, 2); put('d', other.id, 14, 2);
+    for (let x = 0; x < 8; x++) put(`r${x}`, road.id, x, 10);
+    put('p', inSet[0]!.id, 2, 14); put('q', inSet[1]!.id, 4, 14); put('q2', inSet[1]!.id, 6, 14);
+    const sums = new Map<string, number>();
+    const add = (currency: string, amount: number) => sums.set(currency, (sums.get(currency) ?? 0) + amount);
+    add(main.id, 2 * priced.shopPrice!.amount + road.shopPrice!.amount); add(second.id, other.shopPrice!.amount); add(set.currency, set.amount);
+    const totals = SHOP_CURRENCIES.flatMap((c) => (sums.has(c.id) ? [{ amount: sums.get(c.id)!, currency: c.name }] : []));
+    expect(statsOf(s).cost).toEqual({ totals, unpriced: 1 });
+
+    const info = JSON.parse(serializeWithSections(exportable(s), { ...BASE, carry: with_(['catalog']) })).catalogInfo;
+    expect(info[priced.id].shopPrice).toEqual({ amount: priced.shopPrice!.amount, currency: main.name });
+    expect(info[other.id].shopPrice).toEqual({ amount: other.shopPrice!.amount, currency: second.name });
+    expect(info[road.id].shopPrice).toEqual({ amount: road.shopPrice!.amount, currency: main.name });
+    expect(info[inSet[0]!.id].shopPrice).toEqual({ amount: set.amount, currency: SHOP_CURRENCIES.find((c) => c.id === set.currency)!.name, set: set.set });
+    expect(info[inSet[1]!.id].shopPrice).toEqual(info[inSet[0]!.id].shopPrice);
+    expect('shopPrice' in info[unpriced.id]).toBe(false);
+  });
+
+  it('[FILE-41] writes the same map whether or not the cost is carried, and opens a file that carries it', () => {
+    const priced = soldItem(SHOP_CURRENCIES[0].id);
+    const s = makeState();
+    s.objects.set('a', { id: 'a', catalogId: priced.id, position: { x: 2, y: 2 }, rotation: 0, elevation: 0 });
+    const withCost = serializeWithSections(exportable(s), { ...BASE, carry: with_(['stats', 'catalog']) });
+    const without = serializeWithSections(exportable(s), BASE);
+    expect(JSON.parse(withCost).objects).toEqual(JSON.parse(without).objects);
+    expect([...deserialize(withCost, s.template).objects.values()]).toEqual([...deserialize(without, s.template).objects.values()]);
   });
 });

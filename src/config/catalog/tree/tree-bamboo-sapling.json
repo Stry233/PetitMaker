@@ -1,0 +1,37 @@
+{
+  "id": "tree-bamboo-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Bamboo Sapling",
+    "zh": "竹子苗",
+    "ja": "竹の苗",
+    "ko": "대나무 묘목",
+    "ru": "Росток бамбука",
+    "th": "ต้นกล้าไม้ไผ่",
+    "id": "Bamboo Sapling",
+    "fr": "Germe de bambou"
+  },
+  "icon": "tree-bamboo-sapling",
+  "iconColor": "#93a252",
+  "width": 1,
+  "height": 1,
+  "loadValue": 400,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-bamboo",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

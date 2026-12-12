@@ -5,6 +5,7 @@
     "en": "Koin Bank",
     "zh": "锦鲤存钱罐",
     "ja": "ニシキゴイの貯金箱",
+    "ko": "비단잉어 저금통",
     "ru": "Копилка «Кои»",
     "fr": "Tirelire carpe koï",
     "th": "กระปุกออมสินปลาคาร์ป",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "shopPrice": {
+    "amount": 25,
+    "currency": "omniVoucher"
   },
   "mainColors": [
     "white",

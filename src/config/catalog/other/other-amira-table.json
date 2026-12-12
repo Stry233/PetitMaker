@@ -4,9 +4,10 @@
   "name": {
     "en": "Amira Table",
     "zh": "阿咪啦~牌桌",
-    "ja": "アミラ〜カードテーブル",
+    "ja": "アルミフカードのテーブル",
+    "ko": "아미라~ 카드 테이블",
     "ru": "Карточный стол «Амира»",
-    "fr": "Table d'Amila",
+    "fr": "Table Amira",
     "th": "โต๊ะการ์ดอะมีร่า~",
     "id": "Amira Table"
   },
@@ -35,6 +36,14 @@
   ],
   "furnishing": {
     "part": "workbench"
+  },
+  "aliases": [
+    "アミラ〜カードテーブル",
+    "Table d'Amila"
+  ],
+  "shopPrice": {
+    "amount": 800,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "blue",

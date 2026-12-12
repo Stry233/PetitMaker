@@ -5,6 +5,7 @@
     "en": "Mysterious Scholar's Desk",
     "zh": "神秘学者书桌",
     "ja": "神秘学者のデスク",
+    "ko": "신비한 학자의 책상",
     "ru": "Письменный стол мистика",
     "fr": "Bureau du mystérieux érudit",
     "th": "โต๊ะหนังสือนักวิชาการศาสตร์ลึกลับ",
@@ -13,7 +14,7 @@
   "icon": "furniture-mysterious-scholars-desk",
   "width": 2,
   "height": 1,
-  "loadValue": 170.7,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -39,6 +40,10 @@
   ],
   "furnishing": {
     "part": "desk"
+  },
+  "shopPrice": {
+    "amount": 610,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

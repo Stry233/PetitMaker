@@ -6,10 +6,11 @@
     "en": "Orange Goal Decal",
     "zh": "橙色终点格印花",
     "ja": "ゴールマス（オレンジ）",
+    "ko": "주황색 종점 무늬",
     "ru": "Оранжевый паттерн «Финиш»",
-    "th": "ลายพิมพ์ช่องจุดหมายสีส้ม",
+    "th": "ลายช่องจุดหมาย (สีส้ม)",
     "id": "Orange Goal Decal",
-    "fr": "Imprimé but orange"
+    "fr": "Motif but orange"
   },
   "color": "#e5bd78",
   "width": 1,
@@ -30,5 +31,14 @@
     "kind": "image",
     "image": "print-flight-orange-goal",
     "repeat": 1
+  },
+  "aliases": [
+    "ลายพิมพ์ช่องจุดหมายสีส้ม",
+    "Imprimé but orange"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

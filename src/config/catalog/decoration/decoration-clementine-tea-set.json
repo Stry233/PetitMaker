@@ -5,6 +5,7 @@
     "en": "Clementine Tea Set",
     "zh": "橘子茶壶组",
     "ja": "オレンジのティーセット",
+    "ko": "오렌지 티 세트",
     "ru": "Чайный сервиз «Мандарин»",
     "fr": "Service à thé clémentine",
     "th": "ชุดน้ำชาลายส้ม",
@@ -13,7 +14,7 @@
   "icon": "decoration-clementine-tea-set",
   "width": 1,
   "height": 1,
-  "loadValue": 138.3,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 210,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

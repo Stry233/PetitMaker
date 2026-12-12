@@ -4,7 +4,8 @@
   "name": {
     "en": "Two-Tone Potted Mooncycle Roses",
     "zh": "双色月季盆栽",
-    "ja": "2色のバラの鉢植え",
+    "ja": "2色のコウシンバラの鉢植え",
+    "ko": "투톤 월계화 화분",
     "ru": "Двухцветная композиция из чайных роз",
     "fr": "Pot de roses lunaires deux couleurs",
     "th": "กระถางกุหลาบจันทราสองสี",
@@ -13,7 +14,7 @@
   "icon": "greenery-two-tone-potted-mooncycle-roses",
   "width": 1,
   "height": 1,
-  "loadValue": 293.7,
+  "loadValue": 300,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "2色のバラの鉢植え"
+  ],
   "mainColors": [
     "purple",
     "brown"

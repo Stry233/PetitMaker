@@ -5,8 +5,9 @@
     "en": "General Store Shelf",
     "zh": "小卖部货架",
     "ja": "売店の収納棚",
+    "ko": "매점 진열대",
     "ru": "Полка для магазина",
-    "fr": "Étagère Épicerie de quartier",
+    "fr": "Étagère d'épicerie de quartier",
     "th": "ชั้นวางของร้านของชำ",
     "id": "General Store Shelf"
   },
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "shelf",
     "series": "general-store"
+  },
+  "aliases": [
+    "Étagère Épicerie de quartier"
+  ],
+  "shopPrice": {
+    "amount": 520,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

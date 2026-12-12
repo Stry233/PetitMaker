@@ -5,6 +5,7 @@
     "en": "Supermarket Shopping Cart",
     "zh": "超市购物手推车",
     "ja": "スーパーのショッピングカート",
+    "ko": "마트 쇼핑 카트",
     "ru": "Тележка для супермаркета",
     "fr": "Chariot de supermarché",
     "th": "รถเข็นซูเปอร์มาร์เก็ต",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "ornament",
     "series": "supermarket"
+  },
+  "shopPrice": {
+    "amount": 290,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

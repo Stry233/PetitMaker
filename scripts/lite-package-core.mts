@@ -44,6 +44,7 @@ export function validateLiteEntries(entries: LiteEntries, host: LiteHostId = DEF
     if (!ALLOWED_EXTENSIONS.has(extname(name))) throw new Error(`Unsupported Lite file: ${name}`);
     if (/worker|onnx|tesseract|tensorflow|neural/i.test(name)) throw new Error(`Unsupported Lite runtime: ${name}`);
     if (rules.picturesOnlyRemoteFolder && name.startsWith(REMOTE_FOLDER) && !REMOTE_FILE.test(name)) throw new Error(`${REMOTE_FOLDER} holds only pictures, since the container may serve it from afar: ${name}`);
+    if (!rules.fontFiles && /\.woff2?$/i.test(name)) throw new Error(`This host's package carries no font file, which its size limit has no room for: ${name}`);
     refuseOtherPlatforms(`The file name ${name}`, name, host);
     const bytes = entries[name]!.length;
     if (rules.maxScriptBytes !== null && name.endsWith('.js') && bytes > rules.maxScriptBytes) throw new Error(`Lite ${name} is ${bytes} bytes, over the ${byteLimit(rules.maxScriptBytes)} script limit`);

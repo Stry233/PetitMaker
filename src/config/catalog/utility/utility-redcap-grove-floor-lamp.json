@@ -5,6 +5,7 @@
     "en": "Redcap Grove Floor Lamp",
     "zh": "红伞之森落地灯",
     "ja": "赤キノコの森のフロアライト",
+    "ko": "붉은 우산숲 플로어 램프",
     "ru": "Торшер «Алая сень»",
     "fr": "Lampe bosquet des chapeaux rouges",
     "th": "โคมไฟตั้งพื้นผืนป่าในร่มแดง",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "floor-lamp",
     "series": "redcap-grove"
+  },
+  "shopPrice": {
+    "amount": 2100,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

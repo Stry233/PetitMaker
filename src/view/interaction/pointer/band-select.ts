@@ -1,9 +1,10 @@
 /**
- * The Ctrl rubber band. A Ctrl-held press arms it regardless of what is under the pointer (an
- * object still toggles on press, but Ctrl never arms a move); it activates once the drag clears
- * the pressing pointer's drag threshold, and releasing Ctrl mid-drag does not cancel it: nothing
- * re-reads the modifier once armed. Only the drawn rect updates per move; membership is resolved
- * once, on release.
+ * The rubber band. A Ctrl-held press arms it regardless of what is under the pointer (an
+ * object still toggles on press, but Ctrl never arms a move), and so does a mouse press held still
+ * where its drag would only pan; it activates once the drag clears the pressing pointer's drag
+ * threshold, and releasing Ctrl mid-drag does not cancel it: nothing re-reads the modifier once
+ * armed. Only the drawn rect and the size it hands up (`gesture-channel.ts:showDragSize`) update per
+ * move; membership is resolved once, on release.
  */
 import type { MacroCoord } from '../../../core/model/types';
 import { useEditorStore } from '../../../state/store';
@@ -12,6 +13,7 @@ import { cellUnder } from '../../../core/grid/pointer';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { travelledPast } from '../../../platform/input/gesture-timing';
 import { macroRect, objectsInBand } from '../marquee';
+import { showDragSize } from './gesture-channel';
 
 export class BandSelect {
   armed = false;
@@ -41,7 +43,9 @@ export class BandSelect {
     }
     const bandView = getActiveView();
     if (this.active && bandView && this.startMacro) {
-      bandView.overlay.showBand(macroRect(this.startMacro, cellUnder(bandView.projection, x, y, PLACEMENT_GRID)));
+      const rect = macroRect(this.startMacro, cellUnder(bandView.projection, x, y, PLACEMENT_GRID));
+      bandView.overlay.showBand(rect);
+      showDragSize({ x, y, w: rect.w, h: rect.h });
     }
     return true;
   }
@@ -83,5 +87,6 @@ export class BandSelect {
     this.armed = false;
     this.active = false;
     this.startMacro = null;
+    showDragSize(null);
   }
 }

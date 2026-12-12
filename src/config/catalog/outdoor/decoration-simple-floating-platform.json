@@ -5,6 +5,7 @@
     "en": "Simple Floating Platform",
     "zh": "简易浮板",
     "ja": "水上用簡易足場",
+    "ko": "간이 부유판",
     "ru": "Простая плавучая платформа",
     "fr": "Planche flottante simple",
     "th": "กระดานลอยน้ำแบบง่าย",
@@ -32,6 +33,10 @@
   ],
   "furnishing": {
     "part": "on-water"
+  },
+  "shopPrice": {
+    "amount": 520,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

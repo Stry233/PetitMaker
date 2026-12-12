@@ -5,10 +5,11 @@
     "en": "Radiant Star Campfire",
     "zh": "灿烂星篝火",
     "ja": "輝く星の焚き火",
+    "ko": "찬란한 별 모닥불",
     "ru": "Звёздный костёр",
     "fr": "Feu de joie étoile radieuse",
     "th": "กองไฟประกายดาว",
-    "id": "Radiant Star Bonfire"
+    "id": "Radiant Star Campfire"
   },
   "icon": "decoration-radiant-star-campfire",
   "width": 1,
@@ -37,6 +38,9 @@
     "part": "hearth",
     "series": "radiant-star"
   },
+  "aliases": [
+    "Radiant Star Bonfire"
+  ],
   "mainColors": [
     "brown",
     "orange"

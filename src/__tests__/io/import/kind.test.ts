@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { classifyImportFile } from '../../../io/import/kind';
 import { writePlanetFile } from '../../../io/save/planet-codec';
 import { serialize } from '../../../io/save/json-codec';
+import { carrying, serializeWithSections } from '../../../io/save/sections';
+import { exportable } from '../../_support/exportable';
 import { createGrid } from '../../../core/model/grid-model';
 import { MAP_TEMPLATES } from '../../../config/maps';
 import { planetFixture } from '../../_support/planet';
@@ -12,7 +14,8 @@ const isoBox = (type: string, brand = '') => bytes([0, 0, 0, 0x20], type, brand,
 const file = (content: BlobPart, name: string, type = '') => new File([content], name, { type });
 
 const HEXIA = MAP_TEMPLATES['hexia']!;
-const mapJson = () => serialize({ template: HEXIA, cells: createGrid(HEXIA), objects: new Map(), objectsVersion: 0, cellsVersion: 0, lockedLayers: new Set() });
+const emptyMap = () => ({ template: HEXIA, cells: createGrid(HEXIA), objects: new Map(), objectsVersion: 0, cellsVersion: 0, lockedLayers: new Set<number>() });
+const mapJson = () => serialize(emptyMap());
 
 describe('import file kinds', () => {
   it('[FILE-28] reads MP4, QuickTime and Matroska containers by their first bytes', async () => {
@@ -39,6 +42,17 @@ describe('import file kinds', () => {
     expect(await classifyImportFile(file(planet, 'Bay.txt'))).toBe('planet');
     expect(await classifyImportFile(file(`﻿  ${planet}`, 'Bay'))).toBe('planet');
     expect(await classifyImportFile(file(mapJson(), 'garden.json'))).toBe('map');
+  });
+
+  it('[FILE-42] tells an exported map file by its format, whatever the file is called, and a file without one as before', async () => {
+    const exported = serializeWithSections(exportable(emptyMap()), { carry: carrying(), pretty: true });
+    expect(await classifyImportFile(file(exported, 'garden.json'))).toBe('map');
+    expect(await classifyImportFile(file(exported, 'garden.txt'))).toBe('map');
+    expect(await classifyImportFile(file(exported, 'garden'))).toBe('map');
+    // A save without the marker is a map by its name or type alone, as every file written so far.
+    expect(await classifyImportFile(file(mapJson(), 'garden.json'))).toBe('map');
+    expect(await classifyImportFile(file(mapJson(), 'garden', 'application/json'))).toBe('map');
+    expect(await classifyImportFile(file(mapJson(), 'garden.txt'))).toBe('unknown');
   });
 
   it('leaves a JSON file that only mentions the planet format to the map reader', async () => {

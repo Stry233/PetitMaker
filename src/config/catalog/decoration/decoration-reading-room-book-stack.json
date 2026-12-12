@@ -5,9 +5,10 @@
     "en": "Reading Room Book Stack",
     "zh": "阅读室书堆",
     "ja": "読書室の本の山",
+    "ko": "독서실 책더미",
     "ru": "Стопка книг «Читальный зал»",
-    "fr": "Pile de livres salle de lecture",
-    "th": "กองหนังสือในห้องอ่านหนังสือ",
+    "fr": "Pile de livres de salle de lecture",
+    "th": "กองหนังสือห้องอ่านหนังสือ",
     "id": "Reading Room Book Stack"
   },
   "icon": "decoration-reading-room-book-stack",
@@ -44,6 +45,10 @@
     "part": "ornament",
     "series": "reading-room"
   },
+  "aliases": [
+    "Pile de livres salle de lecture",
+    "กองหนังสือในห้องอ่านหนังสือ"
+  ],
   "mainColors": [
     "white"
   ],

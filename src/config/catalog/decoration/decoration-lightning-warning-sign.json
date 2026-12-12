@@ -5,7 +5,8 @@
     "en": "Lightning Warning Sign",
     "zh": "小心雷电路牌",
     "ja": "雷注意の標識",
-    "ru": "Табличка «Осторожно, молния!»",
+    "ko": "낙뢰 주의 표지판",
+    "ru": "Табличка «Осторожно<COMMA> молния!»",
     "fr": "Panneau « Attention à la foudre »",
     "th": "ป้ายให้ระวังฟ้าผ่า",
     "id": "Lightning Warning Sign"
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "Табличка «Осторожно, молния!»"
+  ],
   "mainColors": [
     "grey"
   ]

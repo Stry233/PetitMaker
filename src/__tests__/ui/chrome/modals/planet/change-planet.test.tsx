@@ -13,7 +13,7 @@ import { MAX_IMPORT_BYTES } from '../../../../../io/save/limits';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, act, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
 import { ChangePlanetModal } from '../../../../../ui/chrome/modals/planet/ChangePlanetModal';
-import { I18nProvider } from '../../../../../i18n/context';
+import { I18nProvider, translateFor } from '../../../../../i18n/context';
 import { useEditorStore } from '../../../../../state/store';
 import { CommandExecutor } from '../../../../../core/commands/command-executor';
 import { createDefaultRegistry } from '../../../../../rules';
@@ -159,7 +159,7 @@ describe('the planet list', () => {
     act(() => { bay = saved(); });
     fireEvent.click(screen.getByTestId(`planet-${bay.entryId}`));
     expect(previewName()).toBe('Bay');
-    expect(screen.getAllByText('3 × 2 chunks').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(translateFor('en', 'planet.chunks', { w: 3, h: 2 })).length).toBeGreaterThan(0);
   });
 
   it('keeps a row for the current planet once its saved entry is deleted', async () => {
@@ -601,13 +601,13 @@ describe('the start step', () => {
     await ready();
   });
 
-  it('says on each fresh start that the build will not come along, and says nothing where the map holds none', async () => {
+  it('notes on each fresh start that the build is lost, and notes nothing where the map holds none', async () => {
     const w = world();
     paint(w.executor, 40);
     const view = show();
     toStart();
-    expect(within(originalOption()).getByTestId('picture-note').textContent).toBe('Your build will not come along');
-    expect(within(flatOption()).getByTestId('picture-note').textContent).toBe('Your build will not come along');
+    expect(within(originalOption()).getByTestId('picture-note').textContent).toBe(translateFor('en', 'planet.build_stays'));
+    expect(within(flatOption()).getByTestId('picture-note').textContent).toBe(translateFor('en', 'planet.build_stays'));
     expect(within(carryOption()).queryByTestId('picture-note')).toBeNull();
     await ready();
     view.unmount();
@@ -744,7 +744,7 @@ describe('the start step', () => {
     const lost = transferPreviewOf(currentEditor()!.state, bay.template).dropped.length;
     expect(lost).toBeGreaterThan(1);
     const count = within(carryOption()).getByTestId('planet-dropped');
-    expect(count.textContent).toBe(`${lost} cells left behind`);
+    expect(count.textContent).toBe(translateFor('en', 'planet.cells_dropped', { n: lost }));
     expect(carryOption().getAttribute('aria-describedby')).toBe(count.id);
     expect(within(flatOption()).queryByTestId('planet-dropped')).toBeNull();
   });

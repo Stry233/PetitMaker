@@ -1,0 +1,37 @@
+{
+  "id": "tree-mango-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Mango Sapling",
+    "zh": "芒果树苗",
+    "ja": "マンゴーの苗木",
+    "ko": "망고나무 묘목",
+    "ru": "Росток мангового дерева",
+    "th": "ต้นกล้ามะม่วง",
+    "id": "Mango Sapling",
+    "fr": "Pousse de manguier"
+  },
+  "icon": "tree-mango-sapling",
+  "iconColor": "#888c4d",
+  "width": 1,
+  "height": 1,
+  "loadValue": 350,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-mango",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

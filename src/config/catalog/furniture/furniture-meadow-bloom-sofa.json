@@ -4,7 +4,8 @@
   "name": {
     "en": "Meadow Bloom Sofa",
     "zh": "草野小花沙发",
-    "ja": "草原の小花ソファ",
+    "ja": "草原のブルームソファ",
+    "ko": "초원의 꽃 소파",
     "ru": "Диван «Полевые цветы»",
     "fr": "Canapé fleuraison des prairies",
     "th": "โซฟาดอกไม้ในทุ่งหญ้า",
@@ -13,7 +14,7 @@
   "icon": "furniture-meadow-bloom-sofa",
   "width": 2,
   "height": 1,
-  "loadValue": 186.3,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "bench"
   },
+  "aliases": [
+    "草原の小花ソファ"
+  ],
   "mainColors": [
     "brown"
   ],

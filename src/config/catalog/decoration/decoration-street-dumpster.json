@@ -4,11 +4,12 @@
   "name": {
     "en": "Street Dumpster",
     "zh": "街头垃圾箱",
-    "ja": "街のゴミ箱",
+    "ja": "街中のダンプスター",
+    "ko": "길거리 쓰레기통",
     "ru": "Уличный мусорный бак",
     "fr": "Poubelle de rue",
     "th": "ถังขยะริมทาง",
-    "id": "Street Trash Can"
+    "id": "Street Dumpster"
   },
   "icon": "decoration-street-dumpster",
   "width": 1,
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "bin",
     "series": "street"
+  },
+  "aliases": [
+    "街のゴミ箱",
+    "Street Trash Can"
+  ],
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

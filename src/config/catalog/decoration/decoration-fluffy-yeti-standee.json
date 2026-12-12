@@ -4,10 +4,11 @@
   "name": {
     "en": "Fluffy Yeti Standee",
     "zh": "绒绒雪怪合影板",
-    "ja": "もふもふ雪男の撮影パネル",
+    "ja": "ふわふわ雪男の撮影パネル",
+    "ko": "포슬포슬 설인 포토 보드",
     "ru": "Фоторамка с пушистым йети",
-    "fr": "Panneau photo du monstre des neiges pelucheux",
-    "th": "ป้ายคัตเอาต์ถ่ายรูปหิมะนุ่มฟู",
+    "fr": "Panneau photo yéti duveteux",
+    "th": "ป้ายสแตนดี้หิมะนุ่มฟู",
     "id": "Fluffy Yeti Standee"
   },
   "icon": "decoration-fluffy-yeti-standee",
@@ -37,6 +38,11 @@
     "part": "play",
     "series": "fluffy-snow"
   },
+  "aliases": [
+    "もふもふ雪男の撮影パネル",
+    "Panneau photo du monstre des neiges pelucheux",
+    "ป้ายคัตเอาต์ถ่ายรูปหิมะนุ่มฟู"
+  ],
   "mainColors": [
     "blue"
   ]

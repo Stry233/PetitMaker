@@ -4,7 +4,8 @@
   "name": {
     "en": "Firefly Night Ground Light",
     "zh": "萤火谧夜地灯",
-    "ja": "静夜の蛍火フロアランプ",
+    "ja": "静夜の蛍火ガーデンライト",
+    "ko": "반딧불이 고요한 밤 바닥등",
     "ru": "Светильник «Ночь светлячков»",
     "fr": "Lampe nuit des lucioles",
     "th": "โคมไฟตั้งพื้นหิ่งห้อยสงัด",
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "floor-lamp"
+  },
+  "aliases": [
+    "静夜の蛍火フロアランプ"
+  ],
+  "shopPrice": {
+    "amount": 430,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

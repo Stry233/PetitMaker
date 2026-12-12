@@ -4,9 +4,10 @@
   "name": {
     "en": "Colorful Lily Box",
     "zh": "缤纷百合箱",
-    "ja": "カラフルユリボックス",
-    "ru": "Ящик с красочными лилиями",
-    "fr": "Boîte de lys colorés",
+    "ja": "カラフルなユリの花鉢",
+    "ko": "컬러풀 백합 상자",
+    "ru": "Ящик с разноцветными лилиями",
+    "fr": "Jardinière lys colorés",
     "th": "กล่องลิลลี่หลากสี",
     "id": "Colorful Lily Box"
   },
@@ -36,6 +37,11 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "カラフルユリボックス",
+    "Ящик с красочными лилиями",
+    "Boîte de lys colorés"
+  ],
   "mainColors": [
     "green"
   ]

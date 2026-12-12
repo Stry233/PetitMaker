@@ -7,9 +7,9 @@
  * Neutral history retains recognized thinking fields and tool signatures for same-model replay.
  */
 import OpenAI from 'openai';
-import { classify, CROSS_ORIGIN_REFUSAL, NO_ENDPOINT_ADDRESS, PROVIDER_SILENCE } from '../core/errors';
+import { classify, CROSS_ORIGIN_REFUSAL, NO_ENDPOINT_ADDRESS, PROVIDER_SILENCE, STREAM_CUT } from '../core/errors';
 import { parseArgs } from '../core/json';
-import type { ProviderMessage } from '../core/project-messages';
+import type { ProviderMessage } from '../core/loop/project-messages';
 import type { FinalToolCall, StopReason, StreamEvent, TurnQuirk, Usage } from '../core/types';
 import type { ProviderId, Quirks } from './defaults';
 import type { ModelCapabilities } from '../core/adapter';
@@ -133,7 +133,8 @@ function toOpenAIMessages(
 function mapStop(reason: OpenAI.ChatCompletionChunk.Choice['finish_reason']): StopReason {
   if (reason === 'length') return 'length';
   if (reason === 'tool_calls') return 'tool-calls';
-  return 'stop'; // 'stop', 'content_filter', 'function_call', null
+  if (reason === 'content_filter') return 'refused';
+  return 'stop'; // 'stop', 'function_call'
 }
 
 interface CallBuffer { callId: string; name: string; args: string }
@@ -435,11 +436,11 @@ export function createOpenAIAdapter(opts: { apiKey: string; baseUrl?: string; pr
       for (const tc of (delta.tool_calls ?? []) as StreamedCall[]) { said = true; yield* calls.add(tc, thinking); }
       if (choice.finish_reason) finishReason = choice.finish_reason;
     }
-    // A model ending an empty turn still sends a finish reason. A stream with neither content nor a
-    // finish frame is a host that never wrote a body (a gateway at its rate cap answers 200 that
-    // way), reported as a provider fault rather than as the model's silence.
-    if (finishReason === null && !said) {
-      yield { t: 'error', error: classify({ message: PROVIDER_SILENCE }) };
+    // A model ending a turn sends a finish reason, an empty turn included. A stream with neither
+    // content nor a finish frame is a host that never wrote a body (a gateway at its rate cap answers
+    // 200 that way); one with content and no finish frame closed mid-answer. Both are provider faults.
+    if (finishReason === null) {
+      yield { t: 'error', error: said ? STREAM_CUT : classify({ message: PROVIDER_SILENCE }) };
       return;
     }
     yield* finishTurn({ final: calls.calls(), text: hold.text, finishReason, usage, thinking }, toolNames, () => hold.release());

@@ -5,6 +5,7 @@
     "en": "Rattan Basket",
     "zh": "藤编置物筐",
     "ja": "ラタンバスケット",
+    "ko": "라탄 수납 바구니",
     "ru": "Плетёная корзина",
     "fr": "Panier de rangement en rotin",
     "th": "ตะกร้าหวายสานเก็บของ",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "ornament",
     "series": "rattan"
+  },
+  "shopPrice": {
+    "amount": 290,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

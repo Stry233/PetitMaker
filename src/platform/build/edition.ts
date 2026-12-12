@@ -4,7 +4,7 @@
  * Interface code asks a capability or reads a copy variant here, and a record that only some
  * editions offer carries `lite` or `needs` (see `EditionVariant`), so no surface tests the edition,
  * the Lite host or the web host by id. `IS_LITE` itself is read by the version identity, the brand name and the
- * renderer's quality tuning.
+ * 3D scene's frame budget; the renderers' quality tuning reads `USES_LIGHT_PICTURE`.
  */
 import { LOCALES, type Locale } from '../../core/model/locale.ts';
 import { activeLiteHost } from './lite-hosts';
@@ -53,6 +53,10 @@ export const SUPPORTS_TYPED_AUTHOR = LITE_HOST ? LITE_HOST.typedAuthor : true;
 export const SUPPORTS_PICTURE_DOWNLOAD = LITE_HOST ? LITE_HOST.pictureDownload : SUPPORTS_DOWNLOADS;
 /** Picture generation from the package's own character portraits. */
 export const SUPPORTS_PICTURE_GENERATION = LITE_HOST ? LITE_HOST.pictureGeneration : true;
+/** Whether the renderers keep the light device profile: the map starts at one device pixel a point or
+ *  fewer and without shadows, antialiasing or full models, and earns sharpness by measured headroom.
+ *  Elsewhere they follow the device's graphics as the web edition does (`device/device-quality.ts`). */
+export const USES_LIGHT_PICTURE = LITE_HOST ? !LITE_HOST.webPicture : false;
 /** The interface and Help languages this build offers, in the picker's order: the ones its Lite host's
  *  package carries (`LiteHost.locales`), every one in the web edition. */
 export const EDITION_LOCALES: readonly Locale[] = LITE_HOST ? LOCALES.filter((locale) => LITE_HOST.locales.includes(locale)) : LOCALES;

@@ -842,6 +842,34 @@ describe('a candidate that has been clicked', () => {
   });
 });
 
+describe('a layer locked while the shelf is open', () => {
+  it('draws the cards again, so the card clicked pictures the map its click lays', async () => {
+    __resetCandidateCache();
+    const kit = installKit();
+    const photographed: string[] = [];
+    setMapRenderer({
+      captureState: async (state: GridState) => {
+        photographed.push(mapValue(state));
+        return { width: 1706, height: 1000, toDataURL: () => 'data:image/png;base64,x' };
+      },
+    } as unknown as MapRenderer);
+    vi.mocked(barrelCandidate).mockImplementation((...args) => generateCandidate(...args));
+    mount();
+    await settle();
+    const open = photographed.splice(0);
+    expect(open.length).toBe(CANDIDATES);
+
+    act(() => { useEditorStore.getState().setLayerLocked(2, true); });
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!); });
+    await waitFor(() => expect(kit.state.generation).toBeTruthy());
+
+    const landed = mapValue(kit.state);
+    expect(open, 'the lock changes what the recipe builds').not.toContain(landed);
+    expect(photographed).toContain(landed);
+  });
+});
+
 /** One island kind; the land, isles and lakes biases stay a config field the engine reads and saved
  *  recipes carry. */
 describe('the island kind', () => {
@@ -1013,6 +1041,12 @@ describe('what a picture is built from', () => {
   const segment = (testId: string, name: string): HTMLElement =>
     within(screen.getByTestId(testId)).getByRole('button', { name });
 
+  /** The material segments' labels for `fills`, in order. */
+  const fillNames = (...fills: ('mountain' | 'water' | 'object' | 'print' | 'mixed' | 'flora' | 'trees' | 'road')[]): string[] =>
+    fills.map((fill) => translateFor('en', `generate.fill_${fill}`));
+  const LETTER_FILLS = fillNames('mountain', 'water', 'object', 'print');
+  const PICTURE_FILLS = fillNames('mountain', 'water', 'mixed', 'flora', 'trees', 'road');
+
   /** Each control in the strip by name, in order, regardless of state. */
   const stripShape = (): string[] =>
     [...screen.getByTestId('shell-gen-strip').children].map((c) => {
@@ -1047,8 +1081,8 @@ describe('what a picture is built from', () => {
   }
 
   it.each([
-    ['Letter', ['Mountain', 'Water', 'Objects', 'Prints']],
-    ['Picture', ['Mountain', 'Water', 'Mixed', 'Flowers', 'Trees', 'Paths']],
+    ['Letter', LETTER_FILLS],
+    ['Picture', PICTURE_FILLS],
   ])('keeps every knob standing through every material of %s', async (tab, materials) => {
     await open(tab);
     if (tab === 'Letter') await armItem();
@@ -1070,7 +1104,7 @@ describe('what a picture is built from', () => {
 
     await act(async () => { fireEvent.click(segment('shell-gen-fill', 'Flowers')); });
     expect(layer().getAttribute('aria-disabled')).toBe('true');
-    expect(layer().getAttribute('aria-valuetext')).toBe('n/a');
+    expect(layer().getAttribute('aria-valuetext')).toBe(translateFor('en', 'generate.not_applicable'));
 
     cleanup();
     await open('Letter');
@@ -1084,10 +1118,10 @@ describe('what a picture is built from', () => {
   /** A letter is tiled with one item, which the item shelf chooses. */
   it('offers the object split and the path surfaces to a picture, and neither to a letter', async () => {
     await open('Picture');
-    expect(segments('shell-gen-fill')).toEqual(['Mountain', 'Water', 'Mixed', 'Flowers', 'Trees', 'Paths']);
+    expect(segments('shell-gen-fill')).toEqual(PICTURE_FILLS);
     cleanup();
     await open('Letter');
-    expect(segments('shell-gen-fill')).toEqual(['Mountain', 'Water', 'Objects', 'Prints']);
+    expect(segments('shell-gen-fill')).toEqual(LETTER_FILLS);
   });
 
   /** Mixed carries the accent, so decoration follows from the material. */
@@ -1173,12 +1207,12 @@ describe('the outcome of a letter', () => {
   });
 
   it.each([
-    [{ offBase: 6, unsupported: 1, atCeiling: 0 }, 20, /6 cells were left out: they stand on different ground/],
-    [{ offBase: 0, unsupported: 4, atCeiling: 0 }, 20, /4 cells .* edge of the ground below/],
-    [{ offBase: 3, unsupported: 0, atCeiling: 9 }, 0, /9 cells .* already at the tallest layer/],
-    // A word often clips a step by a single cell, so the singular ships.
-    [{ offBase: 1, unsupported: 0, atCeiling: 0 }, 20, /^1 cell was left out: it stands on different ground\.$/],
-  ])('says the largest reason a word came up short (%#)', async (counts, placed, said) => {
+    [{ offBase: 6, unsupported: 1, atCeiling: 0 }, 20, 'generate.text_off_base', 6],
+    [{ offBase: 0, unsupported: 4, atCeiling: 0 }, 20, 'generate.text_unsupported', 4],
+    [{ offBase: 3, unsupported: 0, atCeiling: 9 }, 0, 'generate.text_at_ceiling', 9],
+    // A word often clips a step by a single cell, so the count of one is said in its own form.
+    [{ offBase: 1, unsupported: 0, atCeiling: 0 }, 20, 'generate.text_off_base', 1],
+  ] as const)('says the largest reason a word came up short (%#)', async (counts, placed, reason, n) => {
     installKit();
     vi.mocked(barrelGenerateMap).mockResolvedValue(outcome(counts, placed));
     const heard: string[] = [];
@@ -1189,7 +1223,7 @@ describe('the outcome of a letter', () => {
       await settle();
       await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^[A-Za-z&@?★☀❤♪]/ })[0]!); });
       await waitFor(() => expect(heard.length).toBe(1));
-      expect(heard[0]).toMatch(said);
+      expect(heard[0]).toBe(translateFor('en', reason, { n }));
     } finally { stop(); }
   });
 
@@ -1208,7 +1242,7 @@ describe('the outcome of a letter', () => {
       await settle();
       await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^[A-Za-z&@?★☀❤♪]/ })[0]!); });
       await waitFor(() => expect(heard.length).toBe(1));
-      expect(heard[0]).toMatch(/None of that word fit the region as painted/);
+      expect(heard[0]).toBe(translateFor('en', 'generate.text_nothing_laid'));
     } finally { stop(); }
   });
 

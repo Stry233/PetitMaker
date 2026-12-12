@@ -4,16 +4,17 @@
   "name": {
     "en": "Colorful Mooncycle Rose Box",
     "zh": "缤纷月季箱",
-    "ja": "カラフルなコウシンバラ箱",
+    "ja": "カラフルなコウシンバラの花鉢",
+    "ko": "알록달록 월계화 상자",
     "ru": "Ящик с разноцветными чайными розами",
-    "fr": "Coffret de roses colorées",
+    "fr": "Jardinière roses colorées",
     "th": "กล่องกุหลาบจันทราหลากสี",
-    "id": "Kotak Mooncycle Rose Warna-warni"
+    "id": "Colorful Mooncycle Rose Box"
   },
   "icon": "greenery-colorful-mooncycle-rose-box",
   "width": 1,
   "height": 1,
-  "loadValue": 541.2,
+  "loadValue": 550,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,11 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "カラフルなコウシンバラ箱",
+    "Coffret de roses colorées",
+    "Kotak Mooncycle Rose Warna-warni"
+  ],
   "mainColors": [
     "pink"
   ]

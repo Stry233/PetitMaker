@@ -22,6 +22,7 @@ import { useEditorStore } from '../../../state/store';
 import { armedItemOf, armedPicksOf } from '../../../state/editing/edit-mode';
 import { effectiveCombo } from '../../../state/keymap/resolve';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
+import { translateFor } from '../../../i18n/context';
 import { resetStore, setStoreState } from '../../_support/store';
 import { headlessViewVerbs } from '../../_support/tool-manager';
 import { surfaceElevationAt } from '../../../state/object-geometry';
@@ -235,7 +236,7 @@ describe('painting', () => {
     press(o, { x: o.x + 6, y: o.y });
     expect(spots(placedOf(w, ROSE))).toEqual([0, 4, 6].map((dx) => `${o.x + dx},${o.y}`).sort());
     expect(at(w, daisy.position)?.catalogId, 'the object in the way stays').toBe(DAISY);
-    expect(toasts).toEqual(['1 spot could not take an item and was skipped']);
+    expect(toasts).toEqual([translateFor('en', 'objects.paint_skipped', { n: 1 })]);
   });
 
   spec('EDIT-67', 'each item stands on the ground under it, across a cliff', () => {
@@ -248,7 +249,7 @@ describe('painting', () => {
     const roses = placedOf(w, ROSE);
     // Spots at the cliff's foot or rim the rules refuse are skipped; every other spot is laid.
     const skipped = 10 - roses.length;
-    expect(toasts).toEqual(skipped > 0 ? [`${skipped} spot${skipped > 1 ? 's' : ''} could not take an item and ${skipped > 1 ? 'were' : 'was'} skipped`] : []);
+    expect(toasts).toEqual(skipped > 0 ? [translateFor('en', 'objects.paint_skipped', { n: skipped })] : []);
     expect(roses.every((r) => r.elevation === surfaceElevationAt(w.state, r.position.x, r.position.y))).toBe(true);
     expect(new Set(roses.map((r) => r.elevation))).toEqual(new Set([0, 2]));
   });

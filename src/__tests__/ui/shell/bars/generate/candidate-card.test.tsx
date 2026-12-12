@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
 import { I18nProvider } from '../../../../../i18n/context';
+import { CandidateCard } from '../../../../../ui/shell/bars/generate/CandidateCard';
 import { CustomCard } from '../../../../../ui/shell/bars/generate/CustomCard';
 
 import { TEXT_MAX_CHARS } from '../../../../../ui/shell/bars/generate/generate-shelf';
@@ -57,5 +58,17 @@ describe('the chosen card', () => {
     view.rerender(card(false));
     const plate = screen.getByTestId('chosen-plate');
     await waitFor(() => expect(plate.isConnected, 'removed once its fade has run').toBe(false));
+  });
+});
+
+describe('a dealt card', () => {
+  it('says it is busy until its picture is made', () => {
+    const card = (shot: string | undefined) => (
+      <I18nProvider><CandidateCard seed={7} shot={shot} selected={false} onSelect={() => {}} /></I18nProvider>
+    );
+    const view = render(card(undefined));
+    expect(screen.getByRole('button').getAttribute('aria-busy')).toBe('true');
+    view.rerender(card('data:image/png;base64,AA=='));
+    expect(screen.getByRole('button').getAttribute('aria-busy')).not.toBe('true');
   });
 });

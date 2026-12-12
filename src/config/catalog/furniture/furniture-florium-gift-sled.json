@@ -2,18 +2,19 @@
   "id": "furniture-florium-gift-sled",
   "category": "furniture",
   "name": {
-    "en": "Florium Gift Sled",
+    "en": "Florium Gift Sleigh",
     "zh": "花栖礼盒雪橇",
-    "ja": "花栖ギフトボックスソリ",
+    "ja": "花住まう贈り物のソリ",
+    "ko": "꽃선물이 깃든 눈썰매",
     "ru": "Праздничные сани «Цветочная обитель»",
     "fr": "Traîneau coffret cadeau floral",
     "th": "กล่องของขวัญเลื่อนหิมะอิงบุปผา",
-    "id": "Florium Gift Sled"
+    "id": "Florium Gift Sleigh"
   },
   "icon": "furniture-florium-gift-sled",
   "width": 1,
   "height": 2,
-  "loadValue": 208.8,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat"
   },
+  "aliases": [
+    "Florium Gift Sled",
+    "花栖ギフトボックスソリ"
+  ],
   "mainColors": [
     "blue"
   ],

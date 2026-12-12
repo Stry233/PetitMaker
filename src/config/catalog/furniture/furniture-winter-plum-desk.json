@@ -5,8 +5,9 @@
     "en": "Winter Plum Desk",
     "zh": "不知寒梅案几",
     "ja": "雪中寒梅の座卓",
+    "ko": "겨울매화 탁자",
     "ru": "Столик «Зимняя слива»",
-    "fr": "Table basse prune d'hiver",
+    "fr": "Table basse prunier d'hiver",
     "th": "โต๊ะเตี้ยดอกเหมยท้าลมหนาว",
     "id": "Winter Plum Desk"
   },
@@ -41,6 +42,9 @@
     "part": "table",
     "series": "winter-plum"
   },
+  "aliases": [
+    "Table basse prune d'hiver"
+  ],
   "mainColors": [
     "brown"
   ]

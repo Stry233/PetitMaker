@@ -5,6 +5,7 @@
     "en": "Red King Protea",
     "zh": "红帝王花",
     "ja": "赤いキングプロテア",
+    "ko": "붉은 제왕화",
     "ru": "Красная протея",
     "th": "คิงโพรเทียสีแดง",
     "id": "Red King Protea",
@@ -28,6 +29,10 @@
   "plant": {
     "species": "flower-protea",
     "colorFamily": "pink"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "pink"

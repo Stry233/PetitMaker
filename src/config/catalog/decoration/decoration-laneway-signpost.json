@@ -5,6 +5,7 @@
     "en": "Laneway Signpost",
     "zh": "街巷指示牌",
     "ja": "街頭の案内板",
+    "ko": "거리 표지판",
     "ru": "Уличный указатель",
     "fr": "Panneau indicateur rue urbaine",
     "th": "ป้ายบอกทางรายทาง",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "sign",
     "series": "laneway"
+  },
+  "shopPrice": {
+    "amount": 460,
+    "currency": "dough"
   },
   "mainColors": [
     "pink"

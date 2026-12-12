@@ -5,6 +5,7 @@
     "en": "Carved Wooden Screen",
     "zh": "雕花木屏风",
     "ja": "木彫りの屏風",
+    "ko": "꽃 조각 나무 파티션",
     "ru": "Резная деревянная ширма",
     "fr": "Paravent en bois sculpté",
     "th": "ฉากกั้นไม้แกะสลัก",
@@ -13,7 +14,7 @@
   "icon": "fixture-carved-wooden-screen",
   "width": 2,
   "height": 1,
-  "loadValue": 135.6,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "screen"
+  },
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

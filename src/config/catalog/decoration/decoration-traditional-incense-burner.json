@@ -2,18 +2,19 @@
   "id": "decoration-traditional-incense-burner",
   "category": "decoration",
   "name": {
-    "en": "Traditional Incense Burner",
-    "zh": "传统香炉",
-    "ja": "伝統的な香炉",
-    "ru": "Традиционная курильница",
-    "fr": "Encensoir traditionnel",
-    "th": "กระถางธูปแบบดั้งเดิม",
-    "id": "Traditional Incense Burner"
+    "en": "Master's Incense Burner",
+    "zh": "侠风香炉",
+    "ja": "義侠の香炉",
+    "ko": "협풍 향로",
+    "ru": "Курильница воителя",
+    "fr": "Encensoir du justicier",
+    "th": "กระถางธูปจอมยุทธ์",
+    "id": "Master's Incense Burner"
   },
   "icon": "decoration-traditional-incense-burner",
   "width": 1,
   "height": 1,
-  "loadValue": 160.8,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,14 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Traditional Incense Burner",
+    "传统香炉",
+    "伝統的な香炉",
+    "Традиционная курильница",
+    "Encensoir traditionnel",
+    "กระถางธูปแบบดั้งเดิม"
+  ],
   "mainColors": [
     "grey"
   ]

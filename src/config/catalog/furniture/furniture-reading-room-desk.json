@@ -5,9 +5,10 @@
     "en": "Reading Room Desk",
     "zh": "阅读室自习桌",
     "ja": "読書室の自習机",
-    "ru": "Учебный стол в читальном зале",
-    "fr": "Étagère de rangement de salle de lecture",
-    "th": "โต๊ะทบทวนบทเรียนห้องอ่านหนังสือ",
+    "ko": "독서실 자습 책상",
+    "ru": "Стол из читального зала",
+    "fr": "Bureau de salle de lecture",
+    "th": "โต๊ะเรียนห้องอ่านหนังสือ",
     "id": "Reading Room Desk"
   },
   "icon": "furniture-reading-room-desk",
@@ -41,6 +42,11 @@
     "part": "desk",
     "series": "reading-room"
   },
+  "aliases": [
+    "Учебный стол в читальном зале",
+    "Étagère de rangement de salle de lecture",
+    "โต๊ะทบทวนบทเรียนห้องอ่านหนังสือ"
+  ],
   "mainColors": [
     "orange"
   ],

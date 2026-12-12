@@ -72,8 +72,8 @@ export function matchesAny(path: string, globs: readonly string[]): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Manifest parsing — reads the three fenced code blocks
-// ```globs-tier1 / ```globs-tier23 / ```globs-internal from public-repo-manifest.md.
+// Manifest parsing — reads the manifest's three fenced code blocks,
+// ```globs-tier1 / ```globs-tier23 / ```globs-internal.
 // ---------------------------------------------------------------------------
 
 export interface ManifestGlobs {
@@ -244,9 +244,15 @@ export function findWithheldPointers(
   manifest: ManifestGlobs,
   npmScripts: Readonly<Record<string, string>>,
 ): Array<{ path: string; name: string }> {
+  const verdicts = new Map<string, boolean>();
   const withheld = (token: string): boolean => {
-    const named = pathsNamedBy(token, tracked);
-    return named.length > 0 && named.every((p) => !isPublicPath(p, manifest));
+    let verdict = verdicts.get(token);
+    if (verdict === undefined) {
+      const named = pathsNamedBy(token, tracked);
+      verdict = named.length > 0 && named.every((p) => !isPublicPath(p, manifest));
+      verdicts.set(token, verdict);
+    }
+    return verdict;
   };
   const hits: Array<{ path: string; name: string }> = [];
   for (const { path, text } of docs) {

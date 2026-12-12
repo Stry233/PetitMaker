@@ -5,6 +5,7 @@
     "en": "Safety Barricade",
     "zh": "安全护栏",
     "ja": "安全バリケード",
+    "ko": "안전 펜스",
     "ru": "Защитное ограждение",
     "fr": "Barrière de sécurité",
     "th": "ราวกั้นนิรภัย",
@@ -38,6 +39,10 @@
   ],
   "furnishing": {
     "part": "fence"
+  },
+  "shopPrice": {
+    "amount": 40,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

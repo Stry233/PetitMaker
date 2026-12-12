@@ -5,15 +5,16 @@
     "en": "Two-Tone Potted Petunias",
     "zh": "双色矮牵牛盆栽",
     "ja": "2色のペチュニアの鉢植え",
+    "ko": "투톤 페튜니아 화분",
     "ru": "Двухцветная композиция из петуний",
-    "fr": "Pétunia bicolore en pot",
+    "fr": "Pétunias bicolores en pot",
     "th": "กระถางพิทูเนียสองสี",
-    "id": "Tanaman Pot Petunia Dua Warna"
+    "id": "Two-Tone Potted Petunias"
   },
   "icon": "greenery-two-tone-potted-petunias",
   "width": 1,
   "height": 1,
-  "loadValue": 190.2,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "Pétunia bicolore en pot",
+    "Tanaman Pot Petunia Dua Warna"
+  ],
   "mainColors": [
     "brown",
     "red"

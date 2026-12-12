@@ -5,6 +5,7 @@
     "en": "Sprouting Star Decorative Light",
     "zh": "露芽星装饰灯",
     "ja": "芽吹く星のデコラティブライト",
+    "ko": "루아 스타 장식등",
     "ru": "Декоративная лампа «Росток Луки»",
     "fr": "Lumière décorative étoile germée",
     "th": "โคมไฟประดับดาวต้นอ่อนลูก้า",
@@ -13,7 +14,7 @@
   "icon": "utility-sprouting-star-decorative-light",
   "width": 2,
   "height": 2,
-  "loadValue": 229.5,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

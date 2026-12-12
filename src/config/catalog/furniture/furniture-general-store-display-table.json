@@ -5,8 +5,9 @@
     "en": "General Store Display Table",
     "zh": "小卖部货摊",
     "ja": "売店の陳列台",
+    "ko": "매점 가판대",
     "ru": "Витрина для магазина",
-    "fr": "Table d'exposition Épicerie de quartier",
+    "fr": "Table d'exposition d'épicerie de quartier",
     "th": "แผงร้านของชำ",
     "id": "General Store Display Table"
   },
@@ -43,6 +44,13 @@
   "furnishing": {
     "part": "shelf",
     "series": "general-store"
+  },
+  "aliases": [
+    "Table d'exposition Épicerie de quartier"
+  ],
+  "shopPrice": {
+    "amount": 520,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

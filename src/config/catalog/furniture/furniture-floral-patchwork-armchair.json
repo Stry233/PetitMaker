@@ -5,6 +5,7 @@
     "en": "Floral Patchwork Armchair",
     "zh": "花叶拼布沙发椅",
     "ja": "フラワーパッチワークのシングルソファ",
+    "ko": "플라워패치 싱글 소파",
     "ru": "Кресло «Цветные лоскутки»",
     "fr": "Fauteuil patchwork floral",
     "th": "โซฟาเท้าแขนผ้าต่อลายดอกไม้",
@@ -13,7 +14,7 @@
   "icon": "furniture-floral-patchwork-armchair",
   "width": 1.5,
   "height": 1,
-  "loadValue": 141.6,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "floral-patchwork"
+  },
+  "shopPrice": {
+    "amount": 440,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

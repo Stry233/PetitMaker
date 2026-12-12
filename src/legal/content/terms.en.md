@@ -34,7 +34,7 @@ The tool provides browser-local map storage rather than user accounts, cloud map
 
 ## 4. AI Features, Keys and Fees
 
-The Agent and online illustration features require an API key you are entitled to use. Requests go from your browser to the selected provider or an endpoint you configure, without a project-operated AI proxy. Key validation, candidate-provider identification and model-directory requests are explained in the [Privacy Policy](/privacy).
+The Agent and online illustration features require an API key you are entitled to use. Requests go from your browser to the provider you use or an endpoint you configure, without a project-operated AI proxy. Key validation, candidate-provider identification and model-directory requests are explained in the [Privacy Policy](/privacy).
 
 Please confirm that you trust the endpoint and meet the provider's account, region, age and permitted-use requirements. Providers may charge for generation, retries and multi-step tasks; their billing records determine actual charges. The tool provides no hard spending cap. Stopping a task or undoing map changes does not recall requests already sent or automatically refund charges already incurred.
 

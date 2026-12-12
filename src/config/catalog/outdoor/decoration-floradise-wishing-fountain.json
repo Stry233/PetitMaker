@@ -5,6 +5,7 @@
     "en": "Floradise Wishing Fountain",
     "zh": "花野栖居心愿池",
     "ja": "花薫る里の噴水",
+    "ko": "플로라 보금자리 소원 연못",
     "ru": "Фонтан желаний «Цветочная обитель»",
     "fr": "Fontaine à souhait floradis",
     "th": "สระขอพรที่พำนักทุ่งดอกไม้",
@@ -13,7 +14,7 @@
   "icon": "decoration-floradise-wishing-fountain",
   "width": 2,
   "height": 2,
-  "loadValue": 249.6,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

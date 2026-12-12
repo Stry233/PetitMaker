@@ -5,6 +5,7 @@
     "en": "Bus Shelter",
     "zh": "街角候车亭",
     "ja": "バスの停留所",
+    "ko": "길모퉁이 정류장",
     "ru": "Крытая автобусная остановка",
     "fr": "Abri de bus",
     "th": "จุดรอรถบัส",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "bench"
+  },
+  "shopPrice": {
+    "amount": 300,
+    "currency": "dough"
   },
   "mainColors": [
     "blue",

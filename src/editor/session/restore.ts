@@ -27,10 +27,16 @@ let onDeclined: (() => void) | null = null;
 /** Ends the standing offer's watch for the visitor setting to work. */
 let stopEngagedWatch = (): void => {};
 
+/** Whether the standing offer only waits for an answer, as one stood again after its resume was
+ *  cancelled does: its clock never runs, so it does not ask the cancelled question again by itself. */
+let answerOnly = false;
+
 /** Sets the page's offer and starts or ends what stands with it: its clock, whole again for a new
- *  offer, and the watch that declines it once the visitor sets to work. */
-function setOffer(next: RestoredAutosave | null): void {
+ *  offer and never running for one that only `waits`, and the watch that declines it once the
+ *  visitor sets to work. */
+function setOffer(next: RestoredAutosave | null, waits = false): void {
   offer = next;
+  answerOnly = waits;
   stopEngagedWatch();
   stopEngagedWatch = () => {};
   settleDeadline(next !== null);
@@ -81,13 +87,28 @@ export function whenRestoreBegins(run: () => void): () => void {
 }
 
 /** Resumes the saved session on offer, as Resume and the offer's own clock do: the offer is taken,
- *  the map is covered (`whenRestoreBegins`) and the session restored. False when no offer stands. */
+ *  the map is covered (`whenRestoreBegins`) and the session restored. A resume the repair's question
+ *  holds back stands the offer again where the repair ends without it (`offerAgainUnlessOpened`).
+ *  False when no offer stands. */
 export function acceptRestoreOffer(): boolean {
   const taken = takeRestoreOffer();
   if (!taken) return false;
   beforeRestore?.();
   restoreSession(taken);
+  offerAgainUnlessOpened(taken);
   return true;
+}
+
+/** While the repair asked over `taken`'s resume is under way, waits for its end: where the saved map
+ *  is not the open one then, as Cancel leaves it in the choice and in the hand repair, the stored
+ *  session, which no repair writes, is read again and stands as an offer that waits for an answer. */
+function offerAgainUnlessOpened(taken: RestoredAutosave): void {
+  if (!useEditorStore.getState().repairSession) return;
+  const off = useEditorStore.subscribe((next) => {
+    if (next.repairSession) return;
+    off();
+    if (next.gridState !== taken.state && !offer) setOffer(readRestorableAutosave(), true);
+  });
 }
 
 /** Registers the edition's own part of a decline, page-wide; returns its release. */
@@ -128,9 +149,9 @@ let readAt = 0;
 let expiry: ReturnType<typeof setTimeout> | null = null;
 let beat: ReturnType<typeof setTimeout> | null = null;
 
-/** Reads the clock now, whole and unstopped again where `afresh`, and starts or stops it by what
- *  stands: an offer, on screen, not held, not stopped. */
-function settleDeadline(afresh = false, stopped = !afresh && deadline.stopped): void {
+/** Reads the clock now, whole again where `afresh` and unstopped unless the offer only waits for an
+ *  answer, and starts or stops it by what stands: an offer, on screen, not held, not stopped. */
+function settleDeadline(afresh = false, stopped = afresh ? answerOnly : deadline.stopped): void {
   const now = Date.now();
   const spentMs = afresh ? 0 : deadline.running ? Math.min(RESTORE_AFTER_MS, deadline.spentMs + now - readAt) : deadline.spentMs;
   const running = offer !== null && onScreen && !held && !stopped;
@@ -219,7 +240,7 @@ export function watchVisitorEngaged(onEngaged: () => void): () => void {
 
 
 /** Calls `onEdit` once the visitor's own work reaches the live map: its undo stack grew past the
- *  depth it had when watched, which opening a map never does. Follows the executor a map change
+ *  depth it had when watched, which opening a map never does, outside a Show me's loan. Follows the executor a map change
  *  installs; returns the stop. */
 function watchFirstEdit(onEdit: () => void): () => void {
   let executor: CommandExecutor | null = null;
@@ -232,7 +253,8 @@ function watchFirstEdit(onEdit: () => void): () => void {
     executor = s.commandExecutor;
     if (!executor) return;
     const base = executor.historyDepth();
-    off = watchUndoDepth(s.eventBus, executor, (depth) => { if (depth > base) onEdit(); });
+    // A try on a map a Show me has on loan is taken back with the loan, so it is no work of the visitor's.
+    off = watchUndoDepth(s.eventBus, executor, (depth) => { if (depth > base && useEditorStore.getState().tourBorrow === null) onEdit(); });
   };
   const offStore = useEditorStore.subscribe(bind);
   bind();

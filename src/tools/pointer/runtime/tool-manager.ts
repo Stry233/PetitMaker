@@ -27,6 +27,13 @@ export class ToolManager {
   private ctx: HostedToolContext;
   /** What a quiet press has said or shown so far, kept until it is known to stand (`confirmPress`). */
   private held: { refusals: RefusalHold; notices: (() => void)[] } | null = null;
+  /** Whether a press is down. With a release still building, it is the gesture the executor is told is under way. */
+  private pressed = false;
+  /** What the executor asks of this manager while it is watched: whether its gesture is under way. */
+  private readonly gestureUnderWay = (): boolean => this.pressed || this.activeTool.building?.() === true;
+  /** Takes the gesture watch off the executor, which outlives this manager on a parked map; null
+   *  from a retirement until the next press. */
+  private unwatchGesture: (() => void) | null = null;
 
   constructor(view: EditorView | null, executor: CommandExecutor, gridState: GridState, deps: ToolManagerDeps) {
     this.view = view;
@@ -39,6 +46,11 @@ export class ToolManager {
     const tools = createTools();
     for (const tool of tools) this.tools.set(tool.id, tool);
     this.activeTool = tools[0]!;
+    this.watchGesture();
+  }
+
+  private watchGesture(): void {
+    this.unwatchGesture ??= this.executor.watchGesture(this.gestureUnderWay);
   }
 
   setActiveTool(type: ToolType): void {
@@ -90,8 +102,13 @@ export class ToolManager {
   }
 
   /** Ends this manager's work on its map before another map's manager takes over: the active tool is
-   *  deactivated against this map, taking its ghost and any open gesture down, and Hand is left up. */
+   *  deactivated against this map, taking its ghost and any open gesture down, and Hand is left up.
+   *  The executor stops asking this manager about a gesture until it is pressed again, as a sandbox
+   *  that keeps its manager does. */
   retire(): void {
+    this.pressed = false;
+    this.unwatchGesture?.();
+    this.unwatchGesture = null;
     const hand = this.tools.get(ToolType.Hand);
     if (!hand || this.activeTool === hand) return;
     this.refreshCtx();
@@ -114,6 +131,8 @@ export class ToolManager {
     this.ctx.dragThreshold = dragThreshold;
     view.projection.holdSurface?.();
     const { cell, point } = resolvePointer(view, this.activeTool, this.ctx, screenX, screenY);
+    this.watchGesture();
+    this.pressed = true;
     this.activeTool.onPointerDown(cell, point, this.ctx);
   }
 
@@ -139,6 +158,7 @@ export class ToolManager {
     try {
       this.activeTool.onPointerUp(cell, point, this.ctx);
     } finally {
+      this.pressed = false;
       view.projection.releaseSurface?.();
     }
   }
@@ -148,6 +168,7 @@ export class ToolManager {
   handlePointerCancel(): void {
     this.refreshCtx();
     this.activeTool.onPointerCancel?.(this.ctx);
+    this.pressed = false;
     this.held?.refusals.discard();
     this.held = null;
     this.view?.projection.releaseSurface?.();

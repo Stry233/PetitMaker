@@ -1,14 +1,13 @@
 /*
  * The one channel every surface drives the live character through. She lives in an eager layer
  * outside the panel's lazy chunk, so surfaces publish what they ask of her here rather than reaching
- * for her element: a standing intent (a pose, the dream plume, a shoulder badge) and one-shot cues.
+ * for her element: a standing intent (a pose, the dream plume) and one-shot cues.
  * A standing value is cleared by the surface that set it when it goes. A pictured subtree publishes
  * nothing: `useCharacterChannel` hands it a silent channel, so a Help figure never moves her.
  */
 import { useSyncExternalStore } from 'react';
 import { createSignal } from '../../../core/base/signal';
 import { useUiPreview } from '../../design/preview';
-import type { BadgeId } from './badges';
 import type { BodyPart, PoseName } from './poses';
 
 /** The dream plume: none, or the sleeping zzz. */
@@ -30,13 +29,13 @@ export interface Garnish {
   keyframes: Keyframe[];
 }
 
-export type CharacterCue =
+type CharacterCue =
   /** Connect's rise out of the sleeping rest; nothing where she is awake. */
   | { kind: 'wake' }
   /** The body squash her own press plays, for a press she cannot hear herself. */
   | { kind: 'acknowledge' }
-  /** Gestures over the worn pose, and a shoulder badge for a while where one is named. */
-  | { kind: 'garnish'; moves: readonly Garnish[]; badge?: { id: BadgeId; ms: number } };
+  /** Gestures over the worn pose. */
+  | { kind: 'garnish'; moves: readonly Garnish[] };
 
 const REST: CharacterIntent = { pose: null, dream: 'off' };
 const intent = createSignal<CharacterIntent>(REST);
@@ -49,7 +48,7 @@ function patch(next: Partial<CharacterIntent>): void {
 }
 
 /** What a surface may ask of the live character. */
-export interface CharacterChannel {
+interface CharacterChannel {
   /** Publishes the pose the standing surface calls for, or null to hand her back to the phase. */
   setPose(pose: PoseName | null): void;
   /** Publishes the dream plume the keyless rest shows. */

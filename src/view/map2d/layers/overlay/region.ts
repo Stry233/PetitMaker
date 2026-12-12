@@ -12,10 +12,10 @@ import { regionPulseFactor } from '../../../shared/overlay/region-pulse';
 import { boundaryEdges } from '../../../../core/grid/cell-spans';
 import { ROUTE_TINT } from '../../../shared/overlay/preview-cell';
 import { FRAME_INK } from '../../../../assets/brand-palette';
-import { REGION_EDGE, REGION_FILL } from '../../../shared/overlay/region-edge';
+import { REGION_FILL } from '../../../shared/overlay/region-edge';
 import type { OverlayHost } from './host';
 import { timedBeat } from '../../../shared/viewport/frame-loop';
-import { cellRect } from './paint';
+import { cellRect, strokeRegionEdge } from './paint';
 
 /** Review marks: the least screen size of a cell, and the ink edge and yellow line widths, in screen px. */
 const REVIEW_MIN_PX = 7;
@@ -57,14 +57,12 @@ export class OverlayRegions {
     this.buildableGraphics.endFill();
     const shift = gridOffsetPx(grid);
     const edges = boundaryEdges(cells);
-    for (const { width, color, alpha } of REGION_EDGE) {
-      this.buildableGraphics.lineStyle(width, hexStringToNumber(color), alpha);
+    strokeRegionEdge(this.buildableGraphics, 1, () => {
       for (const edge of edges) {
         this.buildableGraphics.moveTo(edge.ax * TILE_SIZE + shift.x, edge.ay * TILE_SIZE + shift.y);
         this.buildableGraphics.lineTo(edge.bx * TILE_SIZE + shift.x, edge.by * TILE_SIZE + shift.y);
       }
-    }
-    this.buildableGraphics.lineStyle();
+    });
   }
 
   clearBuildableRegion(): void {

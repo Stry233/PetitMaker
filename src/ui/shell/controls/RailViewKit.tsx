@@ -65,7 +65,7 @@ export function ViewKit({ boxRef, plan, right, hidden, onHide, pose }: {
     const i = kitIndex(id);
     return viewKitCell(Math.max(0, i < LEAD.length && switchOffered ? i : i - veiledCells), shown, plan.kitFiles);
   };
-  /** A row an upright panel stands over steps aside while it is open (`RailPlan.kitRows`). */
+  /** A row the upright bar or a panel open on it stands over steps aside meanwhile (`RailPlan.kitRows`). */
   const under = (id: ViewKitButton) => plan.kitRows !== undefined && cell(id).row > plan.kitRows;
   return (
     <motion.div

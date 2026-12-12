@@ -20,7 +20,7 @@ import { RUN } from '../../../editor/commands/commands';
 import { SelectionMarks } from '../../../ui/chrome/floating/SelectionMarks';
 import { setActiveView } from '../../../view/active-view';
 import type { ActiveView } from '../../../tools/pointer/runtime';
-import { groupHoverFrame, selectionHoverBox } from '../../../view/interaction/selection-hover';
+import { groupHoverFrame, hoveredGroup, selectionHoverBox } from '../../../view/interaction/selection-hover';
 import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
 import { pressFactsAt } from '../../../view/interaction/pointer/press-facts';
 import { resolvePress, type PressPlan } from '../../../view/interaction/press/press-plan';
@@ -311,7 +311,8 @@ spec('BLUE-07', 'in Blueprint mode the pointer anywhere in a placement\'s frame 
   expect(groupOf(s().gridState!, { cell: empty })).toBeNull();
   expect(s().gridState!.objects.size).toBeGreaterThan(0);
   const ground = { hit: null, centre: empty, terrain: empty, pick: null } as never;
-  expect(selectionHoverBox(s().gridState!, ground, true, false, groupHoverFrame(s(), ground, empty))).toEqual({ ...group.frame, grid: 'object' });
+  expect(selectionHoverBox(s().gridState!, ground, true, false, hoveredGroup(s(), ground, empty)))
+    .toEqual({ ...group.frame, grid: 'object', body: { kind: 'group', id: group.id } });
   s().clearSelection();
   click({ cell: empty });
   expect(counts(s().selection)).toEqual({ objects: 2, cells: 9 });
@@ -414,6 +415,16 @@ function narrowToRoads(): void {
 
 const refsOf = (objs: readonly { id: string }[]): BlockRef[] => objs.map((o) => ({ kind: 'object', id: o.id }));
 
+spec('EDIT-97', 'a kind taken out of a placement selected whole leaves its other objects selected, without its terrain', async () => {
+  const { sc } = await placed(withTree);
+  const tree = [...sc.w.state.objects.values()].find((o) => o.catalogId === TREE && o.position.x >= sc.free.x)!;
+  render(<MotionConfig reducedMotion="always"><I18nProvider><SelectionCard /></I18nProvider></MotionConfig>);
+  act(() => { screen.getByTestId('selection-details').click(); });
+  const roads = screen.getAllByTestId('selection-kind').findIndex((r) => /×2$/.test(r.textContent ?? ''));
+  act(() => { screen.getAllByTestId('selection-kind-drop')[roads]!.click(); });
+  expect(s().selection).toEqual(refsOf([tree]));
+});
+
 for (const [by, pointerType] of [['a mouse', 'mouse'], ['a finger', 'touch']] as const) {
   spec('BLUE-07', `objects narrowed from a placement come before it: hovered alone, and a drag from one by ${by} moves them, the placement staying`, async () => {
     const { sc } = await placed(withTree);
@@ -428,8 +439,8 @@ for (const [by, pointerType] of [['a mouse', 'mouse'], ['a finger', 'touch']] as
     const gs = s().gridState!;
     const onRoad = { hit: left, centre: left!.position, terrain: left!.position, pick: null } as never;
     expect(groupHoverFrame(s(), onRoad, left!.position)).toBeNull();
-    expect(selectionHoverBox(gs, onRoad, true, false, groupHoverFrame(s(), onRoad, left!.position)))
-      .toEqual({ x: left!.position.x, y: left!.position.y, w: 1, h: 1, grid: 'object' });
+    expect(selectionHoverBox(gs, onRoad, true, false, hoveredGroup(s(), onRoad, left!.position)))
+      .toEqual({ x: left!.position.x, y: left!.position.y, w: 1, h: 1, grid: 'object', body: { kind: 'object', id: left!.id } });
 
     drag({ object: left!.id }, shift(left!.position, 0, 2), pointerType);
     expect([left!, right!].map((o) => gs.objects.get(o.id)?.position)).toEqual([shift(left!.position, 0, 2), shift(right!.position, 0, 2)]);

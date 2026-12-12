@@ -383,6 +383,9 @@ export const PageView = memo(function PageView(
   useEffect(() => onReady?.(page.id), [onReady, page.id]);
   const t = useReadingT();
   const facts = readerFacts(useLocale());
+  // Callouts that lead the sections are the page's caution: they stand under the head, above its figure.
+  const firstTitled = page.sections.findIndex((section) => section.kind !== 'callout');
+  const lead = firstTitled < 0 ? page.sections.length : firstTitled;
   return (
     <article style={{ padding: '24px 32px 40px', maxWidth: 730 }}>
       {page.hero ? (
@@ -401,10 +404,15 @@ export const PageView = memo(function PageView(
         <p style={{ ...roleFont('reading'), color: PLATE_INK, lineHeight: 1.65, margin: '0 0 8px' }}>{emphasize(t(page.ledeKey, facts))}</p>
         <p style={{ ...roleFont('reading'), color: PLATE_INK, lineHeight: 1.65, margin: 0 }}>{emphasize(t(page.entryKey, facts))}</p>
       </div>
+      {lead > 0 && (
+        <div style={{ marginBottom: 20 }}>
+          {page.sections.slice(0, lead).map((section, i) => <SectionView key={i} section={section} />)}
+        </div>
+      )}
       <Figure fig={pageFigure(page.id)} />
       {page.action && <PageAction action={page.action} />}
-      {page.sections.map((section, i) => (
-        <SectionView key={i} section={section} figure={section.kind === 'prose' ? sectionFigure(page.id, section.anchor) : undefined} />
+      {page.sections.slice(lead).map((section, i) => (
+        <SectionView key={lead + i} section={section} figure={section.kind === 'prose' ? sectionFigure(page.id, section.anchor) : undefined} />
       ))}
       {page.qa.length > 0 && (
         <>

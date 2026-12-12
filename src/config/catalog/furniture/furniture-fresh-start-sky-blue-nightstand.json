@@ -5,6 +5,7 @@
     "en": "Fresh Start Sky Blue Nightstand",
     "zh": "新生活天蓝矮柜",
     "ja": "新生活のスカイブルーチェスト",
+    "ko": "새출발 스카이블루 협탁",
     "ru": "Небесно-голубая тумбочка «Новая жизнь»",
     "fr": "Table de chevet bleu ciel nouveau départ",
     "th": "ตู้ข้างเตียงสีฟ้าใสชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "side-cabinet",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 260,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

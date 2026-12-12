@@ -5,6 +5,7 @@
     "en": "Redcap Grove Kitchen Counter",
     "zh": "红伞之森厨台",
     "ja": "赤キノコの森のキッチン",
+    "ko": "붉은 우산숲 조리대",
     "ru": "Кухонный стол «Алая сень»",
     "fr": "Comptoir de cuisine bosquet des chapeaux rouges",
     "th": "เคาน์เตอร์ครัวผืนป่าในร่มแดง",
@@ -13,7 +14,7 @@
   "icon": "furniture-redcap-grove-kitchen-counter",
   "width": 2,
   "height": 1,
-  "loadValue": 173.1,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "counter",
     "series": "redcap-grove"
+  },
+  "shopPrice": {
+    "amount": 2900,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

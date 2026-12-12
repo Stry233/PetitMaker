@@ -6,6 +6,7 @@
     "en": "Blue Board Path",
     "zh": "蓝色棋格路",
     "ja": "青ボードの道",
+    "ko": "블루보드 길",
     "ru": "Синяя клетчатая дорога",
     "th": "ทางเดินตารางหมากรุกสีฟ้า",
     "id": "Blue Board Path",
@@ -36,5 +37,9 @@
       }
     },
     "layers": []
+  },
+  "shopPrice": {
+    "amount": 1000,
+    "currency": "dough"
   }
 }

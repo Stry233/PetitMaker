@@ -115,6 +115,10 @@ export const animConfig = {
     delete: { countBase: 5, countPerArea: 1 / 3, countCap: 10, spreadMul: 1.7, lifetimeMs: 340, gravity: 14, arcSpread: 6.28, risePx: 6, maxRadiusPx: 13 },
   },
 
+  /** Work that lands at once arriving step by step (`staged-arrival.ts`): the gap between two steps, shortened so that any
+   *  burst is whole on screen within `capMs`, and the most steps one change's objects arrive in. */
+  stagedArrival: { gapMs: 70, capMs: 1500, partsPerChange: 24 },
+
   /** A body outline (a selected object, a moved object's origin) fading in or out, and the 3D
    *  selection's hand-over between body outlines and screen marks. */
   outlineFade: { durationMs: 160 },

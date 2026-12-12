@@ -5,8 +5,9 @@
     "en": "Art Studio Doodle Board",
     "zh": "画室涂鸦画板",
     "ja": "アトリエの落書きキャンバス",
+    "ko": "화실 낙서 화판",
     "ru": "Доска для зарисовок «Арт-студия»",
-    "fr": "Tableau à graffitis d'atelier",
+    "fr": "Tableau à griffonnages d'atelier",
     "th": "กระดานวาดเขียนห้องวาดภาพ",
     "id": "Art Studio Doodle Board"
   },
@@ -37,6 +38,9 @@
     "part": "ornament",
     "series": "art-studio"
   },
+  "aliases": [
+    "Tableau à graffitis d'atelier"
+  ],
   "mainColors": [
     "orange"
   ],

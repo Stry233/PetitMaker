@@ -5,6 +5,7 @@
     "en": "Woodland Desk",
     "zh": "森野书桌",
     "ja": "森のデスク",
+    "ko": "포레스트 사이드 책상",
     "ru": "Письменный стол «Дикий лес»",
     "fr": "Bureau de la forêt",
     "th": "โต๊ะหนังสือแดนแมกไม้",
@@ -13,7 +14,7 @@
   "icon": "furniture-woodland-desk",
   "width": 2,
   "height": 1,
-  "loadValue": 118.8,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -39,6 +40,10 @@
   ],
   "furnishing": {
     "part": "desk"
+  },
+  "shopPrice": {
+    "amount": 610,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

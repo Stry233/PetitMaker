@@ -1,0 +1,43 @@
+{
+  "id": "other-cooking-counter",
+  "category": "other",
+  "name": {
+    "en": "Cooking Counter",
+    "zh": "烹饪台",
+    "ja": "調理台",
+    "ko": "요리 작업대",
+    "ru": "Кухонная стойка",
+    "fr": "Comptoir de cuisine",
+    "th": "เคาน์เตอร์ทำอาหาร",
+    "id": "Cooking Counter"
+  },
+  "icon": "other-cooking-counter",
+  "width": 2,
+  "height": 1,
+  "loadValue": 400,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "workbench"
+  },
+  "mainColors": [
+    "grey"
+  ]
+}

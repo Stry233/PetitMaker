@@ -10,9 +10,11 @@ import type { Locale } from '../../core/model/locale';
 import { isCustomTemplate } from '../../core/model/planet';
 import { needsTextReview, type TextPart } from '../../pipelines/moderation/facts';
 import { persistedCamera } from '../../io/save/camera';
-import { carrying, serializeWithSections, sectionSizeFormats, type ExportJsonOptions, type SectionSizes } from '../../io/save/sections';
+import { carrying, sectionSizeFormats, writeSaveFile, type ExportJsonOptions, type SectionSizes } from '../../io/save/sections';
+import { MAX_IMPORT_BYTES } from '../../io/save/limits';
 import { downloadBlob, downloadJSON, exportFileName, safeName } from '../../io/export/download';
 import { exportableState } from '../../io/export/exportable';
+import type { ExportableState } from '../../io/save/exportable-state';
 import {
   exportOptionsFor, historyDepthSteps, measuringOptions, sectionAvailability, type HistoryDepth, type JsonSections,
 } from '../../io/export/json-sections';
@@ -66,6 +68,18 @@ export function saveFileName(state: GridState, locale: Locale): string {
   return exportFileName([isCustomTemplate(state.template) ? safeName(shownPlanetName(state.template, locale)) : state.template.id, Date.now()], 'json');
 }
 
+/** Downloads the save file `opts` make of `state` under `name`; a file no import would open
+ *  (`writeSaveFile`) is not downloaded, and the visitor hears why. Whether it was downloaded. */
+function downloadSaveFile(state: ExportableState, opts: ExportJsonOptions, name: string): boolean {
+  const file = writeSaveFile(state, opts);
+  if ('refused' in file) {
+    showToast(translate('export.json_too_large', { size: MAX_IMPORT_BYTES / (1024 * 1024) }), 'error');
+    return false;
+  }
+  downloadJSON(file.text, name);
+  return true;
+}
+
 /** Downloads the map a load brought, unrepaired (`LoadedOriginal`): a file as it was read, else the
  *  map as a save file carrying its own notes, annotations, recipe and provenance; whether it was
  *  written. Reads nothing of the live map and leaves its exported mark alone. Run after the notice
@@ -79,7 +93,7 @@ export function downloadOriginal(original: LoadedOriginal): boolean {
       const { state } = original;
       const locale = useEditorStore.getState().locale;
       const carry = carrying('annotations', 'notes', ...(state.generation ? ['generation' as const] : []), ...(state.provenance ? ['provenance' as const] : []));
-      downloadJSON(serializeWithSections(exportableState(state, planetNaming(locale)), { carry, pretty: false }), saveFileName(state, locale));
+      if (!downloadSaveFile(exportableState(state, planetNaming(locale)), { carry, pretty: false }, saveFileName(state, locale))) return false;
     }
     const image = original.kind === 'file' && original.format === 'image';
     showToast(translate(image ? 'toast.exported_image' : 'toast.exported_json'), 'info');
@@ -97,8 +111,7 @@ function writeJsonExport(sections: JsonSections, notes: MapNotes | null): boolea
   if (!state || !executor) return false;
   try {
     const opts = exportOptionsFor(sections, sectionAvailability(state), notes, { history: () => executor.getUndoEntries(), session: liveSession });
-    const json = serializeWithSections(exportableState(state, planetNaming(locale)), opts);
-    downloadJSON(json, saveFileName(state, locale));
+    if (!downloadSaveFile(exportableState(state, planetNaming(locale)), opts, saveFileName(state, locale))) return false;
     useEditorStore.getState().markExported();
     showToast(translate('toast.exported_json'), 'info');
     return true;

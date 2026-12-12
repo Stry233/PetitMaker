@@ -5,6 +5,7 @@
     "en": "Flutterling Round Coffee Table",
     "zh": "蝶映圆茶几",
     "ja": "バタフライのティーテーブル",
+    "ko": "버터플라이 원형 티테이블",
     "ru": "Круглый чайный столик «Бабочки»",
     "fr": "Table basse ronde papillonnage",
     "th": "โต๊ะกาแฟทรงกลมแสงผีเสื้อ",
@@ -13,7 +14,7 @@
   "icon": "furniture-flutterling-round-coffee-table",
   "width": 1,
   "height": 1,
-  "loadValue": 147.6,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

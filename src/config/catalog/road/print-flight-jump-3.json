@@ -6,10 +6,11 @@
     "en": "Jump Tile Decal 3",
     "zh": "飞跃格印花3号",
     "ja": "フライトマス・3",
+    "ko": "폴짝 타일 3호",
     "ru": "Паттерн «Прыжковая плитка» 3",
-    "th": "ลายพิมพ์ช่องกระโดด 3",
+    "th": "ลายช่องกระโดด 3",
     "id": "Jump Tile Decal 3",
-    "fr": "Imprimé tuile de saut 3"
+    "fr": "Motif tuile de saut 3"
   },
   "color": "#8bc6c5",
   "width": 1,
@@ -32,5 +33,14 @@
     "background": "#8bc6c5",
     "paths": []
   },
-  "disabled": true
+  "disabled": true,
+  "aliases": [
+    "ลายพิมพ์ช่องกระโดด 3",
+    "Imprimé tuile de saut 3"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
+  }
 }

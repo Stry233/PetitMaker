@@ -5,11 +5,12 @@
   "name": {
     "en": "Autumn Leaf Decal",
     "zh": "随秋之叶印花",
-    "ja": "秋の葉のプリント",
-    "ru": "Принт «Осенние листья»",
-    "th": "ลายพิมพ์ใบไม้ฤดูใบไม้ร่วง",
-    "id": "Cap Daun Musim Gugur",
-    "fr": "Imprimé fleur d'automne"
+    "ja": "秋の葉のアクセント",
+    "ko": "가을을 따르는 잎사귀 무늬",
+    "ru": "Паттерн «Осенние листья»",
+    "th": "ลายใบไม้ (ฤดูใบไม้ร่วง)",
+    "id": "Autumn Leaf Decal",
+    "fr": "Motif fleur d'automne"
   },
   "color": "#d9915f",
   "width": 1,
@@ -30,5 +31,12 @@
     "kind": "image",
     "image": "print-leaves-autumn",
     "repeat": 1
-  }
+  },
+  "aliases": [
+    "秋の葉のプリント",
+    "Принт «Осенние листья»",
+    "ลายพิมพ์ใบไม้ฤดูใบไม้ร่วง",
+    "Cap Daun Musim Gugur",
+    "Imprimé fleur d'automne"
+  ]
 }

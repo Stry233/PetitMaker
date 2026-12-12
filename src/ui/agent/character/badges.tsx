@@ -1,11 +1,11 @@
 /**
- * Character shoulder badges selected by `PoseSpec.badge`. Idea and ask use PNG assets; the other six
+ * Character shoulder badges selected by `PoseSpec.badge`. Idea and ask use PNG assets; the other five
  * are SVG drawings with shared warm and gray outline treatments. Refresh is a single circular arrow.
  */
 import { characterArt } from '../../../assets/agent/agent-art';
-import { BADGE_GOLD, BADGE_GOLD_OUTLINE, BADGE_NOTE_PAPER, BADGE_TAUPE, BADGE_TAUPE_FAINT, BADGE_TAUPE_OUTLINE } from '../../design/drawing-palette';
+import { BADGE_GOLD, BADGE_GOLD_OUTLINE, BADGE_TAUPE, BADGE_TAUPE_FAINT, BADGE_TAUPE_OUTLINE } from '../../design/drawing-palette';
 
-export type BadgeId = 'idea' | 'refresh' | 'ask' | 'zzz' | 'pause' | 'exclaim' | 'spark' | 'note';
+export type BadgeId = 'idea' | 'refresh' | 'ask' | 'zzz' | 'pause' | 'exclaim' | 'spark';
 
 /** Warm-tan outline used by yellow badges. */
 const BST = { stroke: BADGE_GOLD_OUTLINE, strokeWidth: 2.6, strokeLinejoin: 'round' as const, strokeLinecap: 'round' as const };
@@ -72,19 +72,8 @@ function SparkBadge() {
     </svg>
   );
 }
-function NoteBadge() {
-  return (
-    <svg viewBox="0 0 40 40" data-badge="note" style={FIT}>
-      <g transform="rotate(-8 20 20)">
-        <rect x="8" y="6" width="24" height="28" rx="6" fill={BADGE_NOTE_PAPER} {...BST} />
-        <path d="M14 15 h12 M14 21 h12 M14 27 h7" fill="none" {...BST} />
-      </g>
-    </svg>
-  );
-}
 
-/** One badge, by id. The two PNG ones carry `data-badge` on the `<img>` itself so a test (or a
- *  future caption) can identify which is mounted without inspecting `src`. */
+/** One badge, by id; each carries its id as `data-badge`. */
 export function Badge({ id }: { id: BadgeId }) {
   switch (id) {
     case 'idea': return <img draggable={false} src={characterArt('badge-idea')} alt="" data-badge="idea" style={FIT} />;
@@ -94,6 +83,5 @@ export function Badge({ id }: { id: BadgeId }) {
     case 'pause': return <PauseBadge />;
     case 'exclaim': return <ExclaimBadge />;
     case 'spark': return <SparkBadge />;
-    case 'note': return <NoteBadge />;
   }
 }

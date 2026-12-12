@@ -6,6 +6,7 @@ Choose kinds that differ, no two neighbours from the same group, and build each 
 - culture and play: a stage raised high and facing the moon or the sea; a giant board game laid in flight prints; a sports field laid in field prints;
 - growing: crop plots of tilled soil; an orchard of one fruit per block;
 - homes: each neighbour's house a small region of its own, never house against house, dressed for its owner; load neighbors for who lives in each house and what they love;
-- anchored: the shop and the gallery on the main route from the station.
+- anchored: the shop and the gallery on the main route from the station;
+- working: the arrival square with the shop and its trading racks; flower fields of beds for crossing every flower, a small garden at their middle; a tree farm of every tree species in rows; a fishing pond on two levels; a residents' quarter on one level, a plot either side of its own axis and a small plaza at its middle.
 
 Taste (understand, do not copy): a home backed by a hill and a waterfall with its front left open; a stage on high ground facing the moon; a sunken bamboo court; the shop ringed by a one-level terrace with another place on top of it.

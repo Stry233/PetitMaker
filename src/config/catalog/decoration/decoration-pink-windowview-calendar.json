@@ -5,6 +5,7 @@
     "en": "Pink Windowview Calendar",
     "zh": "粉色窗外台历",
     "ja": "ピンクの窓辺のカレンダー",
+    "ko": "핑크색 창밖 탁상달력",
     "ru": "Розовый настольный календарь «За окном»",
     "fr": "Calendrier rose avec une fenêtre",
     "th": "ปฏิทินตั้งโต๊ะริมหน้าต่างสีชมพู",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 160,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

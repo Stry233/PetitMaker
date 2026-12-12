@@ -5,9 +5,10 @@
     "en": "Glowspire Round Side Table",
     "zh": "映央小圆桌",
     "ja": "陽光の丸テーブル",
+    "ko": "영롱 대형 원탁",
     "ru": "Круглый столик «Центр сияния»",
     "fr": "Guéridon halo d'espoir",
-    "th": "โต๊ะกลมเล็กสะท้อนที่ใจกลาง",
+    "th": "โต๊ะกลมสะท้อนที่ใจกลาง",
     "id": "Glowspire Round Side Table"
   },
   "icon": "furniture-glowspire-round-side-table",
@@ -41,6 +42,9 @@
     "part": "table",
     "series": "glowspire"
   },
+  "aliases": [
+    "โต๊ะกลมเล็กสะท้อนที่ใจกลาง"
+  ],
   "mainColors": [
     "white",
     "grey"

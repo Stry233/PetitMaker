@@ -5,8 +5,9 @@
     "en": "Peach Grove Master Pond",
     "zh": "桃林侠风水池",
     "ja": "桃林義侠の池",
+    "ko": "도원무림 연못",
     "ru": "Пруд «Персиковый сад»",
-    "fr": "Étang Pêchers de la chevalerie",
+    "fr": "Étang pêcheraie de la chevalerie",
     "th": "สระน้ำจอมยุทธ์ในป่าท้อ",
     "id": "Peach Grove Master Pond"
   },
@@ -37,6 +38,9 @@
     "part": "fountain",
     "series": "peach-grove"
   },
+  "aliases": [
+    "Étang Pêchers de la chevalerie"
+  ],
   "mainColors": [
     "grey",
     "blue"

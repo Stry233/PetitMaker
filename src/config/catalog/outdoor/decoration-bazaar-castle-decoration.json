@@ -5,15 +5,16 @@
     "en": "Bazaar Castle Decoration",
     "zh": "星空街城堡装饰",
     "ja": "マーケットの塔のオブジェ",
+    "ko": "별하늘 바자 성 장식",
     "ru": "Украшение замка с Галактического базара",
-    "fr": "Décoration de château boulevard des étoiles",
+    "fr": "Décoration château bazar",
     "th": "ของตกแต่งปราสาทห้วงดารา",
     "id": "Bazaar Castle Decoration"
   },
   "icon": "decoration-bazaar-castle-decoration",
   "width": 1,
   "height": 1,
-  "loadValue": 235.5,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "pavilion",
     "series": "bazaar"
+  },
+  "aliases": [
+    "Décoration de château boulevard des étoiles"
+  ],
+  "shopPrice": {
+    "amount": 180,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "grey"

@@ -5,6 +5,7 @@
     "en": "Pink & White Ceramic Cup",
     "zh": "粉白陶瓷杯",
     "ja": "白とピンクのマグカップ",
+    "ko": "핑크화이트 머그컵",
     "ru": "Бело-розовая кружка",
     "fr": "Tasse en céramique rose et blanc",
     "th": "แก้วเซรามิกสีชมพูขาว",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 120,
+    "currency": "dough"
   },
   "mainColors": [
     "pink"

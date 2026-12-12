@@ -5,6 +5,7 @@
     "en": "Glowspire Round Seat",
     "zh": "映央小圆椅",
     "ja": "陽光のイス",
+    "ko": "영롱 원형 의자",
     "ru": "Стул «Центр сияния»",
     "fr": "Chaise ronde halo d'espoir",
     "th": "เก้าอี้กลมเล็กสะท้อนที่ใจกลาง",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "glowspire"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

@@ -5,6 +5,7 @@
     "en": "Minimalist Water Dispenser",
     "zh": "简约饮水器",
     "ja": "シンプルなウォーターサーバー",
+    "ko": "심플한 정수기",
     "ru": "Простой диспенсер для воды",
     "fr": "Fontaine à eau minimaliste",
     "th": "เครื่องกดน้ำมินิมอล",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 240,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

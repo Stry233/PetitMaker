@@ -1,7 +1,7 @@
 /*
  * Hosts the single live character in an unzoomed fixed layer. Floating-panel travel shares one
  * progress value with the character; dock transitions swap seats while she is hidden. The folded
- * hero chip and character pose both read the same memoized session projection as the panel.
+ * chip and character pose both read the same memoized session projection as the panel.
  */
 import {
   useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore,
@@ -16,10 +16,10 @@ import { useDockDepth, useDockStage } from '../../shell/use-dock';
 import { font, z, radii } from '../../design/styles';
 import { INK } from '../../design/tokens';
 import { roleFont } from '../../design/text-weight';
-import { heroChipFace, heroChipTimes } from '../derive/clock';
+import { foldedChipFace, foldedChipTimes } from '../derive/clock';
 import { useSecondClock } from '../hooks/use-clock';
 import {
-  amplitude, easingCss, framerMotion, landEasingCss, outEasingCss, outSeconds, overshootAt, seconds,
+  amplitude, easingCss, framerMotion, landEasingCss, outEasingCss, outSeconds, overshootAt, presence, seconds,
 } from '../../design/motion';
 import { edge, statePaper } from '../panel-skin';
 import { Character, getCharacterHandle } from './Character';
@@ -27,15 +27,16 @@ import { characterPose } from './poses';
 import { useCharacterIntent } from './intent';
 import { useCelebrateEdge } from './use-celebrate-edge';
 import {
-  carriedAlong, carryStep, clipCharacterTo, deskSeat, parkCharacter, popCharacter, restingSeat, seatBox, setCarry,
-  showCharacter, watchDeskSeat,
+  carriedAlong, carryStep, clipCharacterTo, headSeat, parkCharacter, popCharacter, restingSeat, seatBox, setCarry,
+  showCharacter, watchHeadSeat,
 } from './seat';
 import { useObservedSize } from '../../primitives/use-observed-size';
 import { useViewportEpoch } from '../../primitives/use-viewport-epoch';
 import { ActionButton } from '../../primitives/ActionButton';
 import { onMorph, onMorphLayout, pageMorphing, type MorphRun } from '../../primitives/morph';
+import { FIGURES } from '../parts/text';
 
-/** Zero-size fixed layer; only the character and hero chip opt into pointer events. */
+/** Zero-size fixed layer; only the character and the folded chip opt into pointer events. */
 const LAYER_STYLE: CSSProperties = {
   position: 'fixed',
   left: 0,
@@ -46,7 +47,7 @@ const LAYER_STYLE: CSSProperties = {
   pointerEvents: 'none',
 };
 
-/** Docked character sits one rung above the ground-level desk. */
+/** Docked character sits one rung above the ground-level panel. */
 const GROUND_LAYER_STYLE: CSSProperties = { ...LAYER_STYLE, zIndex: z.ground + 1 };
 
 /** A frame surface standing over her seat covers her: she stands one step under the frame plane. */
@@ -59,9 +60,6 @@ interface Parked { left: number; top: number; width: number; height: number }
  *  her top, so it reads as pinned to her rather than floating beside her. */
 const CHIP_IN = 6;
 const CHIP_DOWN = 4;
-
-/** How far the chip starts short of its own size, per its declaration. */
-const CHIP_FROM = 1 - 0.3;
 
 interface CharacterHostProps {
   /** Folded character seat. */
@@ -76,7 +74,7 @@ interface CharacterHostProps {
   covered?: boolean;
   /** Character width before the first seat measurement. */
   size: number;
-  /** Opens the panel from the hero chip. */
+  /** Opens the panel from the folded chip. */
   onOpen?: () => void;
   /** Toggles the panel from the character; absent leaves pointer handling to the block below. */
   onToggle?: () => void;
@@ -86,7 +84,7 @@ export function CharacterHost({
   entranceRef, open, connected, hidden = false, covered = false, size, onOpen, onToggle,
 }: CharacterHostProps) {
   const { place, sheetAside } = useDockStage();
-  // The bottom dock's seam moves her desk seat when the handle sets a new depth.
+  // The bottom dock's seam moves her seat in the head when the handle sets a new depth.
   const depth = useDockDepth();
   const t = useT();
   // panelView is memoized by the store's log, epoch and live-buffer inputs.
@@ -98,8 +96,8 @@ export function CharacterHost({
 
   // CSS zoom emits no resize event, so the settled chrome scale is also a placement input; the planes' size observer follows the glide.
   const chromeScale = useChromeScale();
-  // The lazy panel registers its desk seat through an external-store seam.
-  const seated = useSyncExternalStore(watchDeskSeat, deskSeat, () => null);
+  // The lazy panel registers her seat in the head through an external-store seam.
+  const seated = useSyncExternalStore(watchHeadSeat, headSeat, () => null);
   const reduced = useReducedMotionConfig() === true;
   // One motion entry drives every track in the floating open or close gesture.
   const gesture = open ? 'panel.open' : 'panel.close';
@@ -107,9 +105,9 @@ export function CharacterHost({
   /** The chrome's morph is drawing her from her old place: her drawn box is mid-travel, so the chip
    *  pinned to her waits for it to settle. */
   const morphing = useRef(false);
-  /** Whether the hero chip stands at her shoulder: only then is her drawn box read and rendered. */
+  /** Whether the folded chip stands at her shoulder: only then is her drawn box read and rendered. */
   const chipShown = useRef(false);
-  /** The scrolling plate her desk seat stands in, which she is drawn inside; null draws her whole. */
+  /** The scrolling plate her seat in the head stands in, which she is drawn inside; null draws her whole. */
   const scrollPlate = useRef<HTMLElement | null>(null);
   /** Measures both seats and places the character at the current shared gesture progress; `chip`
    *  false places her without a render, for the chip pinned to her to follow later. */
@@ -117,10 +115,10 @@ export function CharacterHost({
     // Seats are read where the morph puts them (`seat.ts:seatBox`), so she parks at the place it ends
     // at even while it runs, a seat that lands late included, and the morph carries her there.
     if (morphing.current) chip = false;
-    // The desk remains the seat through collapse; restingSeat removes its carriage displacement.
+    // Her seat in the head remains the seat through collapse; restingSeat removes its carriage displacement.
     const folded = seatBox(entranceRef.current);
     const seat = restingSeat(seatBox(seated)) ?? folded;
-    // Without a desk seat, folded and seated positions are identical and travel is zero.
+    // Without a seat in the head, folded and seated positions are identical and travel is zero.
     if (seat && folded) setCarry(along ?? carriedAlong(), carryStep(seat, folded));
     else if (along !== undefined) setCarry(along);
     const at = parkCharacter(seat);
@@ -213,7 +211,7 @@ export function CharacterHost({
       total: to === 1 ? seconds('panel.character.pop') : outSeconds('panel.character.pop'),
       easing: to === 1 ? easingCss('panel.character.pop') : outEasingCss('panel.character.pop'),
       land: landEasingCss('panel.character.pop'),
-      from: 1 - (amplitude('panel.character.pop') ?? 0),
+      from: 1 - amplitude('panel.character.pop'),
       past: overshootAt('panel.character.pop'),
     });
   }, [place, reduced, away]);
@@ -248,10 +246,10 @@ export function CharacterHost({
     });
   }, []);
 
-  // Tick only while the folded hero chip can be visible and has a job to time.
-  const chipWanted = !open && !hidden && heroChipTimes(view);
+  // Tick only while the folded chip can be visible and has a job to time.
+  const chipWanted = !open && !hidden && foldedChipTimes(view);
   const now = useSecondClock(chipWanted);
-  const chip = chipWanted ? heroChipFace(view, now) : null;
+  const chip = chipWanted ? foldedChipFace(view, now) : null;
   const chipUp = chip !== null;
   // The chip arrives at her current place, read before the paint that first shows it.
   useLayoutEffect(() => {
@@ -271,19 +269,16 @@ export function CharacterHost({
       <Character
         pose={pose}
         size={size}
-        {...(onToggle && !hidden ? { press: { onPress: onToggle, open } } : {})}
+        {...(onToggle && !hidden ? { press: { onPress: onToggle } } : {})}
       />
       <AnimatePresence>
         {chip && parked && (
           <ActionButton
-            key="hero-chip"
+            key="folded-chip"
             interaction="pill"
-            data-testid="hero-chip"
+            data-testid="folded-chip"
             onClick={() => onOpen?.()}
-            initial={{ opacity: 0, scale: CHIP_FROM }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: CHIP_FROM }}
-            transition={framerMotion('panel.chip.hero')}
+            {...presence('panel.chip.folded', { opacity: 0, scale: 1 - amplitude('panel.chip.folded') }, { reduced })}
             style={{
               position: 'absolute',
               left: parked.left + parked.width - CHIP_IN,
@@ -299,10 +294,10 @@ export function CharacterHost({
               padding: '4px 10px',
               ...roleFont('caption'),
               fontFamily: font.family,
-              fontVariantNumeric: 'tabular-nums',
+              ...FIGURES,
             }}
           >
-            {t('agent.hero_chip', { phase: t(chip.wordKey), clock: chip.clock })}
+            {t('agent.status_with_clock', { phase: t(chip.wordKey), clock: chip.clock })}
           </ActionButton>
         )}
       </AnimatePresence>

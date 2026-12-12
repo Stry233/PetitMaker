@@ -5,6 +5,7 @@
     "en": "Emerald Garden Arch",
     "zh": "绿野花园拱门",
     "ja": "緑葉のガーデンアーバー",
+    "ko": "초록뜰 정원 아치문",
     "ru": "Арка изумрудного сада",
     "fr": "Arche jardin émeraude",
     "th": "ซุ้มประตูสวนมรกต",
@@ -13,7 +14,7 @@
   "icon": "decoration-emerald-garden-arch",
   "width": 2,
   "height": 1,
-  "loadValue": 119.7,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "arch",
     "series": "emerald-garden"
+  },
+  "shopPrice": {
+    "amount": 100,
+    "currency": "omniVoucher"
   },
   "mainColors": [
     "brown"

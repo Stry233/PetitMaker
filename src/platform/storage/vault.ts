@@ -6,7 +6,7 @@
 
 import { base64ToBytes, bytesToBase64 } from '../../core/base/bytes';
 import { BROWSER_DATABASES } from './prefs';
-import { idbStore } from './idb-store';
+import { idbStore, type IdbRemoval } from './idb-store';
 
 export interface SealedBlob {
   /** base64 12-byte AES-GCM IV */
@@ -80,8 +80,8 @@ async function openWithKey(key: CryptoKey, blob: SealedBlob): Promise<string> {
   return new TextDecoder().decode(plain);
 }
 
-/** Delete the vault, resolving on completion, failure or the deadline. */
-export function deleteVault(): Promise<void> {
+/** Deletes the vault and says how that ended. */
+export function deleteVault(): Promise<IdbRemoval> {
   keyPromise = null;
   return vault.remove();
 }

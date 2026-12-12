@@ -6,8 +6,9 @@
     "en": "Wavy Terracotta Path",
     "zh": "波纹红砖路",
     "ja": "波模様の赤レンガの道",
+    "ko": "웨이브 붉은 벽돌 길",
     "ru": "Терракотовая дорожка с волнистым узором",
-    "th": "ทางเดินอิฐแดงลายคลื่น",
+    "th": "ทางอิฐแดงคลื่น",
     "id": "Wavy Terracotta Path",
     "fr": "Chemin en chevrons de brique rouge"
   },
@@ -46,5 +47,12 @@
         }
       }
     ]
+  },
+  "aliases": [
+    "ทางเดินอิฐแดงลายคลื่น"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

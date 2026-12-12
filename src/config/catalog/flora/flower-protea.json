@@ -5,6 +5,7 @@
     "en": "White King Protea",
     "zh": "白帝王花",
     "ja": "白いキングプロテア",
+    "ko": "하얀 제왕화",
     "ru": "Белая протея",
     "th": "คิงโพรเทียสีขาว",
     "id": "White King Protea",
@@ -28,6 +29,10 @@
   "plant": {
     "species": "flower-protea",
     "colorFamily": "white"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

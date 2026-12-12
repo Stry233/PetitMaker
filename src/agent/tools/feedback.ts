@@ -7,16 +7,48 @@ import type { MacroCoord, ValidationError } from '../../core/model/types';
 import { TERRAIN_GRID } from '../../core/game/profile';
 import { footprintCells } from '../../core/grid/footprint';
 import { regionBounds } from '../../core/grid/rect';
+import { oneLine } from '../../core/base/text';
 import { terrainCellRect } from '../../core/grid/grid-convert';
 import { translateFor } from '../../i18n/context';
 import type { Translate } from '../../i18n/keys';
 import { violationToast } from '../../i18n/terms/rule-copy';
-import { ruleHint } from './rule-hints';
+import { ruleHint } from './reading/rule-hints';
 import type { ToolResultDetail } from '../core/types';
 import { normalizeGeometry, missingScalars } from './geometry';
 import type { ToolOutcome } from './spec';
 
 export const dedupe = (xs: string[]): string[] => [...new Set(xs)];
+
+/** Everything that ends a line. */
+const LINE_END = /[\n\r\v\f\u0085\u2028\u2029]/;
+
+/** A text a script passed as a name, on one line; any other value, and a text that is one line already, as it is. */
+export const oneLineName = (value: unknown): unknown => (typeof value === 'string' && LINE_END.test(value) ? oneLine(value) : value);
+
+/**
+ * The one door by which text the harness did not word enters a line the harness writes, in a result, the map context or
+ * an approval question: what a script threw or named, a custom tag, a label or a name the user or an earlier step
+ * typed. It is folded to one line and cut to `most` characters, so it never starts a line of its own, and stands in
+ * quotes unless `bare`, so it reads as quoted text and never as what the harness says.
+ */
+export function quotedText(text: string, most: number, bare = false): string {
+  const line = oneLine(text);
+  const cut = line.length <= most ? line : `${line.slice(0, most)}... [${line.length - most} more characters]`;
+  return bare ? cut : `"${withoutQuoteMarks(cut)}"`;
+}
+
+/** Every mark that opens or closes a quotation in a script the app is read in: the straight mark, the curly, low and
+ *  angle marks, the corner brackets and their full-width forms. */
+const QUOTE_MARKS = /["\u00ab\u00bb\u201c-\u201f\u2039\u203a\u300c-\u300f\u301d-\u301f\uff02\uff62\uff63]/g;
+
+/** `text` holding no mark that could close the quotation it is set into, whichever marks the door writes around it. */
+export const withoutQuoteMarks = (text: string): string => text.replace(QUOTE_MARKS, '\'');
+
+/** The most a refusal repeats of an id a call named, in characters. */
+const NAMED_ID_CHARS = 80;
+
+/** An id a call named, as a refusal of it repeats it. */
+export const namedId = (id: unknown): string => quotedText(String(id), NAMED_ID_CHARS);
 
 /* ── error formatting (the LLM feedback) ─────────────────────────────── */
 

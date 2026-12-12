@@ -5,6 +5,7 @@
     "en": "Red Traffic Cone",
     "zh": "红色三角路障",
     "ja": "赤いカラーコーン",
+    "ko": "빨간색 삼각뿔 바리케이드",
     "ru": "Красный дорожный конус",
     "fr": "Cône de signalisation rouge",
     "th": "กรวยจราจรสีแดง",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "street-fixture"
+  },
+  "shopPrice": {
+    "amount": 230,
+    "currency": "dough"
   },
   "mainColors": [
     "red"

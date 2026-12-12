@@ -18,15 +18,20 @@ export const DURATIONS = {
   slow: 0.6,
 } as const;
 
-/** The time constant of every per-frame exponential follow, in seconds: a 60 Hz frame closes about a
+/** The time constant of a per-frame exponential follow, in seconds: a 60 Hz frame closes about a
  *  fifth of the gap, so a follow keeps up with a hand without stepping. */
 export const FOLLOW_S = 0.07;
+/** The time constant of a window following text as it is read, in seconds: slower than a hand's
+ *  follow, so the lines glide under the eye. */
+export const READING_FOLLOW_S = 0.12;
 
 /** Delays between successive members of a group, in seconds. A loop's phase offsets belong to its
  *  cycle and are not staggers. */
 export const STAGGERS = {
   /** Rows, cards or marks arriving in reading order. */
   row: 0.045,
-  /** Graphemes of streamed text, at a reading pace. */
-  glyph: 0.012,
+  /** Graphemes written to catch up, ninety a second: the most at which a line can be followed. */
+  glyph: 1 / 90,
+  /** Graphemes of a line written as it is read, thirty a second. */
+  written: 1 / 30,
 } as const;

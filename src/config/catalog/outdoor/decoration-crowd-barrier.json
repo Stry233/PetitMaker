@@ -5,6 +5,7 @@
     "en": "Crowd Barrier",
     "zh": "铁马护栏",
     "ja": "スチールバリア",
+    "ko": "철제 바리케이드",
     "ru": "Металлическое ограждение",
     "fr": "Barrière de foule",
     "th": "แผงเหล็กกั้น",
@@ -38,6 +39,10 @@
   ],
   "furnishing": {
     "part": "fence"
+  },
+  "shopPrice": {
+    "amount": 40,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

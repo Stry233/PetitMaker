@@ -3,6 +3,7 @@ import type {
   Command,
   CommandType,
   GridState,
+  PostStrokeFollower,
   PostStrokeRule,
   PreCommandRule,
   StrokeScope,
@@ -63,6 +64,8 @@ interface PostRuleSpec<Id extends string> {
   /** What the rule requires, as `PreRuleSpec.description`. */
   description: string;
   validate(state: GridState, opts: { firstOnly?: boolean } | undefined, fail: Fail): ValidationError[];
+  /** `validate`'s errors kept through terrain edits (`PostStrokeRule.follow`). */
+  follow?(state: GridState, fail: Fail): PostStrokeFollower;
 }
 
 /** A post-stroke rule. */
@@ -73,5 +76,6 @@ export function definePostRule<Id extends string>(spec: PostRuleSpec<Id>): PostS
     description: spec.description,
     phase: 'post-stroke',
     validate: (state, opts) => spec.validate(state, opts, fail),
+    ...(spec.follow ? { follow: (state: GridState) => spec.follow!(state, fail) } : {}),
   };
 }

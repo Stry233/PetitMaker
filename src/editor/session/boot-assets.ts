@@ -7,9 +7,11 @@
  */
 import { activeTarget } from '../../platform/build/deploy-targets';
 import { INTERFACE_FACE } from '../../assets/fonts/family';
-import { FONT_FILES, fontFaceRegistered, installFontFaceFromBytes, installFontFaces, loadFontFace } from '../../assets/fonts/faces';
+import { FONT_FILES, facesShowing, fontFaceRegistered, installFontFaceFromBytes, installFontFaces, loadFontFace } from '../../assets/fonts/faces';
+import { loadLocale, translations } from '../../i18n/translations';
 import { shouldShowSplash } from '../../io/storage/splash-facts';
 import { cacheHolds, decodeImage, fetchBytes, fetchIntoCache } from '../../platform/async/http-cache';
+import { useEditorStore } from '../../state/store';
 import { bootIconUrls } from './boot-icons';
 import { loadWeights } from './boot-weights';
 import { markSplashDone } from './visit-marks';
@@ -38,10 +40,22 @@ export interface WarmRun {
   rush(): () => void;
 }
 
-/** The faces the editor's first screen sets text in, which the run waits for; the others load
- *  after it. */
-const FIRST_FRAME_FONTS = FONT_FILES.filter(({ family }) => family === INTERFACE_FACE);
+const INTERFACE_FONTS = FONT_FILES.filter(({ family }) => family === INTERFACE_FACE);
+/** The accent faces, which load after the first screen's. */
 const LATER_FONTS = FONT_FILES.filter(({ family }) => family !== INTERFACE_FACE);
+
+/** The faces the editor's first screen sets text in, which the run downloads and waits for: the
+ *  interface face's files that hold a character of the visitor's language's interface text. Its other
+ *  files register with them and download when text first shows one of their characters. */
+async function firstFrameFonts(): Promise<typeof FONT_FILES> {
+  const locale = useEditorStore.getState().locale;
+  await loadLocale(locale).catch(() => undefined);
+  const shown = new Set<number>();
+  for (const text of Object.values(translations[locale] ?? translations.en)) {
+    for (const char of text) shown.add(char.codePointAt(0)!);
+  }
+  return facesShowing(INTERFACE_FONTS, shown);
+}
 
 const FETCH_POOL = 8;
 
@@ -106,7 +120,7 @@ async function runBootAssets(startWarm: () => WarmRun): Promise<boolean> {
     if (controller.signal.aborted) return false;
     const urls = splashAssetUrls();
     const icons = new Set(bootIconUrls());
-    const fonts = fontsLoadable() ? FIRST_FRAME_FONTS : [];
+    const fonts = fontsLoadable() ? await firstFrameFonts() : [];
     await warm.planned;
     if (controller.signal.aborted) return false;
     const warmBytes = (item: WarmItem): number => weigh(item.url === undefined ? 'code' : 'file', item.url);
@@ -171,7 +185,7 @@ async function runBootAssets(startWarm: () => WarmRun): Promise<boolean> {
         owed = left;
         if (bytes) installFontFaceFromBytes(face, bytes);
         else { complete = false; installFontFaces([face]); }
-        // A weak phone holds no second copy of a 5 MB face while it parses.
+        // A weak phone holds no second copy of a face while it parses.
         bytes = null;
       }
       if (!await loadFontFace(face)) complete = false;

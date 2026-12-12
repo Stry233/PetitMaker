@@ -10,7 +10,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MotionConfig } from 'framer-motion';
 import { spec } from '../../../../_support/spec';
 import { setStoreState } from '../../../../_support/store';
-import { I18nProvider } from '../../../../../i18n/context';
+import { I18nProvider, translateFor } from '../../../../../i18n/context';
 import { useEditorStore } from '../../../../../state/store';
 import type { BlueprintRecord } from '../../../../../io/blueprint';
 import type { InputMode } from '../../../../../platform/device/input-mode';
@@ -110,7 +110,7 @@ spec('BLUE-10', 'a carried card dropped on a folder moves the selection there', 
   await waitFor(() => expect(folderOf('c')).toBe('Gardens'));
   expect(folderOf('a')).toBe('Gardens');
   expect(folderOf('d')).toBe('Docks');
-  expect(toasts()).toContain('2 blueprints moved to Gardens');
+  expect(toasts()).toContain(translateFor('en', 'blueprint.moved', { n: 2, folder: 'Gardens' }));
   // The release ended a carry, so its click selects nothing new.
   fireEvent.click(explorer()!);
   expect(ui().unfolded).toBe(true);
@@ -181,7 +181,7 @@ spec('BLUE-10', 'a strip card carried onto a folder tab moves that card alone an
   pointer(market, 'pointerup', { x: 200, y: 640 });
 
   await waitFor(() => expect(folderOf('c')).toBe('Docks'));
-  expect(toasts()).toContain('1 blueprint moved to Docks');
+  expect(toasts()).toContain(translateFor('en', 'blueprint.moved', { n: 1, folder: 'Docks' }));
   expect(ui().armed).toBe('d');
   expect(isCarried(3)).toBe(false);
 });

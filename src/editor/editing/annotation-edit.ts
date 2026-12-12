@@ -53,7 +53,7 @@ const notesLocked = (): boolean => useEditorStore.getState().gridState?.annotati
 /** What the verb row over the selected notes offers, as its verbs act. */
 export interface NoteSelectionTarget {
   /** The selected notes, in the order they were picked. */
-  ids: readonly string[];
+  notes: readonly MapAnnotation[];
   /** Merge is offered: two or more of them are zones, which fold into the first picked; the other
    *  notes stay as they are and leave the selection. */
   mergeable: boolean;
@@ -65,15 +65,24 @@ export interface NoteSelectionTarget {
   locked: boolean;
 }
 
-/** The offers on the notes selected on the live map, or null where none is selected or the layer is
- *  hidden. */
+/** The notes of `items` that `selection` names, in the order they were picked. */
+function pickedNotes(items: readonly MapAnnotation[], selection: readonly string[]): MapAnnotation[] {
+  if (selection.length === 0) return [];
+  const wanted = new Set(selection);
+  const byId = new Map<string, MapAnnotation>();
+  for (const note of items) if (wanted.has(note.id) && !byId.has(note.id)) byId.set(note.id, note);
+  return selection.flatMap((id) => byId.get(id) ?? []);
+}
+
+/** The notes selected on the live map and the offers on them, or null where none is selected or the
+ *  layer is hidden. */
 export function noteSelectionTarget(s: Pick<EditorStore, 'gridState' | 'annotationSelection'>): NoteSelectionTarget | null {
   const notes = s.gridState?.annotations;
   if (!notes?.visible) return null;
-  const picked = s.annotationSelection.map((id) => notes.items.find((n) => n.id === id)).filter((n): n is MapAnnotation => !!n);
+  const picked = pickedNotes(notes.items, s.annotationSelection);
   if (picked.length === 0) return null;
   return {
-    ids: picked.map((n) => n.id),
+    notes: picked,
     mergeable: picked.filter((n) => n.kind === 'zone').length > 1,
     flippable: picked.some((n) => n.kind === 'measure'),
     deletable: true,

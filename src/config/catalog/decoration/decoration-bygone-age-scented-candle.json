@@ -4,7 +4,8 @@
   "name": {
     "en": "Bygone Age Scented Candle",
     "zh": "遥远时空香薰",
-    "ja": "遥かな時空のアロマ",
+    "ja": "遥かなる時空のアロマキャンドル",
+    "ko": "머나먼 시공의 디퓨저",
     "ru": "Ароматическая свеча «Ушедший век»",
     "fr": "Encens des temps lointains",
     "th": "เครื่องหอมมิติเวลาอันห่างไกล",
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "遥かな時空のアロマ"
+  ],
   "mainColors": [
     "brown",
     "green"

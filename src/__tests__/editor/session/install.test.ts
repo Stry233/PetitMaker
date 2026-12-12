@@ -23,6 +23,8 @@ import type { PersistedCamera } from '../../../io/save/format';
 import { TerrainType } from '../../../core/model/types';
 import { planetFixture } from '../../_support/planet';
 import { builtMap } from '../../spec/files/_files';
+import { setToastPresenter, type ToastAction } from '../../../platform/channels/toast-bus';
+import { translations } from '../../_support/locale-tables';
 
 let stops: (() => void)[] = [];
 const install = (): void => { stops.push(installEditorSession({ frameFlashMs: 0 })); };
@@ -71,6 +73,35 @@ describe('installEditorSession autosave triggers', () => {
     act(() => newMap(editorPort, 'hexia'));
     settle();
     expect(stored()).toBe(session);
+  });
+
+  it('[FILE-39] says that the map is not stored and offers its file, again when the page comes back, and no more once a save is stored', () => {
+    const said: { text: string; action?: ToastAction }[] = [];
+    stops.push(setToastPresenter((text, _type, action) => { said.push({ text, ...(action ? { action } : {}) }); }));
+    newMap(editorPort, 'hexia');
+    install();
+    const write = Storage.prototype.setItem;
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === PREFS.autosave.key) throw new DOMException('Full', 'QuotaExceededError');
+      write.call(this, key, value);
+    });
+    try {
+      act(() => store().setMapNotes({ title: 'Garden' }));
+      settle();
+      expect(said.map((toast) => toast.text)).toEqual([translations.en['autosave.fault_full']]);
+      expect(said[0]!.action?.label).toBe(translations.en['menu.export']);
+      said[0]!.action!.run();
+      expect(store().modals.share).toBe(true);
+
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(said).toHaveLength(2);
+    } finally {
+      full.mockRestore();
+    }
+    act(() => store().setMapNotes({ title: 'Orchard' }));
+    settle();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(said).toHaveLength(2);
   });
 
   it('[FILE-16] saves a new title and new annotations on the same map', () => {

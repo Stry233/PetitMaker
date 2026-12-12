@@ -1,16 +1,17 @@
 /**
- * The ring that fills by each still finger while its hold is under way (`gesture-channel.ts:holdPresses`).
- * On the map it rings the fingertip until the menu opens. On a control that a hold lifts, such as an
- * object shelf card, it stands above the fingertip, where the finger does not cover it, until the
- * card lifts. It fills over the hold time and goes when the press resolves. Under reduced motion it
- * stands full. No part of it takes pointer input.
+ * The ring that fills by each still press while its hold is under way (`gesture-channel.ts:holdPresses`).
+ * On the map it rings the fingertip until the menu opens, or a mouse's press point, once the press
+ * has outlasted a click, until the drag that draws the band begins. On a control that a hold lifts, such as an object shelf card, it
+ * stands above the fingertip, where the finger does not cover it, until the card lifts. It fills
+ * until the hold time ends and goes when the press resolves. Under reduced motion it stands full. No part
+ * of it takes pointer input.
  */
 import { useSyncExternalStore } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { holdPresses, onHoldPressChange, type HoldPress } from '../../../view/interaction/pointer/gesture-channel';
 import { z } from '../../design/styles';
 import { ACTIVE, inkTint } from '../../design/tokens';
-import { framerMotion } from '../../design/motion';
+import { NO_MOTION, framerMotion } from '../../design/motion';
 import { useViewportSize } from '../../design/scale';
 
 /** The ring's outer size and stroke, in layout px. */
@@ -52,7 +53,9 @@ function Ring({ press, reduced }: { press: HoldPress; reduced: boolean | null })
       <svg width={RING.size} height={RING.size} viewBox={`0 0 ${RING.size} ${RING.size}`} style={{ position: 'absolute', inset: 0, transform: 'rotate(-90deg)' }}>
         <motion.circle
           cx={RING.size / 2} cy={RING.size / 2} r={RING_R} fill="none" stroke={ACTIVE} strokeWidth={RING.stroke} strokeLinecap="round"
-          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={framerMotion('press.hold', reduced)}
+          initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+          // The ring ends with the hold, so one shown late fills over what is left of it.
+          transition={reduced ? NO_MOTION : { ...framerMotion('press.hold'), duration: press.fillMs / 1000 }}
         />
       </svg>
     </div>

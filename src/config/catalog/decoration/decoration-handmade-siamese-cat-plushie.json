@@ -5,15 +5,16 @@
     "en": "Handmade Siamese Cat Plushie",
     "zh": "手作黑罗猫玩偶",
     "ja": "シャム猫のぬいぐるみ",
+    "ko": "핸드메이드 샴고양이 인형",
     "ru": "Самодельный плюшевый сиамский котик",
     "fr": "Peluche de chat siamois faite main",
-    "th": "ตุ๊กตาแมววิเชียรมาศแฮนเมด",
+    "th": "ตุ๊กตาแมววิเชียรมาศแฮนด์เมด",
     "id": "Handmade Siamese Cat Plushie"
   },
   "icon": "decoration-handmade-siamese-cat-plushie",
   "width": 1,
   "height": 1,
-  "loadValue": 171,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "plush"
   },
+  "aliases": [
+    "ตุ๊กตาแมววิเชียรมาศแฮนเมด"
+  ],
   "mainColors": [
     "white",
     "grey"

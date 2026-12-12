@@ -18,6 +18,9 @@ export class ObjectDrag {
   dragging = false;
   private startX = 0;
   private startY = 0;
+  /** Where the pointer was last heard, in the units `move` takes: the press, then every move. */
+  private lastX = 0;
+  private lastY = 0;
   private threshold = 0;
   private readonly session = new ObjectDragSession({
     state: () => useEditorStore.getState().gridState,
@@ -42,8 +45,8 @@ export class ObjectDrag {
     // Reported like a pan or an orbit is: the drag is a first-class cursor state, so the press has
     // feedback whichever tool armed it.
     setCursorDrag('object');
-    this.startX = x;
-    this.startY = y;
+    this.startX = this.lastX = x;
+    this.startY = this.lastY = y;
     this.threshold = dragThreshold;
   }
 
@@ -53,8 +56,8 @@ export class ObjectDrag {
     const grab = getActiveView()?.projection.screenToPoint(x, y) ?? null;
     if (!this.session.beginPlacement(grab, fallback, {}, copy)) return;
     setCursorDrag('object');
-    this.startX = x;
-    this.startY = y;
+    this.startX = this.lastX = x;
+    this.startY = this.lastY = y;
     this.threshold = dragThreshold;
   }
 
@@ -66,6 +69,7 @@ export class ObjectDrag {
 
   /** Arm past the threshold, then preview the drop. Returns whether the drag owns this move. */
   move(x: number, y: number): boolean {
+    if (this.session.armed) { this.lastX = x; this.lastY = y; }
     if (this.session.armed && !this.dragging
       && travelledPast(x - this.startX, y - this.startY, this.threshold)) {
       this.dragging = true;
@@ -75,6 +79,9 @@ export class ObjectDrag {
     this.session.preview(view, view.projection.screenToPoint(x, y));
     return true;
   }
+
+  /** The point the drag was last shown at, where a release that names no point drops it. */
+  get last(): { x: number; y: number } { return { x: this.lastX, y: this.lastY }; }
 
   /** Commits the drag released at (x, y). */
   drop(x: number, y: number): void {

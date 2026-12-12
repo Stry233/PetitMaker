@@ -120,6 +120,40 @@ export function useDockHeld(): boolean {
  *  plan the second when its least height changes, so their readers render only then. */
 const asked = createSignal<number>(BOTTOM_DOCK.rest);
 const ceiling = createSignal<number>(1);
+/** Whether what stands in the dock asks for its deepest: the dock stands there until it no longer does, then at the asked depth again. */
+const wanted = createSignal<boolean>(false);
+/** What `setDockWanted` was last told, ahead of `wanted` while the dock travels there. */
+let wantedGoal = false;
+let wantedTravel: { stop(): void } | null = null;
+
+/**
+ * Asks the bottom dock to stand at its deepest while `on`, whatever the handle last asked. The dock
+ * travels there as a held seam would carry it, through `dockDrag`, and settles as a release does; a
+ * seam a finger holds, or reduced motion, settles it at once.
+ */
+export function setDockWanted(on: boolean, reduced = false): void {
+  if (on === wantedGoal) return;
+  wantedGoal = on;
+  const travelling = wantedTravel !== null;
+  wantedTravel?.stop();
+  wantedTravel = null;
+  const from = dockDrag.get() ?? dockDepthNow();
+  const to = bottomDockDepth(on ? BOTTOM_DOCK.most : asked.get(), ceiling.get());
+  const settle = (): void => {
+    wantedTravel = null;
+    if (on !== wanted.get()) wanted.emit(on);
+  };
+  if (reduced || from === to || (dockDrag.get() !== null && !travelling)) {
+    settle();
+    if (travelling) dockDrag.set(null);
+    return;
+  }
+  const depth = motionValue(from);
+  const off = depth.on('change', (at) => dockDrag.set(at));
+  dockDrag.set(from);
+  const run = animate(depth, to, { ...framerMotion('panel.height'), onComplete: () => { off(); settle(); dockDrag.set(null); } });
+  wantedTravel = { stop: () => { off(); run.stop(); } };
+}
 
 /** Sets the depth the handle asks for, kept between the panel's least and most. */
 export function setDockDepth(share: number): void {
@@ -135,13 +169,14 @@ export function setDockCeiling(share: number): void {
 function watchDepth(tell: () => void): () => void {
   const offAsked = asked.subscribe(() => tell());
   const offCeiling = ceiling.subscribe(() => tell());
-  return () => { offAsked(); offCeiling(); };
+  const offWanted = wanted.subscribe(() => tell());
+  return () => { offAsked(); offCeiling(); offWanted(); };
 }
 
 /** The bottom dock's settled depth, for a writer outside a render: the asked depth within the frame's
  *  ceiling (`panel-frame.ts:bottomDockDepth`). */
 export function dockDepthNow(): number {
-  return bottomDockDepth(asked.get(), ceiling.get());
+  return bottomDockDepth(wanted.get() ? BOTTOM_DOCK.most : asked.get(), ceiling.get());
 }
 
 /** The deepest the handle may drag the seam to, as a share of the window's height. */

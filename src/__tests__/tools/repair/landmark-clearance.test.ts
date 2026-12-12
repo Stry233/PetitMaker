@@ -14,7 +14,7 @@ import { getMapTemplate } from '../../../config/maps';
 import { isLegalMap } from '../../../rules/legality';
 import { holdsBase } from '../../../core/model/template';
 import { ELEVATION_MAX, TERRAIN_GRID } from '../../../core/game/profile';
-import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
+import { followWhole, type RuleDispatcher } from '../../../core/model/rule-dispatcher';
 import { TerrainType, type GridState } from '../../../core/model/types';
 
 function hexia(): GridState {
@@ -148,6 +148,7 @@ describe('clearUnderLandmarks', () => {
         ...base.validatePostStroke(s, opts),
         ...([...s.objects.values()].some((o) => !o.locked) ? [flag as ReturnType<RuleDispatcher['validatePostStroke']>[number]] : []),
       ],
+      followPostStroke: (s) => followWhole((next) => strict.validatePostStroke(next), s),
     };
     const cleared = clearUnderLandmarks(state, strict);
     expect(cleared.reset).toBe(true);

@@ -5,6 +5,7 @@
     "en": "Sandstone Fence",
     "zh": "黄砂砖石栏",
     "ja": "砂岩のレンガ塀",
+    "ko": "황사 벽돌 울타리",
     "ru": "Ограда из жёлтого песчаника",
     "fr": "Clôture en grès",
     "th": "รั้วหินทราย",
@@ -38,6 +39,10 @@
   ],
   "furnishing": {
     "part": "fence"
+  },
+  "shopPrice": {
+    "amount": 20,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

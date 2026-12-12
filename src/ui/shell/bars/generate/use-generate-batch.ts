@@ -44,6 +44,8 @@ export function useGenerateBatch({ recipe, ends, ownAllowed = true, kit }: Batch
   const region = useEditorStore((s) => (kit ? null : regionOf(s, 'generator')));
   const selectingRegion = useEditorStore((s) => !kit && s.selectingRegion);
   const ignoreLoad = useEditorStore((s) => !kit && !!s.gridState?.ignoreChunkLoad);
+  // A lock change swaps the set and moves no edit revision, and a locked layer changes what a run builds.
+  const locks = useEditorStore((s) => (kit ? null : s.gridState?.lockedLayers ?? null));
   const now = batch.read();
 
   const fontsReady = useStencilFonts(now.input === 'text' ? now.hand.map((sample) => sample.text ?? '').join(' ') : null);
@@ -56,13 +58,13 @@ export function useGenerateBatch({ recipe, ends, ownAllowed = true, kit }: Batch
   const ownKey = ownAllowed && now.ownSample ? now.ownSample.text ?? now.ownSample.src ?? null : null;
 
   // The batch reruns when its preview key names a new recipe; the pass reads the rest as it starts.
-  useEffect(() => batch.previewBatch(), [batch, previewKey, gridState, region, selectingRegion, fontsReady]);
+  useEffect(() => batch.previewBatch(), [batch, previewKey, gridState, locks, region, selectingRegion, fontsReady]);
 
   // The visitor's own card, on the recipe without the batch's base: a new batch leaves it standing.
   // Keyed on `ownKey`, so typing elsewhere keeps the picture.
   useEffect(
     () => batch.previewOwn(),
-    [batch, now.key, ignoreLoad, now.customSeed, ownKey, gridState, region, selectingRegion, ownFontsReady],
+    [batch, now.key, ignoreLoad, locks, now.customSeed, ownKey, gridState, region, selectingRegion, ownFontsReady],
   );
 
   return {

@@ -5,6 +5,7 @@
     "en": "Bluewood Pegboard Divider",
     "zh": "洞洞蓝木隔板",
     "ja": "青いペグボードの間仕切り",
+    "ko": "블루우드 타공 칸막이",
     "ru": "Перфорированная синяя панель",
     "fr": "Cloison perforée en bois bleu",
     "th": "ฉากกั้นไม้ลายฉลุสีฟ้า",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "screen"
+  },
+  "shopPrice": {
+    "amount": 50,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

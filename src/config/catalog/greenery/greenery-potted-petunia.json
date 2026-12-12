@@ -5,10 +5,11 @@
     "en": "Potted Petunia",
     "zh": "矮牵牛盆栽",
     "ja": "ペチュニアの鉢植え",
+    "ko": "페튜니아 화분",
     "ru": "Петуния в горшке",
-    "fr": "Pétunia en pot",
+    "fr": "Pétunias en pot",
     "th": "กระถางพิทูเนีย",
-    "id": "Tanaman Pot Petunia"
+    "id": "Potted Petunia"
   },
   "icon": "greenery-potted-petunia",
   "width": 1,
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "Pétunia en pot",
+    "Tanaman Pot Petunia"
+  ],
   "mainColors": [
     "brown",
     "green"

@@ -6,8 +6,9 @@
     "en": "Simple Flowerbed Path",
     "zh": "简易花坛路",
     "ja": "簡易花壇の道",
+    "ko": "간이 화단 길",
     "ru": "Простая садовая дорожка",
-    "th": "ทางเดินแปลงดอกไม้เรียบง่าย",
+    "th": "ทางแปลงดอกไม้",
     "id": "Simple Flowerbed Path",
     "fr": "Chemin simple aux parterres de fleurs"
   },
@@ -49,5 +50,12 @@
         }
       }
     ]
+  },
+  "aliases": [
+    "ทางเดินแปลงดอกไม้เรียบง่าย"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

@@ -2,13 +2,14 @@
   "id": "decoration-fluffy-snow-birdie",
   "category": "decoration",
   "name": {
-    "en": "Fluffy Snow Birdie",
+    "en": "Fluffy Snow Birdies",
     "zh": "绒绒雪啾啾",
-    "ja": "もこもこ雪チュン",
+    "ja": "ふわふわ雪の小鳥",
+    "ko": "포슬포슬 눈짹짹이",
     "ru": "Пушистый снежный птенчик",
-    "fr": "Oisillon neige duveteuse",
+    "fr": "Oiseaux neige duveteuse",
     "th": "จิ๊บจิ๊บหิมะนุ่มฟู",
-    "id": "Fluffy Snow Birdie"
+    "id": "Fluffy Snow Birdies"
   },
   "icon": "decoration-fluffy-snow-birdie",
   "width": 1,
@@ -37,6 +38,11 @@
     "part": "tabletop",
     "series": "fluffy-snow"
   },
+  "aliases": [
+    "Fluffy Snow Birdie",
+    "もこもこ雪チュン",
+    "Oisillon neige duveteuse"
+  ],
   "mainColors": [
     "white"
   ],

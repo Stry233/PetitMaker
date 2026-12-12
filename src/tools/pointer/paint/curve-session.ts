@@ -14,6 +14,7 @@
  * through the tool's own paint path, so an adjusted curve is exactly the curve that would have been
  * drawn at those anchors: same stacking, same reconcile, same auto edge-cut.
  */
+import type { FigureSizeChannel } from './figure-size';
 import { anchorHandles, type CurveAnchor } from '../../../core/base/spline';
 import { createSignal } from '../../../core/base/signal';
 import { cellSet, type CellSet, type GridId, type MapPoint } from '../../../core/grid/grids';
@@ -230,4 +231,4 @@ export interface CurveChannel {
 }
 
 /** The context of a tool that opens curve sessions. */
-export type CurveToolContext = ToolContext & CurveChannel;
+export type CurveToolContext = ToolContext & CurveChannel & FigureSizeChannel;

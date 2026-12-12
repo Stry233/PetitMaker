@@ -4,7 +4,8 @@
   "name": {
     "en": "Street Mailbox",
     "zh": "街头邮箱",
-    "ja": "街角のポスト",
+    "ja": "街中のポスト",
+    "ko": "길거리 우체통",
     "ru": "Уличный почтовый ящик",
     "fr": "Boîte aux lettres de rue",
     "th": "ตู้ไปรษณีย์ริมทาง",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "street-fixture",
     "series": "street"
+  },
+  "aliases": [
+    "街角のポスト"
+  ],
+  "shopPrice": {
+    "amount": 400,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

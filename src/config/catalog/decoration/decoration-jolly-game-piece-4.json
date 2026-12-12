@@ -2,13 +2,14 @@
   "id": "decoration-jolly-game-piece-4",
   "category": "decoration",
   "name": {
-    "en": "Jolly Game Piece 4",
+    "en": "Jolly Game Piece No. 4",
     "zh": "戏游棋子4号",
-    "ja": "ゲームのコマ4号",
+    "ja": "ゲームの駒・4",
+    "ko": "놀이 체스 말 4호",
     "ru": "Игровая фигура №4",
     "fr": "Pièce de jeu n°4",
     "th": "เกมหมากหรรษา 4",
-    "id": "Jolly Game Piece 4"
+    "id": "Jolly Game Piece No. 4"
   },
   "icon": "decoration-jolly-game-piece-4",
   "width": 1,
@@ -35,6 +36,14 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "aliases": [
+    "Jolly Game Piece 4",
+    "ゲームのコマ4号"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "pink"

@@ -5,6 +5,7 @@
     "en": "Patchwork Plant Plushie",
     "zh": "拼布绿植玩具",
     "ja": "パッチワークの植物ぬいぐるみ",
+    "ko": "패치워크 식물 장난감",
     "ru": "Игрушечное растение из лоскутков",
     "fr": "Peluche patchwork floral",
     "th": "ตุ๊กตาต้นแมกไม้ผ้าต่อ",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "plush"
+  },
+  "shopPrice": {
+    "amount": 290,
+    "currency": "dough"
   },
   "mainColors": [
     "green",

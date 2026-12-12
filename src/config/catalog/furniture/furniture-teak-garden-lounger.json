@@ -5,6 +5,7 @@
     "en": "Teak Garden Lounger",
     "zh": "柚木庭院躺椅",
     "ja": "チーク材のラウンジャー",
+    "ko": "티크 정원 선베드",
     "ru": "Садовый шезлонг из тика",
     "fr": "Chaise longue de jardin en teck",
     "th": "เก้าอี้เอนไม้สักในสวน",
@@ -13,7 +14,7 @@
   "icon": "furniture-teak-garden-lounger",
   "width": 1.5,
   "height": 2,
-  "loadValue": 318.9,
+  "loadValue": 275,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "lounger"
+  },
+  "shopPrice": {
+    "amount": 540,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

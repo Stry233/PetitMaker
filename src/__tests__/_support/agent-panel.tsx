@@ -34,19 +34,19 @@ export type FlatPanelProps = PanelViewProps & PanelConnectionProps & PanelRecord
 /** The group each flat member belongs to; the mapped type fails to compile when a group gains a member. */
 const GROUP_OF: { [K in keyof FlatPanelProps]-?: keyof PanelShellProps } = {
   view: 'panel', running: 'panel', open: 'panel', visit: 'panel', initialZone: 'panel', now: 'panel', liveAt: 'panel',
-  maxHeight: 'panel', mapName: 'panel', lane: 'panel', sketchbook: 'panel', fill: 'panel', hosted: 'panel', veiled: 'panel',
-  connected: 'connection', ready: 'connection', providerName: 'connection', modelName: 'connection',
-  liveConnection: 'connection', connectionMeta: 'connection', signIn: 'connection',
-  undoDepth: 'records', filed: 'records', cleared: 'records', otherMap: 'records', unknownMap: 'records',
+  maxHeight: 'panel', holds: 'panel', onHolds: 'panel', onNeeds: 'panel', mapName: 'panel', helpersWorking: 'panel', helperOf: 'panel', proposals: 'panel', fill: 'panel', onDraft: 'panel', returned: 'panel', hosted: 'panel', veiled: 'panel',
+  connected: 'connection', ready: 'connection', modelName: 'connection',
+  liveConnection: 'connection', signIn: 'connection', armed: 'connection',
+  undoDepth: 'records', byHand: 'records', cleared: 'records', otherMap: 'records', unknownMap: 'records',
   restored: 'records', storageNotice: 'records', storageDown: 'records',
   bounds: 'region', marking: 'region', gateCells: 'region', onMarkRegion: 'region', onClearRegion: 'region',
   pinned: 'dock', edge: 'dock', away: 'dock', pinBlocked: 'dock', onTogglePin: 'dock', onSwitchSide: 'dock',
-  onSend: 'verbs', onStop: 'verbs', onPause: 'verbs', onResume: 'verbs', onGateAnswer: 'verbs', onRetryNow: 'verbs',
-  onRepair: 'verbs', onRecallSteer: 'verbs', onRewind: 'verbs', onRollBack: 'verbs', onRewindAll: 'verbs',
-  onKeepGoing: 'verbs', onSetAside: 'verbs', onFileAway: 'verbs', onClearRecord: 'verbs', onClearJobs: 'verbs',
+  onSend: 'verbs', onStop: 'verbs', onEnd: 'verbs', onResume: 'verbs', onGateAnswer: 'verbs', onRetryNow: 'verbs',
+  onRepair: 'verbs', onRecallSteer: 'verbs', onTakeReturned: 'verbs', onRewind: 'verbs', onRewindAll: 'verbs',
+  onClearRecord: 'verbs', onClearJobs: 'verbs',
   onDismissStorage: 'verbs',
-  gateThumb: 'pictures', optionThumb: 'pictures', regionShot: 'pictures', recordShot: 'pictures',
-  recordStamp: 'pictures',
+  gateThumb: 'pictures',
+  liveSite: 'pictures', resultSite: 'pictures', pastSite: 'pictures',
 };
 
 /** `PanelShell`'s grouped props from one flat record. */

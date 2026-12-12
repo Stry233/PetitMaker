@@ -6,8 +6,9 @@
     "en": "Overgrown Dirt Path",
     "zh": "野趣沙土路",
     "ja": "草が生い茂った土の道",
+    "ko": "풀이 무성한 흙길",
     "ru": "Заросшая грунтовая дорога",
-    "th": "ทางเดินดินรก",
+    "th": "ทางดินรก",
     "id": "Overgrown Dirt Path",
     "fr": "Chemin de terre envahi par la végétation"
   },
@@ -39,5 +40,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางเดินดินรก"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

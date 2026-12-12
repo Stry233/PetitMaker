@@ -1,5 +1,7 @@
 /** Provider-neutral stream and event-log types, with the small pure readings every projection shares. */
+import { oneLine } from '../../core/base/text';
 import type { RegionBounds } from '../../core/grid/rect';
+import type { CellBox } from './tool-facts';
 
 /** `config` identifies an invalid connection; `model` identifies a model unavailable there. */
 export type ErrorClass =
@@ -9,15 +11,35 @@ export type ErrorClass =
 /** A failed turn. Producers must redact `detail` before constructing it. */
 export interface TurnError { cls: ErrorClass; detail: string; retryAfterMs?: number; status?: number }
 
-export type StopReason = 'stop' | 'tool-calls' | 'length' | 'error' | 'aborted';
+/** `refused`: the provider declined to answer, by its content filter or the model's own refusal. */
+export type StopReason = 'stop' | 'tool-calls' | 'length' | 'error' | 'aborted' | 'refused';
 
-/** Why an aborted job stopped where the user did not stop it: another map took its map's place. The
- *  runner aborts its signal with this reason, and `endJob` records it. */
-export type JobStopCause = 'map-left';
+/** Why a job stopped where the user did not stop it: another map took its map's place, the page
+ *  was reloaded under it, the key it ran on was removed, or the provider declined to answer a turn.
+ *  The runner aborts its signal with one of the first three and `stopJob` records it; the loop ends
+ *  a job on the last itself. A record with none was stopped by the user. */
+export type JobStopCause = 'map-left' | 'reload' | 'key-removed' | 'refused';
 export const MAP_LEFT: JobStopCause = 'map-left';
 
+/** Why a job is held, to be continued as the same job: it was stopped, it spent its turn allowance,
+ *  or it ended on an error a continuation can retry. */
+export type HoldReason = 'stopped' | 'allowance' | 'error';
+
+/** The connection a turn failed on. `keyStamp` is when the connection store last filed a key for the
+ *  provider, never the key or anything derived from it. */
+export interface FailedOn {
+  provider: string; model: string;
+  /** The custom endpoint's address as origin and path, never its query, fragment or user info; absent for a provider's own hosts. */
+  endpoint?: string;
+  region?: number;
+  keyStamp: number;
+  /** When the custom endpoint last answered a check the page could read; absent for a provider's
+   *  own hosts and for an endpoint that never answered one. */
+  answered?: number;
+}
+
 /** Provider-interrupted turns excluded from replay, evaluation and reply suggestions. */
-export const DROPPED_STOPS: ReadonlySet<StopReason> = new Set<StopReason>(['aborted', 'error', 'length']);
+export const DROPPED_STOPS: ReadonlySet<StopReason> = new Set<StopReason>(['aborted', 'error', 'length', 'refused']);
 
 /** Provider-reported token accounting stored with an assistant turn. */
 export interface Usage {
@@ -68,9 +90,9 @@ export type StreamEvent =
 /** Provider-finalized call; `args` is absent when its streamed JSON could not be parsed. */
 export interface FinalToolCall { callId: string; name: string; args?: Record<string, unknown>; rawArgs: string }
 
-export interface PlanStage { label: string; checkpoint?: boolean }
+export interface PlanStage { label: string }
 
-/** Validates model-authored plan stages for both the loop and the pre-approval projection. */
+/** Validates model-authored plan stages for both the loop and the pre-approval projection; a label reads on one line wherever it is repeated. */
 export function parseStages(raw: unknown): PlanStage[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const stages: PlanStage[] = [];
@@ -78,10 +100,7 @@ export function parseStages(raw: unknown): PlanStage[] | undefined {
     if (typeof item !== 'object' || item === null || Array.isArray(item)) continue;
     const label = (item as Record<string, unknown>).label;
     if (label === undefined) continue;
-    const stage: PlanStage = { label: String(label) };
-    const checkpoint = (item as Record<string, unknown>).checkpoint;
-    if (typeof checkpoint === 'boolean') stage.checkpoint = checkpoint;
-    stages.push(stage);
+    stages.push({ label: oneLine(String(label)) });
   }
   return stages.length > 0 ? stages : undefined;
 }
@@ -104,7 +123,15 @@ export const estimateTokens = (s: string): number => {
   return Math.ceil(wide + (s.length - wide) / 4);
 };
 
-export type GateAnswer = 'allow' | 'allow-always' | 'skip' | 'words';
+/** `allow-rest` approves its question and every later one of its job; `allow-always` is that answer
+ *  as logs stored it before it had a job to end with, and is no longer written. */
+export type GateAnswer = 'allow' | 'allow-rest' | 'allow-always' | 'skip' | 'words';
+
+/** Whether an answer approves every later question of its job. */
+export const approvesRest = (answer: GateAnswer): boolean => answer === 'allow-rest' || answer === 'allow-always';
+
+/** Whether an answer lets its call run. */
+export const allows = (answer: GateAnswer): boolean => answer === 'allow' || approvesRest(answer);
 
 export type JobOutcome = 'done' | 'capped' | 'aborted' | 'incident';
 
@@ -119,6 +146,34 @@ export type ChildOpStatus = 'ok' | 'error' | 'revert';
  *  edits beyond them (a region clear, a routed network, the shared history, a helper's burst). */
 export type ToolAccess = 'read' | 'write' | 'wide';
 
+/**
+ * One tool a step of several calls ran. A read is listed where a call of it answered, with how many
+ * did; an edit wherever the step called it, with how many of its calls left edits on the map (`calls`,
+ * zero where none did) and what those changed.
+ */
+export interface StepWork {
+  name: string;
+  write?: true;
+  calls: number;
+  cells: number;
+  objects: number;
+  /** The catalog ids the landed calls named, the first few. */
+  items?: string[];
+}
+
+/** A call a step makes inside itself, as the question about it keeps it. */
+export interface NestedCallRef { name: string; input: Record<string, unknown> }
+
+/** What the job's gate answers about a call a step is about to make inside itself: it runs, `approved`
+ *  where the user allowed it at its own question, or it does not, with the sentence its caller reads.
+ *  A declined call and one the job was stopped at end the step; one withheld for a plan is refused alone. */
+export type NestedAdmission =
+  | { go: true; approved?: true }
+  | { go: false; why: 'declined' | 'withheld' | 'stopped'; note: string };
+
+/** The job's gate as a step that makes calls inside itself is handed it. */
+export type AdmitNested = (call: NestedCallRef) => Promise<NestedAdmission>;
+
 /** Structured tool-result details used by the local view, never sent to the provider. */
 export interface ToolResultDetail {
   cells?: number; objects?: number; reverted?: boolean; regionBlocked?: boolean;
@@ -126,6 +181,12 @@ export interface ToolResultDetail {
   partialRevert?: true;
   /** The content opens with a summary banner; the reason a reader can act on starts on its next line. */
   banner?: true;
+  /** A script looked at the map (a reading, a check or a picture) after its last landed write. */
+  verified?: true;
+  /** A script drew planning annotations. */
+  sketched?: true;
+  /** What a step of several calls did, by the tool each call ran, in the order each tool was first called. */
+  work?: StepWork[];
   /** Identity of a successfully loaded skill. */
   skill?: SkillRef;
   /** Marks a result carrying a loop-authored retry, revert or repeat-refusal nudge. */
@@ -134,23 +195,43 @@ export interface ToolResultDetail {
   repeatRefused?: true;
   /** The content is a loop-authored note standing where the tool's own answer would be. */
   loopNote?: true;
+  /** The loop held the call back for a reason outside it, so the result says nothing of how the call would fare. */
+  withheld?: true;
+  /** A call the step made inside itself was not let through and the step ended there: the user
+   *  declined it, or the job was stopped while it asked. What had landed before it stays. */
+  halted?: 'declined' | 'stopped';
   /** Ordered child operations retained after a delegated helper's child log closes. */
   childOps?: { name: string; status: ChildOpStatus; skill?: SkillRef }[];
   /** Incident class that ended a failed child job. */
   childError?: ErrorClass;
+  /** The helper the call briefed, kept so its steps and reasoning stay readable with the job's own. */
+  helper?: HelperRecord;
   /** Rule identities and parameters used to localize refusal details for the panel. */
   violations?: { ruleId: string; message: string; params?: Record<string, string | number> }[];
+  /** The map's undo history as the call left it, on every call measured at the map: unchanged below
+   *  depth `from`, `to` entries deep. A result stored before calls were measured has none. */
+  history?: { from: number; to: number };
+  /** The cells the call's own history entries changed, as their box; absent where it left none. */
+  changed?: CellBox;
 }
 
-/** A running helper job as the panel's lane shows it: its brief's goal as `task`, its short label,
- *  the operation in flight and how many it has run. */
-/** What a delegated child is doing, for the row of the call that started it. */
-export interface ChildProgress { task: string; opName?: string; ops: number; label?: string }
+/** Who a helper is: its short name, its goal as `task`, its area on the map and its turn allowance. */
+export interface HelperIdentity { label: string; task: string; area: CellBox; turns: number }
 
-/** Region snapshot attached to an order when it is submitted. */
-export type OrderRegion = RegionBounds;
+/** A finished helper's record: who it was and its own log as a trail (`core/view/helper-view.ts:helperTrail`),
+ *  which the lead's projection folds as it folds the lead's log. */
+export interface HelperRecord extends HelperIdentity { events: readonly SessionEvent[] }
 
-/** Choice-card caption with an optional map rectangle for its preview. */
+/** The region an order was given, as its job keeps it for every launch: its size and bounds, and its
+ *  cells as `spans` (`core/order-region.ts`), row runs written flat as y, first x, last x. An order
+ *  stored with bounds alone says that a region stood and not where its cells were. */
+export interface OrderRegion extends RegionBounds { spans?: readonly number[] }
+
+/** What a question is about: a call to approve, a plan to approve, or a choice the model put to the
+ *  user (`ask`), whose `summary` is the question and whose `quickAnswers` are the answers offered. */
+export type GateScope = 'tool' | 'plan' | 'ask';
+
+/** A picture answer an earlier version's question offered: its caption and the map rectangle it showed. */
 export interface GateOption { cap: string; rect?: { x1: number; y1: number; x2: number; y2: number } }
 
 interface Base { seq: number; at: number }
@@ -158,17 +239,24 @@ export type SessionEvent = Base & (
   // `mapId` binds rollback to the template active when the order was submitted.
   | { kind: 'order'; text: string; mapContext: string; region?: OrderRegion; mapId?: string }
   // `rawModel` binds provider-specific raw blocks to the model allowed to receive them again.
+  // `local` marks the reply the app wrote to an order its text check refused: no request carries
+  // that order or this reply (`core/loop/job-reads.ts:unsentSeqs`).
   | { kind: 'assistant'; parts: Part[]; stop: StopReason; usage?: Usage; raw?: unknown; rawModel?: string;
-      error?: TurnError; quirks?: TurnQuirk[] }
-  // `write` and `turnSeq` preserve executor classification and call occurrence identity.
-  | { kind: 'toolResult'; callId: string; name: string; content: string; isError: boolean; image?: string;
+      error?: TurnError; quirks?: TurnQuirk[]; local?: true }
+  // `write` and `turnSeq` preserve executor classification and call occurrence identity. `image` is the
+  // picture the model was sent; `scene` is a look's picture kept for the record alone, never sent.
+  | { kind: 'toolResult'; callId: string; name: string; content: string; isError: boolean; image?: string; scene?: string;
       detail?: ToolResultDetail; write?: boolean; turnSeq?: number }
   | { kind: 'steer'; text: string }
-  | { kind: 'steerRecalled'; steerSeq: number }
+  // `returned` marks a note handed back to the user unread, as text for the composer.
+  | { kind: 'steerRecalled'; steerSeq: number; returned?: true }
   | { kind: 'steerDelivered'; steerSeq: number }
-  // Offered quick answers and cards distinguish structured picks from typed responses.
-  | { kind: 'gateAsked'; gateId: string; scope: 'tool' | 'plan'; callId?: string; summary: string; turnSeq?: number;
-      quickAnswers?: string[]; options?: GateOption[] }
+  // Offered quick answers distinguish an answer taken from a typed one; `options` is written by
+  // earlier versions only and read for the record.
+  // `offersRest` marks a question that may be answered by approving the rest of its job.
+  // `call` is the call the question is about where the step named by `callId` makes it inside itself.
+  | { kind: 'gateAsked'; gateId: string; scope: GateScope; callId?: string; summary: string; turnSeq?: number;
+      quickAnswers?: string[]; options?: GateOption[]; offersRest?: true; call?: NestedCallRef }
   | { kind: 'gateAnswered'; gateId: string; answer: GateAnswer; words?: string }
   // The content check refused the user's queued note (`steerSeq`) or typed gate answer (`gateId`):
   // the note is never delivered, the answer counts as a skip, and `reply` is the line shown instead.
@@ -176,21 +264,32 @@ export type SessionEvent = Base & (
   | { kind: 'plan'; stages: PlanStage[]; revision: number }
   | { kind: 'stage'; index: number }
   | { kind: 'checkpoint'; undoIndex: number; label: 'job' | 'stage' | 'write'; stageIndex?: number }
+  // Written by earlier versions only, and read as `paused`.
   | { kind: 'pauseRequested' }
-  | { kind: 'paused' }
-  | { kind: 'resumed'; note?: string }
+  // The job is held where it stopped; `by` is absent where the user stopped it.
+  | { kind: 'paused'; by?: JobStopCause }
+  // The held job is taken on again, from a stop, a spent turn allowance or an error alike.
+  // `memoryLost` marks one taken on by a page that no longer held what its scripts kept or its materials.
+  | { kind: 'resumed'; note?: string; memoryLost?: true }
   // Persistent loop-authored instruction replayed as a user message on the next turn.
   // Its tag also enforces at-most-once delivery, review and unfinished-plan nudges per job.
   | { kind: 'systemNote'; text: string; note: 'delivery' | 'review' | 'plan-close' | 'plan-sketch' }
   | { kind: 'retry'; attempt: number; cls: ErrorClass; delayMs: number }
   | { kind: 'compaction'; summary: string; retainedFromSeq: number }
-  | { kind: 'incident'; error: TurnError }
+  // `on` is absent in records written before incidents kept it.
+  | { kind: 'incident'; error: TurnError; on?: FailedOn }
   // Optional composer text belongs to one settled order and is never a sent message.
   | { kind: 'replySuggested'; orderSeq: number; reply: string; usage?: Usage }
   // `summary` preserves the final turn's words. `question` marks a model-chosen question ending;
   // truncated and aborted fragments retain their text without entering the waiting state.
   // `undoIndex` pairs with the first checkpoint to bound the job's own undo entries.
   | { kind: 'jobEnd'; outcome: JobOutcome; summary?: string; question?: boolean; undoIndex?: number; stoppedBy?: JobStopCause }
+  // The user rewound the map to `undoIndex`, taking back every edit the job of `orderSeq` had above it.
+  | { kind: 'rewound'; orderSeq: number; undoIndex: number }
+  // The planning annotations layer moved in a job's flow: hidden by the app as the job began to build,
+  // shown again for the job's own annotation edit, or found or left as the user set it, which then
+  // stands for the rest of that job.
+  | { kind: 'annotationsLayer'; shown: boolean; by: 'job' | 'user' }
 );
 export type SessionEventInput =
   SessionEvent extends infer E ? (E extends Base & infer R ? R : never) : never;

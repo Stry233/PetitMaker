@@ -16,7 +16,7 @@ import { TOUR_OFFERED, TOUR_SEEN_KEY } from '../../_support/tour';
 import { useKeybinds } from '../../../state/keymap/store';
 import { I18nProvider } from '../../../i18n/context';
 import { PanelShell } from '../../../ui/agent/PanelShell';
-import { ExpandedField } from '../../../ui/agent/composer/ExpandedField';
+import { ExpandedField } from '../../../ui/agent/foot/ExpandedField';
 import { ModalShell } from '../../../ui/primitives/ModalShell';
 import { AnchoredConfirm } from '../../../ui/primitives/AnchoredConfirm';
 import { useEditorShortcuts } from '../../../ui/shell/use-editor-shortcuts';
@@ -297,7 +297,7 @@ describe('backing out', () => {
   });
 });
 
-const VERBS = { onSend: () => {}, onStop: () => {}, onPause: () => {}, onGateAnswer: () => {} };
+const VERBS = { onSend: () => {}, onStop: () => {}, onGateAnswer: () => {} };
 
 describe('backing out where focus and floating surfaces meet the map', () => {
   let release = (): void => {};
@@ -328,25 +328,45 @@ describe('backing out where focus and floating surfaces meet the map', () => {
 
     spec('UI-12', 'Escape on a question inside the assistant closes the question alone', async () => {
       s().setAssistantOpen(true);
-      const ui = renderWithI18n(<PanelShell {...panelProps({ view: emptyView({ phase: 'executing', current: makeJob() }), connected: true, now: 0, ...VERBS })} />);
-      fireEvent.click(ui.getByTestId('composer-stop'));
-      const cancel = ui.getByTestId('dock-confirm-cancel');
+      const built = makeJob({ outcome: 'done', checkpoints: [{ undoIndex: 0, label: 'job' }] });
+      const props = panelProps({ view: emptyView({ jobs: [built] }), connected: true, now: 0, undoDepth: 2, onRewindAll: () => {}, ...VERBS });
+      const ui = renderWithI18n(<PanelShell {...props} />);
+      fireEvent.click(ui.getByTestId('request-rewind'));
+      const cancel = ui.getByTestId('request-rewind-cancel');
       fireEvent.keyDown(cancel, { key: 'Escape' });
-      await waitFor(() => expect(ui.queryByTestId('dock-confirm-stop')).toBeNull());
+      await waitFor(() => expect(ui.queryByTestId('request-rewind-confirm')).toBeNull());
       expect(s().assistantOpen).toBe(true);
     });
 
-    spec('UI-12', 'a map selection made while the expanded composer stands clears first, then the card folds', () => {
+    spec('UI-12', 'Escape leaves a job\'s record for its stage, and only the next one folds the panel', async () => {
+      s().setAssistantOpen(true);
+      const job = makeJob({
+        outcome: 'done', summary: 'A hut stands by the shore.',
+        ops: [{ callId: 'hut', name: 'place_object', status: 'ok', summary: '', isRead: false, detail: { objects: 1 } }],
+      });
+      const ui = renderWithI18n(<PanelShell {...panelProps({ view: emptyView({ jobs: [job] }), connected: true, now: 0, ...VERBS })} />);
+      fireEvent.click(ui.getByTestId('stage-open-process'));
+      const back = await waitFor(() => ui.getByTestId('sheet-back'));
+      back.focus();
+      fireEvent.keyDown(back, { key: 'Escape' });
+      await waitFor(() => expect(ui.queryByTestId('process-sheet')).toBeNull());
+      expect(ui.getByTestId('stage')).toBeTruthy();
+      expect(s().assistantOpen).toBe(true);
+      fireEvent.keyDown(ui.getByTestId('panel-shell'), { key: 'Escape' });
+      expect(s().assistantOpen).toBe(false);
+    });
+
+    spec('UI-12', 'a map selection made while the expanded field stands clears first, then the card folds', () => {
       const { a } = open();
       const onClose = vi.fn();
       function Card() {
         const anchor = useRef<HTMLDivElement | null>(null);
-        return <ExpandedField anchor={anchor} open seat={{ height: 40, rect: { left: 10, top: 400, width: 300, height: 40 } }} reduced
+        return <ExpandedField anchor={anchor} open seat={{ left: 10, top: 400, width: 300, height: 40 }} reduced
           value="a long draft" placeholder="" disabled={false} onChange={() => {}} onSend={() => {}} onClose={onClose} />;
       }
       const ui = render(<MotionConfig reducedMotion="always"><I18nProvider><Card /></I18nProvider></MotionConfig>);
       act(() => { s().setSelection([{ kind: 'object', id: a.id }]); });
-      const field = ui.getByTestId('composer-expanded-input');
+      const field = ui.getByTestId('field-expanded-input');
       fireEvent.keyDown(field, { key: 'Escape' });
       expect(s().selection).toEqual([]);
       expect(onClose).not.toHaveBeenCalled();

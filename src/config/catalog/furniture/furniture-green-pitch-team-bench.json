@@ -4,9 +4,10 @@
   "name": {
     "en": "Green Pitch Team Bench",
     "zh": "绿茵球场替补席",
-    "ja": "緑のグラウンドのベンチ",
+    "ja": "グリーンピッチのベンチ",
+    "ko": "푸른 잔디 구장 선수 대기석",
     "ru": "Скамья запасных «Зелёное поле»",
-    "fr": "Banc de touche de terrain de football",
+    "fr": "Banc de touche terrain de football",
     "th": "ม้านั่งสำรองสนามเขียวขจี",
     "id": "Green Pitch Team Bench"
   },
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "bench",
     "series": "green-pitch"
+  },
+  "aliases": [
+    "緑のグラウンドのベンチ",
+    "Banc de touche de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 540,
+    "currency": "dough"
   },
   "mainColors": [
     "blue",

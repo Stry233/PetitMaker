@@ -58,8 +58,8 @@ export interface RailPlan {
   plateRight: number;
   /** The deepest the open plate may draw before it scrolls inside itself. */
   plateMaxH: number;
-  /** On an upright window with a panel open on the bar, how many of the kit's rows stand clear of it;
-   *  the rows under it step aside. Absent, every row stands. */
+  /** On an upright window, how many of the kit's rows stand clear of the bar and a panel open on it;
+   *  the rows under either step aside. Absent, every row stands. */
   kitRows?: number;
 }
 
@@ -301,7 +301,8 @@ function planPortraitRail(
     plateRight: edgeRight + railStack(fold.kit) + RAIL.groupMin,
     // An open layer plate stops short of a panel open on the bar, as the kit's rows do.
     plateMaxH: bottom - top - panelDepth,
-    ...(panelDepth && clearRows < kitRows ? { kitRows: clearRows } : {}),
+    // A frame a bottom dock leaves only its least height has no room for the kit over the bare bar either.
+    ...(clearRows < kitRows ? { kitRows: clearRows } : {}),
   };
 }
 

@@ -5,8 +5,9 @@
     "en": "Rounded Wooden Stand",
     "zh": "圆木展台",
     "ja": "丸太の展示台",
-    "ru": "Стойка из брёвен",
-    "fr": "Présentoir en bille de bois",
+    "ko": "통나무 진열대",
+    "ru": "Стойка из бревна",
+    "fr": "Présentoir rond en bois",
     "th": "แท่นจัดแสดงท่อนไม้",
     "id": "Rounded Wooden Stand"
   },
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "table"
   },
+  "aliases": [
+    "Стойка из брёвен",
+    "Présentoir en bille de bois"
+  ],
   "mainColors": [
     "brown"
   ]

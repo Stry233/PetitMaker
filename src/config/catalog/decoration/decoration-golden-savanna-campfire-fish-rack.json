@@ -5,6 +5,7 @@
     "en": "Golden Savanna Campfire Fish Rack",
     "zh": "落日原烤鱼架",
     "ja": "夕焼け大地の焚き火台",
+    "ko": "노을 평원 생선구이대",
     "ru": "Гриль для рыбы «Золотая саванна»",
     "fr": "Support à poisson grillé savane dorée",
     "th": "ตะแกรงย่างปลาทุ่งตะวันรอน",
@@ -13,7 +14,7 @@
   "icon": "decoration-golden-savanna-campfire-fish-rack",
   "width": 1,
   "height": 1,
-  "loadValue": 117.6,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

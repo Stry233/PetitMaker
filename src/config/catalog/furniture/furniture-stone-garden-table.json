@@ -5,6 +5,7 @@
     "en": "Stone Garden Table",
     "zh": "石园普通石桌",
     "ja": "石庭のテーブル",
+    "ko": "돌 정원 일반 돌탁자",
     "ru": "Стол «Сад камней»",
     "fr": "Table en pierre jardin de pierre",
     "th": "โต๊ะหินธรรมดาสวนหิน",
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "low-table",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 460,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

@@ -4,9 +4,10 @@
   "name": {
     "en": "Art Studio Fabric Chair",
     "zh": "画室布椅",
-    "ja": "アトリエの布張りチェア",
+    "ja": "アトリエのディレクターズチェア",
+    "ko": "화실 패브릭 의자",
     "ru": "Стул с обивкой «Арт-студия»",
-    "fr": "Chaise rembourrée d'atelier",
+    "fr": "Chaise en tissu d'atelier",
     "th": "เก้าอี้ผ้าห้องวาดภาพ",
     "id": "Art Studio Fabric Chair"
   },
@@ -37,6 +38,10 @@
     "part": "seat",
     "series": "art-studio"
   },
+  "aliases": [
+    "アトリエの布張りチェア",
+    "Chaise rembourrée d'atelier"
+  ],
   "mainColors": [
     "brown"
   ],

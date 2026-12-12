@@ -2,18 +2,19 @@
   "id": "furniture-sunflower-glow-sofa",
   "category": "furniture",
   "name": {
-    "en": "Sunflower Glow Sofa",
-    "zh": "葵煦双人沙发",
+    "en": "Sunflower Loveseat",
+    "zh": "望日葵双人沙发",
     "ja": "ヒマワリのダブルソファ",
-    "ru": "Двухместный диван «Тёплые подсолнухи»",
-    "fr": "Causeuse lueur de tournesol",
-    "th": "โซฟาคู่ทานตะวัน",
-    "id": "Sunflower Glow Sofa"
+    "ko": "해바라기 2인용 소파",
+    "ru": "Двухместный диван «Подсолнухи»",
+    "fr": "Causeuse tournesol",
+    "th": "โซฟาคู่ดอกรับตะวัน",
+    "id": "Sunflower Loveseat"
   },
   "icon": "furniture-sunflower-glow-sofa",
   "width": 2,
   "height": 1,
-  "loadValue": 222.6,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,17 @@
   ],
   "furnishing": {
     "part": "bench"
+  },
+  "aliases": [
+    "Sunflower Glow Sofa",
+    "葵煦双人沙发",
+    "Двухместный диван «Тёплые подсолнухи»",
+    "Causeuse lueur de tournesol",
+    "โซฟาคู่ทานตะวัน"
+  ],
+  "shopPrice": {
+    "amount": 540,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

@@ -48,11 +48,14 @@ export interface RoadRegion {
   pieces: readonly RoadRegionPiece[];
 }
 
-/** One piece of a region: the cell it draws in and its signature entry. */
+/** One piece of a region: the cell it draws in, its signature entry, and the tile it is collected
+ *  from with its place among that tile's pieces. */
 interface RoadRegionPiece {
   x: number;
   y: number;
   key: string;
+  host: string;
+  part: number;
 }
 
 type Vec = readonly [number, number];
@@ -113,6 +116,7 @@ function offsetEndpoint(el: RoadEl, p: RoadPt, t: number): RoadPt {
 }
 
 interface Piece {
+  part: number;            // its place among the pieces of its tile: the body, then the feeds
   road: PlacedObject;      // the tile whose cell this piece draws in
   material: string;        // the surface it belongs to (a feed carries its feeder's)
   members: PlacedObject[]; // the member tiles this piece speaks for (a feed names its feeders)
@@ -155,11 +159,12 @@ function collectPieces(all: readonly PlacedObject[], roads: RoadLookup): Piece[]
   for (const road of all) {
     const { x, y } = road.position;
     pieces.push({
-      road, material: road.catalogId, members: [road],
+      part: 0, road, material: road.catalogId, members: [road],
       els: oriented(roadBodyElements(roads, road, { x, y, w: 1, h: 1 })),
     });
-    for (const feed of roadCutFeeds(roads, road)) {
+    for (const [i, feed] of roadCutFeeds(roads, road).entries()) {
       pieces.push({
+        part: i + 1,
         road,
         material: feed.feeders[0]!.catalogId,
         members: [...feed.feeders],
@@ -359,12 +364,12 @@ const REGION_REACH = 2;
 /**
  * `buildRoadRegions`, incrementally. `prev` is a previous build over the same map and `dirty` the
  * flat indices (`y * width + x`) of every cell whose road tile was added, removed or edited since;
- * regions standing beyond `REGION_REACH` of every dirty cell are handed back as-is — rings,
- * signature and all — and only the remaining tiles are re-derived. Paving one road on a map that
+ * regions standing beyond `REGION_REACH` of every dirty cell, and sharing no cell with a region that
+ * is not, are handed back as-is — rings, signature and all — and only the remaining tiles are
+ * re-derived. Paving one road on a map that
  * already carries thousands re-derives one surface instead of every surface on the map.
  *
- * A caller that cannot name what changed passes null for either and gets the full build. The
- * equivalence with the full build is pinned by `region-update.test.ts`.
+ * A caller that cannot name what changed passes null for either and gets the full build.
  */
 export function updateRoadRegions(
   prev: readonly RoadRegion[] | null,
@@ -388,15 +393,54 @@ export function updateRoadRegions(
       }
     }
   }
-  const kept: RoadRegion[] = [];
-  const keptMemberIds = new Set<string>();
+  // A cut tile's fill is a piece of the surface that feeds it, drawn in the tile's own cell, so the
+  // two surfaces share that cell and are re-derived together: a fill is collected from its host tile,
+  // and a host left standing would leave the surface around it rebuilt without the fill.
+  const byCell = new Map<number, RoadRegion[]>();
   for (const region of prev) {
-    if (region.cells.some((c) => reachable.has(c.y * width + c.x))) continue;
-    kept.push(region);
-    for (const m of region.members) keptMemberIds.add(m.id);
+    for (const c of region.cells) {
+      const i = c.y * width + c.x;
+      const list = byCell.get(i);
+      if (list) list.push(region); else byCell.set(i, [region]);
+    }
   }
+  const rebuilt = new Set<RoadRegion>();
+  const queue = prev.filter((region) => region.cells.some((c) => reachable.has(c.y * width + c.x)));
+  for (const region of queue) rebuilt.add(region);
+  for (let region = queue.pop(); region; region = queue.pop()) {
+    for (const c of region.cells) {
+      for (const sharer of byCell.get(c.y * width + c.x)!) {
+        if (rebuilt.has(sharer)) continue;
+        rebuilt.add(sharer);
+        queue.push(sharer);
+      }
+    }
+  }
+  const kept = prev.filter((region) => !rebuilt.has(region));
+  const keptMemberIds = new Set<string>();
+  for (const region of kept) for (const m of region.members) keptMemberIds.add(m.id);
   const rebuildTiles = all.filter((o) => !keptMemberIds.has(o.id));
   return rebuildTiles.length ? [...kept, ...buildRoadRegions(rebuildTiles, roads)] : kept;
+}
+
+/**
+ * `regions`, each built over tiles of `all`, in the order one build over `all` hands them back:
+ * materials and levels by their first piece, a surface among its like by its own first piece, pieces
+ * running tile by tile through `all`.
+ */
+export function roadRegionsAsBuilt(regions: readonly RoadRegion[], all: readonly PlacedObject[]): RoadRegion[] {
+  const index = new Map(all.map((o, i) => [o.id, i]));
+  const first = new Map<RoadRegion, number>();
+  const kindFirst = new Map<string, number>();
+  const kind = (r: RoadRegion): string => `${r.material}@${r.elevation}`;
+  for (const region of regions) {
+    let at = Infinity;
+    // A cut tile holds its body and at most two feeds.
+    for (const p of region.pieces) at = Math.min(at, (index.get(p.host) ?? all.length) * 4 + p.part);
+    first.set(region, at);
+    kindFirst.set(kind(region), Math.min(at, kindFirst.get(kind(region)) ?? Infinity));
+  }
+  return [...regions].sort((p, q) => kindFirst.get(kind(p))! - kindFirst.get(kind(q))! || first.get(p)! - first.get(q)!);
 }
 
 /**
@@ -464,9 +508,9 @@ export function buildRoadRegions(all: readonly PlacedObject[], roads: RoadLookup
       }
       const first = pieces[entry.pieceIdx[0]!]!;
       const regionPieces = entry.pieceIdx.map((i): RoadRegionPiece => {
-        const { road } = pieces[i]!;
+        const { road, part } = pieces[i]!;
         const { x, y } = road.position;
-        return { x, y, key: `${road.id}:${x},${y}:${road.corners?.join('') ?? ''}` };
+        return { x, y, key: `${road.id}:${x},${y}:${road.corners?.join('') ?? ''}`, host: road.id, part };
       });
       const signature = `${first.material}@${first.road.elevation}|${regionPieces.map((p) => p.key).sort().join('|')}`;
       regions.push({

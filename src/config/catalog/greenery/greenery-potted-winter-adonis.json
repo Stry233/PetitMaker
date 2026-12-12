@@ -5,10 +5,11 @@
     "en": "Potted Winter Adonis",
     "zh": "冰凌花盆栽",
     "ja": "フクジュソウの鉢植え",
+    "ko": "얼음꽃 화분",
     "ru": "Горицвет в горшке",
-    "fr": "Plante en pot d'Adonis de l'amour",
+    "fr": "Adonis de l'amour en pot",
     "th": "กระถางวินเทอร์อะโดนิส",
-    "id": "Tanaman Pot Winter Adonis"
+    "id": "Potted Winter Adonis"
   },
   "icon": "greenery-potted-winter-adonis",
   "width": 1,
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "Plante en pot d'Adonis de l'amour",
+    "Tanaman Pot Winter Adonis"
+  ],
   "mainColors": [
     "blue",
     "brown"

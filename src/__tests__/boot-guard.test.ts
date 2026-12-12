@@ -171,7 +171,7 @@ describe('boot guard', () => {
     expect(guard(dom)).toBeNull();
   });
 
-  it('falls back to the browser language when the page names none of the seven', () => {
+  it('falls back to the browser language when the page names none of the app\'s languages', () => {
     const dom = page({ lang: '', navLang: 'ru-RU', zoom: false });
     expect(guard(dom)!.textContent).toContain(heading('ru'));
   });

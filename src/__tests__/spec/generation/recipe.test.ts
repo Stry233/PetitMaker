@@ -22,6 +22,29 @@ describe('a recipe card', () => {
     await generate(w, maze(22), null, { candidate: chosen });
     expect(mapValue(w.state)).toBe(mapValue(chosen.state));
   });
+
+  spec('GEN-02', 'pictures the map its click lands once a layer is locked, and again once it is unlocked', async () => {
+    freshPage();
+    const w = world();
+    const recipe = maze(41);
+    const lands = async (when: string): Promise<string> => {
+      const offered = await card(w, recipe);
+      await generate(w, recipe, null, { candidate: offered });
+      const landed = mapValue(w.state);
+      expect(mapValue(offered!.state), when).toBe(landed);
+      expect(w.undo()).toBe(true);
+      return landed;
+    };
+
+    await card(w, recipe);
+    w.lockLayer(2, true);
+    const locked = await lands('with the second layer locked');
+
+    await card(w, recipe);
+    w.lockLayer(2, false);
+    const open = await lands('with the layer unlocked again');
+    expect(open, 'a lock changes what the recipe may build').not.toBe(locked);
+  });
 });
 
 describe('one recipe, one map', () => {

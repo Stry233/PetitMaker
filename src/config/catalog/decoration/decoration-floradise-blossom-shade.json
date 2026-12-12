@@ -5,6 +5,7 @@
     "en": "Floradise Blossom Shade",
     "zh": "花野栖居花叶伞",
     "ja": "花薫る里のフラワーパラソル",
+    "ko": "플로라 보금자리 꽃잎 우산",
     "ru": "Зонт «Цветочная обитель»",
     "fr": "Parasol fleuri floradis",
     "th": "ร่มแมกไม้ที่พำนักทุ่งดอกไม้",
@@ -13,7 +14,7 @@
   "icon": "decoration-floradise-blossom-shade",
   "width": 1,
   "height": 1,
-  "loadValue": 216,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

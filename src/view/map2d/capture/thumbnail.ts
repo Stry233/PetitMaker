@@ -32,7 +32,7 @@ import { getMapRenderer } from '../scene/renderer-registry';
 export interface CellFrame { x: number; y: number; width: number; height: number }
 
 /**
- * Air kept around a focused region, as a share of its longer side and never fewer than a couple of
+ * Air kept around a focused region, as a share of one of its sides and never fewer than a couple of
  * cells: a region photographed edge to edge says nothing about where on the planet it sits.
  */
 const FOCUS_PAD = 0.15;
@@ -43,6 +43,15 @@ const FOCUS_PAD_MIN = 2;
  * map is the honest answer there.
  */
 const FOCUS_MAX_SHARE = 0.55;
+
+interface FocusOptions {
+  /** The side of the region its air is a share of. */
+  airOf?: 'longer' | 'shorter';
+  /** A frame larger than the template shrinks in its own shape, where by default each side is cut to the template. */
+  keepShape?: boolean;
+  /** The frame is answered however much of the template it reaches, never as the whole map. */
+  always?: boolean;
+}
 
 /**
  * The cells a card should be a picture of, when a painted region is what the run applies to — or
@@ -56,16 +65,24 @@ export function focusFrame(
   box: { origin: { x: number; y: number }; width: number; height: number } | null,
   template: { width: number; height: number } | null,
   aspect: number,
+  { airOf = 'longer', keepShape = false, always = false }: FocusOptions = {},
 ): CellFrame | null {
   if (!box || !template || box.width <= 0 || box.height <= 0) return null;
-  const pad = Math.max(FOCUS_PAD_MIN, Math.round(FOCUS_PAD * Math.max(box.width, box.height)));
+  const side = airOf === 'longer' ? Math.max(box.width, box.height) : Math.min(box.width, box.height);
+  const pad = Math.max(FOCUS_PAD_MIN, Math.round(FOCUS_PAD * side));
   let width = box.width + 2 * pad;
   let height = box.height + 2 * pad;
   if (width / height < aspect) width = Math.round(height * aspect);
   else height = Math.round(width / aspect);
-  width = Math.min(width, template.width);
-  height = Math.min(height, template.height);
-  if (width * height >= FOCUS_MAX_SHARE * template.width * template.height) return null;
+  if (keepShape) {
+    const fit = Math.min(1, template.width / width, template.height / height);
+    width = Math.max(1, Math.floor(width * fit));
+    height = Math.max(1, Math.floor(height * fit));
+  } else {
+    width = Math.min(width, template.width);
+    height = Math.min(height, template.height);
+  }
+  if (!always && width * height >= FOCUS_MAX_SHARE * template.width * template.height) return null;
   const centre = (mid: number, size: number, span: number): number =>
     Math.min(span - size, Math.max(0, Math.round(mid - size / 2)));
   return {

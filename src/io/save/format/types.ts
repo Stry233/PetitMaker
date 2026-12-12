@@ -6,6 +6,10 @@ import type { MapNotes } from '../../../core/model/types';
 
 export type { MapNotes };
 
+/** What an exported map file names itself as, beside a planet file's and a blueprint file's names.
+ *  A file without it, as every file written before the marker, is a map by its name or type. */
+export const MAP_FILE_FORMAT = 'petitmaker.map';
+
 /** The on-disk save-format version this build writes. Bump on every breaking
  *  change and add a matching migration in ./migrations. */
 export const CURRENT_VERSION = 3;
@@ -33,6 +37,8 @@ export interface PersistedCamera {
 
 /** The current on-disk save envelope. */
 export interface SaveFile {
+  /** `MAP_FILE_FORMAT` on an exported file; a save record kept by the app carries none. */
+  format?: string;
   version: number; // always CURRENT_VERSION when freshly written
   templateId: string;
   /** The embedded planet, present only for custom templates. */

@@ -10,8 +10,9 @@ import type { BlueprintBody, BlueprintCell, BlueprintObject } from '../../core/m
 import { surfaceElevation } from '../../core/domain/terrain/terrain-surface';
 import { objectElevation, objectRect } from '../../state/object-geometry';
 
-/** The longest side a frame may have, in object-grid cells. */
-export const BLUEPRINT_MAX_SIDE = 2 * CHUNK_SIZE;
+/** The longest side a frame may have, in object-grid cells; a share code's frame carries none taller
+ *  (`io/share/codec/blueprint-payload.ts`). */
+export const BLUEPRINT_MAX_SIDE = 4 * CHUNK_SIZE;
 
 export type CaptureRefusal = 'too-big' | 'too-small' | 'landmark' | 'empty';
 

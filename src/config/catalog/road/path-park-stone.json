@@ -6,6 +6,7 @@
     "en": "Park Stone Path",
     "zh": "公园石板路",
     "ja": "公園の石畳の道",
+    "ko": "공원 돌길",
     "ru": "Парковая каменная дорожка",
     "th": "ทางเดินหินสวนสาธารณะ",
     "id": "Park Stone Path",
@@ -39,5 +40,9 @@
       }
     },
     "layers": []
+  },
+  "shopPrice": {
+    "amount": 1000,
+    "currency": "dough"
   }
 }

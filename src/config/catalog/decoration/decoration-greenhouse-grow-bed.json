@@ -4,7 +4,8 @@
   "name": {
     "en": "Greenhouse Grow Bed",
     "zh": "温室种植架",
-    "ja": "温室栽培ラック",
+    "ja": "温室の栽培ラック",
+    "ko": "온실 재배 선반",
     "ru": "Тепличная грядка",
     "fr": "Lit de culture de serre",
     "th": "ชั้นเพาะปลูกโรงเรือน",
@@ -13,7 +14,7 @@
   "icon": "decoration-greenhouse-grow-bed",
   "width": 1,
   "height": 1,
-  "loadValue": 220.5,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "farm",
     "series": "greenhouse"
+  },
+  "aliases": [
+    "温室栽培ラック"
+  ],
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "green",

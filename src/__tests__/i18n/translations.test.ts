@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { LOCALES } from '../../core/model/locale';
 
 /** A fresh registry, without the tables the test setup registers. */
 async function freshRegistry() {
@@ -35,6 +36,6 @@ describe('the locale tables', () => {
   it('bring every locale in for a reader that offers them all', async () => {
     const registry = await freshRegistry();
     await registry.loadAllLocales();
-    expect((['zh', 'ja', 'ru', 'th', 'id', 'fr'] as const).every(registry.localeLoaded)).toBe(true);
+    expect(LOCALES.every(registry.localeLoaded)).toBe(true);
   });
 });

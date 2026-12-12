@@ -351,7 +351,7 @@ function islandState(file = 'hexia.json'): GridState {
 }
 
 /**
- * The surface a person could stand on here, or null. The ground is what `agent/tools/quality.ts` and
+ * The surface a person could stand on here, or null. The ground is what `agent/tools/reading/quality.ts` and
  * `tools/placement/analysis.ts` walk: a buildable zone with no water. The height comes through
  * `realSurface` because a Γ patch is cosmetic above its base; a raw `terrain.elevation` would read a
  * fillet as a wall.

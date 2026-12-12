@@ -6,10 +6,11 @@
     "en": "Jump Tile Decal 6",
     "zh": "飞跃格印花6号",
     "ja": "フライトマス・6",
+    "ko": "폴짝 타일 6호",
     "ru": "Паттерн «Прыжковая плитка» 6",
-    "th": "ลายพิมพ์ช่องกระโดด 6",
+    "th": "ลายช่องกระโดด 6",
     "id": "Jump Tile Decal 6",
-    "fr": "Imprimé tuile de saut 6"
+    "fr": "Motif tuile de saut 6"
   },
   "color": "#8bc6c5",
   "width": 1,
@@ -32,5 +33,14 @@
     "background": "#8bc6c5",
     "paths": []
   },
-  "disabled": true
+  "disabled": true,
+  "aliases": [
+    "ลายพิมพ์ช่องกระโดด 6",
+    "Imprimé tuile de saut 6"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
+  }
 }

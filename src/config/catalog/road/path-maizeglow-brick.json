@@ -6,8 +6,9 @@
     "en": "Maizeglow Brick Path",
     "zh": "暖黄石砖路",
     "ja": "ポカポカ黄色の石畳の道",
+    "ko": "메이즈글로우 길",
     "ru": "Жёлтая кирпичная дорога",
-    "th": "ทางปูหินเหลืองนวล",
+    "th": "ทางปูหินแสงละไม",
     "id": "Maizeglow Brick Path",
     "fr": "Chemin de briques éclat de maïs"
   },
@@ -36,5 +37,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางปูหินเหลืองนวล"
+  ],
+  "shopPrice": {
+    "amount": 800,
+    "currency": "dough"
   }
 }

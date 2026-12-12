@@ -1,5 +1,5 @@
-/** The shipped CJK design face and the Latin accent face, as `fonts.css` declares them. */
-export const CJK_FACE = 'Alibaba PuHuiTi 3';
+/** The shipped CJK design face and the Latin accent face, as `sans-sc.css` and `fonts.css` declare them. */
+export const CJK_FACE = 'PW Sans SC';
 export const LATIN_FACE = 'PW Rounded Sans';
 
 /** The family interface text is set in: first in the stack and covering every script the interface

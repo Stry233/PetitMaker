@@ -5,8 +5,9 @@
     "en": "Floradise Jumbo Balloon",
     "zh": "花野栖居大气球",
     "ja": "花薫る里のバルーン",
+    "ko": "플로라 보금자리 대형 풍선",
     "ru": "Воздушный шар «Цветочная обитель»",
-    "fr": "Grande montgolfière floradis",
+    "fr": "Grand ballon floradis",
     "th": "ลูกโป่งยักษ์ที่พำนักทุ่งดอกไม้",
     "id": "Floradise Jumbo Balloon"
   },
@@ -37,6 +38,9 @@
     "part": "play",
     "series": "floradise"
   },
+  "aliases": [
+    "Grande montgolfière floradis"
+  ],
   "mainColors": [
     "green",
     "brown"

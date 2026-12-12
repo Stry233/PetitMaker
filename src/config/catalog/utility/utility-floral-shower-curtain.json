@@ -5,6 +5,7 @@
     "en": "Floral Shower Curtain",
     "zh": "碎花浴帘",
     "ja": "花柄のシャワーカーテン",
+    "ko": "잔꽃무늬 샤워 커튼",
     "ru": "Шторка для душа в цветочек",
     "fr": "Rideau de douche à fleurs",
     "th": "ม่านห้องน้ำลายดอกไม้",
@@ -13,7 +14,7 @@
   "icon": "utility-floral-shower-curtain",
   "width": 2,
   "height": 1,
-  "loadValue": 106.8,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 860,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

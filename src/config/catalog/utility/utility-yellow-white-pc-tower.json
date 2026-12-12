@@ -5,6 +5,7 @@
     "en": "Yellow & White PC Tower",
     "zh": "黄白电脑主机",
     "ja": "白と黄色のパソコン",
+    "ko": "화이트&옐로우 컴퓨터",
     "ru": "Кремовый системный блок",
     "fr": "Tour de PC jaune et blanche",
     "th": "เคสคอมพิวเตอร์สีขาวเหลือง",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 870,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

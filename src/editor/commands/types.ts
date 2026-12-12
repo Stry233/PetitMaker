@@ -75,6 +75,9 @@ export interface Command {
   description: string;
   effect: CommandEffect;
   target: CommandTarget;
+  /** Its invoke can take steps off the map's history though its target is not the map (ending a Show me returns the map
+   *  to its mark): a caller that must never rewind the user's map is not offered it. */
+  rewinds?: true;
   args: readonly CommandArg[];
   /** The present value of what the command changes, where it has one. */
   current?(): CommandValue;

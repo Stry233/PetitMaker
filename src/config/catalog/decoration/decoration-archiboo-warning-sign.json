@@ -5,7 +5,8 @@
     "en": "Archiboo Warning Sign",
     "zh": "小心阿奇宝路牌",
     "ja": "アーキボ注意の標識",
-    "ru": "Табличка «Внимание, арчибу!»",
+    "ko": "아키보 주의 표지판",
+    "ru": "Табличка «Внимание<COMMA> арчибу!»",
     "fr": "Panneau « Attention aux archibous »",
     "th": "ป้ายให้ระวังอาชิบู",
     "id": "Archiboo Warning Sign"
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "Табличка «Внимание, арчибу!»"
+  ],
   "mainColors": [
     "grey"
   ]

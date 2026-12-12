@@ -5,8 +5,9 @@
     "en": "General Store Freezer",
     "zh": "小卖部冰柜",
     "ja": "売店の冷凍ショーケース",
+    "ko": "매점 냉동고",
     "ru": "Холодильник для магазина",
-    "fr": "Congélateur Épicerie de quartier",
+    "fr": "Congélateur d'épicerie de quartier",
     "th": "ตู้แช่ร้านของชำ",
     "id": "General Store Freezer"
   },
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "shelf",
     "series": "general-store"
+  },
+  "aliases": [
+    "Congélateur Épicerie de quartier"
+  ],
+  "shopPrice": {
+    "amount": 570,
+    "currency": "dough"
   },
   "mainColors": [
     "green",

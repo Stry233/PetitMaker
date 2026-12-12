@@ -5,6 +5,7 @@
     "en": "Marble Square Table",
     "zh": "大理石方桌",
     "ja": "大理石のテーブル",
+    "ko": "대리석 사각 테이블",
     "ru": "Квадратный мраморный стол",
     "fr": "Table carrée en marbre",
     "th": "โต๊ะหินอ่อนทรงสี่เหลี่ยม",
@@ -39,6 +40,10 @@
   ],
   "furnishing": {
     "part": "table"
+  },
+  "shopPrice": {
+    "amount": 350,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

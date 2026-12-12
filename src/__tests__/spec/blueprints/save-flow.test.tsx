@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MotionConfig } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { spec } from '../../_support/spec';
-import { I18nProvider } from '../../../i18n/context';
+import { I18nProvider, translate } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import { regionOf, regionRequestOf } from '../../../state/editing/region';
 import { watchRegionOverlay } from '../../../editor/editing/region-brush';
@@ -28,7 +28,7 @@ import { SaveDock } from '../../../ui/shell/bars/blueprint/SaveDock';
 import { THUMB_ASPECT } from '../../../io/blueprint/facts';
 import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
 import { blueprintEditor, open, roads, scene, type Scene } from './_blueprints';
-import { captureBlueprint } from '../../../tools/blueprint';
+import { BLUEPRINT_MAX_SIDE, captureBlueprint } from '../../../tools/blueprint';
 import { setActiveView } from '../../../view/active-view';
 import type { RegionGuides } from '../../../tools/pointer/runtime';
 import { selectionTarget } from '../../../editor/editing/object-menu';
@@ -54,7 +54,7 @@ const done = () => screen.getByRole('button', { name: 'Done' });
 const limit = () => screen.queryByRole('status')?.textContent ?? '';
 const key = (id: string) => COMMAND_BY_ID.get(id)!.run({ toggleMenu: () => {} } as unknown as CommandContext);
 
-spec('BLUE-04', 'a frame holding more than 32 cells, as a selection\'s may, or a landmark is refused with the reason', () => {
+spec('BLUE-04', 'a frame wider than the largest, as a selection\'s may be, or holding a landmark is refused with the reason', () => {
   const guides: (RegionGuides | undefined)[] = [];
   const overlay = { showBuildableRegion: (_: unknown, g?: RegionGuides) => { guides.push(g); }, clearBuildableRegion: () => {} };
   setActiveView({ overlay, camera: {} } as never);
@@ -73,13 +73,17 @@ spec('BLUE-04', 'a frame holding more than 32 cells, as a selection\'s may, or a
   expect(done().getAttribute('aria-disabled')).toBe('true');
 
   // The guides count the cells the frame captures, the unit of the limit.
-  act(() => { store().setRegion(terrainCellsUnder({ ...sc.frame, w: 32 }), 'blueprint'); });
-  expect(guide()).toEqual({ w: 32, h: sc.frame.h });
+  // The widest frame holding the scene's and no landmark, and the same one cell wider.
+  const starts = Array.from({ length: BLUEPRINT_MAX_SIDE }, (_, i) => sc.frame.x + sc.frame.w - BLUEPRINT_MAX_SIDE + i);
+  const widest = starts.filter((x) => x >= 0 && x + BLUEPRINT_MAX_SIDE < sc.w.state.template.width)
+    .map((x) => ({ ...sc.frame, x, w: BLUEPRINT_MAX_SIDE })).find((frame) => !('refusal' in captureBlueprint(sc.w.state, frame)))!;
+  act(() => { store().setRegion(terrainCellsUnder(widest), 'blueprint'); });
+  expect(guide()).toEqual({ w: BLUEPRINT_MAX_SIDE, h: sc.frame.h });
   expect(limit()).toBe('');
   expect(done().getAttribute('aria-disabled')).not.toBe('true');
-  act(() => { store().setRegion(terrainCellsUnder({ ...sc.frame, w: 33 }), 'blueprint'); });
-  expect(guide()).toEqual({ w: 33, h: sc.frame.h });
-  expect(limit()).toMatch(/32/);
+  act(() => { store().setRegion(terrainCellsUnder({ ...widest, w: BLUEPRINT_MAX_SIDE + 1 }), 'blueprint'); });
+  expect(guide()).toEqual({ w: BLUEPRINT_MAX_SIDE + 1, h: sc.frame.h });
+  expect(limit()).toContain(String(BLUEPRINT_MAX_SIDE));
   expect(done().getAttribute('aria-disabled')).toBe('true');
 
   const landmark = [...sc.w.state.objects.values()].find((o) => isLandmarkItem(o.catalogId))!;
@@ -105,24 +109,25 @@ spec('BLUE-04', 'a frame holding more than 32 cells, as a selection\'s may, or a
   setActiveView(null);
 });
 
-spec('BLUE-04', 'the frame step\'s rectangle stops growing at 32 by 32 cells, where Generate\'s goes on', () => {
+spec('BLUE-04', 'the frame step\'s rectangle stops growing at the largest frame, where Generate\'s goes on', () => {
   const sc = scene();
   open(sc.w);
   act(() => { beginBlueprintFrame(); });
   const { width, height } = sc.w.state.template;
-  const from = { x: Math.round(width / 2) - 20, y: Math.round(height / 2) - 20 };
-  /** The frame a rectangle dragged 45 cells each way draws under `request`. */
+  const reach = BLUEPRINT_MAX_SIDE + 13;
+  const from = { x: Math.round((width - reach) / 2), y: Math.round((height - reach) / 2) };
+  /** The frame a rectangle dragged `reach` cells each way draws under `request`. */
   const dragged = (request: RegionRequest) => {
     sc.w.sandbox.selectRegion({ tool: 'rect', request, show: () => {} });
     sc.w.sandbox.pointerDown(from);
-    sc.w.sandbox.pointerMove({ x: from.x + 45, y: from.y + 45 });
+    sc.w.sandbox.pointerMove({ x: from.x + reach, y: from.y + reach });
     sc.w.sandbox.pointerUp();
     const frame = regionFrame(sc.w.sandbox.region);
     sc.w.sandbox.endRegionSelection();
     return frame && { w: frame.w, h: frame.h };
   };
-  expect(dragged(regionRequestOf(store()))).toEqual({ w: 32, h: 32 });
-  expect(dragged(DEFAULT_REGION_REQUEST)!.w).toBeGreaterThan(32);
+  expect(dragged(regionRequestOf(store()))).toEqual({ w: BLUEPRINT_MAX_SIDE, h: BLUEPRINT_MAX_SIDE });
+  expect(dragged(DEFAULT_REGION_REQUEST)!.w).toBeGreaterThan(BLUEPRINT_MAX_SIDE);
 });
 
 spec('BLUE-04', 'Escape or Cancel leaves the frame step for the strip', () => {
@@ -418,7 +423,7 @@ spec('BLUE-05', 'a blueprint saved with no name takes a numbered default no othe
   expect(new Set(names).size, names.join(', ')).toBe(2);
 });
 
-spec('BLUE-12', '改编自 shows read-only when the frame holds another author\'s placement', async () => {
+spec('BLUE-12', 'the save step names the original author, read-only, when the frame holds another author\'s placement', async () => {
   const sc = scene();
   open(sc.w);
   useEditorStore.setState({ locale: 'en' });
@@ -430,12 +435,12 @@ spec('BLUE-12', '改编自 shows read-only when the frame holds another author\'
   act(() => { openBlueprintSave({ x: sc.free.x - 1, y: sc.free.y, w: 6, h: 6 }); });
   wrap(<SaveDock />);
   const dialog = screen.getByRole('region', { name: 'Save blueprint' });
-  const row = within(dialog).getByText('Adapted from').parentElement!;
+  const row = within(dialog).getByText(translate('blueprint.adapted_from')).parentElement!;
   expect(row.textContent).toContain('Ann');
   expect(within(row).queryByRole('textbox')).toBeNull();
 });
 
-spec('BLUE-12', '改编自 leaves the save step while the author typed is the original author', async () => {
+spec('BLUE-12', 'the save step names no original author while the author typed is that author', async () => {
   const sc = scene();
   open(sc.w);
   useEditorStore.setState({ locale: 'en' });
@@ -447,11 +452,11 @@ spec('BLUE-12', '改编自 leaves the save step while the author typed is the or
   act(() => { openBlueprintSave({ x: sc.free.x - 1, y: sc.free.y, w: 6, h: 6 }); });
   wrap(<SaveDock />);
   const dialog = screen.getByRole('region', { name: 'Save blueprint' });
-  expect(within(dialog).queryByText('Adapted from')).not.toBeNull();
+  expect(within(dialog).queryByText(translate('blueprint.adapted_from'))).not.toBeNull();
   fireEvent.change(within(dialog).getByRole('textbox', { name: 'Author' }), { target: { value: ' Ann ' } });
-  expect(within(dialog).queryByText('Adapted from')).toBeNull();
+  expect(within(dialog).queryByText(translate('blueprint.adapted_from'))).toBeNull();
   fireEvent.click(within(dialog).getByRole('switch', { name: 'Anonymous' }));
-  expect(within(dialog).queryByText('Adapted from')).not.toBeNull();
+  expect(within(dialog).queryByText(translate('blueprint.adapted_from'))).not.toBeNull();
 });
 
 spec('BLUE-06', 'a placement just laid is selected under its blueprint\'s name, outlined as one footprint', async () => {

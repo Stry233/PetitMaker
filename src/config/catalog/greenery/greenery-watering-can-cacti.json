@@ -5,6 +5,7 @@
     "en": "Watering Can Cacti",
     "zh": "仙人球水壶盆栽",
     "ja": "サボテンのジョウロ型鉢植え",
+    "ko": "주전자 모양 선인장 화분",
     "ru": "Кактус в лейке",
     "fr": "Cactus en arrosoir",
     "th": "กระบองเพชรทรงบัวรดน้ำ",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "planter"
+  },
+  "shopPrice": {
+    "amount": 350,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

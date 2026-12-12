@@ -88,8 +88,7 @@ const bodyScroll: CSSProperties = {
 
 // `TEXT_SECONDARY` fails WCAG AA (~3.5-3.9:1) at this size against both the card plate (the
 // footer's background) and `skin.inset` (the en-only note's background) — `MUTED` is the
-// darkest existing muted/taupe token and clears 4.5:1 against both (see
-// src/__tests__/legal/a11y.test.tsx's contrast describe block).
+// darkest existing muted/taupe token and clears 4.5:1 against both.
 const enOnlyNote: CSSProperties = {
   margin: '0 0 16px',
   padding: '10px 14px',

@@ -9,8 +9,8 @@ import { createExecutor } from '../../../agent/exec/executor';
 import { buildMapContext, executeToolCall, wireSchemas, type AgentToolDeps } from '../../../agent/tools';
 import { createScriptedAdapter, type ScriptedTurn } from '../../_support/agent/scripted-adapter';
 import { append, createLog, eventsOf } from '../../../agent/core/log';
-import { pendingGate } from '../../../agent/core/gates';
-import { runJob } from '../../../agent/core/loop';
+import { pendingGate } from '../../../agent/core/loop/gates';
+import { runJob } from '../../../agent/core/loop/loop';
 import { approvedTexts, recordTextVerdict } from '../../../state/text-verdicts';
 
 const s = () => useEditorStore.getState();

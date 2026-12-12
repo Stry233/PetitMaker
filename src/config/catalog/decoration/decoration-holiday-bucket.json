@@ -5,8 +5,9 @@
     "en": "Holiday Bucket",
     "zh": "假日水桶",
     "ja": "ホリデーのバケツ",
+    "ko": "휴일 양동이",
     "ru": "Ведёрко «Каникулы»",
-    "fr": "Seau Vacances",
+    "fr": "Seau vacances",
     "th": "ถังน้ำวันหยุด",
     "id": "Holiday Bucket"
   },
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "farm",
     "series": "holiday"
+  },
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

@@ -4,7 +4,8 @@
   "name": {
     "en": "Refined Mahogany Long Table",
     "zh": "古雅红木长几",
-    "ja": "古風な紅木の長机",
+    "ja": "優雅なマホガニーのロングテーブル",
+    "ko": "고풍스러운 홍목 긴 탁자",
     "ru": "Изящный длинный столик из красного дерева",
     "fr": "Table longue en acajou raffiné",
     "th": "โต๊ะยาวไม้แดงคลาสสิก",
@@ -39,6 +40,13 @@
   ],
   "furnishing": {
     "part": "low-table"
+  },
+  "aliases": [
+    "古風な紅木の長机"
+  ],
+  "shopPrice": {
+    "amount": 540,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

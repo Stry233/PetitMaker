@@ -5,8 +5,9 @@
     "en": "Leisurely Pause Skiff",
     "zh": "得闲扁舟",
     "ja": "閑暇の小舟",
+    "ko": "한가로이 조각배",
     "ru": "Лодка «Блаженная нега»",
-    "fr": "Barque Loisirs paisibles",
+    "fr": "Barque loisirs paisibles",
     "th": "เรือเล็กยามว่าง",
     "id": "Leisurely Pause Skiff"
   },
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "on-water",
     "series": "leisurely-pause"
+  },
+  "shopPrice": {
+    "amount": 620,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

@@ -1,7 +1,8 @@
 import { lazy } from 'react';
 import { memoLoad } from '../../platform/async/memo-load';
 import { isConnected, jobRunningIn, useAgentConnection, useAgentSession } from '../../agent/boot';
-import { DREAM_THUMBS } from '../agent/desk/dream-thumbs';
+import { useEditorStore } from '../../state/store';
+import { warmPictures } from '../agent/welcome/task-pictures';
 export { CharacterHost } from '../agent/character/CharacterHost';
 export { GenerateShelf } from './bars/generate/GenerateShelf';
 export { Windows } from './windows/Windows';
@@ -13,8 +14,9 @@ export const PanelColumn = lazy(loadPanelColumn);
 export { StylizeEntry } from '../chrome/modals/export/stylize/StylizeEntry';
 /** The illustration window, opened from Export. */
 export const loadStylizeWindow = memoLoad(() => import('../chrome/modals/export/stylize/StylizeWindow'));
-/** The edition's own first-use files for the warm schedule: the assistant's sample-order captures. */
-export const EDITION_WARM_FILES: readonly string[] = Object.values(DREAM_THUMBS);
+/** The edition's own first-use files for the warm schedule: the assistant's first recommended tasks'
+ *  pictures, of the view the map is in when the schedule is planned. */
+export function editionWarmFiles(): readonly string[] { return warmPictures(useEditorStore.getState().viewMode); }
 export function useAssistantConnected(): boolean { return useAgentConnection(isConnected); }
 export function clearAssistantSession(): void { useAgentSession.getState().clearSession(); }
 

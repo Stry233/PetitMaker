@@ -4,9 +4,10 @@
   "name": {
     "en": "Green Pitch Soccer Ball",
     "zh": "绿茵球场足球",
-    "ja": "グリーンフィールドのサッカーボール",
+    "ja": "グリーンピッチのサッカーボール",
+    "ko": "푸른 잔디 구장 축구공",
     "ru": "Футбольный мяч «Зелёное поле»",
-    "fr": "Ballon de foot de terrain de football",
+    "fr": "Ballon terrain de football",
     "th": "ลูกฟุตบอลสนามเขียวขจี",
     "id": "Green Pitch Soccer Ball"
   },
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "play",
     "series": "green-pitch"
+  },
+  "aliases": [
+    "グリーンフィールドのサッカーボール",
+    "Ballon de foot de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 550,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

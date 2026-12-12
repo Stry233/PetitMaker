@@ -4,7 +4,8 @@
   "name": {
     "en": "Lush Summer Table Lamp",
     "zh": "浓夏绿意台灯",
-    "ja": "盛夏の新緑テーブルランプ",
+    "ja": "緑深まる盛夏のテーブルランプ",
+    "ko": "한여름 녹음 테이블 램프",
     "ru": "Настольная лампа «Летняя зелень»",
     "fr": "Lampe de bureau verdure estivale",
     "th": "โคมไฟตั้งโต๊ะเขียวขจีกลางฤดูร้อน",
@@ -13,7 +14,7 @@
   "icon": "utility-lush-summer-table-lamp",
   "width": 1,
   "height": 1,
-  "loadValue": 156.9,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -42,6 +43,13 @@
   ],
   "furnishing": {
     "part": "table-lamp"
+  },
+  "aliases": [
+    "盛夏の新緑テーブルランプ"
+  ],
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

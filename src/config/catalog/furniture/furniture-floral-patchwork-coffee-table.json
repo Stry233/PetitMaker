@@ -5,6 +5,7 @@
     "en": "Floral Patchwork Coffee Table",
     "zh": "花叶拼布茶几",
     "ja": "フラワーパッチワークのティーテーブル",
+    "ko": "플라워패치 티테이블",
     "ru": "Чайный столик «Цветные лоскутки»",
     "fr": "Table basse patchwork floral",
     "th": "โต๊ะชาผ้าต่อลายดอกไม้",
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "low-table",
     "series": "floral-patchwork"
+  },
+  "shopPrice": {
+    "amount": 460,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

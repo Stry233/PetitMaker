@@ -4,9 +4,10 @@
   "name": {
     "en": "Reading Room Bookends",
     "zh": "阅读室桌上书立",
-    "ja": "閲覧室の卓上ブックエンド",
+    "ja": "読書室の卓上ブックエンド",
+    "ko": "독서실 책상 위 책 버팀대",
     "ru": "Подставка для книг «Читальный зал»",
-    "fr": "Serre-livres sur une table de salle de lecture",
+    "fr": "Serre-livres de salle de lecture",
     "th": "ที่กั้นหนังสือบนโต๊ะห้องอ่านหนังสือ",
     "id": "Reading Room Bookends"
   },
@@ -37,6 +38,10 @@
     "part": "shelf",
     "series": "reading-room"
   },
+  "aliases": [
+    "閲覧室の卓上ブックエンド",
+    "Serre-livres sur une table de salle de lecture"
+  ],
   "mainColors": [
     "white"
   ],

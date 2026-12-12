@@ -5,6 +5,7 @@
     "en": "Floradise Arch",
     "zh": "花野栖居拱门",
     "ja": "花薫る里のガーデンアーバー",
+    "ko": "플로라 보금자리 아치문",
     "ru": "Арка «Цветочная обитель»",
     "fr": "Arche floradis",
     "th": "ซุ้มประตูที่พำนักทุ่งดอกไม้",
@@ -13,7 +14,7 @@
   "icon": "decoration-floradise-arch",
   "width": 3,
   "height": 0.5,
-  "loadValue": 225.3,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

@@ -5,6 +5,7 @@
     "en": "Park Bench",
     "zh": "公园长凳",
     "ja": "公園のベンチ",
+    "ko": "공원 벤치",
     "ru": "Парковая скамейка",
     "fr": "Banc de parc",
     "th": "ม้านั่งยาวในสวนสาธารณะ",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "bench"
+  },
+  "shopPrice": {
+    "amount": 300,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

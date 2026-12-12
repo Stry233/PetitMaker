@@ -14,13 +14,13 @@ import { mixedCellSet } from '../../../core/grid/grids';
 import { bodyCells } from '../../../core/grid/footprint';
 import { cellAtPoint, halfPoint } from '../../../core/grid/pointer';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
-import { selectedObjectIds, type BlockRef } from '../../../state/selection';
+import { groupMembers, selectedObjectIds, type BlockRef } from '../../../state/selection';
 import { getPlacedObjectSize, hasHalfStep, resolveAnchor, snapsOwnPlacement } from '../../../state/object-geometry';
 import { getCatalogItem } from '../../../state/catalog';
 import { planObjectMove } from '../../placement/probe';
 import { moveObject } from '../../objects/actions';
 import { moveGroup, planGroupMove } from '../../objects/group-actions';
-import { holdsRiders } from '../../../state/table-top';
+import { holdsRiders, withRiders } from '../../../state/table-top';
 import type { ToolOverlay } from '../runtime/view-seam';
 import type { NoticeTone } from '../runtime/types';
 import type { Translate } from '../../../i18n/keys';
@@ -76,7 +76,7 @@ function bodyDragIds(gs: GridState, sel: readonly BlockRef[], anchor: PlacedObje
  * a halfStep item, the placement cell otherwise. Falls back to the plain whole-cell
  * reading when `obj`'s catalog item is unknown (a corrupt catalogId).
  *
- * Not used for a group move: a mixed selection's delta stays a whole-cell integer deliberately.
+ * Not used for a body move, which travels by the pointer's own travel (`groupDelta`).
  */
 function objectPointerAnchor(obj: PlacedObject, point: MapPoint, offset: MacroCoord): MacroCoord {
   const whole = cellAtPoint(point, PLACEMENT_GRID);
@@ -86,6 +86,16 @@ function objectPointerAnchor(obj: PlacedObject, point: MapPoint, offset: MacroCo
   return resolveAnchor(item, whole, half, offset);
 }
 
+/** Whether a body of `objects` travels in half cells: every one of them stands on half cells and
+ *  none snaps its own placement, so a half step pushes none of them off its grid. Any other body
+ *  travels by whole cells, which keeps each member on the cells it stood on. */
+function bodyStepsInHalves(objects: readonly Pick<PlacedObject, 'catalogId'>[]): boolean {
+  return objects.every((o) => {
+    const item = getCatalogItem(o.catalogId);
+    return item !== undefined && hasHalfStep(item) && !snapsOwnPlacement(item);
+  });
+}
+
 export class ObjectDragSession {
   /** The object the session moves, from `begin` until the drop or a cancel. */
   objectId: string | null = null;
@@ -93,6 +103,10 @@ export class ObjectDragSession {
   // pointer from where it was picked up (not snapped by its top-left corner).
   private grabOffsetX = 0;
   private grabOffsetY = 0;
+  /** The map point a body drag was pressed on, and whether the body travels in half cells
+   *  (`bodyStepsInHalves`). */
+  private bodyPress: MacroCoord = { x: 0, y: 0 };
+  private bodyInHalves = false;
   // The (groupIds, dx, dy) or (id, anchor) key the preview last recomputed for: a pointer move that
   // lands on the same cell as the previous one changes nothing about the ghost, so this skips
   // re-running the group's O(members) validity re-check and rebuilding the ghost geometry.
@@ -128,6 +142,11 @@ export class ObjectDragSession {
     const pressAnchor = grab ? objectPointerAnchor(obj, grab, { x: 0, y: 0 }) : fallback;
     this.grabOffsetX = obj.position.x - pressAnchor.x;
     this.grabOffsetY = obj.position.y - pressAnchor.y;
+    const body = this.copy?.arrangement.members
+      ?? withRiders(gs, groupMembers(gs, bodyDragIds(gs, this.port.selection(), obj) ?? [anchorId]));
+    // Without a pointer read the press is the middle of its cell, and the travel is in whole cells.
+    this.bodyInHalves = grab !== null && bodyStepsInHalves(body);
+    this.bodyPress = grab ?? { x: fallback.x + 0.5, y: fallback.y + 0.5 };
     this.lastGhostKey = null;
     return true;
   }
@@ -181,7 +200,7 @@ export class ObjectDragSession {
     const obj = this.objectId ? gs?.objects.get(this.objectId) : undefined;
     if (!obj || !executor || !gs) return;
     if (this.copy) {
-      const { dx, dy } = this.groupDelta(obj, point);
+      const { dx, dy } = this.groupDelta(point);
       const ghostKey = `copy|${dx}|${dy}`;
       if (ghostKey === this.lastGhostKey) return;
       this.lastGhostKey = ghostKey;
@@ -192,9 +211,7 @@ export class ObjectDragSession {
     }
     const groupIds = bodyDragIds(gs, this.port.selection(), obj);
     if (groupIds) {
-      // A group drag moves by whole cells: half steps would push the members without halfStep
-      // off their grid, and the trait rule would refuse the whole move every time.
-      const { dx, dy } = this.groupDelta(obj, point);
+      const { dx, dy } = this.groupDelta(point);
       const ghostKey = `${groupIds.join(',')}|${dx}|${dy}`;
       if (ghostKey === this.lastGhostKey) return;
       this.lastGhostKey = ghostKey;
@@ -206,8 +223,8 @@ export class ObjectDragSession {
         return bodyCells({ x: m.position.x + dx, y: m.position.y + dy, ...size });
       });
       view.overlay.showGhost(mixedCellSet(PLACEMENT_GRID, cells), { placement: true, valid });
-      // Each member keeps its whole-cell destination and takes the elevation its plan resolved
-      // (half-cell anchors and terrain-snapped items).
+      // Each member keeps the destination the delta gives it and takes the elevation its plan
+      // resolved (half-cell anchors and terrain-snapped items).
       view.overlay.showObjectMove(members.map((m, i) => (
         { ...m, position: { x: m.position.x + dx, y: m.position.y + dy }, elevation: landed[i]!.elevation }
       )), valid);
@@ -251,7 +268,7 @@ export class ObjectDragSession {
     if (!obj || !gs || !executor) return;
 
     if (copy) {
-      const { dx, dy } = this.groupDelta(obj, point);
+      const { dx, dy } = this.groupDelta(point);
       if (dx === 0 && dy === 0) return;
       const door: PasteDoor = {
         state: gs, registry: executor.getRegistry(),
@@ -272,7 +289,7 @@ export class ObjectDragSession {
 
     const groupIds = bodyDragIds(gs, this.port.selection(), obj);
     if (groupIds) {
-      const { dx, dy } = this.groupDelta(obj, point);
+      const { dx, dy } = this.groupDelta(point);
       if (dx === 0 && dy === 0) return;
       // The whole selection travels by the drag's delta, all-or-nothing. Every member lands (a move
       // never turns anything), so each gets the squash cue a single placement plays, requested as
@@ -295,11 +312,14 @@ export class ObjectDragSession {
     this.port.setSelection([{ kind: 'object', id: obj.id }]);
   }
 
-  /** The whole-cell delta a group drag at `point` moves by: the grabbed cell plus the grab offset,
-   *  against the anchor's own position. */
-  private groupDelta(obj: PlacedObject, point: MapPoint): { dx: number; dy: number } {
-    const macro = cellAtPoint(point, PLACEMENT_GRID);
-    return { dx: macro.x + this.grabOffsetX - obj.position.x, dy: macro.y + this.grabOffsetY - obj.position.y };
+  /** How far a body drag at `point` moves every member: the pointer's travel since the press,
+   *  rounded to the body's nearest step (half a cell for a body that stands on half cells
+   *  throughout, a cell otherwise), so the body is never more than half a step from the pointer
+   *  and a press that has not moved is no move wherever in a cell it fell. */
+  private groupDelta(point: MapPoint): { dx: number; dy: number } {
+    const step = this.bodyInHalves ? 0.5 : 1;
+    const travel = (to: number, from: number): number => Math.round((to - from) / step) * step;
+    return { dx: travel(point.x, this.bodyPress.x), dy: travel(point.y, this.bodyPress.y) };
   }
 
   /**
@@ -309,9 +329,6 @@ export class ObjectDragSession {
    * top-left (`snapsOwnPlacement`). Tracking the top-left rigidly would hand the judge a cell a
    * whole span away from the ghost being aimed, so the offset is zeroed and the pointer names the
    * cliff directly, as a fresh placement's does.
-   *
-   * The group delta keeps the real offset: its arithmetic (`macro + grabOffset - obj.position`) is
-   * a pure pointer delta only because the two obj.position terms cancel.
    */
   private soloOffset(obj: PlacedObject): MacroCoord {
     return snapsOwnPlacement(getCatalogItem(obj.catalogId))

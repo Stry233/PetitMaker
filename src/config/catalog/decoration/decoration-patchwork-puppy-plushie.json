@@ -5,6 +5,7 @@
     "en": "Patchwork Puppy Plushie",
     "zh": "拼布狗狗玩偶",
     "ja": "パッチワークの犬のぬいぐるみ",
+    "ko": "패치워크 강아지 인형",
     "ru": "Игрушечная собака из лоскутков",
     "fr": "Peluche de chiot patchwork",
     "th": "ตุ๊กตาผ้าต่อเจ้าตูบ",
@@ -13,7 +14,7 @@
   "icon": "decoration-patchwork-puppy-plushie",
   "width": 2,
   "height": 1.5,
-  "loadValue": 164.4,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "plush"
+  },
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

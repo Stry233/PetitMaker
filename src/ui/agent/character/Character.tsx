@@ -33,12 +33,10 @@ const BADGE_POP_IN_MS = seconds('panel.badge.pop') * 1000;
 /** Where a caller hands her the press: she is the assistant's own control over the block below. */
 interface CharacterPress {
   onPress(): void;
-  /** Whether the panel she opens is standing, for the block below to agree with. */
-  open: boolean;
 }
 
 /** How far she grows under a pointer: the shared hover growth, read through her own declaration. */
-const HOVER = { scale: 1 + (amplitude('panel.character.hover') ?? 0) };
+const HOVER = { scale: 1 + amplitude('panel.character.hover') };
 
 /**
  * The character. Her pose comes from the caller; surfaces drive her through `intent.ts`. A pictured
@@ -82,7 +80,7 @@ export function Character({ pose, size, press }: { pose: PoseName; size: number;
     const off = pictured ? () => {} : onCharacterCue((cue) => {
       if (cue.kind === 'wake') built.wake();
       else if (cue.kind === 'acknowledge') built.acknowledge();
-      else built.garnish(cue.moves, cue.badge);
+      else built.garnish(cue.moves);
     });
     return () => {
       off();
@@ -119,8 +117,8 @@ export function Character({ pose, size, press }: { pose: PoseName; size: number;
         <div ref={poseRef} data-part="pose" style={{ width: '100%', height: '100%', position: 'relative', transformOrigin: '50% 92%' }}>
           <div ref={bodyRef} data-part="body" style={{ width: '100%', height: '100%', position: 'relative', transformOrigin: '50% 88%' }}>
             <img draggable={false} src={characterArt('base')} alt="" style={{ width: '100%', display: 'block' }} />
-            <div ref={lidLRef} data-part="lid-l" style={lidStyle('l', size)} />
-            <div ref={lidRRef} data-part="lid-r" style={lidStyle('r', size)} />
+            <div ref={lidLRef} data-part="lid-l" style={lidStyle('l', size, reduced)} />
+            <div ref={lidRRef} data-part="lid-r" style={lidStyle('r', size, reduced)} />
             <div
               ref={badgeRef}
               data-part="badge"
@@ -145,7 +143,7 @@ export function Character({ pose, size, press }: { pose: PoseName; size: number;
 }
 
 /** One closed-eye lid over its eye (`eyes.ts:lidBox` derives it); `border-box` keeps the lash inside the stated oval. */
-function lidStyle(side: 'l' | 'r', size: number): CSSProperties {
+function lidStyle(side: 'l' | 'r', size: number, reduced: boolean): CSSProperties {
   const box = lidBox(EYE_DOTS[side]);
   return {
     position: 'absolute',
@@ -153,7 +151,7 @@ function lidStyle(side: 'l' | 'r', size: number): CSSProperties {
     boxSizing: 'border-box',
     borderRadius: '50%', background: LID_SKIN,
     borderBottom: `${lashWidth(size)}px solid ${LID_LASH_INK}`,
-    transform: 'scaleY(0)', transformOrigin: '50% 20%', transition: cssMotion('character.blink.lid', ['transform']),
+    transform: 'scaleY(0)', transformOrigin: '50% 20%', transition: cssMotion('character.blink.lid', ['transform'], reduced),
   };
 }
 

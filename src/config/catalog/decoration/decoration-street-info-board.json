@@ -4,7 +4,8 @@
   "name": {
     "en": "Street Info Board",
     "zh": "街头信息牌",
-    "ja": "街頭情報プレート",
+    "ja": "街中の案内板",
+    "ko": "거리 안내판",
     "ru": "Уличный инфостенд",
     "fr": "Panneau d'informations de rue",
     "th": "ป้ายข้อมูลริมทาง",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "sign",
     "series": "street"
+  },
+  "aliases": [
+    "街頭情報プレート"
+  ],
+  "shopPrice": {
+    "amount": 450,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

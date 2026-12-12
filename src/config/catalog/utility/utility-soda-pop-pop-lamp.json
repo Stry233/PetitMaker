@@ -5,15 +5,16 @@
     "en": "Soda Pop-Pop Lamp",
     "zh": "汽水啵啵灯",
     "ja": "ソーダポップライト",
+    "ko": "팝팝 소다 램프",
     "ru": "Лампа «Весёлые пузырьки»",
     "fr": "Lampe soda pop-pop",
-    "th": "โคมไฟโซดาซ่า",
+    "th": "โคมไฟโซดาป๊อปป๊อป",
     "id": "Soda Pop-Pop Lamp"
   },
   "icon": "utility-soda-pop-pop-lamp",
   "width": 1,
   "height": 1,
-  "loadValue": 102.6,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "floor-lamp"
   },
+  "aliases": [
+    "โคมไฟโซดาซ่า"
+  ],
   "mainColors": [
     "pink"
   ],

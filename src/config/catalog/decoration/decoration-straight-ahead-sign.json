@@ -4,7 +4,8 @@
   "name": {
     "en": "Straight Ahead Sign",
     "zh": "直行路牌",
-    "ja": "直進標識",
+    "ja": "直進の標識",
+    "ko": "직진 표지판",
     "ru": "Дорожный знак «Движение прямо»",
     "fr": "Panneau « Circuler tout droit »",
     "th": "ป้ายบอกทางทางตรง",
@@ -13,7 +14,7 @@
   "icon": "decoration-straight-ahead-sign",
   "width": 1,
   "height": 1,
-  "loadValue": 114,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "直進標識"
+  ],
   "mainColors": [
     "white",
     "blue"

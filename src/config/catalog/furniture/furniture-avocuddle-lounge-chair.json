@@ -4,11 +4,12 @@
   "name": {
     "en": "Avocuddle Lounge Chair",
     "zh": "果果乐沙发",
-    "ja": "実だくさんのビーズソファ",
-    "ru": "Диван «Фруктовый карнавал»",
+    "ja": "トロピカるんるんビーズソファ",
+    "ko": "아보팡 소파",
+    "ru": "Кресло «Авокадовость»",
     "fr": "Canapé avocâlin",
     "th": "โซฟาผลไม้หรรษา",
-    "id": "Avo Fun Bean Bag"
+    "id": "Avocuddle Lounge Chair"
   },
   "icon": "furniture-avocuddle-lounge-chair",
   "width": 1,
@@ -37,6 +38,11 @@
     "part": "seat",
     "series": "avocuddle"
   },
+  "aliases": [
+    "実だくさんのビーズソファ",
+    "Диван «Фруктовый карнавал»",
+    "Avo Fun Bean Bag"
+  ],
   "mainColors": [
     "green"
   ],

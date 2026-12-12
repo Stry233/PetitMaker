@@ -4,7 +4,8 @@
   "name": {
     "en": "Greenhouse Shelf",
     "zh": "温室置物架",
-    "ja": "温室の収納ラック",
+    "ja": "温室のディスプレイラック",
+    "ko": "온실 수납 선반",
     "ru": "Полка для теплицы",
     "fr": "Étagère de serre",
     "th": "ชั้นวางโรงเรือน",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "shelf",
     "series": "greenhouse"
+  },
+  "aliases": [
+    "温室の収納ラック"
+  ],
+  "shopPrice": {
+    "amount": 520,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

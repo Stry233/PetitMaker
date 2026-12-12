@@ -5,8 +5,9 @@
     "en": "General Store Counter",
     "zh": "小卖部柜台",
     "ja": "売店のカウンター",
+    "ko": "매점 카운터",
     "ru": "Прилавок для магазина",
-    "fr": "Comptoir Épicerie de quartier",
+    "fr": "Comptoir d'épicerie de quartier",
     "th": "เคาน์เตอร์ร้านของชำ",
     "id": "General Store Counter"
   },
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "counter",
     "series": "general-store"
+  },
+  "aliases": [
+    "Comptoir Épicerie de quartier"
+  ],
+  "shopPrice": {
+    "amount": 570,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

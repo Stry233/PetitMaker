@@ -6,10 +6,11 @@
     "en": "Navy Goal Decal",
     "zh": "深蓝终点格印花",
     "ja": "ゴールマス（藍）",
-    "ru": "Тёмно-синяя разметка «Финиш»",
-    "th": "ลายพิมพ์ช่องจุดหมายสีน้ำเงินเข้ม",
+    "ko": "딥블루 종점 무늬",
+    "ru": "Тёмно-синий паттерн «Финиш»",
+    "th": "ลายช่องจุดหมาย (สีน้ำเงินเข้ม)",
     "id": "Deep Blue Goal Decal",
-    "fr": "Imprimé but bleu profond"
+    "fr": "Motif but bleu profond"
   },
   "color": "#548da2",
   "width": 1,
@@ -30,5 +31,15 @@
     "kind": "image",
     "image": "print-flight-blue-goal",
     "repeat": 1
+  },
+  "aliases": [
+    "Тёмно-синяя разметка «Финиш»",
+    "ลายพิมพ์ช่องจุดหมายสีน้ำเงินเข้ม",
+    "Imprimé but bleu profond"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

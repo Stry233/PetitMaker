@@ -11,7 +11,7 @@ import { QUIRKS, type ProviderId, type ProviderRegion } from '../providers/defau
 import { ensureModelCatalog } from '../providers/model-catalog';
 import { IDLE_MS } from './key-reading';
 import { defaultListModels, endpointCheckVerdict, fileEndpoint, loadRoster, type ListModels, type RosterAsk } from './model-discovery';
-import { connectionGaps, isConnected, runnerSettings, useAgentConnection } from './store';
+import { connectionGaps, isConnected, runnerSettings, useAgentConnection } from './connection-store';
 
 interface EndpointReadingOptions {
   listModels: ListModels;

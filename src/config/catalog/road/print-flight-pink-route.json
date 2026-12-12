@@ -6,10 +6,11 @@
     "en": "Pink Flight Path Decal",
     "zh": "粉色航线印花",
     "ja": "航空路（ピンク）",
-    "ru": "Розовая разметка «Направление»",
-    "th": "ลายพิมพ์เส้นทางการบินสีชมพู",
+    "ko": "핑크색 항로 무늬",
+    "ru": "Розовый паттерн «Полёт»",
+    "th": "ลายเส้นทาง (สีชมพู)",
     "id": "Pink Flight Path Decal",
-    "fr": "Imprimé trajectoire de vol rose"
+    "fr": "Motif trajectoire de vol rose"
   },
   "color": "#da8eaa",
   "width": 1,
@@ -30,5 +31,15 @@
     "kind": "image",
     "image": "print-flight-pink-route",
     "repeat": 1
+  },
+  "aliases": [
+    "Розовая разметка «Направление»",
+    "ลายพิมพ์เส้นทางการบินสีชมพู",
+    "Imprimé trajectoire de vol rose"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

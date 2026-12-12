@@ -81,11 +81,10 @@ describe('captureBlueprint', () => {
     ]);
   });
 
-  it('refuses a frame wider than 32 cells', () => {
+  it('refuses a frame wider than the largest', () => {
     const w = world();
     const at = w.openGround(2, 2);
-    expect(BLUEPRINT_MAX_SIDE).toBe(32);
-    expect(captureBlueprint(w.state, { x: at.x, y: at.y, w: 33, h: 2 })).toEqual({ refusal: 'too-big' });
+    expect(captureBlueprint(w.state, { x: at.x, y: at.y, w: BLUEPRINT_MAX_SIDE + 1, h: 2 })).toEqual({ refusal: 'too-big' });
     expect(captureBlueprint(w.state, { x: at.x, y: at.y, w: 0, h: 2 })).toEqual({ refusal: 'too-small' });
   });
 

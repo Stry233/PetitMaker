@@ -1,7 +1,7 @@
 /** What the page shows of the library's texts: the app's own names in the interface language, and a
  *  numbered placeholder, anonymous or no folder while a text waits for the background review. */
 import { builtInFolderOf, type BlueprintRecord, type BlueprintTextPart, type BuiltInFolder } from '../../../io/blueprint';
-import { EXAMPLE_BLUEPRINT_NAMES, FOLDER_NAMES } from '../../../config/blueprints/names';
+import { EXAMPLE_BLUEPRINT_NAMES, EXAMPLE_FOLDERS, FOLDER_NAMES } from '../../../config/blueprints/names';
 import { LOCALES, type Locale } from '../../../core/model/locale';
 import { translate, translateFor } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
@@ -17,7 +17,10 @@ export function appNameOf(r: BlueprintRecord): string {
 /** The name built-in folder `folder` shows in `locale`: the app's own name, an author's kept as written,
  *  or the name the player gave the examples. */
 function builtInFolderName(folder: BuiltInFolder, locale: Locale): string {
-  if (folder.role === 'examples') return folder.name ?? translateFor(locale, FOLDER_NAMES.examples);
+  if (folder.role === 'examples') {
+    // A set this build does not know, kept from a later one, shows as the first folder does.
+    return folder.name ?? translateFor(locale, (folder.set === null ? undefined : EXAMPLE_FOLDERS[folder.set]?.name) ?? FOLDER_NAMES.examples);
+  }
   if (folder.role === 'mine') return translateFor(locale, FOLDER_NAMES.mine);
   return folder.author === null ? translateFor(locale, FOLDER_NAMES.anonymous) : translateFor(locale, FOLDER_NAMES.author, { author: folder.author });
 }

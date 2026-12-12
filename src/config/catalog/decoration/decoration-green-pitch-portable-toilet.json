@@ -4,9 +4,10 @@
   "name": {
     "en": "Green Pitch Portable Toilet",
     "zh": "绿茵移动卫生间",
-    "ja": "グリーン移動式トイレ",
+    "ja": "グリーンピッチの移動式トイレ",
+    "ko": "푸른 잔디 이동식 화장실",
     "ru": "Мобильный туалет «Зелёное поле»",
-    "fr": "Toilettes mobiles de terrain de football",
+    "fr": "Toilettes mobiles terrain de football",
     "th": "ห้องน้ำเคลื่อนที่สนามเขียวขจี",
     "id": "Green Pitch Portable Toilet"
   },
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "street-fixture",
     "series": "green-pitch"
+  },
+  "aliases": [
+    "グリーン移動式トイレ",
+    "Toilettes mobiles de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 460,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

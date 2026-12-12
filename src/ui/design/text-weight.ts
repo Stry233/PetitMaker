@@ -13,11 +13,11 @@ const BOLD_MIN = 16;
 const MEDIUM_MIN = 12;
 /** Limit the extra weight allowed by denser rasterization while retaining visible size as the main limit. */
 const MAX_DENSITY_GAIN = 1.4;
-/** Dense CJK strokes and stacked Thai marks need more room between strokes. */
+/** Dense CJK strokes, Hangul syllable blocks and stacked Thai marks need more room between strokes. */
 const DENSE_BUMP = 2;
 
 /** Locales whose dense strokes or stacked marks need more spacing. */
-const DENSE_LOCALES: readonly Locale[] = ['zh', 'ja', 'th'];
+const DENSE_LOCALES: readonly Locale[] = ['zh', 'ja', 'ko', 'th'];
 
 /**
  * Whether a surface should be judged against the dense floors. Read off the locale, not the string:

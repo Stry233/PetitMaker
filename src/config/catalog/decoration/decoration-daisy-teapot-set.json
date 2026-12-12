@@ -5,6 +5,7 @@
     "en": "Daisy Teapot Set",
     "zh": "小雏菊茶壶组",
     "ja": "デイジーのティーセット",
+    "ko": "데이지 찻주전자 세트",
     "ru": "Чайный сервиз «Маргаритка»",
     "fr": "Set de théières marguerite",
     "th": "ชุดน้ำชาเดซี่",
@@ -13,7 +14,7 @@
   "icon": "decoration-daisy-teapot-set",
   "width": 1,
   "height": 1,
-  "loadValue": 105.6,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "tabletop",
     "series": "daisy"
+  },
+  "shopPrice": {
+    "amount": 300,
+    "currency": "footprint"
   },
   "mainColors": [
     "green",

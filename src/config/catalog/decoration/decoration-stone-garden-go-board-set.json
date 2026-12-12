@@ -5,6 +5,7 @@
     "en": "Stone Garden Go Board Set",
     "zh": "石园棋盘组",
     "ja": "石庭の囲碁セット",
+    "ko": "돌 정원 바둑판 세트",
     "ru": "Доска для го «Сад камней»",
     "fr": "Jeu d'échiquier jardin de pierre",
     "th": "ชุดกระดานหมากรุกสวนหิน",
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "play",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

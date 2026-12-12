@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { FontLoader, type Font } from 'three/examples/jsm/loaders/FontLoader.js';
-// Three.js r169's Helvetiker Bold cut to the glyphs the legend draws, written by `scripts/internal/fonts/legend-font.mts`; matches the 2D legend's bold sans-serif weight.
+// Three.js r169's Helvetiker Bold cut to the glyphs the legend draws; matches the 2D legend's bold sans-serif weight.
 import legendBold from '../../../assets/fonts/legend-bold.typeface.json';
 import type { MapTemplate } from '../../../core/model/types';
 import { chunkColumnLabel, chunkRowLabel, mapChunkAxes, mapFrame } from '../../../core/grid/map-chunks';

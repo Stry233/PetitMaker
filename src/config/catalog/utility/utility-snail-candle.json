@@ -5,8 +5,9 @@
     "en": "Snail Candle",
     "zh": "小蜗蜡烛",
     "ja": "カタツムリのミニキャンドル",
+    "ko": "꼬마 달팽이 캔들",
     "ru": "Свеча-улитка",
-    "fr": "Bougeoir escargot",
+    "fr": "Bougie escargot",
     "th": "เทียนหอยทากน้อย",
     "id": "Snail Candle"
   },
@@ -42,6 +43,13 @@
   ],
   "furnishing": {
     "part": "table-lamp"
+  },
+  "aliases": [
+    "Bougeoir escargot"
+  ],
+  "shopPrice": {
+    "amount": 25,
+    "currency": "omniVoucher"
   },
   "mainColors": [
     "brown"

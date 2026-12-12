@@ -5,6 +5,7 @@
     "en": "Stargazer Telescope",
     "zh": "观穹望远镜",
     "ja": "スターゲイザーの望遠鏡",
+    "ko": "창공 관측 망원경",
     "ru": "Телескоп звездочёта",
     "fr": "Télescope de l'astronome",
     "th": "กล้องส่องทางไกลโดมดารา",
@@ -13,7 +14,7 @@
   "icon": "decoration-stargazer-telescope",
   "width": 1,
   "height": 1,
-  "loadValue": 168.6,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "shopPrice": {
+    "amount": 250,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

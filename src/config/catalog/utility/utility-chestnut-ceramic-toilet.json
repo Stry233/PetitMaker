@@ -5,6 +5,7 @@
     "en": "Chestnut Ceramic Toilet",
     "zh": "板栗木陶瓷马桶",
     "ja": "クリ材の陶器製トイレ",
+    "ko": "밤나무 변기",
     "ru": "Унитаз с каштановой крышкой",
     "fr": "WC en céramique châtaigne",
     "th": "ชักโครกเซรามิกฝาไม้วอลนัต",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 240,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

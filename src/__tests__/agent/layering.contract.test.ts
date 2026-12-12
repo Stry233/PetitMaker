@@ -5,7 +5,8 @@
  * `panel-runtime.ts`. Inside, a folder imports only the folders below it: core < providers < security
  * < skills < tools < prompts < session < connection < exec < the facades. Type-only imports count, so
  * a contract lives in the lowest folder that names it; Markdown assets are exempt and dynamic
- * `import()` loads stay direct.
+ * `import()` loads stay direct. The folder `panel/` is one unit with the facade `panel.ts`: it ranks
+ * where the facade does, so only the two panel facades import it, and no outside code reaches into it.
  */
 import { describe, it, expect } from 'vitest';
 import { join, relative } from 'node:path';
@@ -14,6 +15,7 @@ import ALLOWLIST from './layering-allowlist.json';
 
 const HARNESS = join(SRC, 'agent');
 
+/** A unit is a top-level folder or facade; `panel` names both `panel.ts` and the folder `panel/`. */
 const ORDER = ['core', 'providers', 'security', 'skills', 'tools', 'prompts', 'session', 'connection', 'exec', 'boot', 'limits', 'panel', 'panel-runtime'] as const;
 const FACADES = new Set(['boot', 'limits', 'panel', 'panel-runtime']);
 

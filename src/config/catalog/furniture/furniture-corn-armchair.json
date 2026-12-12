@@ -5,6 +5,7 @@
     "en": "Corn Armchair",
     "zh": "黄色单人沙发",
     "ja": "黄色のシングルソファ",
+    "ko": "노란색 1인용 소파",
     "ru": "Жёлтое кресло",
     "fr": "Fauteuil jaune",
     "th": "โซฟาเดี่ยวสีเหลือง",
@@ -13,7 +14,7 @@
   "icon": "furniture-corn-armchair",
   "width": 1,
   "height": 1,
-  "loadValue": 117,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "seat"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

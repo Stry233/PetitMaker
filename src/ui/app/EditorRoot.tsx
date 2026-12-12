@@ -22,6 +22,7 @@ import { SelectionCard } from '../chrome/floating/SelectionCard';
 import { AnnotationEditor } from '../chrome/floating/AnnotationEditor';
 import { ContextMenu } from '../chrome/floating/ContextMenu';
 import { HoldRing } from '../chrome/floating/HoldRing';
+import { DragSize } from '../chrome/floating/DragSize';
 import { installEditorSession } from '../../editor/session/install';
 import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
 import { assistantJobRunning, clearAssistantSession, watchRestoredSession } from '../shell/edition-surfaces';
@@ -90,6 +91,7 @@ export function EditorRoot({ dockRef, splashActive, plane, beforeToasts, notices
       <SelectionCard />
       <AnnotationEditor />
       <HoldRing />
+      <DragSize />
       <ContextMenu />
       {DevBadge && <DevBadge />}
     </>

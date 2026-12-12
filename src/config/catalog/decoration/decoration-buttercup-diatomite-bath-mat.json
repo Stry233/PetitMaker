@@ -5,6 +5,7 @@
     "en": "Buttercup Diatomite Bath Mat",
     "zh": "黄色硅藻地毯",
     "ja": "黄色の珪藻土マット",
+    "ko": "노란색 규조토 러그",
     "ru": "Жёлтый диатомитовый коврик",
     "fr": "Tapis de bain en diatomite bouton d'or",
     "th": "พรมหินเช็ดเท้าสีเหลือง",
@@ -38,6 +39,10 @@
   ],
   "furnishing": {
     "part": "rug"
+  },
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

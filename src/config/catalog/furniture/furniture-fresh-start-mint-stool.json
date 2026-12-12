@@ -5,6 +5,7 @@
     "en": "Fresh Start Mint Stool",
     "zh": "新生活薄荷方凳",
     "ja": "新生活のミントスツール",
+    "ko": "새출발 민트색 사각 작은 의자",
     "ru": "Мятный табурет «Новая жизнь»",
     "fr": "Tabouret menthe nouveau départ",
     "th": "เก้าอี้สตูลสีมินต์ชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

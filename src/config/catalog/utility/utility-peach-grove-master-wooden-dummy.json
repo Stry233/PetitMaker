@@ -5,8 +5,9 @@
     "en": "Peach Grove Master Wooden Dummy",
     "zh": "桃林侠风木人桩",
     "ja": "桃林義侠の木人樁",
+    "ko": "도원무림 목인장",
     "ru": "Манекен «Персиковый сад»",
-    "fr": "Mannequin en bois Pêchers de la chevalerie",
+    "fr": "Mannequin en bois pêcheraie de la chevalerie",
     "th": "หุ่นไม้จอมยุทธ์ในป่าท้อ",
     "id": "Peach Grove Master Wooden Dummy"
   },
@@ -37,6 +38,9 @@
     "part": "play",
     "series": "peach-grove"
   },
+  "aliases": [
+    "Mannequin en bois Pêchers de la chevalerie"
+  ],
   "mainColors": [
     "brown"
   ]

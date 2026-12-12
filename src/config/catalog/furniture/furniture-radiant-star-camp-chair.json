@@ -5,6 +5,7 @@
     "en": "Radiant Star Camp Chair",
     "zh": "灿烂星露营椅",
     "ja": "輝く星のアウトドアチェア",
+    "ko": "찬란한 별 캠핑 의자",
     "ru": "Походный стул «Сияющие звёзды»",
     "fr": "Chaise de campement étoile radieuse",
     "th": "เก้าอี้ตั้งแคมป์ประกายดาว",
@@ -13,7 +14,7 @@
   "icon": "furniture-radiant-star-camp-chair",
   "width": 1,
   "height": 1,
-  "loadValue": 120.6,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

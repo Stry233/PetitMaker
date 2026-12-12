@@ -66,6 +66,8 @@ export interface ToolContext extends ToolHost {
    *  Undefined in a headless context, where such readers fall back to the whole cell. */
   point?: MapPoint;
   cellPixels?: number;
+  /** The pointer's own screen point, as the view's projection takes it, written with `point`. */
+  screen?: { x: number; y: number };
   /** Undefined uses planar caption tests; null is a rendered-label miss. */
   annotationLabelHit?: string | null;
   /** The timestamp (`Event.timeStamp`, on the `performance.now()` clock) of the pointer event the
@@ -114,6 +116,9 @@ export interface Tool<G extends GridId = GridId, C extends ToolContext = ToolCon
    *  store (the annotate tool's route draft, which the bar can clear without this tool hearing).
    *  Tools with no such gesture omit the hook. */
   hasPending?(ctx: C): boolean;
+  /** Whether a released gesture's commands are still on their way: built off the thread, they land
+   *  in a later turn, and the map must not change under them until they have. */
+  building?(): boolean;
   /** Whether a plain press here picks up something the tool itself owns, so the drag that follows
    *  moves it (the annotate select state grabbing a note). The machine mirrors an object drag's
    *  cursor while such a drag lasts, and the press-plan keeps the camera off it; where the answer

@@ -3,17 +3,33 @@
  * and its cost are `agent/panel.ts:takeBackStanding`'s: `mine` counts entries above the recorded job
  * end when that depth is known, otherwise the question states only the total.
  */
-import type { Translate } from '../../../i18n/keys';
-import type { RollbackCost, TakeBackFacts, TakeBackStanding } from '../../../agent/panel';
+import type { HelpPageId } from '../../../editor/help/page-schema';
+import type { I18nKey, Translate } from '../../../i18n/keys';
+import type { RollbackCost, TakeBackStanding } from '../../../agent/panel';
 
-/** The facts of a card drawn outside a session: no job in flight, no live depth, no other map. */
-export const AT_REST: TakeBackFacts = { running: false };
+/** Whether a take-back has a control: ready, or held while a job runs; one refused for good has none. */
+export function takeBackOffered(standing: TakeBackStanding): boolean {
+  return standing.refused === undefined || standing.refused === 'busy';
+}
 
-/** A take-back control as its card draws it: held while a job runs, with the reason readable, or
- *  ready with what the press costs; null where the take-back is refused for good and has no control. */
-export function takeBackControl(standing: TakeBackStanding): { busy: boolean; cost: RollbackCost | null } | null {
-  if (standing.refused === undefined) return { busy: false, cost: standing.cost };
-  return standing.refused === 'busy' ? { busy: true, cost: null } : null;
+/** Why a rewind that has something to take back is held, as the sentence that says what would let it run. */
+const HELD: Record<Exclude<NonNullable<TakeBackStanding['refused']>, 'nothing'>, I18nKey> = {
+  busy: 'agent.rollback_busy',
+  'other-map': 'agent.rewind_other_map',
+  'unknown-map': 'agent.rewind_unknown_map',
+};
+
+/** The sentence beside a rewind that is held; undefined where it may run or has nothing to take back. */
+export function rewindHeld(standing: TakeBackStanding): I18nKey | undefined {
+  return standing.refused === undefined || standing.refused === 'nothing' ? undefined : HELD[standing.refused];
+}
+
+/** The question a rewind asks before it acts: what the press costs, answered by the control's own label. */
+interface RewindAsk { title: string; message?: string; actLabel: string; help: HelpPageId }
+
+export function rewindAsk(t: Translate, standing: TakeBackStanding, label: string): RewindAsk {
+  const copy = rewindConfirmCopy(t, standing.refused === undefined ? standing.cost : null);
+  return { title: copy.confirmLabel, ...(copy.question !== copy.confirmLabel ? { message: copy.question } : {}), actLabel: label, help: 'agent-undo' };
 }
 
 /** Confirmation copy for a take-back. The visible pill and screen-reader label both state its size
@@ -23,7 +39,7 @@ export function rewindConfirmCopy(
   cost: RollbackCost | null,
 ): { question: string; confirmLabel: string } {
   if (cost === null) {
-    const fallback = t('agent.ticket_rewind_all_q');
+    const fallback = t('agent.rewind_to_start_q');
     return { question: fallback, confirmLabel: fallback };
   }
   if (cost.mine !== undefined && cost.mine > 0) {
@@ -34,8 +50,7 @@ export function rewindConfirmCopy(
       confirmLabel: t('agent.rewind_q_mine', { n: cost.steps, mine: t('agent.rewind_mine_q_part', { n: cost.mine }) }),
     };
   }
-  return {
-    question: t('agent.rewind_cost', { n: cost.steps }),
-    confirmLabel: t('agent.rewind_q', { n: cost.steps }),
-  };
+  // With no later work to warn of, the count is the question and the line under it says how the
+  // steps come back: a rewind runs as undo steps, which redo restores until the next edit.
+  return { question: t('agent.rewind_redo_note'), confirmLabel: t('agent.rewind_q', { n: cost.steps }) };
 }

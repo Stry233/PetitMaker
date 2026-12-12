@@ -5,6 +5,7 @@
     "en": "Blue Globe",
     "zh": "蓝色星球仪",
     "ja": "青い惑星儀",
+    "ko": "파란색 플래닛",
     "ru": "Синий глобус",
     "fr": "Globe bleu",
     "th": "ลูกโลกจำลองสีฟ้า",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "shopPrice": {
+    "amount": 510,
+    "currency": "dough"
   },
   "mainColors": [
     "blue",

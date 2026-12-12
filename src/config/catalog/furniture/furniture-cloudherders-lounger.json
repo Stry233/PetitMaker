@@ -5,15 +5,16 @@
     "en": "Cloudherder's Lounger",
     "zh": "牧流云躺椅",
     "ja": "流れる雲のラウンジャー",
+    "ko": "구름목장 선베드",
     "ru": "Шезлонг «Парящее облако»",
     "fr": "Chaise longue berger-nuage",
-    "th": "เก้าอี้เอนหลังเมฆพริ้ว",
+    "th": "เก้าอี้เอนหลังเมฆพลิ้ว",
     "id": "Cloudherder's Lounger"
   },
   "icon": "furniture-cloudherders-lounger",
   "width": 1.5,
   "height": 2,
-  "loadValue": 576,
+  "loadValue": 575,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,9 @@
     "part": "lounger",
     "series": "cloudherder"
   },
+  "aliases": [
+    "เก้าอี้เอนหลังเมฆพริ้ว"
+  ],
   "mainColors": [
     "brown"
   ],

@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, type CSSProperties, type MutableRefObject, type ReactNode, type Ref } from 'react';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, type CSSProperties, type MutableRefObject, type ReactNode, type Ref } from 'react';
 import { PresenceContext, animate, usePresence, useReducedMotionConfig, type AnimationPlaybackControls } from 'framer-motion';
 import { framerMotion } from '../design/motion';
 import type { MotionId } from '../design/motion/registry';
+import { useEffectEvent } from './use-effect-event';
 
 interface DisclosureProps {
   children: ReactNode;
@@ -18,25 +19,16 @@ interface DisclosureProps {
   bodyRef?: MutableRefObject<HTMLElement | null>;
 }
 
-const RowGap = createContext(0);
-
-/** Each departing row owns its gap; the final trailing gap stays outside the stack's measured height. */
-export function DisclosureStack({ gap, children }: { gap: number; children: ReactNode }) {
-  return <RowGap.Provider value={gap}>
-    <div style={{ display: 'flow-root', minHeight: 0 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', marginBottom: -gap }}>{children}</div>
-    </div>
-  </RowGap.Provider>;
-}
-
 /**
  * Spacing is part of the moving content; only a fully open disclosure releases its clip. The frame
  * travels between heights read with `offsetHeight`, in its own px, so it lands on its content under
  * any CSS zoom; height and opacity are written here, never by React.
  */
 export function Disclosure({ children, open, motionId = 'panel.detail.unfold', spaceBefore = 0, spaceAfter, testId, style, inline = false, bodyRef: outerBody }: DisclosureProps) {
-  const gap = useContext(RowGap);
   const [present, safeToRemove] = usePresence();
+  // AnimatePresence hands over a new release each time it renders, so the glide reads the latest one
+  // as it lands and never starts again for it.
+  const release = useEffectEvent(() => { safeToRemove?.(); });
   const reduced = useReducedMotionConfig() === true;
   const shown = present && open !== false;
   const frameRef = useRef<HTMLElement>(null);
@@ -87,13 +79,13 @@ export function Disclosure({ children, open, motionId = 'panel.detail.unfold', s
       if (glide.current !== controls) return;
       glide.current = null;
       rest();
-      if (!shown) safeToRemove?.();
+      if (!shown) release();
     });
-  }, [shown, reduced, motionId, safeToRemove]);
+  }, [shown, reduced, motionId]);
 
   // A departure that lands at once is released here: AnimatePresence registers the exit in a passive
   // effect, after layout effects have run, and ignores a release that comes before it.
-  useEffect(() => { if (!present && glide.current === null) safeToRemove?.(); }, [present, safeToRemove]);
+  useEffect(() => { if (!present && glide.current === null) release(); }, [present]);
   useLayoutEffect(() => () => { glide.current?.stop(); }, []);
 
   const Frame = inline ? 'span' : 'div';
@@ -106,9 +98,7 @@ export function Disclosure({ children, open, motionId = 'panel.detail.unfold', s
       aria-hidden={!shown || undefined}
       style={{ display: 'block', flex: '0 0 auto', overflow: 'hidden', ...style, pointerEvents: shown ? undefined : 'none' }}
     >
-      <RowGap.Provider value={0}>
-        <Body ref={setBody as Ref<HTMLDivElement & HTMLSpanElement>} style={{ display: 'flow-root', paddingTop: spaceBefore, paddingBottom: spaceAfter ?? gap }}>{children}</Body>
-      </RowGap.Provider>
+      <Body ref={setBody as Ref<HTMLDivElement & HTMLSpanElement>} style={{ display: 'flow-root', paddingTop: spaceBefore, paddingBottom: spaceAfter ?? 0 }}>{children}</Body>
     </Frame>
   );
 }

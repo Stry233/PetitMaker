@@ -5,6 +5,7 @@
     "en": "Snowcone Plushie",
     "zh": "小雪棉花娃娃",
     "ja": "雪ちゃんのぬいぐるみ",
+    "ko": "눈송이 솜인형",
     "ru": "Плюшевая игрушка «Снежок»",
     "fr": "Peluche floconnette",
     "th": "ตุ๊กตาหิมะนุ่มนิ่ม",
@@ -13,7 +14,7 @@
   "icon": "decoration-snowcone-plushie",
   "width": 1,
   "height": 1,
-  "loadValue": 209.1,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

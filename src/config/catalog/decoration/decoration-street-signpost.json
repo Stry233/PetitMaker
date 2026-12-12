@@ -4,11 +4,12 @@
   "name": {
     "en": "Street Signpost",
     "zh": "街头路牌",
-    "ja": "街角の標識",
+    "ja": "街中の標識",
+    "ko": "길거리 표지판",
     "ru": "Уличный указатель",
     "fr": "Panneau de rue",
     "th": "ป้ายบอกทางริมทาง",
-    "id": "Street Sign"
+    "id": "Street Signpost"
   },
   "icon": "decoration-street-signpost",
   "width": 1,
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "sign",
     "series": "street"
+  },
+  "aliases": [
+    "街角の標識",
+    "Street Sign"
+  ],
+  "shopPrice": {
+    "amount": 460,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

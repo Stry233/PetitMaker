@@ -5,15 +5,16 @@
     "en": "Holiday Lounger",
     "zh": "假日躺椅",
     "ja": "ホリデーのラウンジャー",
+    "ko": "휴일 선베드",
     "ru": "Шезлонг «Каникулы»",
-    "fr": "Transat Vacances",
+    "fr": "Transat vacances",
     "th": "เก้าอี้เอนวันหยุด",
     "id": "Holiday Lounger"
   },
   "icon": "furniture-holiday-lounger",
   "width": 1,
   "height": 2,
-  "loadValue": 148.2,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "lounger",
     "series": "holiday"
+  },
+  "shopPrice": {
+    "amount": 490,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

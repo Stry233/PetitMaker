@@ -14,7 +14,7 @@
  * the straight part of its edge; beside, the arrow stands on the header's round end and the card
  * moves to stand level with the selection.
  */
-import { placeOnEdge } from '../../primitives/callout-shape';
+import { arrowInset, maxLean, placeOnEdge, type CalloutArrow } from '../../primitives/callout-shape';
 import type { CalloutAim } from '../../primitives/CalloutOutline';
 
 export interface ScreenBounds { x: number; y: number; w: number; h: number }
@@ -28,7 +28,7 @@ interface CardSize {
   body: number;
 }
 
-type CardSide = 'above' | 'below' | 'right' | 'left';
+export type CardSide = 'above' | 'below' | 'right' | 'left';
 
 type CardPlacement =
   | { visible: false }
@@ -45,7 +45,7 @@ type CardPlacement =
   };
 
 /** A placement that shows the card. */
-type ShownPlacement = Extract<CardPlacement, { visible: true }>;
+export type ShownPlacement = Extract<CardPlacement, { visible: true }>;
 
 /** Clear air between the selection and the header, in visual px. */
 const CARD_GAP = 14;
@@ -55,6 +55,11 @@ const CARD_MARGIN = 8;
 /** The header's arrow, in visual px: the furthest its tip leans (`callout-shape.ts:maxLean`), and the
  *  least distance its aim keeps from either end of the header's top or bottom edge (`arrowInset`). */
 interface CardArrow { lean: number; inset: number }
+
+/** The arrow of a header `row` css px tall, as the placement of a card drawn at `zoom` reads it. */
+export function cardArrow(row: number, arrow: CalloutArrow, zoom: number): CardArrow {
+  return { lean: maxLean(arrow) * zoom, inset: arrowInset(row / 2, arrow) * zoom };
+}
 
 /** The widest header the clear area holds, in visual px. */
 function headerRoom(area: Area, margin = CARD_MARGIN): number {

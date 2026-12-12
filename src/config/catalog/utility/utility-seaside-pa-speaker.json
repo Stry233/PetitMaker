@@ -4,10 +4,11 @@
   "name": {
     "en": "Seaside PA Speaker",
     "zh": "海岸边大音响",
-    "ja": "海岸の大きなスピーカー",
+    "ja": "海辺の大型スピーカー",
+    "ko": "해변 대형 스피커",
     "ru": "Большая колонка с побережья",
-    "fr": "Haut-parleur en bord de mer",
-    "th": "ลำโพงใหญ่ริมชายฝั่ง",
+    "fr": "Haut-parleur bord de mer",
+    "th": "ลำโพงใหญ่ริมทะเล",
     "id": "Seaside PA Speaker"
   },
   "icon": "utility-seaside-pa-speaker",
@@ -35,6 +36,15 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "aliases": [
+    "海岸の大きなスピーカー",
+    "Haut-parleur en bord de mer",
+    "ลำโพงใหญ่ริมชายฝั่ง"
+  ],
+  "shopPrice": {
+    "amount": 390,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

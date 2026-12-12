@@ -5,6 +5,7 @@
     "en": "Stone Garden Basic Wall",
     "zh": "石园基础墙",
     "ja": "石庭の簡素な塀",
+    "ko": "돌 정원 기본 벽",
     "ru": "Основная стена «Сад камней»",
     "fr": "Mur de base jardin de pierre",
     "th": "กำแพงพื้นฐานสวนหิน",
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "fence",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 100,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

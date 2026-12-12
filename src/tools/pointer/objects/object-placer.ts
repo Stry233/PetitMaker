@@ -9,13 +9,13 @@ import type { ToolArming } from '../../../state/editing/arming';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';
 import { getCatalogItem } from '../../../state/catalog';
 import { bodyCells, getFootprint } from '../../../core/grid/footprint';
-import { getPlacedObjectSize, paintsJoined, placementGrab, resolveAnchor, snapsOwnPlacement } from '../../../state/object-geometry';
+import { getPlacedObjectSize, placementGrab, resolveAnchor, snapsOwnPlacement } from '../../../state/object-geometry';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { candidateObject } from '../../objects/candidate';
 import type { GridCell, GridCellRef, MapPoint } from '../../../core/grid/grids';
 import { halfPoint } from '../../../core/grid/pointer';
 import { mixedCellSet } from '../../../core/grid/grids';
-import { ObjectPaint, paintsUnder } from './paint-stroke';
+import { ObjectPaint, paintsUnder, type PaintContext } from './paint-stroke';
 import { landPlacement } from '../../placement/land';
 import { HoverMemo } from '../runtime/hover-memo';
 
@@ -60,17 +60,16 @@ type PlacementProbe = Pick<ToolContext, 'state' | 'registry' | 'validateCommand'
  * Returns null when there is nothing to place (an unknown item), which is not a refusal.
  */
 function planPlacementGhost(
-  itemId: string, coord: MacroCoord, ctx: PlacementProbe, rotation: Rotation = 0, onCell = false,
+  itemId: string, coord: MacroCoord, ctx: PlacementProbe, rotation: Rotation = 0,
 ): PlacementGhostPlan | null {
   const item = getCatalogItem(itemId);
   if (!item) return null;
 
   // A halfStep item probes at the half-cell point nearest the pointer, not the whole
-  // cell `coord` names (see resolveAnchor); the pointer holds the footprint by its centre. A joining
-  // fence under Paint (`onCell`) stands on the whole cell, as the stroke lays it.
+  // cell `coord` names (see resolveAnchor); the pointer holds the footprint by its centre, and a
+  // Paint stroke's first piece stands there too.
   const appliedRotation = item.rotatable ? rotation : 0;
-  const anchor = onCell ? { x: coord.x, y: coord.y }
-    : resolveAnchor(item, coord, halfReading(item, coord, ctx), placementGrab(item, appliedRotation));
+  const anchor = resolveAnchor(item, coord, halfReading(item, coord, ctx), placementGrab(item, appliedRotation));
 
   if (snapsOwnPlacement(item)) {
     const requested = placeObjectCommand(candidateObject(item, anchor, 0, ctx.state, { id: '__ghost__' }));
@@ -130,14 +129,14 @@ function drawPlacementHover(overlay: ToolOverlay, itemId: string, plan: Placemen
   return plan;
 }
 
-export class ObjectPlacerTool implements Tool<typeof PLACEMENT_GRID> {
+export class ObjectPlacerTool implements Tool<typeof PLACEMENT_GRID, PaintContext> {
   readonly id = ToolType.ObjectPlacer;
   grid(): typeof PLACEMENT_GRID { return PLACEMENT_GRID; }
   /** With nothing armed the placer selects; armed, its press places. */
   selectMode(arming: ToolArming): boolean { return !arming.armedItem; }
   /** Paint draws a stroke, so a finger's press acts at once and its drag is the stroke. */
-  strokes(ctx: Pick<ToolContext, 'arming'>): boolean { return paintsUnder(ctx.arming); }
-  magnifies(ctx: ToolContext): boolean { return paintsUnder(ctx.arming); }
+  strokes(ctx: Pick<PaintContext, 'arming'>): boolean { return paintsUnder(ctx.arming); }
+  magnifies(ctx: PaintContext): boolean { return paintsUnder(ctx.arming); }
 
   /** The Paint stroke, for a press under Paint. */
   private readonly paint = new ObjectPaint();
@@ -150,25 +149,24 @@ export class ObjectPlacerTool implements Tool<typeof PLACEMENT_GRID> {
    *  cell, the arming changes or the objects are edited again. */
   private rest: string | null = null;
 
-  private restKey(coord: MacroCoord, ctx: ToolContext): string {
+  private restKey(coord: MacroCoord, ctx: PaintContext): string {
     const { picks, placementRotation, objectBrush } = ctx.arming;
     return `${coord.x},${coord.y}|${picks.join(',')}|${placementRotation}|${objectBrush}|${ctx.state.objectsVersion}`;
   }
 
   /** Whether the pointer still rests where the last press that laid something was released. */
-  private resting(coord: MacroCoord, ctx: ToolContext): boolean {
+  private resting(coord: MacroCoord, ctx: PaintContext): boolean {
     return this.rest !== null && this.rest === this.restKey(coord, ctx);
   }
 
   /** Whether the press now under way has laid something, for the rest its release starts. */
   private laid = false;
 
-  private hoverPlan(itemId: string, coord: MacroCoord, ctx: ToolContext): PlacementGhostPlan | null {
+  private hoverPlan(itemId: string, coord: MacroCoord, ctx: PaintContext): PlacementGhostPlan | null {
     const { placementRotation } = ctx.arming;
     const half = ctx.point ? halfPoint(ctx.point) : null;
-    const onCell = paintsUnder(ctx.arming) && paintsJoined(getCatalogItem(itemId));
-    return this.hover.get(ctx, [itemId, coord.x, coord.y, half?.x, half?.y, placementRotation, onCell],
-      () => planPlacementGhost(itemId, coord, ctx, placementRotation, onCell));
+    return this.hover.get(ctx, [itemId, coord.x, coord.y, half?.x, half?.y, placementRotation],
+      () => planPlacementGhost(itemId, coord, ctx, placementRotation));
   }
 
   /** The item the next Place lays: the armed one, or the next of several picked in turn. */
@@ -183,14 +181,14 @@ export class ObjectPlacerTool implements Tool<typeof PLACEMENT_GRID> {
   /** `place` with a card armed, `select` without. `move` is positional, not a mode: drag-to-move
    *  arms only on a press over an object already selected, so the controller upgrades `select` to
    *  it from the pointer machine's hover state. */
-  cursor(ctx: ToolContext): CursorId {
+  cursor(ctx: PaintContext): CursorId {
     return ctx.arming.armedItem ? 'place' : 'select';
   }
 
   /** The armed item's placement validity at the hovered cell, from the same computation that tints
    *  the ghost, so the cursor's badge and the ghost's colour cannot disagree. True with nothing
    *  armed or an unplaceable item: the click is a no-op there, not a refusal. */
-  canActAt(coord: MacroCoord, ctx: ToolContext): boolean {
+  canActAt(coord: MacroCoord, ctx: PaintContext): boolean {
     const itemId = this.placeKind(ctx.arming);
     if (!itemId || this.resting(coord, ctx)) return true;
     const plan = this.hoverPlan(itemId, coord, ctx);
@@ -201,7 +199,7 @@ export class ObjectPlacerTool implements Tool<typeof PLACEMENT_GRID> {
    *  second finger landing, the browser taking the pointer) rolls it back. */
   private press: Stroke | null = null;
 
-  onPointerDown(coord: GridCell<typeof PLACEMENT_GRID>, _point: MapPoint, ctx: ToolContext): void {
+  onPointerDown(coord: GridCell<typeof PLACEMENT_GRID>, _point: MapPoint, ctx: PaintContext): void {
     this.rest = null;
     this.laid = false;
     if (paintsUnder(ctx.arming)) { this.paint.down(coord, ctx); return; }
@@ -234,7 +232,7 @@ export class ObjectPlacerTool implements Tool<typeof PLACEMENT_GRID> {
     }
   }
 
-  onPointerMove(coord: GridCell<typeof PLACEMENT_GRID>, _point: MapPoint, ctx: ToolContext): void {
+  onPointerMove(coord: GridCell<typeof PLACEMENT_GRID>, _point: MapPoint, ctx: PaintContext): void {
     if (paintsUnder(ctx.arming) && this.paint.drawing(ctx)) { this.paint.move(coord, ctx); return; }
     const itemId = this.placeKind(ctx.arming);
     if (!itemId || this.resting(coord, ctx)) {
@@ -245,7 +243,7 @@ export class ObjectPlacerTool implements Tool<typeof PLACEMENT_GRID> {
     drawPlacementHover(ctx.overlay, itemId, this.hoverPlan(itemId, coord, ctx));
   }
 
-  onPointerUp(coord: GridCell<typeof PLACEMENT_GRID>, _point: MapPoint, ctx: ToolContext): void {
+  onPointerUp(coord: GridCell<typeof PLACEMENT_GRID>, _point: MapPoint, ctx: PaintContext): void {
     if (paintsUnder(ctx.arming) && this.paint.up(coord, ctx)) this.laid = true;
     if (this.laid) this.rest = this.restKey(coord, ctx);
     this.laid = false;
@@ -253,23 +251,23 @@ export class ObjectPlacerTool implements Tool<typeof PLACEMENT_GRID> {
   }
 
   /** The press never happened: what it committed is taken back without a redo step. */
-  onPointerCancel(ctx: ToolContext): void {
+  onPointerCancel(ctx: PaintContext): void {
     this.paint.cancel(ctx);
     this.press?.rollback();
     this.press = null;
     this.laid = false;
   }
 
-  cancelPending(ctx: ToolContext): boolean { return this.paint.cancelPending(ctx); }
-  undoPendingStep(ctx: ToolContext): boolean { return this.paint.undoPendingStep(ctx); }
-  hasPending(ctx: ToolContext): boolean { return this.paint.pending(ctx); }
+  cancelPending(ctx: PaintContext): boolean { return this.paint.cancelPending(ctx); }
+  undoPendingStep(ctx: PaintContext): boolean { return this.paint.undoPendingStep(ctx); }
+  hasPending(ctx: PaintContext): boolean { return this.paint.pending(ctx); }
 
-  onActivate(ctx: ToolContext): void {
+  onActivate(ctx: PaintContext): void {
     this.rest = null;
     this.paint.clear(ctx);
   }
 
-  onDeactivate(ctx: ToolContext): void {
+  onDeactivate(ctx: PaintContext): void {
     this.rest = null;
     this.paint.clear(ctx);
     ctx.overlay.clearGhost();

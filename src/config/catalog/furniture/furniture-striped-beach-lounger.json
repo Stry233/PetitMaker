@@ -5,6 +5,7 @@
     "en": "Striped Beach Lounger",
     "zh": "条纹沙滩躺椅",
     "ja": "ストライプのビーチチェア",
+    "ko": "줄무늬 모래사장 선베드",
     "ru": "Полосатый шезлонг",
     "fr": "Chaise longue de plage à rayures",
     "th": "เก้าอี้ชายหาดลายทาง",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "lounger"
+  },
+  "shopPrice": {
+    "amount": 540,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

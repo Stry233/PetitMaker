@@ -5,8 +5,9 @@
     "en": "Winter Plum Miniature Landscape",
     "zh": "不知寒梅盆景",
     "ja": "雪中寒梅の盆栽",
+    "ko": "겨울매화 화분 정원",
     "ru": "Бонсай с зимней сливой",
-    "fr": "Bonsaï prune d'hiver",
+    "fr": "Bonsaï prunier d'hiver",
     "th": "ไม้กระถางดอกเหมยท้าลมหนาว",
     "id": "Winter Plum Miniature Landscape"
   },
@@ -37,6 +38,9 @@
     "part": "planter",
     "series": "winter-plum"
   },
+  "aliases": [
+    "Bonsaï prune d'hiver"
+  ],
   "mainColors": [
     "blue"
   ]

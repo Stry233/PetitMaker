@@ -6,7 +6,7 @@ import { HELP_TABLES } from './locale-tables';
 
 /** The values a reader above `editor` adds, as stand-ins no source declares. */
 export const STAND_IN_FACTS_ABOVE: HelpFactsOf = () => ({
-  agentMaxTurns: 41, agentChildTurns: 13, agentTries: 7, agentFirstWaitMinutes: 6, agentBetweenWaitMinutes: 4,
+  agentMaxTurns: 41, agentChildTurns: 13, agentTries: 7, agentFirstWaitMinutes: 6, agentBetweenWaitMinutes: 4, agentAskQuestions: 9,
   agentProviderCount: 2, agentProviders: 'One and Two', regionalAgentProviders: 'Two',
   richShots: '21, 61 and 99', tallShotLayers: 'I, II and III', contrastShots: '61%, 131% and 221%', reliefShotLayers: 'IV, V and VI',
 });

@@ -1,72 +1,80 @@
 /*
- * The assistant panel: the desk band, the job zone, the steering queue and the composer, assembled
- * from the session projection. Ancestors of the character's seat stay untransformed, because the
- * fixed character is placed from their measured rectangles.
+ * The assistant panel as a window with three places: the head (the character and the status card),
+ * the body (one view at a time, which alone scrolls) and the foot (what is asked of the user, then
+ * the field), assembled from the session projection. Ancestors of the character's seat stay
+ * untransformed, because the fixed character is placed from their measured rectangles.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AnimatePresence, motion, useMotionValue, useReducedMotionConfig, useTransform } from 'framer-motion';
-import { composerRoute, rolledBackSeqs, signIn, type RepairAct } from '../../agent/panel';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useMotionValue, useReducedMotionConfig, useTransform } from 'framer-motion';
+import { composerRoute, signIn, type JobView, type RepairAct, type TakeBackFacts } from '../../agent/panel';
 import { useT } from '../../i18n/context';
 import { helpTargetAttr } from '../session/help-targets';
 import { framerMotion } from '../design/motion';
 import { useUiPreviewPose } from '../design/preview';
-import { ControlConfirm } from '../primitives/ControlConfirm';
 import { ScrollArea } from '../primitives/ScrollArea';
+import { useSurfaceScope } from '../primitives/surface-scope';
 import { useSizeGlide } from '../primitives/use-size-glide';
-import { CONTROL_CLEARANCE } from '../primitives/use-scroll-row';
+import { CONTROL_CLEARANCE, scrollBleed } from '../primitives/use-scroll-row';
 import { useViewportEpoch } from '../primitives/use-viewport-epoch';
 import { DOCK_CHROME_W } from '../shell/panel-frame';
-import { zoneEnter } from './parts/panel-parts';
-import { setDeskSeat, setPanelCarriage } from './character/seat';
-import { Composer } from './composer/Composer';
-import { DeskHeader } from './desk/DeskHeader';
+import { HEAD_SLOT, setHeadSeat, setPanelCarriage } from './character/seat';
+import { Field } from './foot/Field';
+import { Foot } from './foot/Foot';
+import { NoteChips } from './foot/NoteChips';
+import { RegionButton, RegionChip } from './foot/region-chip';
+import { Request } from './foot/Request';
+import { GlyphSprite } from './glyphs/Glyph';
+import { Head } from './head/Head';
+import { PinControls } from './head/PinControls';
 import {
-  dockedStyle, JOB_ZONE_STYLE, jobZoneFloor, knobCarry, panelStyle, panelVariants, PLATE_HOLDER, plateVariants,
+  ASKING_BODY_FLOOR, BODY_FLOOR, bodyFloor, bodyStyle, dockedStyle, knobCarry, panelStyle, panelVariants, PLATE_HOLDER, plateVariants,
   REVEALED, WIPE_GROUND, WIPE_OPEN, WIPE_SEED,
-} from './desk/plate';
-import { PinControls } from './desk/PinControls';
+} from './panel-window';
 import { useSecondClock } from './hooks/use-clock';
 import { usePanelZone } from './hooks/use-panel-zone';
+import { useHeldView } from './hooks/use-held-view';
+import { useRecordFocus } from './hooks/use-record-focus';
 import { IconSprite } from './parts/sprite';
+import { ViewSwap } from './parts/ViewSwap';
+import { bodyDepth, bodyKey, bodyOf, carriesFoot, isRecord, stagedJob } from './derive/body';
+import { jobHelpers } from './derive/helpers';
 import { PHASE } from './derive/phase';
 import { incidentWords } from './derive/repair';
+import { answersWaiting, requestKey, requestOf } from './derive/request';
 import { sessionLayout } from './derive/session-layout';
-import { AskStack, asksStand } from './record/AskStack';
-import { SessionRecord } from './record/SessionRecord';
-import { ZoneScreen, type ZoneScreenKind } from './record/ZoneScreen';
+import { PanelBody } from './PanelBody';
+import { PastJobs } from './stage/PastJobs';
 import type { PanelShellProps } from './panel-shell-props';
-import { PANEL_CONFIRM_W } from './panel-skin';
-import { CHIP_VIGNETTE, RegionButton, RegionChip } from './composer/region-chip';
-import { ScrollIntent } from './parts/scroll-intent';
 import type { SetupHandle } from './connection/SetupScreen';
 import type { SetupFace } from './connection/setup-parts';
-import { SteerQueue } from './composer/SteerQueue';
-import { useFollowNewest } from './hooks/use-follow-newest';
 import { AwayOwner, useAway } from '../primitives/away';
 
-/** No records filed, for a caller that keeps no such marks. */
-const NONE_FILED: ReadonlySet<number> = new Set();
+/** How far the body's scroll area reaches past its blocks, as padding and the margin that takes it back. */
+const BODY_REACH = scrollBleed(CONTROL_CLEARANCE);
 
-/** No ask deck open. */
-const NO_DECKS: ReadonlySet<string> = new Set();
+/** How far over its floor the body may stand, in px, while the window still holds the height a request asked for: whole px read under the frame's zoom are off by one. */
+const NEEDS_SLACK = 2;
+
+/** No records cleared, for a caller that keeps no such marks. */
+const NONE_CLEARED: ReadonlySet<number> = new Set();
 
 export function PanelShell({ panel, connection, records = {}, region: area = {}, dock = {}, verbs, pictures = {} }: PanelShellProps) {
   const { view, open = true, visit = 0, now, maxHeight, hosted = false, veiled = false } = panel;
   const { connected, ready = true } = connection;
-  const { filed = NONE_FILED, cleared = NONE_FILED, storageNotice, storageDown = false, restored = false, undoDepth } = records;
+  const { cleared = NONE_CLEARED, storageNotice, storageDown = false, restored = false, undoDepth, byHand } = records;
   const { bounds: region = null, marking = false, onMarkRegion, onClearRegion } = area;
   const { pinned = false, edge = 'left', away } = dock;
-  const { onStop, onResume, onFileAway, onRepair } = verbs;
-  const { regionShot } = pictures;
+  const { onStop, onRepair } = verbs;
   const t = useT();
   const reduced = useReducedMotionConfig() === true;
   // Help figures draw the panel without taking over the live character's seams.
   const previewPose = useUiPreviewPose();
   const pictured = previewPose !== null;
   const plateRef = useRef<HTMLDivElement>(null);
+  const jobFrameRef = useRef<HTMLDivElement>(null);
   const jobZoneRef = useRef<HTMLDivElement>(null);
   const setupRef = useRef<SetupHandle>(null);
-  const focusComposer = useRef<(() => void) | null>(null);
+  const focusField = useRef<(() => void) | null>(null);
   // One motion value drives both the plate's clip and the dock knob's carry.
   const wipe = useMotionValue(pinned ? WIPE_GROUND : reduced ? WIPE_OPEN : WIPE_SEED);
   const carry = {
@@ -74,64 +82,79 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
     y: useTransform(wipe, (clip: string) => knobCarry(clip).y),
     scale: useTransform(wipe, (clip: string) => knobCarry(clip).scale),
   };
-  const { zone, dispatch, repairSteps } = usePanelZone({ connected, ready, open, visit, jobInFlight: view.current !== undefined, cleared }, panel.initialZone);
-  const [dismissed, setDismissed] = useState<number | null>(null);
-  // The store decides what dismissing the storage notice does; its other answers are repairs.
-  const storage = {
-    standing: storageDown,
-    onAction: (act: RepairAct) => { if (act === 'dismiss') verbs.onDismissStorage?.(); else onRepair?.(act); },
-  };
+  const { zone, dispatch, repairSteps, sheetOf, openSheet, closeSheet } = usePanelZone(
+    { connected, ready, open, visit, jobInFlight: view.current !== undefined, cleared }, panel.initialZone,
+  );
   const [setupFace, setSetupFace] = useState<SetupFace | null>(null);
   // A dropped suggestion belongs to its order, even where a later question offers the same words.
   const [droppedGhost, setDroppedGhost] = useState<{ orderSeq: number | undefined; text: string | null } | null>(null);
   const [drafting, setDrafting] = useState(false);
-  // Held here so opening and closing a record keeps the list open.
-  const [historyOpen, setHistoryOpen] = useState(previewPose?.historyOpen ?? false);
-  const currentSeq = view.current?.orderSeq;
-  const [decks, setDecks] = useState<{ seq: number | undefined; open: ReadonlySet<string> }>({ seq: undefined, open: NO_DECKS });
-  const openDecks = decks.seq === currentSeq ? decks.open : NO_DECKS;
-  // The control a stop was asked from, for the job it was asked about.
-  const [stopFrom, setStopFrom] = useState<{ anchor: RefObject<HTMLElement | null>; seq: number | undefined } | null>(null);
-  const askStop = (anchor: RefObject<HTMLElement | null>) => setStopFrom({ anchor, seq: currentSeq });
-  const openRecord = useCallback((job: { orderSeq: number }) => dispatch({ type: 'open-record', seq: job.orderSeq }), [dispatch]);
+  const openRecord = useCallback((job: { orderSeq: number }) => {
+    closeSheet();
+    dispatch({ type: 'open-record', seq: job.orderSeq });
+  }, [dispatch, closeSheet]);
+  const closeRecord = useCallback(() => { closeSheet(); dispatch({ type: 'close-record' }); }, [dispatch, closeSheet]);
 
-  const hasAsk = asksStand(view);
   const layout = sessionLayout({
-    view, connected, zone, filed, cleared, restored, storageNotice, dismissed, hasAsk, marking,
-    sketch: panel.sketchbook !== undefined,
+    view, connected, zone, cleared, restored, storageNotice,
+    proposals: panel.proposals !== undefined,
+    ...(connection.armed ? { armed: connection.armed } : {}),
     ...(connection.signIn?.at !== undefined ? { signedInAt: connection.signIn.at } : {}),
     ...(records.otherMap ? { otherMap: records.otherMap } : {}),
     ...(records.unknownMap ? { unknownMap: records.unknownMap } : {}),
   });
-  const { incident, opened, settled, keyCleared, showWelcome, notReady, owedJob, keyRefusal: refusal } = layout;
-  /** The composer's words while a cleared key holds the job or the incident's fault stands. */
-  const guidance = keyCleared ? 'agent.composer_disconnected' as const
-    : incident && !layout.standingTrouble ? incidentWords(incident.cls, refusal).composerKey : undefined;
-  const showSetup = zone.kind === 'setup';
-  const managing = zone.kind === 'manage';
+  const { incident, opened, settled, keyCleared, showWelcome, owedJob } = layout;
+  /** The field's words while the incident's fault stands. */
+  const guidance = incident ? incidentWords(incident.cls, layout.repair).composerKey : undefined;
+  const staged = stagedJob(layout, view);
+  const helpers = useMemo(() => (staged ? jobHelpers(staged, panel.helperOf) : []), [staged, panel.helperOf]);
+  // A Help figure of the record shows the process without a press.
+  const sheet = staged ? sheetOf(staged.orderSeq) ?? (previewPose?.agentRecord === true ? { kind: 'process' as const } : null) : null;
+  const body = bodyOf({ zone, layout, view, sheet, helpers });
+  const showSetup = body.kind === 'setup';
+  const managing = body.kind === 'settings';
+  const recordOpen = isRecord(body);
   const viewport = useViewportEpoch();
-  const preserveReading = useFollowNewest(jobZoneRef, view, `${viewport}|${[...openDecks].sort().join(',')}`, !notReady);
-  const rolledBack = useMemo(() => rolledBackSeqs(view.jobs, undoDepth), [view.jobs, undoDepth]);
   const ticked = useSecondClock(PHASE[view.phase].inFlight && now === undefined);
   const isRunning = panel.running ?? !PHASE[view.phase].atRest;
-
+  const clock = now ?? ticked;
+  /** The view standing in the body, and whether it hugs: a view that is leaving keeps the window's frame until the next one stands. */
+  const [stood, setStood] = useState(() => ({ key: bodyKey(body), hugs: carriesFoot(body) }));
+  const stands = (): void => {
+    const next = { key: bodyKey(body), hugs: carriesFoot(body) };
+    setStood((old) => (old.key === next.key && old.hugs === next.hugs ? old : next));
+  };
+  /** The settings and setup take their own height and carry their own foot. */
+  const hugs = stood.key === bodyKey(body) ? carriesFoot(body) : stood.hugs;
+  /** What every rewind the foot offers is read against. */
+  const takeBack = useMemo((): TakeBackFacts => ({
+    running: isRunning,
+    ...(undoDepth !== undefined ? { undoDepth } : {}),
+    ...(byHand ? { byHand } : {}),
+    ...(records.otherMap ? { otherMap: records.otherMap } : {}),
+    ...(records.unknownMap ? { unknownMap: records.unknownMap } : {}),
+  }), [isRunning, undoDepth, byHand, records.otherMap, records.unknownMap]);
   /** One handler for every repair: the steps are the assistant's, the hands the panel's and its caller's. */
   const repair = (act: RepairAct): void => {
     for (const step of repairSteps(act)) {
-      if (step.step === 'put-down') setDismissed(incident?.seq ?? null);
-      else if (step.step === 'compose') focusComposer.current?.();
+      if (step.step === 'compose') focusField.current?.();
       // Inside the press, since the provider's window opens there; the key it returns replaces the held one.
       else if (step.step === 'sign-in') { if (connection.signIn) signIn.start(connection.signIn.provider); }
       else if (step.step === 'focus-key') setupRef.current?.focusKey();
       else if (step.step === 'zone') dispatch(step.event);
-      else if (step.step === 'file') { if (incident) onFileAway?.(incident.seq); }
       else onRepair?.(act);
     }
   };
-  // The caller's verb settles a held job before filing it; a caller with none files the record.
-  const setAside = layout.offered === undefined ? undefined : verbs.onSetAside ?? onFileAway;
 
-  const { ref: rootRef } = useSizeGlide<HTMLElement>({ axis: 'height', motionId: 'panel.height', disabled: pinned, resetKey: viewport });
+  /** The gear: the settings where a provider is connected, key entry where none is, and the way out of either while it stands. */
+  const openSettings = (): void => {
+    if (showSetup) setupRef.current?.leave();
+    else if (managing) dispatch({ type: 'manage-done' });
+    else dispatch(connected ? { type: 'manage' } : { type: 'setup', entry: 'key' });
+  };
+
+  // The window changes its height as the settings or setup arrive and leave, as key entry turns to another step or form, and as a mode's panel takes or gives back room under it.
+  const { ref: rootRef } = useSizeGlide<HTMLElement>({ axis: 'height', motionId: 'panel.height', change: `${hugs ? `${stood.key} ${setupFace?.step ?? ''}${setupFace?.address ? ' address' : ''}` : 'job'} ${maxHeight}`, disabled: pinned, resetKey: viewport });
   // Only the live panel is the character host's moving carriage.
   useEffect(() => {
     if (pictured) return undefined;
@@ -139,79 +162,61 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
     return () => setPanelCarriage(null);
   }, [pictured]);
 
-  const regionChip = region && !notReady && !marking && onMarkRegion && onClearRegion ? (
-    <RegionChip
-      key="region-chip"
-      bounds={region}
-      {...(regionShot ? { vignette: regionShot(region, CHIP_VIGNETTE.width, CHIP_VIGNETTE.height) } : {})}
-      onMark={onMarkRegion}
-      onClear={onClearRegion}
-    />
-  ) : null;
+  // The page's region bounds the next order, so it is marked and cleared only where one can be typed: a job in hand keeps the region it was ordered in.
+  const ordering = composerRoute(view.phase) === 'order';
+  const regionChip = region && !marking && onClearRegion ? <RegionChip bounds={region} away={!ordering} onClear={onClearRegion} /> : null;
+  const notes = view.queuedSteers.length > 0
+    ? <NoteChips steers={view.queuedSteers} {...(verbs.onRecallSteer ? { onRecall: verbs.onRecallSteer } : {})} />
+    : null;
 
-  const screen: ZoneScreenKind | null = showSetup ? { kind: 'setup', entry: zone.entry, focusKey: zone.focusKey }
-    : showWelcome ? { kind: 'welcome' } : managing ? { kind: 'manage' } : opened ? { kind: 'record', job: opened } : null;
-  const content: ReactNode = marking ? null : screen ? (
-    <ZoneScreen
-      screen={screen}
-      setupRef={setupRef}
-      pinned={pinned}
-      jobCount={view.jobs.filter((job) => !cleared.has(job.orderSeq)).length}
-      running={isRunning}
-      phase={view.phase}
-      {...pick(connection, 'liveConnection')} {...pick(pictures, 'recordStamp')} {...pick(verbs, 'onClearJobs')}
-      rolledBack={rolledBack}
-      dispatch={dispatch}
-      onSetupFace={setSetupFace}
-      onStop={onStop}
-      onPause={verbs.onPause}
-      onCloseRecord={() => { setHistoryOpen(true); dispatch({ type: 'close-record' }); }}
-      {...pick(verbs, 'onClearRecord')}
-    />
-  ) : (
-    <SessionRecord
-      view={view}
-      layout={layout}
-      hasAsk={hasAsk}
-      asks={(
-        <AskStack
-          view={view}
-          drafting={drafting}
-          openDecks={openDecks}
-          onDeckChange={(id, next) => {
-            const set = new Set(openDecks);
-            if (next) set.add(id); else set.delete(id);
-            setDecks({ seq: currentSeq, open: set });
-          }}
-          {...(pictures.gateThumb ? { gateThumb: pictures.gateThumb } : {})}
-          {...(pictures.optionThumb ? { optionThumb: pictures.optionThumb } : {})}
-          onGateAnswer={verbs.onGateAnswer}
-        />
-      )}
-      pinned={pinned}
-      sketchbook={panel.sketchbook}
-      {...pick(connection, 'modelName')} {...pick(panel, 'lane')} {...pick(pictures, 'regionShot', 'recordShot', 'recordStamp')} {...pick(records, 'otherMap', 'unknownMap')} {...pick(verbs, 'onRollBack')}
-      {...(undoDepth !== undefined ? { undoDepth } : {})}
-      rolledBack={rolledBack}
+  // Escape leaves the record first, then the past job it was opened under.
+  useSurfaceScope({ open: opened !== undefined && open, onClose: closeRecord, root: jobZoneRef });
+  useSurfaceScope({ open: recordOpen && open, onClose: closeSheet, root: jobZoneRef });
+  const arrived = useRecordFocus(plateRef, jobZoneRef, bodyKey(body), recordOpen || opened !== undefined);
+  const request = marking || hugs ? null : requestOf({ view, layout, connected, storageDown, takeBack, recordOpen });
+  // Answers to choose among stand in the foot: the body keeps the order and the window makes room for them.
+  const asking = request?.kind === 'question' && answersWaiting(view) !== null;
+  // A settled job's picture stands in view with the blocks that belong to it: the window makes room for them the same way.
+  useHeldView(jobFrameRef, jobZoneRef, panel.onHolds);
+  // The dock at the foot only deepens for it: a held height there would scroll the field out of the window with the plate.
+  const held = asking || hugs || marking || (pinned && edge === 'bottom') ? undefined : panel.holds;
+  const holding = held !== undefined;
+  // A request in less room than it needs has the window ask for the room it is short of. A docked
+  // plate takes its dock's height, answers and a held picture ask through their own paths, and with
+  // no request nothing is asked: read off the layout, a cell on its way out would still hold the room.
+  const { onNeeds } = panel;
+  const fixedRoom = pinned || asking || holding || request === null;
+  /** The height last asked for, which the foot's glide hears: the foot and the window set off together. */
+  const [needed, setNeeded] = useState<number>();
+  const asked = useRef<number>();
+  const tellShort = useCallback((short: number): void => {
+    const plate = rootRef.current;
+    const frame = jobFrameRef.current;
+    if (!onNeeds || !plate || !frame) return;
+    // What the body stands over its floor is room the window already has to give.
+    const spare = Math.max(0, frame.offsetHeight - (parseFloat(getComputedStyle(frame).minHeight) || 0));
+    // A request that is short asks; one that fits asks nothing, and holds what it asked while the body still stands at its floor.
+    const needs = fixedRoom ? undefined : short > 0 ? plate.offsetHeight + short - spare : spare <= NEEDS_SLACK ? asked.current : undefined;
+    asked.current = needs;
+    setNeeded(needs);
+    onNeeds(needs);
+  }, [onNeeds, fixedRoom, rootRef]);
+  const floor = asking ? ASKING_BODY_FLOOR : BODY_FLOOR;
+  const rewindTo = useMemo(() => {
+    const { onRewind, onRewindAll } = verbs;
+    if (!onRewind && !onRewindAll) return undefined;
+    return (job: JobView, index: number): void => { if (index === 0 && onRewindAll) onRewindAll(job); else onRewind?.(job, index); };
+  }, [verbs]);
+  const pastJobs = (
+    <PastJobs
+      jobs={opened ? layout.past.filter((job) => job !== opened) : layout.past}
+      now={clock}
       busy={isRunning}
-      historyOpen={historyOpen}
-      onHistoryOpen={setHistoryOpen}
-      storage={storage}
-      verbs={pick(verbs, 'onFileAway', 'onRewind', 'onRewindAll', 'onKeepGoing')}
-      hold={{
-        ...(onResume ? { onResume } : {}),
-        onStop,
-        ...(setAside ? { onSetAside: setAside } : {}),
-        ...(layout.offered?.plan && layout.offered.plan.doneCount > 0
-          ? { note: t('agent.ticket_stages_done', { n: layout.offered.plan.doneCount, m: layout.offered.plan.stages.length }) }
-          : {}),
-      }}
-      onRepair={repair}
-      onOpenRecord={openRecord}
-      onAskStop={askStop}
+      initialOpen={previewPose?.historyOpen ?? false}
+      {...pick(records, 'otherMap', 'unknownMap')}
+      onOpen={openRecord}
     />
   );
-
   const gone = !open || away !== undefined || veiled;
   const goneAttrs = useAway(gone);
   const plateTransition = pinned || away === 'folded' ? REVEALED : framerMotion(away === 'leaving' ? 'panel.close' : 'panel.open');
@@ -245,105 +250,126 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
         <motion.section
           ref={rootRef}
           data-testid="panel-shell"
-          {...helpTargetAttr(showSetup || managing ? 'agent-setup' : showWelcome ? 'agent-intro' : marking ? 'agent-region' : opened ? 'agent-trail' : incident ? 'agent-trouble' : 'agent-run')}
+          {...helpTargetAttr(showSetup || managing ? 'agent-setup' : showWelcome ? 'agent-intro' : marking ? 'agent-region' : opened ? 'agent-trail' : request?.kind === 'question' ? 'agent-oversight' : incident ? 'agent-trouble' : 'agent-run')}
           variants={plateVariants}
           // Framer transitions are not inherited, so the plate repeats the holder's.
           transition={plateTransition}
-          style={{ ...(pinned ? dockedStyle(maxHeight, edge) : panelStyle(maxHeight, notReady)), clipPath: wipe }}
+          style={{ ...(pinned ? dockedStyle(maxHeight, edge) : panelStyle(maxHeight, hugs, asking || holding)), clipPath: wipe }}
         >
-          {/* One hidden sprite supplies every symbol the panel's glyphs reference. */}
+          {/* Two hidden sprites supply every symbol the panel's icons and glyphs reference. */}
           <IconSprite />
+          <GlyphSprite />
           {pinned ? controls : null}
-          {/* Only the desk band reserves the dock controls' gutter. */}
-          <div data-testid="desk-band" style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', paddingRight: pinned && edge !== 'bottom' ? DOCK_CHROME_W : 0 }}>
-            <DeskHeader
+          {/* Only the head reserves the dock controls' gutter. */}
+          <div data-testid="head-band" style={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', paddingRight: pinned && edge !== 'bottom' ? DOCK_CHROME_W : 0 }}>
+            <Head
               view={view}
-              // Setup owns the connection's status while it stands.
-              connected={connected && !showSetup}
-              {...pick(panel, 'mapName')} {...pick(connection, 'providerName', 'modelName', 'connectionMeta')} {...pick(verbs, 'onRetryNow')}
-              keyRefusal={refusal}
-              now={now ?? ticked}
+              context={{
+                // Setup owns the connection's status while it stands.
+                connected: connected && !showSetup,
+                managing: managing || showSetup,
+                helpers: panel.helpersWorking ?? 0,
+                repair: layout.repair,
+                setup: showSetup ? setupFace : null,
+                ...pick(panel, 'mapName'), ...pick(connection, 'modelName'),
+                ...(opened ? { reading: opened } : {}),
+                ...(marking ? { marking: region ? 'painted' as const : 'blank' as const } : {}),
+                ...(area.gateCells !== undefined ? { gateCells: area.gateCells } : {}),
+              }}
+              now={clock}
               {...pick(panel, 'liveAt')}
-              onPause={verbs.onPause}
-              onAskStop={askStop}
-              onResume={() => onResume?.()}
-              onCardAct={repair}
-              onManage={() => dispatch({ type: 'manage' })}
-              managing={managing}
-              {...(opened ? { readingRecord: pictures.recordStamp?.(opened) ?? '' } : {})}
-              helper={panel.lane !== undefined}
-              setupFace={showSetup ? setupFace : null}
-              {...(marking ? { marking: region ? 'painted' as const : 'blank' as const } : {})}
-              {...(area.gateCells !== undefined ? { gateCells: area.gateCells } : {})}
-              recordFiled={settled === null && opened === undefined && view.phase === 'idle'}
-              heldOffer={layout.offered !== undefined && !keyCleared}
-              storageSetAside={storageNotice === 'corrupt'}
-              unsaved={storageNotice === 'lost'}
+              onStop={onStop}
+              onManage={openSettings}
               // CharacterHost measures this empty seat and stands the live character over it.
-              {...(hosted ? { characterSlot: <div ref={setDeskSeat} style={{ position: 'absolute', inset: 0 }} /> } : {})}
+              {...(hosted ? { characterSlot: <div ref={setHeadSeat} style={HEAD_SLOT} /> } : {})}
             />
           </div>
-          <motion.div
-            key={showSetup ? 'setup' : showWelcome ? 'welcome' : managing ? 'manage' : 'session'}
-            {...zoneEnter(reduced)}
-            data-testid="panel-job-frame"
-            style={{ ...JOB_ZONE_STYLE, minHeight: jobZoneFloor(maxHeight, layout.zoneEmpty, pinned && edge === 'bottom') }}
-          >
-            <ScrollIntent.Provider value={preserveReading}>
-              <ScrollArea ref={jobZoneRef} data-testid="panel-job-zone" gutter="stable both-edges" fade={view.current ? 'end' : 'both'}
-                style={{ flex: '1 1 auto', margin: `0 calc(0px - ${CONTROL_CLEARANCE})` }}
-                contentStyle={{ display: 'flex', flexDirection: 'column', gap: 10, padding: CONTROL_CLEARANCE, minHeight: '100%', boxSizing: 'border-box' }}>
-                {content}
-              </ScrollArea>
-            </ScrollIntent.Provider>
-          </motion.div>
-          {/* A standing queue zone keeps notes from resizing the record under the pointer. */}
-          <SteerQueue steers={view.queuedSteers} {...(verbs.onRecallSteer ? { onRecall: verbs.onRecallSteer } : {})} />
-          {/* Setup, the keyless rest and management carry their own foot. */}
-          {notReady ? null : (
-            <Composer
-              route={composerRoute(view.phase)}
-              running={isRunning}
-              away={gone}
-              marking={marking}
-              {...(onMarkRegion ? { regionButton: <RegionButton bounds={region} marking={marking} onPress={onMarkRegion} /> } : {})}
-              {...(regionChip ? { regionChip } : {})}
-              // A standing question takes its answer in the composer.
-              answering={settled?.job.question === true}
-              {...(guidance ? { blocked: { key: guidance, off: layout.refusesOrders } } : {})}
-              suggestion={filed.has(owedJob?.orderSeq ?? -1)
-                || (droppedGhost?.orderSeq === owedJob?.orderSeq && droppedGhost?.text === view.suggestion) ? null : view.suggestion}
-              onSend={verbs.onSend}
-              onStop={askStop}
-              {...(onResume ? { onResume } : {})}
-              onDropSuggestion={() => setDroppedGhost({ orderSeq: owedJob?.orderSeq, text: view.suggestion })}
-              onDraftChange={setDrafting}
-              {...(panel.fill ? { fill: panel.fill } : {})}
-              focusRef={focusComposer}
-              {...(view.phase === 'idle' ? { caveat: t('agent.caveat') } : {})}
-            />
+          <div ref={jobFrameRef} data-testid="panel-job-frame" style={{ ...bodyStyle(hugs, held?.block), minHeight: bodyFloor(maxHeight, pinned && edge === 'bottom', floor) }}>
+            {/* A record's head covers what scrolls under it, so only the foot fades there. */}
+            {/* The scroll area reaches past the body on every side, so its blocks keep the head's and the foot's edges and their focus rings stay whole. */}
+            <ScrollArea ref={jobZoneRef} data-testid="panel-job-zone" gutter="auto" keyboard fade={recordOpen ? 'end' : 'both'}
+              style={{ flex: '1 1 auto', margin: BODY_REACH.margin }}
+              contentStyle={{ display: 'flex', flexDirection: 'column', padding: BODY_REACH.padding, minHeight: '100%', boxSizing: 'border-box' }}>
+              {/* The body keeps its view, set aside, while a region is marked on the map. */}
+              <ViewSwap showing={bodyKey(body)} depth={bodyDepth(body)} aside={marking} scroller={jobZoneRef} onStands={stands} onArrived={arrived}>
+                <PanelBody
+                  body={body}
+                  helpers={helpers}
+                  phase={view.phase}
+                  turn={view.turn}
+                  now={clock}
+                  running={isRunning}
+                  asking={asking}
+                  takeBack={takeBack}
+                  proposals={layout.proposing ? panel.proposals : null}
+                  pastJobs={pastJobs}
+                  pictures={pictures}
+                  setupRef={setupRef}
+                  clearable={layout.clearable}
+                  {...pick(connection, 'liveConnection')} {...pick(verbs, 'onClearJobs')}
+                  dispatch={dispatch}
+                  onSetupFace={setSetupFace}
+                  {...(rewindTo ? { onRewind: rewindTo } : {})}
+                  onOpenSheet={openSheet}
+                  onCloseSheet={closeSheet}
+                />
+              </ViewSwap>
+            </ScrollArea>
+          </div>
+          {/* The settings and setup carry their own foot: this one goes as they stand and is back as they leave. */}
+          {hugs ? null : (
+            <Foot
+              // The height asked of the window is among them: a request that asks for room lands with the window's own glide.
+              change={`${requestKey(request)} ${connected} ${view.queuedSteers.length} ${regionChip !== null} ${view.phase === 'idle'} ${needed}`}
+              // The caveat stands under the well only while the assistant waits for an order.
+              fieldChange={view.phase === 'idle'}
+              // The field stands only while a provider is connected; it arrives and leaves on the foot's glide.
+              field={connected && <Field
+                route={composerRoute(view.phase)}
+                away={gone}
+                marking={marking}
+                {...(notes ? { notes } : {})}
+                {...(regionChip ? { regionChip } : {})}
+                {...(onMarkRegion && ordering ? { regionSeat: <RegionButton bounds={region} marking={marking} onPress={onMarkRegion} /> } : {})}
+                // A standing question takes its answer in the field.
+                answering={settled?.question === true}
+                planning={request?.kind === 'question' && request.ask.scope === 'plan'}
+                {...(guidance ? { blocked: { key: guidance, off: layout.refusesOrders } } : {})}
+                suggestion={droppedGhost?.orderSeq === owedJob?.orderSeq && droppedGhost?.text === view.suggestion ? null : view.suggestion}
+                onSend={verbs.onSend}
+                onDropSuggestion={() => setDroppedGhost({ orderSeq: owedJob?.orderSeq, text: view.suggestion })}
+                onDraftChange={setDrafting}
+                {...pick(panel, 'fill', 'onDraft')}
+                {...(panel.returned !== undefined && verbs.onTakeReturned ? { returned: panel.returned, onTakeReturned: verbs.onTakeReturned } : {})}
+                focusRef={focusField}
+                {...(view.phase === 'idle' ? { caveat: t('agent.caveat') } : {})}
+              />}
+            >
+              <Request
+                request={request}
+                demoted={drafting}
+                takeBack={takeBack}
+                {...(pictures.gateThumb ? { gatePicture: pictures.gateThumb } : {})}
+                onShort={tellShort}
+                verbs={{
+                  onGateAnswer: verbs.onGateAnswer,
+                  onEnd: () => verbs.onEnd?.(),
+                  onRepair: repair,
+                  onStorage: (act) => { if (act === 'dismiss') verbs.onDismissStorage?.(); else onRepair?.(act); },
+                  onBack: closeRecord,
+                  // A key removed under a job is restored through that job's own repair.
+                  onUseKey: () => { if (keyCleared) repair('fix-key'); else dispatch({ type: 'setup', entry: 'key' }); },
+                  ...pick(verbs, 'onResume', 'onRetryNow'),
+                  // An open record carries every rewind point, so the foot offers none beside it.
+                  ...(verbs.onRewindAll && !recordOpen ? { onRewind: verbs.onRewindAll } : {}),
+                  ...(verbs.onClearRecord ? { onForget: verbs.onClearRecord } : {}),
+                }}
+              />
+            </Foot>
           )}
         </motion.section>
         {/* The free panel's tab paints after the plate so their outlines join. */}
         {pinned ? null : controls}
-        <AnimatePresence>
-          {stopFrom !== null && isRunning && stopFrom.seq === currentSeq && (
-            <ControlConfirm
-              key="stop"
-              anchor={stopFrom.anchor}
-              floor={false}
-              width={PANEL_CONFIRM_W}
-              helpTarget={{ page: 'agent-run' }}
-              title={t('agent.dock_stop_question')}
-              cancelLabel={t('agent.action_cancel')}
-              confirmLabel={t('agent.action_stop')}
-              confirmTestId="dock-confirm-stop"
-              cancelTestId="dock-confirm-cancel"
-              onCancel={() => setStopFrom(null)}
-              onConfirm={() => { setStopFrom(null); onStop(); }}
-            />
-          )}
-        </AnimatePresence>
       </motion.div>
     </AwayOwner>
   );

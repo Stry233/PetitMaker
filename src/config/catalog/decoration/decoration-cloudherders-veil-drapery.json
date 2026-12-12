@@ -5,15 +5,16 @@
     "en": "Cloudherder's Veil Drapery",
     "zh": "牧流云霞布帷幔",
     "ja": "流れる雲の夕焼けベール",
+    "ko": "구름목장 석양 베일",
     "ru": "Ламбрекен «Парящее облако»",
     "fr": "Draperie voilée berger-nuage",
-    "th": "ม่านโปร่งเมฆพริ้ว",
+    "th": "ม่านโปร่งเมฆพลิ้ว",
     "id": "Cloudherder's Veil Drapery"
   },
   "icon": "decoration-cloudherders-veil-drapery",
   "width": 3,
   "height": 1,
-  "loadValue": 224.1,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,9 @@
     "part": "ornament",
     "series": "cloudherder"
   },
+  "aliases": [
+    "ม่านโปร่งเมฆพริ้ว"
+  ],
   "mainColors": [
     "orange",
     "brown"

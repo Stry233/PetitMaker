@@ -4,9 +4,10 @@
   "name": {
     "en": "Ginkgo Rosette Rug",
     "zh": "知秋杏花毯",
-    "ja": "金秋のイチョウの絨毯",
+    "ja": "秋告げるイチョウの絨毯",
+    "ko": "가을맞이 살구꽃 러그",
     "ru": "Ковёр «Осенний шепот абрикоса»",
-    "fr": "Tapis en rosette de ginkgo",
+    "fr": "Tapis en rosette ginkgo",
     "th": "พรมดอกแอปริคอตรับฤดูใบไม้ร่วง",
     "id": "Ginkgo Rosette Rug"
   },
@@ -38,6 +39,14 @@
   ],
   "furnishing": {
     "part": "rug"
+  },
+  "aliases": [
+    "金秋のイチョウの絨毯",
+    "Tapis en rosette de ginkgo"
+  ],
+  "shopPrice": {
+    "amount": 35,
+    "currency": "omniVoucher"
   },
   "mainColors": [
     "orange"

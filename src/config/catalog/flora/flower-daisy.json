@@ -5,6 +5,7 @@
     "en": "White Daisy",
     "zh": "白雏菊",
     "ja": "白いデイジー",
+    "ko": "하얀 데이지",
     "ru": "Белая маргаритка",
     "th": "เดซี่สีขาว",
     "id": "White Daisy",
@@ -32,6 +33,10 @@
   "plant": {
     "species": "flower-daisy",
     "colorFamily": "white"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

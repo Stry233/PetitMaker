@@ -4,7 +4,8 @@
   "name": {
     "en": "Supermarket Freezer",
     "zh": "超市冰柜",
-    "ja": "スーパーの冷凍庫",
+    "ja": "スーパーの冷凍ショーケース",
+    "ko": "마트 냉동고",
     "ru": "Морозильник для супермаркета",
     "fr": "Congélateur de supermarché",
     "th": "ตู้แช่ซูเปอร์มาร์เก็ต",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "appliance",
     "series": "supermarket"
+  },
+  "aliases": [
+    "スーパーの冷凍庫"
+  ],
+  "shopPrice": {
+    "amount": 890,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

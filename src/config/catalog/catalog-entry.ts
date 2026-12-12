@@ -1,5 +1,14 @@
 import type { CatalogItem } from '../../core/model/types';
+import type { ShopCurrency } from './shop-currencies';
 import type { RoadMaterialSpec, RoadVectorPattern, RoadImagePattern } from './road-material';
+
+/** A shop price: a positive whole `amount` of one of the game's shop currencies. Entries naming the
+ *  same `set` are sold together, as one purchase at that price. */
+export interface ShopPrice {
+  amount: number;
+  currency: ShopCurrency;
+  set?: string;
+}
 
 /** The colours the shelf's search names an item by. */
 export type MainColor = 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'pink' | 'brown' | 'white' | 'black' | 'grey';
@@ -29,11 +38,14 @@ export interface CatalogEntry extends CatalogItem {
    *  or colour words a person would actually type, mixed en/zh (or any locale) in one list, since
    *  search already crosses locales. Authored per item in its own JSON, not derived. */
   aliases?: string[];
-  /** The one or two colours covering most of the item's model, the larger first. Derived, written only
-   *  by `scripts/internal/catalog/write-search-facets.mts`. */
+  /** The one or two colours covering most of the item's model, the larger first. Derived from the
+   *  model, never authored. */
   mainColors?: MainColor[];
   /** The game's own words for the item, Chinese and English, each one a player sees in the game: its
    *  kind tags that name a build-menu group or leaf or stand in an item's name, and its build-menu
-   *  group and leaf. Derived, written only by `scripts/internal/catalog/write-search-facets.mts`. */
+   *  group and leaf. Derived from the game's item table, never authored. */
   gameWords?: string[];
+  /** What a shop of the game sells the item for; absent on an item no shop sells. Derived from the
+   *  game's shop prices, never authored; what a placed count costs is `state/map-cost.ts:itemCost`. */
+  shopPrice?: ShopPrice;
 }

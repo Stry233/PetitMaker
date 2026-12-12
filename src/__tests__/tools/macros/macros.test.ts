@@ -196,7 +196,9 @@ describe('applyMacro', () => {
     expect(state.provenance!.session.proceduralRuns).toBeGreaterThan(0);
     expect(state.objects.size).toBeGreaterThan(1);
 
-    clearGenerated(kit, { region: null });
+    // No generation ran on this map, so Clear is given the ground to take back: every cell.
+    const everywhere = state.cells.flatMap((row, y) => row.map((_, x) => ({ x, y })));
+    clearGenerated(kit, { region: everywhere });
     expect([...state.objects.values()].map((o) => o.catalogId)).toEqual(['building-myhouse']);
   });
 

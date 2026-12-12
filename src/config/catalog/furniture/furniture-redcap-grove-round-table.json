@@ -5,6 +5,7 @@
     "en": "Redcap Grove Round Table",
     "zh": "红伞之森大圆桌",
     "ja": "赤キノコの森のテーブル",
+    "ko": "붉은 우산숲 대형 테이블",
     "ru": "Большой круглый стол «Алая сень»",
     "fr": "Table ronde bosquet des chapeaux rouges",
     "th": "โต๊ะกลมผืนป่าในร่มแดง",
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "table",
     "series": "redcap-grove"
+  },
+  "shopPrice": {
+    "amount": 3800,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

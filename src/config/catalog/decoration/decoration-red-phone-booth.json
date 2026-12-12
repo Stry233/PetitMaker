@@ -5,6 +5,7 @@
     "en": "Red Phone Booth",
     "zh": "红色电话亭",
     "ja": "赤い電話ボックス",
+    "ko": "빨간색 전화 부스",
     "ru": "Красная телефонная будка",
     "fr": "Cabine téléphonique rouge",
     "th": "ตู้โทรศัพท์สีแดง",
@@ -13,7 +14,7 @@
   "icon": "decoration-red-phone-booth",
   "width": 1,
   "height": 1,
-  "loadValue": 202.5,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "street-fixture"
+  },
+  "shopPrice": {
+    "amount": 230,
+    "currency": "dough"
   },
   "mainColors": [
     "red"

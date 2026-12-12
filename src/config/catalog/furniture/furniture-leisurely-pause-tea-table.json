@@ -5,6 +5,7 @@
     "en": "Leisurely Pause Tea Table",
     "zh": "得闲茶几",
     "ja": "閑暇のティーテーブル",
+    "ko": "한가로이 티테이블",
     "ru": "Чайный столик «Блаженная нега»",
     "fr": "Table basse loisirs paisibles",
     "th": "โต๊ะชายามว่าง",
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "low-table",
     "series": "leisurely-pause"
+  },
+  "shopPrice": {
+    "amount": 460,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

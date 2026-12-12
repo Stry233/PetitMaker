@@ -4,7 +4,7 @@
  * one undo step a press makes and says on the shelf what a press says.
  */
 import { CANDIDATES } from '../../tools/generation/facts';
-import { clearLastRun, landCard, type CardLanding } from '../editing/generate-batch';
+import { clearLastRun, landCard, type CardLanding, type RunClearing } from '../editing/generate-batch';
 import { type Command, refuse, NO_MAP } from './types';
 
 
@@ -15,6 +15,12 @@ const NOT_LANDED: Readonly<Record<Exclude<CardLanding, 'landed'>, string>> = {
   busy: 'Another card is being generated.',
   cancelled: 'The run was cancelled or had nothing it could build; the map is as it was.',
   failed: 'The run did not build; the map is as it was.',
+};
+
+/** Why a Clear took nothing back, for each way it does not. */
+const NOT_CLEARED: Readonly<Record<Exclude<RunClearing, 'cleared'>, string>> = {
+  'no-run': 'Nothing was generated on this map since it was opened, so there is no run to take back; the map is as it was.',
+  'no-map': NO_MAP,
 };
 
 export const GENERATE_COMMANDS: readonly Command[] = [
@@ -32,8 +38,11 @@ export const GENERATE_COMMANDS: readonly Command[] = [
   },
   {
     id: 'generate.clear', effect: 'change', target: 'map', labelKey: 'generate.clear_generated',
-    description: 'Clears what Generate built within the last run\'s area, keeping what was placed by hand there.',
+    description: 'Clears generated content within the area of the last run generated since the map was opened, the whole planet for a run with no painted area, keeping what was placed by hand there. A map not generated on since it was opened loses nothing.',
     args: [],
-    invoke: () => (clearLastRun() ? 'What Generate built was cleared.' : refuse(NO_MAP)),
+    invoke() {
+      const clearing = clearLastRun();
+      return clearing === 'cleared' ? 'What Generate built was cleared.' : refuse(NOT_CLEARED[clearing]);
+    },
   },
 ];

@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BlueprintBackend } from '../../../io/storage/blueprint-library';
 import type { BlueprintRecord } from '../../../io/blueprint';
+import { __resetStorageGate } from '../../../platform/storage/storage-gate';
 
 const mem = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -16,11 +17,17 @@ vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: () => {}, remove
 const store = new Map<string, unknown>();
 // While set, every write waits for it, so a write can be held in flight.
 let writesWait: Promise<void> | null = null;
+// While set, the browser fails every read of the database.
+let readFails = false;
 vi.mock('../../../platform/storage/blueprint-db', () => ({
-  readBlueprintDb: async () => [...store.values()],
+  readBlueprintDb: async () => { if (readFails) throw new Error('IndexedDB database unavailable'); return [...store]; },
   writeBlueprintDb: async (id: string, v: unknown) => { if (writesWait) await writesWait; store.set(id, v); },
+  writeBlueprintsDb: async (values: readonly (readonly [string, unknown])[]) => {
+    if (writesWait) await writesWait;
+    for (const [id, v] of values) store.set(id, v);
+  },
   removeBlueprintDb: async (ids: readonly string[]) => { for (const id of ids) store.delete(id); },
-  deleteBlueprintDb: async () => { store.clear(); },
+  deleteBlueprintDb: async () => { store.clear(); return 'deleted'; },
 }));
 
 // Exports are heard rather than downloaded.
@@ -40,8 +47,9 @@ function memoryBackend(): BlueprintBackend & { held: Map<string, BlueprintRecord
   const held = new Map<string, BlueprintRecord>();
   return {
     held,
-    all: async () => [...held.values()],
+    all: async () => ({ records: [...held.values()], refused: [] }),
     put: async (r) => { held.set(r.id, r); },
+    putAll: async (records) => { for (const r of records) held.set(r.id, r); },
     remove: async (ids) => { for (const id of ids) held.delete(id); },
     clear: async () => { held.clear(); },
   };
@@ -55,7 +63,7 @@ async function fresh() {
   return { library, backend };
 }
 
-beforeEach(() => { mem.clear(); store.clear(); writesWait = null; });
+beforeEach(() => { mem.clear(); store.clear(); writesWait = null; readFails = false; });
 
 describe('the blueprint library', () => {
   it('[BLUE-10] saves, renames, moves and removes', async () => {
@@ -121,12 +129,58 @@ describe('the blueprint library', () => {
     expect(library.folders()).toEqual(['Farm']);
   });
 
-  it('[BLUE-10] drops stored values that fail admission on read', async () => {
+  it('[BLUE-10] keeps a stored value it cannot read as stored, counts it, keeps its place, and writes nothing over it', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unreadable = { id: 'bad', name: 5 };
     store.set('good', record('good'));
-    store.set('bad', { id: 'bad', name: 5 });
+    store.set('bad', unreadable);
+    mem.set('petit-planet-blueprint-order', JSON.stringify(['bad', 'good']));
     const { blueprintLibrary } = await import('../../../io/storage/blueprint-library');
     await blueprintLibrary.load();
     expect(blueprintLibrary.records().map((r) => r.id)).toEqual(['good']);
+    expect(blueprintLibrary.unread()).toEqual({ failed: false, ids: ['bad'] });
+    expect(logged).toHaveBeenCalledTimes(1);
+
+    await expect(blueprintLibrary.save(record('bad'))).rejects.toThrow();
+    expect(await blueprintLibrary.importRecords([record('bad')], null)).toMatchObject({ added: 1, skipped: 0 });
+    await blueprintLibrary.remove(['bad']);
+    expect(store.get('bad')).toBe(unreadable);
+    expect(blueprintLibrary.records().map((r) => r.id)).not.toContain('bad');
+    expect(JSON.parse(mem.get('petit-planet-blueprint-order')!)).toEqual(expect.arrayContaining(['bad', 'good']));
+
+    // Only a replacement lands on its id, in the place the order kept for it.
+    await blueprintLibrary.replace(record('good', { name: 'Unchanged' }));
+    expect(blueprintLibrary.records().find((r) => r.id === 'good')!.name).toBe('Plot good');
+    await blueprintLibrary.replace(record('bad', { name: 'Readable again' }));
+    expect(blueprintLibrary.unread()).toEqual({ failed: false, ids: [] });
+    expect(blueprintLibrary.records().find((r) => r.id === 'bad')!.name).toBe('Readable again');
+    const order = blueprintLibrary.records().map((r) => r.id);
+    expect(order.indexOf('bad')).toBeLessThan(order.indexOf('good'));
+    logged.mockRestore();
+  });
+
+  it('[BLUE-10] takes a read the browser fails for no empty library: nothing stored changes, writes are refused, and the next load shows every blueprint in its order', async () => {
+    const { blueprintLibrary } = await import('../../../io/storage/blueprint-library');
+    await blueprintLibrary.load();
+    await blueprintLibrary.save(record('a', { savedAt: 1 }));
+    await blueprintLibrary.save(record('b', { savedAt: 2, folder: 'Farm' }));
+    await blueprintLibrary.arrange(['a'], { before: 'b' });
+    const kept = new Map(mem);
+
+    readFails = true;
+    await expect(blueprintLibrary.load()).rejects.toThrow();
+    expect(blueprintLibrary.unread().failed).toBe(true);
+    await expect(blueprintLibrary.save(record('c'))).rejects.toThrow();
+    await expect(blueprintLibrary.importRecords([record('d')], null)).rejects.toThrow();
+    expect(blueprintLibrary.addFolder('Town')).toBe('');
+    expect([...store.keys()]).toEqual(['a', 'b']);
+    expect(new Map(mem)).toEqual(kept);
+
+    readFails = false;
+    await blueprintLibrary.load();
+    expect(blueprintLibrary.unread().failed).toBe(false);
+    expect(blueprintLibrary.records().map((r) => r.id)).toEqual(['a', 'b']);
+    expect(blueprintLibrary.folders()).toEqual(['Farm']);
   });
 
   it('[BLUE-10] empties after a local data wipe', async () => {
@@ -143,6 +197,7 @@ describe('the blueprint library', () => {
     expect(blueprintLibrary.folders()).toEqual([]);
     expect(told).toHaveBeenCalled();
     autosave.setSuspended(false);
+    __resetStorageGate();
   });
 });
 
@@ -156,6 +211,7 @@ function slowBackend() {
   const backend: BlueprintBackend = {
     all: async () => { await gate(); return inner.all(); },
     put: async (r) => { await gate(); await inner.put(r); },
+    putAll: async (records) => { await gate(); await inner.putAll(records); },
     remove: async (ids) => { await gate(); await inner.remove(ids); },
     clear: () => inner.clear(),
   };
@@ -329,6 +385,7 @@ describe('the library\'s own order', () => {
     expect(order(blueprintLibrary)).toEqual(['a', 'b']);
     await wipeLocalData(autosave);
     autosave.setSuspended(false);
+    __resetStorageGate();
     // The same records stored again come back newest first, as a library never arranged lists them.
     store.set('a', record('a', { savedAt: 1 }));
     store.set('b', record('b', { savedAt: 2 }));
@@ -382,6 +439,7 @@ describe('a local data wipe while the library writes', () => {
     await wiping;
     await Promise.all(writes);
     autosave.setSuspended(false);
+    __resetStorageGate();
     expect([...store.keys()]).toEqual([]);
     expect(readPref('blueprintFolders')).toEqual([]);
     expect(readPref('blueprintOrder')).toEqual([]);
@@ -407,6 +465,7 @@ describe('a local data wipe while the library writes', () => {
     await wiping;
     await giving;
     autosave.setSuspended(false);
+    __resetStorageGate();
     expect(readPref('blueprintExamplesGiven')).toBeNull();
     expect([...store.keys()]).toEqual([]);
   });
@@ -439,3 +498,88 @@ describe('a local data wipe while the library writes', () => {
   });
 });
 
+
+describe('a write the backend refuses part-way', () => {
+  /** A library over a backend that refuses the write `refuseWrite(n)` names, counted from that call
+   *  across single records and the records of a batch, a batch being refused whole; `reloaded` is the
+   *  library a reload would read from the same stored records and lists. */
+  async function refusing() {
+    const { createBlueprintLibrary, memoryBlueprintLists } = await import('../../../io/storage/blueprint-library');
+    const inner = memoryBackend();
+    const lists = memoryBlueprintLists();
+    let refused = -1;
+    let written = 0;
+    const backend: BlueprintBackend = {
+      ...inner,
+      put: async (r) => { if (written++ === refused) throw new Error('full'); await inner.put(r); },
+      putAll: async (records) => {
+        const first = written;
+        written += records.length;
+        if (refused >= first && refused < written) throw new Error('full');
+        await inner.putAll(records);
+      },
+    };
+    const library = createBlueprintLibrary(backend, lists);
+    await library.load();
+    const reloaded = async () => { const next = createBlueprintLibrary(inner, lists); await next.load(); return next; };
+    return { library, reloaded, refuseWrite: (n: number) => { written = 0; refused = n; }, acceptWrites: () => { refused = -1; } };
+  }
+  const filed = (library: { records(): readonly BlueprintRecord[] }) => library.records().map((r) => [r.id, r.folder]).sort();
+
+  it('[BLUE-10] a folder rename refused part-way renames nothing, and renames the folder whole when tried again', async () => {
+    const { library, reloaded, refuseWrite, acceptWrites } = await refusing();
+    library.addFolder('Empty');
+    await library.save(record('a', { folder: 'First' }));
+    await library.save(record('b', { folder: 'First' }));
+
+    refuseWrite(1);
+    await expect(library.renameFolder('First', 'Second')).rejects.toThrow();
+    expect(library.folders()).toEqual(['Empty', 'First']);
+    expect(filed(library)).toEqual([['a', 'First'], ['b', 'First']]);
+    const after = await reloaded();
+    expect(after.folders()).toEqual(['Empty', 'First']);
+    expect(filed(after)).toEqual([['a', 'First'], ['b', 'First']]);
+
+    acceptWrites();
+    expect(await library.renameFolder('First', 'Second')).toBe(true);
+    expect(library.folders()).toEqual(['Empty', 'Second']);
+    expect(filed(library)).toEqual([['a', 'Second'], ['b', 'Second']]);
+    expect((await reloaded()).folders()).toEqual(['Empty', 'Second']);
+  });
+
+  it('[BLUE-10] an import refused at its first write adds no folder, and the folder it names waits for its review when tried again', async () => {
+    const { library, reloaded, refuseWrite, acceptWrites } = await refusing();
+    library.addFolder('Empty');
+
+    refuseWrite(0);
+    await expect(library.importRecords([record('p', { folder: 'Third' })], null)).rejects.toThrow();
+    expect(library.records()).toEqual([]);
+    expect(library.folders()).toEqual(['Empty']);
+    expect((await reloaded()).folders()).toEqual(['Empty']);
+
+    acceptWrites();
+    const heard = vi.fn();
+    library.onUnreviewed(heard);
+    await library.importRecords([record('p', { folder: 'Third' })], null);
+    expect(heard).toHaveBeenCalled();
+    expect(filed(library)).toEqual([['p', 'Third']]);
+    expect(library.folders()).toEqual(['Empty']);
+    await library.settleReview('p', 'folder', 'Third', null);
+    expect(library.folders()).toEqual(['Empty', 'Third']);
+    expect((await reloaded()).folders()).toEqual(['Empty', 'Third']);
+  });
+
+  it('[BLUE-10] an import refused part-way keeps the blueprints that landed and only their folders', async () => {
+    const { library, reloaded, refuseWrite } = await refusing();
+    library.addFolder('Empty');
+
+    refuseWrite(1);
+    await expect(library.importRecords([record('p', { folder: 'Third' }), record('q', { folder: 'Fourth' })], null)).rejects.toThrow();
+    expect(filed(library)).toEqual([['p', 'Third']]);
+    await library.settleReview('p', 'folder', 'Third', null);
+    expect(library.folders()).toEqual(['Empty', 'Third']);
+    const after = await reloaded();
+    expect(after.folders()).toEqual(['Empty', 'Third']);
+    expect(filed(after)).toEqual([['p', 'Third']]);
+  });
+});

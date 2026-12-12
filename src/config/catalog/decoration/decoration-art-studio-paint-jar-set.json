@@ -4,7 +4,8 @@
   "name": {
     "en": "Art Studio Paint Jar Set",
     "zh": "画室颜料罐组",
-    "ja": "アトリエの絵の具缶セット",
+    "ja": "アトリエの絵具セット",
+    "ko": "화실 물감통 세트",
     "ru": "Набор красок «Арт-студия»",
     "fr": "Ensemble de pots de peinture d'atelier",
     "th": "ชุดกระปุกสีห้องวาดภาพ",
@@ -44,6 +45,9 @@
     "part": "ornament",
     "series": "art-studio"
   },
+  "aliases": [
+    "アトリエの絵の具缶セット"
+  ],
   "mainColors": [
     "white"
   ],

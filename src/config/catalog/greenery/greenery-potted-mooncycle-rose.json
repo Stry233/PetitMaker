@@ -5,6 +5,7 @@
     "en": "Potted Mooncycle Rose",
     "zh": "月季盆栽",
     "ja": "コウシンバラの鉢植え",
+    "ko": "월계화 화분",
     "ru": "Чайная роза в горшке",
     "fr": "Pot de roses lunaires",
     "th": "กระถางกุหลาบจันทรา",
@@ -13,7 +14,7 @@
   "icon": "greenery-potted-mooncycle-rose",
   "width": 1,
   "height": 1,
-  "loadValue": 269.1,
+  "loadValue": 275,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

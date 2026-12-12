@@ -6,36 +6,38 @@
 import { memo, useCallback, useMemo, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
-  callFootprint, jobFootprint, PROVIDER_SIGN_INS, type AskRecord, type GateOption, type JobView, type ProviderId, type RepairAct,
+  helperOf, PROVIDER_SIGN_INS, type AskRecord, type OpRow, type ProviderId, type RepairAct,
 } from '../../agent/panel';
 import {
-  answerStandingGate, clearJobs, gateCellCount, jobsByMap, pickGateOption, recallNote, runRepair, takeBackJob, takeBackTo,
+  answerStandingGate, clearJobs, gateCellCount, jobsByMap, liveHandSteps, recallNote, runRepair, takeBackJob, takeBackTo,
 } from '../../agent/panel-runtime';
 import {
-  connectionReady, isConnected, panelView, runnerSettings, useAgentConnection, useAgentSession,
+  connectionReady, connectionStamp, helperViews, isConnected, panelView, runnerSettings, useAgentConnection, useAgentSession,
 } from '../../agent/boot';
 import { showToast } from '../../platform/channels/toast-bus';
-import { useLocale, useT } from '../../i18n/context';
-import { joinList } from '../../i18n/locale-info';
-import { providerName } from '../../i18n/terms/providers';
+import { useT } from '../../i18n/context';
 import { useEditorStore } from '../../state/store';
 import { usePlanetName } from '../chrome/modals/planet/use-planet-library';
-import { GATE_THUMB } from './record/GateBlock';
-import { useMapSketches } from './hooks/use-map-sketches';
+import { useMapProposals } from './hooks/use-map-proposals';
 import { useSignInEnding } from './hooks/use-sign-in-ending';
 import { usePanelPlacement } from './hooks/use-panel-placement';
+import { useHandSteps } from './hooks/use-hand-steps';
+import { answersWaiting } from './derive/request';
+import { answersCellHeight } from './foot/metrics';
+import { askingHeight, holdingHeight } from './panel-window';
 import { usePanelRegion } from './hooks/use-panel-region';
 import { usePanelRunner } from './hooks/use-panel-runner';
 import { useUndoDepth } from '../session/use-undo-depth';
-import { MapShot, MarkedShot } from './parts/map-shot';
-import { DAY_KEY, dayOf } from './derive/days';
-import { OPTION_THUMB } from './record/OptionPick';
+import { CELL_PICTURE } from './parts/ActionCell';
+import { MarkedShot } from './parts/map-shot';
+import { atWork, jobHelpers } from './derive/helpers';
 import { PanelShell } from './PanelShell';
+import type { HeldView } from './hooks/use-held-view';
 import type { GateReply } from './panel-shell-props';
-import { prettyModel, shortModel } from './connection/pretty-model';
-import { OVERSIGHT_COPY } from './connection/setup-parts';
-import { POSTCARD } from './panel-skin';
+import { prettyModel } from './connection/pretty-model';
 import { useMorph } from '../primitives/morph';
+import { SiteMarks } from './site/SiteMarks';
+import { usePanelSite } from './site/use-panel-site';
 
 interface PanelColumnProps {
   /** Whether the mounted panel is visible. */
@@ -46,17 +48,6 @@ interface PanelColumnProps {
   veiled?: boolean;
 }
 
-/** Renders an option's own footprint when it names a location. */
-function optionThumb(option: GateOption) {
-  const box = callFootprint(option.rect);
-  return box ? <MarkedShot box={box} width={OPTION_THUMB.width} height={OPTION_THUMB.height} testId="option-shot" /> : null;
-}
-
-/** Captures the job region, its write-footprint union, or the whole map when bounds are unavailable. */
-function recordShot(job: JobView) {
-  return <MapShot box={jobFootprint(job)} width={POSTCARD.width} height={POSTCARD.height} whole />;
-}
-
 /** The sign-in a held key can be replaced by, with when it was issued if it came from one. */
 function signInOf(provider: ProviderId, at: number | undefined): { provider: ProviderId; at?: number } {
   return at === undefined ? { provider } : { provider, at };
@@ -64,21 +55,20 @@ function signInOf(provider: ProviderId, at: number | undefined): { provider: Pro
 
 function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps) {
   const t = useT();
-  const locale = useLocale();
   const view = useAgentSession(panelView);
   const epoch = useAgentSession((s) => s.epoch);
   const liveAt = useAgentSession((s) => s.liveAt);
-  // Child progress is transient session state, not part of the persisted parent log.
-  const childLive = useAgentSession((s) => s.childLive);
-  const filed = useAgentSession((s) => s.filed);
+  // Helpers at work are transient session state, not part of the persisted parent log.
+  const helpers = useAgentSession(helperViews);
   // Storage health describes browser persistence rather than a log event.
   const storageNotice = useAgentSession((s) => s.storageNotice);
   const storageDown = useAgentSession((s) => s.storageNoticeDown);
   // Restored sessions present pending work as a resumption offer.
   const restored = useAgentSession((s) => s.restored);
+  const returnedNotes = useAgentSession((s) => s.returnedNotes);
+  const takeReturnedNotes = useAgentSession((s) => s.takeReturnedNotes);
   const dismissStorageNotice = useAgentSession((s) => s.dismissStorageNotice);
   const cleared = useAgentSession((s) => s.cleared);
-  const fileAway = useAgentSession((s) => s.fileAway);
   const clearRecord = useAgentSession((s) => s.clearRecord);
   const settings = useAgentConnection();
   const connected = isConnected(settings);
@@ -90,34 +80,28 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
   const grid = useEditorStore((s) => s.gridState);
   const mapName = usePlanetName(template);
   const undoDepth = useUndoDepth(epoch);
+  const byHand = useHandSteps(liveHandSteps, undoDepth, epoch);
 
   const armed = runnerSettings(settings);
   const runner = usePanelRunner(armed, model, connected);
   const send = useCallback((text: string) => { runner?.send(text); }, [runner]);
   const stop = useCallback(() => { runner?.stop(); }, [runner]);
-  const pause = useCallback(() => { runner?.pause(); }, [runner]);
+  const end = useCallback(() => { runner?.end(); }, [runner]);
   const resume = useCallback(() => { runner?.resume(); }, [runner]);
   // Ends the runner's current backoff without starting a parallel attempt.
   const retryNow = useCallback(() => { runner?.retryNow(); }, [runner]);
 
-  /** The repairs that reach past the panel: a retry, a dropped key and the exported log. */
+  /** The repairs that reach past the panel: the held job continued or ended, a dropped key and the exported log. */
   const repair = useCallback((act: RepairAct) => { runRepair(runner, act); }, [runner]);
 
   useSignInEnding(connected);
 
-  /** Settles a held job before filing the resulting record in past jobs. */
-  const setAside = useCallback((orderSeq: number) => { runner?.setAside(orderSeq); }, [runner]);
-
   /** Answers the current gate; stale or duplicate answers become a localized warning. */
   const gateAnswer = useCallback((gateId: string, reply: GateReply) => {
     if (gateId === '') return;
-    const answered = typeof reply === 'string' ? answerStandingGate(gateId, reply)
-      : 'option' in reply ? pickGateOption(gateId, reply.option) : answerStandingGate(gateId, 'words', reply.words);
+    const answered = typeof reply === 'string' ? answerStandingGate(gateId, reply) : answerStandingGate(gateId, 'words', reply.words);
     if (!answered) showToast(t('agent.gate_stale'), 'warning');
   }, [t]);
-
-  /** Resubmits a capped job (`resend` files it only while idle). */
-  const keepGoing = useCallback((job: JobView) => { runner?.resend(job.orderText); }, [runner]);
 
   /** Runner activity is authoritative because restored logs have no live controller. */
   const running = runner?.active() ?? false;
@@ -129,29 +113,19 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) { setWasOpen(open); if (open) setVisit((n) => n + 1); }
 
-  /** Returns the same calendar-day label used to group the archive record. */
-  const recordStamp = useCallback((job: JobView) => t(DAY_KEY[dayOf(job.orderAt, Date.now())]), [t]);
-
-  /** Projects each helper's transient progress into the lane of the row that started it. */
-  const lane = useMemo(() => {
-    const calls = Object.keys(childLive);
-    if (calls.length === 0) return undefined;
-    return Object.fromEntries(calls.map((callId) => {
-      const child = childLive[callId]!;
-      return [callId, {
-        task: child.task, ops: child.ops,
-        ...(child.opName ? { opName: child.opName } : {}),
-        ...(child.label ? { label: child.label } : {}),
-      }];
-    }));
-  }, [childLive]);
+  /** Finds a hand-over's helper: one at work in this session, or the one its record kept. */
+  const toolFacts = useAgentSession((s) => s.toolFacts);
+  const helperFor = useCallback((row: OpRow) => helperOf(row, helpers, toolFacts), [helpers, toolFacts]);
+  const helpersWorking = useMemo(() => Object.values(helpers).filter(atWork).length, [helpers]);
 
   /** Gate thumbnails frame the affected footprint and its surroundings, marked in place. */
   const currentOps = view.current?.ops;
   const gateThumb = useCallback((ask: AskRecord) => {
-    const box = ask.callId === undefined ? undefined : currentOps?.find((op) => op.callId === ask.callId)?.footprint;
-    return box ? <MarkedShot box={box} width={GATE_THUMB.width} height={GATE_THUMB.height} testId="gate-shot" zoom /> : null;
-  }, [currentOps]);
+    const box = ask.call
+      ? toolFacts?.footprint(ask.call.input)
+      : ask.callId === undefined ? undefined : currentOps?.find((op) => op.callId === ask.callId)?.footprint;
+    return box ? <MarkedShot box={box} width={CELL_PICTURE} height={CELL_PICTURE} testId="gate-shot" zoom /> : null;
+  }, [currentOps, toolFacts]);
 
   /** Separates records from another map from records whose map identity cannot be verified. */
   const currentSeq = view.current?.orderSeq;
@@ -161,20 +135,27 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
     liveMapId,
   ), [view.jobs, currentSeq, currentMapId, liveMapId]);
 
-  /** Compact model and oversight label for the management header. */
-  const connectionMeta = joinList(locale, [model === '' ? '' : shortModel(model), t(OVERSIGHT_COPY[settings.oversight].label)]
-    .filter((part) => part !== ''), { conjunction: false });
-
   /** Counts resolved cells for a gated write; single-cell calls omit the redundant count. */
-  const gate = view.gate;
+  const gate = view.gates?.[0];
   const gateCells = useMemo(() => gateCellCount(gate, currentOps, grid), [gate, currentOps, grid]);
 
-  const sketches = useMapSketches(grid, open && connected && view.current === undefined);
+  const proposals = useMapProposals(grid, open && connected && view.current === undefined);
   const panelRegion = usePanelRegion(view);
-  const placement = usePanelPlacement({ t, veiled, planGateStanding: view.gate?.scope === 'plan' });
+  const waiting = answersWaiting(view);
+  // One row an answer and one the panel's own, at their one-line height: longer answers scroll inside the cell.
+  const [holds, setHolds] = useState<HeldView>();
+  const [needs, setNeeds] = useState<number>();
+  // Waiting answers come first: nothing of a settled job stands while a question does. Any other request asks for what it is short of.
+  const asks = waiting ? askingHeight(answersCellHeight(waiting.answers + 1, waiting.following))
+    : holds !== undefined ? holdingHeight(holds) : needs;
+  const placement = usePanelPlacement({ t, veiled, ...(asks !== undefined ? { asks } : {}) });
   const { place } = placement;
+  const inHand = view.current;
+  const working = useMemo(() => (inHand ? jobHelpers(inHand, helperFor) : []), [inHand, helperFor]);
+  const site = usePanelSite({ view, restored, helpers: working, cover: placement.wrapRef });
 
   return (
+    <SiteMarks shown={open && !veiled} helpers={site.helpers} cover={placement.wrapRef} dock={placement.pinned ? placement.edge : null}>
     <AnimatePresence>
       {/* Keep one panel node through pin and fold stages; a pinned collapse stays until the sheet covers it. */}
       {(open || placement.pinned || place === 'folded') && (
@@ -184,19 +165,25 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
               view, running, open, visit, hosted, veiled, liveAt,
               ...(mapName ? { mapName } : {}),
               maxHeight: placement.maxHeight,
-              ...(lane ? { lane } : {}),
-              ...sketches,
+              ...(holds !== undefined ? { holds } : {}),
+              onHolds: setHolds,
+              onNeeds: setNeeds,
+              helperOf: helperFor,
+              helpersWorking,
+              ...proposals,
+              ...(returnedNotes !== null ? { returned: returnedNotes } : {}),
             }}
             connection={{
-              connected, ready, connectionMeta,
+              connected, ready,
               ...(PROVIDER_SIGN_INS[armed.providerId] ? { signIn: signInOf(armed.providerId, settings.signedIn[armed.providerId]) } : {}),
-              providerName: providerName(armed.providerId, t),
               ...(model ? { modelName: prettyModel(model) } : {}),
               ...(liveConnection ? { liveConnection } : {}),
+              armed: connectionStamp(armed),
             }}
             records={{
-              filed, cleared, storageNotice, storageDown, restored,
+              cleared, storageNotice, storageDown, restored,
               ...(undoDepth !== undefined ? { undoDepth } : {}),
+              ...(byHand ? { byHand } : {}),
               ...(otherMap.size > 0 ? { otherMap } : {}),
               ...(unknownMap.size > 0 ? { unknownMap } : {}),
             }}
@@ -210,16 +197,18 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
               onSwitchSide: placement.switchSide,
             }}
             verbs={{
-              onSend: send, onStop: stop, onPause: pause, onResume: resume, onRetryNow: retryNow, onGateAnswer: gateAnswer,
-              onRepair: repair, onSetAside: setAside, onFileAway: fileAway, onClearRecord: clearRecord,
-              onRewindAll: takeBackJob, onKeepGoing: keepGoing, onRecallSteer: recallNote, onRewind: takeBackTo, onRollBack: takeBackJob,
+              onSend: send, onStop: stop, onEnd: end, onResume: resume, onRetryNow: retryNow, onGateAnswer: gateAnswer,
+              onRepair: repair, onClearRecord: clearRecord,
+              onRewindAll: takeBackJob, onRecallSteer: recallNote, onRewind: takeBackTo,
+              onTakeReturned: takeReturnedNotes,
               onClearJobs: clearJobs, onDismissStorage: dismissStorageNotice,
             }}
-            pictures={{ gateThumb, optionThumb, recordShot, recordStamp, regionShot: panelRegion.regionShot }}
+            pictures={{ gateThumb, ...site.pictures }}
           />
         </PanelPiece>
       )}
     </AnimatePresence>
+    </SiteMarks>
   );
 }
 

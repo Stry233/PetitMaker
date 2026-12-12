@@ -5,6 +5,7 @@
     "en": "White Petunia",
     "zh": "白矮牵牛",
     "ja": "白いペチュニア",
+    "ko": "하얀 페튜니아",
     "ru": "Белая петуния",
     "th": "พิทูเนียสีขาว",
     "id": "White Petunia",
@@ -32,6 +33,10 @@
   "plant": {
     "species": "flower-petunia",
     "colorFamily": "white"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "yellow",

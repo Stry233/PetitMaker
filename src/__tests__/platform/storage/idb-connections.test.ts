@@ -99,6 +99,14 @@ it.each([
   expect(factory.open.mock.calls.length).toBe(opens + 1);
 });
 
+it.each(['errors', 'throws'] as const)('the blueprint library\'s read rejects when the open $0, so a library that could not be read is never taken for an empty one', async (failure) => {
+  const { factory } = fakeIndexedDb({ firstOpen: failure });
+  vi.stubGlobal('indexedDB', factory);
+  await deleteBlueprintDb();
+  await expect(readBlueprintDb()).rejects.toThrow();
+  expect(await readBlueprintDb()).toEqual([]);
+});
+
 it('the key vault asks again after a read that ran past its deadline, and makes its key only once it has answered', async () => {
   const { factory, puts } = fakeIndexedDb({ stalls: 1 });
   vi.stubGlobal('indexedDB', factory);

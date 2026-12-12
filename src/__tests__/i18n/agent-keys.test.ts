@@ -1,6 +1,6 @@
 /**
  * Every string the assistant says, in every locale: what `parity.test.ts` set-equality cannot see.
- * Nothing is blank or left in English, and every `{token}` is filled by a caller (an unfilled one reaches the user as literal braces in all seven locales).
+ * Nothing is blank or left in English, and every `{token}` is filled by a caller (an unfilled one reaches the user as literal braces in every locale).
  */
 import { describe, it, expect } from 'vitest';
 import { translations } from '../_support/locale-tables';
@@ -13,11 +13,12 @@ const EN: Locale = 'en';
 const locales = Object.keys(translations) as Locale[];
 const agentKeys = Object.keys(translations[EN]).filter((k) => k.startsWith('agent.') && countedBase(k) === null).sort();
 
-/** The panel's zones as key prefixes; each must stay populated, which set-equality cannot check. */
-const ZONES = [
-  'agent.action_', 'agent.answer_', 'agent.banner_', 'agent.composer_', 'agent.dock_', 'agent.dream_',
-  'agent.gate_', 'agent.history_', 'agent.lane_', 'agent.op_', 'agent.oversight_', 'agent.setup_',
-  'agent.sketch_', 'agent.stamp_', 'agent.steer_', 'agent.ticket_', 'agent.verb_',
+/** The key families by what their strings do; each must stay populated, which set-equality cannot check. */
+const FAMILIES = [
+  'agent.action_', 'agent.answer_', 'agent.composer_', 'agent.connect_', 'agent.error_', 'agent.gate_',
+  'agent.helper_', 'agent.history_', 'agent.op_', 'agent.oversight_', 'agent.record_', 'agent.request_',
+  'agent.rewind_', 'agent.setup_', 'agent.sketch_', 'agent.stage_', 'agent.status_', 'agent.steer_',
+  'agent.verb_', 'agent.welcome_',
 ];
 
 /** Every source file under `src/`, tests and the locale tables excluded, as { path, text }. */
@@ -95,22 +96,17 @@ const tokensOf = (s: string): string[] =>
 
 /**
  * Keys whose tokens are filled without a call naming them; a new param-bearing key needs a call site
- * or a line here. `node`: the caller splits the template on the placeholder and renders the value as
- * its own DOM leaf (`desk-face.ts:splitOnToken`, `OpRow.withFragment`). `table`: the key is a
- * lookup-table value reaching `t()` as a variable.
+ * or a line here. `table`: the key is a lookup-table value reaching `t()` as a variable.
  */
-const INDIRECT: Record<string, 'node' | 'table'> = {
-  'agent.dock_retrying': 'node',
-  'agent.op_detail_put_back': 'node',
-  'agent.op_detail_sent_back': 'node',
-  'agent.banner_model': 'table',
+const INDIRECT: Record<string, 'table'> = {
+  'agent.error_incident_said': 'table',
+  'agent.error_model': 'table',
   'agent.setup_manage_clear_q': 'table',
   'agent.setup_manage_clear_pause_q': 'table',
-  'agent.dock_setup_shaped': 'table',
+  'agent.status_setup_shaped': 'table',
   'agent.setup_sign_in_waiting': 'table',
   'agent.setup_sign_in_denied': 'table',
   'agent.setup_sign_in_failed': 'table',
-  'agent.gate_verdict_quick': 'table',
   'agent.sketch_bridge_cap': 'table',
   'agent.sketch_bridge_order': 'table',
   'agent.sketch_grove_cap': 'table',
@@ -119,17 +115,20 @@ const INDIRECT: Record<string, 'node' | 'table'> = {
   'agent.sketch_lane_order': 'table',
   'agent.sketch_pond_cap': 'table',
   'agent.sketch_pond_order': 'table',
+  'agent.welcome_sample_msafiri_home': 'table',
+  'agent.welcome_sample_road': 'table',
+  'agent.welcome_sample_station_square': 'table',
 };
 
 describe('the assistant panel speaks every locale', () => {
-  it('has panel keys at all, and one per zone', () => {
+  it('has panel keys at all, and some in every family', () => {
     expect(agentKeys.length).toBeGreaterThan(0);
-    for (const zone of ZONES) {
-      expect(agentKeys.filter((k) => k.startsWith(zone)).length, `no keys under ${zone}`).toBeGreaterThan(0);
+    for (const family of FAMILIES) {
+      expect(agentKeys.filter((k) => k.startsWith(family)).length, `no keys under ${family}`).toBeGreaterThan(0);
     }
   });
 
-  it('defines every agent key in all seven locales, with nothing blank', () => {
+  it('defines every agent key in every locale, with nothing blank', () => {
     for (const loc of locales) {
       const missing = agentKeys.filter((k) => translations[loc][k] === undefined);
       const blank = agentKeys.filter((k) => (translations[loc][k] ?? '').trim() === '');

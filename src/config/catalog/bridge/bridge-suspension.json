@@ -5,6 +5,7 @@
     "en": "Simple Wooden Suspension Bridge",
     "zh": "简木吊桥",
     "ja": "シンプルな吊り橋",
+    "ko": "심플 원목 출렁다리",
     "ru": "Простой деревянный подвесной мост",
     "th": "สะพานแขวนไม้เรียบง่าย",
     "id": "Simple Wooden Suspension Bridge",
@@ -17,7 +18,7 @@
   "icon": "bridge-suspension",
   "width": 2,
   "height": 1,
-  "loadValue": 215.4,
+  "loadValue": 225,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

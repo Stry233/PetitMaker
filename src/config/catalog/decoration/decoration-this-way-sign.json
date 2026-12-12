@@ -4,7 +4,8 @@
   "name": {
     "en": "This Way Sign",
     "zh": "请走这里路牌",
-    "ja": "「こちらへ」の案内板",
+    "ja": "「こちらへ」の標識",
+    "ko": "이쪽으로 오세요 표지판",
     "ru": "Указатель «Вам сюда»",
     "fr": "Panneau « Circulez ici »",
     "th": "ป้ายบอกให้เดินทางนี้",
@@ -13,7 +14,7 @@
   "icon": "decoration-this-way-sign",
   "width": 1,
   "height": 1,
-  "loadValue": 114,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "「こちらへ」の案内板"
+  ],
   "mainColors": [
     "white",
     "blue"

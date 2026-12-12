@@ -4,9 +4,10 @@
   "name": {
     "en": "Leisurely Pause Lotus Scroll Stand",
     "zh": "得闲赏荷挂画架",
-    "ja": "閑暇の蓮見のスタンド掛軸",
+    "ja": "閑暇のハスの掛け軸スタンド",
+    "ko": "한가로이 서화걸이",
     "ru": "Лотосовая подставка для картины «Блаженная нега»",
-    "fr": "Présentoir à rouleau de lotus Loisirs paisibles",
+    "fr": "Présentoir à rouleau de lotus loisirs paisibles",
     "th": "ขาตั้งแขวนภาพชมบัวยามว่าง",
     "id": "Leisurely Pause Lotus Scroll Stand"
   },
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "shelf",
     "series": "leisurely-pause"
+  },
+  "aliases": [
+    "閑暇の蓮見のスタンド掛軸"
+  ],
+  "shopPrice": {
+    "amount": 620,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

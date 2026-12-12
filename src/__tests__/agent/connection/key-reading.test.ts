@@ -6,7 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createKeyReading, IDLE_MS } from '../../../agent/connection/key-reading';
 import { forgetRosters } from '../../../agent/connection/model-roster';
-import { useAgentConnection } from '../../../agent/connection/store';
+import { connectionStamp, runnerSettings, useAgentConnection } from '../../../agent/connection/connection-store';
+import { repairStanding } from '../../../agent/core/view/repair-policy';
 import { PROVIDER_IDS } from '../../../agent/providers/defaults';
 
 const KEY = 'sk-ant-api03-abcdefghijkl';
@@ -104,6 +105,37 @@ describe('the key reading', () => {
     expect(reading.get().canLeave).toBe(true);
     reading.leave();
     expect(onLeave).toHaveBeenCalledTimes(1);
+    stop();
+  });
+});
+
+describe('checking the endpoint that is already filed', () => {
+  it('[ASST-86] reads an endpoint that refused the page as fixed once the check of the same address is answered', async () => {
+    const { listModels, answers } = held();
+    const address = 'http://localhost:11434/v1';
+    useAgentConnection.getState().setCustomBaseUrl(address);
+    useAgentConnection.getState().connectKey('custom', 'local-key');
+    useAgentConnection.getState().setModel('local-model');
+    const armed = () => connectionStamp(runnerSettings(useAgentConnection.getState()));
+    const on = armed();
+    const standing = () => repairStanding({ cls: 'cors', on }, { connected: true, armed: armed() });
+
+    const reading = createKeyReading({ entry: 'endpoint', listModels, pictured: false });
+    const stop = reading.start();
+    expect(reading.get()).toMatchObject({ phase: 'custom', keyDraft: 'local-key' });
+    expect(reading.saveEndpoint(address)).toBe(true);
+    expect(standing(), 'the check has not answered yet').toBe('owed');
+    answers[0]!.reject(Object.assign(new Error('The endpoint answered, but does not allow requests from web pages.'), { status: 0 }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(standing(), 'the server still refuses the page').toBe('owed');
+
+    reading.setPhase('custom');
+    expect(reading.saveEndpoint(address)).toBe(true);
+    answers[1]!.resolve(['local-model']);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(standing()).toBe('fixed');
+    expect(listModels).toHaveBeenLastCalledWith(expect.objectContaining({ provider: 'custom', apiKey: 'local-key', customBaseUrl: address }));
+    expect(armed()).toMatchObject({ endpoint: on.endpoint, model: 'local-model' });
     stop();
   });
 });

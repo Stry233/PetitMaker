@@ -11,6 +11,10 @@ import { exportJson, initialSections } from '../../../editor/export/json-export'
 import { exportUnavailable } from '../../../editor/export/availability';
 import type { MapReview } from '../../../editor/review/map-review';
 import type { ReviewResult } from '../../../editor/review/text-review';
+import { CommandType, TerrainType } from '../../../core/model/types';
+import { translate } from '../../../i18n/context';
+import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
+import { setToastPresenter } from '../../../platform/channels/toast-bus';
 
 vi.mock('../../../io/export/download', async (orig) => ({ ...(await orig<typeof import('../../../io/export/download')>()), downloadJSON: vi.fn() }));
 import { downloadJSON } from '../../../io/export/download';
@@ -65,6 +69,36 @@ describe('exportJson', () => {
 
     expect(vi.mocked(downloadJSON)).not.toHaveBeenCalled();
     expect(useEditorStore.getState().exportedAt).toBeNull();
+  });
+});
+
+describe('a save file past the import limit', () => {
+  it('[FILE-13] is not written: the export says the file would be too large to import and downloads nothing', async () => {
+    const side = 200;
+    const state = makeState(side, side);
+    const executor = createExecutor(state, createDefaultRegistry());
+    const cells = Array.from({ length: side * side }, (_, i) => ({ x: i % side, y: Math.floor(i / side) }));
+    // Each stroke repaints the whole map, so the history holds every cell once per stroke.
+    for (let elevation = 1; elevation <= 4; elevation++) {
+      const stroke = executor.beginStroke();
+      expect(executor.execute({ type: CommandType.PaintTerrain, cells, terrainType: TerrainType.Mountain, elevation }).success).toBe(true);
+      stroke.commit();
+    }
+    setStoreState({ gridState: state, commandExecutor: executor });
+    const heard: string[] = [];
+    const stop = setToastPresenter((text) => { heard.push(text); });
+    const withHistory = { ...sections, history: true, session: false };
+
+    const pretty = await exportJson({ sections: { ...withHistory, pretty: true }, notes }, { ...hooks(), signal: new AbortController().signal });
+    expect(pretty.status).toBe('failed');
+    expect(vi.mocked(downloadJSON)).not.toHaveBeenCalled();
+    expect(heard).toEqual([translate('export.json_too_large', { size: MAX_IMPORT_BYTES / (1024 * 1024) })]);
+    expect(useEditorStore.getState().exportedAt).toBeNull();
+
+    const compact = await exportJson({ sections: { ...withHistory, pretty: false }, notes }, { ...hooks(), signal: new AbortController().signal });
+    expect(compact.status).toBe('done');
+    expect(new Blob([vi.mocked(downloadJSON).mock.calls[0]![0]]).size).toBeLessThanOrEqual(MAX_IMPORT_BYTES);
+    stop();
   });
 });
 

@@ -178,7 +178,7 @@ export interface ShellSlice {
   assistantDockSide: DockSide;
   setAssistantDockSide: (side: DockSide) => void;
   /** Export "3D shots" menu: the session's chosen camera angles (1..5); none stands for the map's
-   *  seeded set (`view/map3d/capture/shot-list.ts:shotsOf`). */
+   *  seeded set (`state/shot-list.ts:shotsOf`). */
   export3dShots: CameraAngle[];
   setExport3dShots: (next: CameraAngle[]) => void;
   /** When set, Preview3D opens in edit mode to set shot `index`, seeded at `angle`; closing the

@@ -1,10 +1,11 @@
-import { isCoatingItem, isSurfacePrint, isPlantRole, type CategoryRole } from '../core/model/traits';
+import { isCoatingItem, isSurfacePrint, isPlantRole, isYoungPlant, type CategoryRole } from '../core/model/traits';
 import type { CategoryId } from '../core/model/types';
 import type { CatalogEntry } from '../config/catalog/catalog-entry';
 import { CATEGORIES, CATEGORY_BY_ID } from '../config/catalog/categories';
 import { LANDMARK_ITEMS as LANDMARK_BODIES } from '../config/catalog/landmarks';
 import { ANCHOR_LANDMARK, LANDMARKS } from '../core/game/profile';
 import { currentCatalogId } from '../config/catalog/retired-ids';
+import { WILD_PLANTING } from '../config/catalog/wild-planting';
 
 // Assembled in the category registry's order, which generation determinism depends on.
 const catalogData = CATEGORIES.flatMap((c) => c.items);
@@ -117,6 +118,11 @@ export function categoriesWithRole(role: CategoryRole): readonly CategoryId[] {
 
 /** Whether a placed object is a decoration, a plant: the vegetation that generation sweeps out of
  *  gate strips, crossing clearances and paved cells. */
+/** Whether an item is planting that reads as untended ground. */
+export function isWildPlanting(catalogId: string): boolean {
+  return WILD_PLANTING.includes(catalogId);
+}
+
 export function isDecoration(obj: { catalogId: string }): boolean {
   return isPlantRole(roleOf(obj));
 }
@@ -145,9 +151,13 @@ export function getRoadMaterials(prints = false): CatalogEntry[] {
   return getAllItems().filter(item => isCoatingItem(item) && isSurfacePrint(item) === prints);
 }
 
-/** Automatic placement excludes unimplemented rules and prints, which need an explicit decoration choice. */
+/** Whether automatic placement may choose the item: not one with unimplemented rules, a print, which
+ *  needs an explicit decoration choice, or a plant's young stage, which only a person places. */
+const chosenAutomatically = (i: CatalogEntry): boolean => !i.ruleTBD && !isSurfacePrint(i) && !isYoungPlant(i);
+
+/** The category's items automatic placement may choose. */
 export function getPlaceableByCategory(category: CategoryId): CatalogEntry[] {
-  return getCatalogByCategory(category).filter((i) => !i.ruleTBD && !isSurfacePrint(i));
+  return getCatalogByCategory(category).filter(chosenAutomatically);
 }
 
 /** `getPlaceableByCategory` for every category that plays `role`, in catalog order. */
@@ -158,7 +168,7 @@ export function getPlaceableByRole(role: CategoryRole): CatalogEntry[] {
 /** Every item `keep` accepts, in authored order, under the same exclusions as `getPlaceableByCategory`:
  *  a pool chosen by trait rather than by category. */
 export function getPlaceableWhere(keep: (item: CatalogEntry) => boolean): CatalogEntry[] {
-  return getAllItems().filter((i) => !i.ruleTBD && !isSurfacePrint(i) && keep(i));
+  return getAllItems().filter((i) => chosenAutomatically(i) && keep(i));
 }
 
 /** Every item still offered, in authored order: each barrel folder holds one category, so the

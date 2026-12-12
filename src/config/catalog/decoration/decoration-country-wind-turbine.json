@@ -5,6 +5,7 @@
     "en": "Country Wind Turbine",
     "zh": "白色田野风车",
     "ja": "白い田園の風車",
+    "ko": "하얀색 들판 풍차",
     "ru": "Белый ветряк",
     "fr": "Éolienne de campagne",
     "th": "กังหันลมสีขาวกลางทุ่ง",
@@ -13,7 +14,7 @@
   "icon": "decoration-country-wind-turbine",
   "width": 1,
   "height": 1,
-  "loadValue": 148.2,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

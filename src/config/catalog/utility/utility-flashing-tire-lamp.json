@@ -5,15 +5,16 @@
     "en": "Flashing Tire Lamp",
     "zh": "闪烁轮胎灯",
     "ja": "点滅するタイヤライト",
-    "ru": "Мерцающая подсветка шин",
-    "fr": "Feux de pneus clignotants",
+    "ko": "반짝이는 타이어 조명",
+    "ru": "Фонарь из покрышки",
+    "fr": "Lampe-pneu clignotante",
     "th": "ไฟยางรถกะพริบได้",
     "id": "Flashing Tire Lamp"
   },
   "icon": "utility-flashing-tire-lamp",
   "width": 1,
   "height": 0.5,
-  "loadValue": 200,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "floor-lamp"
   },
+  "aliases": [
+    "Мерцающая подсветка шин",
+    "Feux de pneus clignotants"
+  ],
   "mainColors": [
     "orange"
   ],

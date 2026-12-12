@@ -5,6 +5,7 @@
     "en": "Blue Daisy Kettle",
     "zh": "蓝色雏菊水壶",
     "ja": "青いデイジーのポット",
+    "ko": "파란색 데이지 주전자",
     "ru": "Голубой чайник с маргаритками",
     "fr": "Bouilloire marguerite bleue",
     "th": "กาน้ำลายดอกเดซี่",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 120,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

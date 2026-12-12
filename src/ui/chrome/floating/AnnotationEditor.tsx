@@ -50,19 +50,16 @@ export function AnnotationEditor() {
   const [, setTick] = useState(0);
   useEffect(() => (tracking ? onProjectionChange(eventBus, () => setTick((n) => n + 1)) : undefined), [eventBus, tracking]);
 
-  const picked = useVersioned(() => {
-    const items = data?.items ?? [];
-    return selection.map((id) => items.find((n) => n.id === id)).filter((n): n is MapAnnotation => !!n);
-  }, [data, selection, epoch]);
   const target = useVersioned(() => noteSelectionTarget({ gridState, annotationSelection: selection }), [gridState, data, selection, epoch]);
+  const picked = target?.notes ?? [];
   const measurement = picked.length === 1 && picked[0]?.kind === 'measure' ? picked[0] : null;
   return (
     <>
     {mode === 'annotate' && data?.visible && !data.locked && measurement
       ? <MeasurementHandles key={measurement.id} note={measurement} /> : null}
     <AnimatePresence>
-      {mode === 'annotate' && target && picked.length > 0
-        ? <SelectedVerbs key={`verbs-${picked[picked.length - 1]!.id}-${picked.length}`} notes={picked} target={target} />
+      {mode === 'annotate' && target
+        ? <SelectedVerbs key={`verbs-${picked[picked.length - 1]!.id}-${picked.length}`} target={target} />
         : null}
     </AnimatePresence>
     </>
@@ -80,10 +77,10 @@ function screenAnchor(note: MapAnnotation): { x: number; y: number; behind: bool
 }
 
 /** The verb row over the selected notes, re-reading its anchor on every render of the editor. */
-function SelectedVerbs({ notes, target }: { notes: MapAnnotation[]; target: NoteSelectionTarget }) {
+function SelectedVerbs({ target }: { target: NoteSelectionTarget }) {
   const t = useT();
   // The row stands at the LAST-picked note: that is where the hand already is.
-  const note = notes[notes.length - 1]!;
+  const note = target.notes[target.notes.length - 1]!;
   const at = screenAnchor(note);
   const shown = !!at && !at.behind;
   // Touch mode draws the row at least at its own size, so its verbs stay a fingertip's reach.
@@ -124,7 +121,7 @@ function SelectedVerbs({ notes, target }: { notes: MapAnnotation[]; target: Note
       {target.mergeable ? verb(t('annot.merge'), () => pressCommand('notes.merge')) : null}
       {target.flippable ? verb(t('annot.flip'), () => pressCommand('notes.flip')) : null}
       {/* Delete runs the row's own verb: the Delete key's command takes whatever stands in front. */}
-      {target.deletable ? verb(t('annot.delete'), () => removeNotes([...target.ids]), true) : null}
+      {target.deletable ? verb(t('annot.delete'), () => removeNotes(target.notes.map((n) => n.id)), true) : null}
     </motion.div>
   );
 }

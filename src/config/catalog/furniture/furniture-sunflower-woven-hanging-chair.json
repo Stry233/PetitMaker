@@ -5,6 +5,7 @@
     "en": "Sunflower Woven Hanging Chair",
     "zh": "向日葵编织吊椅",
     "ja": "ヒマワリのハンギングチェア",
+    "ko": "해바라기 행잉체어",
     "ru": "Плетёное подвесное кресло «Подсолнух»",
     "fr": "Fauteuil suspendu tressé tournesol",
     "th": "เก้าอี้แขวนสานลายดอกทานตะวัน",
@@ -13,7 +14,7 @@
   "icon": "furniture-sunflower-woven-hanging-chair",
   "width": 1.5,
   "height": 1.5,
-  "loadValue": 269.4,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

@@ -1,96 +1,79 @@
 /*
- * One row per provider failure class: how the desk card, the banner and the composer name it. Which
- * repair a class gets, which notice it reads under and whether it refuses orders is the assistant's
- * policy (`agent/panel.ts`), which each row carries beside its icon, paper and words.
+ * One row per provider failure class: how the status card, the foot's request and the field name
+ * it. Which repair a class gets, which notice it reads under and whether it refuses orders is the
+ * assistant's policy (`agent/panel.ts`), which each row carries beside its words.
  */
 import {
-  incidentNotice, REPAIR_POLICY, type ErrorClass, type KeyRefusal, type RepairAct, type RepairPolicy, type TroubleClass,
+  REPAIR_POLICY, type ErrorClass, type NoticeClass, type RepairAct, type RepairPolicy, type RepairStanding, type TroubleClass,
 } from '../../../agent/panel';
-import type { IconId } from '../parts/sprite';
 import type { I18nKey } from '../../../i18n/keys';
+import type { SubtitleKey } from './subtitles';
 
-/** A provider failure, or one of the panel's own notices: credentials, storage and map identity. */
-export type BannerClass = TroubleClass;
-
-/** How a class looks and reads. */
+/** How a class reads. */
 interface RepairFace {
-  icon: IconId;
-  /** Banner paper: retries exhausted read as a wait, repairs the user owes as danger. */
-  paper: 'danger' | 'wait';
   sentenceKey: I18nKey;
   /** The same sentence without its named fact, for a caller with none to give. */
   bareSentenceKey?: I18nKey;
-  /** Desk word once the job has settled on this failure. */
+  /** The sentence that quotes what the provider answered, for a class that says nothing of the cause itself. */
+  saidSentenceKey?: I18nKey;
+  /** The status word once the job is held on this failure. */
   errorWord: I18nKey;
-  /** Desk word while the loop retries after this failure. */
+  /** The status word while the loop retries after this failure. */
   retryWord: I18nKey;
-  retryIcon: IconId;
-  /** The composer's guidance while the fault stands; a class that refuses orders has one. */
+  /** The field's guidance while the fault stands; a class that refuses typed words has one. */
   composerKey?: I18nKey;
 }
 
 interface RepairRow extends RepairPolicy, RepairFace {}
 
-const AGAIN: I18nKey = 'agent.dock_retry_again';
-const WAITING: I18nKey = 'agent.composer_blocked_waiting';
+const AGAIN: I18nKey = 'agent.status_retry_again';
 
 const FACE: Record<ErrorClass, RepairFace> = {
   auth: {
-    icon: 'pw-key', paper: 'danger',
-    sentenceKey: 'agent.banner_auth', errorWord: 'agent.dock_err_auth', retryWord: AGAIN, retryIcon: 'pw-warning',
+    sentenceKey: 'agent.error_auth', errorWord: 'agent.status_err_auth', retryWord: AGAIN,
     composerKey: 'agent.composer_blocked_key',
   },
   quota: {
-    icon: 'pw-wallet', paper: 'danger',
-    sentenceKey: 'agent.banner_quota', errorWord: 'agent.dock_err_quota', retryWord: AGAIN, retryIcon: 'pw-warning',
-    composerKey: 'agent.composer_blocked_provider',
+    sentenceKey: 'agent.error_quota', errorWord: 'agent.status_err_quota', retryWord: AGAIN,
   },
   cors: {
-    icon: 'pw-link-out', paper: 'danger',
-    sentenceKey: 'agent.banner_cors', errorWord: 'agent.dock_err_cors', retryWord: AGAIN, retryIcon: 'pw-warning',
+    sentenceKey: 'agent.error_cors', errorWord: 'agent.status_err_cors', retryWord: AGAIN,
     composerKey: 'agent.composer_blocked_endpoint',
   },
   config: {
-    icon: 'pw-link-out', paper: 'danger',
-    sentenceKey: 'agent.banner_config', errorWord: 'agent.dock_err_config', retryWord: AGAIN, retryIcon: 'pw-warning',
+    sentenceKey: 'agent.error_config', errorWord: 'agent.status_err_config', retryWord: AGAIN,
+    composerKey: 'agent.composer_blocked_endpoint',
   },
   model: {
-    icon: 'pw-lightning', paper: 'danger',
-    sentenceKey: 'agent.banner_model', bareSentenceKey: 'agent.banner_model_bare',
-    errorWord: 'agent.dock_err_model', retryWord: AGAIN, retryIcon: 'pw-warning',
+    sentenceKey: 'agent.error_model', bareSentenceKey: 'agent.error_model_bare',
+    errorWord: 'agent.status_err_model', retryWord: AGAIN,
     composerKey: 'agent.composer_blocked_model',
   },
   account: {
-    icon: 'pw-key', paper: 'danger',
-    sentenceKey: 'agent.banner_account', errorWord: 'agent.dock_err_account', retryWord: AGAIN, retryIcon: 'pw-warning',
+    sentenceKey: 'agent.error_account', errorWord: 'agent.status_err_account', retryWord: AGAIN,
   },
   network: {
-    icon: 'pw-cloud-off', paper: 'wait',
-    sentenceKey: 'agent.banner_network', errorWord: 'agent.dock_err_no_answer',
-    retryWord: 'agent.dock_retry_offline', retryIcon: 'pw-cloud-off', composerKey: WAITING,
+    sentenceKey: 'agent.error_network', errorWord: 'agent.status_err_no_answer',
+    retryWord: 'agent.status_retry_offline',
   },
   'rate-limit': {
-    icon: 'pw-retry-clock', paper: 'wait',
-    sentenceKey: 'agent.banner_rate_limit', errorWord: 'agent.dock_err_no_answer',
-    retryWord: 'agent.dock_retry_busy', retryIcon: 'pw-retry-clock', composerKey: WAITING,
+    sentenceKey: 'agent.error_rate_limit', errorWord: 'agent.status_err_no_answer',
+    retryWord: 'agent.status_retry_busy',
   },
   overloaded: {
-    icon: 'pw-cloud-off', paper: 'wait',
-    sentenceKey: 'agent.banner_network', errorWord: 'agent.dock_err_no_answer',
-    retryWord: 'agent.dock_retry_busy', retryIcon: 'pw-warning', composerKey: WAITING,
+    sentenceKey: 'agent.error_network', errorWord: 'agent.status_err_no_answer',
+    retryWord: 'agent.status_retry_busy',
   },
   overflow: {
-    icon: 'pw-compress', paper: 'danger',
-    sentenceKey: 'agent.banner_overflow', errorWord: 'agent.dock_err_overflow', retryWord: AGAIN, retryIcon: 'pw-warning',
+    sentenceKey: 'agent.error_overflow', errorWord: 'agent.status_err_overflow', retryWord: AGAIN,
     composerKey: 'agent.composer_shorter',
   },
   abort: {
-    icon: 'pw-warning', paper: 'danger',
-    sentenceKey: 'agent.banner_incident', errorWord: 'agent.dock_incident', retryWord: AGAIN, retryIcon: 'pw-warning',
+    sentenceKey: 'agent.error_incident', errorWord: 'agent.status_incident', retryWord: AGAIN,
   },
   unknown: {
-    icon: 'pw-warning', paper: 'danger',
-    sentenceKey: 'agent.banner_incident', errorWord: 'agent.dock_incident', retryWord: AGAIN, retryIcon: 'pw-warning',
+    sentenceKey: 'agent.error_incident', saidSentenceKey: 'agent.error_incident_said',
+    errorWord: 'agent.status_incident', retryWord: AGAIN,
   },
 };
 
@@ -98,44 +81,77 @@ export const REPAIR = Object.fromEntries(
   (Object.keys(FACE) as ErrorClass[]).map((cls) => [cls, { ...REPAIR_POLICY[cls], ...FACE[cls] }]),
 ) as Record<ErrorClass, RepairRow>;
 
-/** The desk card's compact wording for a repair; the rest read as the banner does. */
-const DESK_ACT_LABEL: Partial<Record<RepairAct, I18nKey>> = {
-  'fix-key': 'agent.dock_act_fix_key',
-  'try-again': 'agent.dock_act_try_again',
-  'new-order': 'agent.dock_act_new_order',
+const ACT_LABEL: Record<RepairAct, I18nKey> = {
+  'fix-key': 'agent.action_fix_key',
+  'edit-endpoint': 'agent.action_edit_endpoint',
+  'edit-model': 'agent.action_edit_model',
+  continue: 'agent.action_resume',
+  stop: 'agent.request_end_job',
+  'new-order': 'agent.action_new_order',
+  'export-log': 'agent.action_export_log',
+  dismiss: 'agent.action_dismiss',
+  'sign-in': 'agent.action_sign_in',
 };
 
-export const ACT_LABEL: Record<RepairAct, I18nKey> = {
-  'fix-key': 'agent.banner_action_fix_key',
-  'change-provider': 'agent.banner_action_change_provider',
-  'edit-endpoint': 'agent.banner_action_edit_endpoint',
-  'edit-model': 'agent.banner_action_edit_model',
-  'try-again': 'agent.banner_action_try_again',
-  'new-order': 'agent.banner_action_new_order',
-  'export-log': 'agent.banner_action_export_log',
-  'set-aside': 'agent.banner_action_set_aside',
-  dismiss: 'agent.banner_action_dismiss',
-  'sign-in': 'agent.banner_action_sign_in',
-};
-
-/** How an incident's fault is worded on the desk and in the composer. */
+/** How an incident's fault is worded on the status card and in the field. */
 interface IncidentWords {
   errorWord: I18nKey;
   composerKey?: I18nKey;
 }
 
-/** A refused key that came from a sign-in, worded in place of the `auth` row. */
-const SIGNED_IN_WORDS: Record<Exclude<KeyRefusal, 'key'>, IncidentWords> = {
-  'sign-in-expired': { errorWord: 'agent.dock_err_sign_in', composerKey: 'agent.composer_blocked_sign_in' },
-  'signed-in-again': { errorWord: 'agent.dock_signed_in_again' },
+/** A refused key that came from a sign-in, and an error since fixed, worded in place of the class's row. */
+const REPAIR_WORDS: Record<Exclude<RepairStanding, 'owed'>, IncidentWords> = {
+  'sign-in': { errorWord: 'agent.status_err_sign_in', composerKey: 'agent.composer_blocked_sign_in' },
+  fixed: { errorWord: 'agent.status_fixed' },
 };
 
-/** The words an incident of `cls` reads by, given how its refused key stands. */
-export function incidentWords(cls: ErrorClass, refusal: KeyRefusal): IncidentWords {
-  const notice = incidentNotice(cls, refusal);
-  return notice === 'sign-in-expired' || notice === 'signed-in-again' ? SIGNED_IN_WORDS[notice] : REPAIR[cls];
+/** The words an incident of `cls` reads by, given how its repair stands. */
+export function incidentWords(cls: ErrorClass, repair: RepairStanding): IncidentWords {
+  return repair === 'owed' ? REPAIR[cls] : REPAIR_WORDS[repair];
 }
 
-export function deskActLabel(act: RepairAct): I18nKey {
-  return DESK_ACT_LABEL[act] ?? ACT_LABEL[act];
+/** The sentence of each notice that is not a failure class. */
+const NOTICE_SENTENCE: Record<NoticeClass, I18nKey> = {
+  'key-cleared': 'agent.error_key_cleared',
+  'key-clearing': 'agent.error_key_clearing',
+  'sign-in-expired': 'agent.error_sign_in_expired',
+  fixed: 'agent.error_fixed',
+  'storage-pruned': 'agent.error_storage_full',
+  'storage-full': 'agent.error_storage_full',
+  'storage-corrupt': 'agent.error_storage_corrupt',
+};
+
+/** What a notice's fact costs the session, for the notices whose sentence does not say it. */
+const NOTICE_CONSEQUENCE: Partial<Record<TroubleClass, SubtitleKey>> = {
+  'storage-pruned': 'agent.error_storage_pruned',
+  'storage-full': 'agent.error_storage_lost',
+};
+
+/** The line of consequence under a notice's sentence, where it has one. */
+export function noticeConsequence(cls: TroubleClass): SubtitleKey | undefined {
+  return NOTICE_CONSEQUENCE[cls];
+}
+
+/** The sentence a trouble of `cls` reads by; one that names a model falls back to its nameless form
+ *  without one, and one that quotes the provider's answer (`said`) to the class's own without it. */
+export function troubleSentence(cls: TroubleClass, model?: string, said?: string): { key: I18nKey; params?: Record<string, string> } {
+  if (!(cls in FACE)) return { key: NOTICE_SENTENCE[cls as NoticeClass] };
+  const face = FACE[cls as ErrorClass];
+  // The quote closes the sentence's own way: the provider's last full stop would stand beside the locale's.
+  if (said !== undefined && face.saidSentenceKey) return { key: face.saidSentenceKey, params: { message: said.replace(/[\s.。]+$/u, '') } };
+  if (model !== undefined && model !== '') return { key: face.sentenceKey, params: { model } };
+  return { key: face.bareSentenceKey ?? face.sentenceKey };
+}
+
+/** The short name a trouble of `cls` goes by over its sentence, for the classes that have one. */
+export function troubleTitle(cls: TroubleClass): I18nKey | undefined {
+  if (cls in FACE) return FACE[cls as ErrorClass].errorWord;
+  if (cls === 'sign-in-expired') return REPAIR_WORDS['sign-in'].errorWord;
+  if (cls === 'fixed') return REPAIR_WORDS.fixed.errorWord;
+  return undefined;
+}
+
+/** How a notice words an answer of its own: discarding is what dismissing the unreadable session does. */
+export function actLabel(act: RepairAct, cls?: TroubleClass): I18nKey {
+  return cls === 'storage-corrupt' && act === 'dismiss' ? 'agent.action_discard' : ACT_LABEL[act];
 }

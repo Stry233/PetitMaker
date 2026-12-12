@@ -16,10 +16,11 @@ import type { AnnotationChannels, AnnotationEditVerbs } from '../annotate/channe
 import type { MacroPressChannel } from '../macros/tool-context';
 import { PAGE_CLOCK, type HoldClock } from '../macros/hold-clock';
 import type { BlueprintChannel } from '../blueprint/channel';
+import type { FigureSizeChannel } from '../paint/figure-size';
 
 /** The feature channels a host carries beside the base contract, each declared by the feature that
  *  reads it; a tool names the ones it reads in its context type. */
-export type ToolChannels = MacroChannel & MacroPressChannel & AnnotationChannels & CurveChannel & BlueprintChannel;
+export type ToolChannels = MacroChannel & MacroPressChannel & AnnotationChannels & CurveChannel & BlueprintChannel & FigureSizeChannel;
 
 /** The context the tool manager hands every tool: the base context and every channel. */
 export type HostedToolContext = ToolContext & ToolChannels;
@@ -51,6 +52,8 @@ export interface ToolHostDeps {
   blueprintPlaced?: BlueprintChannel['blueprintPlaced'];
   /** The editor's drag of a placement it holds selected (`BlueprintChannel`); absent, none. */
   placementDrag?: BlueprintChannel['placementDrag'];
+  /** Shows a dragged figure's size beside the pointer (`FigureSizeChannel`); absent, nothing does. */
+  figureSize?: FigureSizeChannel['figureSize'];
 }
 
 const noop = (): void => {};
@@ -101,5 +104,6 @@ export function createToolHost(deps: ToolHostDeps): ToolHost & ToolChannels {
     curve: deps.curve ?? new CurveSessions(),
     blueprintPlaced: deps.blueprintPlaced ?? noop,
     placementDrag: deps.placementDrag,
+    figureSize: deps.figureSize ?? noop,
   };
 }

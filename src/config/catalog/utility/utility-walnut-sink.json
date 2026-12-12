@@ -5,6 +5,7 @@
     "en": "Walnut Sink",
     "zh": "胡桃木洗手台",
     "ja": "ウォールナットの洗面台",
+    "ko": "호두나무 세면대",
     "ru": "Умывальник с ореховой тумбой",
     "fr": "Évier en noyer",
     "th": "ซิงค์ไม้วอลนัต",
@@ -13,7 +14,7 @@
   "icon": "utility-walnut-sink",
   "width": 1,
   "height": 1,
-  "loadValue": 138.6,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 340,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

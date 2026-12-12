@@ -25,10 +25,11 @@ import { setMapRenderer3D } from './scene/renderer-registry';
 import { shownMap } from '../../state/map-stand-in';
 import { loadSceneFor } from './scene/preload';
 import { showToast } from '../../platform/channels/toast-bus';
-import { translate } from '../../i18n/context';
+import { translate, useT } from '../../i18n/context';
 
 /** `fade` gives the host's CSS transition for becoming visible or hidden, the shell's crossfade with the 2D view. */
 export function Editor3DCanvas({ fade }: { fade: (visible: boolean) => string }) {
+  const t = useT();
   const viewMode = useEditorStore((s) => s.viewMode);
   const gridState = useEditorStore(shownMap);
   // The live map, which the map shown stands for: itself, or the live map its stand-in stands over.
@@ -215,6 +216,9 @@ export function Editor3DCanvas({ fade }: { fade: (visible: boolean) => string })
       ref={hostRef}
       data-testid="editor3d-canvas"
       {...mapHostAttr}
+      // As the 2D host: one named image, read only while it is the view on screen.
+      role="img"
+      aria-label={t('a11y.map')}
       style={{
         // The whole of the plane it stands in, which is the window less whatever the interface has
         // taken out of it (`ui/shell/Shell.tsx`'s map plane).

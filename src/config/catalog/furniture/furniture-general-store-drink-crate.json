@@ -5,8 +5,9 @@
     "en": "General Store Drink Crate",
     "zh": "小卖部饮料箱",
     "ja": "売店のボトルクレート",
+    "ko": "매점 음료 상자",
     "ru": "Ящик с напитками для магазина",
-    "fr": "Caisse de boissons Épicerie de quartier",
+    "fr": "Caisse de boissons d'épicerie de quartier",
     "th": "ลังเครื่องดื่มร้านของชำ",
     "id": "General Store Drink Crate"
   },
@@ -43,6 +44,13 @@
   "furnishing": {
     "part": "crate",
     "series": "general-store"
+  },
+  "aliases": [
+    "Caisse de boissons Épicerie de quartier"
+  ],
+  "shopPrice": {
+    "amount": 330,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

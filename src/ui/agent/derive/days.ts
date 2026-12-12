@@ -1,4 +1,4 @@
-/* The calendar day a record was made, as the past-jobs list groups it and its cards stamp it. */
+/* The calendar day a job was ordered, as the past-jobs list groups it and an opened past job's head says it. */
 import type { I18nKey } from '../../../i18n/keys';
 
 export type Day = 'today' | 'yesterday' | 'earlier';

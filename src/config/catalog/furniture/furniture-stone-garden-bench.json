@@ -5,6 +5,7 @@
     "en": "Stone Garden Bench",
     "zh": "石园双人长凳",
     "ja": "石庭のベンチ",
+    "ko": "돌 정원 2인용 벤치",
     "ru": "Скамья «Сад камней»",
     "fr": "Banc jardin de pierre",
     "th": "ม้านั่งยาวสองคนสวนหิน",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "bench",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 540,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

@@ -5,6 +5,7 @@
     "en": "Stone Garden Stool",
     "zh": "石园普通石凳",
     "ja": "石庭の腰掛け",
+    "ko": "돌 정원 일반 돌의자",
     "ru": "Табурет «Сад камней»",
     "fr": "Tabouret en pierre jardin de pierre",
     "th": "ม้านั่งหินธรรมดาสวนหิน",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

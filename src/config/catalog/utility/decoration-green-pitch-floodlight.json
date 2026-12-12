@@ -5,15 +5,16 @@
     "en": "Green Pitch Floodlight",
     "zh": "绿茵球场照明灯",
     "ja": "グリーンピッチの照明",
+    "ko": "푸른 잔디 구장 조명등",
     "ru": "Прожектор «Зелёное поле»",
-    "fr": "Projecteur de terrain de football",
+    "fr": "Projecteur terrain de football",
     "th": "ไฟแสงสว่างสนามเขียวขจี",
     "id": "Green Pitch Floodlight"
   },
   "icon": "decoration-green-pitch-floodlight",
   "width": 1,
   "height": 1,
-  "loadValue": 200,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "street-lamp",
     "series": "green-pitch"
+  },
+  "aliases": [
+    "Projecteur de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 480,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

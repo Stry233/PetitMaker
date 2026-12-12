@@ -4,9 +4,10 @@
   "name": {
     "en": "Green Pitch Podium No. 2",
     "zh": "绿茵2号领奖台",
-    "ja": "グリーン2号表彰台",
+    "ja": "グリーンピッチの表彰台・2",
+    "ko": "푸른 잔디 2호 시상대",
     "ru": "Пьедестал «Зелёное поле» №2",
-    "fr": "Podium n°2 de terrain de football",
+    "fr": "Podium n°2 terrain de football",
     "th": "แท่นรับรางวัลสนามเขียวขจีเบอร์ 2",
     "id": "Green Pitch Podium No. 2"
   },
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "play",
     "series": "green-pitch"
+  },
+  "aliases": [
+    "グリーン2号表彰台",
+    "Podium n°2 de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 550,
+    "currency": "dough"
   },
   "mainColors": [
     "blue",

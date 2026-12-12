@@ -34,7 +34,7 @@ import { joinList } from '../../i18n/locale-info';
 import { findTrait, groundZonesOf, hasTrait, isBridge, isCoatingItem, isRamp, RAMP_UPPER_RUN } from '../../core/model/traits';
 
 /** A fact ending in `Layer` is a layer number as the game counts it, made only by `layerNumber`; one
- *  ending in `Layers` lists them. Copy names a layer only through those (`__tests__/i18n/layer-name.test.ts`). */
+ *  ending in `Layers` lists them. Copy names a layer only through those. */
 interface HelpFacts {
   readonly [key: `${string}Layer`]: LayerNumber;
   readonly [key: string]: string | number;

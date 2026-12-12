@@ -5,6 +5,7 @@
     "en": "Red Vending Machine",
     "zh": "红色饮料售货机",
     "ja": "赤い自動販売機",
+    "ko": "빨간색 음료 자판기",
     "ru": "Красный торговый автомат с напитками",
     "fr": "Distributeur automatique rouge",
     "th": "ตู้ขายเครื่องดื่มอัตโนมัติสีแดง",
@@ -13,7 +14,7 @@
   "icon": "decoration-red-vending-machine",
   "width": 1.5,
   "height": 1,
-  "loadValue": 249.9,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "stall"
+  },
+  "shopPrice": {
+    "amount": 250,
+    "currency": "dough"
   },
   "mainColors": [
     "red"

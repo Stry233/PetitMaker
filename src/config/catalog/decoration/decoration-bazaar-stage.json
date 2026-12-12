@@ -5,6 +5,7 @@
     "en": "Bazaar Stage",
     "zh": "星空街舞台",
     "ja": "マーケットのステージ",
+    "ko": "별하늘 바자 무대",
     "ru": "Сцена с Галактического базара",
     "fr": "Scène bazar",
     "th": "เวทีถนนห้วงดารา",
@@ -13,7 +14,7 @@
   "icon": "decoration-bazaar-stage",
   "width": 2.5,
   "height": 2,
-  "loadValue": 162,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "play",
     "series": "bazaar"
+  },
+  "shopPrice": {
+    "amount": 270,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "blue"

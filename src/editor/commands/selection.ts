@@ -14,7 +14,7 @@ import { useEditorStore } from '../../state/store';
 import { flipMeasures, mergeZones, noteSelectionTarget } from '../editing/annotation-edit';
 import { saveSelectionAsBlueprint } from '../editing/blueprint';
 import { copySelection, pasteAtCell } from '../editing/clipboard';
-import { flipSelection, narrowSelectionTo, peelTerrainAt, rotateObjectTo, rotateSelection } from '../editing/group-edit';
+import { dropFromSelection, flipSelection, narrowSelectionTo, peelTerrainAt, rotateObjectTo, rotateSelection } from '../editing/group-edit';
 import {
   deleteMenuObject, latchMove, latchMultiSelect, liveSelectionTarget, menuTarget, pickObject, pressSelectionDelete, turnObjectQuarter,
 } from '../editing/object-menu';
@@ -208,6 +208,15 @@ export const SELECTION_COMMANDS: readonly Command[] = [
     },
   },
   {
+    id: 'selection.drop', effect: 'change', target: 'map', labelKey: 'selection.kinds',
+    description: 'Takes the objects of one item out of a selection of several objects and leaves the rest selected, as the remove control of a kind row of the selection card does; one selection step, which clears the selection where it held no other object.',
+    args: [{ name: 'item', kind: 'string', shown: itemName, description: 'The catalog id of the item to take out of the selection.' }],
+    invoke({ item }) {
+      if (!liveSelectionTarget(store())?.plural) return refuse('Several objects must be selected to take one kind out of them.');
+      return dropFromSelection(String(item)) ? `The selection no longer holds its objects of ${String(item)}.` : refuse('The selection holds no object of that item.');
+    },
+  },
+  {
     id: 'notes.merge', effect: 'change', target: 'map', labelKey: 'annot.merge',
     description: 'Merges the selected zones into the first one picked, which keeps its tag, number and colour, as one step of the Notes history; other selected notes stay as they are and leave the selection.',
     args: [],
@@ -215,7 +224,7 @@ export const SELECTION_COMMANDS: readonly Command[] = [
       const target = noteSelectionTarget(store());
       if (!target?.mergeable) return refuse('Two or more zones must be selected to merge them.');
       if (target.locked) return refuse('The notes layer is locked.');
-      mergeZones([...target.ids]);
+      mergeZones(target.notes.map((n) => n.id));
       return 'The selected zones are one zone.';
     },
   },
@@ -227,7 +236,7 @@ export const SELECTION_COMMANDS: readonly Command[] = [
       const target = noteSelectionTarget(store());
       if (!target?.flippable) return refuse('No measurement is selected.');
       if (target.locked) return refuse('The notes layer is locked.');
-      flipMeasures([...target.ids]);
+      flipMeasures(target.notes.map((n) => n.id));
       return 'The selected measurements are flipped.';
     },
   },

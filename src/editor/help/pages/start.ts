@@ -18,7 +18,7 @@ export const START_PAGES: readonly HelpPage[] = [
     sections: [
       { kind: 'prose', anchor: 'welcome-start', titleKey: 'help.welcome.start_t', bodyKeys: ['help.welcome.start_b1'], lite: { bodyKeys: ['lite.edit_help'] } },
       { kind: 'prose', anchor: 'welcome-promise', titleKey: 'help.welcome.promise_t', bodyKeys: ['help.welcome.promise_b1'], lite: { bodyKeys: ['help.welcome.promise_lite'] } },
-      { kind: 'prose', anchor: 'welcome-island', titleKey: 'help.welcome.island_t', bodyKeys: ['help.welcome.island_b1'] },
+      { kind: 'prose', anchor: 'welcome-island', titleKey: 'help.welcome.island_t', bodyKeys: ['help.welcome.island_b1', 'help.welcome.island_b2', 'help.welcome.island_b3'] },
       { kind: 'prose', anchor: 'welcome-resume', titleKey: 'help.welcome.resume_t', bodyKeys: ['help.welcome.resume_b1'] },
       { kind: 'prose', anchor: 'welcome-help', titleKey: 'help.welcome.help_t', bodyKeys: ['help.welcome.help_b1'] },
       { kind: 'keys', anchor: 'welcome-help-keys', titleKey: 'help.share.keys_t', rows: [{ doKey: 'shortcut.whats_this', tokens: [{ kind: 'cmd', id: 'app.whats_this' }] }], afterKeys: ['help.whats_this_keys'] },
@@ -96,7 +96,7 @@ export const START_PAGES: readonly HelpPage[] = [
     entryKey: 'help.touch.entry',
     sections: [
       { kind: 'prose', anchor: 'touch-switch', titleKey: 'help.touch.switch_t', bodyKeys: ['help.touch.switch_b1', 'help.touch.switch_b2'] },
-      { kind: 'prose', anchor: 'touch-upright', titleKey: 'help.touch.upright_t', bodyKeys: ['help.touch.upright_b1', 'help.touch.upright_b2'] },
+      { kind: 'prose', anchor: 'touch-upright', titleKey: 'help.touch.upright_t', bodyKeys: ['help.touch.upright_b1', 'help.touch.upright_b2', 'help.touch.upright_b3'] },
       {
         kind: 'list', anchor: 'touch-gestures', titleKey: 'help.camera.gestures_t',
         items: [

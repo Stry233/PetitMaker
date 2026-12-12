@@ -5,9 +5,10 @@
     "en": "Sunflower Mosaic Pool",
     "zh": "向日葵花砖水池",
     "ja": "ヒマワリのタイル池",
+    "ko": "해바라기 꽃 타일 연못",
     "ru": "Мозаичный бассейн «Подсолнух»",
     "fr": "Piscine en mosaïque tournesol",
-    "th": "กระเบื้องสระน้ำดอกทานตะวัน",
+    "th": "สระโมเสกทานตะวัน",
     "id": "Sunflower Mosaic Pool"
   },
   "icon": "decoration-sunflower-mosaic-pool",
@@ -37,6 +38,9 @@
     "part": "fountain",
     "series": "sunflower"
   },
+  "aliases": [
+    "กระเบื้องสระน้ำดอกทานตะวัน"
+  ],
   "mainColors": [
     "green"
   ]

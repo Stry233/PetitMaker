@@ -1,15 +1,16 @@
 import { hexStringToNumber } from '../../../../core/base/color';
 import * as THREE from 'three';
 import { setHoverTarget } from '../../../hover-target';
-import type { SelectionOpts } from '../../../../tools/pointer/runtime';
+import type { HoverBody, SelectionOpts } from '../../../../tools/pointer/runtime';
 import type { MacroRect } from '../../../interaction/marquee';
 import { rectDecals, DECAL_LIFT, type DecalMesh } from '../../geometry/overlay-decals';
 import { spanCellCentres } from '../../geometry/surface-pieces';
 import { surfaceHeightAt } from '../../geometry/pick';
 import { cellCornerWorld } from '../../geometry/coords';
 import type { GridId } from '../../../../core/grid/grids';
-import { BAND_COLOR } from '../../../shared/overlay/preview-cell';
+import { BAND_FILL, REGION_EDGE } from '../../../shared/overlay/region-edge';
 import type { Rect } from '../../../../core/grid/rect';
+import type { GridState } from '../../../../core/model/types';
 import { MAP_TEXT, MAP_INK } from '../../../../assets/brand-palette';
 import { PLACEMENT_GRID } from '../../../../core/game/profile';
 import type { OverlayHost3D } from './host';
@@ -25,11 +26,19 @@ const SHADOW_EDGE = 0.8;
 /** Past this many selected members only the interface's marks are drawn. */
 const SHADOW_LIMIT = 200;
 
+/** The world length a css px spans at the band where no camera says: a cell drawn 32 px wide. */
+const BAND_WORLD_PER_PX = 1 / 32;
+
 /** Selection, hover and band boxes: flat footprint boxes and draped ground shadows. */
 export class Boxes3D {
-  constructor(private readonly host: OverlayHost3D) {}
+  /** `lens` gives the camera and the canvas in css px, which set the band's edge at its screen widths. */
+  constructor(
+    private readonly host: OverlayHost3D,
+    private readonly lens: () => { camera?: THREE.Camera; viewport?(): { width: number; height: number } } = () => ({}),
+  ) {}
 
-  private band: { mesh: THREE.Mesh; edge: THREE.LineSegments } | null = null;
+  /** The band's fill and its edge lines, under to over. */
+  private band: THREE.Mesh[] = [];
 
   /** Objects are marked by their body outlines (`selection-outline.ts`) and in screen space by the
    *  interface, over their projected bodies. A regular body
@@ -84,40 +93,73 @@ export class Boxes3D {
     this.selectionShadows = [];
   }
 
-  private lastHoverKey = '';
+  /** What the hover shadow standing was draped for: the map the view shows by identity, the live
+   *  map's terrain revision (a shown view of it shares cells with it and carries no revision of its
+   *  own), and the rect on its grid. Null with no shadow standing. */
+  private hoverOf: { state: GridState; cells: number; grid: GridId; x: number; y: number; w: number; h: number } | null = null;
   private hover: { mesh: THREE.Mesh; edge: THREE.LineSegments } | null = null;
 
   /** The hover preview: a shadow over the target's footprint, draped on the ground so it shows the
    *  area the item stands on, on every tier a footprint across a step lies on. The interface outlines
-   *  an object's projected body around it. Keyed so a stationary hover (pointermove fires per pixel)
-   *  does not rebuild geometry; the drape rides in the key, so a terrain edit under a still cursor
-   *  still rebuilds. */
-  showHover({ x, y, w, h }: Rect, grid: GridId): void {
-    setHoverTarget({ x, y, w, h, grid });
-    const drape = rectDecals(this.host.state(), [{ x, y, w, h }], grid);
-    const key = `${grid}:${drape.positions.join(',')}`;
-    if (this.hover && key === this.lastHoverKey) return;
-    this.lastHoverKey = key;
+   *  an object's projected body (`body`) around it. A hover over the same rect of the same ground
+   *  (pointermove fires per pixel) builds nothing; the drape reads only the map's cells, so their
+   *  revision moving under a still pointer drapes it again. */
+  showHover({ x, y, w, h }: Rect, grid: GridId, body: HoverBody | null = null): void {
+    setHoverTarget({ x, y, w, h, grid, body });
+    const state = this.host.state();
+    const cells = this.host.liveState().cellsVersion;
+    const of = this.hoverOf;
+    if (this.hover && of && of.state === state && of.cells === cells
+      && of.grid === grid && of.x === x && of.y === y && of.w === w && of.h === h) return;
+    this.hoverOf = { state, cells, grid, x, y, w, h };
     if (this.hover) this.dropBox(this.hover);
-    this.hover = this.makeShadow(drape, GROUND_SHADOW, SHADOW_FILL, SHADOW_EDGE);
+    this.hover = this.makeShadow(rectDecals(state, [{ x, y, w, h }], grid), GROUND_SHADOW, SHADOW_FILL, SHADOW_EDGE);
   }
 
   clearHover(): void {
     setHoverTarget(null);
     if (this.hover) this.dropBox(this.hover);
     this.hover = null;
+    this.hoverOf = null;
   }
 
-  /** The Ctrl+drag rubber band: surface-draped box geometry, so it drapes over terrain. On the
-   *  placement grid, since a band only selects objects. */
+  /** The selection band: one flat rect at its tallest surface, the lightened inside under a framed
+   *  region's edge (`REGION_EDGE`), whose lines keep their screen widths at the band's centre. On
+   *  the placement grid, since a band only selects objects. */
   showBand(rect: MacroRect): void {
     this.clearBand();
-    this.band = this.makeBox(rect, PLACEMENT_GRID, { color: BAND_COLOR, fillA: 0.08, edgeA: 0.7 });
+    const s = this.host.state();
+    const { x: x0, z: z0 } = cellCornerWorld(rect.x, rect.y, s.template.width, s.template.height, PLACEMENT_GRID);
+    const y = this.surfaceTop(rect.x, rect.y, rect.w, rect.h, PLACEMENT_GRID) + DECAL_LIFT * 2;
+    const fill = new THREE.PlaneGeometry(rect.w, rect.h).rotateX(-Math.PI / 2).translate(x0 + rect.w / 2, y, z0 + rect.h / 2);
+    this.band.push(new THREE.Mesh(fill, this.host.mats.fill(hexStringToNumber(BAND_FILL.color), BAND_FILL.alpha)));
+    const worldPerPx = this.worldPerPx(x0 + rect.w / 2, y, z0 + rect.h / 2);
+    // The lines tie on order and depth, so they draw in creation order, the white over the dark.
+    for (const { width, color, alpha } of REGION_EDGE) {
+      const frame = toPlainGeometry(rectFrame({ x: x0, z: z0, w: rect.w, h: rect.h }, y, width * worldPerPx));
+      this.band.push(new THREE.Mesh(frame, this.host.mats.fill(hexStringToNumber(color), alpha)));
+    }
+    this.host.group.add(...this.band);
+    this.host.requestRender();
   }
 
   clearBand(): void {
-    if (this.band) this.dropBox(this.band);
-    this.band = null;
+    if (!this.band.length) return;
+    for (const mesh of this.band) {
+      this.host.group.remove(mesh);
+      mesh.geometry.dispose();
+    }
+    this.band = [];
+    this.host.requestRender();
+  }
+
+  /** The world length one css px spans at (x, y, z) as the camera sees it. */
+  private worldPerPx(x: number, y: number, z: number): number {
+    const { camera, viewport } = this.lens();
+    const height = viewport?.().height;
+    if (!(camera instanceof THREE.PerspectiveCamera) || !height) return BAND_WORLD_PER_PX;
+    const distance = camera.position.distanceTo(scratch.set(x, y, z));
+    return (2 * distance * Math.tan((camera.fov * Math.PI) / 360)) / height;
   }
 
   /** Show or hide the selected members' ground shadows; a move preview hides them. */
@@ -202,6 +244,24 @@ export class Boxes3D {
     box.edge.geometry.dispose();
     this.host.requestRender();
   }
+}
+
+const scratch = new THREE.Vector3();
+
+/** A flat rectangular frame at height `y`: a line `width` across centred on the edge of `rect`, in
+ *  world units, its corners square. */
+function rectFrame(rect: { x: number; z: number; w: number; h: number }, y: number, width: number): DecalMesh {
+  const d = width / 2;
+  const xs = [rect.x - d, rect.x + d, rect.x + rect.w - d, rect.x + rect.w + d];
+  const zs = [rect.z - d, rect.z + d, rect.z + rect.h - d, rect.z + rect.h + d];
+  const positions: number[] = [], index: number[] = [];
+  // Outer corners 0 to 3, inner corners 4 to 7, both clockwise from the rect's origin.
+  for (const [i, j] of [[0, 0], [3, 0], [3, 3], [0, 3], [1, 1], [2, 1], [2, 2], [1, 2]] as const) positions.push(xs[i]!, y, zs[j]!);
+  for (let k = 0; k < 4; k++) {
+    const n = (k + 1) % 4;
+    index.push(k, n, 4 + n, k, 4 + n, 4 + k);
+  }
+  return { positions, index };
 }
 
 /** A footprint shadow over `drape` (a surface drape, `rectDecals`, or an object's ground mark,

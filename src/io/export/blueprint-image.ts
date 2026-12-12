@@ -6,11 +6,12 @@
 import type { Locale } from '../../core/model/locale';
 import type { MapTemplate } from '../../core/model/types';
 import { localizedName } from '../../i18n/context';
+import { costWriting } from '../../i18n/terms/cost-writing';
 import type { BlueprintRecord } from '../blueprint/format';
 import { blueprintLiftedView, blueprintTopView, staged } from '../blueprint/thumbs';
 import { iconArt } from '../../assets/icon-urls';
 import { loadImage } from '../../platform/async/load-image';
-import { buildChecklist, type ChecklistItem } from '../../state/build-checklist';
+import { buildChecklist, priceText, type ChecklistItem } from '../../state/build-checklist';
 import type { ShareCodeMeta } from '../share/codec/payload';
 import { encodeGlyph } from '../share/glyph/encode';
 import { moduleBaseFor } from '../share/glyph/geometry';
@@ -83,7 +84,7 @@ export function blueprintImageCode(part: BlueprintImagePart, comp: BlueprintComp
   return mb === null ? null : encodeGlyph(part.payload, mb);
 }
 
-interface CardItem { icon?: string; color?: string; name: ChecklistItem['name']; count: number; road: boolean }
+interface CardItem { icon?: string; color?: string; name: ChecklistItem['name']; count: number; road: boolean; cost?: ChecklistItem['cost'] }
 
 /** A card's item list, in the build checklist's order, roads after the objects, with the totals its
  *  sections show; landmarks are the planet's, not the blueprint's. */
@@ -91,8 +92,8 @@ function cardItems(record: BlueprintRecord, template: MapTemplate): { items: Car
   const list = buildChecklist(staged(record.body, template).state);
   return {
     items: [
-      ...list.groups.flatMap((g) => g.items.map((i) => ({ icon: i.icon, name: i.name, count: i.count, road: false }))),
-      ...list.roads.map((i) => ({ icon: i.icon, color: i.color, name: i.name, count: i.count, road: true })),
+      ...list.groups.flatMap((g) => g.items.map((i) => ({ icon: i.icon, name: i.name, count: i.count, road: false, cost: i.cost }))),
+      ...list.roads.map((i) => ({ icon: i.icon, color: i.color, name: i.name, count: i.count, road: true, cost: i.cost })),
     ],
     placedTotal: list.placedTotal, roadTotal: list.roadTotal,
   };
@@ -138,6 +139,7 @@ async function cardAssets(
   const tiles: BlueprintTile[] = await Promise.all(items.slice(0, shown).map(async (i) => ({
     icon: await icon(i.icon), ...(i.color ? { color: i.color } : {}), name: localizedName(i.name, locale),
     count: i.road ? t('units.cells', { n: i.count }) : t('export.blueprint_count', { n: i.count }),
+    ...(i.cost === undefined ? {} : { cost: priceText(t, i.cost, costWriting(locale)) }),
   })));
   const { w, h } = record.body;
   return {

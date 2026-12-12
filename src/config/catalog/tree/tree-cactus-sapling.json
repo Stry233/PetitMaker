@@ -1,0 +1,37 @@
+{
+  "id": "tree-cactus-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Cactus Sapling",
+    "zh": "仙人掌苗",
+    "ja": "サボテンの苗",
+    "ko": "선인장 모종",
+    "ru": "Росток кактуса",
+    "th": "ต้นอ่อนกระบองเพชร",
+    "id": "Cactus Sapling",
+    "fr": "Pousse de cactus"
+  },
+  "icon": "tree-cactus-sapling",
+  "iconColor": "#6c9659",
+  "width": 1,
+  "height": 1,
+  "loadValue": 400,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-cactus",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

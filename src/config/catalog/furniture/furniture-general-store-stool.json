@@ -5,8 +5,9 @@
     "en": "General Store Stool",
     "zh": "小卖部矮凳",
     "ja": "売店の小さなスツール",
+    "ko": "매점 스툴",
     "ru": "Табурет для магазина",
-    "fr": "Tabouret Épicerie de quartier",
+    "fr": "Tabouret d'épicerie de quartier",
     "th": "ม้านั่งเตี้ยร้านของชำ",
     "id": "General Store Stool"
   },
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "seat",
     "series": "general-store"
+  },
+  "aliases": [
+    "Tabouret Épicerie de quartier"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "red"

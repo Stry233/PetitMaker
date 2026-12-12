@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Saving a framed region as a blueprint: what the record keeps, the author offered next time, the
- *  改编自 a frame holding another author's placement names, and the Blueprint bar's commands run by id. */
+ *  original author a frame holding another author's placement names, and the Blueprint bar's commands run by id. */
 import { beforeEach, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
 import { armBlueprint, importBlueprintFile, lastBlueprintAuthor, originFor, placeArmedAt, saveBlueprint, unfoldBlueprintLibrary } from '../../../editor/editing/blueprint';
@@ -15,6 +15,7 @@ import { writePref } from '../../../platform/storage/prefs';
 import { APP_VERSION } from '../../../platform/build/build-info';
 import { open, scene, blueprintEditor, type Scene } from './_blueprints';
 import { BLUEPRINT_NAME_MAX, encodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
+import { BLUEPRINT_MAX_SIDE } from '../../../tools/blueprint';
 
 const review = vi.hoisted(() => ({ refused: new Set<string>() }));
 vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
@@ -66,7 +67,7 @@ spec('BLUE-05', 'saves a frame with its name, author and folder', async () => {
   const again = await save({ frame: sc.frame, name: 'Terrace', author: 'Mei', folder: null });
   expect(again.id).not.toBe(record.id);
 
-  expect(await saveBlueprint({ frame: { ...sc.frame, w: 40 }, name: 'Wide', author: 'Mei', folder: null })).toBe('too-big');
+  expect(await saveBlueprint({ frame: { ...sc.frame, w: BLUEPRINT_MAX_SIDE + 8 }, name: 'Wide', author: 'Mei', folder: null })).toBe('too-big');
   expect(editor.lib().records()).toHaveLength(2);
 });
 
@@ -80,7 +81,7 @@ spec('BLUE-05', 'the last author used is offered next time', async () => {
   expect(lastBlueprintAuthor()).toBeNull();
 });
 
-spec('BLUE-12', 'a frame holding another author\'s placement names them as 改编自, and an adaptation keeps the first original', async () => {
+spec('BLUE-12', 'a frame holding another author\'s placement names them as its original author, and an adaptation keeps the first original', async () => {
   const sc = scene();
   open(sc.w);
   const anns = await save({ frame: sc.frame, name: 'Terrace', author: 'Ann', folder: null });
@@ -156,29 +157,29 @@ spec('BLUE-11', 'an exported file imports into its folder, and a blueprint alrea
   expect(editor.toasts().at(-1)).toMatch(/not a .* blueprint file/);
 });
 
-spec('BLUE-02', 'blueprints.arm arms a card as a press on it does, folds an open explorer as taking a card does, and disarms with no id', async () => {
+spec('BLUE-02', 'blueprints.arm arms a card as a press on it does, folds an open explorer as taking a card does, and disarms with no blueprint named', async () => {
   const sc = scene();
   open(sc.w);
   const terrace = await save({ frame: sc.frame, name: 'Terrace', author: null, folder: null });
-  await ran('blueprints.arm', { id: terrace.id });
+  await ran('blueprints.arm', { blueprint: terrace.id });
   expect(store().blueprint.armed).toBe(terrace.id);
   await ran('blueprints.arm');
   expect(store().blueprint.armed).toBeNull();
 
   unfoldBlueprintLibrary(true);
-  await ran('blueprints.arm', { id: terrace.id });
+  await ran('blueprints.arm', { blueprint: terrace.id });
   expect(explorerUnfolded(store().blueprintStep)).toBe(false);
   expect(store().blueprint.armed).toBe(terrace.id);
 
   // An unknown blueprint, another mode and a frame being drawn arm nothing.
   await ran('blueprints.arm');
-  await refused('blueprints.arm', { id: 'missing' });
-  await refused('blueprints.arm', { id: 7 });
+  await refused('blueprints.arm', { blueprint: 'missing' });
+  await refused('blueprints.arm', { blueprint: 7 });
   store().setEditMode({ mode: 'object' });
-  await refused('blueprints.arm', { id: terrace.id });
+  await refused('blueprints.arm', { blueprint: terrace.id });
   store().setEditMode({ mode: 'blueprint' });
   await ran('blueprints.frame');
-  await refused('blueprints.arm', { id: terrace.id });
+  await refused('blueprints.arm', { blueprint: terrace.id });
   expect(store().blueprint.armed).toBeNull();
 });
 

@@ -5,6 +5,7 @@
     "en": "Research Telescope",
     "zh": "研学望远镜",
     "ja": "調査用望遠鏡",
+    "ko": "탐구 망원경",
     "ru": "Телескоп учёного",
     "fr": "Télescope de recherche",
     "th": "กล้องส่องทางไกลการวิจัย",
@@ -13,7 +14,7 @@
   "icon": "decoration-research-telescope",
   "width": 1,
   "height": 1,
-  "loadValue": 168.6,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "shopPrice": {
+    "amount": 250,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

@@ -16,6 +16,7 @@ import { buildObjectOccupancy } from '../../../state/object-geometry';
 import { getCatalogItem } from '../../../state/catalog';
 import type { MacroCoord } from '../../../core/model/types';
 import { resetStore } from '../../_support/store';
+import { translateFor } from '../../../i18n/context';
 
 const FENCE = 'outdoor-rustic-wooden-fence';
 const ROSE = 'flower-rose';
@@ -64,7 +65,7 @@ describe('a Paint preview in a nearly full region', () => {
     const { shown, laid, toasts } = previewAndRelease(w, FENCE, 'rect', { x: a.x + 2, y: a.y + 11 }, { x: a.x + 6, y: a.y + 14 });
     expect(laid).toHaveLength(room(FENCE));
     expect(shown).toEqual(laid);
-    expect(toasts).toEqual([`${14 - room(FENCE)} spots could not take an item and were skipped`]);
+    expect(toasts).toEqual([translateFor('en', 'objects.paint_skipped', { n: 14 - room(FENCE) })]);
   });
 
   spec('EDIT-65', 'a circle of a joining fence shows only the pieces its release lays', () => {

@@ -3,7 +3,7 @@ import type { CatalogModel, ModelPart } from '../../../config/catalog/model-spec
 import { decodeModel, encodeModels, meshTable } from '../../../config/catalog/model-codec';
 import { loadModels } from '../../../config/catalog/models';
 import { fenceShapesOf } from '../../../core/model/fence-joins';
-import { joinsSameItem, joinsSidesOnly } from '../../../core/model/traits';
+import { joinFamily, joinReach } from '../../../core/model/traits';
 import { getKnownItems } from '../../../state/catalog';
 import { getJoinShape } from '../../../view/map3d/models/registry';
 
@@ -47,14 +47,14 @@ describe("a fence's joined shapes in its sidecar", () => {
     expect(close(fence, decoded)).toBe(true);
   });
 
-  it('are all there for every fence that joins its neighbours', async () => {
-    const fences = getKnownItems().filter(joinsSameItem);
-    await loadModels(fences.map((item) => item.id));
-    const lacking = fences.filter((item) => !fenceShapesOf(joinsSidesOnly(item)).every((shape) => {
+  it('are all there for every member of a join family', async () => {
+    const members = getKnownItems().filter((item) => joinFamily(item) !== undefined);
+    await loadModels(members.map((item) => item.id));
+    const lacking = members.filter((item) => !fenceShapesOf(joinReach(item)!).every((shape) => {
       const parts = getJoinShape(item.id, shape)?.parts;
       return parts && parts.length > 0 && parts.every(Boolean);
     }));
-    expect(fences.length).toBeGreaterThan(0);
+    expect(members.length).toBeGreaterThan(0);
     expect(lacking.map((item) => item.id)).toEqual([]);
   });
 

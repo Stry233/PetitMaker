@@ -87,6 +87,11 @@ export function narrowToCatalog(sel: readonly BlockRef[], state: GridState, cata
   return selectedObjectIds(sel).filter((id) => state.objects.get(id)?.catalogId === catalogId).map((id) => ({ kind: 'object', id }));
 }
 
+/** The selection's objects less those of one catalog item, in order. */
+export function withoutCatalog(sel: readonly BlockRef[], state: GridState, catalogId: string): BlockRef[] {
+  return selectedObjectIds(sel).filter((id) => state.objects.get(id)?.catalogId !== catalogId).map((id) => ({ kind: 'object', id }));
+}
+
 /** What a plural selection holds: its members, its kinds by count (most first) and its load. */
 interface GroupSummary {
   count: number;

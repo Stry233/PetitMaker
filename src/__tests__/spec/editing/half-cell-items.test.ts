@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { TerrainType, world, type SpecWorld } from '../_world';
-import { Pointer, dragObject, objectsOf, pointAt } from './_editing';
+import { Pointer, dragCopy, dragObject, objectsOf, pointAt } from './_editing';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
@@ -101,6 +101,14 @@ describe('items with a half-cell side', () => {
     const o = w.object(id)!;
     expect(dragObject(w, [id], id, pointAt(o.position.x + 0.5, o.position.y + 0.5), pointAt(o.position.x + 3.5, o.position.y + 2.5))).toBeNull();
     expect(w.object(id)).toMatchObject({ position: { x: at.x + 4.5, y: at.y + 3 }, rotation: 90 });
+  });
+
+  spec('EDIT-60', 'a Ctrl+drag copy of one lands as far from it as the pointer travelled', () => {
+    const w = world();
+    const at = w.openGround(10, 8);
+    const id = placeAt(w, HALF, { x: at.x + 1, y: at.y + 1 });
+    expect(dragCopy(w, [id], id, pointAt(at.x + 1.5, at.y + 1.5), pointAt(at.x + 4.5, at.y + 3.5))).toBeNull();
+    expect(objectsOf(w, HALF).map((o) => o.position)).toEqual([{ x: at.x + 1, y: at.y + 1 }, { x: at.x + 4, y: at.y + 3 }]);
   });
 
   spec('EDIT-84', 'a placed one turns in place, its footprint turning with it', () => {

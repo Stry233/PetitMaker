@@ -54,20 +54,6 @@ export function drawnRow(row: string): string {
 }
 
 /**
- * The rows of a drawing whose length differs from the commonest, as a sentence naming them, or null
- * when every row is as long as the others.
- */
-export function raggedRows(rows: readonly string[]): string | null {
-  const lengths = rows.map((row) => [...row].length);
-  const seen = new Map<number, number>();
-  for (const n of lengths) seen.set(n, (seen.get(n) ?? 0) + 1);
-  if (seen.size < 2) return null;
-  const usual = [...seen].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]![0];
-  const off = lengths.flatMap((n, i) => (n === usual ? [] : [`row ${i + 1} is ${n}`])).slice(0, 8);
-  return `${off.join(', ')} long where the others are ${usual}`;
-}
-
-/**
  * The cells a shape drawn as rows of text marks, its top-left cell at x1,y1 (or x,y): every
  * character but "." and a space is a cell, or a square of `scale` cells on a side. Empty where the
  * input draws nothing or names no corner.
@@ -164,18 +150,86 @@ export function callFootprint(input: Record<string, unknown> | undefined): CellB
 }
 
 /** The smallest box holding every one of `boxes`, or undefined where there are none. */
-function unionBox(boxes: readonly (CellBox | undefined)[]): CellBox | undefined {
+export function unionBox(boxes: readonly (CellBox | undefined)[]): CellBox | undefined {
   return cellBox(rectsBounds(boxes.flatMap((b) => (b ? [{ x: b.origin.x, y: b.origin.y, w: b.width, h: b.height }] : []))));
 }
 
-/** What a job's record pictures: its painted region, else the union of its writes' footprints;
- *  undefined where neither names a place. */
-export function jobFootprint(job: {
-  region?: { x1: number; y1: number; x2: number; y2: number } | undefined;
-  ops: readonly { isRead: boolean; footprint?: CellBox | undefined }[];
-}): CellBox | undefined {
-  if (job.region) return boxOf(job.region.x1, job.region.y1, job.region.x2, job.region.y2);
-  return unionBox(job.ops.filter((op) => !op.isRead).map((op) => op.footprint));
+/** A job's place: the cells its calls changed on the map and that still stand, with those of
+ *  `helpers` still at work, as their box; undefined where nothing it changed stands. */
+export function jobFootprint(
+  job: { ops: readonly { changed?: CellBox | undefined }[] },
+  helpers: readonly { ops: readonly { changed?: CellBox | undefined }[] }[] = [],
+): CellBox | undefined {
+  return unionBox([job, ...helpers].flatMap((worker) => worker.ops.map((op) => op.changed)));
+}
+
+/** The share of the ground a job's calls touched that the part its picture frames holds at least. */
+const FOCUS_SHARE = 0.6;
+/** A stretch of the place is thin where the ground touched in each of its rows or columns is at most this share of the densest stretch's. */
+const FOCUS_THIN = 1 / 3;
+/** A reach is left out of the picture only where what stays is at most this share of the place's length that way. */
+const FOCUS_PAYS = 0.5;
+
+interface Span { from: number; to: number }
+
+/** The run of `spans` left once thin stretches are peeled off its two ends, the thinner end first,
+ *  for as long as what was peeled weighs at most `spare`. A span's weight lies evenly along it. */
+function denseRun(spans: readonly (Span & { weight: number })[], spare: number): Span {
+  const edges = [...new Set(spans.flatMap((s) => [s.from, s.to]))].sort((a, b) => a - b);
+  const stretches = edges.slice(0, -1).map((from, i) => {
+    const to = edges[i + 1]!;
+    const weight = spans.reduce((sum, s) => sum + (s.weight * Math.max(0, Math.min(to, s.to) - Math.max(from, s.from))) / (s.to - s.from), 0);
+    return { from, to, weight, density: weight / (to - from) };
+  });
+  const thin = FOCUS_THIN * Math.max(...stretches.map((s) => s.density));
+  let lo = 0, hi = stretches.length - 1, left = spare;
+  while (lo < hi) {
+    const head = stretches[lo]!, tail = stretches[hi]!;
+    const peels = (s: { weight: number; density: number }): boolean => s.density <= thin && s.weight <= left;
+    if (peels(head) && (!peels(tail) || head.density <= tail.density)) { left -= head.weight; lo++; }
+    else if (peels(tail)) { left -= tail.weight; hi--; }
+    else break;
+  }
+  return { from: stretches[lo]!.from, to: stretches[hi]!.to };
+}
+
+/**
+ * The part of a job's place a picture frames: the whole place, or, where a thin reach runs far from
+ * where the work is dense (a lane from a yard to the shore), the dense part alone. Each call counts
+ * by the ground its change covers, the cells of its box; a reach is left out only where it is thin
+ * beside the rest, what stays holds `FOCUS_SHARE` of that ground, and leaving it out at least halves
+ * the place that way. Two sites of like weight therefore stay one place.
+ */
+export function jobFocus(
+  job: { ops: readonly { changed?: CellBox | undefined }[] },
+  helpers: readonly { ops: readonly { changed?: CellBox | undefined }[] }[] = [],
+): CellBox | undefined {
+  const boxes = [job, ...helpers].flatMap((worker) => worker.ops.flatMap((op) => (op.changed ? [op.changed] : [])));
+  const whole = unionBox(boxes);
+  if (!whole || boxes.length < 2) return whole;
+  const ground = boxes.reduce((sum, b) => sum + b.width * b.height, 0);
+  const spare = (1 - FOCUS_SHARE) * ground;
+  const across: Span = { from: whole.origin.x, to: whole.origin.x + whole.width };
+  const down: Span = { from: whole.origin.y, to: whole.origin.y + whole.height };
+  const shared = (a: Span, b: Span): number => Math.max(0, Math.min(a.to, b.to) - Math.max(a.from, b.from));
+  const spanX = (b: CellBox): Span => ({ from: b.origin.x, to: b.origin.x + b.width });
+  const spanY = (b: CellBox): Span => ({ from: b.origin.y, to: b.origin.y + b.height });
+  /** What stays along one axis, counting of each box only what lies inside `band` on the other. */
+  const kept = (along: (b: CellBox) => Span, other: (b: CellBox) => Span, band: Span, full: Span): Span => {
+    const spans = boxes.flatMap((b) => {
+      const span = along(b), within = shared(other(b), band);
+      return within > 0 ? [{ ...span, weight: (span.to - span.from) * within }] : [];
+    });
+    const run = denseRun(spans, spare);
+    return run.to - run.from <= FOCUS_PAYS * (full.to - full.from) ? run : full;
+  };
+  // The longer way first: a reach is long, and what is left decides the other way.
+  let x = across, y = down;
+  if (whole.height >= whole.width) { y = kept(spanY, spanX, across, down); x = kept(spanX, spanY, y, across); }
+  else { x = kept(spanX, spanY, down, across); y = kept(spanY, spanX, x, down); }
+  const held = boxes.reduce((sum, b) => sum + shared(spanX(b), x) * shared(spanY(b), y), 0);
+  if (held < FOCUS_SHARE * ground) return whole;
+  return { origin: { x: x.from, y: y.from }, width: x.to - x.from, height: y.to - y.from };
 }
 
 /* ── the two spellings as schema fields ──────────────────────────────── */
@@ -185,7 +239,7 @@ export const corners = { x1: req(int()), y1: req(int()), x2: req(int()), y2: req
 export const cellItem = obj({ x: req(int()), y: req(int()) });
 export const nearPoint = obj({ x: int(), y: int() }, { description: 'Nested alternative to nearX/nearY.' });
 /** The edge-cut styles a shaping tool rounds its edges with. */
-export const SMOOTH_STYLES = ['round', 'rect'] as const;
+const SMOOTH_STYLES = ['round', 'rect'] as const;
 /** The corner trim styles `trim_corner` lays. */
 export const TRIM_STYLES = ['square', 'fan', 'tri', 'empty'] as const;
 /** The terrains `paint_terrain` lays. */

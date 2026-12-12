@@ -1,4 +1,4 @@
-// Written by scripts/internal/catalog/import-game-items.mts from its selection file; do not edit by hand.
+// Generated from the catalog's item selection, in selection order; do not edit by hand.
 import type { CatalogItem } from '../../../core/model/types';
 import fixture_carved_wooden_screen from './fixture-carved-wooden-screen.json';
 import fixture_golden_bamboo_screen from './fixture-golden-bamboo-screen.json';

@@ -1,0 +1,38 @@
+{
+  "id": "tree-fir-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Fir Sapling",
+    "zh": "杉树苗",
+    "ja": "スギの苗木",
+    "ko": "삼나무 묘목",
+    "ru": "Росток ёлки",
+    "th": "ต้นกล้าเฟอร์",
+    "id": "Fir Sapling",
+    "fr": "Pousse de cèdre"
+  },
+  "icon": "tree-fir-sapling",
+  "iconColor": "#606b4a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-fir",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

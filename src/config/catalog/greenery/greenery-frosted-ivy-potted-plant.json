@@ -5,6 +5,7 @@
     "en": "Frosted Ivy Potted Plant",
     "zh": "雪漫绿萝盆栽",
     "ja": "雪化粧のポトスの鉢植え",
+    "ko": "눈 덮인 스킨답서스 화분",
     "ru": "Снежный эпипремнум в горшке",
     "fr": "Pot de lierre givré",
     "th": "กระถางพลูด่างหินอ่อน",
@@ -13,7 +14,7 @@
   "icon": "greenery-frosted-ivy-potted-plant",
   "width": 1,
   "height": 1,
-  "loadValue": 108,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

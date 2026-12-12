@@ -5,6 +5,7 @@
     "en": "Grainharvester's Streetlamp",
     "zh": "拾穗路灯",
     "ja": "ハーベストの街灯",
+    "ko": "이삭 가로등",
     "ru": "Фонарь «Сбор урожая»",
     "fr": "Réverbère du moissonneur",
     "th": "ไฟถนนเก็บเกี่ยวรวงข้าว",
@@ -13,7 +14,7 @@
   "icon": "decoration-grainharvesters-streetlamp",
   "width": 1,
   "height": 1,
-  "loadValue": 217.2,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

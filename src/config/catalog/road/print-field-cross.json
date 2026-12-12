@@ -5,11 +5,12 @@
   "name": {
     "en": "Green Pitch Cross Decal",
     "zh": "绿茵交叉印花",
-    "ja": "グリーンフィールド・クロスプリント",
-    "ru": "Принт «Зелёные перекрёстные линии»",
-    "th": "ลายพิมพ์ไขว้เขียวขจี",
-    "id": "Motif Silang Padang Hijau",
-    "fr": "Imprimé croix de terrain de football"
+    "ja": "グリーンピッチの十字ライン",
+    "ko": "푸른 잔디 교차 무늬",
+    "ru": "Паттерн «Зелёные перекрёстные линии»",
+    "th": "ลายไขว้เขียวขจี",
+    "id": "Green Pitch Cross Decal",
+    "fr": "Motif croix de terrain de football"
   },
   "color": "#f0eedb",
   "width": 1,
@@ -31,5 +32,17 @@
     "image": "print-field-cross",
     "repeat": 1
   },
-  "strokeConnections": 15
+  "strokeConnections": 15,
+  "aliases": [
+    "グリーンフィールド・クロスプリント",
+    "Принт «Зелёные перекрёстные линии»",
+    "ลายพิมพ์ไขว้เขียวขจี",
+    "Motif Silang Padang Hijau",
+    "Imprimé croix de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-field"
+  }
 }

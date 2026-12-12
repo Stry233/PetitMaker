@@ -5,6 +5,7 @@
     "en": "Pink Long Sofa",
     "zh": "粉绘沙发长椅",
     "ja": "ピンクのロングソファ",
+    "ko": "분홍빛 채색 소파 벤치",
     "ru": "Розовая скамья с подушками",
     "fr": "Canapé long rose",
     "th": "โซฟายาวสีชมพู",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "bench"
+  },
+  "shopPrice": {
+    "amount": 540,
+    "currency": "dough"
   },
   "mainColors": [
     "pink"

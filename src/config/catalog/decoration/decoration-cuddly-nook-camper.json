@@ -5,6 +5,7 @@
     "en": "Cuddly Nook Camper",
     "zh": "毛绒偶憩旅行车",
     "ja": "憩いのふわもこワゴン",
+    "ko": "폭신 솜인형 쉼터 여행차",
     "ru": "Кемпер «Плюшевый уют»",
     "fr": "Caravane coin douillet",
     "th": "รถบ้านตุ๊กตาขนฟูนุ่มสบาย",
@@ -13,7 +14,7 @@
   "icon": "decoration-cuddly-nook-camper",
   "width": 2,
   "height": 1,
-  "loadValue": 147,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

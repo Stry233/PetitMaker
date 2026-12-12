@@ -5,6 +5,7 @@
     "en": "Retro Block Arch Bridge",
     "zh": "复古街区拱桥",
     "ja": "レトロな街のアーチ橋",
+    "ko": "레트로 거리의 아치교",
     "ru": "Арочный мост старого квартала",
     "th": "สะพานโค้งย่านย้อนยุค",
     "id": "Retro Block Arch Bridge",
@@ -19,7 +20,7 @@
   "icon": "bridge-retro-arch",
   "width": 2,
   "height": 1,
-  "loadValue": 168,
+  "loadValue": 175,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

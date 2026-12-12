@@ -38,7 +38,7 @@ const welcome: HelpScene = {
       hand.strip(0, { capKey: 'help.fig.welcome_2', pointer: 'clickable', dur: 650 }),
       { press: true, strip: 0, dur: 240, on: (c) => armItem(c, CABIN2) },
       // The cabin is one per map, so placing it puts its card down (EDIT-52).
-      ...placeThrough(hand, form, [[67.5, 115.5, { press: false, pointer: 'place', dur: 900 }]], { dur: 240 }, {
+      ...placeThrough(hand, form, [[67.5, 116.5, { press: false, pointer: 'place', dur: 900 }]], { dur: 240 }, {
         strip: null, capKey: 'help.fig.welcome_3', checklist: true, dur: 2200,
       }),
     ];

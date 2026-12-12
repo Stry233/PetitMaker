@@ -6,6 +6,11 @@ import { PROVIDER_ROSTER } from './setup-parts';
 
 export interface RowFace { id: ProviderId | null; name: string; sub: string; dim: boolean }
 
+/** The provider a key's shape names, or null while the shape names none or more than one. */
+function shapedProvider(shape: KeyShape): ProviderId | null {
+  return shape === 'empty' || shape === 'partial' || shape === 'ambiguous' || shape === 'unknown' ? null : shape;
+}
+
 /** Derives the provider row's identity, status copy and emphasis from setup state. */
 export function rowFace(a: {
   t: Translate; shape: KeyShape; pinned: ProviderId | null; checking: boolean;
@@ -13,8 +18,7 @@ export function rowFace(a: {
 }): RowFace {
   const { t, shape, pinned, checking, refused } = a;
   if (refused) {
-    const id = pinned ?? (typeof shape === 'string' && shape !== 'ambiguous' && shape !== 'partial'
-      && shape !== 'unknown' && shape !== 'empty' ? shape : null);
+    const id = pinned ?? shapedProvider(shape);
     return {
       id,
       name: id ? providerName(id, t) : t('agent.setup_row_provider'),
@@ -39,12 +43,13 @@ export function rowFace(a: {
       dim: false,
     };
   }
-  if (shape === 'empty' || shape === 'partial' || shape === 'unknown') {
+  const shaped = shapedProvider(shape);
+  if (shaped === null) {
     return { id: null, name: t('agent.setup_row_any'), sub: t('agent.setup_row_any_sub'), dim: true };
   }
   return {
-    id: shape,
-    name: providerName(shape, t),
+    id: shaped,
+    name: providerName(shaped, t),
     sub: t(checking ? 'agent.setup_row_checking' : 'agent.setup_row_sofar'),
     dim: false,
   };
@@ -63,9 +68,8 @@ export function noteLine(a: {
     return { text: t('agent.setup_note_ambiguous_wait'), danger: false };
   }
   if (pinned && checking) return { text: t('agent.setup_note_pinned_checking', { name: providerName(pinned, t) }), danger: false };
-  if (shape !== 'empty' && shape !== 'partial' && shape !== 'unknown' && checking) {
-    return { text: t('agent.setup_note_shaped', { name: providerName(shape, t) }), danger: false };
-  }
+  const shaped = shapedProvider(shape);
+  if (shaped !== null && checking) return { text: t('agent.setup_note_shaped', { name: providerName(shaped, t) }), danger: false };
   if (!typing) return held ? { text: t('agent.setup_note_replaces'), danger: false } : null;
   if (shape === 'partial') return { text: t('agent.setup_note_partial'), danger: false };
   if (shape === 'unknown') return { text: t('agent.setup_note_unknown'), danger: false };
@@ -113,7 +117,7 @@ export function rosterItems(t: Translate, shape: KeyShape, pinned: boolean, regi
   return items;
 }
 
-/** Returns the endpoint host for desk metadata, or an empty string while the address is incomplete. */
+/** Returns the endpoint host for the status card's fact, or an empty string while the address is incomplete. */
 export function urlHost(raw: string): string {
   try { return new URL(raw.trim()).host; } catch { return ''; }
 }

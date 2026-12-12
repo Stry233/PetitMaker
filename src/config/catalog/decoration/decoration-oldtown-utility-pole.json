@@ -5,6 +5,7 @@
     "en": "Oldtown Utility Pole",
     "zh": "旧时街区电线杆",
     "ja": "旧市街の電柱",
+    "ko": "옛 거리 전봇대",
     "ru": "Ретро-столб электропередач",
     "fr": "Poteau électrique vieille ville",
     "th": "เสาไฟย่านเมืองเก่า",
@@ -13,7 +14,7 @@
   "icon": "decoration-oldtown-utility-pole",
   "width": 1,
   "height": 1,
-  "loadValue": 223.8,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "street-fixture"
+  },
+  "shopPrice": {
+    "amount": 350,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

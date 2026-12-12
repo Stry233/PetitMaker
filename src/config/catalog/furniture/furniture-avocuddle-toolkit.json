@@ -4,11 +4,12 @@
   "name": {
     "en": "Avocuddle Toolkit",
     "zh": "果果乐工具组",
-    "ja": "実だくさんの道具セット",
-    "ru": "Набор инструментов «Фруктовая фиеста»",
+    "ja": "トロピカるんるん道具セット",
+    "ko": "아보팡 공구 세트",
+    "ru": "Набор инструментов «Авокадовость»",
     "fr": "Boîte à outils avocâlin",
     "th": "ชุดเครื่องมือผลไม้หรรษา",
-    "id": "Avo Fun Toolkit"
+    "id": "Avocuddle Toolkit"
   },
   "icon": "furniture-avocuddle-toolkit",
   "width": 1,
@@ -44,6 +45,11 @@
     "part": "crate",
     "series": "avocuddle"
   },
+  "aliases": [
+    "実だくさんの道具セット",
+    "Набор инструментов «Фруктовая фиеста»",
+    "Avo Fun Toolkit"
+  ],
   "mainColors": [
     "orange"
   ],

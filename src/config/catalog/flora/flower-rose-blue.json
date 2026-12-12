@@ -5,6 +5,7 @@
     "en": "Blue Mooncycle Rose",
     "zh": "蓝月季",
     "ja": "青いコウシンバラ",
+    "ko": "파란 월계화",
     "ru": "Синяя чайная роза",
     "th": "กุหลาบจันทราสีน้ำเงิน",
     "id": "Blue Mooncycle Rose",
@@ -31,6 +32,10 @@
   "plant": {
     "species": "flower-rose",
     "colorFamily": "blue"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "blue",

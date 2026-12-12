@@ -8,23 +8,17 @@ import { useEffect, useMemo, useRef } from 'react';
 import type { PanelView } from '../../../agent/panel';
 import { host } from '../../../editor/host/host';
 import { pressCommand } from '../../../editor/commands/run';
-import { regionBounds, type RegionBounds } from '../../../core/grid/rect';
+import { regionBounds } from '../../../core/grid/rect';
 import { useEditorStore } from '../../../state/store';
 import { paintsRegion, regionOf } from '../../../state/editing/region';
 import { amplitude, seconds } from '../../design/motion';
-import { RegionVignette } from '../composer/region-chip';
 import type { PanelRegionProps } from '../panel-shell-props';
-
-/** Renders the live region at the requested thumbnail size. */
-function regionShot(bounds: RegionBounds, width: number, height: number) {
-  return <RegionVignette bounds={bounds} width={width} height={height} />;
-}
 
 const markRegion = (): void => pressCommand('assistant.region_marking');
 const clearRegion = (): void => pressCommand('assistant.region_clear');
 
 export function usePanelRegion(view: PanelView) {
-  // The assistant's region is both what the panel outlines and the agent's write boundary.
+  // The assistant's region is what the panel outlines and the boundary the next order takes.
   const region = useEditorStore((s) => regionOf(s, 'agent'));
   const liveRegion = useMemo(() => regionBounds(region), [region]);
 
@@ -37,9 +31,9 @@ export function usePanelRegion(view: PanelView) {
   useEffect(() => {
     if (blockedCallId === undefined || pulsed.current === blockedCallId) return;
     pulsed.current = blockedCallId;
-    host.buildableRegion.pulse(seconds('panel.region.pulse') * 1000, amplitude('panel.region.pulse') ?? 0);
+    host.buildableRegion.pulse(seconds('panel.region.pulse') * 1000, amplitude('panel.region.pulse'));
   }, [blockedCallId]);
 
   const group: PanelRegionProps = { bounds: liveRegion, marking: armedHere, onMarkRegion: markRegion, onClearRegion: clearRegion };
-  return { region: group, regionShot };
+  return { region: group };
 }

@@ -4,7 +4,8 @@
   "name": {
     "en": "Bamboo Stream Water Feature",
     "zh": "竹涧流水台",
-    "ja": "タケの流水台",
+    "ja": "竹の流水台",
+    "ko": "대나무 계곡 유수대",
     "ru": "Бамбуковый фонтанчик",
     "fr": "Fontaine en bambou",
     "th": "น้ำตกไม้ไผ่",
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "fountain"
   },
+  "aliases": [
+    "タケの流水台"
+  ],
   "mainColors": [
     "green"
   ],

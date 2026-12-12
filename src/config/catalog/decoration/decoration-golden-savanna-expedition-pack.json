@@ -5,6 +5,7 @@
     "en": "Golden Savanna Expedition Pack",
     "zh": "落日原探险包",
     "ja": "夕焼け大地の探検バッグ",
+    "ko": "노을 평원 탐험 가방",
     "ru": "Экспедиционный набор «Золотая саванна»",
     "fr": "Pack d'exploration savane dorée",
     "th": "แพ็กผจญภัยทุ่งตะวันรอน",
@@ -13,7 +14,7 @@
   "icon": "decoration-golden-savanna-expedition-pack",
   "width": 1,
   "height": 1,
-  "loadValue": 168.6,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

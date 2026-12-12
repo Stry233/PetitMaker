@@ -5,6 +5,7 @@
     "en": "Retro Orange Fridge",
     "zh": "橘黄复古冰箱",
     "ja": "レトロなオレンジの冷蔵庫",
+    "ko": "오렌지 레트로 냉장고",
     "ru": "Оранжевый ретро-холодильник",
     "fr": "Réfrigérateur orange rétro",
     "th": "ตู้เย็นส้มวินเทจ",
@@ -13,7 +14,7 @@
   "icon": "utility-retro-orange-fridge",
   "width": 1,
   "height": 1,
-  "loadValue": 149.4,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

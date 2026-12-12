@@ -5,6 +5,7 @@
     "en": "Stop Info Board",
     "zh": "框式车站信息牌",
     "ja": "駅の案内板",
+    "ko": "프레임형 정거장 안내판",
     "ru": "Инфостенд станции",
     "fr": "Panneau d'informations de la gare",
     "th": "ป้ายข้อมูลสถานีแบบมีกรอบ",
@@ -13,7 +14,7 @@
   "icon": "decoration-stop-info-board",
   "width": 1,
   "height": 1,
-  "loadValue": 148.2,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "sign"
+  },
+  "shopPrice": {
+    "amount": 350,
+    "currency": "dough"
   },
   "mainColors": [
     "blue",

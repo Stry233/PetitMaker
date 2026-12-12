@@ -4,7 +4,8 @@
   "name": {
     "en": "Simple Rattan Cushion",
     "zh": "简单藤编蒲团",
-    "ja": "シンプルな籐編みクッション",
+    "ja": "シンプルなラタンクッション",
+    "ko": "심플한 라탄 방석",
     "ru": "Простая подушка из ротанга",
     "fr": "Coussin de méditation en rotin simple",
     "th": "เบาะรองนั่งหวายสานแบบเรียบง่าย",
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "seat"
+  },
+  "aliases": [
+    "シンプルな籐編みクッション"
+  ],
+  "shopPrice": {
+    "amount": 400,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

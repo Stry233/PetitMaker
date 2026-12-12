@@ -5,6 +5,7 @@
     "en": "Radiant Star Jar",
     "zh": "灿烂星灯瓶",
     "ja": "輝く星のライトボトル",
+    "ko": "찬란한 별 보틀 무드등",
     "ru": "Звёздная лампа-бутылка",
     "fr": "Bocal étoile radieuse",
     "th": "ขวดโคมไฟประกายดาว",
@@ -13,7 +14,7 @@
   "icon": "decoration-radiant-star-jar",
   "width": 1,
   "height": 1,
-  "loadValue": 150.6,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

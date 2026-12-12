@@ -5,6 +5,7 @@
     "en": "Daisy Grandfather Clock",
     "zh": "小雏菊落地钟",
     "ja": "デイジーの柱時計",
+    "ko": "데이지 괘종시계",
     "ru": "Напольные часы «Маргаритка»",
     "fr": "Horloge de grand-père marguerite",
     "th": "นาฬิกาตั้งพื้นเดซี่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "ornament",
     "series": "daisy"
+  },
+  "shopPrice": {
+    "amount": 700,
+    "currency": "footprint"
   },
   "mainColors": [
     "green",

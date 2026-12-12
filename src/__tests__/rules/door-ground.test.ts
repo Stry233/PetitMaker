@@ -129,13 +129,13 @@ describe('V-PLACE-DOOR', () => {
     const state = plateau();
     const exec = makeExecutor(state);
     expect(exec.execute(placeCmd(cabin(0))).success).toBe(true);
-    // The door side is y = 16: terrain row 17 starts 0.5 out, row 18 1.5 out, row 19 2.5 out.
+    // The door side is y = 17: terrain row 18 starts 0.5 out, row 19 1.5 out, row 20 2.5 out.
     const ids = (cmd: Parameters<typeof exec.execute>[0]) => exec.execute(cmd).errors.map((e) => e.ruleId);
-    expect(ids(eraseCmd([{ x: 14, y: 17 }]))).toEqual(['V-PLACE-DOOR']);
-    expect(ids(paintCmd([{ x: 14, y: 18 }], TerrainType.Mountain, 2))).toContain('V-PLACE-DOOR');
-    expect(ids(paintCmd([{ x: 14, y: 18 }], TerrainType.Water, 1))).toContain('V-PLACE-DOOR');
-    expect(exec.execute(eraseCmd([{ x: 14, y: 18 }])).success).toBe(true);
-    expect(exec.execute(paintCmd([{ x: 14, y: 19 }], TerrainType.Mountain, 2)).success).toBe(true);
+    expect(ids(eraseCmd([{ x: 14, y: 18 }]))).toEqual(['V-PLACE-DOOR']);
+    expect(ids(paintCmd([{ x: 14, y: 19 }], TerrainType.Mountain, 2))).toContain('V-PLACE-DOOR');
+    expect(ids(paintCmd([{ x: 14, y: 19 }], TerrainType.Water, 1))).toContain('V-PLACE-DOOR');
+    expect(exec.execute(eraseCmd([{ x: 14, y: 19 }])).success).toBe(true);
+    expect(exec.execute(paintCmd([{ x: 14, y: 20 }], TerrainType.Mountain, 2)).success).toBe(true);
 
     // A map saved with a door at a cliff decodes as saved (the load's repair settles it), and an
     // edit near that door is refused while it leaves the doorstep broken.
@@ -145,7 +145,7 @@ describe('V-PLACE-DOOR', () => {
     const restored = deserialize(serialize(old), old.template);
     expect(restored.objects.get('cabin-0')).toEqual(cabin(0));
     expect(refusals(restored, cabin(0))).toContain('V-PLACE-DOOR');
-    expect(createDefaultRegistry().validatePreCommand(paintCmd([{ x: 15, y: 18 }], TerrainType.Water, 1), restored).map((e) => e.ruleId)).toEqual(['V-PLACE-DOOR']);
+    expect(createDefaultRegistry().validatePreCommand(paintCmd([{ x: 15, y: 19 }], TerrainType.Water, 1), restored).map((e) => e.ruleId)).toEqual(['V-PLACE-DOOR']);
   });
 
   it('holds in the planet editor: a ground edit may not turn the doorstep to sea', () => {
@@ -153,9 +153,9 @@ describe('V-PLACE-DOOR', () => {
     const exec = makeExecutor(state, createPlanetRegistry());
     expect(exec.execute(placeCmd(cabin(0, 0))).success).toBe(true);
     const toSea = (x: number, y: number) => ({ ...eraseCmd([{ x, y }]), ground: CellZone.Void as const });
-    expect(exec.execute(toSea(14, 17)).errors.map((e) => e.ruleId)).toEqual(['V-PLACE-DOOR']);
-    expect(exec.execute(toSea(14, 18)).success).toBe(true);
-    setZone(state, 20, 21, CellZone.Void);
+    expect(exec.execute(toSea(14, 18)).errors.map((e) => e.ruleId)).toEqual(['V-PLACE-DOOR']);
+    expect(exec.execute(toSea(14, 19)).success).toBe(true);
+    setZone(state, 20, 22, CellZone.Void);
     expect(refusals(state, cabin(0, 0, { x: 18, y: 16 }), createPlanetRegistry())).toContain('V-PLACE-DOOR');
   });
 });

@@ -5,10 +5,11 @@
     "en": "Amberfall Yellow Gems",
     "zh": "千珀晶矿黄",
     "ja": "アンバーフォールの水晶・イエロー",
+    "ko": "노란 천호박 수정 광석",
     "ru": "Жёлтый переливчатый кристалл",
-    "fr": "Gemmes jaunes brutes Ambre millénaire",
+    "fr": "Gemmes jaunes brutes ambre millénaire",
     "th": "ผลึกแร่แอมเบอร์ฟอลล์สีเหลือง",
-    "id": "Amberfall Rough Yellow Gemstones"
+    "id": "Amberfall Yellow Gems"
   },
   "icon": "decoration-amberfall-yellow-gems",
   "width": 1,
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Amberfall Rough Yellow Gemstones"
+  ],
   "mainColors": [
     "blue"
   ]

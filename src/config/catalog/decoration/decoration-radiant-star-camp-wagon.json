@@ -5,6 +5,7 @@
     "en": "Radiant Star Camp Wagon",
     "zh": "灿烂星露营推车",
     "ja": "輝く星のキャリーワゴン",
+    "ko": "찬란한 별 캠핑 카트",
     "ru": "Походная тележка «Сияющие звёзды»",
     "fr": "Chariot de campement étoile radieuse",
     "th": "รถเข็นตั้งแคมป์ประกายดาว",
@@ -13,7 +14,7 @@
   "icon": "decoration-radiant-star-camp-wagon",
   "width": 1,
   "height": 1,
-  "loadValue": 198,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

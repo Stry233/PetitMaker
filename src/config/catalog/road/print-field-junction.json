@@ -5,11 +5,12 @@
   "name": {
     "en": "Green Pitch Junction Decal",
     "zh": "绿茵连接印花",
-    "ja": "グリーンフィールド・リンクプリント",
-    "ru": "Принт «Зелёное сплетение»",
-    "th": "ลายพิมพ์เชื่อมต่อเขียวขจี",
-    "id": "Motif Koneksi Padang Hijau",
-    "fr": "Imprimé jonction de terrain de football"
+    "ja": "グリーンピッチのT字ライン",
+    "ko": "푸른 잔디 연결 무늬",
+    "ru": "Паттерн «Зелёное сплетение»",
+    "th": "ลายเชื่อมต่อเขียวขจี",
+    "id": "Green Pitch Junction Decal",
+    "fr": "Motif jonction de terrain de football"
   },
   "color": "#f0eedb",
   "width": 1,
@@ -31,5 +32,17 @@
     "image": "print-field-junction",
     "repeat": 1
   },
-  "strokeConnections": 7
+  "strokeConnections": 7,
+  "aliases": [
+    "グリーンフィールド・リンクプリント",
+    "Принт «Зелёное сплетение»",
+    "ลายพิมพ์เชื่อมต่อเขียวขจี",
+    "Motif Koneksi Padang Hijau",
+    "Imprimé jonction de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-field"
+  }
 }

@@ -5,15 +5,16 @@
     "en": "Two-Tone Potted Bellflowers",
     "zh": "双色风铃草盆栽",
     "ja": "2色のフウリンソウの鉢植え",
+    "ko": "투톤 초롱꽃 화분",
     "ru": "Двухцветная композиция из колокольчиков",
     "fr": "Pot de campanules deux couleurs",
     "th": "กระถางดอกระฆังสองสี",
-    "id": "Two-Tone Potted Bellflower"
+    "id": "Two-Tone Potted Bellflowers"
   },
   "icon": "greenery-two-tone-potted-bellflowers",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "Two-Tone Potted Bellflower"
+  ],
   "mainColors": [
     "blue"
   ],

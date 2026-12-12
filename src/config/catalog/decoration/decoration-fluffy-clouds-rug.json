@@ -5,6 +5,7 @@
     "en": "Fluffy Clouds Rug",
     "zh": "毛绒天空地毯",
     "ja": "ふわもこ天空のラグ",
+    "ko": "포근구름 러그",
     "ru": "Ковёр «Пушистое облачко»",
     "fr": "Tapis nuages douillets",
     "th": "พรมปุยเมฆ",
@@ -39,6 +40,10 @@
   "furnishing": {
     "part": "rug",
     "series": "fluffy-clouds"
+  },
+  "shopPrice": {
+    "amount": 390,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

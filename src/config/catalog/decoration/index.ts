@@ -1,4 +1,4 @@
-// Written by scripts/internal/catalog/import-game-items.mts from its selection file; do not edit by hand.
+// Generated from the catalog's item selection, in selection order; do not edit by hand.
 import type { CatalogItem } from '../../../core/model/types';
 import decoration_marigold_rug from './decoration-marigold-rug.json';
 import decoration_buttercup_diatomite_bath_mat from './decoration-buttercup-diatomite-bath-mat.json';
@@ -250,6 +250,7 @@ import decoration_greenhouse_growing_bench from './decoration-greenhouse-growing
 import decoration_greenhouse_grow_bed from './decoration-greenhouse-grow-bed.json';
 import decoration_greenhouse_planter_box from './decoration-greenhouse-planter-box.json';
 import decoration_greenhouse_potting_soil_bags from './decoration-greenhouse-potting-soil-bags.json';
+import decoration_farm_scarecrow from './decoration-farm-scarecrow.json';
 
 export const decoration: CatalogItem[] = [
   decoration_marigold_rug,
@@ -502,4 +503,5 @@ export const decoration: CatalogItem[] = [
   decoration_greenhouse_grow_bed,
   decoration_greenhouse_planter_box,
   decoration_greenhouse_potting_soil_bags,
+  decoration_farm_scarecrow,
 ] as CatalogItem[];

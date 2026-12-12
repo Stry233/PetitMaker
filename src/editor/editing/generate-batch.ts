@@ -26,7 +26,7 @@ import {
   stencilFrame, textFitsBox, regionBox, type PlanInputs, type StencilBox, type StencilFillKind, type StencilSource,
 } from '../../tools/generation/stencil';
 import { focusFrame, renderThumbnail } from '../../view/map2d/capture/thumbnail';
-import { clearGenerated, generateCandidate, generateMap, peekCandidate, type Candidate, type Outcome } from '../operations';
+import { clearGenerated, generateCandidate, generateMap, hasRunToClear, peekCandidate, type Candidate, type Outcome } from '../operations';
 import { host } from '../host/host';
 import { currentEditor } from '../session/context';
 import { hasCustomCard } from './custom-card';
@@ -803,15 +803,19 @@ export function landCard(index: number): Promise<CardLanding> {
   return batch ? batch.landCard(index) : Promise.resolve('closed');
 }
 
+/** How a Clear ended: the last run was taken back, no run stands on the map to take back, or no map is open. */
+export type RunClearing = 'cleared' | 'no-run' | 'no-map';
+
 /** Clears the last run, bounded by its region and sparing placements made by hand there, and tells
- *  the batches on show. False with no live map. */
-export function clearLastRun(): boolean {
+ *  the batches on show. A map not generated on since it was opened is left as it is. */
+export function clearLastRun(): RunClearing {
   const kit = currentEditor();
-  if (!kit) return false;
+  if (!kit) return 'no-map';
+  if (!hasRunToClear(kit.state)) return 'no-run';
   clearGenerated(kit, { region: null });
   host.resync();
   for (const batch of [...onShow]) batch.runCleared();
-  return true;
+  return 'cleared';
 }
 
 /** Starts painting Generate's region as the shelf's scope chip does, with the brush the kind on show

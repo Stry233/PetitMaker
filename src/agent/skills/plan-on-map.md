@@ -22,9 +22,9 @@ Every place is ordered, not natural: figures, frames, rows and lattices, mirrore
 
 8. FILE update_plan with three stages: "Ground and paths", "Places" (name the zone numbers), "Joining and finish". Filing is how the user approves the drawing; do not ask in text.
 
-9. BUILD THE GROUND AND PATHS yourself. The ground of the whole area first, as one draw_area drawing over its corners (mirror for a symmetric area): the levels in digits, the water, the figure of the main sight. Keep what your brief preserves. Then the main path and branches with lay_route from junction to junction, which sets a stair at each level and a bridge at each water.
+9. BUILD THE GROUND AND PATHS yourself. The ground of the whole area first, as one draw_area over its corners, its terraces and pools as layers (rows only for a free figure): the levels in digits, the water, the figure of the main sight. Keep what your brief preserves. Then the main path and branches with lay_route from junction to junction, which sets a stair at each level and a bridge at each water.
 
-10. HAND OVER THE PLACES: one delegate_task per place, all in the same turn so the helpers work at the same time; for a symmetric area brief one side only. A helper knows nothing but its brief, so each brief gives:
+10. BUILD OR HAND OVER THE PLACES. Without delegate_task (a job of one district or less) build them yourself, one place per turn in the order the paths reach them, each as layout-patterns builds a place: its whole rectangle in one drawing of layers, every part planted to its edges; the brief below is then what you settle for each place before its drawing. With delegate_task, one per place, all in the same turn so the helpers work at the same time; for a symmetric area brief one side only. A helper knows nothing but its brief, so each brief gives:
 - bounds: the place's rectangle, inside the paths, overlapping no other;
 - goal: the idea of the whole in a sentence, then this place's idea and what makes it memorable;
 - include: its ground figure with sizes (the pool, the terrace, the channel and their shape), what divides it, the rule that fills each part and the species or colours to use so neighbours differ, the building's catalogId if it has one;

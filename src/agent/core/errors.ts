@@ -1,10 +1,13 @@
 import { httpFailureKind, QUOTA_WORDING } from '../../platform/remote/http-failure';
+import { redactAddresses, redactSecrets } from '../../platform/remote/redact';
 import type { ErrorClass, TurnError } from './types';
 
 interface RawFailure { status?: number; message: string; retryAfterMs?: number; aborted?: boolean }
 
 // Context-window and request-size messages across supported providers.
 const OVERFLOW_MESSAGE = /context.length|maximum context|too many tokens|prompt is too long|exceed context limit/i;
+// A request body the host would not take, whatever it holds: gateways and proxies word a 413 these ways.
+const SIZE_MESSAGE = /request entity too large|payload too large|content too large|request (?:body )?(?:is )?too large|request exceeds the maximum size/i;
 // Browser, Node, Safari and SDK connection-failure messages.
 const NETWORK_MESSAGE = /failed to fetch|networkerror|network error|econnreset|enotfound|load failed|connection error|socket hang up|other side closed|^(?:typeerror: )?terminated$/i;
 // SDK, gateway and local idle-stream timeout messages.
@@ -19,6 +22,10 @@ export const PROVIDER_SILENCE = 'The provider sent no response body.';
 /** Adapter message for a custom endpoint that answered a request the page may not read: it sends no
  *  cross-origin permission. Carried with status 0, which classifies as `cors`. */
 export const CROSS_ORIGIN_REFUSAL = 'The endpoint answered, but does not allow requests from web pages.';
+
+/** A stream that closed before the provider said its turn was over: what arrived is no whole answer,
+ *  so the turn is retried as a dropped connection is. */
+export const STREAM_CUT: TurnError = { cls: 'network', detail: 'The provider closed the stream before its answer was finished.' };
 
 /**
  * Custom-endpoint configuration error raised before any request. This prevents an absent base URL
@@ -46,6 +53,9 @@ const MODEL_MESSAGE = new RegExp([
   'no such model',
   'not a valid model',
   'no endpoints found',
+  'unsupported model',
+  'has no provider supported',
+  'model does not exist',
   'model `[^`]*` (?:does not exist|not found)',
   "model '[^']*' (?:does not exist|not found)",
   'model "[^"]*" (?:does not exist|not found)',
@@ -62,6 +72,8 @@ function classifyCls(status: number | undefined, message: string, aborted: boole
   if (aborted) return 'abort';
   if (status !== undefined) {
     if ((status === 401 || status === 403) && ACCOUNT_MESSAGE.test(message)) return 'account';
+    // A platform that lists a model it does not serve refuses it with 401 or 403 as well: the key works.
+    if ((status === 401 || status === 403) && MODEL_MESSAGE.test(message)) return 'model';
     const kind = httpFailureKind(status, message);
     if (kind === 'auth' || kind === 'quota' || kind === 'rate-limit') return kind;
     // Status zero represents the custom adapter's opaque browser response.
@@ -82,7 +94,34 @@ function classifyCls(status: number | undefined, message: string, aborted: boole
   return 'unknown';
 }
 
+/** Whether the provider refused the request for the size of its body, which pictures make most of. */
+export function isSizeFault(error: TurnError): boolean {
+  return error.status === 413 || SIZE_MESSAGE.test(error.detail);
+}
+
+/** The most of a provider's message an error shows, in characters. */
+const SAID_MAX = 200;
+
+/**
+ * What the provider answered a request it refused for a reason no class names, as the error shows
+ * it: one line without keys or addresses, cut to length. Undefined for a fault with no status, which
+ * is no provider's answer, and for a class whose own sentence says what happened.
+ */
+export function providerSaid(error: TurnError): string | undefined {
+  if (error.cls !== 'unknown' || error.status === undefined) return undefined;
+  const line = redactAddresses(redactSecrets(error.detail)).replace(/\s+/g, ' ').trim();
+  if (line === '') return undefined;
+  return line.length > SAID_MAX ? `${line.slice(0, SAID_MAX - 1)}…` : line;
+}
+
 const RETRYABLE: ReadonlySet<ErrorClass> = new Set(['rate-limit', 'overloaded', 'network']);
+
+/** Refusals of the account itself (its key, its balance, its standing), which every job on it meets alike. */
+const ACCOUNT_REFUSALS: ReadonlySet<ErrorClass> = new Set(['auth', 'quota', 'account']);
+
+export function refusesAccount(cls: ErrorClass): boolean {
+  return ACCOUNT_REFUSALS.has(cls);
+}
 
 export function isRetryable(cls: ErrorClass): boolean {
   return RETRYABLE.has(cls);

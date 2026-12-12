@@ -5,6 +5,7 @@
     "en": "Emerald Garden Gazebo",
     "zh": "绿野花园亭",
     "ja": "緑葉のガーデンガゼボ",
+    "ko": "초록뜰 정자",
     "ru": "Павильон изумрудного сада",
     "fr": "Pavillon jardin émeraude",
     "th": "ศาลาสวนมรกต",
@@ -13,7 +14,7 @@
   "icon": "decoration-emerald-garden-gazebo",
   "width": 2,
   "height": 2,
-  "loadValue": 399.3,
+  "loadValue": 400,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "pavilion",
     "series": "emerald-garden"
+  },
+  "shopPrice": {
+    "amount": 120,
+    "currency": "omniVoucher"
   },
   "mainColors": [
     "brown",

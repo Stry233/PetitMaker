@@ -4,7 +4,8 @@
   "name": {
     "en": "Plum-Perched Crane Rock",
     "zh": "仙鹤栖梅孤山石",
-    "ja": "鶴梅の孤峰石",
+    "ja": "鶴舞う梅の景石",
+    "ko": "선학의 고산석",
     "ru": "Утёс «Журавль и слива»",
     "fr": "Rocher de la grue au prunier",
     "th": "กระเรียนโอบกิ่งเหมยบนหินผา",
@@ -13,7 +14,7 @@
   "icon": "decoration-plum-perched-crane-rock",
   "width": 1,
   "height": 1,
-  "loadValue": 116.7,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "rockery"
   },
+  "aliases": [
+    "鶴梅の孤峰石"
+  ],
   "mainColors": [
     "brown",
     "orange"

@@ -10,7 +10,7 @@
  */
 import type { PlacedObject, Rotation } from '../../core/model/types';
 import { getCell } from '../../core/model/grid-model';
-import { narrowToCatalog, selectedObjectIds, type BlockRef } from '../../state/selection';
+import { narrowToCatalog, selectedObjectIds, withoutCatalog, type BlockRef } from '../../state/selection';
 import { flipPress, quartersBetween, type FlipStep } from '../../core/base/coords';
 import type { Translate } from '../../i18n/keys';
 import { useEditorStore } from '../../state/store';
@@ -169,6 +169,18 @@ export function narrowSelectionTo(catalogId: string): boolean {
   const refs = s.gridState ? narrowToCatalog(s.selection, s.gridState, catalogId) : [];
   if (refs.length === 0) return false;
   s.setSelection(refs);
+  return true;
+}
+
+/** Takes the selection's objects of catalog item `catalogId` out of it, as one selection step, which
+ *  clears the selection where no other object is selected; false where it holds none. */
+export function dropFromSelection(catalogId: string): boolean {
+  const s = useEditorStore.getState();
+  if (!s.gridState) return false;
+  const rest = withoutCatalog(s.selection, s.gridState, catalogId);
+  if (rest.length === selectedObjectIds(s.selection).length) return false;
+  if (rest.length === 0) s.clearSelection();
+  else s.setSelection(rest);
   return true;
 }
 

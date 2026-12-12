@@ -5,13 +5,14 @@
  * (`ChecklistSections`).
  */
 import { Pill } from '../../../primitives/Pill';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { iconArt } from '../../../../assets/icon-urls';
 import { IconImage } from '../../../primitives/IconImage';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
+import { costWriting } from '../../../../i18n/terms/cost-writing';
 import { layerName } from '../../../../i18n/terms/layer-name';
 import {
-  buildChecklist, buildChecklistText, CATEGORY_LABEL,
+  buildChecklist, buildChecklistText, CATEGORY_LABEL, costTotalText, hasCost, priceText,
   type BuildChecklist as BuildChecklistData, type ChecklistGroup, type ChecklistItem, type ChecklistLayer,
 } from '../../../../state/build-checklist';
 import type { GridState } from '../../../../core/model/types';
@@ -60,6 +61,11 @@ const itemName: CSSProperties = {
   textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: '1 1 auto',
 };
 const itemCount: CSSProperties = { ...roleFont('chip'), color: skin.ink, fontVariantNumeric: 'tabular-nums', flex: 'none' };
+/** A row's cost stands before its count, so the counts keep their one right edge whether or not a row has one. */
+const itemCost: CSSProperties = { ...roleFont('note'), color: skin.plateInk, fontVariantNumeric: 'tabular-nums', flex: 'none', whiteSpace: 'nowrap' };
+const costBlock: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0, flex: '1 1 auto' };
+const costTotal: CSSProperties = { ...roleFont('subhead'), color: skin.ink, fontVariantNumeric: 'tabular-nums' };
+const costPrice: CSSProperties = { whiteSpace: 'nowrap' };
 
 const chipsRow: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 8 };
 /** A layer chip steps back up to `skin.plate`, the cream one level lighter than the card's own
@@ -83,27 +89,64 @@ function ItemIcon({ icon, color }: { icon?: string; color?: string }) {
   );
 }
 
-/** One row of the checklist: icon, name, count. What a shelf card lists and what the Help
- *  Center's built-pieces figure stands are the same row, drawn once. */
-function ChecklistItemRow({ icon, color, name, countText, testId }: {
-  icon?: string; color?: string; name: string; countText: string; testId?: string;
+/** One row of the checklist: icon, name, what the row costs at the game's shop where it sells the
+ *  item, count. What a shelf card lists and what the Help Center's built-pieces figure stands are the
+ *  same row, drawn once. */
+function ChecklistItemRow({ icon, color, name, countText, costText, testId }: {
+  icon?: string; color?: string; name: string; countText: string; costText?: string; testId?: string;
 }) {
   return (
     <div style={itemRowStyle} data-testid={testId}>
       <ItemIcon icon={icon} color={color} />
       <span style={itemName}>{name}</span>
+      {costText && <span style={itemCost} data-testid="checklist-item-cost">{costText}</span>}
       <span style={itemCount}>{countText}</span>
     </div>
   );
 }
 
 function ItemRow({ item, countText }: { item: ChecklistItem; countText: string }) {
+  const t = useT();
   const locale = useLocale();
   return (
     <ChecklistItemRow
       icon={item.icon} color={item.color} name={localizedName(item.name, locale)}
       countText={countText} testId={`checklist-item-${item.catalogId}`}
+      {...(item.cost === undefined ? {} : { costText: priceText(t, item.cost, costWriting(locale)) })}
     />
+  );
+}
+
+/** `line` with each of its `prices` held on one line, so a narrow window wraps between prices and
+ *  never inside a figure or a currency's name. */
+function unbrokenPrices(line: string, prices: readonly string[]): ReactNode[] {
+  const parts: ReactNode[] = [];
+  let from = 0;
+  for (const price of prices) {
+    const at = line.indexOf(price, from);
+    if (at < 0) continue;
+    if (at > from) parts.push(line.slice(from, at));
+    parts.push(<span key={at} style={costPrice}>{price}</span>);
+    from = at + price.length;
+  }
+  if (from < line.length) parts.push(line.slice(from));
+  return parts;
+}
+
+/** What a checklist costs at the game's shops, one total per currency it pays in, and how many of
+ *  its items no shop prices; nothing for a list with neither. */
+export function ChecklistCost({ list }: { list: BuildChecklistData }) {
+  const t = useT();
+  const locale = useLocale();
+  if (!hasCost(list)) return null;
+  const writing = costWriting(locale);
+  const total = costTotalText(t, list.cost, writing);
+  const prices = list.cost.totals.map((price) => priceText(t, price, writing));
+  return (
+    <div style={costBlock} data-testid="checklist-cost">
+      {total !== undefined && <span style={costTotal}>{unbrokenPrices(total, prices)}</span>}
+      {list.cost.unpriced > 0 && <span style={noteText}>{t('checklist.cost_unpriced', { n: list.cost.unpriced })}</span>}
+    </div>
   );
 }
 
@@ -204,8 +247,9 @@ export function BuildChecklist({ subject }: { subject?: GridState } = {}) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 4 }}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <CopyChecklistButton text={() => buildChecklistText(list, locale, t)} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'flex-start', gap: 12 }}>
+        <ChecklistCost list={list} />
+        <CopyChecklistButton text={() => buildChecklistText(list, locale, t, undefined, costWriting(locale))} />
       </div>
       <ChecklistSections list={list} />
     </div>
@@ -242,7 +286,6 @@ export function ChecklistSections({ list, empty = 'checklist.empty' }: { list: B
       {list.roads.length > 0 && <RoadsCard roads={list.roads} roadTotal={list.roadTotal} />}
       {list.layers.length > 0 && <TerrainCard layers={list.layers} />}
 
-      {list.unresolved > 0 && <div style={noteText}>{t('checklist.unknown', { n: list.unresolved })}</div>}
     </>
   );
 }

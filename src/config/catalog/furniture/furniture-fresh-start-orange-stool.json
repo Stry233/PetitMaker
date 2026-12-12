@@ -5,6 +5,7 @@
     "en": "Fresh Start Orange Stool",
     "zh": "新生活橘黄方凳",
     "ja": "新生活のオレンジスツール",
+    "ko": "새출발 오렌지 사각 스툴",
     "ru": "Оранжевый табурет «Новая жизнь»",
     "fr": "Tabouret orange nouveau départ",
     "th": "เก้าอี้สตูลสีส้มชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

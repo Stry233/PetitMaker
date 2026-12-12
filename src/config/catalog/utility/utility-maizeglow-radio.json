@@ -5,6 +5,7 @@
     "en": "Maizeglow Radio",
     "zh": "暖黄收音机",
     "ja": "ポカポカ黄色のラジオ",
+    "ko": "메이즈글로우 라디오",
     "ru": "Радио соломенного цвета",
     "fr": "Radio éclat de maïs",
     "th": "วิทยุแสงละไม",
@@ -13,7 +14,7 @@
   "icon": "utility-maizeglow-radio",
   "width": 1,
   "height": 1,
-  "loadValue": 142.2,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "appliance",
     "series": "maizeglow"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

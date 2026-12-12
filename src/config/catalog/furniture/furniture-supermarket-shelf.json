@@ -4,7 +4,8 @@
   "name": {
     "en": "Supermarket Shelf",
     "zh": "超市货架",
-    "ja": "スーパーの陳列カゴ",
+    "ja": "スーパーの商品棚",
+    "ko": "마트 진열대",
     "ru": "Стеллаж для супермаркета",
     "fr": "Rayonnage de supermarché",
     "th": "ชั้นวางสินค้าซูเปอร์มาร์เก็ต",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "shelf",
     "series": "supermarket"
+  },
+  "aliases": [
+    "スーパーの陳列カゴ"
+  ],
+  "shopPrice": {
+    "amount": 520,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

@@ -6,8 +6,9 @@
     "en": "Geometric Terracotta Path",
     "zh": "菱花砖路",
     "ja": "花菱レンガの道",
+    "ko": "꽃마름 벽돌 길",
     "ru": "Терракотовая дорожка в ромбик",
-    "th": "ทางเดินอิฐลายข้าวหลามตัด",
+    "th": "ทางอิฐเรขาคณิต",
     "id": "Geometric Terracotta Path",
     "fr": "Chemin de briques rhomboïdales"
   },
@@ -36,5 +37,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางเดินอิฐลายข้าวหลามตัด"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

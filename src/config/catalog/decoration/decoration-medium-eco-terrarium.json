@@ -5,15 +5,16 @@
     "en": "Medium Eco Terrarium",
     "zh": "中型生态昆虫缸",
     "ja": "虫のエコテラリウム・中",
+    "ko": "중형 생태 곤충 사육장",
     "ru": "Средний Эко-инсектарий",
     "fr": "Éco-terrarium (M)",
-    "th": "ตู้แมลงเชิงนิเวศขนาดกลาง",
+    "th": "ตู้แมลงเชิงนิเวศ (กลาง)",
     "id": "Medium Eco Terrarium"
   },
   "icon": "decoration-medium-eco-terrarium",
   "width": 1,
   "height": 1,
-  "loadValue": 103.5,
+  "loadValue": 425,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "ตู้แมลงเชิงนิเวศขนาดกลาง"
+  ],
   "mainColors": [
     "brown"
   ],

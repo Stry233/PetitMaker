@@ -5,6 +5,7 @@
     "en": "Starhaven House (Harpeno)",
     "zh": "星泊港湾小屋（哈佩诺）",
     "ja": "星降る入り江の家（ハーペノ）",
+    "ko": "별이 머무는 항구 오두막 (하페노)",
     "ru": "Домик звёздной гавани (Харпено)",
     "th": "บ้านอ่าวประกายดาว (ฮาร์เปโน)",
     "id": "Starhaven House (Harpeno)",
@@ -15,8 +16,8 @@
     "orange"
   ],
   "icon": "building-starbay-cabin",
-  "width": 5,
-  "height": 4,
+  "width": 4,
+  "height": 5,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,

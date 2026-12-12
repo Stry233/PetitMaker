@@ -6,6 +6,7 @@
     "en": "Pink Board Path",
     "zh": "粉色棋格路",
     "ja": "ピンクボードの道",
+    "ko": "핑크보드 길",
     "ru": "Розовая клетчатая дорога",
     "th": "ทางเดินตารางหมากรุกสีชมพู",
     "id": "Pink Board Path",
@@ -36,5 +37,9 @@
       }
     },
     "layers": []
+  },
+  "shopPrice": {
+    "amount": 1000,
+    "currency": "dough"
   }
 }

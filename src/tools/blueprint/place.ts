@@ -15,7 +15,7 @@ import { terrainCellAt } from '../../core/grid/grid-convert';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 import type { CommandSink } from '../../core/model/command-sink';
 import { isSquareCorners, sameCorners } from '../../core/model/corners';
-import { buildableAt, clonePlacedObject, cloneTerrain, getCell, mapVersionKey, scratchGrid } from '../../core/model/grid-model';
+import { buildableAt, cloneCell, clonePlacedObject, cloneTerrain, getCell, mapVersionKey } from '../../core/model/grid-model';
 import { generateId, generateObjectId } from '../../core/model/object-id';
 import { mapGroups, withSkipped, type GroupCell, type GroupSeed, type PlacedGroup } from '../../core/model/placed-group';
 import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
@@ -26,8 +26,10 @@ import {
   type Command,
   type Corners,
   type GridState,
+  type MacroCell,
   type MacroCoord,
   type PlacedObject,
+  type PostStrokeFollower,
   type TerrainCell,
   type ValidationError,
   type ValidationResult,
@@ -242,7 +244,15 @@ function terrainLays(state: GridState, body: BlueprintBody, at: MacroCoord): { l
 }
 
 /** One post-stroke violation as a comparable value: which rule, over which cells. */
-const signature = (v: ValidationError): string => `${v.ruleId}:${v.grid}:${v.cells.map((c) => cellKey(c.x, c.y)).join('|')}`;
+const signatures = new WeakMap<ValidationError, string>();
+function signature(v: ValidationError): string {
+  let s = signatures.get(v);
+  if (s === undefined) {
+    s = `${v.ruleId}:${v.grid}:${v.cells.map((c) => cellKey(c.x, c.y)).join('|')}`;
+    signatures.set(v, s);
+  }
+  return s;
+}
 
 /** The post-stroke violations each map already holds under each rule set, by `signature`, while the
  *  map stands at the version (`mapVersionKey`) they were worked out at: a ghost weighs its lay
@@ -292,7 +302,7 @@ function waterFirst(lays: Lay[]): Lay[] {
 
 /**
  * `planned` weighed together under the post-stroke rules, on a scratch of the map with every column
- * built (`scratchGrid`), against what the map already breaks; the preview and the placement both lay
+ * built, against what the map already breaks; the preview and the placement both lay
  * what this returns. The body's lowest ground beside its water, and beside anything that breaks, is
  * filled up to the base where it is lower, as under the body's objects; while anything new still
  * breaks, the laid cells that break or bear on it, water before blocks and those nearest a skipped
@@ -305,61 +315,125 @@ function settle(door: PasteDoor, body: BlueprintBody, area: Rect, base: number, 
   const index = getObjectIndex(state);
   const lays = new Map(planned.map((l) => [cellKey(l.at.x, l.at.y), l]));
   const refused = new Set<string>();
+  const changed: MacroCoord[] = [];
   const lowestGround = (x: number, y: number): boolean =>
     x >= area.x && y >= area.y && x < area.x + area.w && y < area.y + area.h && body.cells[(y - area.y) * area.w + (x - area.x)] === null;
+  // How many of `lays` are laid, kept as they change: a step asks it instead of counting them all.
+  let laying = 0;
+  for (const l of lays.values()) if (l.verdict === 'lay') laying++;
+  const put = (k: string, l: Lay | null): void => {
+    if (lays.get(k)?.verdict === 'lay') laying--;
+    if (!l) { lays.delete(k); return; }
+    lays.set(k, l);
+    if (l.verdict === 'lay') laying++;
+  };
   const fill = (cells: readonly MacroCoord[]): boolean => {
+    if (base < 1) return false;
     let any = false;
     for (const { x, y } of cells) {
+      if (!lowestGround(x, y)) continue;
       const k = cellKey(x, y);
-      if (base < 1 || lays.has(k) || refused.has(k) || !lowestGround(x, y)) continue;
+      if (lays.has(k) || refused.has(k)) continue;
       const t: TerrainCell = { type: TerrainType.Mountain, elevation: base };
       const j = judge(state, index, x, y, t);
       if (j.verdict !== 'lay') continue;
-      lays.set(k, { at: { x, y }, t, ...j, footing: true, rim: true });
+      put(k, { at: { x, y }, t, ...j, footing: true, rim: true });
+      changed.push({ x, y });
       any = true;
     }
     return any;
   };
+  /** The laid cells among `cells`, each once. */
+  const laidAt = (cells: readonly MacroCoord[]): Lay[] => {
+    const seen = new Set<string>();
+    const out: Lay[] = [];
+    for (const c of cells) {
+      const k = cellKey(c.x, c.y);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const l = lays.get(k);
+      if (l?.verdict === 'lay') out.push(l);
+    }
+    return out;
+  };
   fill(planned.filter((l) => l.t.type === TerrainType.Water && l.verdict === 'lay').flatMap((l) => beside(l.at)));
 
+  // The scratch's cells are kept from step to step: a step rewrites only those whose lay changed.
+  const cells = state.cells.slice();
+  const rows = new Map<number, MacroCell[]>();
+  const stand = (at: MacroCoord): void => {
+    const now = getCell(state.cells, at.x, at.y);
+    if (!now) return;
+    let row = rows.get(at.y);
+    if (!row) { row = cells[at.y]!.slice(); cells[at.y] = row; rows.set(at.y, row); }
+    const l = lays.get(cellKey(at.x, at.y));
+    if (l?.verdict !== 'lay') { row[at.x] = now; return; }
+    const cell = cloneCell(now);
+    cell.terrain = landing(l.t);
+    row[at.x] = cell;
+  };
+  // A skipped cell stays skipped, so the gaps only grow and each cell keeps how near the ones it has met come.
+  const gaps = [...lays.values()].filter(skipped).map((l) => l.at);
+  const met = new Map<string, { least: number; gaps: number }>();
+  const nearestGap = (at: MacroCoord): number => {
+    const k = cellKey(at.x, at.y);
+    let m = met.get(k);
+    if (!m) { m = { least: Infinity, gaps: 0 }; met.set(k, m); }
+    for (; m.gaps < gaps.length; m.gaps++) {
+      const g = gaps[m.gaps]!;
+      m.least = Math.min(m.least, Math.max(Math.abs(g.x - at.x), Math.abs(g.y - at.y)));
+    }
+    return m.least;
+  };
+
   let already: ReadonlySet<string> | null = null;
+  let followed: PostStrokeFollower | null = null;
+  let looks = 0;
   for (;;) {
-    const laying = [...lays.values()].filter((l) => l.verdict === 'lay');
     // Laying no terrain leaves the map's cells as they are, so it breaks nothing the map does not.
-    if (laying.length === 0) break;
+    if (laying === 0) break;
     already ??= violationsHeld(registry, state);
-    const scratch = scratchGrid(state, laying.map((l) => l.at));
-    for (const l of laying) scratch.cells[l.at.y]![l.at.x]!.terrain = landing(l.t);
+    const scratch: GridState = { ...state, cells };
+    // Most ghosts settle within two looks, a fill and no more, each reading the whole scratch. One
+    // that goes on gives way a cell at a time, and from there follows the rules from the scratch as
+    // the step found it, reading only what the step's cells reach.
+    let violations: ValidationError[];
+    if (looks < 2) {
+      for (const at of looks === 0 ? [...lays.values()].filter((l) => l.verdict === 'lay').map((l) => l.at) : changed) stand(at);
+      violations = registry.validatePostStroke(scratch);
+    } else {
+      followed ??= registry.followPostStroke(scratch);
+      for (const at of changed) stand(at);
+      violations = followed.after(scratch, changed);
+    }
+    looks++;
+    changed.length = 0;
     const held = already;
-    const evidence = registry.validatePostStroke(scratch).filter((v) => !held.has(signature(v)))
+    const evidence = (held.size === 0 ? violations : violations.filter((v) => !held.has(signature(v))))
       .flatMap((v) => (v.grid === TERRAIN_GRID ? v.cells : []));
     if (evidence.length === 0) break;
     if (fill(evidence.flatMap((e) => aroundCell(e.x, e.y)))) continue;
-    const at = new Set(evidence.map((e) => cellKey(e.x, e.y)));
-    let culprits = waterFirst(laying.filter((l) => at.has(cellKey(l.at.x, l.at.y))));
-    if (culprits.length === 0) {
-      const near = new Set(evidence.flatMap((e) => bearingOn(scratch, e)).map((c) => cellKey(c.x, c.y)));
-      culprits = waterFirst(laying.filter((l) => near.has(cellKey(l.at.x, l.at.y))));
-    }
-    if (culprits.length === 0) culprits = laying;
-    if (culprits.length === 0) break;
-    const gaps = [...lays.values()].filter(skipped).map((l) => l.at);
+    let culprits = waterFirst(laidAt(evidence));
+    if (culprits.length === 0) culprits = waterFirst(laidAt(evidence.flatMap((e) => bearingOn(scratch, e))));
+    if (culprits.length === 0) culprits = [...lays.values()].filter((l) => l.verdict === 'lay');
     if (gaps.length > 0) {
-      const gap = (l: Lay): number => Math.min(...gaps.map((g) => Math.max(Math.abs(g.x - l.at.x), Math.abs(g.y - l.at.y))));
-      const nearest = Math.min(...culprits.map(gap));
-      culprits = culprits.filter((l) => gap(l) === nearest);
+      const away = culprits.map((l) => nearestGap(l.at));
+      const nearest = away.reduce((least, d) => Math.min(least, d), Infinity);
+      culprits = culprits.filter((_, i) => away[i] === nearest);
     }
     for (const l of culprits) {
       const k = cellKey(l.at.x, l.at.y);
-      if (l.rim) { lays.delete(k); refused.add(k); continue; }
+      changed.push(l.at);
+      if (l.rim) { put(k, null); refused.add(k); continue; }
+      if (!l.short) gaps.push(l.at);
       const top = Math.min(ELEVATION_MAX, carriedMass(l.t));
       if (l.t.type === TerrainType.Water && top >= 1) {
         const t: TerrainCell = { type: TerrainType.Mountain, elevation: top };
-        lays.set(k, { ...l, t, ...judge(state, index, l.at.x, l.at.y, t), short: true });
+        put(k, { ...l, t, ...judge(state, index, l.at.x, l.at.y, t), short: true });
       } else if (top - 1 >= Math.max(1, l.from)) {
-        lays.set(k, { ...l, t: { type: TerrainType.Mountain, elevation: top - 1 }, short: true });
+        put(k, { ...l, t: { type: TerrainType.Mountain, elevation: top - 1 }, short: true });
       } else {
-        lays.set(k, { ...l, verdict: 'blocked', short: true });
+        put(k, { ...l, verdict: 'blocked', short: true });
       }
     }
   }
@@ -372,15 +446,18 @@ function settledLays(door: PasteDoor, body: BlueprintBody, at: MacroCoord): { la
   return { lays: settle(door, body, area, base, lays), base };
 }
 
+type Offer = { obj: PlacedObject; item: CatalogItem };
+
 /** The body's objects that may be offered, standing where the body puts them, coatings first so a
  *  solid finds the road it stands on and what stands on a table last so it finds the table; the rest
- *  are counted by why they are left out. */
+ *  are counted by why they are left out. `riders` holds the ids of the offers that stand on an
+ *  offered table. */
 function objectOffers(
   state: GridState, body: BlueprintBody, at: MacroCoord, base: number, ids: () => string,
-): { offers: { obj: PlacedObject; item: CatalogItem }[]; capped: number; unknown: number } {
+): { offers: Offer[]; riders: ReadonlySet<string>; capped: number; unknown: number } {
   const counts = getObjectIndex(state).countByCatalog;
   const room = new Map<string, number>();
-  const offers: { obj: PlacedObject; item: CatalogItem }[] = [];
+  const offers: Offer[] = [];
   let capped = 0, unknown = 0;
   for (const o of body.objects) {
     const item = getCatalogItem(o.catalogId);
@@ -393,9 +470,9 @@ function objectOffers(
     offers.push({ obj: objectAt(o, at, base, ids()), item });
   }
   const riders = ridersAmong(offers.map((o) => o.obj));
-  const rank = (o: { obj: PlacedObject; item: CatalogItem }): number => (isCoatingItem(o.item) ? 0 : riders.has(o.obj.id) ? 2 : 1);
+  const rank = (o: Offer): number => (isCoatingItem(o.item) ? 0 : riders.has(o.obj.id) ? 2 : 1);
   offers.sort((p, q) => rank(p) - rank(q));
-  return { offers, capped, unknown };
+  return { offers, riders, capped, unknown };
 }
 
 function objectAt(o: BlueprintObject, at: MacroCoord, base: number, id: string): PlacedObject {
@@ -437,18 +514,16 @@ export function quietSink(door: PasteDoor): Pick<CommandSink, 'execute'> {
 /** Whether an offered object is expected to land before anything is laid, given the terrain cells
  *  (keyed) the body lays: one resting on any of them is; one resting only on ground the body leaves
  *  alone is judged by the rules now. */
-const expectedToLand = (door: PasteDoor, laid: ReadonlySet<string>) => ({ obj, item }: { obj: PlacedObject; item: CatalogItem }): boolean =>
+const expectedToLand = (door: PasteDoor, laid: ReadonlySet<string>) => ({ obj, item }: Offer): boolean =>
   terrainCellsUnder(objectRect(obj, item)).some((c) => laid.has(cellKey(c.x, c.y))) || objectTakes(door, obj, item);
 
-type Offer = { obj: PlacedObject; item: CatalogItem };
-
-/** The offers expected to land (`expectedToLand`), where what stands on an offered table is expected
- *  with its table, since it is laid after it. */
-function landingOffers(door: PasteDoor, laid: ReadonlySet<string>, offers: readonly Offer[]): Offer[] {
-  const riders = ridersAmong(offers.map((o) => o.obj));
-  const expected = offers.filter((o) => !riders.has(o.obj.id)).filter(expectedToLand(door, laid));
-  const tables = expected.filter((o) => isTable(o.item)).map((o) => objectRect(o.obj, o.item));
-  return offers.filter((o) => (riders.has(o.obj.id) ? tables.some((t) => rectWithin(objectRect(o.obj, o.item), t)) : expected.includes(o)));
+/** The offers expected to land (`expectedToLand`), in the order offered, where what stands on an
+ *  offered table (`riders`, as `objectOffers` names them) is expected with its table, since it is
+ *  laid after it. */
+function landingOffers(door: PasteDoor, laid: ReadonlySet<string>, offers: readonly Offer[], riders: ReadonlySet<string>): Offer[] {
+  const expected = new Set(offers.filter((o) => !riders.has(o.obj.id)).filter(expectedToLand(door, laid)));
+  const tables = [...expected].filter((o) => isTable(o.item)).map((o) => objectRect(o.obj, o.item));
+  return offers.filter((o) => (riders.has(o.obj.id) ? tables.some((t) => rectWithin(objectRect(o.obj, o.item), t)) : expected.has(o)));
 }
 
 /** The ghost of `body` laid as `p` asks, read off the map as it stands; it lays nothing. */
@@ -459,8 +534,8 @@ export function previewBlueprint(door: PasteDoor, body: BlueprintBody, p: Bluepr
   const laying = lays.filter((l) => l.verdict === 'lay');
   const laid = new Set(laying.map((l) => cellKey(l.at.x, l.at.y)));
   let n = 0;
-  const { offers } = objectOffers(state, turned, p.at, base, () => `blueprint-ghost-${n++}`);
-  const landed = new Set(landingOffers(door, laid, offers));
+  const { offers, riders } = objectOffers(state, turned, p.at, base, () => `blueprint-ghost-${n++}`);
+  const landed = new Set(landingOffers(door, laid, offers, riders));
   const objects = offers.filter((o) => landed.has(o)).map(({ obj }) => obj);
   const skippedObjects = offers.filter((o) => !landed.has(o)).map(({ obj }) => obj);
   return {
@@ -485,9 +560,9 @@ export function openLanding(door: PasteDoor, body: BlueprintBody, p: BlueprintPl
   if (lays.some(skipped)) return null;
   const laid = new Set(lays.filter((l) => l.verdict === 'lay').map((l) => cellKey(l.at.x, l.at.y)));
   let n = 0;
-  const { offers } = objectOffers(state, turned, p.at, base, () => `blueprint-ghost-${n++}`);
+  const { offers, riders } = objectOffers(state, turned, p.at, base, () => `blueprint-ghost-${n++}`);
   if (laid.size === 0 && offers.length === 0) return null;
-  return landingOffers(door, laid, offers).length === offers.length ? base : null;
+  return landingOffers(door, laid, offers, riders).length === offers.length ? base : null;
 }
 
 /** Whether `now` holds what `t` lays: the same terrain to the same structural top, and its cuts. */

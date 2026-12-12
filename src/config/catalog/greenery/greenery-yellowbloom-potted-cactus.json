@@ -5,6 +5,7 @@
     "en": "Yellowbloom Potted Cactus",
     "zh": "黄花仙人球盆栽",
     "ja": "黄色い花のサボテンの鉢植え",
+    "ko": "노란꽃 선인장 화분",
     "ru": "Кактус с жёлтым цветком в горшке",
     "fr": "Pot de cactus à fleurs jaunes",
     "th": "กระบองเพชรดอกเหลืองทรงกลม",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "planter"
+  },
+  "shopPrice": {
+    "amount": 350,
+    "currency": "dough"
   },
   "mainColors": [
     "pink",

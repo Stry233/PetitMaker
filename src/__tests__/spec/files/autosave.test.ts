@@ -171,6 +171,52 @@ describe('the autosaved session', () => {
     expect(readRestorableAutosave()!.history?.length).toBeGreaterThan(0);
   });
 
+  spec('FILE-39', 'reports a save the browser has no room for and takes the report back once a save is stored', () => {
+    const w = builtMap();
+    const autosave = autosaveOf(w);
+    const told: (string | null)[] = [];
+    autosave.onFault((fault) => told.push(fault));
+    const write = Storage.prototype.setItem;
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === PREFS.autosave.key) throw new DOMException('Full', 'QuotaExceededError');
+      write.call(this, key, value);
+    });
+    autosave.schedule(w.state);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    expect(autosave.fault()).toBe('full');
+
+    full.mockRestore();
+    w.stroke(rect(w.openGround(3, 3), 3, 3), TerrainType.Mountain, 1);
+    autosave.schedule(w.state);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    expect(autosave.fault()).toBeNull();
+    expect(told).toEqual(['full', null]);
+  });
+
+  spec('FILE-39', 'reports a write the browser refused without calling its storage full as refused', () => {
+    const w = builtMap();
+    const autosave = autosaveOf(w);
+    const write = Storage.prototype.setItem;
+    const refused = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (key === PREFS.autosave.key) throw new DOMException('Denied', 'SecurityError');
+      write.call(this, key, value);
+    });
+    autosave.schedule(w.state);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    refused.mockRestore();
+    expect(autosave.fault()).toBe('refused');
+  });
+
+  spec('FILE-39', 'reports a browser that lets the site store nothing', () => {
+    const w = builtMap();
+    const autosave = autosaveOf(w);
+    const refused = vi.spyOn(Storage.prototype, 'length', 'get').mockImplementation(() => { throw new DOMException('Denied', 'SecurityError'); });
+    autosave.schedule(w.state);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    refused.mockRestore();
+    expect(autosave.fault()).toBe('unavailable');
+  });
+
   spec('FILE-18', 'restores without undo a session whose house grew since and takes off what stood beside it', () => {
     const { w, grow } = houseInGems();
     autosaveOf(w).schedule(w.state);

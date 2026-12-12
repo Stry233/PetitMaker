@@ -2,13 +2,14 @@
   "id": "decoration-amberfall-yellow-gemstones",
   "category": "decoration",
   "name": {
-    "en": "Amberfall Yellow Gemstones",
+    "en": "Amberfall Rough Yellow Gems",
     "zh": "千珀彩宝黄",
     "ja": "アンバーフォールの宝石・イエロー",
+    "ko": "노랑 천호박 채색 보석",
     "ru": "Жёлтый переливчатый самоцвет",
-    "fr": "Gemmes jaunes Ambre millénaire",
+    "fr": "Gemmes jaunes ambre millénaire",
     "th": "อัญมณีแอมเบอร์ฟอลล์สีเหลือง",
-    "id": "Amberfall Yellow Gems"
+    "id": "Amberfall Rough Yellow Gems"
   },
   "icon": "decoration-amberfall-yellow-gemstones",
   "width": 1,
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Amberfall Yellow Gemstones"
+  ],
   "mainColors": [
     "brown",
     "yellow"

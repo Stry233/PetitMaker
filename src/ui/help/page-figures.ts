@@ -326,11 +326,14 @@ const WRITTEN: readonly (PageFigures & EditionVariant<PageFigures>)[] = [
   },
   {
     id: 'agent-run',
-    figure: { kind: 'surface', surface: 'agent-plan', captionKey: 'help.agentrun.figcap' },
+    figure: { kind: 'surface', surface: 'agent-steer', captionKey: 'help.agentrun.figcap' },
+  },
+  {
+    id: 'agent-oversight',
+    figure: { kind: 'surface', surface: 'agent-plan', captionKey: 'help.agentoversight.figcap' },
     sections: {
-      'agrun-oversight': { kind: 'surface', surface: 'agent-oversight', captionKey: 'help.agentrun.oversight_figcap' },
-      'agrun-mapplan': { kind: 'reel', reel: 'assistant' },
-      'agrun-steer': { kind: 'surface', surface: 'agent-steer', captionKey: 'help.agentrun.steer_figcap' },
+      'agover-levels': { kind: 'surface', surface: 'agent-oversight', captionKey: 'help.agentoversight.levels_figcap' },
+      'agover-mapplan': { kind: 'reel', reel: 'assistant' },
     },
   },
   {

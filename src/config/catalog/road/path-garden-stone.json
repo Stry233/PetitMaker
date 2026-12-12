@@ -6,8 +6,9 @@
     "en": "Garden Stone Path",
     "zh": "庭院碎石路",
     "ja": "庭の敷石の道",
+    "ko": "정원 자갈길",
     "ru": "Садовая дорожка из камня",
-    "th": "ทางเดินหินในสวน",
+    "th": "ทางหินในสวน",
     "id": "Garden Stone Path",
     "fr": "Chemin de gravier du jardin"
   },
@@ -39,5 +40,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางเดินหินในสวน"
+  ],
+  "shopPrice": {
+    "amount": 2200,
+    "currency": "footprint"
   }
 }

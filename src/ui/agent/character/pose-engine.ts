@@ -10,7 +10,7 @@ import type { BadgeId } from './badges';
 import type { Garnish } from './intent';
 import {
   BADGE_BEATS, MICRO, POSE_DWELL, POSES, PRESS_SQUASH, PUFF, WAKE_BEAT,
-  type PoseKeyframe, type PoseName, type PoseTimer, type PoseTrack,
+  type BadgeTick, type PoseName, type PoseTimer, type PoseTrack,
 } from './poses';
 
 interface PoseParts {
@@ -23,7 +23,7 @@ interface PoseParts {
   lids: readonly HTMLElement[];
 }
 
-/** Timers the engine schedules on, injectable for a test's clock. */
+/** The timers and the clock the engine schedules on. */
 interface PoseClock {
   set(fn: () => void, ms: number): unknown;
   clear(handle: unknown): void;
@@ -50,8 +50,6 @@ export class PoseEngine {
   private wornReduced: boolean | null = null;
   private badge: BadgeId | null = null;
   private badgeAngle = 0;
-  /** The badge a garnish shows over the pose's own, until its timer restores it. */
-  private garnishBadge: unknown;
   private reduced = false;
 
   constructor(
@@ -62,9 +60,6 @@ export class PoseEngine {
     private readonly popMs: number,
     private readonly clock: PoseClock = REAL_CLOCK,
   ) {}
-
-  /** The pose she is wearing. */
-  get wearing(): PoseName | null { return this.worn; }
 
   /**
    * Asks for a pose. One gesture at a time: a pose asked for inside the worn one's dwell lands when
@@ -95,19 +90,11 @@ export class PoseEngine {
     });
   }
 
-  /** Plays one-shots over the worn pose, and shows a badge for a while where one is named. */
-  garnish(moves: readonly Garnish[], badge?: { id: BadgeId; ms: number }): void {
-    if (badge) {
-      if (this.garnishBadge !== undefined) this.clock.clear(this.garnishBadge);
-      this.setBadge(badge.id);
-      this.garnishBadge = this.clock.set(() => {
-        this.garnishBadge = undefined;
-        this.setBadge(this.worn ? POSES[this.worn].badge : null);
-      }, badge.ms);
-    }
+  /** Plays one-shots over the worn pose. */
+  garnish(moves: readonly Garnish[]): void {
     if (this.reduced) return;
     for (const move of moves) {
-      this.animate(this.parts[move.part], move.keyframes as PoseKeyframe[], {
+      this.animate(this.parts[move.part], move.keyframes, {
         duration: move.dur, easing: move.easing, delay: move.delay ?? 0, fill: 'none',
         ...(move.composite ? { composite: move.composite } : {}),
       });
@@ -115,7 +102,7 @@ export class PoseEngine {
   }
 
   /** The dust under her feet when a jump lands, placed in layout coordinates beside her. */
-  puff(): void {
+  private puff(): void {
     const el = this.parts.root;
     const layer = el.parentElement;
     if (!layer) return;
@@ -149,9 +136,7 @@ export class PoseEngine {
     for (const anim of this.loops.values()) anim.cancel();
     this.loops.clear();
     if (this.pending !== undefined) this.clock.clear(this.pending);
-    if (this.garnishBadge !== undefined) this.clock.clear(this.garnishBadge);
     this.pending = undefined;
-    this.garnishBadge = undefined;
     this.worn = null;
     this.wornReduced = null;
   }
@@ -162,8 +147,7 @@ export class PoseEngine {
     this.wornAt = this.clock.now();
     this.clearAll();
     this.setLids(!!p.lids);
-    if (this.garnishBadge === undefined) this.setBadge(p.badge, p.badgeCurve, p.badgeAt ?? 0);
-    if (p.badgeOutAt) this.schedule(() => this.setBadge(null), p.badgeOutAt);
+    this.setBadge(p.badge, p.badgeCurve, p.badgeAt ?? 0);
     if (this.reduced) {
       this.keepLoops([]);
       this.parts.pose.style.transform = p.static || '';
@@ -228,8 +212,8 @@ export class PoseEngine {
   }
 
   /** Starts an animation where the element can run one. */
-  private animate(el: HTMLElement, keyframes: readonly PoseKeyframe[], opts: KeyframeAnimationOptions): Animation | null {
-    return typeof el.animate === 'function' ? el.animate(keyframes as Keyframe[], opts) : null;
+  private animate(el: HTMLElement, keyframes: readonly Keyframe[], opts: KeyframeAnimationOptions): Animation | null {
+    return typeof el.animate === 'function' ? el.animate([...keyframes], opts) : null;
   }
 
   private setLids(down: boolean): void {
@@ -263,10 +247,10 @@ export class PoseEngine {
       if (!id) { el.style.transform = 'scale(0)'; return; }
       el.style.transform = 'scale(1)';
       if (this.reduced || typeof el.animate !== 'function') return;
-      const kf: PoseKeyframe[] = curve === 'boing'
+      const kf: Keyframe[] = curve === 'boing'
         ? [{ transform: 'scale(0)' }, { transform: 'scale(1.25)', offset: 0.55 }, { transform: 'scale(.95)', offset: 0.8 }, { transform: 'scale(1)' }]
         : [{ transform: 'scale(0)' }, { transform: 'scale(1.18)', offset: 0.6 }, { transform: 'scale(1)' }];
-      el.animate(kf as Keyframe[], { duration: curve === 'boing' ? BADGE_BEATS.boing : this.popMs, easing: CSS_CURVES.linear });
+      el.animate(kf, { duration: curve === 'boing' ? BADGE_BEATS.boing : this.popMs, easing: CSS_CURVES.linear });
     };
     if (this.badge && !this.reduced && typeof el.animate === 'function') {
       el.animate([{ transform: 'scale(1)' }, { transform: 'scale(0)' }], { duration: BADGE_BEATS.swapOut, easing: CSS_CURVES.gravity, fill: 'forwards' });
@@ -276,7 +260,7 @@ export class PoseEngine {
     }
   }
 
-  private tickBadge(spec: { every: number; rotateBy: number; dur: number; easing: string }): void {
+  private tickBadge(spec: BadgeTick): void {
     const tick = () => {
       this.badgeAngle += spec.rotateBy;
       const spin = this.parts.spin;

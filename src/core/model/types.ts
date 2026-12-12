@@ -140,7 +140,9 @@ export type PlacementTrait =
   // A fence that joins the fences of the same item around it on its layer, read from where they stand
   // (`state/fence-joins.ts`) and never stored; with `sidesOnly` it joins the four side neighbours alone,
   // never a diagonal one.
-  | { type: 'joinsSameItem'; sidesOnly?: boolean };
+  | { type: 'joinsSameItem'; sidesOnly?: boolean }
+  // A fixed piece of the run of `item`'s fences: a member of that fence's join family, joining at the two ends of its length.
+  | { type: 'joinsAtEnds'; item: string };
 
 /** The colour families a plant can read as at map scale, in the order generation offers them.
  *  Neutrals (grey, black, brown) name no plant. */
@@ -154,6 +156,9 @@ interface PlantFacts {
   /** The colour it reads as at map scale: its bloom where it is grown for the bloom (every flower,
    *  and a flowering shrub), its foliage where the foliage is the mass (every tree). */
   colorFamily: ColorFamily;
+  /** Its growth stage where the entry is not the grown plant: a sapling is its species' young form,
+   *  which a person places and no engine picks on its own (`traits.ts:isYoungPlant`). */
+  stage?: 'sapling';
 }
 
 /** A catalog item as placement, rules and generation read it; `config/catalog/catalog-entry.ts:CatalogEntry`
@@ -265,9 +270,9 @@ interface MapSessionFields {
    *  stroke (a road fill places one object per cell) linear. Absent means something changed but not
    *  what, and the index rebuilds, so omitting it is always safe. Never copied. */
   objectsDelta?: ObjectsDelta;
-  /** The region the last generation was scoped to, which bounds Clear. Never copied; undo and redo
-   *  restore it with `generation`. */
-  generationScope?: readonly MacroCoord[];
+  /** What the last generation on this map since it was opened covered, which bounds Clear: absent,
+   *  no run stands for Clear to take back. Never copied; undo and redo restore it with `generation`. */
+  generationScope?: GenerationScope;
   /** Objects a hand repair has yet to settle: they stand where a save had them, over a landmark or
    *  against a rule. When set, a press, the hover box and band selection reach only them, no terrain
    *  cell is selected, and the road lookup the stroke policy reads does not count them as surfaces.
@@ -314,9 +319,13 @@ export interface GridState extends MapSessionFields {
  *  fields checks it with `io/save/generation-record.ts:isGenerationConfig`. */
 export interface GenerationRecord { readonly algorithm: string; readonly seed: number }
 
+/** What a generation covered: the cells of the region it was given, or the whole map when it was
+ *  given none. */
+type GenerationScope = readonly MacroCoord[] | 'map';
+
 /** The map's generation as a history entry restores it: the recipe and the scope, each absent when
  *  the map has none. */
-export interface GenerationMark { readonly record?: GenerationRecord; readonly scope?: readonly MacroCoord[] }
+export interface GenerationMark { readonly record?: GenerationRecord; readonly scope?: GenerationScope }
 
 // --- Commands ---
 export enum CommandType {
@@ -476,6 +485,19 @@ export interface PostStrokeRule {
    *  found. The auto-revert loop re-validates once per undone command, so the
    *  full-grid error sweep there is pure waste; honoring the flag is optional. */
   validate(state: GridState, opts?: { firstOnly?: boolean }): ValidationError[];
+  /** The rule's errors kept through terrain edits without reading the whole map again; a rule
+   *  without one is run whole after each edit. */
+  follow?(state: GridState): PostStrokeFollower;
+}
+
+/**
+ * Post-stroke errors of one map followed through edits of its terrain: `errors` is what `validate`
+ * returns on the map last given, in the same order, and `after` takes that map with the terrain of
+ * `changed` rewritten and nothing else.
+ */
+export interface PostStrokeFollower {
+  errors(): ValidationError[];
+  after(state: GridState, changed: readonly MacroCoord[]): ValidationError[];
 }
 
 export type AnyRule = PreCommandRule | PostStrokeRule;

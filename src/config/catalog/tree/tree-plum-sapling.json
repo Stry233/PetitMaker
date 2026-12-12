@@ -1,0 +1,38 @@
+{
+  "id": "tree-plum-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Plum Sapling",
+    "zh": "李树苗",
+    "ja": "スモモの苗木",
+    "ko": "자두나무 묘목",
+    "ru": "Росток сливы",
+    "th": "ต้นกล้าต้นพลัม",
+    "id": "Plum Sapling",
+    "fr": "Pousse de prunier"
+  },
+  "icon": "tree-plum-sapling",
+  "iconColor": "#8d8b48",
+  "width": 1,
+  "height": 1,
+  "loadValue": 400,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-plum",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

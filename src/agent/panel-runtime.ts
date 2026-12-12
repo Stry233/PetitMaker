@@ -4,7 +4,7 @@
  * has a part in, and the panel's session verbs. Everything else the panel reads comes from `panel.ts`.
  */
 export { createRunnerHost, type PanelRunner } from './exec/runner-host';
-export { runRepair } from './exec/panel-repairs';
+export { runRepair } from './panel/repairs';
 export {
-  answerStandingGate, clearJobs, gateCellCount, jobsByMap, pickGateOption, recallNote, takeBackJob, takeBackTo,
-} from './session/panel-verbs';
+  answerStandingGate, clearJobs, gateCellCount, jobsByMap, liveHandSteps, recallNote, takeBackJob, takeBackTo,
+} from './panel/verbs';

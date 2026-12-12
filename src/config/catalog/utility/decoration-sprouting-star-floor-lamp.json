@@ -5,6 +5,7 @@
     "en": "Sprouting Star Floor Lamp",
     "zh": "露芽星落地灯",
     "ja": "芽吹く星のフロアライト",
+    "ko": "루아 스타 플로어 스탠드",
     "ru": "Торшер «Росток Луки»",
     "fr": "Lampadaire étoile germée",
     "th": "โคมไฟตั้งพื้นดาวต้นอ่อนลูก้า",
@@ -13,7 +14,7 @@
   "icon": "decoration-sprouting-star-floor-lamp",
   "width": 1,
   "height": 1,
-  "loadValue": 200,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

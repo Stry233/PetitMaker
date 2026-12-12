@@ -4,7 +4,8 @@
   "name": {
     "en": "Soft Glow Vintage Table Lamp",
     "zh": "柔晕复古台灯",
-    "ja": "柔らかな光のレトロテーブルランプ",
+    "ja": "光柔らかなレトロテーブルランプ",
+    "ko": "은은한 빛 레트로 테이블 램프",
     "ru": "Ретро-лампа с мягким светом",
     "fr": "Lampe de bureau rétro à lumière douce",
     "th": "โคมไฟตั้งโต๊ะวินเทจสุดละมุน",
@@ -13,7 +14,7 @@
   "icon": "utility-soft-glow-vintage-table-lamp",
   "width": 1,
   "height": 1,
-  "loadValue": 132.6,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -42,6 +43,13 @@
   ],
   "furnishing": {
     "part": "table-lamp"
+  },
+  "aliases": [
+    "柔らかな光のレトロテーブルランプ"
+  ],
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "green",

@@ -5,6 +5,7 @@
     "en": "Light Wooden Divider",
     "zh": "浅木色竖格隔板",
     "ja": "淡色の木製パーテーション",
+    "ko": "라이트우드 칸막이",
     "ru": "Перегородка из реек",
     "fr": "Cloison en bois clair",
     "th": "ฉากกั้นระแนงไม้สีอ่อน",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "screen"
+  },
+  "shopPrice": {
+    "amount": 100,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

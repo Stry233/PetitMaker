@@ -20,6 +20,7 @@
     en: 'You can close this window.',
     zh: '可以关闭此窗口。',
     ja: 'このウィンドウは閉じてかまいません。',
+    ko: '이 창을 닫아도 됩니다.',
     ru: 'Это окно можно закрыть.',
     th: 'ปิดหน้าต่างนี้ได้',
     id: 'Jendela ini bisa ditutup.',

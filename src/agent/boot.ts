@@ -7,15 +7,15 @@
  * `panel-runtime.ts`.
  */
 import { onSessionRestored } from '../editor/session/restore';
-import { useAgentConnection } from './connection/store';
-import { jobRunningIn, useAgentSession } from './session/store';
+import { useAgentConnection } from './connection/connection-store';
+import { jobRunningIn, useAgentSession } from './session/session-store';
 
-export { jobRunningIn, panelView, useAgentSession } from './session/store';
-export { PHASE_TRAITS } from './core/view-types';
+export { helperViews, jobRunningIn, panelView, useAgentSession } from './session/session-store';
+export { PHASE_TRAITS } from './core/view/view-types';
 export {
-  connectionGaps, connectionReady, effortKey, isConnected, runnerSettings,
+  connectionGaps, connectionReady, connectionStamp, effortKey, isConnected, runnerSettings,
   useAgentConnection, type ArmedConnection,
-} from './connection/store';
+} from './connection/connection-store';
 
 /** Reads the saved provider, model, supervision and key status, as the page opens. */
 export function hydrateAssistantConnection(): Promise<void> {

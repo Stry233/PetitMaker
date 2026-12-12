@@ -10,6 +10,9 @@ import type { BuildShape } from '../../../state/editing/vocabulary';
 import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
 import { isLegalMap } from '../../../rules/legality';
 import { runs, steps } from '../../_support/property';
+import { BASE_SUPPORT } from '../../../core/game/profile';
+import { translatorFor } from '../../../i18n/context';
+import { ruleToast } from '../../../i18n/terms/rule-copy';
 
 const at = (o: MacroCoord, dx: number, dy: number): MacroCoord => ({ x: o.x + dx, y: o.y + dy });
 
@@ -269,7 +272,7 @@ describe('one stroke, one layer', () => {
     const p = brush(w);
     p.click(o);
     expect(w.fingerprint()).toBe(before);
-    expect(p.toasts).toEqual(['Base rule: need 3x3 support within 3 layers below']);
+    expect(p.toasts).toEqual([ruleToast(translatorFor('en'), 'error.need_base_support', { window: BASE_SUPPORT.window, reach: BASE_SUPPORT.reach })]);
   });
 
   spec('EDIT-05', 'whatever the strokes, the map stays within the rules', () => {

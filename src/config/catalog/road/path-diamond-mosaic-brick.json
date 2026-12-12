@@ -6,8 +6,9 @@
     "en": "Diamond Mosaic Brick Path",
     "zh": "菱形拼花砖路",
     "ja": "菱形モザイクタイルの道",
+    "ko": "마름모 모자이크 벽돌 길",
     "ru": "Дорожка из ромбовидной плитки",
-    "th": "ทางเดินอิฐลายเพชร",
+    "th": "ทางอิฐเพชร",
     "id": "Diamond Mosaic Brick Path",
     "fr": "Chemin de briques losange"
   },
@@ -36,5 +37,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางเดินอิฐลายเพชร"
+  ],
+  "shopPrice": {
+    "amount": 800,
+    "currency": "dough"
   }
 }

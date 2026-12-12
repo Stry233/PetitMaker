@@ -5,15 +5,16 @@
     "en": "Small Eco Aquarium",
     "zh": "小型生态鱼缸",
     "ja": "魚のエコテラリウム・小",
+    "ko": "소형 생태 어항",
     "ru": "Маленький Эко-аквариум",
     "fr": "Éco-aquarium (S)",
-    "th": "ตู้ปลาเชิงนิเวศขนาดเล็ก",
+    "th": "ตู้ปลาเชิงนิเวศ (เล็ก)",
     "id": "Small Eco Aquarium"
   },
   "icon": "decoration-small-eco-aquarium",
   "width": 1,
   "height": 1,
-  "loadValue": 200,
+  "loadValue": 500,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "ตู้ปลาเชิงนิเวศขนาดเล็ก"
+  ],
   "mainColors": [
     "brown"
   ],

@@ -5,6 +5,7 @@
     "en": "Planette Globe",
     "zh": "小星球研究仪",
     "ja": "小さな惑星儀",
+    "ko": "플래닛 연구 장치",
     "ru": "Глобус планеток",
     "fr": "Globe mini-planète",
     "th": "ดาวเคราะห์จำลอง",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "shopPrice": {
+    "amount": 250,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

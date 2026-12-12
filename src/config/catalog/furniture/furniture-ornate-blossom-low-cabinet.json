@@ -5,6 +5,7 @@
     "en": "Ornate Blossom Low Cabinet",
     "zh": "宝相花绘矮柜",
     "ja": "宝相華模様のチェスト",
+    "ko": "보상화 무늬 협탁",
     "ru": "Низкий шкафчик с цветочной росписью",
     "fr": "Buffet bas orné bourgeon",
     "th": "ตู้เตี้ยลายดอกสะพรั่ง",
@@ -13,7 +14,7 @@
   "icon": "furniture-ornate-blossom-low-cabinet",
   "width": 1,
   "height": 1,
-  "loadValue": 400,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "side-cabinet"
+  },
+  "shopPrice": {
+    "amount": 460,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

@@ -9,11 +9,13 @@
 import { describe, it, expect, vi } from 'vitest';
 
 import { createDefaultRegistry } from '../../../rules';
-import type { ArmedConnection } from '../../../agent/connection/store';
-import { useAgentConnection } from '../../../agent/connection/store';
+import type { ArmedConnection } from '../../../agent/connection/connection-store';
+import { useAgentConnection } from '../../../agent/connection/connection-store';
 import { baseUrlFor } from '../../../agent/providers/defaults';
 import { createRunner, type RunnerConfig } from '../../../agent/exec/runner';
 import { createRunnerHost } from '../../../agent/exec/runner-host';
+import { useEditorStore } from '../../../state/store';
+import { makeState } from '../../_support/map-state';
 
 const executor = { getRegistry: () => createDefaultRegistry() };
 
@@ -52,16 +54,31 @@ describe('the runner config the panel keeps current', () => {
 describe('the runner host', () => {
   const armed: ArmedConnection = { providerId: 'claude', apiKey: 'a', model: 'opus', oversight: 'strict' };
 
-  it('lets revoking the armed key stop the runner it built, until detached', () => {
+  it('[ASST-05] lets revoking the armed key stop the runner it built, naming the removed key as the cause, until detached', () => {
     const { host, runner } = hosted(armed);
     const stop = vi.spyOn(runner!, 'stop');
     const detach = host.attach();
     useAgentConnection.getState().connectKey('claude', 'sk-ant-test');
     useAgentConnection.getState().forgetKey('claude');
     expect(stop).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenLastCalledWith('key-removed');
     detach();
     useAgentConnection.getState().connectKey('claude', 'sk-ant-test');
     useAgentConnection.getState().forgetKey('claude');
     expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('[ASST-26] tells the runner when another map opens, so a held job is settled without waiting for a press, until detached', () => {
+    const { host, runner } = hosted(armed);
+    const mapChanged = vi.spyOn(runner!, 'mapChanged').mockImplementation(() => {});
+    const detach = host.attach();
+    useEditorStore.setState({ gridState: makeState(8, 8) });
+    expect(mapChanged).toHaveBeenCalledTimes(1);
+    useEditorStore.setState({ locale: useEditorStore.getState().locale });
+    expect(mapChanged, 'a change that opens no map tells nothing').toHaveBeenCalledTimes(1);
+    detach();
+    useEditorStore.setState({ gridState: makeState(8, 8) });
+    expect(mapChanged).toHaveBeenCalledTimes(1);
+    useEditorStore.setState({ gridState: null });
   });
 });

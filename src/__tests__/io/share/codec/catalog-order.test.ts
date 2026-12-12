@@ -6,11 +6,10 @@ import { getCatalogItem } from '../../../../state/catalog';
 import { signedCatalogItems } from '../../../../io/save/canonical';
 import PIN from '../../../fixtures/share/catalog-order.json';
 
-/** The order every share code so far was written with (`fixtures/share/catalog-order.json`, written only by
- *  `scripts/internal/compat/write-share-order-pin.mts`): a share code names an object by its index here,
- *  and the catalog signature sorts ids, so this pin is the only record of which item an old code meant. */
+/** The order every share code so far was written with (`fixtures/share/catalog-order.json`, append-only):
+ *  a share code names an object by its index here, and the catalog signature sorts ids, so this pin is
+ *  the only record of which item an old code meant. */
 const PINNED: readonly string[] = PIN;
-const WRITER = 'node scripts/internal/compat/write-share-order-pin.mts';
 
 describe('share catalog wire order', () => {
   it('keeps every pinned id at its index, so the order grows only at its end', () => {
@@ -19,7 +18,7 @@ describe('share catalog wire order', () => {
   });
 
   it('pins every id the order lists', () => {
-    expect(SHARE_CATALOG_ORDER.slice(PINNED.length), `pin the appended ids with ${WRITER}`).toEqual([]);
+    expect(SHARE_CATALOG_ORDER.slice(PINNED.length), 'append these ids to fixtures/share/catalog-order.json in this order; a pinned id never moves').toEqual([]);
   });
 
   it('names every item a share code may carry, and nothing else a reader cannot resolve', () => {

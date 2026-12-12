@@ -6,7 +6,7 @@
  * field runs before it is written; nothing here deletes a blueprint, a folder or a planet. A file
  * goes out only behind the export notice its caller's context shows (`CommandContext.exportNotice`).
  */
-import { BLUEPRINT_NAME_MAX } from '../../io/blueprint';
+import { BLUEPRINT_FILE_MAX_RECORDS, BLUEPRINT_NAME_MAX } from '../../io/blueprint';
 import { PLANET_NAME_MAX } from '../../io/save/planet-codec';
 import type { TextField } from '../../pipelines/moderation/facts';
 import { regionOf } from '../../state/editing/region';
@@ -142,12 +142,12 @@ const BLUEPRINT_COMMANDS: readonly Command[] = [
     id: 'blueprints.rename', effect: 'change', target: 'app', labelKey: 'blueprint.rename_title',
     description: 'Renames one blueprint of the library.',
     args: [
-      { name: 'id', kind: 'string', shown: blueprintNames, description: 'The blueprint id from blueprints.list.' },
+      { name: 'blueprint', kind: 'string', shown: blueprintNames, description: 'The blueprint id from blueprints.list.' },
       { name: 'name', kind: 'string', description: `The new name, at most ${BLUEPRINT_NAME_MAX} characters.` },
     ],
-    invoke({ id, name }) {
-      const record = shownBlueprints().find((r) => r.id === id);
-      if (!record) return noBlueprint(String(id));
+    invoke({ blueprint, name }) {
+      const record = shownBlueprints().find((r) => r.id === blueprint);
+      if (!record) return noBlueprint(String(blueprint));
       const next = trimmed(name);
       return withName(next, record.name, 'blueprint-name', BLUEPRINT_NAME_MAX, async () => (
         await renameBlueprint(record.id, next) ? `Blueprint ${quoted(record.name)} is now named ${quoted(next)}.` : refuse(NOT_SAVED)
@@ -241,11 +241,11 @@ const BLUEPRINT_COMMANDS: readonly Command[] = [
   },
   {
     id: 'blueprints.export', effect: 'outward', target: 'app', labelKey: 'blueprint.export',
-    description: 'Downloads blueprints as one file: the ones ids names, or every blueprint of a folder. Give exactly one of ids and folder. The export notice opens first, and the file is written only once the user has read and accepted it there.',
+    description: 'Downloads blueprints as one file: the ones ids names, or every blueprint of a folder. Give exactly one of ids and folder. The export notice opens first, and the file is written only once the user has read and accepted it there. A file larger than an import accepts is refused.',
     args: [
       { ...IDS_ARG, optional: true },
       { name: 'folder', kind: 'string', optional: true, shown: folderShown, description: `${FOLDER_ID} Exports every blueprint in it.` },
-      { name: 'authors', kind: 'boolean', optional: true, description: 'Whether the file names each blueprint\'s author; left out, it does.' },
+      { name: 'authors', kind: 'boolean', optional: true, description: 'Whether the file names each blueprint\'s author; left out, it does. Without them the file names no folder that is named after an author either.' },
       { name: 'folders', kind: 'boolean', optional: true, description: 'Whether the file names each blueprint\'s folder, so importing it recreates them; left out, it does.' },
       { name: 'pictures', kind: 'boolean', optional: true, description: 'Whether the file carries the library\'s pictures, which an import draws again; left out, it does.' },
       { name: 'pretty', kind: 'boolean', optional: true, description: 'Whether the file is indented for reading; left out, it is compact.' },
@@ -260,6 +260,11 @@ const BLUEPRINT_COMMANDS: readonly Command[] = [
       if (outcome === 'no-files') return refuse('This edition writes no files.');
       if (outcome === 'none') return refuse('That folder holds no blueprint.');
       if (outcome === 'declined') return refuse('The user did not accept the export notice, so no file was written.');
+      if ('refused' in outcome) {
+        return refuse(outcome.refused === 'too-many'
+          ? `One file holds at most ${BLUEPRINT_FILE_MAX_RECORDS} blueprints, so no file was written; export fewer at a time.`
+          : 'The file would be larger than an import accepts, so no file was written; export fewer blueprints at a time.');
+      }
       return `${counted(outcome.exported)} written to one file, which the browser downloaded.`;
     },
   },
@@ -282,20 +287,20 @@ const BLUEPRINT_COMMANDS: readonly Command[] = [
   },
   {
     id: 'blueprints.arm', effect: 'change', target: 'map', labelKey: 'mode.blueprint',
-    description: 'Arms a blueprint of the library, as a press on its card does, so the next press on the map places it once; an open library explorer folds first. With no id, puts down the armed blueprint.',
-    args: [{ name: 'id', kind: 'string', optional: true, shown: blueprintNames, description: 'The blueprint id from blueprints.list. Left out, nothing is armed.' }],
+    description: 'Arms a blueprint of the library, as a press on its card does, so the next press on the map places it once; an open library explorer folds first. With no blueprint named, puts down the armed blueprint.',
+    args: [{ name: 'blueprint', kind: 'string', optional: true, shown: blueprintNames, description: 'The blueprint id from blueprints.list. Left out, nothing is armed.' }],
     current: () => store().blueprint.armed ?? '',
-    invoke({ id }) {
+    invoke({ blueprint }) {
       const outside = outsideBlueprintMode();
       if (outside) return outside;
       const { at } = store().blueprintStep;
       if (at === 'frame' || at === 'save') return refuse('A frame is being drawn or saved; finish or cancel it first.');
-      if (id === undefined) {
+      if (blueprint === undefined) {
         armBlueprint(null);
         return 'No blueprint is armed.';
       }
-      const record = shownBlueprints().find((r) => r.id === id);
-      if (!record) return noBlueprint(String(id));
+      const record = shownBlueprints().find((r) => r.id === blueprint);
+      if (!record) return noBlueprint(String(blueprint));
       takeBlueprintFromLibrary(record.id);
       return store().blueprint.armed === record.id ? `Blueprint ${quoted(record.name)} is armed; a press on the map places it.` : refuse('The blueprint could not be armed.');
     },

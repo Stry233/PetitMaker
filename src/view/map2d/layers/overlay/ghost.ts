@@ -30,7 +30,7 @@ import { flipScale, groupEase } from '../../../shared/motion/group-arc';
 import type { FlipAxes } from '../../../../tools/objects';
 import { isMotionReduced } from '../../../../platform/channels/motion-state';
 import { RoadSurfaces } from '../road-surfaces';
-import { roadGhost } from '../../../shared/road/region-cache';
+import { RoadGhostFrame } from '../../../shared/road/region-cache';
 import type { RoadLookup } from '../../../../core/model/road-lookup';
 import { timedBeat } from '../../../shared/viewport/frame-loop';
 import { roadLookup } from '../../../../state/object-index';
@@ -94,8 +94,11 @@ export class OverlayGhosts {
    *  the slot carrying the ghost's opacity so overlapping parts never stack it. */
   readonly laySlot = new PIXI.Container();
   private readonly blockGraphics = new PIXI.Graphics();
-  /** The road tiles a ghost lays, on the live map's cells, for the road surfaces to draw. */
+  /** The road tiles a ghost lays, on the live map's cells in the ghost's frame, for the road surfaces to draw. */
   private roadGhost: GridState | null = null;
+  private readonly roadFrame = new RoadGhostFrame();
+  /** Where the road ghost's frame stands on the map, in cells. */
+  private roadOrigin = { x: 0, y: 0 };
   /** Each road ghost's own object version, so no cache keyed on one mistakes it for another map. */
   private roadGhostVersion = 0;
   /** The lookup the road ghost's surface reads. */
@@ -399,9 +402,10 @@ export class OverlayGhosts {
   private paintRoads(tiles: readonly PlacedObject[], valid: boolean): void {
     const live = this.mapState();
     if (!live) return;
-    const ghost = roadGhost(live, tiles, --this.roadGhostVersion);
+    const ghost = this.roadFrame.ghost(live, tiles, --this.roadGhostVersion);
     this.roadGhost = ghost.state;
     this.roadLookup = ghost.roads;
+    this.roadOrigin = ghost.origin;
     // A refused ghost is cut to its own tiles to take the tint; the tiles it joins draw again, cut
     // to their cells, in their own colours.
     const cut = !valid && ghost.beside.length > 0;
@@ -425,8 +429,10 @@ export class OverlayGhosts {
       surfaceContainerFor: () => layer.slot,
       state: () => this.roadGhost,
       roads: (state) => this.roadLookup ?? roadLookup(state),
+      origin: () => this.roadOrigin,
     });
     layer.surfaces.flush();
+    layer.slot.position.set(this.roadOrigin.x * TILE_SIZE, this.roadOrigin.y * TILE_SIZE);
     // The surfaces' drawings are cached across moves, so the tint is set on every flush.
     const wear = (node: PIXI.DisplayObject): void => {
       if (node instanceof PIXI.Graphics || node instanceof PIXI.Sprite) node.tint = tint;

@@ -30,6 +30,7 @@ import {
 import { BlueprintLibraryWiped } from '../../io/storage/blueprint-library';
 import { reviewBlueprintText, reviewCustomTags, reviewGroupText, reviewPlanetNames } from '../review/edition-review';
 import { autosave } from './autosave';
+import { watchAutosaveFault } from './autosave-notice';
 import { installDeviceWiring } from './device-wiring';
 import { editorPort } from './context';
 import { startEditorTools } from './editor-tools';
@@ -37,7 +38,7 @@ import { watchCurveSession } from './tool-wiring';
 import { installPlanetOverlays } from './planet-overlays';
 import { installRepairWatch } from './landmark-repair';
 import { onSessionLibraryChange, sessionLibraryPlace, whenAssistantJobRuns } from './planet-editing';
-import { restoreOffer, whenRestoreDeclined } from './restore';
+import { restoreOffer, subscribeRestoreOffer, whenRestoreDeclined } from './restore';
 import { announceArrival } from './arrival';
 import { watchUncheckedPlanetNames } from './planet-library';
 import { offerTourAtStart } from './tour';
@@ -144,17 +145,23 @@ function watchSessionPlanetName(): () => void {
  * of the map, its notes or its annotations, never while a planet session holds the scratch canvas or a landmark repair is under
  * way, and not for the map a cancelled repair brings back, which the autosave already holds. The map
  * live at install, the first one installed after none and one opened while the saved session is on
- * offer are saved as `initialize`, which writes only a map holding something. The autosave is
- * held while a Show me has the map on loan (`tourBorrow`), so a try is never saved, and let go as
- * the Show me gives the map back.
+ * offer are saved as `initialize`, which writes only a map holding something. While the saved session
+ * is on offer no edit is saved over it: the visitor's first edit ends the offer, and the map open as
+ * the offer ends is saved as `initialize`; what a Show me tries and takes back owes no save. The
+ * autosave is held while a Show me has the map on loan (`tourBorrow`), so a try is never saved, and
+ * let go as the Show me gives the map back.
  */
 function installAutosaveTriggers(): () => void {
   const bus = useEditorStore.getState().eventBus;
   const save = (): void => {
     const { gridState: map, planetSession, repairSession } = useEditorStore.getState();
-    if (map && !planetSession && !repairSession) autosave.schedule(map);
+    if (map && !planetSession && !repairSession && !restoreOffer()) autosave.schedule(map);
   };
   const offEdits = onMapEdited(bus, save);
+  const offOffer = subscribeRestoreOffer(() => {
+    const { gridState: map, planetSession, repairSession } = useEditorStore.getState();
+    if (!restoreOffer() && map && !planetSession && !repairSession) autosave.schedule(map, 'initialize');
+  });
   // A stroke folding into its one step changes the saved history and not the map. Only a change in
   // the map's step count is saved, so a selection step is no edit, and never over a session on offer.
   let steps = useEditorStore.getState().commandExecutor?.historyDepth();
@@ -175,14 +182,14 @@ function installAutosaveTriggers(): () => void {
     if (was?.phase === 'hand' && next.gridState === was.cancelTo?.gridState) return;
     if (next.gridState !== previous.gridState || next.annotationsEpoch !== previous.annotationsEpoch
       || next.mapNotesEpoch !== previous.mapNotesEpoch) {
-      // A map opened while the saved session is still on offer, as the start question's answer
-      // opens one, is written only where it holds something, so a fresh map never replaces the save.
-      const opened = next.gridState !== previous.gridState;
-      if (previous.gridState && !(opened && restoreOffer())) autosave.schedule(next.gridState);
-      else autosave.schedule(next.gridState, 'initialize');
+      // While the saved session is still on offer a map is written only where it holds something,
+      // so a fresh map, as the start question's answer opens one, never replaces the save; a map on
+      // loan to a Show me holds only what the loan takes back.
+      if (previous.gridState && !restoreOffer()) autosave.schedule(next.gridState);
+      else if (!(restoreOffer() && next.tourBorrow)) autosave.schedule(next.gridState, 'initialize');
     }
   });
-  return () => { offEdits(); bus.off('history-changed', saveSteps); offStore(); autosave.setHeld(false); };
+  return () => { offEdits(); offOffer(); bus.off('history-changed', saveSteps); offStore(); autosave.setHeld(false); };
 }
 
 /** The map whose opening the session announced; a session installed again over it announces none. */
@@ -273,6 +280,7 @@ export function installEditorSession({ frameFlashMs, onRestoreDeclined, assistan
     watchUncheckedPlanetNames(() => { void reviewPlanetNames(); }),
     installOverlayViewSync(),
     installAutosaveTriggers(),
+    watchAutosaveFault(),
     installClipboardBridge(),
     watchArmedBlueprint(),
     watchUnreviewedBlueprints(() => { void reviewBlueprintText(); }),

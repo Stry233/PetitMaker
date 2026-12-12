@@ -5,6 +5,7 @@
     "en": "Rattan Armchair",
     "zh": "藤编扶手椅",
     "ja": "ラタンアームチェア",
+    "ko": "라탄 암체어",
     "ru": "Плетёное кресло из ротанга",
     "fr": "Fauteuil en rotin",
     "th": "เก้าอี้หวายเท้าแขน",
@@ -13,7 +14,7 @@
   "icon": "furniture-rattan-armchair",
   "width": 1,
   "height": 1,
-  "loadValue": 115.8,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "rattan"
+  },
+  "shopPrice": {
+    "amount": 400,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

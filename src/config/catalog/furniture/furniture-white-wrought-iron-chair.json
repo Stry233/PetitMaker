@@ -5,10 +5,11 @@
     "en": "White Wrought-Iron Chair",
     "zh": "白色铁艺街心椅",
     "ja": "白い鉄製ガーデンチェア",
+    "ko": "골목길 철제 야외 의자",
     "ru": "Белая кованая уличная скамья",
-    "fr": "Banc de parc en fer blanc",
+    "fr": "Banc de parc en fer forgé blanc",
     "th": "ม้านั่งในสวนเหล็กกล้าสีขาว",
-    "id": "White Wrought Iron Park Bench"
+    "id": "White Wrought-Iron Chair"
   },
   "icon": "furniture-white-wrought-iron-chair",
   "width": 1,
@@ -35,6 +36,14 @@
   ],
   "furnishing": {
     "part": "seat"
+  },
+  "aliases": [
+    "Banc de parc en fer blanc",
+    "White Wrought Iron Park Bench"
+  ],
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

@@ -5,6 +5,7 @@
     "en": "Floral Patchwork Rug",
     "zh": "花叶拼布地毯",
     "ja": "フラワーパッチワークのラグ",
+    "ko": "플라워패치 러그",
     "ru": "Ковёр «Цветные лоскутки»",
     "fr": "Tapis patchwork floral",
     "th": "พรมผ้าต่อลายดอกไม้",
@@ -39,6 +40,10 @@
   "furnishing": {
     "part": "rug",
     "series": "floral-patchwork"
+  },
+  "shopPrice": {
+    "amount": 390,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

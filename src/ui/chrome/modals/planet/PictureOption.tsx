@@ -17,6 +17,7 @@ import { cursors, font, radii } from '../../../design/styles';
 import { roleFont } from '../../../design/text-weight';
 import { skin, windowChip } from '../../../design/window-skin';
 import { useInteractionProfiles } from '../../../design/input-mode';
+import { RadioMark } from '../../../primitives/RadioMark';
 import { DANGER_INK, MUTED } from '../../../design/tokens';
 
 const optionStyle: CSSProperties = {
@@ -44,15 +45,6 @@ const squareCaption: CSSProperties = { ...captionStyle, flexDirection: 'column',
 /** The note's line starts under the label: the caption's inset, the dot and the gap after it. */
 const noteStyle = (loss: boolean): CSSProperties => ({
   padding: '0 8px 2px 38px', ...roleFont('body'), color: loss ? DANGER_INK : MUTED,
-});
-const dotStyle = (on: boolean): CSSProperties => ({
-  flex: 'none', width: 20, height: 20, borderRadius: '50%', background: skin.plate, display: 'grid', placeItems: 'center',
-  boxShadow: `inset 0 0 0 2px ${on ? skin.ink : skin.track}`,
-  transition: cssMotion('planet.choice.select', ['box-shadow']),
-});
-const dotFill = (on: boolean): CSSProperties => ({
-  width: 10, height: 10, borderRadius: '50%', background: skin.ink, opacity: on ? 1 : 0,
-  transition: cssMotion('planet.choice.select', ['opacity']),
 });
 /** The option's fill is the surface the chip stands on: the chosen yellow and the hover inset both
  *  take the plate chip, the bare plate takes the inset one; a loss keeps its danger pair on either. */
@@ -114,7 +106,7 @@ function PictureOption({ checked, onSelect, onKeyDown, optionRef, testId, label,
         {children(onSelect)}
       </div>
       <div style={square ? squareCaption : captionStyle}>
-        {!square && <span aria-hidden style={dotStyle(checked)}><span style={dotFill(checked)} /></span>}
+        {!square && <RadioMark checked={checked} motionId="planet.choice.select" />}
         <span id={labelId} style={square ? { minWidth: 0, overflowWrap: 'anywhere' } : { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
         {badge && (
           <span id={badgeId} data-testid="planet-dropped" style={square ? { ...badgeStyle(checked || hover, !!badge.loss), marginInlineStart: 0 } : badgeStyle(checked || hover, !!badge.loss)}>{badge.text}</span>

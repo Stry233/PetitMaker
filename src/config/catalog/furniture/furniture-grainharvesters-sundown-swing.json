@@ -5,6 +5,7 @@
     "en": "Grainharvester's Sundown Swing",
     "zh": "拾穗黄昏秋千",
     "ja": "ハーベストの黄昏ブランコ",
+    "ko": "이삭 노을 그네",
     "ru": "Качели «Сбор урожая»",
     "fr": "Balançoire crépuscule du moissonneur",
     "th": "ชิงช้าสนธยาเก็บเกี่ยวรวงข้าว",
@@ -13,7 +14,7 @@
   "icon": "furniture-grainharvesters-sundown-swing",
   "width": 2,
   "height": 1,
-  "loadValue": 212.4,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

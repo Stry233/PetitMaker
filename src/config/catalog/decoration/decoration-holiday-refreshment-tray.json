@@ -5,8 +5,9 @@
     "en": "Holiday Refreshment Tray",
     "zh": "假日特调饮品组",
     "ja": "ホリデーの特製ドリンクセット",
+    "ko": "휴일 특제 음료 세트",
     "ru": "Набор для напитков «Каникулы»",
-    "fr": "Plateau de rafraîchissements Vacances",
+    "fr": "Plateau de rafraîchissements vacances",
     "th": "ชุดเครื่องดื่มสูตรพิเศษวันหยุด",
     "id": "Holiday Refreshment Tray"
   },
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "tabletop",
     "series": "holiday"
+  },
+  "shopPrice": {
+    "amount": 210,
+    "currency": "dough"
   },
   "mainColors": [
     "green",

@@ -4,11 +4,12 @@
   "name": {
     "en": "Colorful King Protea Box",
     "zh": "缤纷帝王花箱",
-    "ja": "カラフルなキングプロテアフラワーボックス",
+    "ja": "カラフルなキングプロテアの花鉢",
+    "ko": "알록달록 제왕화 상자",
     "ru": "Ящик с разноцветными протеями",
-    "fr": "Coffre fleur impériale colorée",
+    "fr": "Jardinière protées royales colorées",
     "th": "กล่องคิงโพรเทียหลากสี",
-    "id": "Kotak King Protea Warna-warni"
+    "id": "Colorful King Protea Box"
   },
   "icon": "greenery-colorful-king-protea-box",
   "width": 1,
@@ -36,6 +37,11 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "カラフルなキングプロテアフラワーボックス",
+    "Coffre fleur impériale colorée",
+    "Kotak King Protea Warna-warni"
+  ],
   "mainColors": [
     "brown"
   ]

@@ -5,6 +5,7 @@
     "en": "Laptop",
     "zh": "笔记本电脑",
     "ja": "ノートパソコン",
+    "ko": "노트북",
     "ru": "Ноутбук",
     "fr": "PC portable",
     "th": "แล็ปท็อป",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 870,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

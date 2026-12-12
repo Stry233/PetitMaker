@@ -5,6 +5,7 @@
     "en": "Firstlight Dual Door Fridge",
     "zh": "朝芒双门冰箱",
     "ja": "陽の香の冷蔵庫",
+    "ko": "아침햇살 양문형 냉장고",
     "ru": "Двухдверный холодильник «Утренний свет»",
     "fr": "Réfrigérateur double porte première lueur",
     "th": "ตู้เย็นสองประตูแสงอรุณ",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "appliance",
     "series": "firstlight"
+  },
+  "shopPrice": {
+    "amount": 750,
+    "currency": "dough"
   },
   "mainColors": [
     "yellow"

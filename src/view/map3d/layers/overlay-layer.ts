@@ -2,7 +2,7 @@ import type { GlQuality } from '../../../platform/device/device-quality';
 import * as THREE from 'three';
 import type { GridState, ValidationError } from '../../../core/model/types';
 import type { FlipAxes } from '../../../tools/objects';
-import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, PlacementGhost, RegionGuides, ToolOverlay, SelectionOpts } from '../../../tools/pointer/runtime';
+import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, HoverBody, PlacementGhost, RegionGuides, ToolOverlay, SelectionOpts, WorkZone } from '../../../tools/pointer/runtime';
 import type { MacroRect } from '../../interaction/marquee';
 import type { RowSpan } from '../../../core/grid/cell-spans';
 import type { TrimmedCell } from '../../../tools/trim';
@@ -16,6 +16,7 @@ import { Boxes3D } from './overlay/boxes';
 import { OverlayFlashes3D } from './overlay/flash';
 import { OverlayRegions3D } from './overlay/region';
 import { OverlayNoteGhost3D } from './overlay/note-ghost';
+import { OverlayWorkZones3D } from './overlay/work-zones';
 import { OverlayFlagged3D } from './overlay/flagged';
 import { SelectionOutline3D } from './overlay/selection-outline';
 import type { MapAnnotation } from '../../../core/model/annotations';
@@ -60,9 +61,10 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
 
   private readonly regions: OverlayRegions3D;
   private readonly ghosts = new OverlayGhosts3D(this);
-  private readonly boxes = new Boxes3D(this);
+  private readonly boxes = new Boxes3D(this, () => this.deps);
   private readonly flashes = new OverlayFlashes3D(this);
   private readonly noteGhost = new OverlayNoteGhost3D(this);
+  private readonly workZones = new OverlayWorkZones3D(this);
   private readonly flagged: OverlayFlagged3D;
   private readonly outline: SelectionOutline3D;
 
@@ -82,6 +84,7 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
     this.outline = new SelectionOutline3D(this, deps.camera, deps.viewport);
     this.group.add(this.regions.regionDimensions.group);
     this.group.add(this.noteGhost.notes.group);
+    this.group.add(this.workZones.notes.group);
     this.group.renderOrder = 50; // over terrain and water, under nothing that matters
   }
 
@@ -137,6 +140,7 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
     this.outline.flush(this.boxes.selectedObjects());
     this.ghosts.flush();
     this.noteGhost.flush();
+    this.workZones.flush();
     this.flagged.flush();
   }
 
@@ -154,7 +158,7 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
   turnBlocks(blocks: readonly GhostBlock[], prior: readonly GhostPrior[], pivot: { x: number; y: number }, sweepDeg: number, flip?: FlipAxes): void {
     this.ghosts.turnBlocks(blocks, prior, pivot, sweepDeg, flip);
   }
-  showHover(rect: Rect, grid: GridId): void { this.boxes.showHover(rect, grid); }
+  showHover(rect: Rect, grid: GridId, body: HoverBody | null = null): void { this.boxes.showHover(rect, grid, body); }
   clearHover(): void { this.boxes.clearHover(); }
   showBand(rect: MacroRect): void { this.boxes.showBand(rect); }
   clearBand(): void { this.boxes.clearBand(); }
@@ -183,6 +187,12 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
   clearCurveFootprint(): void { this.ghosts.clearCurveFootprint(); }
   showPath(set: CellSet): void { this.regions.showPath(set); }
   showFlaggedObjects(objects: readonly PlacedObject[] | null): void { this.flagged.show(objects); }
+  showWorkZones(zones: readonly WorkZone[]): void { this.workZones.show(zones); }
+  /** The terrain of `chunks` was remeshed; the scene calls this with the terrain flush, so what is
+   *  draped over that ground follows it in the same frame. */
+  groundMoved(chunks: readonly string[]): void { this.workZones.groundMoved(chunks); }
+  /** Bakes the overlay's standing captions again, the app's fonts having landed. */
+  rebakeNoteText(): void { this.workZones.rebakeText(); }
   clearPath(): void { this.regions.clearPath(); }
 
   dispose(): void {
@@ -198,6 +208,7 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
     this.clearBuildableRegion();
     this.regions.regionDimensions.dispose();
     this.noteGhost.dispose();
+    this.workZones.dispose();
     this.flagged.dispose();
     this.clearPath();
     this.flashes.dispose();

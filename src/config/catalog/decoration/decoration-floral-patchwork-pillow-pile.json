@@ -5,6 +5,7 @@
     "en": "Floral Patchwork Pillow Pile",
     "zh": "花叶拼布抱枕堆",
     "ja": "フラワーパッチワークのクッション",
+    "ko": "플라워패치 쿠션 더미",
     "ru": "Куча подушек из цветных лоскутков",
     "fr": "Tas de coussins patchwork floral",
     "th": "กองหมอนนุ่มนิ่มผ้าต่อลายดอกไม้",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "ornament",
     "series": "floral-patchwork"
+  },
+  "shopPrice": {
+    "amount": 290,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

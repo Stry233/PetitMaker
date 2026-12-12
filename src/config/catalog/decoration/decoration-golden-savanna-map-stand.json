@@ -5,6 +5,7 @@
     "en": "Golden Savanna Map Stand",
     "zh": "落日原地图架",
     "ja": "夕焼け大地の地図",
+    "ko": "노을 평원 지도 거치대",
     "ru": "Стенд с картой Золотой саванны",
     "fr": "Porte-carte savane dorée",
     "th": "ขาตั้งแผนที่ทุ่งตะวันรอน",
@@ -13,7 +14,7 @@
   "icon": "decoration-golden-savanna-map-stand",
   "width": 2,
   "height": 0.5,
-  "loadValue": 133.8,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

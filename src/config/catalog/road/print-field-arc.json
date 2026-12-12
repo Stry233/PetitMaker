@@ -5,11 +5,12 @@
   "name": {
     "en": "Green Pitch Curve Decal",
     "zh": "绿茵弧线印花",
-    "ja": "グリーンフィールド・アークプリント",
-    "ru": "Принт «Зелёные дуги»",
-    "th": "ลายพิมพ์เส้นโค้งเขียวขจี",
-    "id": "Print Lengkung Padang Hijau",
-    "fr": "Imprimé courbe de terrain de football"
+    "ja": "グリーンピッチのカーブライン",
+    "ko": "푸른 잔디 곡선 무늬",
+    "ru": "Паттерн «Зелёные дуги»",
+    "th": "ลายเส้นโค้งเขียวขจี",
+    "id": "Green Pitch Curve Decal",
+    "fr": "Motif courbe de terrain de football"
   },
   "color": "#f0eedb",
   "width": 1,
@@ -32,5 +33,17 @@
     "repeat": 1
   },
   "strokeConnections": 6,
-  "strokeCurve": true
+  "strokeCurve": true,
+  "aliases": [
+    "グリーンフィールド・アークプリント",
+    "Принт «Зелёные дуги»",
+    "ลายพิมพ์เส้นโค้งเขียวขจี",
+    "Print Lengkung Padang Hijau",
+    "Imprimé courbe de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-field"
+  }
 }

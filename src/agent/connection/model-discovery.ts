@@ -11,7 +11,7 @@ import { toRawFailure } from '../providers/http-failure';
 import { withDeadline } from '../../platform/async/abort';
 import { assistantModels, catalogProvider, ensureModelCatalog, suggestedModels } from '../providers/model-catalog';
 import { forgetRoster, forgetRosters, rememberedRoster, rememberRoster, rosterKey } from './model-roster';
-import { runnerSettings, useAgentConnection } from './store';
+import { runnerSettings, useAgentConnection } from './connection-store';
 
 /** Maximum duration of a model-list request to the selected endpoint. */
 const MODELS_DEADLINE_MS = 8000;
@@ -107,6 +107,17 @@ function keepListing(provider: ProviderId, base: string, listed: { ids: string[]
   if (listed.customBaseUrl !== undefined) useAgentConnection.getState().setCustomBaseUrl(listed.customBaseUrl);
 }
 
+/**
+ * Records that the custom endpoint answered a listing the page could read: its list, or a refusal
+ * that carries a status of its own. Silence and a refusal of web pages are no such answer, and
+ * neither is a list read from the catalog without asking the address.
+ */
+function noteAnswer(provider: ProviderId, base: string, err?: unknown): void {
+  if (provider !== 'custom' || base === '' || QUIRKS[catalogProvider(provider, base)].listsModels === false) return;
+  if (err !== undefined && !((toRawFailure(err, false).status ?? 0) > 0)) return;
+  useAgentConnection.getState().noteEndpointAnswer();
+}
+
 /** How a key check ended: no request made, the models listed (and remembered), the key refused
  *  (and forgotten), the listing failed otherwise (the endpoint stays usable, since a model can be
  *  entered by hand), or the asker moved on. */
@@ -126,9 +137,11 @@ export async function checkKey(id: ProviderId, apiKey: string, listModels: ListM
     const listed = await listOrVersioned(request, listModels);
     if (!isCurrent()) return 'stale';
     keepListing(id, base, listed);
+    noteAnswer(id, base);
     return 'listed';
   } catch (err: unknown) {
     if (!isCurrent()) return 'stale';
+    noteAnswer(id, base, err);
     if (classify(toRawFailure(err, false)).cls !== 'auth') return 'unlisted';
     const state = useAgentConnection.getState();
     const explicit = state.providerPinned && state.provider === id;
@@ -156,8 +169,14 @@ export function loadRoster(
   const request: ListModelsRequest = { ...rest, ...(region === undefined ? {} : { region }), ...(customBaseUrl ? { customBaseUrl } : {}) };
   return {
     ask: (signal, isCurrent) => listOrVersioned(request, listModels, signal).then((listed) => {
-      if (isCurrent()) keepListing(cfg.provider, cfg.customBaseUrl, listed);
+      if (isCurrent()) {
+        keepListing(cfg.provider, cfg.customBaseUrl, listed);
+        noteAnswer(cfg.provider, cfg.customBaseUrl);
+      }
       return listed.ids;
+    }, (err: unknown) => {
+      if (isCurrent()) noteAnswer(cfg.provider, cfg.customBaseUrl, err);
+      throw err;
     }),
   };
 }

@@ -4,7 +4,7 @@
  * over a mounted canvas, and the keys through the commands they run. The map is a spec world the
  * editor store holds; a cell is ten screen pixels.
  */
-import { describe, expect, beforeEach, afterEach } from 'vitest';
+import { describe, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act, fireEvent, screen as page } from '@testing-library/react';
 import { useRef } from 'react';
 import { spec } from '../../_support/spec';
@@ -14,6 +14,8 @@ import { usePointerInteraction } from '../../../view/interaction/use-pointer-int
 import { registerToolManager, setActiveView } from '../../../view/active-view';
 import { __resetCursorController } from '../../../view/interaction/cursor-controller';
 import { ToolManager, type ActiveView, type ToolOverlay } from '../../../tools/pointer/runtime';
+import { GESTURE_TIMING } from '../../../platform/input/gesture-timing';
+import { holdPresses, onHoldPressChange } from '../../../view/interaction/pointer/gesture-channel';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
 import { useEditorStore } from '../../../state/store';
@@ -29,13 +31,15 @@ import { ToolType } from '../../../state/editing/vocabulary';
 import { armedEditMode, resetStore, setStoreState } from '../../_support/store';
 import { headlessViewVerbs } from '../../_support/tool-manager';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
+import { ProvSource } from '../../../core/provenance/types';
 import { watchVisitorEngaged } from '../../../editor/session/restore';
 import { measureJsonSections } from '../../../editor/export/json-export';
 import { readTourWatch } from '../../../ui/session/tour-watch';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 import { installSelectionViewSync } from '../../../view/shared/overlay/selection-view-sync';
 import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
-import { I18nProvider } from '../../../i18n/context';
+import { DragSize } from '../../../ui/chrome/floating/DragSize';
+import { I18nProvider, localizedName, translateFor } from '../../../i18n/context';
 
 const TREE = 'tree-apple';
 const STALL = 'other-medium-trading-rack';
@@ -359,6 +363,165 @@ describe('selecting objects', () => {
   });
 });
 
+describe('a mouse press held still draws the band', () => {
+  const HOLD = GESTURE_TIMING.pc.holdMs;
+  /** How long the press holds still before its ring shows. */
+  const RING_AFTER = GESTURE_TIMING.pc.holdRingAfterMs;
+  const down = (c: MacroCoord) => canvas.dispatchEvent(mouse('pointerdown', { button: 0, buttons: 1, ...screen(c) }));
+  const move = (c: MacroCoord) => window.dispatchEvent(mouse('pointermove', { buttons: 1, ...screen(c) }));
+  const up = (c: MacroCoord) => window.dispatchEvent(mouse('pointerup', { button: 0, buttons: 0, ...screen(c) }));
+  const undo = () => key('history.undo');
+  /** The camera's pans, which a left drag that is no band makes. */
+  let pans = 0;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    pans = 0;
+    setActiveView({ ...view, camera: { ...view.camera, pan: () => { pans += 1; } } } as ActiveView);
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  spec('EDIT-96', 'a ring fills while the press holds still on open ground, and the drag after it selects what the band touches as one step', () => {
+    const { w, at, a, b } = twoTrees();
+    const map = w.fingerprint();
+    const ground = { x: at.x, y: at.y + 4 };
+    down(ground);
+    expect(holdPresses(), 'no ring at the press itself').toHaveLength(0);
+    vi.advanceTimersByTime(RING_AFTER);
+    expect(holdPresses(), 'the ring shows once the press has outlasted a click').toHaveLength(1);
+    vi.advanceTimersByTime(HOLD - RING_AFTER);
+    expect(holdPresses(), 'the full ring stands until the drag begins').toHaveLength(1);
+    move(b.position);
+    expect(holdPresses()).toHaveLength(0);
+    up(b.position);
+    expect(selected().sort()).toEqual([a.id, b.id].sort());
+    expect(pans).toBe(0);
+    undo();
+    expect(selected()).toEqual([]);
+    expect(w.fingerprint()).toBe(map);
+  });
+
+  spec('EDIT-96', 'a plain click on open ground shows no ring', () => {
+    const { at } = twoTrees();
+    const ground = { x: at.x, y: at.y + 4 };
+    const shown: number[] = [];
+    const off = onHoldPressChange(() => shown.push(holdPresses().length));
+    down(ground);
+    vi.advanceTimersByTime(RING_AFTER - 1);
+    up(ground);
+    vi.advanceTimersByTime(HOLD);
+    off();
+    expect(shown, 'no ring came or went').toEqual([]);
+    expect(useEditorStore.getState().pickedCell).toEqual(ground);
+  });
+
+  spec('EDIT-96', 'a drag that begins before the ring is full moves the map and selects nothing', () => {
+    const { at, b } = twoTrees();
+    down({ x: at.x, y: at.y + 4 });
+    vi.advanceTimersByTime(HOLD - 1);
+    move(b.position);
+    expect(holdPresses()).toHaveLength(0);
+    vi.advanceTimersByTime(HOLD);
+    up(b.position);
+    expect(selected()).toEqual([]);
+    expect(pans).toBeGreaterThan(0);
+  });
+
+  spec('EDIT-96', 'a release without a drag after the ring filled is the click it was', () => {
+    const { at, a } = twoTrees();
+    press(a.position);
+    const ground = { x: at.x + 8, y: at.y + 4 };
+    down(ground);
+    vi.advanceTimersByTime(HOLD);
+    up(ground);
+    expect(holdPresses()).toHaveLength(0);
+    expect(selected()).toEqual([]);
+    expect(useEditorStore.getState().pickedCell).toEqual(ground);
+    // The next plain drag moves the map again: the band the hold armed went with the release.
+    down(ground);
+    move(a.position);
+    up(a.position);
+    expect(selected()).toEqual([]);
+    expect(pans).toBeGreaterThan(0);
+  });
+
+  spec('EDIT-96', 'a hold on an object that can be dragged shows no ring and never becomes a band', () => {
+    const { a, b } = twoTrees();
+    down(a.position);
+    expect(holdPresses()).toHaveLength(0);
+    vi.advanceTimersByTime(HOLD);
+    move(b.position);
+    up(b.position);
+    expect(selected()).toEqual([a.id]);
+  });
+
+  spec('EDIT-96', 'a finger held still on open map draws no band', () => {
+    const { at, b } = twoTrees();
+    const finger = (target: EventTarget, type: string, c: MacroCoord): void => {
+      const e = mouse(type, { button: 0, buttons: type === 'pointerup' ? 0 : 1, ...screen(c) });
+      Object.defineProperties(e, { pointerType: { value: 'touch' }, pointerId: { value: 7 } });
+      target.dispatchEvent(e);
+    };
+    finger(canvas, 'pointerdown', { x: at.x, y: at.y + 4 });
+    expect(holdPresses()).toHaveLength(0);
+    vi.advanceTimersByTime(GESTURE_TIMING.touch.holdMs);
+    finger(window, 'pointermove', b.position);
+    finger(window, 'pointerup', b.position);
+    expect(selected()).toEqual([]);
+  });
+});
+
+describe('the band shows its size while it is dragged', () => {
+  const down = (c: MacroCoord) => canvas.dispatchEvent(mouse('pointerdown', { button: 0, buttons: 1, ...screen(c) }));
+  const move = (c: MacroCoord) => window.dispatchEvent(mouse('pointermove', { buttons: 1, ...screen(c) }));
+  const up = (c: MacroCoord) => window.dispatchEvent(mouse('pointerup', { button: 0, buttons: 0, ...screen(c) }));
+  /** The size plate's reading, or null while none stands. */
+  const reading = () => page.queryByTestId('drag-size')?.textContent ?? null;
+  /** The size as the plate writes a band `w` cells wide and `h` tall. */
+  const written = (w: number, h: number) => translateFor('en', 'selection.band_size', { w, h });
+
+  beforeEach(() => { render(<I18nProvider><DragSize /></I18nProvider>); });
+
+  spec('EDIT-98', 'a plate reads the width and height in cells of the band being dragged, follows it and goes on release', () => {
+    const { at, a, b } = twoTrees();
+    const from = { x: at.x, y: at.y + 4 };
+    holdCtrl(true);
+    act(() => { down(from); });
+    expect(reading(), 'no plate before the drag draws a band').toBeNull();
+    act(() => { move({ x: from.x + 6, y: from.y - 3 }); });
+    expect(reading()).toBe(written(7, 4));
+    act(() => { move({ x: from.x + 2, y: from.y - 4 }); });
+    expect(reading(), 'the plate follows the band as it is redrawn').toBe(written(3, 5));
+    act(() => { up({ x: from.x + 6, y: from.y - 3 }); });
+    expect(reading(), 'the plate goes with the band').toBeNull();
+    expect(selected().sort()).toEqual([a.id, b.id].sort());
+  });
+
+  spec('EDIT-98', 'a plain click and a drag that moves the map show no plate', () => {
+    const { at } = twoTrees();
+    const ground = { x: at.x, y: at.y + 4 };
+    act(() => { press(ground); });
+    expect(reading()).toBeNull();
+    act(() => { down(ground); move({ x: ground.x + 6, y: ground.y - 3 }); });
+    expect(reading()).toBeNull();
+    act(() => { up({ x: ground.x + 6, y: ground.y - 3 }); });
+    expect(reading()).toBeNull();
+  });
+
+  spec('EDIT-100', 'the plate reads a rectangle dragged out with the road brush and goes when it is laid', () => {
+    const w = world();
+    const at = w.openGround(10, 8);
+    open(w);
+    setStoreState(armedEditMode({ tool: ToolType.TerrainBrush, content: 'road', shape: 'rect' }));
+    act(() => { down(at); });
+    expect(reading(), 'a press alone reads nothing').toBeNull();
+    act(() => { move({ x: at.x + 4, y: at.y + 2 }); });
+    expect(reading()).toBe(written(5, 3));
+    act(() => { up({ x: at.x + 4, y: at.y + 2 }); });
+    expect(reading()).toBeNull();
+  });
+});
+
 describe('turning before placing', () => {
   const HOUSE = 'building-pine-cabin';
 
@@ -368,10 +531,10 @@ describe('turning before placing', () => {
     open(w);
     useEditorStore.getState().setEditMode({ mode: 'object', arm: { kind: 'item', itemId: HOUSE } });
     const anchor = { x: at.x + 2, y: at.y + 2 };
-    // The house is wider than deep: a tree just past its last row turned keeps its spacing from it
+    // The house is deeper than wide: a tree just past its last column turned keeps its spacing from it
     // unturned and is too close to it turned.
-    const { width } = getCatalogItem(HOUSE)!;
-    expect(placeItem(w, TREE, { x: anchor.x, y: anchor.y + width })).not.toBeNull();
+    const { height } = getCatalogItem(HOUSE)!;
+    expect(placeItem(w, TREE, { x: anchor.x + height, y: anchor.y })).not.toBeNull();
     const fits = (rotation: 0 | 90) => {
       const held = heldCell(HOUSE, anchor, rotation);
       return w.sandbox.hoverPlacement(overlay, HOUSE, { x: held.x + 0.5, y: held.y + 0.5 } as never, rotation)!.valid;
@@ -383,7 +546,7 @@ describe('turning before placing', () => {
     expect(rotation).toBe(90);
     expect(fits(rotation as 90), 'turned, it would reach the tree').toBe(false);
 
-    press(heldCell(HOUSE, { x: at.x + 8, y: at.y + 1 }, 90));
+    press(heldCell(HOUSE, { x: at.x + 2, y: at.y + 8 }, 90));
     const house = [...w.state.objects.values()].find((o) => o.catalogId === HOUSE);
     expect(house?.rotation).toBe(90);
     expect(useEditorStore.getState().placementRotation, 'the turn carries over').toBe(90);
@@ -530,6 +693,34 @@ describe('undoing and redoing the selection', () => {
     expect(selected()).toEqual([]);
   });
 
+  spec('EDIT-97', 'a kind\'s remove control in the selection card\'s list takes that kind out as one undo step, the rest staying selected and the row\'s own press still selecting only its kind', () => {
+    const { w, at, a, b } = twoTrees();
+    const rose = placeItem(w, ROSE, { x: at.x + 3, y: at.y + 4 })!;
+    const daisy = placeItem(w, DAISY, { x: at.x + 5, y: at.y + 4 })!;
+    const map = w.fingerprint();
+    const named = (key: 'selection.drop_kind' | 'selection.only_kind', item: string) =>
+      page.getAllByRole('button', { name: translateFor('en', key, { name: localizedName(getCatalogItem(item)!.name, 'en') }) }).at(-1)!;
+    const details = () => { act(() => { fireEvent.click(page.getAllByTestId('selection-details').at(-1)!); }); };
+    render(<I18nProvider><SelectionCard /></I18nProvider>);
+    act(() => {
+      holdCtrl(true);
+      for (const o of [a, b, rose, daisy]) press(o.position);
+      holdCtrl(false);
+    });
+    details();
+    act(() => { fireEvent.click(named('selection.drop_kind', ROSE)); });
+    expect(selected()).toEqual([a.id, b.id, daisy.id]);
+    expect(w.fingerprint(), 'the map stays as it was').toBe(map);
+    expect(page.getAllByTestId('selection-details').at(-1)!.getAttribute('aria-expanded'), 'the details stay open').toBe('true');
+    act(undo);
+    expect(selected(), 'one step').toEqual([a.id, b.id, rose.id, daisy.id]);
+    act(redo);
+    expect(selected()).toEqual([a.id, b.id, daisy.id]);
+    details();
+    act(() => { fireEvent.click(named('selection.only_kind', TREE)); });
+    expect(selected()).toEqual([a.id, b.id]);
+  });
+
   spec('EDIT-30', 'Delete on one selected object or mountain cell acts at once as one undo step, by the key or the card, and Undo brings it back selected', () => {
     const { w, at, a, b } = twoTrees();
     plateau(w, { x: at.x + 1, y: at.y + 4 }, 3, 2, 2);
@@ -631,13 +822,20 @@ describe('undoing and redoing the selection', () => {
     stop();
   });
 
-  spec('ASST-08', 'the assistant undoes its own edit past the selections made after it, and no further than its job', async () => {
+  spec('ASST-08', 'the assistant undoes its own edit and no further than its job, and leaves a selection the user made after it', async () => {
     const { w, a, b } = twoTrees();
     const exec = history();
     const floor = exec.historyDepth();
     const deps = { getState: () => w.state, getExecutor: () => exec, getRegion: () => [], undoFloor: () => floor } as unknown as AgentToolDeps;
-    expect(w.remove(b.id).ok).toBe(true);
+    // The assistant's own edit, recorded as its strokes record theirs.
+    expect(exec.transaction({ source: { source: ProvSource.AiWrite, tool: 'agent' } }, () => w.remove(b.id)).ok).toBe(true);
     press(a.position);
+    const held = await executeToolCall({ id: 'u0', name: 'undo', input: { steps: 5 } }, deps);
+    expect(held.content).toContain('selection made by hand');
+    expect(w.object(b.id), 'its edit stands beneath the selection').toBeUndefined();
+    expect(selectedObjectIds(useEditorStore.getState().selection)).toEqual([a.id]);
+    // The user takes their selection back, and the assistant's undo reaches its own edit.
+    exec.undo();
     const first = await executeToolCall({ id: 'u1', name: 'undo', input: { steps: 5 } }, deps);
     expect(first.content).toContain('1');
     expect(w.object(b.id), 'its edit went back').toBeDefined();

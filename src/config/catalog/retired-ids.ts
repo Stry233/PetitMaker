@@ -13,8 +13,7 @@
  * code already in the wild into a hash mismatch.
  *
  * An entry is permanent: nothing rewrites a file in place, so the oldest save must still resolve.
- * A retired id never names a live item, and `scripts/internal/catalog/import-game-items.mts` removes
- * its entry, model and icon.
+ * A retired id never names a live item: its entry, model and icon leave the catalog with it.
  */
 export const RETIRED_CATALOG_IDS: Readonly<Record<string, string>> = {
   // The four plain colour road surfaces had no in-game counterpart; each reads as the in-game path
@@ -24,8 +23,8 @@ export const RETIRED_CATALOG_IDS: Readonly<Record<string, string>> = {
   'road-stone': 'path-garden-stone',
   'road-brick': 'path-lattice-red-brick',
   'road-slate': 'path-urban-asphalt',
-  // The game dropped its Small Trading Rack (game item 2078); the medium one has its footprint, load
-  // and placement.
+  // The first Small Trading Rack reads as the medium one, which has its footprint, load and placement;
+  // the small rack the catalog holds now has an id of its own.
   'building-stall': 'other-medium-trading-rack',
 };
 

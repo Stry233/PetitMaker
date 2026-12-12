@@ -5,15 +5,16 @@
     "en": "Maizeglow Floor Mirror",
     "zh": "暖黄穿衣镜",
     "ja": "ポカポカ黄色のフロアミラー",
+    "ko": "따스한 노란색 전신 거울",
     "ru": "Зеркало в раме соломенного цвета",
     "fr": "Miroir éclat de maïs",
     "th": "กระจกแต่งตัวแสงละไม",
-    "id": "Maizeglow Standing Mirror"
+    "id": "Maizeglow Floor Mirror"
   },
   "icon": "decoration-maizeglow-floor-mirror",
   "width": 1,
   "height": 1,
-  "loadValue": 120,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,9 @@
     "part": "ornament",
     "series": "maizeglow"
   },
+  "aliases": [
+    "Maizeglow Standing Mirror"
+  ],
   "mainColors": [
     "brown"
   ],

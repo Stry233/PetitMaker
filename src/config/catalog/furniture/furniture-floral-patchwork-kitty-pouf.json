@@ -5,6 +5,7 @@
     "en": "Floral Patchwork Kitty Pouf",
     "zh": "花叶拼布猫猫凳",
     "ja": "フラワーパッチワークの猫スツール",
+    "ko": "플라워패치 고양이 스툴",
     "ru": "Котик-пуф «Цветные лоскутки»",
     "fr": "Pouf chaton patchwork floral",
     "th": "เก้าอี้ผ้าต่อลายดอกไม้แมวเหมียว",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "floral-patchwork"
+  },
+  "shopPrice": {
+    "amount": 360,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

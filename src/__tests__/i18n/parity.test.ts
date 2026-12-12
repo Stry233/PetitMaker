@@ -13,7 +13,7 @@ const otherLocales = (Object.keys(translations) as Locale[]).filter((l) => l !==
 const categoriesOf = (locale: Locale) => new Set(new Intl.PluralRules(localeTag(locale)).resolvedOptions().pluralCategories);
 
 /** The plural categories a whole count below 1000 selects in `locale`, besides `other`, which the
- *  bare key carries: `one` in en and fr, `one`, `few` and `many` in ru, none in zh, ja, th and id. A
+ *  bare key carries: `one` in en and fr, `one`, `few` and `many` in ru, none in zh, ja, ko, th and id. A
  *  key en counts is counted in every locale, and a locale that writes one variant of a key writes
  *  them all. */
 const countCategories = (locale: Locale): Intl.LDMLPluralRule[] => {
@@ -26,18 +26,13 @@ const countCategories = (locale: Locale): Intl.LDMLPluralRule[] => {
 /** The key set every locale shares: plural variants are each locale's own business. */
 const enKeys = Object.keys(translations[EN]).filter((k) => pluralBase(k) === null).sort();
 
-/** Copy that leaves out the `{landmark}` token, by key and locale; every other token must match. */
-const OMITS_LANDMARK: Readonly<Record<string, readonly Locale[]>> = {
-  'agent.dream_pond': ['ru', 'fr', 'id'],
-};
-
 /** Caller params as a sorted list; translator-filled tokens once each, since a locale may repeat
  *  a name where its grammar wants it. `{glyph}` is a fixed name each locale writes where its own
  *  sentence names it. */
-const placeholders = (s: string, omitLandmark = false): string[] => {
+const placeholders = (s: string): string[] => {
   const all = (s.match(/\{[a-zA-Z0-9_]+\}/g) ?? []).filter((t) => t !== '{glyph}');
   const resolved = (t: string) => translatorFills(t.slice(1, -1));
-  const kept = new Set(all.filter((t) => resolved(t) && !(omitLandmark && t === '{landmark}')));
+  const kept = new Set(all.filter((t) => resolved(t)));
   return [...all.filter((t) => !resolved(t)), ...kept].sort();
 };
 
@@ -92,9 +87,8 @@ describe('i18n locale parity', () => {
       for (const k of enKeys) {
         const v = translations[loc][k];
         if (v === undefined) continue; // a missing key is already reported by the test above
-        const omit = OMITS_LANDMARK[k]?.includes(loc) ?? false;
-        expect({ locale: loc, key: k, tokens: placeholders(v, omit) })
-          .toEqual({ locale: loc, key: k, tokens: placeholders(translations[EN][k]!, omit) });
+        expect({ locale: loc, key: k, tokens: placeholders(v) })
+          .toEqual({ locale: loc, key: k, tokens: placeholders(translations[EN][k]!) });
       }
     }
   });
@@ -110,6 +104,7 @@ describe('i18n locale parity', () => {
       en: 'will not reliably remove',
       zh: '未必能移除',
       ja: '取り除けるとは限りません',
+      ko: '확실히 제거되지는 않습니다',
       ru: 'не гарантируют удаление',
       id: 'belum tentu menghilangkan',
       th: 'อาจไม่สามารถลบ',

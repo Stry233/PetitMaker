@@ -8,10 +8,14 @@ import { cloneGridState, bumpObjectsVersion } from '../../core/model/grid-model'
 import { encodeGridState, decodeGridState } from '../../core/model/grid-wire';
 import { isChunkLoadEnforced } from '../../core/model/load';
 import { CHUNK_LOAD_LIMIT } from '../../core/game/profile';
-import { catalogLoadValue } from '../../state/catalog';
+import { __setCatalogItem, catalogLoadValue, getCatalogItem } from '../../state/catalog';
 import { mapFingerprint } from '../../core/model/fingerprint';
 
 beforeEach(() => removePref('enforceChunkLoad'));
+
+/** An item whose load is no whole number, as the loads of some shipped items are. */
+const DECIMAL_ID = 'load-policy-decimal-load';
+__setCatalogItem({ ...getCatalogItem('furniture-daisy-sideboard')!, id: DECIMAL_ID, loadValue: 148.2 });
 
 describe('regional load policy', () => {
   it('opens an overloaded map intact with enforcement off for that map and a pending notice', () => {
@@ -65,7 +69,7 @@ describe('regional load policy', () => {
 
   it('tracks unknown entries and removes decimal loads without residue', () => {
     const state = makeState();
-    const a = makeObject('furniture-daisy-sideboard', 2, 2);
+    const a = makeObject(DECIMAL_ID, 2, 2);
     const b = makeObject('facility-station', 6, 6);
     state.objects.set(a.id, a);
     state.objects.set(b.id, b);

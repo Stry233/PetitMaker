@@ -10,13 +10,13 @@ import { makeState, setTerrain } from '../../_support/map-state';
 import { executeToolCall, wireSchemas, type AgentToolDeps } from '../../../agent/tools';
 import { CHUNK_LOAD_LIMIT } from '../../../core/game/profile';
 import { getMapStats } from '../../../state/map-stats';
-import { mapSummary } from '../../../agent/tools/serialize';
+import { mapSummary } from '../../../agent/tools/reading/serialize';
 import { translations } from '../../../i18n/translations';
 import { evidenceOn } from '../../../core/grid/grids';
 import { createGridState } from '../../../core/model/template';
 import { getMapTemplate } from '../../../config/maps';
 import { createExecutor } from '../../../state/executor';
-import { lockedNote } from '../../../agent/tools/game-terms';
+import { lockedNote } from '../../../agent/tools/reading/game-terms';
 import { applyMacro } from '../../../tools/macros';
 import { detectWaterfalls } from '../../../core/domain/terrain/waterfall-geometry';
 import { ItemCategory } from '../../../config/catalog/categories';
@@ -32,7 +32,7 @@ function setup(w = 20, h = 20) {
   bus.on('validation-failed', () => {
     toastFired++;
   });
-  const deps: AgentToolDeps = { getState: () => state, getExecutor: () => exec, getRegion: () => [] };
+  const deps: AgentToolDeps = { getState: () => state, getExecutor: () => exec, getRegion: () => [], takenBack: new Map() };
   return { state, exec, deps, toasts: () => toastFired };
 }
 
@@ -127,6 +127,38 @@ describe('agent tools', () => {
     expect(r.content).toMatch(/V-PLACE-/);
     expect(r.content).toMatch(/Placement:/); // English i18n text
     expect(toasts()).toBe(0); // silent mode suppressed the toast event
+  });
+
+  it('names the nearest legal anchors when a placement is refused for where it stands, each of which lands', async () => {
+    const occupied = async () => {
+      const s = setup();
+      await executeToolCall(call('place_object', { catalogId: 'building-myhouse', x: 3, y: 3 }), s.deps);
+      return s;
+    };
+    const { deps } = await occupied();
+    const r = await executeToolCall(call('place_object', { catalogId: 'building-bamboo-cabin', x: 4, y: 4 }), deps);
+    expect(r.isError).toBe(true);
+    const line = /Nearest legal anchors: ((?:\(\d+,\d+\) ?)+)\./.exec(r.content);
+    expect(line).not.toBeNull();
+    const anchors = [...line![1]!.matchAll(/\((\d+),(\d+)\)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+    expect(anchors.length).toBeGreaterThan(0);
+    expect(anchors.length).toBeLessThanOrEqual(3);
+    for (const at of anchors) {
+      const again = await occupied();
+      const placed = await executeToolCall(call('place_object', { catalogId: 'building-bamboo-cabin', ...at }), again.deps);
+      expect(placed.isError, `${at.x},${at.y}: ${placed.content}`).toBe(false);
+    }
+  });
+
+  it('names no anchors when no position could fix the refusal', async () => {
+    const { deps } = setup();
+    const unknown = await executeToolCall(call('place_object', { catalogId: 'no-such-item', x: 4, y: 4 }), deps);
+    expect(unknown.isError).toBe(true);
+    expect(unknown.content).not.toMatch(/legal anchor/i);
+    await executeToolCall(call('place_object', { catalogId: 'building-myhouse', x: 3, y: 3 }), deps);
+    const capped = await executeToolCall(call('place_object', { catalogId: 'building-myhouse', x: 12, y: 12 }), deps);
+    expect(capped.content).toContain('V-PLACE-MAX');
+    expect(capped.content).not.toMatch(/legal anchor/i);
   });
 
   it('preserves a plantable road when the assistant places flora over it', async () => {
@@ -258,7 +290,7 @@ describe('agent tools', () => {
   });
 
   it.each([
-    ['a numeric string', { catalogId: 'building-myhouse', x: '3', y: 3 }, /x must be an integer, got "3"/],
+    ['a numeric string', { catalogId: 'building-myhouse', x: '3', y: 3 }, /x must be a number, got "3"/],
     ['a fraction', { catalogId: 'building-myhouse', x: 3.5, y: 3 }, /x must be a whole number, got 3\.5/],
     ['a null coordinate', { catalogId: 'building-myhouse', x: null, y: 3 }, /x is required/],
   ])('place_object refuses %s and places nothing', async (_what, input, message) => {
@@ -284,11 +316,30 @@ describe('agent tools', () => {
     expect(state.cells.flat().some((c) => c.terrain)).toBe(false);
   });
 
-  it('inspect_region returns the token grid', async () => {
-    const { deps } = setup();
-    const r = await executeToolCall(call('inspect_region', { x1: 0, y1: 0, x2: 5, y2: 5 }), deps);
+  it('inspect_region names every cell by its x, so a token is read without counting', async () => {
+    const { state, deps } = setup();
+    for (let y = 3; y <= 12; y++) for (let x = 5; x <= 9; x++) setTerrain(state, x, y, TerrainType.Mountain, 2);
+    const r = await executeToolCall(call('inspect_region', { x1: 0, y1: 0, x2: 12, y2: 14 }), deps);
     expect(r.isError).toBe(false);
-    expect(r.content).toContain('Legend');
+    const rows = r.content.split('\n');
+    // Object cells 5-8 rest wholly on the raised terrain; 4 and 9 straddle its edge and read as a step.
+    expect(rows).toContain('y3-11: x0-3 . x4 ^ x5-8 2 x9 ^ x10-12 .');
+    expect(rows).toContain('y2: x0-3 . x4-9 ^ x10-12 .');
+    expect(rows).toContain('y12: x0-3 . x4-9 ^ x10-12 .');
+    expect(rows).toContain('Objects: none.');
+  });
+
+  it('inspect_region lists objects apart from the ground, by catalog id with their exact anchors', async () => {
+    const { deps } = setup();
+    for (const y of [4, 6, 8]) for (const x of [10, 12, 14]) {
+      expect((await executeToolCall(call('place_object', { catalogId: 'flower-rose', x, y }), deps)).isError).toBe(false);
+    }
+    expect((await executeToolCall(call('place_object', { catalogId: 'flower-rose', x: 2, y: 15 }), deps)).isError).toBe(false);
+    const r = await executeToolCall(call('inspect_region', { x1: 0, y1: 0, x2: 16, y2: 16 }), deps);
+    const rows = r.content.split('\n');
+    expect(rows).toContain('flower-rose elev0: (10-14 step 2,4-8 step 2) (2,15)');
+    // The ground under the roses still reads: the rows stay plain grass, merged into one range.
+    expect(rows).toContain('y0-16: x0-16 .');
   });
 
   it('get_catalog_item returns details and unknown tool errors cleanly', async () => {
@@ -337,7 +388,7 @@ describe('agent tools', () => {
       deps,
     );
     expect(r.content).toContain('Result');
-    expect(r.content).toContain('2222'); // a painted row at elev 2
+    expect(r.content).toMatch(/^y3-6: .*x3-6 2 /m); // the painted rows at elev 2, named by x
   });
 
   it('find_flat_areas reports anchors on a plateau and respects objects', async () => {
@@ -479,6 +530,61 @@ describe('clear_area, skills, delegation stub', () => {
     expect(s.state.cells[6]![6]!.terrain?.elevation).toBe(1);
   });
 
+  it('remove_object all:true removes every unlocked object, leaves terrain and locked objects, in one undo step', async () => {
+    const s = setup(24, 24);
+    await executeToolCall(call('paint_terrain', { rect: { x1: 2, y1: 2, x2: 8, y2: 8 }, terrain: 'mountain', elevation: 1 }), s.deps);
+    await executeToolCall(call('scatter_objects', { catalogIds: ['tree-apple'], count: 6, rect: { x1: 12, y1: 2, x2: 22, y2: 10 } }), s.deps);
+    await executeToolCall(call('scatter_objects', { catalogIds: ['flower-rose'], count: 6, rect: { x1: 12, y1: 14, x2: 22, y2: 22 } }), s.deps);
+    s.state.objects.set('plaza', { id: 'plaza', catalogId: '__plaza__', position: { x: 2, y: 18 }, rotation: 0, elevation: 0, width: 2, height: 2, locked: true });
+    const unlocked = s.state.objects.size - 1;
+    expect(unlocked).toBeGreaterThan(4);
+    const terrain = JSON.stringify(s.state.cells.map((row) => row.map((c) => c.terrain)));
+    const depth = s.exec.historyDepth();
+    const r = await executeToolCall(call('remove_object', { all: true }), s.deps);
+    expect(r.isError).toBe(false);
+    expect(r.content).toMatch(new RegExp(`^Removed ${unlocked} objects: `));
+    expect(r.content).toContain('Skipped 1 immovable.');
+    expect([...s.state.objects.keys()]).toEqual(['plaza']);
+    expect(JSON.stringify(s.state.cells.map((row) => row.map((c) => c.terrain)))).toBe(terrain);
+    expect(s.exec.historyDepth()).toBe(depth + 1);
+    s.exec.undo();
+    expect(s.state.objects.size).toBe(unlocked + 1);
+  });
+
+  it('remove_object with a rectangle and categories removes only the trees anchored inside', async () => {
+    const s = setup(24, 24);
+    const put = (catalogId: string, x: number, y: number) => executeToolCall(call('place_object', { catalogId, x, y }), s.deps);
+    for (const [id, x, y] of [['tree-apple', 2, 2], ['tree-apple', 6, 6], ['flower-rose', 4, 9], ['tree-apple', 16, 16]] as const) {
+      expect((await put(id, x, y)).isError).toBe(false);
+    }
+    const r = await executeToolCall(call('remove_object', { x1: 0, y1: 0, x2: 10, y2: 10, categories: [ItemCategory.Tree] }), s.deps);
+    expect(r.isError).toBe(false);
+    expect(r.content).toMatch(/^Removed 2 objects: tree 2\./);
+    const left = [...s.state.objects.values()].map((o) => `${o.catalogId}@${o.position.x},${o.position.y}`).sort();
+    expect(left).toEqual(['flower-rose@4,9', 'tree-apple@16,16']);
+  });
+
+  it('remove_object skips objects outside the user\'s selection and needs a selector', async () => {
+    const s = setup(24, 24);
+    for (const [x, y] of [[2, 2], [16, 16]] as const) {
+      expect((await executeToolCall(call('place_object', { catalogId: 'flower-rose', x, y }), s.deps)).isError).toBe(false);
+    }
+    const outside = [...s.state.objects.values()].find((o) => o.position.x === 16)!;
+    const region: { x: number; y: number }[] = [];
+    for (let y = 0; y <= 9; y++) for (let x = 0; x <= 9; x++) region.push({ x, y });
+    const deps: AgentToolDeps = { ...s.deps, getRegion: () => region };
+    const bare = await executeToolCall(call('remove_object', { categories: [ItemCategory.Flora] }), deps);
+    expect(bare.isError).toBe(true);
+    expect(s.state.objects.size).toBe(2);
+    const named = await executeToolCall(call('remove_object', { ids: [outside.id] }), deps);
+    expect(named.isError).toBe(false);
+    expect(named.content).toContain('Skipped 1 outside the selection.');
+    expect(s.state.objects.has(outside.id)).toBe(true);
+    const all = await executeToolCall(call('remove_object', { all: true, categories: [ItemCategory.Flora] }), deps);
+    expect(all.content).toMatch(/^Removed 1 object: flora 1\./);
+    expect([...s.state.objects.values()].map((o) => o.id)).toEqual([outside.id]);
+  });
+
   it('clear_area never removes locked objects (the plaza)', async () => {
     const s = setup();
     s.state.objects.set('plaza', { id: 'plaza', catalogId: '__plaza__', position: { x: 5, y: 5 }, rotation: 0, elevation: 1, width: 2, height: 2, locked: true });
@@ -534,6 +640,40 @@ describe('clear_area, skills, delegation stub', () => {
     for (const o of [...s.state.objects.values()].filter((x) => x.catalogId === treeId)) {
       expect(o.position.y, `tree at (${o.position.x},${o.position.y})`).not.toBe(12);
     }
+  });
+
+  it('[ASST-50] clearing half of a tall hill keeps the half outside standing and flattens the rest', async () => {
+    const s = setup(40, 32);
+    // A stepped hill, level 7 at its peak (20,16): every layer sits on the one below, as the base rule wants.
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 40; x++) {
+      const e = 7 - Math.max(Math.abs(x - 20), Math.abs(y - 16));
+      if (e > 0) setTerrain(s.state, x, y, TerrainType.Mountain, e);
+    }
+    const kept = (x: number, y: number) => s.state.cells[y]![x]!.terrain?.elevation ?? 0;
+    const east = Array.from({ length: 32 }, (_, y) => Array.from({ length: 40 }, (_, x) => kept(x, y)).slice(22));
+    for (const tool of ['clear_area', 'erase_terrain']) {
+      const r = await executeToolCall(call(tool, { x1: 8, y1: 4, x2: 20, y2: 28 }), s.deps);
+      expect(r.isError, r.content).toBe(false);
+      expect(Array.from({ length: 32 }, (_, y) => Array.from({ length: 40 }, (_, x) => kept(x, y)).slice(22))).toEqual(east);
+      // Away from the edge the cleared ground is flat; at the edge it steps down from the ground it holds up.
+      for (let y = 4; y <= 28; y++) expect(kept(12, y)).toBe(0);
+      expect(kept(21, 16)).toBeGreaterThan(0);
+      expect(kept(21, 16)).toBeLessThan(kept(22, 16));
+      expect(r.content).toMatch(/kept/i);
+      s.exec.undo();
+    }
+  });
+
+  it('[ASST-50] erasing raised ground under a standing house keeps its doorstep and erases the rest', async () => {
+    const s = setup(40, 32);
+    for (let y = 4; y <= 24; y++) for (let x = 4; x <= 30; x++) setTerrain(s.state, x, y, TerrainType.Mountain, 1);
+    const house = await executeToolCall(call('place_object', { catalogId: 'building-myhouse', x: 14, y: 8 }), s.deps);
+    expect(house.isError, house.content).toBe(false);
+    const door = /path ends at \((\d+),(\d+)\)/.exec(house.content)!;
+    const r = await executeToolCall(call('erase_terrain', { x1: 4, y1: 4, x2: 29, y2: 23 }), s.deps);
+    expect(r.isError, r.content).toBe(false);
+    expect(s.state.cells[Number(door[2])]![Number(door[1])]!.terrain?.elevation).toBe(1);
+    expect(s.state.cells[22]![6]!.terrain ?? null).toBeNull();
   });
 
   it('clear_area refuses a district-scale demolition without the acknowledgment', async () => {
@@ -631,7 +771,9 @@ describe('rejection diagnostics', () => {
     expect(r.isError).toBe(true);
     expect(r.content).toContain('In the way');
     expect(r.content).toContain('IMMOVABLE');
-    expect(r.content).toContain('__plaza__');
+    // By the name the user knows it under, never its object id.
+    expect(r.content).toContain('Neighbor Center');
+    expect(r.content).not.toContain('__plaza__');
   });
 
   it('failed placement lists the objects inside the rotated footprint only', async () => {
@@ -653,14 +795,6 @@ describe('rejection diagnostics', () => {
     expect(listed).not.toContain(outside!.id);
   });
 
-  it('map summary lists immovable structures generically', async () => {
-    const s = setup();
-    s.state.objects.set('plaza', { id: 'plaza', catalogId: '__plaza__', position: { x: 5, y: 5 }, rotation: 0, elevation: 1, width: 6, height: 6, locked: true });
-    const ctx = (await executeToolCall(call('get_selection', {}), s.deps)).content; // not summary, but exercise the path
-    expect(typeof ctx).toBe('string');
-    const { mapSummary } = await import('../../../agent/tools/serialize');
-    expect(mapSummary(s.state)).toContain('IMMOVABLE');
-  });
 
   it('a region-sized refusal stays a few lines, not one per cell', async () => {
     const { formatErrors, capLines } = await import('../../../agent/tools/feedback');

@@ -1,12 +1,13 @@
 /*
  * The live editor as a tool manager reads it: the arming, the locale, toasts, held keys, the
- * annotation slice, what follows a blueprint placement, the drag of a selected placement and the
- * worker pool's macro runners, each read when a tool asks. `tools/` knows none of these channels; the session's manager, and any test
+ * annotation slice, what follows a blueprint placement, the drag of a selected placement, the plate
+ * a dragged figure's size goes to and the worker pool's macro runners, each read when a tool asks. `tools/` knows none of these channels; the session's manager, and any test
  * that drives one against the store, take them here.
  */
 import type { ToolManagerDeps } from '../../tools/pointer/runtime';
 import { onMapEdited } from '../../core/commands/map-edits';
 import { getActiveView, onActiveViewChange } from '../../view/active-view';
+import { showDragSize } from '../../view/interaction/pointer/gesture-channel';
 import { CurveSessions, curveArmingKey } from '../../tools/pointer/paint';
 import { armingOf } from '../../state/editing/arming';
 import { useEditorStore } from '../../state/store';
@@ -81,6 +82,7 @@ export function editorToolWiring(): ToolManagerDeps {
     },
     blueprintPlaced: armedBlueprintPlaced,
     placementDrag: selectedGroupDrag,
+    figureSize: showDragSize,
     tagLabel: (tag) => { const s = store(); return tagLabel(tag, s.locale, s.gridState?.annotations?.customTags); },
     // Smart Build runs in the worker pool where there is one; each manager gets its own port, which a
     // pool that stops answering clears.

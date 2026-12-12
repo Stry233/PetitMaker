@@ -4,7 +4,8 @@
   "name": {
     "en": "Harvestsong Bamboo Chair",
     "zh": "听丰年竹椅",
-    "ja": "豊作のタケのイス",
+    "ja": "豊作の竹のイス",
+    "ko": "풍요 대나무 의자",
     "ru": "Бамбуковый стул «Песня урожая»",
     "fr": "Chaise en bambou chant des récoltes",
     "th": "เก้าอี้ไผ่แว่วเสียงแสนอุดม",
@@ -37,6 +38,9 @@
     "part": "seat",
     "series": "harvestsong"
   },
+  "aliases": [
+    "豊作のタケのイス"
+  ],
   "mainColors": [
     "green"
   ],

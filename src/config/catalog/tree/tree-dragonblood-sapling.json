@@ -1,0 +1,38 @@
+{
+  "id": "tree-dragonblood-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Dragon Blood Sapling",
+    "zh": "龙血树苗",
+    "ja": "リュウケツジュの苗木",
+    "ko": "용혈수 묘목",
+    "ru": "Росток драконового дерева",
+    "th": "ต้นกล้าต้นเลือดมังกร",
+    "id": "Dragon Blood Sapling",
+    "fr": "Pousse de dragonnier"
+  },
+  "icon": "tree-dragonblood-sapling",
+  "iconColor": "#939b5e",
+  "width": 1,
+  "height": 1,
+  "loadValue": 325,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-dragonblood",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

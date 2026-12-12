@@ -5,6 +5,7 @@
     "en": "Baridi Woven Armchair",
     "zh": "凉草编织沙发",
     "ja": "バリディのマクラメソファ",
+    "ko": "서늘풀 소파",
     "ru": "Плетёное кресло «Бариди»",
     "fr": "Fauteuil tressé baridi",
     "th": "โซฟาสานจากหญ้าบาริดิ",
@@ -13,7 +14,7 @@
   "icon": "furniture-baridi-woven-armchair",
   "width": 1,
   "height": 1,
-  "loadValue": 157.2,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

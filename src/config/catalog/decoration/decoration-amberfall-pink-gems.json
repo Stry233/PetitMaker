@@ -5,10 +5,11 @@
     "en": "Amberfall Pink Gems",
     "zh": "千珀晶矿粉",
     "ja": "アンバーフォールの水晶・ピンク",
+    "ko": "분홍 천호박 수정 광석",
     "ru": "Розовый переливчатый кристалл",
-    "fr": "Gemmes roses brutes Ambre millénaire",
+    "fr": "Gemmes roses brutes ambre millénaire",
     "th": "ผลึกแร่แอมเบอร์ฟอลล์สีชมพู",
-    "id": "Amberfall Rough Pink Gemstones"
+    "id": "Amberfall Pink Gems"
   },
   "icon": "decoration-amberfall-pink-gems",
   "width": 1,
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Amberfall Rough Pink Gemstones"
+  ],
   "mainColors": [
     "blue"
   ]

@@ -5,6 +5,7 @@
     "en": "Fresh Start Lavender Nightstand",
     "zh": "新生活藤紫矮柜",
     "ja": "新生活のラベンダーチェスト",
+    "ko": "새출발 라벤더 협탁",
     "ru": "Лиловая тумбочка «Новая жизнь»",
     "fr": "Table de nuit lavande nouveau départ",
     "th": "ตู้ข้างเตียงสีม่วงชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "side-cabinet",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 260,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

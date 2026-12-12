@@ -24,6 +24,7 @@ import { readRestorableAutosave } from '../../../io/storage/autosave';
 import { runCommand } from '../../../editor/commands/run';
 import { autosave } from '../../../editor/session/autosave';
 import { wipeLocalData } from '../../../io/storage/local-reset';
+import { __resetStorageGate } from '../../../platform/storage/storage-gate';
 import { StartChoiceWindow } from '../../../ui/chrome/modals/planet/StartChoiceWindow';
 import { ChangePlanetModal } from '../../../ui/chrome/modals/planet/ChangePlanetModal';
 import { installPictureRenderer } from '../../_support/picture-renderer';
@@ -215,6 +216,7 @@ describe('how new maps start', () => {
     // Settings, Local data's wipe, then the page it reloads into.
     await act(async () => { await wipeLocalData(autosave); });
     autosave.setSuspended(false);
+    __resetStorageGate();
     resetStore();
     expect(live().newMapStart).toBe('original');
     stops.push(session());

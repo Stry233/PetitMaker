@@ -5,10 +5,11 @@
     "en": "Amberfall Green Gems",
     "zh": "千珀晶矿绿",
     "ja": "アンバーフォールの水晶・グリーン",
+    "ko": "초록 천호박 수정 광석",
     "ru": "Зелёный переливчатый кристалл",
-    "fr": "Gemmes vertes brutes Ambre millénaire",
+    "fr": "Gemmes vertes brutes ambre millénaire",
     "th": "ผลึกแร่แอมเบอร์ฟอลล์สีเขียว",
-    "id": "Amberfall Rough Green Gemstones"
+    "id": "Amberfall Green Gems"
   },
   "icon": "decoration-amberfall-green-gems",
   "width": 1,
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Amberfall Rough Green Gemstones"
+  ],
   "mainColors": [
     "blue"
   ]

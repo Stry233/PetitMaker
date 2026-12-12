@@ -5,6 +5,7 @@
     "en": "Fragrant Flowerbox #2",
     "zh": "花香花箱2号",
     "ja": "フラワーボックス・2",
+    "ko": "꽃향기 화분 상자 2호",
     "ru": "Цветочный ящик «Аромат» №2",
     "fr": "Jardinière parfumée n°2",
     "th": "กล่องดอกไม้หอม 2",
@@ -13,7 +14,7 @@
   "icon": "greenery-fragrant-flowerbox-2",
   "width": 1,
   "height": 1,
-  "loadValue": 214.8,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

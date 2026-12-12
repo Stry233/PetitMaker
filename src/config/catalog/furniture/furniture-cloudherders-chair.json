@@ -5,15 +5,16 @@
     "en": "Cloudherder's Chair",
     "zh": "牧流云圆椅",
     "ja": "流れる雲のイス",
+    "ko": "구름목장 의자",
     "ru": "Стул «Парящее облако»",
     "fr": "Chaise berger-nuage",
-    "th": "เก้าอี้กลมเมฆพริ้ว",
+    "th": "เก้าอี้กลมเมฆพลิ้ว",
     "id": "Cloudherder's Chair"
   },
   "icon": "furniture-cloudherders-chair",
   "width": 1,
   "height": 1,
-  "loadValue": 109.8,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,9 @@
     "part": "seat",
     "series": "cloudherder"
   },
+  "aliases": [
+    "เก้าอี้กลมเมฆพริ้ว"
+  ],
   "mainColors": [
     "brown"
   ],

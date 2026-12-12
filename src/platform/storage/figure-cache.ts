@@ -5,7 +5,7 @@
  * IndexedDB is missing or fails, so a caller always has its own computation to fall back on.
  */
 import { BROWSER_DATABASES } from './prefs';
-import { idbStore } from './idb-store';
+import { idbStore, type IdbRemoval } from './idb-store';
 
 const STORE = 'v';
 /** A figure waits on the cache only briefly before computing its own. */
@@ -36,5 +36,5 @@ export function writeFigureCache(key: string, value: unknown, keep: string): Pro
   }, undefined);
 }
 
-/** Deletes the database, resolving on completion, failure or the deadline. */
-export const deleteFigureCache = (): Promise<void> => db.remove();
+/** Deletes the database and says how that ended. */
+export const deleteFigureCache = (): Promise<IdbRemoval> => db.remove();

@@ -2,13 +2,14 @@
   "id": "furniture-icy-fluorite-sofa",
   "category": "furniture",
   "name": {
-    "en": "Icy Fluorite Sofa",
+    "en": "Icy Fluorite Armchair",
     "zh": "萤雪岩沙发",
     "ja": "スノーライトのソファ",
+    "ko": "스노우라이트 소파",
     "ru": "Диван «Снежное свечение»",
     "fr": "Canapé fluorite glacée",
     "th": "โซฟาหินหิมะเรืองแสง",
-    "id": "Icy Fluorite Sofa"
+    "id": "Icy Fluorite Armchair"
   },
   "icon": "furniture-icy-fluorite-sofa",
   "width": 1,
@@ -37,6 +38,9 @@
     "part": "seat",
     "series": "icy-fluorite"
   },
+  "aliases": [
+    "Icy Fluorite Sofa"
+  ],
   "mainColors": [
     "blue"
   ],

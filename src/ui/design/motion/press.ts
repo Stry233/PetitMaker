@@ -17,6 +17,7 @@ const PROFILE_MOTIONS = {
   toggle: 'press.toggle',
   pill: 'press.pill',
   row: 'press.row',
+  compare: 'press.compare',
   tap: 'press.tap',
   actionTap: 'press.action-tap',
   pillTap: 'press.pill-tap',

@@ -106,14 +106,7 @@ export function iconTexture(art: IconArt): PIXI.Texture {
 /** A packed icon's texture on its cut, the one every bucket hands out until the atlas has decoded. */
 const _cutTexCache = new Map<IconArt, PIXI.Texture>();
 const _frameTexCache = new Map<IconArt, Map<number, PIXI.Texture>>();
-/**
- * A packed icon's texture `bucket` px on its long side at most, drawn from the icon's own cut, never
- * the atlas, so no mip level reaches a neighbour. Until the atlas has decoded every bucket hands out the
- * texture on the cut's canvas, which turns valid in place ('loaded') as the raw picture does above, and
- * the LOD pass then swaps in the bucket's. A cut whose atlas failed to decode stays empty and is never
- * retried: the atlas is in the bundle, and decoding it again fails the same way.
- */
-// A packed icon's texture is made on its cut's canvas, which a late atlas fills in place.
+// A cut made late lands on the canvas its texture was built on.
 onLateCuts((arts) => {
   for (const art of arts) {
     const tex = _cutTexCache.get(art);
@@ -122,6 +115,13 @@ onLateCuts((arts) => {
   _iconLodVersion++;
 });
 
+/**
+ * A packed icon's texture `bucket` px on its long side at most, drawn from the icon's own cut, never
+ * the atlas, so no mip level reaches a neighbour. Until the atlas has decoded every bucket hands out the
+ * texture on the cut's canvas, which turns valid in place ('loaded') as the raw picture does above, and
+ * the LOD pass then swaps in the bucket's. A cut whose atlas failed to load is asked for again here and
+ * stays empty until a load of that atlas fills it in place (`onLateCuts`).
+ */
 function frameTexture(art: IconArt, bucket: number): PIXI.Texture {
   const cut = iconCut(art);
   if (!cut) {
@@ -135,6 +135,8 @@ function frameTexture(art: IconArt, bucket: number): PIXI.Texture {
         _iconLodVersion++;
       });
       _cutTexCache.set(art, tex);
+    } else {
+      void loadIconPicture(art);
     }
     return tex;
   }

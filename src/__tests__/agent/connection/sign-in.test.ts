@@ -7,11 +7,11 @@ import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { draws, reader, runs } from '../../_support/property';
 import { __setSignInRound, signIn, type SignInOutcome } from '../../../agent/connection/sign-in-round';
-import { initialZone, reduceZone, repairSteps, sendZoneEvent, type ZoneEvent, type ZoneFacts, type ZoneState } from '../../../agent/connection/panel-zone';
+import { initialZone, reduceZone, repairSteps, sendZoneEvent, type ZoneEvent, type ZoneFacts, type ZoneState } from '../../../agent/panel/zone';
 import { createKeyReading } from '../../../agent/connection/key-reading';
-import { connectionReady, isConnected, runnerSettings, useAgentConnection } from '../../../agent/connection/store';
+import { connectionReady, connectionStamp, isConnected, runnerSettings, useAgentConnection } from '../../../agent/connection/connection-store';
 import { PROVIDER_IDS, type ProviderId } from '../../../agent/providers/defaults';
-import { keyRefusal } from '../../../agent/core/job-readings';
+import { repairStanding } from '../../../agent/core/view/repair-policy';
 
 const noModels = () => Object.fromEntries(PROVIDER_IDS.map((id) => [id, ''])) as Record<ProviderId, string>;
 
@@ -200,10 +200,24 @@ describe('where a held key came from', () => {
     expect(connection().signedIn.openrouter).toBeUndefined();
   });
 
-  it('asks for a key where the refused one was pasted, a new sign-in where it was signed in, and nothing more once that is done', () => {
-    expect(keyRefusal(undefined, 1000)).toBe('key');
-    expect(keyRefusal(500, 1000)).toBe('sign-in-expired');
-    expect(keyRefusal(1500, 1000)).toBe('signed-in-again');
+  it('[ASST-86] asks for a key where the refused one was pasted, a new sign-in where it was signed in, and reads as fixed once another key is filed', async () => {
+    const hand = rounds();
+    await signInWith('openrouter', 'sk-or-v1-first', hand);
+    const refusedOn = connectionStamp(runnerSettings(connection()));
+    const refused = { cls: 'auth' as const, on: refusedOn };
+    const standing = () => repairStanding(refused, {
+      connected: true, signedInAt: connection().signedIn.openrouter, armed: connectionStamp(runnerSettings(connection())),
+    });
+    expect(JSON.stringify(refusedOn), 'the record holds no key').not.toContain('sk-or-v1');
+    expect(standing()).toBe('sign-in');
+    expect(repairStanding(refused, { connected: true, armed: refusedOn })).toBe('owed');
+
+    await signInWith('openrouter', 'sk-or-v1-second', hand);
+    expect(standing()).toBe('fixed');
+
+    useAgentConnection.setState({ keyStamp: {} });
+    await connection().hydrate();
+    expect(standing(), 'the reading survives a reload').toBe('fixed');
   });
 });
 

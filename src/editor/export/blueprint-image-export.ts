@@ -9,11 +9,12 @@
 import type { MapTemplate } from '../../core/model/types';
 import type { TextField, TextPart } from '../../pipelines/moderation/facts';
 import { needsTextReview } from '../../pipelines/moderation/facts';
-import { blueprintTopView, stageBlueprint, type BlueprintRecord } from '../../io/blueprint';
+import { BLUEPRINT_FILE_MAX_RECORDS, blueprintTopView, stageBlueprint, type BlueprintRecord } from '../../io/blueprint';
 import { renderBlueprintImages, shownRecords, type BlueprintImage } from '../../io/export/blueprint-image';
 import { deviceCanvasLimits } from '../../io/export/canvas-limits';
 import { downloadBlob, exportFileName } from '../../io/export/download';
-import { pictureFileName, zipPictures } from '../../io/export/picture-zip';
+import { pictureFileName, pictureZipRefusal, zipPictures } from '../../io/export/picture-zip';
+import { MAX_ARCHIVE_BYTES } from '../../io/save/limits';
 import type { BlueprintImageOptions } from '../../io/export/types';
 import { buildChecklist, type BuildChecklist } from '../../state/build-checklist';
 import { translate } from '../../i18n/context';
@@ -318,7 +319,8 @@ function announce(images: readonly BlueprintImage[], zipped: boolean): Blueprint
  *  the picture check where the edition runs it, the images (`composed`, the set the window previews,
  *  when it was composed from this request, else composed afresh), one notice for them all, then one
  *  PNG, or one zip of every image's PNG in image order, and one toast. Nothing downloads before the
- *  notice is accepted. */
+ *  notice is accepted, and a zip of share images its import would not read (`pictureZipRefusal`) is
+ *  refused with its reason said, before the notice. */
 export async function exportBlueprintImages(
   request: BlueprintShareRequest & { composed?: BlueprintShareSet | null }, hooks: BlueprintShareHooks,
 ): Promise<BlueprintShareOutcome> {
@@ -343,14 +345,24 @@ export async function exportBlueprintImages(
       return { status: 'failed' };
     }
     step(0);
-    if (!await hooks.confirmNotice(set.images.some((image) => image.carriesCode)) || signal.aborted) return STOPPED;
     const { images, fileParts } = set;
+    const carriesCode = images.some((image) => image.carriesCode);
+    const pictures = images.map((image, i) => ({ name: pictureFileName(fileParts, i, images.length), blob: image.blob }));
+    // Only images that carry a code are imported, so only their zip is held to what the import reads.
+    const refused = images.length > 1 && carriesCode ? pictureZipRefusal(pictures) : null;
+    if (refused) {
+      showToast(refused === 'too-many'
+        ? translate('blueprint.share_zip_too_many', { max: BLUEPRINT_FILE_MAX_RECORDS })
+        : translate('blueprint.share_zip_too_large', { size: MAX_ARCHIVE_BYTES / (1024 * 1024) }), 'error');
+      return { status: 'failed' };
+    }
+    if (!await hooks.confirmNotice(carriesCode) || signal.aborted) return STOPPED;
     if (images.length === 1) {
       downloadBlob(images[0]!.blob, exportFileName(fileParts, 'png'));
       return announce(images, false);
     }
     step(STEP_MS.zip);
-    const zip = await zipPictures(images.map((image, i) => ({ name: pictureFileName(fileParts, i, images.length), blob: image.blob })));
+    const zip = await zipPictures(pictures);
     if (signal.aborted) return STOPPED;
     downloadBlob(zip, exportFileName(fileParts, 'zip'));
     return announce(images, true);

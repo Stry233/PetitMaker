@@ -4,7 +4,8 @@
   "name": {
     "en": "Stay Alert Sign",
     "zh": "请保持警觉路牌",
-    "ja": "警戒注意の標識",
+    "ja": "警戒の標識",
+    "ko": "경계 요망 표지판",
     "ru": "Табличка «Будьте бдительны!»",
     "fr": "Panneau « Restez vigilant »",
     "th": "ป้ายให้ใช้ความระมัดระวัง",
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "警戒注意の標識"
+  ],
   "mainColors": [
     "grey"
   ]

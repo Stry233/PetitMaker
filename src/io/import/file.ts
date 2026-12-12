@@ -8,7 +8,7 @@ import { loadParsedSave } from './open-save';
 import { ImportError, type ImportErrorCode, type ImportWarning } from '../save/import-error';
 import { MAX_IMPORT_BYTES } from '../save/limits';
 import { classifyImport, type ClassifiedImport } from './kind';
-import { verifyIntegrity } from '../save/sections';
+import { verifyIntegrity } from '../save/manifest';
 import { applyOptionalSections, type SectionRestoreDeps } from './sections-restore';
 import { importFromPayload, importFromRaster } from '../share';
 import { decodeMapLinkCode } from '../share/link';

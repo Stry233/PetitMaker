@@ -5,6 +5,7 @@
     "en": "Star String Lights",
     "zh": "五角星灯柱",
     "ja": "星のストリングライト",
+    "ko": "오각별 가로등",
     "ru": "Огоньки-звёздочки",
     "fr": "Guirlande lumineuse étoilée urbaine",
     "th": "เสาแสงไฟดาวห้าแฉก",
@@ -13,7 +14,7 @@
   "icon": "decoration-star-string-lights",
   "width": 3,
   "height": 1,
-  "loadValue": 240,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

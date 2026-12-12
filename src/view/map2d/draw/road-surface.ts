@@ -189,6 +189,54 @@ export function fadeQuadsByWindow(
   return out;
 }
 
+const wrap = (v: number, period: number): number => ((v % period) + period) % period;
+
+/** A band window's drawing, whose textured fills take another phase without being triangulated again. */
+class BandWindowGeometry extends PIXI.GraphicsGeometry {
+  /**
+   * Phase every textured fill for a drawing that stands (`x`, `y`) world px from the world origin,
+   * so its patterns stay the ones the world origin phases. A fill's matrix maps drawing px to
+   * texture px and its pattern repeats every frame of them, so the phase is kept within one frame.
+   */
+  phaseAt(x: number, y: number): void {
+    let changed = false;
+    for (const { fillStyle: { texture, matrix } } of this.graphicsData) {
+      if (!matrix) continue;
+      const tx = wrap(matrix.a * x + matrix.c * y, texture.frame.width);
+      const ty = wrap(matrix.b * x + matrix.d * y, texture.frame.height);
+      if (matrix.tx === tx && matrix.ty === ty) continue;
+      matrix.set(matrix.a, matrix.b, matrix.c, matrix.d, tx, ty);
+      changed = true;
+    }
+    // Pixi derives a shape's UVs from its matrix when it batches the shape; only batched ones are redone here.
+    if (!changed || this.batches.length === 0) return;
+    if (this.shapeIndex < this.graphicsData.length) { this.invalidate(); return; }
+    for (const { style: { texture, matrix }, attribStart, attribSize } of this.batches) {
+      if (!matrix) continue;
+      const { frame, baseTexture } = texture;
+      // A frame within a larger image has its UVs adjusted past this formula; leave that to Pixi.
+      if (frame.width < baseTexture.width || frame.height < baseTexture.height) { this.invalidate(); return; }
+      for (let i = attribStart * 2, end = (attribStart + attribSize) * 2; i < end; i += 2) {
+        const px = this.points[i]!, py = this.points[i + 1]!;
+        this.uvs[i] = (matrix.a * px + matrix.c * py + matrix.tx) / frame.width;
+        this.uvs[i + 1] = (matrix.b * px + matrix.d * py + matrix.ty) / frame.height;
+      }
+    }
+    if (this.batchable) this.uvsFloat32.set(this.uvs);
+    else this.packAttributes();
+  }
+}
+
+/** An empty band window drawing for `drawBandWindow`. */
+export function bandWindowGraphics(): PIXI.Graphics {
+  return new PIXI.Graphics(new BandWindowGeometry());
+}
+
+/** Phase a band window drawn at the world origin for standing `origin` cells from it (`BandWindowGeometry.phaseAt`). */
+export function phaseBandWindow(g: PIXI.DisplayObject, origin: { x: number; y: number }): void {
+  if (g instanceof PIXI.Graphics && g.geometry instanceof BandWindowGeometry) g.geometry.phaseAt(origin.x * TILE_SIZE, origin.y * TILE_SIZE);
+}
+
 /** One band window: its share of the fade, then its band patches, all world-phased at the origin. */
 export function drawBandWindow(
   g: PIXI.Graphics, spec: RoadMaterialSpec, window: { fade: number[][][] | undefined; patches: RoadMaterialPatch[] }, alpha: number, onReady: () => void,

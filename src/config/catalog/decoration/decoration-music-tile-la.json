@@ -5,9 +5,10 @@
     "en": "Music Tile: La",
     "zh": "音乐地砖啦",
     "ja": "音楽タイル・ラ",
+    "ko": "뮤직 타일·라",
     "ru": "Музыкальная плитка «Ля»",
     "fr": "Dalle musicale : La",
-    "th": "กระเบื้องดนตรี ลา",
+    "th": "กระเบื้องดนตรี: ลา",
     "id": "Music Tile: La"
   },
   "icon": "decoration-music-tile-la",
@@ -37,6 +38,9 @@
     "part": "play",
     "series": "music-tiles"
   },
+  "aliases": [
+    "กระเบื้องดนตรี ลา"
+  ],
   "mainColors": [
     "brown"
   ]

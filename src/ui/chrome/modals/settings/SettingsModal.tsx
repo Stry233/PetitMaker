@@ -11,7 +11,7 @@ import { EDITION_LOCALES } from '../../../../platform/build/edition';
 import { LOCALE_INFO } from '../../../../i18n/locale-info';
 import { ModalShell } from '../../../primitives/ModalShell';
 import { useOpenCount } from '../../../primitives/use-open-count';
-import { pressCommand } from '../../../../editor/commands/run';
+import { pressCommand, runCommand } from '../../../../editor/commands/run';
 import { ConfirmationModal } from '../../../primitives/ConfirmationModal';
 import { useEditorStore } from '../../../../state/store';
 import { useOfferedCommands } from '../../../session/use-offered-commands';
@@ -200,6 +200,11 @@ export function SettingsModal(props: WindowProps) {
   const opening = useOpenCount(open);
   const [askedIn, setAskedIn] = useState<number | null>(null);
   const [resetting, setResetting] = useState(false);
+  // A reset that ends without its reload leaves the question standing, to be confirmed again.
+  const erase = (): void => {
+    setResetting(true);
+    void runCommand('app.reset_local_data').then((outcome) => { if (!outcome.ok) setResetting(false); });
+  };
   return (
     <>
       <ModalShell helpTarget={{ page: 'settings' }} open={open} onClose={close} size="panel" width={620} cardStyle={cardStyle} ariaLabel={t('modal.settings_title')}>
@@ -209,7 +214,7 @@ export function SettingsModal(props: WindowProps) {
         title={t('modal.settings_reset_title')} message={t('modal.settings_reset_warn')}
         cancelLabel={t('delete.cancel')} confirmLabel={t('modal.settings_reset_confirm')}
         onCancel={() => setAskedIn(null)} busy={resetting}
-        onConfirm={() => { setResetting(true); pressCommand('app.reset_local_data'); }} />
+        onConfirm={erase} />
     </>
   );
 }

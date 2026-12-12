@@ -5,6 +5,7 @@
     "en": "Yellow & White Desktop PC",
     "zh": "黄白台式电脑",
     "ja": "白と黄色のデスクトップ",
+    "ko": "화이트&옐로우 데스크탑",
     "ru": "Кремовый компьютер",
     "fr": "PC de bureau jaune et blanc",
     "th": "คอมพิวเตอร์ตั้งโต๊ะสีขาวเหลือง",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 870,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

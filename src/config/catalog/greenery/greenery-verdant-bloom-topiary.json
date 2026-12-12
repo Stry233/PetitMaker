@@ -5,6 +5,7 @@
     "en": "Verdant Bloom Topiary",
     "zh": "绿野绽放植雕",
     "ja": "緑葉の満開トピアリー",
+    "ko": "초록뜰 플라워 토피어리",
     "ru": "Топиарий «Пышная зелень»",
     "fr": "Sculpture végétale floraison verdoyante",
     "th": "ประติมากรรมต้นไม้ทุ่งหญ้าสีเขียวผลิบาน",
@@ -13,7 +14,7 @@
   "icon": "greenery-verdant-bloom-topiary",
   "width": 1,
   "height": 1,
-  "loadValue": 121.8,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "topiary",
     "series": "emerald-garden"
+  },
+  "shopPrice": {
+    "amount": 15,
+    "currency": "omniVoucher"
   },
   "mainColors": [
     "green"

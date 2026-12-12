@@ -5,7 +5,7 @@
  *
  * UI bounds:
  *   1 says line      point within about 90 characters; two lines before expansion
- *   2 summary        one to four sentences in a self-sizing receipt
+ *   2 summary        one to four sentences, the finished job's closing words
  *   3 stage label    about 30 authored characters; 45 measured; wraps
  *   4 delegate task  the brief's `label`; sliced at 96; two lines
  *   5 suggest_reply  hard-clipped at about 30 Latin or 15 CJK characters
@@ -68,7 +68,7 @@ function say(text: string): string {
 type Assistant = Extract<SessionEvent, { kind: 'assistant' }>;
 
 /** Reports every model-authored string in a finished log that breaks its contract; contract 2 reads
- *  the closing summary, the only text the receipt sizes itself to. */
+ *  the closing summary, the only model text a finished job's stage shows at length. */
 export function checkContracts(log: SessionLog): ContractFinding[] {
   const out: ContractFinding[] = [];
   const events = eventsOf(log);
@@ -163,7 +163,7 @@ function checkCalls(ev: Assistant, out: ContractFinding[]): void {
     }
     if (part.name === 'delegate_task') {
       const label = typeof part.input.label === 'string' ? part.input.label.trim() : '';
-      // A call recorded before briefs names its lane by the first line of its free-text `task`.
+      // A call recorded before briefs names its helper by the first line of its free-text `task`.
       const task = typeof part.input.task === 'string' ? part.input.task : '';
       const shown = label !== '' ? label : (task.split('\n')[0] ?? '');
       if (shown.trim() === '') {

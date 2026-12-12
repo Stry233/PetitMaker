@@ -6,10 +6,11 @@
     "en": "Orange Hangar Decal",
     "zh": "橙色停机坪印花",
     "ja": "待機マス（オレンジ）",
-    "ru": "Оранжевая разметка «Старт»",
-    "th": "ลายพิมพ์ลานจอดเครื่องบินสีส้ม",
+    "ko": "주황색 착륙장 무늬",
+    "ru": "Оранжевый паттерн «Взлётное поле»",
+    "th": "ลายลานจอดยาน (สีส้ม)",
     "id": "Orange Hangar Decal",
-    "fr": "Imprimé hangar orange"
+    "fr": "Motif hangar orange"
   },
   "color": "#e5bd78",
   "width": 1,
@@ -30,5 +31,15 @@
     "kind": "image",
     "image": "print-flight-orange-airport",
     "repeat": 1
+  },
+  "aliases": [
+    "Оранжевая разметка «Старт»",
+    "ลายพิมพ์ลานจอดเครื่องบินสีส้ม",
+    "Imprimé hangar orange"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

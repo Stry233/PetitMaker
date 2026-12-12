@@ -5,8 +5,9 @@
     "en": "Harborlight Signal Mood Light",
     "zh": "泊光启航氛围灯",
     "ja": "泊光の出航ムードライト",
+    "ko": "정박의 빛 무드등",
     "ru": "Амбиентная лампа «Гавань света»",
-    "fr": "Veilleuse d'ambiance Portluisant",
+    "fr": "Lampe d'ambiance lumidock",
     "th": "โคมไฟบรรยากาศทางจรัสแสง",
     "id": "Harborlight Signal Mood Light"
   },
@@ -44,6 +45,9 @@
     "part": "table-lamp",
     "series": "harborlight"
   },
+  "aliases": [
+    "Veilleuse d'ambiance Portluisant"
+  ],
   "mainColors": [
     "grey"
   ],

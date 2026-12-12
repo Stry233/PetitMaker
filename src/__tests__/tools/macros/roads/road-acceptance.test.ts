@@ -554,6 +554,20 @@ describe('acceptance: the route joins the endpoints, or lays nothing', () => {
     expectJoined(kit.state, from, to);
   });
 
+  it('down from a paved court on a terrace: the route starts on the court, and the ramp is in the road', async () => {
+    const kit = makeKit();
+    terrace(kit);
+    // The court is paved to the step, so the bare cell nearest the first tap lies below it.
+    for (let y = 24; y <= 32; y++) for (let x = 16; x <= 28; x++) place(kit, 'path-overgrown-dirt', { x, y }, 0, 1);
+    const from = at(22, 26), to = at(22, 14);
+    const d = linkTool(kit);
+    await dragRoad(d, from, to);
+
+    expect(crossings(kit.state).some((o) => categoryOf(o) === ItemCategory.Ramp),
+      'a route down from a paved court laid no ramp').toBe(true);
+    expectJoined(kit.state, from, to);
+  });
+
   it('on a GENERATED planet, where a crossing snaps away from its plan, the road is still one piece', async () => {
     // On real terrain a `waterSpan` or `heightDrop` trait can move a deck several cells along its
     // axis, leaving the plan's approach cells under it or short of its entrance. The pair is searched
@@ -806,7 +820,7 @@ const SEAWARD: readonly [string, number, number][] = [
   ['building-forest-cabin', 8, 5], ['building-sunset-cabin', 8, 12], ['building-wave-cabin', 8, 19],
 ];
 const INLAND: readonly [string, number, number][] = [
-  ['building-boat-cabin', 16, 6], ['building-starbay-cabin', 16, 18],
+  ['building-boat-cabin', 15, 6], ['building-starbay-cabin', 15, 18],
 ];
 
 /**

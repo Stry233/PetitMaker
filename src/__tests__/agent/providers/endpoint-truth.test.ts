@@ -22,7 +22,7 @@ import { createOpenAIAdapter } from '../../../agent/providers/openai';
 import { createRunner } from '../../../agent/exec/runner';
 import { agentSessionPort } from '../../../agent/exec/session-port';
 import { eventsOf } from '../../../agent/core/log';
-import { useAgentSession } from '../../../agent/session/store';
+import { useAgentSession } from '../../../agent/session/session-store';
 import type { AgentToolDeps } from '../../../agent/tools';
 
 function toolDeps(): AgentToolDeps {

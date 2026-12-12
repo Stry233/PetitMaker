@@ -5,7 +5,8 @@
     "en": "Floradise Letter Box",
     "zh": "花野栖居心意箱",
     "ja": "花薫る里のレターボックス",
-    "ru": "Подарочный набор «Цветочная обитель»",
+    "ko": "플로라 보금자리 마음 상자",
+    "ru": "Ящик с пожеланиями «Цветочная обитель»",
     "fr": "Coffret des attentions floradis",
     "th": "กล่องแทนใจที่พำนักทุ่งดอกไม้",
     "id": "Floradise Letter Box"
@@ -44,6 +45,9 @@
     "part": "tabletop",
     "series": "floradise"
   },
+  "aliases": [
+    "Подарочный набор «Цветочная обитель»"
+  ],
   "mainColors": [
     "green"
   ],

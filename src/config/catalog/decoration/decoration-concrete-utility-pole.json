@@ -5,6 +5,7 @@
     "en": "Concrete Utility Pole",
     "zh": "水泥电线杆",
     "ja": "コンクリートの電柱",
+    "ko": "시멘트 전봇대",
     "ru": "Бетонный столб электропередач",
     "fr": "Poteau électrique en béton",
     "th": "เสาไฟคอนกรีต",
@@ -13,7 +14,7 @@
   "icon": "decoration-concrete-utility-pole",
   "width": 1,
   "height": 1,
-  "loadValue": 238.8,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "street-fixture"
+  },
+  "shopPrice": {
+    "amount": 350,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

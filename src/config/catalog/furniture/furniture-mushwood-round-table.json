@@ -5,6 +5,7 @@
     "en": "Mushwood Round Table",
     "zh": "菇木大圆桌",
     "ja": "キノコ型の丸テーブル",
+    "ko": "버섯나무 대형 원탁",
     "ru": "Деревянный стол-гриб",
     "fr": "Table ronde en champibois",
     "th": "โต๊ะกลมไม้เห็ด",
@@ -39,6 +40,10 @@
   ],
   "furnishing": {
     "part": "table"
+  },
+  "shopPrice": {
+    "amount": 620,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

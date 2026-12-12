@@ -5,15 +5,16 @@
     "en": "Bronze Daikabutomaru Statue",
     "zh": "铜大兜丸像",
     "ja": "銅のオオカブト丸像",
+    "ko": "동제 오오카부토마루 조각상",
     "ru": "Бронзовая статуя Дайкабутомару",
     "fr": "Statue de daikabutomaru en bronze",
-    "th": "รูปปั้นทองแดงไดคาบุโตะมารุ",
+    "th": "รูปปั้นไดคาบุโตะมารุทองแดง",
     "id": "Bronze Daikabutomaru Statue"
   },
   "icon": "decoration-bronze-daikabutomaru-statue",
   "width": 1,
   "height": 1,
-  "loadValue": 192,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "รูปปั้นทองแดงไดคาบุโตะมารุ"
+  ],
   "mainColors": [
     "orange",
     "brown"

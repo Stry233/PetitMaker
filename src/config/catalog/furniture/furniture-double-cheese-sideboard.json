@@ -4,7 +4,8 @@
   "name": {
     "en": "Double Cheese Sideboard",
     "zh": "双层芝士餐边柜",
-    "ja": "ダブルチーズダイニングボード",
+    "ja": "ダブルチーズのダイニングボード",
+    "ko": "더블 치즈 사이드보드",
     "ru": "Буфет «Двойной сыр»",
     "fr": "Buffet double fromage",
     "th": "ตู้ไซด์บอร์ดชีสสองชั้น",
@@ -13,7 +14,7 @@
   "icon": "furniture-double-cheese-sideboard",
   "width": 2,
   "height": 1,
-  "loadValue": 104.1,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "counter"
+  },
+  "aliases": [
+    "ダブルチーズダイニングボード"
+  ],
+  "shopPrice": {
+    "amount": 680,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

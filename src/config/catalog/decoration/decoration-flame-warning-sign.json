@@ -4,8 +4,9 @@
   "name": {
     "en": "Flame Warning Sign",
     "zh": "小心火焰路牌",
-    "ja": "炎注意の標識",
-    "ru": "Табличка «Осторожно, огонь!»",
+    "ja": "火気注意の標識",
+    "ko": "불조심 표지판",
+    "ru": "Табличка «Осторожно<COMMA> огонь!»",
     "fr": "Panneau « Attention aux flammes »",
     "th": "ป้ายให้ระวังไฟ",
     "id": "Flame Warning Sign"
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "炎注意の標識",
+    "Табличка «Осторожно, огонь!»"
+  ],
   "mainColors": [
     "grey"
   ]

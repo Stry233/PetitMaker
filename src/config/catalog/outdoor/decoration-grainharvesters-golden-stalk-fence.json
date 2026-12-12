@@ -4,7 +4,8 @@
   "name": {
     "en": "Grainharvester's Golden Stalk Fence",
     "zh": "拾穗麦草围栏",
-    "ja": "ハーベストのムギの柵",
+    "ja": "ハーベストの麦の柵",
+    "ko": "이삭 밀짚 울타리",
     "ru": "Соломенная ограда «Сбор урожая»",
     "fr": "Clôture à tiges dorées du moissonneur",
     "th": "รั้วข้าวสาลีเก็บเกี่ยวรวงข้าว",
@@ -40,6 +41,9 @@
     "part": "fence",
     "series": "grainharvester"
   },
+  "aliases": [
+    "ハーベストのムギの柵"
+  ],
   "mainColors": [
     "orange"
   ],

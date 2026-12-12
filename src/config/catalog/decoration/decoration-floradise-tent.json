@@ -5,6 +5,7 @@
     "en": "Floradise Tent",
     "zh": "花野栖居帐篷",
     "ja": "花薫る里のテント",
+    "ko": "플로라 보금자리 텐트",
     "ru": "Шатёр «Цветочная обитель»",
     "fr": "Tente floradis",
     "th": "เต็นท์ที่พำนักทุ่งดอกไม้",
@@ -13,7 +14,7 @@
   "icon": "decoration-floradise-tent",
   "width": 2,
   "height": 2,
-  "loadValue": 204.9,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

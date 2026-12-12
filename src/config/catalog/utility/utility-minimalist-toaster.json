@@ -5,6 +5,7 @@
     "en": "Minimalist Toaster",
     "zh": "简约面包机",
     "ja": "シンプルなトースター",
+    "ko": "심플 토스터기",
     "ru": "Простой тостер",
     "fr": "Grille-pain minimaliste",
     "th": "เครื่องปิ้งขนมปังมินิมอล",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 240,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

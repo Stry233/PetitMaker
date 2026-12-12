@@ -45,6 +45,8 @@ import { GridShift } from '../../shared/grid/grid-shift';
 import { LabelLayer3D } from '../layers/label-layer';
 import { ObjectLayer3D } from '../layers/object-layer';
 import { ObjectMotion } from '../layers/object-motion';
+import { StagedArrival, arrivalSteps } from '../../shared/motion/staged-arrival';
+import { STAGED_CAUSE } from '../../../core/commands/events';
 import { RoadSurfaces3D } from '../layers/road-surfaces';
 import { TerrainLayer3D } from '../layers/terrain-layer';
 import { WaterfallArrows } from '../layers/waterfall-arrows';
@@ -53,6 +55,7 @@ import { Presenter } from './presenter';
 import { DirtyFlags, FrameLoop, MOVE_WINDOW_FRAMES, listenAll } from '../../shared/viewport/frame-loop';
 import { TERRAIN_GRID } from '../../../core/game/profile';
 import { cellsOn } from '../../../core/grid/grid-convert';
+import { cellSet } from '../../../core/grid/grids';
 
 export class MapRenderer3D implements ViewSettingsTarget {
   // three numbers objects and materials as they are created, and equal-depth draws break their ties
@@ -94,6 +97,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
   /** Object edits arrived while the scene was paused: the deltas were skipped, so the instanced
    *  set no longer matches the map and `resume()` rebuilds it whole (see `resetObjects`). */
   private objectsStale = false;
+  /** Work that landed at once and is still arriving on screen. */
+  private readonly arrival = new StagedArrival();
   private viewCache: GridState | null = null;
   /** The map with a turning placement's cells as they stood before it, while the turn plays. */
   private turnHold: GridState | null = null;
@@ -242,7 +247,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     if (bus && !opts?.still) {
       // Live edit sync: an edit dirties its chunks (+1-cell ring — neighbors'
       // exposed faces and backing change too); the render loop remeshes them.
-      const onCells = (data: EditorEvents['cells-changed']) => {
+      const showCells = (data: EditorEvents['cells-changed'], staged: boolean) => {
         this.viewCache = null;
         const { width, height } = this.liveState.template;
         const terrainCells = cellsOn(data.cells, TERRAIN_GRID);
@@ -252,29 +257,43 @@ export class MapRenderer3D implements ViewSettingsTarget {
         // painted region leaves it describing ground that is gone — a generation's old elevations,
         // standing until the region happened to be shown again.
         this.buildableDirty = true;
+        if (staged && terrainCells.length > 0) this.overlayLayer?.flashCommit([cellSet(TERRAIN_GRID, terrainCells)]);
         this.requestRender();
+      };
+      // A paused scene shows nothing, so nothing of it arrives in stages.
+      const onCells = (data: EditorEvents['cells-changed']) => {
+        // A staged change that moved no terrain shows nothing here, so it takes no turn.
+        const still = data.cause === STAGED_CAUSE && cellsOn(data.cells, TERRAIN_GRID).length === 0;
+        if (this.running && !still) this.arrival.show(data.cause, (staged) => showCells(data, staged));
+        else { if (!still) this.arrival.land(); showCells(data, false); }
       };
       const onObjects = (data: EditorEvents['objects-changed']) => {
         // A paused scene (the 2D view standing over this one) mirrors nothing per object: a road
         // fill is thousands of these events, and instancing them into meshes nobody can see costs
         // more than rebuilding the whole set from the live map once on resume.
         if (!this.running) {
+          this.arrival.land();
           this.objectsStale = true;
           if (data.added) this.instances.prefetch(data.added);
           return;
         }
-        const roads = this.instances.applyChange(data);
-        if (roads) this.objectDirty.mark('roads');
-        if (data.added?.length) this.objectDirty.mark('icons');
-        this.recastShadows();
-        this.objectDirty.mark('chrome');
-        this.requestRender();
+        for (const step of arrivalSteps(data)) {
+          this.arrival.show(step.cause, (staged) => {
+            const roads = this.instances.applyChange(step);
+            if (roads) this.objectDirty.mark('roads');
+            if (step.added?.length) this.objectDirty.mark('icons');
+            if (staged && !isMotionReduced()) for (const added of step.added ?? []) this.motion.plops.set(added.id, performance.now());
+            this.recastShadows();
+            this.objectDirty.mark('chrome');
+            this.requestRender();
+          });
+        }
       };
       this.busDetach = listenAll(bus, {
         'cells-changed': onCells,
         'objects-changed': onObjects,
         'validation-failed': (data) => { this.overlayLayer?.flashErrors(data.errors); },
-        'history-applied': ({ cells, objects }) => { this.overlayLayer?.flashCommit(resolveHistoryFlash(cells, objects)); },
+        'history-applied': ({ cells, objects }) => { this.arrival.land(); this.overlayLayer?.flashCommit(resolveHistoryFlash(cells, objects)); },
       });
     }
     this.instances.buildAll();
@@ -339,6 +358,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
    *  (the drawing buffer is not preserved across frames — see the presenter's
    *  renderer options). Used by the in-view screenshot button. */
   captureImage(): string {
+    this.arrival.land();
     this.renderFrame();
     return this.renderer.domElement.toDataURL('image/png');
   }
@@ -349,6 +369,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
    *  exactly this crop (full height, centre width for a wide view). Used by the
    *  edit-mode download so the PNG matches the viewfinder and the exported shot. */
   captureFramed(aspect: number): string {
+    this.arrival.land();
     this.renderFrame();
     const src = this.renderer.domElement;
     const sw = src.width, sh = src.height;
@@ -419,6 +440,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     const follow = this.cam.followControls();
     if (follow?.more) this.frames.keepOpen(MOVE_WINDOW_FRAMES);
     if (follow?.moving) this.emitViewportChanged();
+    // The frame budget runs in every Lite build; only its increases depend on the picture profile.
     const started = IS_LITE ? performance.now() : 0;
     this.renderFrame();
     if (IS_LITE) {
@@ -533,6 +555,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
    *  bake, which would otherwise leave fallback-face lettering standing for the session. */
   rebakeAnnotationText(): void {
     this.annotationLayer.dropBakes();
+    this.overlayLayer?.rebakeNoteText();
     this.annotationsTerrainDirty = 'all';
     this.requestRender();
   }
@@ -573,6 +596,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     // Re-baked here, with the terrain flush, so the drape and the ground under it are one frame's
     // worth of the same map. Coalesced with it too: a generation fires thousands of cells-changed.
     if (this.buildableDirty) { this.buildableDirty = false; this.overlayLayer?.refreshBuildable(); }
+    this.overlayLayer?.groundMoved(remeshed);
     if (this.annotationsTerrainDirty !== 'all') {
       this.annotationsTerrainDirty ??= new Set();
       for (const key of remeshed) this.annotationsTerrainDirty.add(key);
@@ -736,6 +760,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
   /** Halt the render loop while this view is hidden (the canvas stays alive and
    *  its GL resources warm); resume() restarts it. No-ops after destroy(). */
   pause(): void {
+    this.arrival.land();
     this.frameBudget.reset();
     this.previousFrameContinuous = false;
     this.running = false;
@@ -769,6 +794,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     if (IS_LITE) document.removeEventListener('visibilitychange', this.onVisibility);
     this.disposed = true;
     this.running = false;
+    this.arrival.drop();
     this.frames.painted();  // a disposed scene never draws again; a waiter must not hang on it
     releaseLoupeSource(this.loupeSource);
     cancelAnimationFrame(this.raf);

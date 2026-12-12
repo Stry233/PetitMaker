@@ -35,4 +35,10 @@ export const objectOnCoatingRule = definePostRule({
     if (evidence.length === 0) return [];
     return [fail('error.object_on_road', bodyEvidence(evidence))];
   },
+
+  // The rule reads objects alone, which no terrain edit moves.
+  follow(state, fail) {
+    const errors = this.validate(state, undefined, fail);
+    return { errors: () => errors, after: () => errors };
+  },
 });

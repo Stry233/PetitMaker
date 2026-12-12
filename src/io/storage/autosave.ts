@@ -11,15 +11,16 @@ import type { LandmarkClearance } from '../../tools/repair';
 import { loadParsedSave } from '../import/open-save';
 import { encodeHistory, decodeHistory, type HistorySection } from '../save/history-codec';
 import { writtenFootprints } from '../save/footprints';
-import { prefStorageAvailable, readStoredPref, removePref, writePref } from '../../platform/storage/prefs';
+import { prefStorageAvailable, readStoredPref, removePref, storePref, writePref, type PrefWrite } from '../../platform/storage/prefs';
 import type { HistoryEntry } from '../../core/commands/command-apply';
 import type { GridState } from '../../core/model/types';
 import type { PersistedCamera, SaveFile } from '../save/format';
 import { COMPRESS_RECORD_AT, fitsRecordRestoreLimit, decodeRecord, encodeRecord } from './record-codec';
 import { encodeRecordInWorker } from './record-compress';
-import { AUTOSAVE_DEBOUNCE_MS, autosaveWorthy } from './facts';
+import { AUTOSAVE_DEBOUNCE_MS, AUTOSAVE_LONGEST_WAIT_MS, autosaveWorthy } from './facts';
 import { debouncedWrite } from '../../platform/async/debounced-write';
 import { keepStorage } from '../../platform/storage/keep';
+import { createSignal } from '../../core/base/signal';
 
 const HISTORY_STEPS = 60;
 type AutosaveFile = SaveFile & { autosave: 1; history?: HistorySection };
@@ -34,12 +35,18 @@ interface AutosaveSources {
   history(state: GridState): readonly HistoryEntry[] | undefined;
 }
 
+/** Why the newest save is not in this browser: the browser lets the site read no storage
+ *  (`unavailable`), says the site's space ran out (`full`), refused the write without a reason
+ *  (`refused`), or the map is past what a session restores (`oversize`). */
+export type AutosaveFault = 'unavailable' | 'full' | 'refused' | 'oversize';
+
 /** The debounced writer of the working map. */
 export interface Autosave {
   /** Owe a write of `state`. Initialization must not replace a pending restore with the startup's empty canvas. */
   schedule(state: GridState, reason?: 'initialize' | 'edit'): void;
-  /** Write the owed save now. A phone browser discards a hidden tab without another timer tick, so
-   *  `visibilitychange` and `pagehide` are the last chance the pending edits get. */
+  /** Write the owed save now, and finish on this thread a save still being compressed. A phone
+   *  browser discards a hidden tab without another timer tick, so `visibilitychange` and `pagehide`
+   *  are the last chance the pending edits get. */
   flush(): void;
   /** While held, the live map is on loan (a Show me's tries), so no save is written and whatever is
    *  owed waits: the save keeps the map as the loan found it, through a reload, a closed tab or a
@@ -51,26 +58,36 @@ export interface Autosave {
   /** While suspended, no save is scheduled or serialized: the live map is a scratch canvas, not the user's map. */
   setSuspended(on: boolean): void;
   isSuspended(): boolean;
+  /** Why the save that came due last is not stored, null once one is stored and before any came due.
+   *  The session stored before it is still there (`writeSnapshot`), so the fault is of the edits since. */
+  fault(): AutosaveFault | null;
+  /** Calls `listener` whenever `fault()` changes; returns the stop. */
+  onFault(listener: (fault: AutosaveFault | null) => void): () => void;
 }
 
-/** A single key replacement stores the map and its matching history together. */
-function writeSnapshot(record: string): boolean {
-  if (writePref('autosave', record) && removePref('autosaveHistory')) return true;
+/** A single key replacement stores the map and its matching history together; says how it ended. */
+function writeSnapshot(record: string): PrefWrite {
+  const first = storePref('autosave', record);
+  if (first === 'stored' && removePref('autosaveHistory')) return 'stored';
   // Free the history's space and retry; put the history back if the map still does not fit.
   const prior = readStoredPref('autosaveHistory');
   const priorHistory = prior.available ? prior.raw : null;
-  if (removePref('autosaveHistory') && writePref('autosave', record)) return true;
-  if (priorHistory !== null) writePref('autosaveHistory', priorHistory);
-  return false;
+  if (!removePref('autosaveHistory')) return first === 'stored' ? 'refused' : first;
+  const second = storePref('autosave', record);
+  if (second !== 'stored' && priorHistory !== null) writePref('autosaveHistory', priorHistory);
+  return second;
 }
 
 export function createAutosave(sources: AutosaveSources): Autosave {
-  let compression: AbortController | null = null;
+  /** The save being compressed off this thread: its cancel, and its finish on this thread. */
+  let compression: { abort(): void; finishHere(): void } | null = null;
   let revision = 0;
   let suspended = false;
   let held = false;
   /** The write that came due while held, made once the hold ends. */
   let parked: { state: GridState; revision: number } | null = null;
+  const fault = createSignal<AutosaveFault | null>(null);
+  const settle = (next: AutosaveFault | null): void => { if (fault.get() !== next) fault.emit(next); };
 
   const history = (state: GridState): HistorySection | undefined => {
     const entries = sources.history(state);
@@ -82,36 +99,48 @@ export function createAutosave(sources: AutosaveSources): Autosave {
   const write = (state: GridState, current: number, immediate: boolean): void => {
     if (suspended) return;
     if (held) { parked = { state, revision: current }; return; }
-    if (!prefStorageAvailable()) return;
+    if (!prefStorageAvailable()) { settle('unavailable'); return; }
     const save: AutosaveFile = { ...buildSaveFile(state, sources.camera()), autosave: 1, history: history(state) };
     let json = JSON.stringify(save);
     if (!fitsRecordRestoreLimit(json)) {
       const { history: _history, ...map } = save;
       json = JSON.stringify(map);
-      if (!fitsRecordRestoreLimit(json)) return;
+      if (!fitsRecordRestoreLimit(json)) { settle('oversize'); return; }
     }
     const store = (record: string) => {
       if (current !== revision) return;
-      if (writeSnapshot(record)) { keepStorage(); return; }
+      if (writeSnapshot(record) === 'stored') { keepStorage(); settle(null); return; }
       // Preserve the map if storage cannot hold history, then try without provenance as a last resort.
       const { history: _history, ...map } = JSON.parse(json) as AutosaveFile;
-      if (writeSnapshot(encodeRecord(JSON.stringify(map)))) return;
+      if (writeSnapshot(encodeRecord(JSON.stringify(map))) === 'stored') { settle(null); return; }
       const { provenance: _provenance, ...minimal } = map;
-      writeSnapshot(encodeRecord(JSON.stringify(minimal)));
+      const last = writeSnapshot(encodeRecord(JSON.stringify(minimal)));
+      settle(last === 'stored' ? null : last);
     };
     if (!SUPPORTS_WORKERS || immediate || json.length < COMPRESS_RECORD_AT || typeof Worker === 'undefined') {
       store(encodeRecord(json));
       return;
     }
     const controller = new AbortController();
-    compression = controller;
+    const inFlight = { abort: () => controller.abort(), finishHere: () => store(encodeRecord(json)) };
+    compression = inFlight;
     void encodeRecordInWorker(json, controller.signal).then(store, () => {
       if (!controller.signal.aborted && current === revision) store(encodeRecord(json));
-    }).finally(() => { if (compression === controller) compression = null; });
+    }).finally(() => { if (compression === inFlight) compression = null; });
+  };
+
+  /** A page hidden or left may never hear the worker answer, so its save is encoded here instead. */
+  const finishCompression = (): void => {
+    const inFlight = compression;
+    if (!inFlight) return;
+    compression = null;
+    inFlight.abort();
+    inFlight.finishHere();
   };
 
   const owed = debouncedWrite<{ state: GridState; revision: number }>(
     AUTOSAVE_DEBOUNCE_MS, (o, flushing) => write(o.state, o.revision, flushing),
+    { longestMs: AUTOSAVE_LONGEST_WAIT_MS, onFlush: finishCompression },
   );
 
   return {
@@ -141,9 +170,12 @@ export function createAutosave(sources: AutosaveSources): Autosave {
       parked = null;
       removePref('autosave');
       removePref('autosaveHistory');
+      settle(null);
     },
     setSuspended(on) { suspended = on; },
     isSuspended: () => suspended,
+    fault: () => fault.get(),
+    onFault: (listener) => fault.subscribe((next) => listener(next)),
   };
 }
 

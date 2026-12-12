@@ -2,13 +2,14 @@
   "id": "greenery-cheery-sproutling-pot",
   "category": "greenery",
   "name": {
-    "en": "Cheery Sproutling Pot",
+    "en": "Whimsical Sprout Planter",
     "zh": "萌趣芽芽盆",
-    "ja": "キュートなふたばポット",
+    "ja": "元気いっぱいの双葉ポット",
+    "ko": "깜찍한 새싹 화분",
     "ru": "Горшочек с рассадой «Детство»",
     "fr": "Pot de pousses charmant",
     "th": "กระถางต้นอ่อนแสนน่ารัก",
-    "id": "Cheery Sproutling Pot"
+    "id": "Whimsical Sprout Planter"
   },
   "icon": "greenery-cheery-sproutling-pot",
   "width": 1,
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "Cheery Sproutling Pot",
+    "キュートなふたばポット"
+  ],
   "mainColors": [
     "yellow",
     "brown"

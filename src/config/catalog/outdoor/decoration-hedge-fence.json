@@ -5,6 +5,7 @@
     "en": "Hedge Fence",
     "zh": "灌木围栏",
     "ja": "生垣",
+    "ko": "덤불 울타리",
     "ru": "Изгородь из кустарника",
     "fr": "Clôture de haies",
     "th": "รั้วพุ่มไม้",
@@ -38,6 +39,10 @@
   ],
   "furnishing": {
     "part": "fence"
+  },
+  "shopPrice": {
+    "amount": 40,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

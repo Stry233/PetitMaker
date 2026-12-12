@@ -9,6 +9,9 @@ export interface GestureTiming {
   dragThreshold: number;
   /** How long a press stays put before it is a hold, in ms. */
   holdMs: number;
+  /** How long a still press waits before the ring of its hold shows, in ms: a click lifts inside
+   *  the wait and rings nothing, and the ring fills over what is left of the hold. */
+  holdRingAfterMs: number;
   /** The longest gap between two taps or clicks that still makes a double, in ms. */
   doubleTapMs: number;
   /** How far apart two taps may land and still make a double tap, in screen px on either axis; 0
@@ -20,9 +23,12 @@ export interface GestureTiming {
   twoFingerTapSlop: number;
 }
 
+/** Every pointer holds for the same time; a finger's ring fills over all of it, a mouse's over its second half. */
+const HOLD_MS = 400;
+
 export const GESTURE_TIMING: Readonly<Record<InputMode, GestureTiming>> = {
-  pc: { dragThreshold: 3, holdMs: 400, doubleTapMs: 400, doubleTapSlop: 0, twoFingerTapMs: 0, twoFingerTapSlop: 0 },
-  touch: { dragThreshold: 10, holdMs: 400, doubleTapMs: 300, doubleTapSlop: 24, twoFingerTapMs: 250, twoFingerTapSlop: 10 },
+  pc: { dragThreshold: 3, holdMs: HOLD_MS, holdRingAfterMs: HOLD_MS / 2, doubleTapMs: 400, doubleTapSlop: 0, twoFingerTapMs: 0, twoFingerTapSlop: 0 },
+  touch: { dragThreshold: 10, holdMs: HOLD_MS, holdRingAfterMs: 0, doubleTapMs: 300, doubleTapSlop: 24, twoFingerTapMs: 250, twoFingerTapSlop: 10 },
 };
 
 /** A finger and a pen tip are touch; a mouse, and an empty or unknown pointer type, are pc. */

@@ -5,15 +5,16 @@
     "en": "Small Eco Terrarium",
     "zh": "小型生态昆虫缸",
     "ja": "虫のエコテラリウム・小",
+    "ko": "소형 생태 곤충 사육장",
     "ru": "Маленький Эко-инсектарий",
     "fr": "Éco-terrarium (S)",
-    "th": "ตู้แมลงเชิงนิเวศขนาดเล็ก",
+    "th": "ตู้แมลงเชิงนิเวศ (เล็ก)",
     "id": "Small Eco Terrarium"
   },
   "icon": "decoration-small-eco-terrarium",
   "width": 1,
   "height": 1,
-  "loadValue": 102.9,
+  "loadValue": 425,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "ตู้แมลงเชิงนิเวศขนาดเล็ก"
+  ],
   "mainColors": [
     "brown"
   ],

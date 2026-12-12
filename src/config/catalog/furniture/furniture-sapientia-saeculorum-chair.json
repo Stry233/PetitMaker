@@ -5,6 +5,7 @@
     "en": "Sapientia Saeculorum Chair",
     "zh": "“博古通今”椅",
     "ja": "「悠久の歴史」ソファ",
+    "ko": "\"박학다식\" 의자",
     "ru": "Стул Sapientia saeculorum",
     "fr": "Chaise sapientia saeculorum",
     "th": "เก้าอี้ \"รอบรู้\"",
@@ -13,7 +14,7 @@
   "icon": "furniture-sapientia-saeculorum-chair",
   "width": 1.5,
   "height": 1,
-  "loadValue": 124.8,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

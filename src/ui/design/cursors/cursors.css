@@ -13,8 +13,7 @@ html {
 
 /* `cursor` is inherited, but a UA declaration ON an element beats an inherited value, so every
    element a UA stylesheet styles needs naming here or it keeps the OS glyph. Which elements
-   those are is DERIVED, not judged: `__tests__/ui/design/ua-cursor-elements.test.ts` holds the list
-   read out of Gecko and Blink, and its header says how to re-derive it. Inline styles from the
+   those are is read out of the Gecko and Blink UA sheets, not judged. Inline styles from the
    swept components still win over all of these. */
 
 /* A press here acts, so the hand. Wider than the UA sheets, which draw the arrow on `button`,

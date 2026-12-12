@@ -5,8 +5,9 @@
     "en": "Holiday Pitcher",
     "zh": "假日大嘴缸",
     "ja": "ホリデーの開口水槽",
+    "ko": "휴일 큰입 항아리",
     "ru": "Кувшин с широким горлышком «Каникулы»",
-    "fr": "Pichet Vacances",
+    "fr": "Pichet vacances",
     "th": "โถปากกว้างวันหยุด",
     "id": "Holiday Pitcher"
   },
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "fountain",
     "series": "holiday"
+  },
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

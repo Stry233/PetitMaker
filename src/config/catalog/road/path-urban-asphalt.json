@@ -6,6 +6,7 @@
     "en": "Urban Asphalt Path",
     "zh": "城市柏油路",
     "ja": "アスファルトの道",
+    "ko": "도시 아스팔트 길",
     "ru": "Асфальтовая дорога",
     "th": "ทางราดยางในเมือง",
     "id": "Urban Asphalt Path",
@@ -59,5 +60,9 @@
     {
       "type": "surfaceCoating"
     }
-  ]
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
+  }
 }

@@ -8,7 +8,7 @@ import type { GridState } from '../../../core/model/types';
 import { createDefaultRegistry } from '../../../rules';
 import { useEditorStore } from '../../../state/store';
 import { PROVIDER_IDS, type ProviderId } from '../../../agent/providers/defaults';
-import { useAgentConnection } from '../../../agent/connection/store';
+import { useAgentConnection } from '../../../agent/connection/connection-store';
 import { agentSessionPort } from '../../../agent/exec/session-port';
 import { makeToolDeps } from '../../../agent/exec/tool-deps';
 import { makeState } from '../../_support/map-state';

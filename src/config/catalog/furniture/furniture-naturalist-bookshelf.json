@@ -5,6 +5,7 @@
     "en": "Naturalist Bookshelf",
     "zh": "博物学家书架",
     "ja": "博物学者の本棚",
+    "ko": "박물학자의 책장",
     "ru": "Книжная полка натуралиста",
     "fr": "Étagère du naturaliste",
     "th": "ชั้นวางหนังสือนักธรรมชาติวิทยา",
@@ -13,7 +14,7 @@
   "icon": "furniture-naturalist-bookshelf",
   "width": 1,
   "height": 1,
-  "loadValue": 118.2,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

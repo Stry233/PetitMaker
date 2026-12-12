@@ -4,8 +4,9 @@
   "name": {
     "en": "Avocuddle Corner Cabinet",
     "zh": "果果乐转角柜",
-    "ja": "実だくさんのコーナーキャビネット",
-    "ru": "Угловой шкаф «Фруктовая фиеста»",
+    "ja": "トロピカるんるんコーナーキャビネット",
+    "ko": "아보팡 코너 수납장",
+    "ru": "Угловой шкаф «Авокадовость»",
     "fr": "Meuble d'angle avocâlin",
     "th": "ตู้เข้ามุมผลไม้หรรษา",
     "id": "Avocuddle Corner Cabinet"
@@ -37,6 +38,10 @@
     "part": "shelf",
     "series": "avocuddle"
   },
+  "aliases": [
+    "実だくさんのコーナーキャビネット",
+    "Угловой шкаф «Фруктовая фиеста»"
+  ],
   "mainColors": [
     "brown",
     "green"

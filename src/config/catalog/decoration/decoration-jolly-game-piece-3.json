@@ -2,13 +2,14 @@
   "id": "decoration-jolly-game-piece-3",
   "category": "decoration",
   "name": {
-    "en": "Jolly Game Piece 3",
+    "en": "Jolly Game Piece No. 3",
     "zh": "戏游棋子3号",
-    "ja": "ゲームのコマ3号",
+    "ja": "ゲームの駒・3",
+    "ko": "놀이 체스 말 3호",
     "ru": "Игровая фигура №3",
     "fr": "Pièce de jeu n°3",
     "th": "เกมหมากหรรษา 3",
-    "id": "Jolly Game Piece 3"
+    "id": "Jolly Game Piece No. 3"
   },
   "icon": "decoration-jolly-game-piece-3",
   "width": 1,
@@ -35,6 +36,14 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "aliases": [
+    "Jolly Game Piece 3",
+    "ゲームのコマ3号"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

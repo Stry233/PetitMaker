@@ -5,6 +5,7 @@
     "en": "Baridi Woven Lamp",
     "zh": "凉草编织罩灯",
     "ja": "バリディのマクラメランプ",
+    "ko": "서늘풀 전등갓",
     "ru": "Плетёный абажур «Бариди»",
     "fr": "Lampe tressée baridi",
     "th": "โป๊ะโคมไฟจากหญ้าบาริดิ",
@@ -13,7 +14,7 @@
   "icon": "utility-baridi-woven-lamp",
   "width": 1,
   "height": 1,
-  "loadValue": 200,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

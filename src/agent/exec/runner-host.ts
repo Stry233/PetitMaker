@@ -6,17 +6,19 @@
  * catalog, the provider's SDK adapter and the vision probe.
  */
 import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
-import { isConnected, setLiveJobStop, useAgentConnection, type ArmedConnection } from '../connection/store';
-import type { KeyStanding } from '../core/repair-policy';
+import { connectionStamp, isConnected, runnerSettings, setLiveJobStop, useAgentConnection, type ArmedConnection } from '../connection/connection-store';
+import type { KeyStanding } from '../core/view/repair-policy';
 import { preloadAdapter } from '../providers/connect';
 import { PROVIDER_SIGN_INS } from '../providers/sign-in';
 import { catalogVersion, ensureModelCatalog, subscribeCatalog } from '../providers/model-catalog';
 import {
   ensureVisionVerdict, readsImages, subscribeVisionVerdicts, visionKey, visionVerdictsVersion,
 } from '../providers/vision-verdict';
-import { setToolFacts } from '../session/store';
+import { setToolFacts } from '../session/session-store';
 import type { AgentToolDeps } from '../tools/deps';
 import { TOOL_FACTS } from '../tools';
+import { useEditorStore } from '../../state/store';
+import { watchHeldRegion } from './held-region';
 import { createRunner, type RunnerConfig } from './runner';
 import { agentSessionPort } from './session-port';
 import { makeToolDeps } from './tool-deps';
@@ -44,16 +46,19 @@ function refreshRunnerConfig(cfg: RunnerConfig, armed: ArmedConnection, live: Li
   cfg.oversight = armed.oversight;
   cfg.customBaseUrl = armed.customBaseUrl;
   cfg.region = armed.region;
+  cfg.keyStamp = armed.keyStamp;
+  cfg.endpointAnswered = armed.endpointAnswered;
   cfg.registry = live.registry;
   cfg.makeToolDeps = live.makeToolDeps;
   cfg.uiLocale = live.uiLocale;
 }
 
-/** How the armed key stands: whether one is held, and when it came from the provider's sign-in. */
+/** How the armed connection stands: whether a key is held, when it came from the provider's
+ *  sign-in, and the connection as an incident would record it. */
 function keyStanding(): KeyStanding {
   const state = useAgentConnection.getState();
   const at = PROVIDER_SIGN_INS[state.provider] ? state.signedIn[state.provider] : undefined;
-  return { connected: isConnected(state), ...(at !== undefined ? { signedInAt: at } : {}) };
+  return { connected: isConnected(state), armed: connectionStamp(runnerSettings(state)), ...(at !== undefined ? { signedInAt: at } : {}) };
 }
 
 /** The config object the runner is built with, assembled through the same fold that keeps it
@@ -84,7 +89,8 @@ interface RunnerHost {
   runner(inputs: RunnerHostInputs): PanelRunner | null;
   /** Refreshes the config in place and starts the warm-ups a changed connection owes. */
   sync(inputs: RunnerHostInputs): void;
-  /** Lets key revocation stop live work before the credential clears; returns the detach. */
+  /** Lets key revocation stop live work, held, before the credential clears, settles a held job
+   *  when another map opens, and puts a stored held job's region back on the page; returns the detach. */
   attach(): () => void;
   /** Fires when a capability answer (catalog or vision probe) may change what the runner reads. */
   subscribe(listener: () => void): () => void;
@@ -126,8 +132,8 @@ export function createRunnerHost(build: (cfg: RunnerConfig) => PanelRunner = cre
     once('catalog', `${armed.providerId}|${model}`, () => { void ensureModelCatalog(); });
     // The SDK adapter loads on first use; fetching it while the panel opens keeps it off the first order.
     once('adapter', armed.providerId, () => preloadAdapter(armed.providerId));
-    // A provider probe may revoke optimistic vision support inferred from the model id. The probe
-    // key carries provider, address and model without holding the credential.
+    // Where the model id is no authority, one probe settles whether the model reads pictures. The
+    // probe key carries provider, address and model without holding the credential.
     once('vision', visionKey(armed.providerId, armed.customBaseUrl, model), () => ensureVisionVerdict({ ...armed, model }));
   }
 
@@ -140,8 +146,14 @@ export function createRunnerHost(build: (cfg: RunnerConfig) => PanelRunner = cre
     },
     attach() {
       const stopping = built;
-      setLiveJobStop(() => stopping?.stop());
-      return () => setLiveJobStop(undefined);
+      setLiveJobStop(() => stopping?.stop('key-removed'));
+      // A held job has no loop to watch its map, so the host tells the runner when another opens.
+      const offMap = useEditorStore.subscribe((now, before) => {
+        if (now.gridState !== before.gridState && now.gridState) stopping?.mapChanged();
+      });
+      // After the map watch, so a job held on another map is settled before its region is read.
+      const offRegion = watchHeldRegion();
+      return () => { setLiveJobStop(undefined); offMap(); offRegion(); };
     },
     subscribe(listener) {
       const offCatalog = subscribeCatalog(listener);

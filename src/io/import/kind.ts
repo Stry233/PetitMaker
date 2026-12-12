@@ -2,13 +2,15 @@
  * What an imported file is, decided once for every import surface: a map (a share image or a map
  * save, whatever `file.ts:inspectImportFile` reads), a planet file, a blueprint file, a recorded game video,
  * a zip of share pictures (`archive.ts`), or none of these. Videos and zips are told by their first bytes,
- * with the type and extension as a fallback; JSON is told apart by its `format` field. A share image's
+ * with the type and extension as a fallback; JSON is told apart by its `format` field, and a JSON file
+ * naming none, as every map file written before maps named one, is a map by its name or type. A share image's
  * code may hold blueprints rather than a map, which only its decode tells. Kinds this edition cannot import read as
  * `unknown`, so the offline edition keeps refusing planet files and videos as it always has.
  */
 import { SUPPORTS_JSON_FILES, SUPPORTS_VIDEO_IMPORT } from '../../platform/build/edition';
 import { MAX_IMPORT_BYTES } from '../save/limits';
 import { PLANET_FILE_FORMAT } from '../save/planet-codec';
+import { MAP_FILE_FORMAT } from '../save/format';
 import { BLUEPRINT_FILE_FORMAT } from '../blueprint/format';
 import { ISO_FIRST_BOXES, opensEbml } from '../../pipelines/planet-scan/facts';
 import { readBlob } from './read-blob';
@@ -140,6 +142,7 @@ export async function classifyImport(file: File | Blob, name = file instanceof F
         text = await readBlob(file, 'text');
         if (hasFormat(text, PLANET_FILE_FORMAT)) return classified('planet', text);
         if (hasFormat(text, BLUEPRINT_FILE_FORMAT)) return classified('blueprint', text);
+        if (hasFormat(text, MAP_FILE_FORMAT)) return classified('map-save', text);
       } catch { /* unreadable text is the map reader's to refuse */ }
     }
     if (isJsonFile(file, name)) return classified('map-save', text);

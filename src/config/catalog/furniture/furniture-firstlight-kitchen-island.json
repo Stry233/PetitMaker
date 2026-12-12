@@ -5,6 +5,7 @@
     "en": "Firstlight Kitchen Island",
     "zh": "朝芒岛台",
     "ja": "陽の香のキッチン収納",
+    "ko": "아침햇살 아일랜드 조리대",
     "ru": "Кухонный остров «Утренний свет»",
     "fr": "Îlot de cuisine première lueur",
     "th": "เคาน์เตอร์กลางแสงอรุณ",
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "counter",
     "series": "firstlight"
+  },
+  "shopPrice": {
+    "amount": 570,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

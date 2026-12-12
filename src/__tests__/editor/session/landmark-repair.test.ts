@@ -79,16 +79,16 @@ describe('importing a save written before the plaza moved', () => {
     if (session.phase !== 'choose') throw new Error(session.phase);
     expect(store().gridState).toBe(before);
     expect(store().modals.landmarkRepair).toBe(true);
-    expect(session.pending.objects.size).toBe(1271 - 89 + 2);
+    expect(session.pending.objects.size).toBe(1271 - 91 + 2);
     expect(toasts.some((t) => t.includes('fixed buildings'))).toBe(false);
   });
 
   it('[PLAN-27, PLAN-29] repairs automatically in one undo step, with no notice after it', async () => {
     await importSave();
-    const objects = 1271 - 89 + 2;
-    expect(repairAutomatically()).toEqual({ moved: 89, removed: 0, unplanned: 0 });
+    const objects = 1271 - 91 + 2;
+    expect(repairAutomatically()).toEqual({ moved: 91, removed: 0, unplanned: 0 });
     expect(store().repairSession).toBeNull();
-    expect(store().gridState!.objects.size).toBe(objects + 89);
+    expect(store().gridState!.objects.size).toBe(objects + 91);
     expect(ruleIds()).toEqual([]);
     expect(toasts.filter((t) => t.includes('Neighbor Center'))).toEqual([]);
     store().commandExecutor!.undo();
@@ -100,7 +100,7 @@ describe('importing a save written before the plaza moved', () => {
     repairByHand();
     const state = store().gridState!;
     expect(hand().phase).toBe('hand');
-    expect(hand().left).toHaveLength(89);
+    expect(hand().left).toHaveLength(91);
     // A press on the plaza over a bed lands on the bed; one on the plaza alone lands on nothing.
     const bed = state.objects.get(hand().left[0]!)!;
     const r = objectRect(bed);
@@ -114,12 +114,12 @@ describe('importing a save written before the plaza moved', () => {
     const plan = hand().report.plan.moves.find((m) => m.id === bed.id)!;
     const to = plan.proposal.kind === 'group-shift' ? plan.proposal.to.position : null;
     expect(moveGroup(store().commandExecutor!, state, [bed.id], { dx: to!.x - bed.position.x, dy: to!.y - bed.position.y }).moved).toBe(1);
-    await leftBecomes(88);
+    await leftBecomes(90);
     expect(finishRepair()).toBe(false);
     store().commandExecutor!.undo();
-    await leftBecomes(89);
+    await leftBecomes(91);
 
-    expect(repairTheRest()).toEqual({ moved: 89, removed: 0, unplanned: 0 });
+    expect(repairTheRest()).toEqual({ moved: 91, removed: 0, unplanned: 0 });
     await leftBecomes(0);
     expect(finishRepair()).toBe(true);
     expect(store().repairSession).toBeNull();

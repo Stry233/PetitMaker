@@ -4,9 +4,10 @@
   "name": {
     "en": "Harborlight Patrol Desk",
     "zh": "泊光巡查桌",
-    "ja": "泊光の巡査テーブル",
+    "ja": "泊光のパトロールデスク",
+    "ko": "정박의 빛 순찰 데스크",
     "ru": "Стол инспектора «Гавань света»",
-    "fr": "Bureau de patrouille Portluisant",
+    "fr": "Bureau de surveillance lumidock",
     "th": "โต๊ะลาดตระเวนจรัสแสง",
     "id": "Harborlight Patrol Desk"
   },
@@ -41,6 +42,10 @@
     "part": "desk",
     "series": "harborlight"
   },
+  "aliases": [
+    "泊光の巡査テーブル",
+    "Bureau de patrouille Portluisant"
+  ],
   "mainColors": [
     "grey",
     "brown"

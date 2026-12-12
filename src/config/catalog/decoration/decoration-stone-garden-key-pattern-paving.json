@@ -5,6 +5,7 @@
     "en": "Stone Garden Key Pattern Paving",
     "zh": "石园回纹铺地",
     "ja": "石庭の地面舗地",
+    "ko": "돌 정원 회문 바닥",
     "ru": "Узорная брусчатка «Сад камней»",
     "fr": "Dalle en pierre à motif spirale",
     "th": "พื้นลายวนสวนหิน",
@@ -39,6 +40,10 @@
   "furnishing": {
     "part": "rug",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 500,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

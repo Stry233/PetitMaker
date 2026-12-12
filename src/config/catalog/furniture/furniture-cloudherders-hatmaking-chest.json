@@ -5,15 +5,16 @@
     "en": "Cloudherder's Hatmaking Chest",
     "zh": "牧流云制帽箱",
     "ja": "流れる雲の帽子制作チェスト",
+    "ko": "구름목장 모자 제작함",
     "ru": "Шляпная коробка «Парящее облако»",
     "fr": "Coffre à chapeaux berger-nuage",
-    "th": "ตู้ทำหมวกเมฆพริ้ว",
+    "th": "ตู้ทำหมวกเมฆพลิ้ว",
     "id": "Cloudherder's Hatmaking Chest"
   },
   "icon": "furniture-cloudherders-hatmaking-chest",
   "width": 1,
   "height": 1,
-  "loadValue": 227.4,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,9 @@
     "part": "crate",
     "series": "cloudherder"
   },
+  "aliases": [
+    "ตู้ทำหมวกเมฆพริ้ว"
+  ],
   "mainColors": [
     "brown"
   ],

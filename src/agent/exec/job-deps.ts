@@ -1,18 +1,22 @@
 /**
  * The one wiring of a job's loop: its executor with delegation, the role's prompt, tools and turn
  * budget, and the readings the loop takes from the live map. `runner.ts:launch` builds every job
- * through it, and the live campaigns in `scripts/internal/agent-eval/` run theirs through it too, so a
- * campaign measures the job the panel runs. The caller adds what only it has (the content check,
- * the live stream, a skippable sleep) to the returned object, whose `oversight` stays a live getter.
+ * through it, so a caller outside the panel that builds its job here runs the job the panel runs.
+ * The caller adds what only it has (the content check, the live stream, a skippable sleep) to the
+ * returned object, whose `oversight` stays a live getter.
  */
 import type { Adapter } from '../core/adapter';
-import type { Oversight } from '../core/gates';
-import { SUBAGENT_MAX_TURNS } from '../core/governor';
+import { mayAsk, type Oversight } from '../core/loop/gates';
+import { SUBAGENT_MAX_TURNS } from '../core/loop/governor';
 import type { SessionLog } from '../core/log';
-import type { LoopDeps } from '../core/loop';
-import { rawIsAllFrom } from '../core/project-messages';
+import type { LoopDeps } from '../core/loop/loop';
+import { rawIsAllFrom } from '../core/loop/project-messages';
 import { districtSystemPrompt, helperSystemPrompt } from '../prompts/index';
 import { wireSchemas, type AgentToolDeps } from '../tools';
+import type { ScriptSession } from '../tools/deps';
+import { PROTOCOL } from '../core/protocol';
+import { TOOL_LIMITS } from '../tools/defaults';
+import { regionBounds } from '../../core/grid/rect';
 import { createExecutor, type DelegateOpts } from './executor';
 
 /** Which job runs: the lead of the user's order, a helper on one place, or a district lead. */
@@ -31,11 +35,24 @@ interface JobWiring {
   signal: AbortSignal;
   log: SessionLog;
   role?: JobRole;
+  /** The skills a helper's or district lead's brief names, given in its system prompt beside its own. */
+  skills?: readonly string[];
   maxTurns?: number;
-  /** The latest operation of each running child, null once it settles. */
+  /** Each helper as it works and as it ends (`DelegateOpts.onChildProgress`). */
   onChildProgress?: DelegateOpts['onChildProgress'];
   /** The recording seam: each child's log as the child starts, `label` naming it under its parents. */
   onChildLog?: DelegateOpts['onChildLog'];
+  /** The script session of a job launched before, so a continuation's scripts read what its earlier ones kept. */
+  script?: ScriptSession;
+}
+
+/** Whether the user's region, or the whole map without one, reaches past one district on a side, so its places are
+ *  worth handing to helpers; a smaller job costs less built by the lead itself than briefed. */
+function overDistrict(deps: AgentToolDeps): boolean {
+  const b = regionBounds(deps.getRegion());
+  const { width, height } = deps.getState().template;
+  const side = b ? Math.max(b.x2 - b.x1 + 1, b.y2 - b.y1 + 1) : Math.max(width, height);
+  return side > TOOL_LIMITS.districtSide;
 }
 
 /** A job's loop dependencies as `wiring` describes it. */
@@ -49,14 +66,20 @@ export function jobLoopDeps(wiring: JobWiring): LoopDeps {
     ...(wiring.onChildProgress ? { onChildProgress: wiring.onChildProgress } : {}),
     ...(wiring.onChildLog ? { onChildLog: wiring.onChildLog } : {}),
   };
-  // A helper briefs no one; a district lead hands out places only.
-  const executor = role === 'helper' ? createExecutor(toolDeps, { subagent: true })
-    : createExecutor(toolDeps, { delegate, ...(role === 'district' ? { district: true } : {}) });
+  // Helpers and district leads brief no one, and nor does a lead whose job is one district or less: each builds its area itself.
+  const solo = role !== 'lead' || !overDistrict(toolDeps);
+  const kept = wiring.script ? { script: wiring.script } : {};
+  const stoppable: AgentToolDeps = { ...toolDeps, stopped: () => signal.aborted };
+  const executor = role === 'helper' ? createExecutor(stoppable, { subagent: true, ...kept })
+    : createExecutor(stoppable, { ...(solo ? {} : { delegate }), ...(role === 'district' ? { district: true } : {}), ...kept });
   const maxTurns = wiring.maxTurns ?? (role === 'helper' ? SUBAGENT_MAX_TURNS : undefined);
   return {
     adapter, model, capabilities, thinking,
-    system: role === 'helper' ? helperSystemPrompt(system) : role === 'district' ? districtSystemPrompt(system) : system,
-    tools: wireSchemas(role === 'helper' ? { subagent: true } : role === 'district' ? { district: true } : undefined),
+    system: role === 'helper' ? helperSystemPrompt(system, wiring.skills) : role === 'district' ? districtSystemPrompt(system, wiring.skills) : system,
+    tools: wireSchemas(role === 'helper' ? { subagent: true } : role === 'district' ? { district: true } : undefined)
+      .filter((t) => !solo || t.name !== PROTOCOL.delegate)
+      // A job launched under an oversight that asks nothing is offered no questions of its own.
+      .filter((t) => t.name !== PROTOCOL.ask || mayAsk(wiring.oversight())),
     executor,
     get oversight() { return wiring.oversight(); },
     // One log may carry turns of several models, so raw replay is decided per launch.

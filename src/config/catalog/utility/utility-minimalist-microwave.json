@@ -5,6 +5,7 @@
     "en": "Minimalist Microwave",
     "zh": "简约微波炉",
     "ja": "シンプルな電子レンジ",
+    "ko": "심플한 전자레인지",
     "ru": "Простая микроволновка",
     "fr": "Micro-ondes minimaliste",
     "th": "ไมโครเวฟมินิมอล",
@@ -13,7 +14,7 @@
   "icon": "utility-minimalist-microwave",
   "width": 1,
   "height": 1,
-  "loadValue": 115.2,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

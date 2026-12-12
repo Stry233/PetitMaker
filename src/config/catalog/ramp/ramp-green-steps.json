@@ -5,6 +5,7 @@
     "en": "Green Iron Steps",
     "zh": "绿意台阶",
     "ja": "新緑の階段",
+    "ko": "푸른 정취 계단",
     "ru": "Зелёная лестница",
     "th": "บันไดสีเขียว",
     "id": "Green Iron Steps",
@@ -12,7 +13,7 @@
   },
   "width": 2,
   "height": 3,
-  "loadValue": 148.2,
+  "loadValue": 175,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

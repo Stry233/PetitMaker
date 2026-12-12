@@ -5,6 +5,7 @@
     "en": "Windwhisper Creek Waterwheel",
     "zh": "风静听溪流水车",
     "ja": "そよ風と小川の水車",
+    "ko": "잔잔한 바람결 물레방아",
     "ru": "Водяное колесо «Шум ветра и воды»",
     "fr": "Roue à aubes ruisseau murmurevent",
     "th": "กังหันน้ำสายลมกระซิบ",
@@ -13,7 +14,7 @@
   "icon": "decoration-windwhisper-creek-waterwheel",
   "width": 2,
   "height": 3,
-  "loadValue": 215.1,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "fountain"
+  },
+  "shopPrice": {
+    "amount": 3000,
+    "currency": "footprint"
   },
   "mainColors": [
     "brown"

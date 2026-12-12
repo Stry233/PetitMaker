@@ -5,10 +5,11 @@
     "en": "Good Eats Lightbox Sign",
     "zh": "美味餐吧招牌",
     "ja": "ダイニングバーの看板",
+    "ko": "맛있는 스낵바 간판",
     "ru": "Вывеска бистро",
     "fr": "Enseigne de bistro appétissante",
     "th": "ป้ายร้านอาหารแสนอร่อย",
-    "id": "Appetizing Bistro Sign"
+    "id": "Good Eats Lightbox Sign"
   },
   "icon": "decoration-good-eats-lightbox-sign",
   "width": 2,
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "Appetizing Bistro Sign"
+  ],
   "mainColors": [
     "green"
   ]

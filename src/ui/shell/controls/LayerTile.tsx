@@ -19,6 +19,7 @@ import { TouchReach } from '../../primitives/TouchReach';
 import { useFrameReadableWeight, useFrameZoom, useZoomedLayoutTransform } from '../use-frame-zoom';
 import { useRunCommand } from '../use-shell-commands';
 import { layerNumber } from '../../../core/game/profile';
+import { layerName } from '../../../i18n/terms/layer-name';
 
 /** How strongly a locked tile is tinted while its paints are being refused. */
 const LOCK_TINT = 0.42;
@@ -28,9 +29,11 @@ const LOCK_RED = ERROR;
  *  card would take are not readable here. With `disc` the drawing stands on a round plate that
  *  size, the plate's cream on a selected row; `pair` is the side the pair's other toggle stands on,
  *  which the hit area does not grow into. */
-export function TileToggle({ icon, label, testId, size, disc, on = false, pair, onPress }: {
+export function TileToggle({ icon, label, pressed, testId, size, disc, on = false, pair, onPress }: {
   icon: string;
+  /** The name, which stays as it is while the state changes: `pressed` carries that. */
   label: string;
+  pressed: boolean;
   testId: string;
   size: number;
   disc?: number;
@@ -45,6 +48,7 @@ export function TileToggle({ icon, label, testId, size, disc, on = false, pair, 
     <ActionButton
       interaction="tile"
       aria-label={label}
+      aria-pressed={pressed}
       data-testid={testId}
       onClick={onPress}
       {...(disc ? { fill: on ? PLATE : INSET, fillTransition: fade } : {})}
@@ -89,6 +93,8 @@ export function LayerTile({ row, mode, active, visible, locked, refused }: {
   const band = ELEVATION_COLORS[row.elevation] ?? ELEVATION_COLORS[0]!;
   const ink = active ? INK : PLATE_INK;
   const tile = tileOf(mode, useTouchMode());
+  // The layer's full name, which the tile's short one is part of.
+  const layer = layerName(t, row.elevation);
   const stacked = mode === 'grid';
   const behind: CSSProperties = { position: 'absolute', inset: 0, borderRadius: tile.radius };
   /** The props of every box on the tile whose shape changes with the size, the frame zoom included. */
@@ -143,7 +149,8 @@ export function LayerTile({ row, mode, active, visible, locked, refused }: {
     <motion.div {...carried} style={{ display: 'flex', alignItems: 'center', gap: tile.toggleGap }}>
       <TileToggle
         icon={`${visible ? 'eye-open' : 'eye-closed'}-selected`}
-        label={t('a11y.toggle_visibility')}
+        label={t('layer.show', { layer })}
+        pressed={visible}
         testId={`shell-layer-eye-${row.elevation}`}
         size={tile.icon}
         disc={tile.disc}
@@ -153,7 +160,8 @@ export function LayerTile({ row, mode, active, visible, locked, refused }: {
       />
       <TileToggle
         icon={`${locked ? 'lock' : 'unlock'}-selected`}
-        label={t('a11y.toggle_lock')}
+        label={t('layer.lock', { layer })}
+        pressed={locked}
         testId={`shell-layer-lock-${row.elevation}`}
         size={tile.icon}
         disc={tile.disc}
@@ -185,8 +193,10 @@ export function LayerTile({ row, mode, active, visible, locked, refused }: {
   return (
     <motion.div
       {...shape}
-      aria-label={row.name}
-      aria-current={active ? 'true' : undefined}
+      // The state is in the name, as in the rail's readout: Chrome's and Playwright's dumps of the
+      // page's tree show no `aria-current`.
+      role="group"
+      aria-label={active ? t('layer.row_current', { layer }) : layer}
       data-testid={`shell-layer-row-${row.elevation}`}
       style={{ position: 'relative', padding: `${tile.padY}px ${tile.padEnd ?? tile.padX}px ${tile.padY}px ${tile.padX}px` }}
     >

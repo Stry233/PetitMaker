@@ -99,6 +99,40 @@ describe('selection.narrow', () => {
   });
 });
 
+describe('selection.drop', () => {
+  it('takes the selected objects of one item out, as one selection step, and leaves the rest selected', async () => {
+    place('tree', TREE, 12, 12);
+    place('rose-a', ROSE, 15, 13);
+    place('rose-b', ROSE, 17, 13);
+    select('rose-a', 'tree', 'rose-b');
+    expect(await runCommand('selection.drop', { item: ROSE })).toMatchObject({ ok: true });
+    expect(selectedObjectIds(s().selection)).toEqual(['tree']);
+    s().commandExecutor!.undo();
+    expect(selectedObjectIds(s().selection)).toEqual(['rose-a', 'tree', 'rose-b']);
+  });
+
+  it('clears the selection where it held no other item, as one step', async () => {
+    place('rose-a', ROSE, 15, 13);
+    place('rose-b', ROSE, 17, 13);
+    select('rose-a', 'rose-b');
+    expect(await runCommand('selection.drop', { item: ROSE })).toMatchObject({ ok: true });
+    expect(s().selection).toEqual([]);
+    s().commandExecutor!.undo();
+    expect(selectedObjectIds(s().selection)).toEqual(['rose-a', 'rose-b']);
+  });
+
+  it('refuses an item the selection does not hold, and a selection of one', async () => {
+    place('tree', TREE, 12, 12);
+    place('rose', ROSE, 15, 13);
+    select('tree', 'rose');
+    expect(await runCommand('selection.drop', { item: HOUSE })).toMatchObject({ ok: false });
+    expect(selectedObjectIds(s().selection)).toEqual(['tree', 'rose']);
+    select('tree');
+    expect(await runCommand('selection.drop', { item: TREE })).toMatchObject({ ok: false });
+    expect(selectedObjectIds(s().selection)).toEqual(['tree']);
+  });
+});
+
 describe('the note commands', () => {
   const notes = () => s().gridState!.annotations!.items;
   const zone = (id: string, x: number): ZoneNote => ({ kind: 'zone', id, color: '#FFB347', cells: [{ x, y: 4 }], tag: null, num: x });

@@ -3,11 +3,12 @@ import { writtenFootprints } from '../../../io/save/footprints';
 import { getCatalogItem } from '../../../state/catalog';
 import { doorOf, objectRect, resizedPosition } from '../../../state/object-geometry';
 import type { PlacedObject, Rotation } from '../../../core/model/types';
+import { NEIGHBORS } from '../../../config/neighbors';
 
-/** Footprints as the game has them: width across the front, depth from front to back. */
+/** Footprints as the game has them: width across the front, depth from front to back. Every
+ *  neighbour's house is 4 by 5. */
 const GAME = [
-  { id: 'building-bamboo-cabin', width: 4, height: 5 },
-  { id: 'building-plush-cabin', width: 4, height: 5 },
+  ...NEIGHBORS.flatMap((n) => (n.profile ? [{ id: n.profile.house, width: 4, height: 5 }] : [])),
   { id: 'facility-pavilion', width: 4, height: 6 },
 ];
 

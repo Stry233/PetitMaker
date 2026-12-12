@@ -4,10 +4,11 @@
   "name": {
     "en": "Pitchside Barrier",
     "zh": "绿茵场边围挡",
-    "ja": "グラウンドのフェンス",
+    "ja": "グリーンピッチのバリアー",
+    "ko": "푸른 잔디 구장 펜스",
     "ru": "Боковая ограда «Зелёное поле»",
-    "fr": "Barrière de touche de terrain de football",
-    "th": "รั้วกั้นขอบสนามเขียวขจี",
+    "fr": "Barrière de touche terrain de football",
+    "th": "รั้วกั้นขอบสนามเขียวชอุ่ม",
     "id": "Pitchside Barrier"
   },
   "icon": "decoration-pitchside-barrier",
@@ -36,6 +37,15 @@
   "furnishing": {
     "part": "play",
     "series": "green-pitch"
+  },
+  "aliases": [
+    "グラウンドのフェンス",
+    "Barrière de touche de terrain de football",
+    "รั้วกั้นขอบสนามเขียวขจี"
+  ],
+  "shopPrice": {
+    "amount": 270,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

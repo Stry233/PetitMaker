@@ -4,16 +4,17 @@
   "name": {
     "en": "Azure Vein Sofa",
     "zh": "蓝色矿脉沙发",
-    "ja": "青い鉱脈ソファ",
+    "ja": "青い鉱脈のソファ",
+    "ko": "파란색 광맥 소파",
     "ru": "Диван «Синяя рудная жила»",
-    "fr": "Canap filon bleu",
+    "fr": "Canapé filon bleu",
     "th": "โซฟาสายแร่สีฟ้า",
     "id": "Azure Vein Sofa"
   },
   "icon": "furniture-azure-vein-sofa",
   "width": 2,
   "height": 1,
-  "loadValue": 188.4,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,14 @@
   ],
   "furnishing": {
     "part": "bench"
+  },
+  "aliases": [
+    "青い鉱脈ソファ",
+    "Canap filon bleu"
+  ],
+  "shopPrice": {
+    "amount": 940,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

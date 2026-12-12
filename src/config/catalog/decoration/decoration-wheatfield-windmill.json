@@ -4,7 +4,8 @@
   "name": {
     "en": "Wheatfield Windmill",
     "zh": "麦田大风车",
-    "ja": "ムギ畑の大きな風車",
+    "ja": "麦畑の大きな風車",
+    "ko": "밀밭의 대형 풍차",
     "ru": "Мельница с пшеничного поля",
     "fr": "Moulin du champ de blé",
     "th": "กังหันลมทุ่งข้าวสาลี",
@@ -13,7 +14,7 @@
   "icon": "decoration-wheatfield-windmill",
   "width": 2,
   "height": 2,
-  "loadValue": 383.4,
+  "loadValue": 375,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "farm"
   },
+  "aliases": [
+    "ムギ畑の大きな風車"
+  ],
   "mainColors": [
     "orange",
     "brown"

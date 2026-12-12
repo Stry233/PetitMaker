@@ -155,7 +155,8 @@ export interface ShelfTabEntry {
   readonly order?: readonly string[];
 }
 
-/** The game's 设施 list (设施 / 房屋 / 自建房屋), by game item number, then the house it lacks. */
+/** The game's Facilities list (facilities, houses and self-built houses), by game item number, then
+ *  the house it lacks. */
 const FACILITY_TAB_ORDER = [
   'building-peach-cabin', // 27002
   'facility-pavilion', // 80007
@@ -178,7 +179,7 @@ function own(id: ItemCategory): ShelfTabEntry {
   return { id, labelKey: CATEGORY_BY_ID.get(id)!.placement!.tabKey, categories: [id] };
 }
 
-/** The tabs after All: the game's 设施, holding the houses with the facilities, then the plants,
+/** The tabs after All: the game's Facilities, holding the houses with the facilities, then the plants,
  *  bridges and ramps; then the build menu's decorative tabs in the menu's order; then Other. All reads
  *  them in this order, so its row shows the houses, facilities, plants, bridges and ramps first. */
 const CATEGORY_TABS: readonly ShelfTabEntry[] = [

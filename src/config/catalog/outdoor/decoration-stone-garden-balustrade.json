@@ -5,6 +5,7 @@
     "en": "Stone Garden Balustrade",
     "zh": "石园矮栏杆",
     "ja": "石庭の欄干",
+    "ko": "돌 정원 낮은 울타리",
     "ru": "Балюстрада «Сад камней»",
     "fr": "Balustrade basse jardin de pierre",
     "th": "รั้วเตี้ยสวนหิน",
@@ -39,6 +40,10 @@
   "furnishing": {
     "part": "fence",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 40,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

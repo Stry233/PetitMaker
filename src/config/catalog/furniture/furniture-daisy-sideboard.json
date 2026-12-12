@@ -5,6 +5,7 @@
     "en": "Daisy Sideboard",
     "zh": "小雏菊餐柜",
     "ja": "デイジーの食器棚",
+    "ko": "데이지 찬장",
     "ru": "Сервант «Маргаритка»",
     "fr": "Buffet marguerite",
     "th": "ตู้ไซด์บอร์ดเดซี่",
@@ -13,7 +14,7 @@
   "icon": "furniture-daisy-sideboard",
   "width": 1.5,
   "height": 1,
-  "loadValue": 148.2,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "shelf",
     "series": "daisy"
+  },
+  "shopPrice": {
+    "amount": 700,
+    "currency": "footprint"
   },
   "mainColors": [
     "green",

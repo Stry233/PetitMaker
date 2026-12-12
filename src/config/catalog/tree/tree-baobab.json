@@ -5,6 +5,7 @@
     "en": "Baobab Tree",
     "zh": "猴面包树",
     "ja": "バオバブの木",
+    "ko": "바오밥나무",
     "ru": "Баобаб",
     "th": "ต้นเบาบับ",
     "id": "Baobab Tree",
@@ -35,6 +36,10 @@
   "plant": {
     "species": "tree-baobab",
     "colorFamily": "green"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "green",

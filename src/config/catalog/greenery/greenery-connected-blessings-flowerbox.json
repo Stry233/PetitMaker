@@ -2,18 +2,19 @@
   "id": "greenery-connected-blessings-flowerbox",
   "category": "greenery",
   "name": {
-    "en": "Connected Blessings Flowerbox",
-    "zh": "连接祝福花箱",
-    "ja": "祝福を繋ぐフラワーボックス",
-    "ru": "Соедините цветочные ящики благословения",
-    "fr": "Boîte à fleurs bénédictions reliées",
-    "th": "กล่องดอกไม้เชื่อมพร",
-    "id": "Hubungkan Kotak Bunga Berkah"
+    "en": "Fragrant Flowerbox #4",
+    "zh": "花香花箱4号",
+    "ja": "フラワーボックス・4",
+    "ko": "꽃향기 화분 상자 4호",
+    "ru": "Цветочный ящик «Аромат» №4",
+    "fr": "Jardinière parfumée n°4",
+    "th": "กล่องดอกไม้หอม 4",
+    "id": "Fragrant Flowerbox #4"
   },
   "icon": "greenery-connected-blessings-flowerbox",
   "width": 1,
   "height": 1,
-  "loadValue": 191.1,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,15 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "Connected Blessings Flowerbox",
+    "连接祝福花箱",
+    "祝福を繋ぐフラワーボックス",
+    "Соедините цветочные ящики благословения",
+    "Boîte à fleurs bénédictions reliées",
+    "กล่องดอกไม้เชื่อมพร",
+    "Hubungkan Kotak Bunga Berkah"
+  ],
   "mainColors": [
     "grey"
   ],

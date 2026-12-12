@@ -24,7 +24,7 @@ import { SCAN_EXAMPLE, SCAN_EXAMPLE_SIZE } from './scan-example';
 import { openHelp } from '../../../session/help-targets';
 import { VIDEO_GUIDE_HELP, VIDEO_STEPS, videoFixAnchor } from '../../../../editor/help/video-guide';
 
-/** Each refusal's copy key; every locale defines each (`planet-import-window.test.tsx`). */
+/** Each refusal's copy key; every locale defines each (`__tests__/i18n/parity.test.ts`). */
 const FAILURE_COPY = {
   framing: 'planet.scan_failed_framing',
   'not-map-view': 'planet.scan_failed_not_map_view',

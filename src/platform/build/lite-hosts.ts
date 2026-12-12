@@ -23,6 +23,9 @@ export interface LiteHost {
   typedAuthor: boolean;
   /** Saving the exported picture as a browser download where the container offers no album. */
   pictureDownload: boolean;
+  /** Whether the map is drawn at the web edition's sharpness and graphics; a container whose devices
+   *  cannot hold that keeps the light device profile (`edition.ts:USES_LIGHT_PICTURE`). */
+  webPicture: boolean;
   /** The platform script the entry page loads ahead of the app, at exactly this address; null where
    *  the container provides its bridge itself. */
   sdkScript: string | null;
@@ -38,14 +41,14 @@ export interface LiteHost {
 // Xiaohongshu's mini-tool container injects `window.xhs.miniTool` and serves nothing from outside the package,
 // whose size limit leaves room for Chinese and English only.
 const XHS: LiteHost = {
-  id: 'xhs', pictureImport: true, letterGeneration: true, pictureGeneration: true, typedAuthor: true, pictureDownload: false, sdkScript: null,
+  id: 'xhs', pictureImport: true, letterGeneration: true, pictureGeneration: true, typedAuthor: true, pictureDownload: false, webPicture: false, sdkScript: null,
   locales: ['zh', 'en'],
   names: ['Xiaohongshu', 'RedNote', 'XHS', '小红书', '小紅書', 'シャオホンシュ', 'Сяохуншу', 'เสี่ยวหงซู', 'xhscdn.com', 'xhslink.com'],
 };
 // Bilibili Toy refuses picture uploads from visitors and nicknames players make up, and lets pictures be
 // saved locally; its SDK defines `window.toy`, whose album exists only inside the Bilibili app.
 const BILIBILI: LiteHost = {
-  id: 'bilibili', pictureImport: false, letterGeneration: true, pictureGeneration: true, typedAuthor: false, pictureDownload: true,
+  id: 'bilibili', pictureImport: false, letterGeneration: true, pictureGeneration: true, typedAuthor: false, pictureDownload: true, webPicture: true,
   sdkScript: 'https://s1.hdslb.com/bfs/seed/toy/app/sdk/toy-sdk.js', locales: LOCALES,
   names: ['Bilibili', 'B站', '哔哩哔哩', '嗶哩嗶哩', 'ビリビリ', 'Билибили', 'บิลิบิลิ', 'b23.tv', 'hdslb.com'],
 };

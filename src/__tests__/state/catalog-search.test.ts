@@ -83,6 +83,14 @@ describe('searchCatalog', () => {
     expect(searchCatalog('针垫花', 'en').some((i) => i.id === 'test-alias-item')).toBe(true);
   });
 
+  it('finds an item the game renamed by every name it carried before, in every language', () => {
+    const renamed = getAllItems().find((i) => i.id === 'furniture-dawning-dew-long-sideboard-cabinet')!;
+    expect(renamed.aliases?.length).toBeGreaterThan(0);
+    for (const locale of LOCALES) {
+      for (const earlier of renamed.aliases!) expect(search(earlier, locale).map((i) => i.id), `${earlier} in ${locale}`).toContain(renamed.id);
+    }
+  });
+
   it('ranks an item whose own NAME matches above one that only matches via alias, on an exact tie', () => {
     // Both fields are the exact string "Kappa", so `fuzzyScore` ties and only the kind of field can
     // separate them.

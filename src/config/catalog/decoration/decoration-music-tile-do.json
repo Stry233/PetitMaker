@@ -5,9 +5,10 @@
     "en": "Music Tile: Do",
     "zh": "音乐地砖哆",
     "ja": "音楽タイル・ド",
+    "ko": "뮤직 타일·도",
     "ru": "Музыкальная плитка «До»",
     "fr": "Dalle musicale : Do",
-    "th": "กระเบื้องดนตรี โด",
+    "th": "กระเบื้องดนตรี: โด",
     "id": "Music Tile: Do"
   },
   "icon": "decoration-music-tile-do",
@@ -37,6 +38,9 @@
     "part": "play",
     "series": "music-tiles"
   },
+  "aliases": [
+    "กระเบื้องดนตรี โด"
+  ],
   "mainColors": [
     "pink"
   ]

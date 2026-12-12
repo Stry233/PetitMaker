@@ -6,10 +6,11 @@
     "en": "Square Brick Path",
     "zh": "四方砖路",
     "ja": "四角い石畳の道",
+    "ko": "사각 벽돌 길",
     "ru": "Дорога из квадратного кирпича",
-    "th": "ทางเดินอิฐสี่เหลี่ยม",
+    "th": "ทางอิฐสี่เหลี่ยม",
     "id": "Square Brick Path",
-    "fr": "Chemin pavé"
+    "fr": "Chemin de briques carrées"
   },
   "color": "#877177",
   "width": 1,
@@ -36,5 +37,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางเดินอิฐสี่เหลี่ยม"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

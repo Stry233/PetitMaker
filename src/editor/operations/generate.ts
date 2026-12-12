@@ -29,6 +29,10 @@ import {
  *  the map. */
 export function forgetGenerationScope(state: GridState): void { delete state.generationScope; }
 
+/** Whether a run stands on `state` for Clear to take back: one generated since the map was opened
+ *  and not undone. A map that only carries generated content from a save has none. */
+export function hasRunToClear(state: GridState): boolean { return state.generationScope !== undefined; }
+
 /**
  * The fingerprint the live map would carry once a run had cleared it, without touching it.
  *
@@ -125,14 +129,21 @@ export async function generateMap(
     if (signal?.aborted) { tx.rollback(); return CANCELLED; }
     const violations = tx.commit();
     const record = recipeOf(config, region);
-    tx.setGeneration({ ...(record ? { record } : {}), ...(region ? { scope: [...region] } : {}) });
+    tx.setGeneration({ ...(record ? { record } : {}), scope: region ? [...region] : 'map' });
     return { ...landing.outcome, cells: [...landing.outcome.cells], violations };
   });
 }
 
+/**
+ * Takes generated content back within `opts.region`, or with none within the scope of the run that
+ * stands on the map (`hasRunToClear`), the whole map for a run given no region. With neither there
+ * is nothing to take back: the map and its history stay as they are, whatever a save brought.
+ */
 export function clearGenerated(ctx: EditContext, opts: { region: MacroCoord[] | null }): Outcome {
   const { state, executor } = ctx;
-  const region = normalizeRegion(opts.region) ?? state.generationScope ?? null;
+  const scope = normalizeRegion(opts.region) ?? state.generationScope;
+  if (scope === undefined) return { cells: [], placed: 0, removedCells: 0, removedObjects: 0, violations: [], cancelled: false };
+  const region = scope === 'map' ? null : scope;
   const prov = executor.getAuthorship();
 
   // Seam repairs belong to procedural cleanup so a later clear can remove them with the run.

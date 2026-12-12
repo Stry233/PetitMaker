@@ -11,7 +11,7 @@ import { useEditorStore } from '../../state/store';
 import { FORBIDDABLE, type CursorId } from '../../assets/cursors/cursor-spec';
 
 /** What the pointer is doing, when that outranks the tool. */
-export type DragKind = 'none' | 'pan' | 'orbit' | 'object';
+export type DragKind = 'none' | 'pan' | 'orbit' | 'object' | 'band';
 
 interface CursorState {
   /** The active tool's cursor, or 'marquee' while region-selecting. */
@@ -70,6 +70,8 @@ function resolveCursor(
   if (state.drag === 'pan') return { id: opts.system ? 'hand-closed' : 'move', forbidden: false };
   // An object drag is the hand closing on the thing it grabbed.
   if (state.drag === 'object') return { id: 'hand-closed', forbidden: false };
+  // A press held until its drag draws the band shows the band's cursor, as the modifier's hint does.
+  if (state.drag === 'band') return { id: 'marquee', forbidden: false };
   // Something long is running behind the app, and no tool can act until it lands.
   if (state.busy) return { id: 'busy', forbidden: false };
   if (state.panReady) return { id: 'move', forbidden: false };

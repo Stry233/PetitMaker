@@ -7,6 +7,8 @@ This project includes the following third-party open-source packages, resolved f
 | @2toad/profanity | 3.3.0 | MIT | 2Toad | https://github.com/2Toad/Profanity |
 | @anthropic-ai/sdk | 0.124.0 | MIT | Anthropic <support@anthropic.com> | — |
 | @babel/runtime | 7.29.2 | MIT | The Babel Team (https://babel.dev/team) | https://babel.dev/docs/en/next/babel-runtime |
+| @jitl/quickjs-ffi-types | 0.32.0 | MIT | Jake Teton-Landis (https://jake.tl) | — |
+| @jitl/quickjs-wasmfile-release-sync | 0.32.0 | MIT | Jake Teton-Landis (https://jake.tl) | — |
 | @pixi/accessibility | 7.4.3 | MIT | Mat Groves | http://pixijs.com/ |
 | @pixi/app | 7.4.3 | MIT | Mat Groves | http://pixijs.com/ |
 | @pixi/assets | 7.4.3 | MIT | Mat Groves <mat.groves@play.co> | https://github.com/pixijs/pixijs#readme |
@@ -160,6 +162,7 @@ This project includes the following third-party open-source packages, resolved f
 | punycode | 1.4.1 | MIT | Mathias Bynens (https://mathiasbynens.be/) | https://mths.be/punycode |
 | qrcode-generator | 2.0.4 | MIT | Kazuhiko Arase | — |
 | qs | 6.16.1 | BSD-3-Clause | — | https://github.com/ljharb/qs |
+| quickjs-emscripten-core | 0.32.0 | MIT | Jake Teton-Landis (https://jake.tl) | — |
 | react | 18.3.1 | MIT | — | https://reactjs.org/ |
 | react-dom | 18.3.1 | MIT | — | https://reactjs.org/ |
 | regenerator-runtime | 0.13.11 | MIT | Ben Newman <bn@cs.stanford.edu> | — |
@@ -202,13 +205,14 @@ This project includes the following third-party open-source packages, resolved f
 
 Fonts are not npm packages and are not part of the lockfile closure above; their license texts are fetched and verified manually (never paraphrased) and recorded here.
 
-### Alibaba PuHuiTi 3 (阿里巴巴普惠体 3.0)
+### Noto Sans SC (shipped as PW Sans SC)
 
-- License: Alibaba PuHuiTi 3.0 official license statement (proprietary, free-of-charge grant)
-- Copyright: Alibaba (China) Co., Ltd. (阿里巴巴（中国）有限公司)
-- Source: [https://www.alibabafonts.com/](https://www.alibabafonts.com/) ; statement: [https://www.yuque.com/yiguang-wkqc2/puhuiti/nus9wiinq4aeiegy](https://www.yuque.com/yiguang-wkqc2/puhuiti/nus9wiinq4aeiegy)
-- Full text: `licenses/alibaba-puhuiti-3/LICENSE`
-- Subsetting permitted: NOT clearly permitted. Clause 4(1) requires Alibaba’s written authorization to "拆分" (split) the font; this project ships the original, unmodified font files (no subsetting performed).
+- License: SIL Open Font License 1.1 (OFL-1.1)
+- Copyright: Copyright 2014-2021 Adobe ([https://www.adobe.com/](https://www.adobe.com/)), with Reserved Font Name "Source"
+- Source: [https://github.com/google/fonts/tree/main/ofl/notosanssc](https://github.com/google/fonts/tree/main/ofl/notosanssc) (NotoSansSC[wght].ttf, Version 2.004)
+- Full text: `licenses/noto-sans-sc/LICENSE`
+- Subsetting permitted: Permitted. The OFL-1.1 grant ("Permission is hereby granted... to use, study, copy, merge, embed, modify, redistribute, and sell modified and unmodified copies of the Font Software") covers subsetting as a Modified Version, subject to condition 3) not reusing the Reserved Font Name on a modified copy.
+- RFN compliance: The shipped files src/assets/fonts/PWSansSC-*.woff2 are a Modified Version: the variable font cut into slices over weights 400 to 900, with proportional curly quotes, a narrower multiplication sign and a baseline ellipsis. They are named "PW Sans SC" in their name tables and in this project's CSS, a name that holds neither the Reserved Font Name "Source" nor the upstream family name; every file keeps the copyright and licence strings.
 
 ### Quicksand
 

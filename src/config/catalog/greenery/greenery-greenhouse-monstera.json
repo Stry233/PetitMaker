@@ -4,7 +4,8 @@
   "name": {
     "en": "Greenhouse Monstera",
     "zh": "温室龟背竹",
-    "ja": "温室モンステラ",
+    "ja": "温室のモンステラ",
+    "ko": "온실 몬스테라",
     "ru": "Тепличная монстера",
     "fr": "Monstera de serre",
     "th": "มอนสเตอร่าโรงเรือน",
@@ -13,7 +14,7 @@
   "icon": "greenery-greenhouse-monstera",
   "width": 1,
   "height": 1,
-  "loadValue": 144.6,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "planter",
     "series": "greenhouse"
+  },
+  "aliases": [
+    "温室モンステラ"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

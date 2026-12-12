@@ -6,8 +6,9 @@
     "en": "Classic Mosaic Brick Path",
     "zh": "经典拼花砖路",
     "ja": "クラシックなモザイクタイルの道",
+    "ko": "클래식 모자이크 벽돌 길",
     "ru": "Классическая мощёная дорога",
-    "th": "ทางเดินอิฐคลาสสิก",
+    "th": "ทางอิฐคลาสสิก",
     "id": "Classic Mosaic Brick Path",
     "fr": "Chemin classique en mosaïque de briques"
   },
@@ -36,5 +37,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางเดินอิฐคลาสสิก"
+  ],
+  "shopPrice": {
+    "amount": 800,
+    "currency": "dough"
   }
 }

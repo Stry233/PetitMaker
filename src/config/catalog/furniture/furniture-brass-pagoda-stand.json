@@ -5,6 +5,7 @@
     "en": "Brass Pagoda Stand",
     "zh": "黄铜宝塔架",
     "ja": "真鍮タワースタンド",
+    "ko": "황동 보탑 선반",
     "ru": "Латунная стойка-пагода",
     "fr": "Support pagode en laiton",
     "th": "ชั้นวางทองเหลืองทรงเจดีย์",
@@ -13,7 +14,7 @@
   "icon": "furniture-brass-pagoda-stand",
   "width": 1,
   "height": 1,
-  "loadValue": 116.4,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "shelf"
+  },
+  "shopPrice": {
+    "amount": 520,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

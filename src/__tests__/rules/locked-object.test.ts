@@ -21,10 +21,10 @@ describe('V-LOCK-02: locked objects stay', () => {
     const errors = lockedObjectRule.validate(remove(locked), world());
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatchObject({ ruleId: 'V-LOCK-02', message: 'error.locked_immutable', grid: PLACEMENT_GRID });
-    // The cabin is 5 by 4 cells from (4, 4).
+    // The cabin is 4 by 5 cells from (4, 4).
     expect(errors[0]!.cells).toHaveLength(20);
-    expect(errors[0]!.cells).toContainEqual({ x: 8, y: 7 });
-    expect(errors[0]!.cells).not.toContainEqual({ x: 9, y: 7 });
+    expect(errors[0]!.cells).toContainEqual({ x: 7, y: 8 });
+    expect(errors[0]!.cells).not.toContainEqual({ x: 8, y: 8 });
   });
 
   it('lets an unlocked object go, and ignores an object no longer on the map', () => {

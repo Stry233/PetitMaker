@@ -32,36 +32,40 @@ export const GHOST_WASH_ALPHA = { map2d: 0.32, map3d: 0.4 } as const;
 export const NOTE_GHOST_ALPHA = 0.55;
 
 /** The two sides a `tri-*` keeps, straight from its name. */
-const TRI_SIDES: Record<string, [Side, Side]> = {
+const TRI_SIDES: Readonly<Record<string, readonly [Side, Side]>> = {
   'tri-NW': ['N', 'W'], 'tri-NE': ['N', 'E'], 'tri-SW': ['S', 'W'], 'tri-SE': ['S', 'E'],
 };
 /** A cut corner keeps the two sides `AWAY` from it; a patch keeps the two `AT` it. */
-const AWAY: [Side, Side][] = [['S', 'E'], ['S', 'W'], ['N', 'E'], ['N', 'W']];
-const AT: [Side, Side][] = [['N', 'W'], ['N', 'E'], ['S', 'W'], ['S', 'E']];
+const AWAY: readonly (readonly [Side, Side])[] = [['S', 'E'], ['S', 'W'], ['N', 'E'], ['N', 'W']];
+const AT: readonly (readonly [Side, Side])[] = [['N', 'W'], ['N', 'E'], ['S', 'W'], ['S', 'E']];
 
-/** The two endpoints of a quadrant side, in half-cell units within the quadrant. */
-function sideEnds(side: Side): [[number, number], [number, number]] {
-  switch (side) {
-    case 'N': return [[0, 0], [1, 0]];
-    case 'E': return [[1, 0], [1, 1]];
-    case 'S': return [[0, 1], [1, 1]];
-    case 'W': return [[0, 0], [0, 1]];
-  }
-}
+type QuadrantPoint = readonly [number, number];
+
+/** The two endpoints of each quadrant side, in half-cell units within the quadrant. */
+const SIDE_ENDS: Readonly<Record<Side, readonly [QuadrantPoint, QuadrantPoint]>> = {
+  N: [[0, 0], [1, 0]], E: [[1, 0], [1, 1]], S: [[0, 1], [1, 1]], W: [[0, 0], [0, 1]],
+};
 
 /** Where two sides of one quadrant meet, in the same units (they always share exactly one end). */
-function meetingPoint(a: Side, b: Side): [number, number] {
-  const [a0, a1] = sideEnds(a), [b0, b1] = sideEnds(b);
-  for (const p of [a0, a1]) for (const q of [b0, b1]) if (p[0] === q[0] && p[1] === q[1]) return p;
+function meetingPoint(a: Side, b: Side): QuadrantPoint {
+  for (const p of SIDE_ENDS[a]) for (const q of SIDE_ENDS[b]) if (p[0] === q[0] && p[1] === q[1]) return p;
   return [0, 0];
 }
 
 /** The far end of `side` from the point the two sides share. */
-function farEnd(side: Side, shared: [number, number]): [number, number] {
-  const [p, q] = sideEnds(side);
+function farEnd(side: Side, shared: QuadrantPoint): QuadrantPoint {
+  const [p, q] = SIDE_ENDS[side];
   return p[0] === shared[0] && p[1] === shared[1] ? q : p;
 }
 
+/** Every side list a quadrant can hold; a quadrant is kept as its list's place here plus one. */
+const LISTS: readonly (readonly Side[])[] = [SIDES, ...Object.values(TRI_SIDES), ...AT, ...AWAY];
+const LIST_PLACE = new Map(LISTS.map((list, n) => [list, n + 1] as const));
+const SIDE_BIT: Readonly<Record<Side, number>> = { N: 1, E: 2, S: 4, W: 8 };
+const LIST_BITS = LISTS.map((list) => list.reduce((bits, side) => bits | SIDE_BIT[side], 0));
+const WHOLE = LIST_BITS[0]!;
+
+/** The cells and trims are whole-number cells of one map, so a grid over their bounds stays small. */
 export function trimmedOutline(
   cells: readonly { x: number; y: number }[],
   trims: readonly TrimmedGhostCell[],
@@ -70,51 +74,76 @@ export function trimmedOutline(
   inShape: (x: number, y: number) => boolean = () => false,
 ): EdgeSegment[] {
   const H = 0.5;
-  const shape = new Map<string, TrimmedGhostCell>();
-  for (const t of trims) shape.set(cellKey(t.x, t.y), t);
-  const listed = new Set(cells.map((c) => cellKey(c.x, c.y)));
-  /** Which sides of the quadrant at (cell corner) are solid; empty means the quadrant is not there. */
-  const sidesOf = (x: number, y: number, i: number): Side[] | null => {
-    const t = shape.get(cellKey(x, y));
-    if (!t) return listed.has(cellKey(x, y)) || inShape(x, y) ? [...SIDES] : null;
-    const state = t.corners[i];
-    if (!state || state === 'empty') return null;
-    if (state === 'square') return [...SIDES];
-    const tri = TRI_SIDES[state];
-    if (tri) return [...tri];
-    return [...(t.patch ? AT[i]! : AWAY[i]!)];       // 'fan'
-  };
-  // Quadrant grid: (2x + col, 2y + row) — the half-cell lattice both the cells and the cuts sit on.
-  const present = new Map<string, Side[]>();
-  const seen = new Set<string>();
-  for (const c of [...cells, ...trims] as { x: number; y: number }[]) {
-    const k = cellKey(c.x, c.y);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    for (let i = 0; i < 4; i++) {
-      const sides = sidesOf(c.x, c.y, i);
-      if (sides) present.set(cellKey(2 * c.x + (i % 2), 2 * c.y + (i < 2 ? 0 : 1)), sides);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const list of [cells, trims]) {
+    for (const c of list) {
+      if (c.x < x0) x0 = c.x;
+      if (c.x > x1) x1 = c.x;
+      if (c.y < y0) y0 = c.y;
+      if (c.y > y1) y1 = c.y;
     }
   }
-
+  if (x1 < x0) return [];
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, gw = 2 * w, gh = 2 * h;
+  // Per cell of the bounds: the trim that shapes it (the last listed for it), and whether it is listed or trimmed.
+  const trimAt = new Int32Array(w * h).fill(-1);
+  trims.forEach((t, n) => { trimAt[(t.y - y0) * w + (t.x - x0)] = n; });
+  const known = new Uint8Array(w * h);
+  // Quadrant grid: (2x + col, 2y + row), the half-cell lattice both the cells and the cuts sit on. Per
+  // quadrant, 0 where none is, else its side list (`LIST_PLACE`); `order` holds each quadrant that is
+  // there in the order its cell was first listed.
+  const lists = new Uint8Array(gw * gh);
+  const order: number[] = [];
+  const quadrantsOf = (c: { x: number; y: number }): void => {
+    const cx = c.x - x0, cy = c.y - y0;
+    if (known[cy * w + cx]) return;
+    known[cy * w + cx] = 1;
+    const n = trimAt[cy * w + cx]!;
+    const t = n < 0 ? null : trims[n]!;
+    for (let i = 0; i < 4; i++) {
+      let list = 1;
+      if (t) {
+        const state = t.corners[i];
+        if (!state || state === 'empty') continue;
+        // A tri, else a 'fan'.
+        if (state !== 'square') list = LIST_PLACE.get(TRI_SIDES[state] ?? (t.patch ? AT[i]! : AWAY[i]!))!;
+      }
+      const q = (2 * cy + (i < 2 ? 0 : 1)) * gw + 2 * cx + (i % 2);
+      lists[q] = list;
+      order.push(q);
+    }
+  };
+  for (const c of cells) quadrantsOf(c);
+  for (const t of trims) quadrantsOf(t);
   const out: EdgeSegment[] = [];
-  for (const [k, sides] of present) {
-    const [qx, qy] = k.split(',').map(Number) as [number, number];
+  for (const q of order) {
+    const gx = q % gw, gy = (q - gx) / gw;
+    const qx = gx + 2 * x0, qy = gy + 2 * y0;
+    const sides = LISTS[lists[q]! - 1]!;
     const ox = qx * H, oy = qy * H;                  // the quadrant's top-left, in cell units
-    const pt = (p: [number, number]) => ({ x: ox + p[0] * H, y: oy + p[1] * H });
+    const pt = (p: QuadrantPoint) => ({ x: ox + p[0] * H, y: oy + p[1] * H });
     for (const side of sides) {
       const [dx, dy] = SIDE_DELTA[side];
-      const nqx = qx + dx, nqy = qy + dy;
-      const neighbour = present.get(cellKey(nqx, nqy))
-        ?? sidesOf(Math.floor(nqx / 2), Math.floor(nqy / 2), (((nqy % 2) + 2) % 2) * 2 + (((nqx % 2) + 2) % 2));
-      if (neighbour?.includes(OPPOSITE_SIDE[side])) continue;   // interior: both quadrants fill it
-      const [a, b] = sideEnds(side).map(pt) as [{ x: number; y: number }, { x: number; y: number }];
-      out.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y });
+      const nx = gx + dx, ny = gy + dy;
+      // The sides the quadrant across fills: its own where it is there, every side where its cell is
+      // neither listed nor trimmed and lies in the shape.
+      let across = 0;
+      if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) {
+        if (inShape(Math.floor((qx + dx) / 2), Math.floor((qy + dy) / 2))) across = WHOLE;
+      } else if (lists[ny * gw + nx]) {
+        across = LIST_BITS[lists[ny * gw + nx]! - 1]!;
+      } else if (!known[(ny >> 1) * w + (nx >> 1)] && inShape((nx >> 1) + x0, (ny >> 1) + y0)) {
+        across = WHOLE;
+      }
+      if (across & SIDE_BIT[OPPOSITE_SIDE[side]]) continue;   // interior: both quadrants fill it
+      const [e0, e1] = SIDE_ENDS[side];
+      out.push({ ax: ox + e0[0] * H, ay: oy + e0[1] * H, bx: ox + e1[0] * H, by: oy + e1[1] * H });
     }
     if (sides.length !== 2) continue;                // a whole quadrant: no cut to draw
     const shared = meetingPoint(sides[0]!, sides[1]!);
     const a = pt(farEnd(sides[0]!, shared)), b = pt(farEnd(sides[1]!, shared));
-    const t = shape.get(cellKey(Math.floor(qx / 2), Math.floor(qy / 2)));
+    const n = trimAt[(gy >> 1) * w + (gx >> 1)]!;
+    const t = n < 0 ? undefined : trims[n];
     const state = t?.corners[(qy % 2) * 2 + (qx % 2)];
     if (state !== 'fan') { out.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y }); continue; }
     // The curve is the quarter circle about the point the two kept sides meet.

@@ -5,11 +5,12 @@
   "name": {
     "en": "Summer Leaf Decal",
     "zh": "观夏之叶印花",
-    "ja": "夏の葉のプリント",
-    "ru": "Принт «Летние листья»",
-    "th": "ลายพิมพ์ใบไม้ฤดูร้อน",
-    "id": "Motif Daun Guanxia",
-    "fr": "Imprimé fleur d'été"
+    "ja": "夏の葉のアクセント",
+    "ko": "여름을 바라보는 잎사귀 무늬",
+    "ru": "Паттерн «Летние листья»",
+    "th": "ลายใบไม้ (ฤดูร้อน)",
+    "id": "Summer Leaf Decal",
+    "fr": "Motif fleur d'été"
   },
   "color": "#74b59b",
   "width": 1,
@@ -30,5 +31,12 @@
     "kind": "image",
     "image": "print-leaves-summer",
     "repeat": 1
-  }
+  },
+  "aliases": [
+    "夏の葉のプリント",
+    "Принт «Летние листья»",
+    "ลายพิมพ์ใบไม้ฤดูร้อน",
+    "Motif Daun Guanxia",
+    "Imprimé fleur d'été"
+  ]
 }

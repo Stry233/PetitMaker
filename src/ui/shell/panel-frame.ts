@@ -2,7 +2,6 @@
  * Assistant-panel geometry in the shell frame's CSS-pixel coordinate system.
  * The panel shares the mode row's left edge and width. Its available height reserves room for the
  * active bottom bar, then yields that reserve and top clearance when needed to keep controls usable.
- * A pending question may borrow additional vertical room.
  */
 import type { BuildMode } from '../../state/editing/edit-mode';
 import type { DockSide } from '../../platform/storage/prefs';
@@ -11,6 +10,7 @@ import { TOUCH_LINE, sideDockFits } from '../design/scale-model';
 import { ASSISTANT_BLOCK, ASSISTANT_ROW_TOP, MODE_ROW_BASE, MODES, RAIL_TOP, TOP_RIGHT, cornerWidth } from './frame';
 import { LABEL_BOX_DEPTH, MODE, EDGE, EDGE_LEFT, EDGE_TOP, MODE_SCALE, RAIL, SHELF_HEADING_HEIGHT, SHELF_TABS, ZOOM } from './units';
 import { BAR_DEPTH, toolBarOf } from './bars/terrain-cells';
+import type { BarFront } from '../../state/keymap/toolbar';
 import { SEAM_HANDLE } from '../primitives/SeamHandle';
 
 /** The panel's left edge: the block rows' own, so the three share one margin. */
@@ -29,7 +29,7 @@ export const PANEL_COLUMN_W = modeRowSpan(PANEL_BLOCKS, MODE.gap);
  *  keep clear of (`frame.ts:readoutPressLane`). */
 export const PANEL_RIGHT = PANEL_LEFT + PANEL_COLUMN_W;
 
-/** The panel plate's inset in frame px, where the desk's seat stands; `ui/agent/panel-skin.ts:PANEL_PAD` re-exports it. */
+/** The panel plate's inset in frame px, where her seat in the panel's head stands; `ui/agent/panel-skin.ts:PANEL_PAD` re-exports it. */
 export const PANEL_PLATE_PAD = 14;
 
 /** How far inside her seat she stands, in frame px: the box is her drawing grown by it, so a
@@ -40,7 +40,7 @@ const SEAT_H = ASSISTANT_BLOCK.h * MODE_SCALE + SEAT_PAD * 2;
 
 /**
  * The one live character's folded box in frame px: the press target and the start of her step to the
- * desk's seat, which is the same size.
+ * seat in the panel's head, where she is drawn larger.
  */
 export const CHARACTER_SEAT = {
   pad: SEAT_PAD,
@@ -57,11 +57,15 @@ export const CHARACTER_SEAT = {
 export const PANEL_TOP = MODE_ROW_BASE + MODE.label.gap
   + LABEL_BOX_DEPTH * MODE.label.size + MODE.rowClearance;
 
-/** Room below the panel for the bar `mode` stands up, in CSS pixels at the frame scale: a tool bar's
- *  depth, a shelf's heading over `tabsTop`, the plan's shelf body top (`frame-plan.ts:FrameLayout.bar`),
- *  and none at rest, which shows no bar. */
-export function footReserve(mode: BuildMode, tabsTop: number = SHELF_TABS.floor): number {
-  const bar = toolBarOf(mode);
+/** Whether the screen in front of the bar is a region's, whose tools and Done the user works with while it stands. */
+const regionScreen = (front: BarFront | null): boolean => front === 'scope' || front === 'frame';
+
+/** Room below the panel for the bar that stands at the foot, in CSS pixels at the frame scale: the tool bar `mode`
+ *  stands up or the screen in `front` of it (`state/keymap/toolbar.ts:barInFront`), a shelf's heading over
+ *  `tabsTop`, the plan's shelf body top (`frame-plan.ts:FrameLayout.bar`), and none at rest, which shows no bar. */
+function footReserve(mode: BuildMode, tabsTop: number = SHELF_TABS.floor, front: BarFront | null = null): number {
+  // A region screen stands in the bar's place as a tool row, whatever the mode's own bar is.
+  const bar = regionScreen(front) ? 'tools' : toolBarOf(mode);
   if (bar) return BAR_DEPTH[bar];
   return mode === null ? 0 : tabsTop + SHELF_HEADING_HEIGHT;
 }
@@ -82,16 +86,23 @@ export function panelTop(least: number, top: number = PANEL_TOP): string {
 const PANEL_CAP_TRIM = 24;
 
 /**
- * The column's cap as a css length: the foot yields first, the head only after it. `borrow` is content
- * asking for the same yield, spent at the foot alone and still bounded by the window. `frame` is the
- * plan's panel top and shelf body top.
+ * The column's cap as a css length: the foot yields first, the head only after it. `frame` is the
+ * plan's panel top and shelf body top, and `front` the screen standing in the bar's place, if one does. A standing request that `asks` for more than `least` has the
+ * foot yield to that height as well, down to half the edge unit over the window's bottom, except over a
+ * region screen; the column's top never slides up for it, since the row it hangs from is drawn over what
+ * slides under.
  */
 export function panelMaxHeight(
-  mode: BuildMode, least: number, borrow = 0,
+  mode: BuildMode, least: number,
   frame: { top: number; tabsTop: number } = { top: PANEL_TOP, tabsTop: SHELF_TABS.floor },
+  asks: number = least,
+  front: BarFront | null = null,
 ): string {
   const room = `calc(${WINDOW_H} - ${panelTop(least, frame.top)})`;
-  return `max(calc(${room} - ${footReserve(mode, frame.tabsTop)}px - ${PANEL_CAP_TRIM}px), min(${least + borrow}px, ${room}))`;
+  const courteous = `calc(${room} - ${footReserve(mode, frame.tabsTop, front)}px - ${PANEL_CAP_TRIM}px)`;
+  // What a request asks for is never taken from a region screen: the window stands clear of it.
+  const asked = asks > least && !regionScreen(front) ? `, min(${asks}px, calc(${room} - ${EDGE / 2}px))` : '';
+  return `max(${courteous}, min(${least}px, ${room})${asked})`;
 }
 
 /*
@@ -107,7 +118,7 @@ export type { DockSide };
 
 /**
  * The dock's two controls stacked at the column's right edge in both modes, and the gutter they need;
- * only the desk band keeps clear of it.
+ * only the panel's head keeps clear of it.
  */
 export const DOCK_CHROME = { size: 28, lane: 10, stack: 8 } as const;
 
@@ -177,10 +188,11 @@ export const ARRANGEMENT_ROOM: ArrangementRoom = { uprightLeastW: UPRIGHT_LEAST_
 /** How the frame is sized: at touch mode's sizes, and for the upright arrangement. */
 interface FrameSizing { touch?: boolean; upright?: boolean }
 
-/** The frame's zoom: `ZOOM` times the one scale (`design/scale-model.ts:uiScaleOf`) for a `vw` by
- *  `vh` window whose reference is widened by `refWiden`, at `sizing`. */
-function frameZoomFor(vw: number, vh: number, uiZoom: number, refWiden = 0, { touch = false, upright = false }: FrameSizing = {}): number {
-  return ZOOM * uiScaleOf({ vw, vh, dock: { axis: 'x', size: refWiden }, touch, upright, uiZoom, room: touch ? ARRANGEMENT_ROOM : null });
+/** The frame's zoom beside the dock strip `strip`, at `sizing`: `ZOOM` times the one scale
+ *  (`design/scale-model.ts:uiScaleOf`) of a `vw` by `vh` window, which a side dock's strip lowers and a
+ *  bottom dock's, however deep, leaves alone. */
+function frameZoomBeside(vw: number, vh: number, uiZoom: number, strip: DockRef, { touch = false, upright = false }: FrameSizing = {}): number {
+  return ZOOM * uiScaleOf({ vw, vh, dock: strip, touch, upright, uiZoom, room: touch ? ARRANGEMENT_ROOM : null });
 }
 
 /**
@@ -195,12 +207,6 @@ export function dockStrip(aside: number, vh: number, depth?: number): DockRef {
     : { axis: 'y', size: bottomDockPx(aside, depth, vh) };
 }
 
-/** The frame's zoom beside the dock strip `strip`, at `sizing`. */
-function frameZoomBeside(vw: number, vh: number, uiZoom: number, strip: DockRef, sizing: FrameSizing = {}): number {
-  const room = besideDock(vw, vh, strip);
-  return frameZoomFor(room.vw, room.vh, uiZoom, room.widen, sizing);
-}
-
 /** The frame's room beside the dock strip `strip`, in its own px at `zoom`. */
 export function frameRoomBeside(vw: number, vh: number, zoom: number, strip: DockRef): { width: number; height: number } {
   const room = besideDock(vw, vh, strip);
@@ -210,7 +216,8 @@ export function frameRoomBeside(vw: number, vh: number, zoom: number, strip: Doc
 /**
  * The frame's zoom while the sheet stands `aside` of the way off the dock, as a pure function for the
  * per-frame writes outside a render (`use-dock.ts`). `depth` is a bottom dock's share of the window's
- * height, absent for a side dock.
+ * height, absent for a side dock; the zoom is the same at every depth, so a held seam re-divides the
+ * window without re-sizing anything.
  */
 export function frameZoomAt(
   aside: number, vw: number, vh: number, uiZoom: number,

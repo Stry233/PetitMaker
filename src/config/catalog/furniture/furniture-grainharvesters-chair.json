@@ -5,6 +5,7 @@
     "en": "Grainharvester's Chair",
     "zh": "拾穗椅",
     "ja": "ハーベストのイス",
+    "ko": "이삭 의자",
     "ru": "Стул «Сбор урожая»",
     "fr": "Chaise du moissonneur",
     "th": "เก้าอี้เก็บเกี่ยวรวงข้าว",
@@ -13,7 +14,7 @@
   "icon": "furniture-grainharvesters-chair",
   "width": 1,
   "height": 1,
-  "loadValue": 124.8,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

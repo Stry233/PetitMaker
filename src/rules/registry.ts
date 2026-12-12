@@ -3,11 +3,12 @@ import type {
   Command,
   GridState,
   PreCommandRule,
+  PostStrokeFollower,
   PostStrokeRule,
   StrokeScope,
   ValidationError,
 } from '../core/model/types';
-import type { RuleDispatcher } from '../core/model/rule-dispatcher';
+import { followWhole, type RuleDispatcher } from '../core/model/rule-dispatcher';
 
 /**
  * Central rule dispatcher for two-phase validation.
@@ -70,6 +71,14 @@ export class RuleRegistry implements RuleDispatcher {
       if (opts?.firstOnly && errors.length > 0) return errors;
     }
     return errors;
+  }
+
+  followPostStroke(state: GridState): PostStrokeFollower {
+    const parts = this.postStrokeRules.map((rule) => rule.follow?.(state) ?? followWhole((s) => rule.validate(s), state));
+    return {
+      errors: () => parts.flatMap((p) => p.errors()),
+      after: (next, changed) => parts.flatMap((p) => p.after(next, changed)),
+    };
   }
 }
 

@@ -9,7 +9,8 @@
  * have to know when.
  */
 import { showBuildableRegion, clearBuildableRegion, showPath, clearPath } from '../../view/shared/overlay/overlay-view-sync';
-import { getActiveView } from '../../view/active-view';
+import { getActiveView, onProjectionChange } from '../../view/active-view';
+import { placeInSight } from '../../view/shared/viewport/place-sight';
 import { getMapRenderer } from '../../view/map2d/scene/renderer-registry';
 import { cameraOfPose, poseOfCamera } from '../../view/map2d/camera/viewport';
 import { get3DCamera, set3DCamera } from '../../view/map3d/scene/renderer-registry';
@@ -22,8 +23,10 @@ import type { GridState, MacroCoord, PlacedObject } from '../../core/model/types
 import { captureMapStills } from '../../view/map3d/capture/stills';
 import type { Rect } from '../../core/grid/rect';
 import type { PlanetFrame } from '../../core/model/planet';
-import type { CellSet } from '../../core/grid/grids';
-import type { RegionGuides } from '../../tools/pointer/runtime';
+import { cellSet, type CellSet } from '../../core/grid/grids';
+import { TERRAIN_GRID } from '../../core/game/profile';
+import { viewportSize } from '../../platform/device/viewport-space';
+import type { RegionGuides, ScreenBox, WorkZone } from '../../tools/pointer/runtime';
 import type { MapCaptureOptions } from '../../view/map-capture';
 import { parkCameras, takeParkedCameras } from '../../view/shared/viewport/parked-camera';
 
@@ -128,6 +131,45 @@ export const host = {
     /** A scanned planet's cells to check and the outline of the landmark's footprint; null cells
      *  take them down. */
     show(cells: CellSet | null, outline: Rect | null = null): void { getActiveView()?.overlay.showCellMarks?.(cells, outline); },
+  },
+  place: {
+    /** Whether the map rectangle `box` is in the user's sight: its centre is drawn on the window and
+     *  under none of `covers` (client px). True with no view to ask, where the map shows nothing else either. */
+    inSight(box: Rect, covers: readonly ScreenBox[] = []): boolean {
+      const view = getActiveView();
+      if (!view) return true;
+      const { width, height } = viewportSize();
+      return placeInSight(view.projection, box, { left: 0, top: 0, width, height }, covers);
+    },
+    /** Where the corner of cell (x, y) is drawn, in client px; null with no view or behind the camera. */
+    screenOf(x: number, y: number): { x: number; y: number } | null {
+      const at = getActiveView()?.projection.cellToScreen(x, y);
+      return at && !at.behind ? { x: at.x, y: at.y } : null;
+    },
+    /** Glides the camera until `box` fills the window box `into` as far as it fits; false where the
+     *  view shown cannot. */
+    show(box: Rect, into: ScreenBox): boolean {
+      const camera = getActiveView()?.camera;
+      if (!camera?.fitBox) return false;
+      camera.fitBox(box, into);
+      return true;
+    },
+    /** The look-here outline around `box`; null takes it down. It stands in the slot of
+     *  `planetReview.show`, so a caller takes down only an outline it put up. */
+    mark(box: Rect | null): void {
+      getActiveView()?.overlay.showCellMarks?.(box ? cellSet(TERRAIN_GRID, []) : null, box);
+    },
+    /** The areas someone is at work on, drawn as plan zones beside the map's notes and never among
+     *  them; the list replaces the one before and an empty one takes them down. A view that cannot
+     *  draw them shows none. */
+    zones(zones: readonly WorkZone[]): void {
+      getActiveView()?.overlay.showWorkZones?.(zones);
+    },
+    /** Calls `tell` whenever a place may be drawn elsewhere on the window: the camera moved, the
+     *  window resized or the view was swapped. Returns the unsubscribe. */
+    watch(tell: () => void): () => void {
+      return onProjectionChange(useEditorStore.getState().eventBus, () => tell(), { cells: false });
+    },
   },
   flagged: {
     /** Objects standing where they may not (a hand repair's problems); null takes them down. */

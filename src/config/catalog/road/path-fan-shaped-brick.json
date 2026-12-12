@@ -6,6 +6,7 @@
     "en": "Fan-Shaped Brick Path",
     "zh": "扇形拼砖路",
     "ja": "扇形タイルの道",
+    "ko": "부채꼴 벽돌 길",
     "ru": "Дорожка из плитки веером",
     "th": "ทางเดินปูอิฐลายพัด",
     "id": "Fan-Shaped Brick Path",
@@ -36,5 +37,9 @@
       }
     },
     "layers": []
+  },
+  "shopPrice": {
+    "amount": 800,
+    "currency": "dough"
   }
 }

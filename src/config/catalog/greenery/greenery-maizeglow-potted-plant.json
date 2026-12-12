@@ -5,15 +5,16 @@
     "en": "Maizeglow Potted Plant",
     "zh": "暖黄新草盆栽",
     "ja": "ポカポカ黄色の鉢植え",
+    "ko": "메이즈글로우 새싹 화분",
     "ru": "Растение в горшке соломенного цвета",
-    "fr": "Plante en pot éclat de maïs",
+    "fr": "Plante en pot jaune maïs",
     "th": "กระถางแสงละไม",
     "id": "Maizeglow Potted Plant"
   },
   "icon": "greenery-maizeglow-potted-plant",
   "width": 1,
   "height": 1,
-  "loadValue": 108,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,9 @@
     "part": "planter",
     "series": "maizeglow"
   },
+  "aliases": [
+    "Plante en pot éclat de maïs"
+  ],
   "mainColors": [
     "brown",
     "orange"

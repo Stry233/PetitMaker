@@ -5,10 +5,11 @@
     "en": "Amberfall Red Gems",
     "zh": "千珀晶矿红",
     "ja": "アンバーフォールの水晶・レッド",
+    "ko": "붉은 천호박 수정 광석",
     "ru": "Красный переливчатый кристалл",
-    "fr": "Gemmes rouges brutes Ambre millénaire",
+    "fr": "Gemmes rouges brutes ambre millénaire",
     "th": "ผลึกแร่แอมเบอร์ฟอลล์สีแดง",
-    "id": "Amberfall Rough Red Gemstones"
+    "id": "Amberfall Red Gems"
   },
   "icon": "decoration-amberfall-red-gems",
   "width": 1,
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Amberfall Rough Red Gemstones"
+  ],
   "mainColors": [
     "blue"
   ]

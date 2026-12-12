@@ -5,6 +5,7 @@
     "en": "Wooden Pegboard Divider",
     "zh": "洞洞木隔板",
     "ja": "ペグボードの間仕切り",
+    "ko": "나무 타공 칸막이",
     "ru": "Перфорированная деревянная панель",
     "fr": "Cloison perforée en bois",
     "th": "ฉากกั้นลายฉลุ",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "screen"
+  },
+  "shopPrice": {
+    "amount": 50,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

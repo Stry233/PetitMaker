@@ -163,7 +163,8 @@ describe('CommandExecutor.transaction', () => {
       outer.commit();
     });
     expect(seen).toEqual([ProvSource.AiWrite, ProvSource.Procedural]);
-    expect(executor.historyDepth()).toBe(1);
+    // Two authors, two steps: the outer fold never takes the inner group's entry as its own.
+    expect(executor.historyDepth()).toBe(2);
 
     expect(() => executor.transaction({}, () => {
       executor.execute(mountain(6, 6));
@@ -173,7 +174,65 @@ describe('CommandExecutor.transaction', () => {
     expect(state.cells[6]![6]!.terrain).toBeNull();
     expect(state.cells[8]![8]!.terrain).toBeNull();
     expect(state.cells[4]![4]!.terrain).not.toBeNull();
-    expect(executor.historyDepth()).toBe(1);
+    expect(executor.historyDepth()).toBe(2);
     expect(source()).toBe(ProvSource.Human);
+  });
+
+  it('folds a stroke around another author\'s entry into one step per author, in order, each under its own name', () => {
+    const { state, executor } = world();
+    const authors = (): (string | undefined)[] => executor.getUndoEntries().map((entry) => executor.sourceOf(entry)?.tool);
+    const write = (x: number): void => {
+      executor.transaction({ source: { source: ProvSource.AiWrite, tool: 'agent' } }, (tx) => { executor.execute(mountain(x, 2)); tx.commit(); });
+    };
+    // A stroke of the hand's stays open while another author records: before its first command, and between two of them.
+    const figure = executor.beginStroke();
+    write(2);
+    executor.execute(mountain(10, 10));
+    executor.execute(mountain(12, 12));
+    write(4);
+    executor.execute(mountain(14, 14));
+    executor.execute(mountain(16, 16));
+    figure.commit();
+    expect(authors()).toEqual(['agent', undefined, 'agent', undefined]);
+    // Undone by hand one step at a time, newest first, each takes its own cells alone.
+    executor.undo();
+    expect([state.cells[14]![14]!.terrain, state.cells[16]![16]!.terrain, state.cells[2]![4]!.terrain === null]).toEqual([null, null, false]);
+    executor.undo();
+    expect([state.cells[2]![4]!.terrain, state.cells[10]![10]!.terrain === null]).toEqual([null, false]);
+    executor.redo();
+    executor.redo();
+    expect(authors()).toEqual(['agent', undefined, 'agent', undefined]);
+  });
+
+  it('folds the runs of one tool into one step, whichever source object each was recorded under', () => {
+    const { executor } = world();
+    const stroke = executor.beginStroke();
+    for (const x of [2, 4, 6]) {
+      executor.transaction({ source: { source: ProvSource.Procedural, tool: 'macro:raise' } }, (tx) => { executor.execute(mountain(x, 2)); tx.commit(); });
+    }
+    stroke.collapse();
+    expect(executor.historyDepth()).toBe(1);
+  });
+
+  it('is held open while an awaiting transaction runs or a watched gesture is under way, and not by a stroke handle alone', async () => {
+    const { executor } = world();
+    expect(executor.heldOpen()).toBe(false);
+    executor.beginStroke();
+    expect(executor.heldOpen()).toBe(false);
+    let down = true;
+    const forget = executor.watchGesture(() => down);
+    expect(executor.heldOpen()).toBe(true);
+    down = false;
+    expect(executor.heldOpen()).toBe(false);
+    forget();
+    let open!: () => void;
+    const gate = new Promise<void>((resolve) => { open = resolve; });
+    const run = executor.transactionAsync({ source: { source: ProvSource.Procedural } }, async (tx) => { await gate; tx.commit(); });
+    expect(executor.heldOpen()).toBe(true);
+    open();
+    await run;
+    expect(executor.heldOpen()).toBe(false);
+    await expect(executor.transactionAsync({}, async () => { throw new Error('fault'); })).rejects.toThrow('fault');
+    expect(executor.heldOpen()).toBe(false);
   });
 });

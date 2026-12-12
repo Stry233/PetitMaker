@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import fc from 'fast-check';
 
 // Hoisted above every import so the region and endpoint tests can read the base URL the OpenAI SDK
 // constructor receives when the adapter loads it on its first request.
@@ -26,21 +27,32 @@ vi.mock('@anthropic-ai/sdk', () => {
 });
 
 import { createDefaultRegistry } from '../../../rules';
-import { makeState, makeExecutor } from '../../_support/map-state';
+import { makeState, makeExecutor, makeTemplate } from '../../_support/map-state';
+import { useEditorStore } from '../../../state/store';
+import { makeToolDeps } from '../../../agent/exec/tool-deps';
+import { takeBackJob } from '../../../agent/panel/verbs';
 
 import { createScriptedAdapter, type ScriptedTurn } from '../../_support/agent/scripted-adapter';
 import { append, createLog, eventsOf } from '../../../agent/core/log';
-import { answerGate, pendingGate } from '../../../agent/core/gates';
-import { deriveView } from '../../../agent/core/project-view';
+import { answerGate, pendingGate } from '../../../agent/core/loop/gates';
+import { MAX_TURNS_DEFAULT } from '../../../agent/core/loop/governor';
+import { emptyTurnNudge, reasoningOnlyNudge } from '../../../agent/core/loop/nudges';
+import { deriveView } from '../../../agent/core/view/project-view';
+import { deriveMessages } from '../../../agent/core/loop/project-messages';
+import { deserializeLog, serializeLog } from '../../../agent/session/log-codec';
 import type { Part, StreamEvent } from '../../../agent/core/types';
 import type { Adapter } from '../../../agent/core/adapter';
-import { buildMapContext, type AgentToolDeps } from '../../../agent/tools';
-import { useAgentSession } from '../../../agent/session/store';
+import { buildMapContext, executeToolCall, type AgentToolDeps } from '../../../agent/tools';
+import { helperViews, panelView, useAgentSession } from '../../../agent/session/session-store';
+import { helperOf, stallReading } from '../../../agent/panel';
+import { SUBAGENT_MAX_TURNS } from '../../../agent/core/loop/governor';
 import { __resetModelCatalog } from '../../../agent/providers/model-catalog';
 import { createRunner, type RunnerConfig } from '../../../agent/exec/runner';
 import { agentSessionPort, type SessionPort } from '../../../agent/exec/session-port';
 import type { Scripted } from '../../_support/agent/scripted-connect';
 import { translateFor } from '../../../i18n/context';
+import { composerRoute } from '../../../agent/core/loop/composer-routing';
+import { draws, reader, runs, steps } from '../../_support/property';
 
 vi.mock('../../../agent/providers/connect', async (real) => (await import('../../_support/agent/scripted-connect')).scriptedConnect(await real()));
 
@@ -74,9 +86,9 @@ function toolTurn(calls: { callId: string; name: string; args?: Record<string, u
 }
 
 /** A fresh state and executor on every call, so a spy can count how often the runner asks. */
-function makeToolDepsFactory(): () => AgentToolDeps {
+function makeToolDepsFactory(size = 20): () => AgentToolDeps {
   return () => {
-    const state = makeState(20, 20);
+    const state = makeState(size, size);
     const exec = makeExecutor(state);
     return { getState: () => state, getExecutor: () => exec, getRegion: () => [] };
   };
@@ -118,37 +130,6 @@ afterEach(() => {
 
 describe('exec/runner', () => {
 
-  it('files an order again only while no job runs, since a send then would be read as steering', async () => {
-    let release!: () => void;
-    const waiting = new Promise<void>((resolve) => { release = resolve; });
-    const adapter: Adapter = {
-      async *stream() {
-        await waiting;
-        yield { t: 'text', delta: 'Done.' };
-        yield { t: 'done', stop: 'stop' };
-      },
-      async listModels() { return []; },
-    };
-    const runner = createRunner(makeCfg({ scripted: adapter }, true));
-    runner.send('Add a pond');
-    await flush();
-    expect(runner.active()).toBe(true);
-    const orders = () => eventsOf(useAgentSession.getState().log).filter((e) => e.kind === 'order').length;
-    const steers = () => eventsOf(useAgentSession.getState().log).filter((e) => e.kind === 'steer').length;
-    runner.resend('Add a pond');
-    expect(orders()).toBe(1);
-    expect(steers(), 'nothing is queued as steering either').toBe(0);
-    release();
-    await flush();
-    expect(runner.active()).toBe(false);
-    runner.resend(undefined);
-    expect(orders()).toBe(1);
-    runner.resend('Add a pond');
-    expect(orders()).toBe(2);
-    runner.stop();
-    await flush();
-  });
-
   it('[ASST-18] files a refused order as a finished job with a local reply and no model turn', async () => {
     screening.refuse.add('draw the forbidden thing');
     const turns: ScriptedTurn[] = [textTurn('should never stream')];
@@ -165,6 +146,8 @@ describe('exec/runner', () => {
     expect(runner.active()).toBe(false);
     expect(turns.length).toBe(1);
     expect(deriveView(useAgentSession.getState().log).phase).not.toBe('running');
+    expect(deriveView(useAgentSession.getState().log).jobs.at(-1), 'the job closes on the local reply, so the panel shows it')
+      .toMatchObject({ outcome: 'done', kind: 'answer', summary: translateFor('zh', 'agent.refusal.content') });
   });
 
   it('screens an order on an engine with no AbortSignal.timeout, under a signal that can still abort', async () => {
@@ -209,6 +192,37 @@ describe('exec/runner', () => {
       expect(adapter.requests).toHaveLength(0);
     });
 
+    it('[ASST-18] never sends a refused order\'s words: not with the next order, in a continued job, after a reload or from a record the released version stored', async () => {
+      screening.refuse.add('forbidden thing');
+      const adapter = createScriptedAdapter([textTurn('A pond it is.'), textTurn('And a bridge.')]);
+      const runner = createRunner(makeCfg({ scripted: adapter }));
+      runner.send('draw the forbidden thing');
+      await flush();
+      runner.send('lay a pond');
+      runner.stop();
+      await flush();
+      runner.resume();
+      await flush();
+      runner.send('and a bridge');
+      await flush();
+      expect(adapter.requests).toHaveLength(2);
+      expect(sent(adapter)).toContain('lay a pond');
+      expect(sent(adapter)).not.toContain('forbidden thing');
+      expect(sent(adapter)).not.toContain(REFUSAL);
+
+      const log = useAgentSession.getState().log;
+      const replayed = (stored: string): string => JSON.stringify(deriveMessages(deserializeLog(stored)!, { budgetTokens: 1_000_000 }));
+      expect(replayed(serializeLog(log))).toContain('lay a pond');
+      expect(replayed(serializeLog(log))).not.toContain('forbidden thing');
+      expect(deriveView(deserializeLog(serializeLog(log))!).jobs[0], 'the panel keeps the order and the reply that declines it')
+        .toMatchObject({ orderText: 'draw the forbidden thing', summary: REFUSAL });
+      // The released version stored a refused order's reply without a mark and its job's end without the reply.
+      const released = serializeLog(log).replace(',"local":true', '').replace(`,"summary":${JSON.stringify(REFUSAL)}`, '');
+      expect(released.length).toBeLessThan(serializeLog(log).length - REFUSAL.length);
+      expect(replayed(released)).toContain('lay a pond');
+      expect(replayed(released)).not.toContain('forbidden thing');
+    });
+
     it('[ASST-19] drops a refused mid-job note with a refusal line and carries the job on', async () => {
       screening.refuse.add('forbidden note');
       const adapter = createScriptedAdapter([
@@ -242,7 +256,7 @@ describe('exec/runner', () => {
       ]);
       const runner = createRunner(makeCfg({ scripted: adapter }));
       runner.send('go');
-      runner.pause();
+      runner.stop();
       await flush();
       runner.send('continue with the forbidden note');
       await flush();
@@ -292,8 +306,7 @@ describe('exec/runner', () => {
   });
 
   it('send while idle appends an order and drives a scripted text-only turn to done', async () => {
-    // Scripts in this file close on a question: a zero-write close that hands back to the user
-    // settles at once, where a plain one first draws the loop's delivery nudge.
+    // Scripts in this file close on a question, which hands back to the user and settles at once.
     const adapter = createScriptedAdapter([textTurn('All set. Want anything changed?')]);
     const runner = createRunner(makeCfg({ scripted: adapter }));
 
@@ -312,7 +325,7 @@ describe('exec/runner', () => {
     const own = createLog();
     const live: (readonly Part[] | null)[] = [];
     const session: SessionPort = {
-      log: () => own, watch: () => () => {}, isFiled: () => false, fileAway: () => {},
+      log: () => own, watch: () => () => {}, returnNotes: () => {},
       setLive: (parts) => live.push(parts), setChildLive: () => {},
     };
     const adapter = createScriptedAdapter([textTurn('All set. Want anything changed?')]);
@@ -344,6 +357,258 @@ describe('exec/runner', () => {
     expect(deriveView(log).phase).toBe('idle');
   });
 
+  describe('notes', () => {
+    const inspect = (callId: string): ScriptedTurn => toolTurn([{ callId, name: 'inspect_region', args: { x1: 0, y1: 0, x2: 1, y2: 1 } }]);
+    const words = (text: string): StreamEvent[] => [{ t: 'text', delta: text }, { t: 'done', stop: 'stop' }];
+    const session = () => useAgentSession.getState();
+    const queued = () => deriveView(session().log).queuedSteers.map((s) => s.text);
+    const lastJob = () => deriveView(session().log).jobs.at(-1)!;
+    /** Runs the microtask queue until the runner has no loop. */
+    const settle = async (runner: { active(): boolean }) => { do await flush(); while (runner.active()); };
+
+    it('[ASST-13] reads a note sent while the closing reply arrives before the job ends', async () => {
+      const runner = createRunner(makeCfg({
+        scripted: createScriptedAdapter([
+          () => { runner.send('make the roofs red'); return words('All done. Anything else?'); },
+          textTurn('The roofs are red now. Anything else?'),
+        ]),
+      }));
+      runner.send('build a village');
+      await settle(runner);
+
+      expect(queued()).toEqual([]);
+      expect(lastJob().steerNotes).toEqual(['make the roofs red']);
+      expect(lastJob().summary).toBe('The roofs are red now. Anything else?');
+      expect(eventsOf(session().log).filter((e) => e.kind === 'jobEnd')).toHaveLength(1);
+      expect(session().returnedNotes).toBeNull();
+    });
+
+    it('[ASST-13] reads a note sent during the last of the silent turns before the job ends', async () => {
+      const silent: ScriptedTurn = { events: [{ t: 'done', stop: 'stop' }] };
+      const runner = createRunner(makeCfg({
+        scripted: createScriptedAdapter([
+          silent, silent,
+          () => { runner.send('are you there?'); return [{ t: 'done', stop: 'stop' }]; },
+          textTurn('Here. What should I build?'),
+        ]),
+      }));
+      runner.send('build a village');
+      await settle(runner);
+
+      expect(lastJob().steerNotes).toEqual(['are you there?']);
+      expect(lastJob().summary).toBe('Here. What should I build?');
+    });
+
+    it('[ASST-58] never carries a note into the next order\'s job', async () => {
+      const adapter = createScriptedAdapter([
+        () => { runner.send('make the roofs red'); return words('All done. Anything else?'); },
+        textTurn('The roofs are red now. Anything else?'),
+        textTurn('A pond it is. Anything else?'),
+      ]);
+      const runner = createRunner(makeCfg({ scripted: adapter }));
+      runner.send('build a village');
+      await settle(runner);
+      runner.send('add a pond');
+      await settle(runner);
+
+      const jobs = deriveView(session().log).jobs;
+      expect(jobs.map((job) => job.steerNotes)).toEqual([['make the roofs red'], []]);
+      expect(queued()).toEqual([]);
+    });
+
+    it.each(['the user stops it', 'another map is opened'] as const)('[ASST-58] hands a note back as text when %s before its job reads it', async (ending) => {
+      const leave: Array<() => void> = [];
+      const state = makeState(20, 20);
+      const exec = makeExecutor(state);
+      const deps: AgentToolDeps = {
+        getState: () => state, getExecutor: () => exec, getRegion: () => [],
+        onMapLeft: (listener) => { leave.push(listener); return () => { leave.splice(leave.indexOf(listener), 1); }; },
+      };
+      let release!: () => void;
+      const waiting = new Promise<void>((resolve) => { release = resolve; });
+      const requests: unknown[] = [];
+      const held: Adapter = {
+        async *stream(request) {
+          requests.push(request);
+          if (requests.length === 1) {
+            await waiting;
+            yield { t: 'done', stop: 'aborted' };
+            return;
+          }
+          yield { t: 'text', delta: 'A pond it is. Anything else?' };
+          yield { t: 'done', stop: 'stop' };
+        },
+        async listModels() { return []; },
+      };
+      const runner = createRunner(makeCfg({ scripted: held, makeToolDeps: () => deps }));
+      runner.send('build a village');
+      await flush();
+      runner.send('make the roofs red');
+      runner.send('and the doors blue');
+      expect(queued()).toEqual(['make the roofs red', 'and the doors blue']);
+      if (ending === 'the user stops it') runner.stop();
+      else for (const listener of [...leave]) listener();
+      release();
+      await settle(runner);
+
+      expect(queued()).toEqual([]);
+      expect(session().returnedNotes).toBe('make the roofs red\nand the doors blue');
+
+      runner.send('add a pond');
+      await settle(runner);
+      // Words after a stop continue the held job as its note; after another map they start an order.
+      expect(lastJob().steerNotes).toEqual(ending === 'the user stops it' ? ['add a pond'] : []);
+      expect(JSON.stringify(requests.at(-1))).not.toContain('roofs');
+      expect(JSON.stringify(requests.at(-1))).not.toContain('doors blue');
+    });
+
+    it('[ASST-58] hands a note back when its job ends on an error', async () => {
+      const failing: Adapter = {
+        async *stream() {
+          runner.send('make the roofs red');
+          yield { t: 'error', error: { cls: 'auth', detail: 'refused', status: 401 } };
+        },
+        async listModels() { return []; },
+      };
+      const runner = createRunner(makeCfg({ scripted: failing }, true));
+      runner.send('build a village');
+      await settle(runner);
+
+      expect(lastJob().outcome).toBe('incident');
+      expect(queued()).toEqual([]);
+      expect(session().returnedNotes).toBe('make the roofs red');
+    });
+
+    it('[ASST-58] hands back a note the turn allowance leaves unread', async () => {
+      const turns = Array.from({ length: MAX_TURNS_DEFAULT - 1 }, (_, i) => inspect(`c${i}`));
+      const runner = createRunner(makeCfg({
+        scripted: createScriptedAdapter([
+          ...turns,
+          () => { runner.send('make the roofs red'); return words('Out of turns.'); },
+        ]),
+      }));
+      runner.send('build a village');
+      await settle(runner);
+
+      expect(lastJob().outcome).toBe('capped');
+      expect(queued()).toEqual([]);
+      expect(session().returnedNotes).toBe('make the roofs red');
+    });
+
+    it('[ASST-58] hands a note back when its job is stopped before reading it, and Continue does not deliver it', async () => {
+      const adapter = createScriptedAdapter([textTurn('Done. Anything else?')]);
+      const runner = createRunner(makeCfg({ scripted: adapter }));
+      runner.send('build a village');
+      runner.stop();
+      runner.send('make the roofs red');
+      await settle(runner);
+
+      expect(deriveView(session().log).phase).toBe('stopped');
+      expect(queued()).toEqual([]);
+      expect(session().returnedNotes).toBe('make the roofs red');
+
+      runner.resume();
+      await settle(runner);
+      expect(lastJob().outcome).toBe('done');
+      expect(lastJob().steerNotes).toEqual([]);
+      expect(JSON.stringify(adapter.requests.at(-1)!.messages)).not.toContain('make the roofs red');
+    });
+
+    it('[ASST-12] continues a held job with the words typed to it, and the job reads them', async () => {
+      const adapter = createScriptedAdapter([textTurn('Done. Anything else?')]);
+      const runner = createRunner(makeCfg({ scripted: adapter }));
+      runner.send('build a village');
+      runner.stop();
+      await settle(runner);
+      expect(deriveView(session().log).phase).toBe('stopped');
+
+      runner.send('make the roofs red');
+      await settle(runner);
+
+      expect(deriveView(session().log).jobs).toHaveLength(1);
+      expect(lastJob().outcome).toBe('done');
+      expect(lastJob().steerNotes).toEqual(['make the roofs red']);
+      expect(JSON.stringify(adapter.requests.at(-1)!.messages)).toContain('make the roofs red');
+      expect(session().returnedNotes).toBeNull();
+    });
+
+    it('[ASST-58] hands a note straight back where no loop is there to read it', () => {
+      append(session().log, { kind: 'order', text: 'build a village', mapContext: '' });
+      const runner = createRunner(makeCfg({ scripted: createScriptedAdapter([]) }));
+      expect(deriveView(session().log).phase).toBe('thinking');
+      runner.send('make the roofs red');
+
+      expect(runner.active()).toBe(false);
+      expect(queued()).toEqual([]);
+      expect(session().returnedNotes).toBe('make the roofs red');
+    });
+
+    it('[ASST-58] keeps the queue empty whenever no loop runs, each note read by its own job or handed back', async () => {
+      const OPS = ['send', 'send', 'stop', 'stop', 'resume', 'wait', 'wait'] as const;
+      await fc.assert(fc.asyncProperty(steps(fc.constantFrom(...OPS), 14), draws(80), async (ops, tape) => {
+        session().clearSession();
+        const draw = reader(tape);
+        const sent: { text: string; during: number | undefined }[] = [];
+        /** Sends words, and remembers them as a note of the job at work unless they start an order. */
+        const send = (): void => {
+          const view = deriveView(session().log);
+          const text = `words ${sent.length}`;
+          if (runner.active() || composerRoute(view.phase) !== 'order') sent.push({ text, during: view.current?.orderSeq });
+          else sent.push({ text, during: -1 });
+          runner.send(text);
+        };
+        let calls = 0;
+        const adapter: Adapter = {
+          async *stream() {
+            if (draw() < 0.3) send();
+            if (draw() < 0.5) yield* words('Done. Anything else?');
+            else yield { t: 'done', stop: 'tool-calls', final: [{ callId: `c${calls++}`, name: 'get_map_stats', args: {}, rawArgs: '{}' }] };
+          },
+          async listModels() { return []; },
+        };
+        const runner = createRunner(makeCfg({ scripted: adapter }));
+        for (const op of ops) {
+          if (op === 'send') send();
+          else if (op === 'stop') runner.stop();
+          else if (op === 'resume') runner.resume();
+          else await flush();
+          if (!runner.active()) expect(queued(), `after ${op}`).toEqual([]);
+        }
+        await settle(runner);
+        expect(queued()).toEqual([]);
+
+        const view = deriveView(session().log);
+        const jobs = view.current ? [...view.jobs, view.current] : view.jobs;
+        const returned = session().returnedNotes?.split('\n') ?? [];
+        for (const { text, during } of sent) {
+          if (during === -1) continue;
+          const readBy = jobs.filter((job) => job.steerNotes.includes(text)).map((job) => job.orderSeq);
+          expect([...readBy, ...returned.filter((line) => line === text)], text).toHaveLength(1);
+          if (readBy.length === 1) expect(readBy[0], `${text} is read by the job it was sent to`).toBe(during);
+        }
+      }), runs(60));
+    });
+
+    it('[ASST-59] takes nothing from an empty send, a held job included', async () => {
+      const adapter = createScriptedAdapter([inspect('c1'), textTurn('Done. Anything else?')]);
+      const runner = createRunner(makeCfg({ scripted: adapter }));
+      runner.send('   ');
+      expect(eventsOf(session().log)).toEqual([]);
+
+      runner.send('build a village');
+      runner.stop();
+      await settle(runner);
+      const before = eventsOf(session().log).length;
+      runner.send('');
+      runner.send(' \n ');
+      await flush();
+
+      expect(eventsOf(session().log)).toHaveLength(before);
+      expect(deriveView(session().log).phase).toBe('stopped');
+      expect(runner.active()).toBe(false);
+    });
+  });
+
   it('send while gated answers the gate with words', async () => {
     const adapter = createScriptedAdapter([
       toolTurn([{ callId: 'c1', name: 'paint_terrain', args: { rect: { x1: 2, y1: 2, x2: 3, y2: 3 }, terrain: 'mountain', elevation: 1 } }]),
@@ -364,7 +629,7 @@ describe('exec/runner', () => {
     expect(deriveView(log).phase).toBe('idle');
   });
 
-  it('pause then a further send resumes the same job with a second runJob', async () => {
+  it('[ASST-12] words typed while a job is stopped continue the same job as a note', async () => {
     const adapter = createScriptedAdapter([
       toolTurn([{ callId: 'c1', name: 'inspect_region', args: { x1: 0, y1: 0, x2: 1, y2: 1 } }]),
       textTurn('Resumed and done. Anything else?'),
@@ -372,101 +637,60 @@ describe('exec/runner', () => {
     const runner = createRunner(makeCfg({ scripted: adapter }));
 
     runner.send('go');
-    runner.pause();
+    runner.stop();
     await flush();
 
-    let log = useAgentSession.getState().log;
-    expect(deriveView(log).phase).toBe('paused');
+    const log = useAgentSession.getState().log;
+    expect(deriveView(log).phase).toBe('stopped');
     expect(runner.active()).toBe(false);
+    const seq = deriveView(log).current!.orderSeq;
 
     runner.send('continue please');
     await flush();
 
-    log = useAgentSession.getState().log;
     const events = eventsOf(log);
+    expect(events.filter((e) => e.kind === 'order'), 'no second order is filed').toHaveLength(1);
     expect(events.filter((e) => e.kind === 'resumed')).toHaveLength(1);
     expect(events[events.length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'done' });
     expect(adapter.requests).toHaveLength(2);
     expect(JSON.stringify(adapter.requests[adapter.requests.length - 1])).toContain('continue please');
+    expect(deriveView(log).jobs.map((job) => job.orderSeq)).toEqual([seq]);
     expect(deriveView(log).phase).toBe('idle');
   });
 
-  it('pause() on an already-settled paused session appends nothing, and resume still works', async () => {
-    const adapter = createScriptedAdapter([textTurn('finally done')]);
+  it('[ASST-12] a stop from a cause other than the user holds a running job and records the cause, which the ended job keeps', async () => {
+    const adapter = createScriptedAdapter([textTurn('never gets here')]);
     const runner = createRunner(makeCfg({ scripted: adapter }));
 
     runner.send('go');
-    runner.pause();
+    runner.stop('key-removed');
     await flush();
 
     const log = useAgentSession.getState().log;
-    expect(deriveView(log).phase).toBe('paused');
-    expect(eventsOf(log).filter((e) => e.kind === 'pauseRequested')).toHaveLength(1);
+    expect(eventsOf(log).at(-1)).toMatchObject({ kind: 'paused', by: 'key-removed' });
+    expect(deriveView(log).held).toEqual({ why: 'stopped', by: 'key-removed' });
 
-    // A second pauseRequested on a settled log would stick the phase at 'pausing', where a send only
-    // queues a steer nobody delivers and resume() does nothing.
-    runner.pause();
-    expect(eventsOf(log).filter((e) => e.kind === 'pauseRequested')).toHaveLength(1);
-    expect(deriveView(log).phase).toBe('paused');
+    runner.stop('key-removed');
+    expect(eventsOf(log).some((e) => e.kind === 'jobEnd'), 'the held job stays held').toBe(false);
 
-    runner.resume();
-    await flush();
-
-    const events = eventsOf(log);
-    expect(events[events.length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'done' });
-    expect(deriveView(log).phase).toBe('idle');
+    runner.end();
+    expect(eventsOf(log).at(-1)).toMatchObject({ kind: 'jobEnd', outcome: 'aborted', stoppedBy: 'key-removed' });
+    expect(deriveView(log).jobs.at(-1)?.stoppedBy, 'the record keeps why it stopped').toBe('key-removed');
   });
 
-  /** Set-aside settles the job rather than hiding it: a paused job owns the composer's resume route,
-   *  so a card merely put away would leave no way to a fresh order. */
-  it('setAside settles a held job as aborted and files its record, and leaves a live one to stop()', async () => {
-    const adapter = createScriptedAdapter([
-      toolTurn([{ callId: 'c1', name: 'inspect_region', args: { x1: 0, y1: 0, x2: 1, y2: 1 } }]),
-      textTurn('never reached'),
-    ]);
+  it('[ASST-05] a key removed under a job the user had stopped leaves that job as the user stopped it', async () => {
+    const adapter = createScriptedAdapter([textTurn('never gets here')]);
     const runner = createRunner(makeCfg({ scripted: adapter }));
 
     runner.send('go');
-    runner.pause();
-    await flush();
-
-    const log = useAgentSession.getState().log;
-    expect(deriveView(log).phase).toBe('paused');
-    const seq = deriveView(log).current!.orderSeq;
-    expect(useAgentSession.getState().filed.has(seq)).toBe(false);
-
-    runner.setAside(seq);
-    const events = eventsOf(log);
-    expect(events[events.length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'aborted' });
-    expect(deriveView(log).phase).toBe('aborted');
-    expect(useAgentSession.getState().filed.has(seq)).toBe(true);
-
-    runner.setAside(seq);
-    expect(eventsOf(log).filter((e) => e.kind === 'jobEnd')).toHaveLength(1);
-  });
-
-  /** Forgetting a key calls `stop()`. A paused job has no loop to abort, so `stop()` has to append
-   *  its `jobEnd` itself or the job would stay paused with its partial edits and no rewind. */
-  it('stop() settles a HELD job, since there is no loop to abort', async () => {
-    const adapter = createScriptedAdapter([
-      toolTurn([{ callId: 'c1', name: 'inspect_region', args: { x1: 0, y1: 0, x2: 1, y2: 1 } }]),
-      textTurn('never reached'),
-    ]);
-    const runner = createRunner(makeCfg({ scripted: adapter }));
-
-    runner.send('go');
-    runner.pause();
-    await flush();
-
-    const log = useAgentSession.getState().log;
-    expect(deriveView(log).phase).toBe('paused');
-
     runner.stop();
-    expect(eventsOf(log)[eventsOf(log).length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'aborted' });
-    expect(deriveView(log).phase).toBe('aborted');
+    await flush();
+    const log = useAgentSession.getState().log;
+    const before = eventsOf(log).length;
 
-    runner.stop();
-    expect(eventsOf(log).filter((e) => e.kind === 'jobEnd')).toHaveLength(1);
+    runner.stop('key-removed');
+    expect(eventsOf(log)).toHaveLength(before);
+    expect(deriveView(log).held).toEqual({ why: 'stopped' });
   });
 
   it('stop() on a session holding nothing appends nothing at all', async () => {
@@ -483,12 +707,7 @@ describe('exec/runner', () => {
     expect(eventsOf(useAgentSession.getState().log)).toHaveLength(before);
   });
 
-  /**
-   * The runner refuses rather than the surface: `gateAsked` lands from a promise continuation, so for
-   * one frame the DOM can still show Pause over a gated log. A pause landing then would withhold the
-   * gate and leave the loop parked with no question on screen.
-   */
-  it('pause() refuses while a gate is standing, whatever the surface offered', async () => {
+  it('[ASST-12] Stop holds a job that waits on an approval, and the write is asked about again when the job continues', async () => {
     const adapter = createScriptedAdapter([
       toolTurn([{ callId: 'c1', name: 'paint_terrain', args: { rect: { x1: 2, y1: 2, x2: 3, y2: 3 }, terrain: 'mountain', elevation: 1 } }]),
       textTurn('carried on'),
@@ -499,15 +718,21 @@ describe('exec/runner', () => {
     await flush();
     const log = useAgentSession.getState().log;
     expect(deriveView(log).phase).toBe('gated');
-    expect(pendingGate(log)).toBeTruthy();
 
-    runner.pause();
-    expect(eventsOf(log).some((e) => e.kind === 'pauseRequested')).toBe(false);
+    runner.stop();
+    await flush();
+    expect(deriveView(log).phase).toBe('stopped');
+    expect(runner.active()).toBe(false);
+    expect(eventsOf(log).some((e) => e.kind === 'toolResult'), 'the write never ran').toBe(false);
+
+    runner.resume();
+    await flush();
     expect(deriveView(log).phase).toBe('gated');
-
     answerGate(log, pendingGate(log)!.gateId, 'allow');
     await flush();
+    expect(eventsOf(log).find((e) => e.kind === 'toolResult')).toMatchObject({ callId: 'c1', isError: false });
     expect(deriveView(log).phase).toBe('idle');
+    expect(adapter.requests, 'the turn that asked is not requested twice').toHaveLength(2);
   });
 
   /**
@@ -560,23 +785,6 @@ describe('exec/runner', () => {
     expect(eventsOf(log).some((e) => e.kind === 'toolResult' && e.callId === 'c2')).toBe(true);
     expect(eventsOf(log).filter((e) => e.kind === 'gateAsked')).toHaveLength(1);
     expect(deriveView(log).phase).toBe('idle');
-  });
-
-  it('setAside settles nothing on a session that is not holding anything, and only files the record', async () => {
-    const adapter = createScriptedAdapter([textTurn('done')]);
-    const runner = createRunner(makeCfg({ scripted: adapter }));
-
-    runner.setAside(0);
-    expect(eventsOf(useAgentSession.getState().log)).toHaveLength(0);
-
-    runner.send('go');
-    await flush();
-    const log = useAgentSession.getState().log;
-    const before = eventsOf(log).length;
-    const seq = deriveView(log).jobs[0]!.orderSeq;
-    runner.setAside(seq);
-    expect(eventsOf(log)).toHaveLength(before);
-    expect(useAgentSession.getState().filed.has(seq)).toBe(true);
   });
 
   it('[ASST-04] a throw during the job redacts a leaked key before it reaches the incident', async () => {
@@ -692,7 +900,7 @@ describe('exec/runner', () => {
     expect(leave, 'the watch ends with the job').toHaveLength(0);
   });
 
-  it('[ASST-12] stop aborts: outcome aborted, no adapter call after', async () => {
+  it('[ASST-12] Stop holds a running job at once with no request after, and End ends the held job', async () => {
     const adapter = createScriptedAdapter([textTurn('never gets here')]);
     const runner = createRunner(makeCfg({ scripted: adapter }));
 
@@ -701,10 +909,51 @@ describe('exec/runner', () => {
     await flush();
 
     const log = useAgentSession.getState().log;
-    const events = eventsOf(log);
-    expect(events[events.length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'aborted' });
+    expect(eventsOf(log).at(-1)).toMatchObject({ kind: 'paused' });
+    expect(deriveView(log).phase).toBe('stopped');
+    expect(deriveView(log).held).toEqual({ why: 'stopped' });
     expect(adapter.requests).toHaveLength(0);
     expect(runner.active()).toBe(false);
+
+    const held = eventsOf(log).length;
+    runner.stop();
+    expect(eventsOf(log), 'Stop has one effect: a held job takes none').toHaveLength(held);
+
+    runner.end();
+    expect(eventsOf(log).at(-1)).toMatchObject({ kind: 'jobEnd', outcome: 'aborted' });
+    expect(deriveView(log).phase).toBe('ended');
+    expect(deriveView(log).held).toBeUndefined();
+
+    runner.stop();
+    runner.resume();
+    await flush();
+    expect(eventsOf(log).filter((e) => e.kind === 'jobEnd'), 'an ended job is neither ended twice nor continued').toHaveLength(1);
+    expect(adapter.requests).toHaveLength(0);
+
+    runner.send('a new request');
+    await flush();
+    expect(eventsOf(log).filter((e) => e.kind === 'order'), 'words after it are a new order').toHaveLength(2);
+  });
+
+  it('[ASST-12] Stop holds a job that waits to retry, and no retry follows', async () => {
+    vi.useFakeTimers();
+    const adapter = createScriptedAdapter([
+      { error: { cls: 'rate-limit', detail: 'slow down', retryAfterMs: 30000 } },
+      textTurn('Done after the retry. Anything else?'),
+    ]);
+    const runner = createRunner(makeCfg({ scripted: adapter }));
+
+    runner.send('go');
+    await flush();
+    const log = useAgentSession.getState().log;
+    expect(deriveView(log).phase).toBe('retrying');
+
+    runner.stop();
+    await flush();
+    expect(deriveView(log).phase).toBe('stopped');
+    expect(runner.active()).toBe(false);
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(adapter.requests).toHaveLength(1);
   });
 
   /** The dock's countdown calls `retryNow()` to cut the backoff short, so it resolves the pending
@@ -787,7 +1036,8 @@ describe('exec/runner', () => {
       textTurn('child done'),
       textTurn('All set with the helper task.'),
     ]);
-    const runner = createRunner(makeCfg({ scripted: adapter, oversight: 'strict' }));
+    // A map wider than one district, so the lead is offered helpers.
+    const runner = createRunner(makeCfg({ scripted: adapter, oversight: 'strict', makeToolDeps: makeToolDepsFactory(80) }));
 
     runner.send('get some help');
     await flush();
@@ -806,7 +1056,7 @@ describe('exec/runner', () => {
     const gate2 = pendingGate(log);
     expect(gate2).toBeDefined();
     expect(gate2!.gateId).not.toBe(gate1!.gateId);
-    expect(gate2!.summary).toContain('Drawing the place');
+    expect(gate2!.summary).toContain(translateFor('en', 'agent.verb_draw_area'));
     answerGate(log, gate2!.gateId, 'allow');
     await flush();
 
@@ -821,7 +1071,47 @@ describe('exec/runner', () => {
     expect(adapter.requests).toHaveLength(4);
   });
 
-  it('clearSession mid-run orphans the job safely: it aborts on the OLD log, runs no further tool, and a fresh send on the NEW log starts cleanly', async () => {
+  it('[ASST-66] a hand-over that runs for minutes with no event of the lead reads executing with its helper at work, with no stall', async () => {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    const script = createScriptedAdapter([
+      toolTurn([{ callId: 'd1', name: 'delegate_task', args: { label: 'hill', x1: 0, y1: 0, x2: 9, y2: 9, goal: 'raise a small hill' } }]),
+      toolTurn([{ callId: 'c1', name: 'draw_area', args: { x: 2, y: 2, reads_as: 'a hill', rows: ['11', '11'] } }]),
+      textTurn('child done'),
+      textTurn('All set with the helper task. Anything else?'),
+    ]);
+    // The helper's second request gets no answer until the test lets it through.
+    const adapter: Adapter = {
+      async *stream(request, signal) {
+        if (script.requests.length === 2) await held;
+        yield* script.stream(request, signal);
+      },
+      listModels: (signal) => script.listModels(signal),
+    };
+    const runner = createRunner(makeCfg({ scripted: adapter, makeToolDeps: makeToolDepsFactory(80) }));
+
+    runner.send('get some help');
+    await flush();
+
+    const working = useAgentSession.getState();
+    const view = panelView(working);
+    expect(eventsOf(working.log).map((e) => e.kind)).toEqual(['order', 'assistant', 'checkpoint']);
+    expect(view.phase).toBe('executing');
+    expect(stallReading(view, working.liveAt, Date.now() + 5 * 60_000)).toBeNull();
+    const helper = helperOf(view.current!.ops[0]!, helperViews(working))!;
+    expect(helper).toMatchObject({ label: 'hill', state: 'thinking', turn: { n: 2, of: SUBAGENT_MAX_TURNS } });
+    expect(helper.ops.map((op) => [op.name, op.status])).toEqual([['draw_area', 'ok']]);
+
+    release();
+    await flush();
+    const settled = useAgentSession.getState();
+    expect(panelView(settled).phase).toBe('idle');
+    // The helper's steps stay with the step that briefed it once the job has ended.
+    expect(helperViews(settled)).toEqual({});
+    expect(helperOf(panelView(settled).jobs[0]!.ops[0]!, helperViews(settled))).toMatchObject({ label: 'hill', state: 'done', ops: [{ name: 'draw_area' }] });
+  });
+
+  it('clearSession mid-run orphans the job safely: it stops on the OLD log, runs no further tool, and a fresh send on the NEW log starts cleanly', async () => {
     const adapter = createScriptedAdapter([
       toolTurn([{ callId: 'c1', name: 'paint_terrain', args: { rect: { x1: 2, y1: 2, x2: 3, y2: 3 }, terrain: 'mountain', elevation: 1 } }]),
       textTurn('should never run'),
@@ -839,7 +1129,7 @@ describe('exec/runner', () => {
     await flush();
 
     const oldEvents = eventsOf(oldLog);
-    expect(oldEvents[oldEvents.length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'aborted' });
+    expect(oldEvents[oldEvents.length - 1]).toMatchObject({ kind: 'paused' });
     expect(oldEvents.some((e) => e.kind === 'toolResult')).toBe(false);
     expect(adapter.requests).toHaveLength(1);
     expect(runner.active()).toBe(false);
@@ -977,9 +1267,8 @@ describe('exec/runner: a running job keeps the connection it launched with', () 
   });
 });
 
-/** The dock offers pause while a job is thinking, streaming or executing; the loop honours it at the
- *  next boundary (before a call, between turns), and work not yet started stays unstarted. */
-describe('pause reaches the loop from every moment the dock offers it', () => {
+/** Stop holds a running job at once, whatever it was doing; work not yet started stays unstarted. */
+describe('Stop holds the running job where it stands', () => {
   const paint = (callId: string, x: number): ScriptedTurn => toolTurn([{
     callId,
     name: 'paint_terrain',
@@ -987,24 +1276,35 @@ describe('pause reaches the loop from every moment the dock offers it', () => {
   }]);
   const streamOf = (turn: ScriptedTurn): StreamEvent[] => (turn as { events: StreamEvent[] }).events;
 
-  it('[ASST-12] lands from a press while the turn is streaming, before its calls run', async () => {
-    const runner = createRunner(makeCfg({
-      scripted: createScriptedAdapter([
-        () => { runner.pause(); return streamOf(paint('c1', 2)); },
-        textTurn('carried on'),
-      ]),
-    }));
+  it('[ASST-12] cuts a turn that is streaming before its calls run, and Continue carries the same job on', async () => {
+    const adapter = createScriptedAdapter([
+      () => { runner.stop(); return streamOf(paint('c1', 2)); },
+      paint('c2', 6),
+      textTurn('all done'),
+    ]);
+    const runner = createRunner(makeCfg({ scripted: adapter }));
 
     runner.send('build something');
     await flush();
 
     const log = useAgentSession.getState().log;
-    expect(deriveView(log).phase).toBe('paused');
+    expect(deriveView(log).phase).toBe('stopped');
     expect(eventsOf(log).some((e) => e.kind === 'toolResult'), 'the call had not started').toBe(false);
+    expect(adapter.requests, 'nothing is requested after the stop').toHaveLength(1);
     expect(runner.active()).toBe(false);
+    const seq = deriveView(log).current!.orderSeq;
+
+    runner.resume();
+    await flush();
+    expect(deriveView(log).phase).toBe('idle');
+    expect(eventsOf(log).filter((e) => e.kind === 'order')).toHaveLength(1);
+    expect(deriveView(log).jobs.at(-1)).toMatchObject({ orderSeq: seq, outcome: 'done' });
+    expect(eventsOf(log).some((e) => e.kind === 'toolResult' && e.callId === 'c2')).toBe(true);
+    expect(JSON.stringify(adapter.requests[1]!.messages), 'the model is told the job was stopped and continued')
+      .toContain('The user stopped the job here and has now continued it');
   });
 
-  it('lands from a press between two calls of one turn', async () => {
+  it('holds between two calls of one turn, and the second never runs', async () => {
     const runner = createRunner(makeCfg({
       scripted: createScriptedAdapter([
         { events: [{ t: 'done', stop: 'tool-calls', final: [
@@ -1019,123 +1319,297 @@ describe('pause reaches the loop from every moment the dock offers it', () => {
     // Two microtasks let the first call resolve before the press lands.
     await Promise.resolve();
     await Promise.resolve();
-    runner.pause();
+    runner.stop();
     await flush();
 
     const log = useAgentSession.getState().log;
-    expect(deriveView(log).phase).toBe('paused');
+    expect(deriveView(log).phase).toBe('stopped');
     const ran = eventsOf(log)
       .filter((e) => e.kind === 'toolResult')
       .map((e) => (e as unknown as { callId: string }).callId);
     expect(ran).not.toContain('c2');
   });
 
-  it('[ASST-12] lands from a press taken between turns, and resume carries the job on', async () => {
-    const runner = createRunner(makeCfg({
-      scripted: createScriptedAdapter([
-        paint('c1', 2),
-        () => { runner.pause(); return streamOf(paint('c2', 6)); },
-        textTurn('all done'),
-      ]),
-    }));
+  it('[ASST-12] a job stopped while it thinks, however often, goes on when continued and is sent no reminder about silence', async () => {
+    const thinking = (): StreamEvent[] => { runner.stop(); return [{ t: 'reasoning', delta: 'weighing where to start' }, { t: 'done', stop: 'stop' }]; };
+    const adapter = createScriptedAdapter([thinking, thinking, thinking, textTurn('all done')]);
+    const runner = createRunner(makeCfg({ scripted: adapter }));
 
     runner.send('build something');
     await flush();
-    let log = useAgentSession.getState().log;
-    expect(deriveView(log).phase).toBe('paused');
-
+    const log = useAgentSession.getState().log;
+    for (let stops = 1; stops < 3; stops++) {
+      expect(deriveView(log).phase).toBe('stopped');
+      runner.resume();
+      await flush();
+    }
+    expect(deriveView(log).phase).toBe('stopped');
     runner.resume();
     await flush();
-    log = useAgentSession.getState().log;
-    expect(deriveView(log).phase).toBe('idle');
-    expect(eventsOf(log).some((e) => e.kind === 'toolResult' && e.callId === 'c2')).toBe(true);
-  });
 
-  /** A turn that settles the job has no next boundary to answer a pause at; the unanswered request
-   *  would otherwise pause the next job before its first turn. */
-  it('does not carry a pause request into the job after it', async () => {
-    const runner = createRunner(makeCfg({
-      scripted: createScriptedAdapter([
-        () => { runner.pause(); return streamOf(textTurn('Nothing to do. What would you like instead?')); },
-        textTurn('The next order ran clean. Anything else?'),
-      ]),
-    }));
-
-    runner.send('go');
-    await flush();
-    expect(deriveView(useAgentSession.getState().log).phase).toBe('idle');
-
-    runner.send('go again');
-    await flush();
-
-    const log = useAgentSession.getState().log;
-    expect(eventsOf(log).filter((e) => e.kind === 'order')).toHaveLength(2);
-    expect(deriveView(log).phase, 'the second order ran to its own settle').toBe('idle');
+    expect(adapter.requests, 'the continued job asks the model again').toHaveLength(4);
+    expect(deriveView(log).jobs.at(-1)).toMatchObject({ outcome: 'done', kind: 'answer', summary: 'all done' });
+    const notes = adapter.requests.map((request) => JSON.stringify(request.messages));
+    expect(notes.filter((text) => text.includes(emptyTurnNudge(1)!) || text.includes(reasoningOnlyNudge(1)!)), 'a turn the user cut is not the model saying nothing').toEqual([]);
   });
 });
 
-/** A reload mid-run, or a session adopted from storage, leaves an `order` with no `jobEnd`: every
- *  surface reads it as running, but no loop holds it, so pause and stop act on the log directly. */
+describe('the annotations layer while a job builds', () => {
+  const editor = () => useEditorStore.getState();
+  const shown = () => editor().gridState!.annotations?.visible !== false;
+  const TREE = 'tree-ginkgo';
+  const tree = (callId: string, x: number) => ({ callId, name: 'place_object', args: { catalogId: TREE, x, y: 5 } });
+  const zone = (callId: string, x: number) => ({ callId, name: 'set_annotation', args: { kind: 'zone', tag: null, cells: [{ x, y: 12 }, { x: x + 1, y: 12 }] } });
+  /** What the job's record says was done to the layer, in order. */
+  const moves = () => eventsOf(useAgentSession.getState().log).flatMap((e) => (e.kind === 'annotationsLayer' ? [`${e.shown ? 'shown' : 'hidden'} by ${e.by}`] : []));
+  const results = () => eventsOf(useAgentSession.getState().log).flatMap((e) => (e.kind === 'toolResult' ? [`${e.name} ${e.isError ? 'failed' : 'ok'}`] : []));
+
+  /** Lets the job in flight run to its next wait: real tools take more than one drain. */
+  const settle = async (): Promise<void> => { for (let i = 0; i < 20; i++) await flush(); };
+  const live = (turns: ScriptedTurn[]) => createRunner(makeCfg({
+    scripted: createScriptedAdapter(turns), makeToolDeps: () => makeToolDeps({ vision: false, session: agentSessionPort }),
+  }));
+
+  async function runJob(turns: ScriptedTurn[]): Promise<void> {
+    live(turns).send('build a grove');
+    await settle();
+  }
+
+  beforeEach(async () => {
+    editor().initMap(makeTemplate(20, 20), createDefaultRegistry());
+    editor().setRegion([], 'agent');
+    // A plan the user can see stands on the map before the job.
+    const seeded = await executeToolCall(
+      { id: 'seed', name: 'set_annotation', input: { kind: 'zone', tag: null, cells: [{ x: 2, y: 2 }] } }, makeToolDeps({ vision: false, session: agentSessionPort }),
+    );
+    expect(seeded.isError).toBe(false);
+  });
+
+  it('[ASST-84] hides the annotations as the job\'s first edit lands, says so in its record, and leaves them hidden at its end', async () => {
+    await runJob([toolTurn([zone('z1', 4)]), toolTurn([tree('t1', 3)]), textTurn('A grove stands.')]);
+    expect(results()).toEqual(['set_annotation ok', 'place_object ok']);
+    expect(shown(), 'the layer is hidden once the job has built').toBe(false);
+    expect(moves()).toEqual(['hidden by job']);
+  });
+
+  it('[ASST-84] leaves the annotations showing in a job that only draws annotations or answers', async () => {
+    await runJob([toolTurn([zone('z1', 4)]), textTurn('The plan is drawn.')]);
+    expect(shown()).toBe(true);
+    expect(moves()).toEqual([]);
+  });
+
+  it('[ASST-84] shows them again for the job\'s own annotation edit and hides them again at its next edit', async () => {
+    await runJob([toolTurn([tree('t1', 3)]), toolTurn([zone('z1', 4)]), toolTurn([tree('t2', 8)]), textTurn('Done.')]);
+    expect(results(), 'the layer the job put away does not fail its own annotation edit').toEqual(['place_object ok', 'set_annotation ok', 'place_object ok']);
+    expect(moves()).toEqual(['hidden by job', 'shown by job', 'hidden by job']);
+    expect(shown()).toBe(false);
+  });
+
+  it('[ASST-23] keeps a layer the user hid hidden, and the assistant\'s annotation edit fails as before', async () => {
+    editor().setAnnotationsVisible(false);
+    await runJob([toolTurn([tree('t1', 3)]), toolTurn([zone('z1', 4)]), textTurn('Done.')]);
+    expect(results()).toEqual(['place_object ok', 'set_annotation failed']);
+    expect(shown()).toBe(false);
+    expect(moves(), 'a layer the user hid is the user\'s').toEqual(['hidden by user']);
+  });
+
+  it('[ASST-84] leaves the annotations as the user set them once the user shows them during the job, a continued job included', async () => {
+    const eventsOfTurn = (turn: ScriptedTurn): StreamEvent[] => (turn as { events: StreamEvent[] }).events;
+    const second = (): StreamEvent[] => { editor().setAnnotationsVisible(true); return eventsOfTurn(toolTurn([tree('t2', 8)])); };
+    const stopped = (): StreamEvent[] => { runner.stop(); return [{ t: 'reasoning', delta: 'what next' }, { t: 'done', stop: 'stop' }]; };
+    const runner = live([toolTurn([tree('t1', 3)]), second, stopped, toolTurn([tree('t3', 12)]), textTurn('Done.')]);
+    runner.send('build a grove');
+    await settle();
+    expect(deriveView(useAgentSession.getState().log).phase).toBe('stopped');
+    runner.resume();
+    await settle();
+    expect(results()).toEqual(['place_object ok', 'place_object ok', 'place_object ok']);
+    expect(shown()).toBe(true);
+    expect(moves()).toEqual(['hidden by job', 'shown by user']);
+  });
+
+  it('[ASST-84] ends a job the user ordered to show the annotations with them shown, whatever it builds after', async () => {
+    const show = { callId: 'a1', name: 'run_app_action', args: { id: 'view.annotations', args: { on: true } } };
+    await runJob([toolTurn([tree('t1', 3)]), textTurn('Done.')]);
+    expect(shown()).toBe(false);
+    await runJob([toolTurn([show]), toolTurn([tree('t2', 8)]), textTurn('The annotations are shown.')]);
+    expect(results().slice(1)).toEqual(['run_app_action ok', 'place_object ok']);
+    expect(shown(), 'the edit after the order does not hide them again').toBe(true);
+    expect(moves()).toEqual(['hidden by job', 'shown by user']);
+
+    await runJob([toolTurn([tree('t3', 12)]), textTurn('Done.')]);
+    expect(shown(), 'the next job that builds hides them as any does').toBe(false);
+  });
+
+  it('[ASST-84] shows the annotations again at a rewind of the job to its start', async () => {
+    await runJob([toolTurn([tree('t1', 3)]), textTurn('Done.')]);
+    expect(shown()).toBe(false);
+    expect(takeBackJob(deriveView(useAgentSession.getState().log).jobs.at(-1)!)).toBe(true);
+    expect(shown(), 'a job taken back whole leaves the layer as it found it').toBe(true);
+  });
+});
+
+/** A session adopted from storage can hold an `order` that nothing ended and no loop runs, so Stop
+ *  and Continue act on the log directly. */
+describe('a held job and the map it was ordered on', () => {
+  /** Tool deps of a map with template id `id`, counting how often the map is read. */
+  function mapDeps(id: string): AgentToolDeps & { reads: number } {
+    const state = makeState(20, 20);
+    state.template = { ...state.template, id };
+    const exec = makeExecutor(state);
+    const deps = {
+      reads: 0,
+      getState: () => { deps.reads++; return state; }, getExecutor: () => exec, getRegion: () => [],
+      onMapLeft: () => () => {},
+    };
+    return deps;
+  }
+  const QUOTA: ScriptedTurn = { error: { cls: 'quota', detail: 'no credit' } };
+  const session = () => useAgentSession.getState();
+  const last = () => deriveView(session().log).jobs.at(-1)!;
+
+  /** A runner on map A whose job is held (by Stop, at its allowance or on an error), then map B opened in its place. */
+  async function heldThenAnotherMap(turns: ScriptedTurn[], hold: 'stop' | 'run') {
+    const maps = { a: mapDeps('map-a'), b: mapDeps('map-b') };
+    let open = maps.a;
+    const adapter = createScriptedAdapter(turns);
+    const runner = createRunner(makeCfg({ scripted: adapter, makeToolDeps: () => open }));
+    runner.send('build a village');
+    if (hold === 'stop') runner.stop();
+    await flush();
+    expect(deriveView(session().log).held).toBeDefined();
+    open = maps.b;
+    return { runner, adapter, maps, requests: adapter.requests.length };
+  }
+
+  it.each([
+    ['the user stopped', [textTurn('never')], 'stop'],
+    ['held on an error', [QUOTA, textTurn('Carried on.')], 'run'],
+  ] as const)('[ASST-26] Continue settles a job %s once another map is open, and nothing of it runs there', async (_name, turns, hold) => {
+    const { runner, adapter, maps, requests } = await heldThenAnotherMap([...turns], hold);
+    const reads = maps.b.reads;
+
+    runner.resume();
+    await flush();
+
+    expect(adapter.requests, 'the job of map-a asks nothing over map-b').toHaveLength(requests);
+    expect(runner.active()).toBe(false);
+    expect(eventsOf(session().log).some((e) => e.kind === 'resumed')).toBe(false);
+    expect(last()).toMatchObject({ mapId: 'map-a', outcome: 'aborted', stoppedBy: 'map-left' });
+    expect(deriveView(session().log).held).toBeUndefined();
+    expect(maps.b.reads - reads, 'only the check of which map is open reads it').toBeLessThanOrEqual(1);
+
+    runner.resume();
+    await flush();
+    expect(adapter.requests, 'an ended job is not continued').toHaveLength(requests);
+  });
+
+  it('[ASST-26] words typed to a job another map replaced settle it and start an order on the open map', async () => {
+    const { runner, adapter, requests } = await heldThenAnotherMap([textTurn('never'), textTurn('A pond it is.')], 'stop');
+
+    runner.send('add a pond');
+    await flush();
+
+    const view = deriveView(session().log);
+    expect(view.jobs.map((job) => [job.mapId, job.outcome, job.stoppedBy])).toEqual([['map-a', 'aborted', 'map-left'], ['map-b', 'done', undefined]]);
+    expect(view.jobs[1]!.orderText).toBe('add a pond');
+    expect(view.jobs[1]!.steerNotes).toEqual([]);
+    expect(JSON.stringify(adapter.requests[requests]!.messages)).toContain('add a pond');
+    expect(eventsOf(session().log).some((e) => e.kind === 'resumed'), 'nothing of the first job is continued').toBe(false);
+  });
+
+  it('[ASST-26] another map opening settles the held job at once, and End on it says the same', async () => {
+    const first = await heldThenAnotherMap([textTurn('never')], 'stop');
+    first.runner.mapChanged();
+    expect(last()).toMatchObject({ outcome: 'aborted', stoppedBy: 'map-left' });
+
+    session().clearSession();
+    const second = await heldThenAnotherMap([textTurn('never')], 'stop');
+    second.runner.end();
+    expect(last()).toMatchObject({ outcome: 'aborted', stoppedBy: 'map-left' });
+  });
+
+  it('[ASST-26] a held job is ended the moment its map is replaced, though the new map carries the same id', async () => {
+    const leave: Array<() => void> = [];
+    const map = { ...mapDeps('map-a'), onMapLeft: (listener: () => void) => { leave.push(listener); return () => { leave.splice(leave.indexOf(listener), 1); }; } };
+    const adapter = createScriptedAdapter([textTurn('never')]);
+    const runner = createRunner(makeCfg({ scripted: adapter, makeToolDeps: () => map }));
+    runner.send('build a village');
+    runner.stop();
+    await flush();
+    expect(deriveView(session().log).held).toEqual({ why: 'stopped' });
+    expect(leave, 'the held job keeps a watch on its map').toHaveLength(1);
+
+    for (const listener of [...leave]) listener();
+    expect(last()).toMatchObject({ mapId: 'map-a', outcome: 'aborted', stoppedBy: 'map-left' });
+    const requests = adapter.requests.length;
+    runner.resume();
+    await flush();
+    expect(adapter.requests).toHaveLength(requests);
+  });
+
+  it('[ASST-12] the same map still open continues the held job, and a change of map leaves a running job to its own watch', async () => {
+    const map = mapDeps('map-a');
+    const adapter = createScriptedAdapter([textTurn('never'), textTurn('Carried on.')]);
+    const runner = createRunner(makeCfg({ scripted: adapter, makeToolDeps: () => map }));
+    runner.send('build a village');
+    runner.mapChanged();
+    expect(eventsOf(session().log).some((e) => e.kind === 'jobEnd'), 'the running job is not ended here').toBe(false);
+    runner.stop();
+    await flush();
+    runner.mapChanged();
+    expect(deriveView(session().log).held, 'its own map is still open').toEqual({ why: 'stopped' });
+
+    runner.resume();
+    await flush();
+    expect(last()).toMatchObject({ mapId: 'map-a', outcome: 'done' });
+  });
+});
+
 describe('a job with no loop behind it', () => {
-  /** What a reload leaves behind: an order, a checkpoint, and nothing that ends them. */
   function orphan(): void {
     const { log } = useAgentSession.getState();
     append(log, { kind: 'order', text: 'build a fishing village', mapContext: 'Hexia' });
     append(log, { kind: 'checkpoint', undoIndex: 0, label: 'job' });
   }
 
-  it('parks it where it stands, so the press the dock offers actually holds it', () => {
-    const runner = createRunner(makeCfg({ scripted: createScriptedAdapter([textTurn('x')]) }));
-    orphan();
-    const log = useAgentSession.getState().log;
-    expect(runner.active(), 'no loop holds it').toBe(false);
-    expect(deriveView(log).phase, 'and every surface reads it as running').toBe('thinking');
-
-    runner.pause();
-
-    // Held, not requested: no boundary is coming, so a `pauseRequested` would stand forever.
-    expect(deriveView(log).phase).toBe('paused');
-    expect(eventsOf(log).some((e) => e.kind === 'pauseRequested')).toBe(false);
-  });
-
-  it('is resumable from that hold, which is the point of parking rather than ending it', async () => {
+  it('is held where it stands by Stop and continued from that hold', async () => {
     const runner = createRunner(makeCfg({
       scripted: createScriptedAdapter([textTurn('picked it up again')]),
     }));
     orphan();
-    runner.pause();
+    const log = useAgentSession.getState().log;
+    expect(runner.active(), 'no loop holds it').toBe(false);
+
+    runner.stop();
+    expect(deriveView(log).phase).toBe('stopped');
+    expect(eventsOf(log).at(-1)).toMatchObject({ kind: 'paused' });
 
     runner.resume();
     await flush();
-
-    const log = useAgentSession.getState().log;
-    expect(eventsOf(log).some((e) => e.kind === 'resumed')).toBe(true);
-    expect(eventsOf(log)[eventsOf(log).length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'done' });
+    expect(eventsOf(log).filter((e) => e.kind === 'order')).toHaveLength(1);
+    expect(eventsOf(log).at(-1)).toMatchObject({ kind: 'jobEnd', outcome: 'done' });
   });
 
-  it('is stoppable too, which the dock offers over the same job', () => {
+  it('is held by Stop and ended by End', () => {
     const runner = createRunner(makeCfg({ scripted: createScriptedAdapter([textTurn('x')]) }));
     orphan();
 
+    runner.end();
+    expect(deriveView(useAgentSession.getState().log).phase, 'End takes no job that is not held').toBe('thinking');
     runner.stop();
+    runner.end();
 
     const log = useAgentSession.getState().log;
-    expect(eventsOf(log)[eventsOf(log).length - 1]).toMatchObject({ kind: 'jobEnd', outcome: 'aborted' });
-    expect(deriveView(log).phase).toBe('aborted');
+    expect(eventsOf(log).at(-1)).toMatchObject({ kind: 'jobEnd', outcome: 'aborted' });
+    expect(deriveView(log).phase).toBe('ended');
   });
 
-  it('leaves a settled session and an already-held job alone', () => {
+  it('leaves an empty session alone', () => {
     const runner = createRunner(makeCfg({ scripted: createScriptedAdapter([textTurn('x')]) }));
-    const log = useAgentSession.getState().log;
-
-    runner.pause(); // an empty log
-    expect(eventsOf(log)).toHaveLength(0);
-
-    orphan();
-    runner.pause();
-    const held = eventsOf(log).length;
-    runner.pause(); // already held: a second hold would be a second answer to one press
-    expect(eventsOf(log)).toHaveLength(held);
+    runner.stop();
+    runner.resume();
+    expect(eventsOf(useAgentSession.getState().log)).toHaveLength(0);
   });
 });
 
@@ -1155,7 +1629,7 @@ describe('history erasure reaches provider requests', () => {
     expect(JSON.stringify(adapter.requests[1])).toContain('A new request');
   });
 
-  it('retires a pending write when history is cleared and requests a fresh decision on resume', async () => {
+  it('retires a pending write when history is cleared and requests a fresh decision when the job continues', async () => {
     const adapter = createScriptedAdapter([
       textTurn('PRIVATE_REPLY?'),
       toolTurn([{ callId: 'pending-write', name: 'paint_terrain', args: { cells: [{ x: 2, y: 2 }], terrain: 'grass' } }]),
@@ -1172,7 +1646,7 @@ describe('history erasure reaches provider requests', () => {
     useAgentSession.getState().clearRecord(deleted.seq);
     await flush();
     const current = useAgentSession.getState().log;
-    expect(deriveView(current).phase).toBe('paused');
+    expect(deriveView(current).phase).toBe('stopped');
     expect(pendingGate(current)).toBeUndefined();
     runner.resume();
     await flush();
@@ -1185,7 +1659,7 @@ describe('history erasure reaches provider requests', () => {
     expect(runner.active()).toBe(false);
   });
 
-  it('pauses an active request, discards late output and resumes with the erased history absent', async () => {
+  it('stops an active request, discards late output and continues with the erased history absent', async () => {
     const requests: unknown[] = [];
     let release: () => void = () => {};
     const waiting = new Promise<void>((resolve) => { release = resolve; });
@@ -1216,7 +1690,7 @@ describe('history erasure reaches provider requests', () => {
     await flush();
     const current = useAgentSession.getState().log;
     expect(current).not.toBe(old);
-    expect(deriveView(current).phase).toBe('paused');
+    expect(deriveView(current).phase).toBe('stopped');
     expect(useAgentSession.getState().live).toBeNull();
     expect(runner.active()).toBe(false);
     runner.resume();
@@ -1231,60 +1705,189 @@ describe('history erasure reaches provider requests', () => {
     expect(runner.active()).toBe(false);
   });
 
-  describe('an order under a standing fault', () => {
-    const orders = () => eventsOf(useAgentSession.getState().log).filter((e) => e.kind === 'order').length;
+  describe('typed words and Continue under a standing error', () => {
+    const count = (kind: string): number => eventsOf(useAgentSession.getState().log).filter((e) => e.kind === kind).length;
+    const ARMED = { provider: 'claude', model: 'scripted-model', keyStamp: 1 };
 
-    /** A settled job whose retries ran out on `cls`. */
-    function stall(cls: 'network' | 'overflow'): number {
+    /** A job that ended on an error of `cls`, on the connection `ARMED`. */
+    function stall(cls: 'network' | 'overflow' | 'auth' | 'model'): void {
       const log = useAgentSession.getState().log;
-      const order = append(log, { kind: 'order', text: 'Add a pond', mapContext: '' });
-      append(log, { kind: 'incident', error: { cls, detail: 'no answer' } });
+      append(log, { kind: 'order', text: 'Add a pond', mapContext: '' });
+      append(log, { kind: 'incident', error: { cls, detail: 'no answer' }, on: ARMED });
       append(log, { kind: 'jobEnd', outcome: 'incident', undoIndex: 0 });
-      return order.seq;
     }
 
-    it('is refused while the same fault would fail it, and taken once the job is set aside', async () => {
+    it('[ASST-86] words continue the same job after an error the connection does not repair', async () => {
       const adapter = createScriptedAdapter([textTurn('Done.')]);
-      const runner = createRunner(makeCfg({ scripted: adapter }));
-      const seq = stall('network');
-      expect(deriveView(useAgentSession.getState().log).phase).toBe('incident');
+      const runner = createRunner(makeCfg({ scripted: adapter, keyStanding: () => ({ connected: true, armed: ARMED }) }));
+      stall('network');
+      expect(deriveView(useAgentSession.getState().log).held).toEqual({ why: 'error' });
 
       runner.send('Add a well');
       await flush();
-      expect(orders(), 'the fault still stands').toBe(1);
+      expect(count('order'), 'no second order is filed').toBe(1);
+      expect(count('resumed')).toBe(1);
+      expect(JSON.stringify(adapter.requests[0])).toContain('Add a well');
+      const view = deriveView(useAgentSession.getState().log);
+      expect(view.jobs).toHaveLength(1);
+      expect(view.jobs[0]).toMatchObject({ outcome: 'done' });
+    });
+
+    it.each(['auth', 'model'] as const)('[ASST-86] a %s error refuses words and Continue until the connection differs where it turns on it', async (cls) => {
+      let armed = ARMED;
+      const adapter = createScriptedAdapter([textTurn('Done.')]);
+      const runner = createRunner(makeCfg({ scripted: adapter, keyStanding: () => ({ connected: true, armed }) }));
+      stall(cls);
+
+      runner.send('Add a well');
+      runner.resume();
+      await flush();
+      expect(count('resumed'), 'the same connection would fail the same way').toBe(0);
       expect(adapter.requests).toHaveLength(0);
 
-      runner.setAside(seq);
+      armed = cls === 'auth' ? { ...ARMED, keyStamp: 2 } : { ...ARMED, model: 'another-model' };
+      runner.resume();
+      await flush();
+      expect(count('resumed')).toBe(1);
+      expect(count('order')).toBe(1);
+      expect(deriveView(useAgentSession.getState().log).jobs).toEqual([expect.objectContaining({ outcome: 'done' })]);
+    });
+
+    it('[ASST-86] an error records the connection it failed on and never the key, and Continue retries the failed turn once it is fixed', async () => {
+      let keyStamp = 1;
+      const adapter = createScriptedAdapter([{ error: { cls: 'auth', detail: 'bad key' } }, textTurn('Done. Anything else?')]);
+      const runner = createRunner(makeCfg({
+        scripted: adapter, keyStamp: 1,
+        keyStanding: () => ({ connected: true, armed: { ...ARMED, keyStamp } }),
+      }));
+      runner.send('Add a pond');
+      await flush();
+
+      const log = useAgentSession.getState().log;
+      expect(eventsOf(log).find((e) => e.kind === 'incident')).toMatchObject({ error: { cls: 'auth' }, on: ARMED });
+      expect(JSON.stringify(eventsOf(log))).not.toContain('test-key');
+      expect(deriveView(log).held).toEqual({ why: 'error' });
+
+      runner.resume();
+      await flush();
+      expect(adapter.requests, 'the refused key is not tried again').toHaveLength(1);
+
+      keyStamp = 2;
+      runner.resume();
+      await flush();
+      expect(adapter.requests).toHaveLength(2);
+      expect(count('order')).toBe(1);
+      expect(deriveView(log).jobs).toEqual([expect.objectContaining({ outcome: 'done' })]);
+      expect(deriveView(log).phase).toBe('idle');
+    });
+
+    it('[ASST-86] an endpoint that refused the page is continued on the same address once that address answered a check', async () => {
+      const refusal = { error: { cls: 'cors' as const, detail: 'The endpoint answered, but does not allow requests from web pages.', status: 0 } };
+      const adapter = createScriptedAdapter([refusal, refusal, textTurn('Done. Anything else?')]);
+      const cfg = makeCfg({ scripted: adapter, providerId: 'custom', customBaseUrl: 'https://gateway.example/v1', keyStamp: 1 });
+      const on = { provider: 'custom', model: 'scripted-model', endpoint: 'https://gateway.example/v1', keyStamp: 1 };
+      cfg.keyStanding = () => ({ connected: true, armed: { ...on, ...(cfg.endpointAnswered !== undefined ? { answered: cfg.endpointAnswered } : {}) } });
+      const runner = createRunner(cfg);
+      runner.send('Add a pond');
+      await flush();
+      const log = useAgentSession.getState().log;
+      const incidents = () => eventsOf(log).filter((e) => e.kind === 'incident');
+      expect(incidents()).toEqual([expect.objectContaining({ error: expect.objectContaining({ cls: 'cors' }), on })]);
+
+      runner.resume();
       runner.send('Add a well');
       await flush();
-      expect(orders()).toBe(2);
-      expect(adapter.requests.length).toBeGreaterThan(0);
-    });
+      expect(adapter.requests, 'nothing says the server allows the page now').toHaveLength(1);
 
-    it('files the same order again on a retry, which is the fault\'s own repair', async () => {
-      const adapter = createScriptedAdapter([textTurn('Done.')]);
-      const runner = createRunner(makeCfg({ scripted: adapter }));
-      stall('network');
-      runner.resend('Add a pond');
+      cfg.endpointAnswered = 5;
+      runner.resume();
       await flush();
-      expect(orders()).toBe(2);
+      expect(adapter.requests, 'the failed turn is asked again').toHaveLength(2);
+      expect(incidents()[1], 'the server refused the page again').toMatchObject({ on: { ...on, answered: 5 } });
+      runner.resume();
+      await flush();
+      expect(adapter.requests, 'the answer the record already holds repairs nothing').toHaveLength(2);
+
+      cfg.endpointAnswered = 6;
+      runner.resume();
+      await flush();
+      expect(adapter.requests).toHaveLength(3);
+      expect(count('order')).toBe(1);
+      expect(deriveView(log).jobs).toEqual([expect.objectContaining({ outcome: 'done' })]);
     });
 
-    it('is taken under a fault a different order repairs', async () => {
+    it('[ASST-86] an error that ends its job is not continued, and words after it are a new order', async () => {
       const adapter = createScriptedAdapter([textTurn('Done.')]);
       const runner = createRunner(makeCfg({ scripted: adapter }));
       stall('overflow');
+      expect(deriveView(useAgentSession.getState().log).held).toBeUndefined();
+
+      runner.resume();
+      await flush();
+      expect(count('resumed')).toBe(0);
+
       runner.send('Add a well');
       await flush();
-      expect(orders()).toBe(2);
+      expect(count('order')).toBe(2);
     });
 
-    it('is refused while no key is held', async () => {
+    it('[ASST-05] nothing is taken and nothing continues while no key is held', async () => {
       const adapter = createScriptedAdapter([textTurn('Done.')]);
       const runner = createRunner(makeCfg({ scripted: adapter, keyStanding: () => ({ connected: false }) }));
       runner.send('Add a well');
       await flush();
-      expect(orders()).toBe(0);
+      expect(count('order')).toBe(0);
+
+      stall('network');
+      runner.resume();
+      runner.send('Add a well');
+      await flush();
+      expect(count('resumed')).toBe(0);
+      expect(adapter.requests).toHaveLength(0);
     });
+  });
+});
+
+/** Every earlier job stays in what a later order sends until its record is cleared. */
+describe('exec/runner: what a later order sends of earlier jobs', () => {
+  const wire = (request: { messages: unknown }): string => JSON.stringify(request.messages);
+
+  it('[ASST-60] leaves a cleared job out of what a later order sends', async () => {
+    const adapter = createScriptedAdapter([
+      toolTurn([{ callId: 'c1', name: 'get_map_stats', args: {} }]),
+      textTurn('Built the harbour town FIRST_REPLY. Anything else?'),
+      textTurn('Second order done. Anything else?'),
+    ]);
+    const runner = createRunner(makeCfg({ scripted: adapter }));
+
+    runner.send('build a harbour town FIRST_ORDER');
+    await flush();
+    const firstSeq = deriveView(useAgentSession.getState().log).jobs[0]!.orderSeq;
+    useAgentSession.getState().clearRecords([firstSeq]);
+    runner.send('plant an orchard');
+    await flush();
+
+    const request = adapter.requests.at(-1)!;
+    expect(request.messages.map((m) => m.role)).toEqual(['user']);
+    expect(wire(request)).not.toContain('FIRST_ORDER');
+    expect(wire(request)).not.toContain('FIRST_REPLY');
+  });
+
+  it('[ASST-60] sends a later order with an earlier job\'s words, replies, steps and results', async () => {
+    const adapter = createScriptedAdapter([
+      toolTurn([{ callId: 'c1', name: 'get_map_stats', args: {} }]),
+      textTurn('Measured. Anything else?'),
+      textTurn('Second order done. Anything else?'),
+    ]);
+    const runner = createRunner(makeCfg({ scripted: adapter }));
+
+    runner.send('measure the map FIRST_ORDER');
+    await flush();
+    runner.send('plant an orchard');
+    await flush();
+
+    const request = adapter.requests.at(-1)!;
+    expect(request.messages.map((m) => m.role)).toEqual(['user', 'assistant', 'tool', 'assistant', 'user']);
+    expect(wire(request)).toContain('FIRST_ORDER');
   });
 });

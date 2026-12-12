@@ -30,6 +30,8 @@ export interface UiPreviewPose {
   layerPanel?: 'pill' | 'column' | 'grid';
   /** The assistant panel's past-jobs list stands open in the picture; absent means collapsed, as live. */
   historyOpen?: boolean;
+  /** The assistant panel shows its job's process record in the picture; absent means the job's stage, as live. */
+  agentRecord?: true;
   /** The Notes row's eye and lock as the picture shows them; its presses then change nothing. */
   notesRow?: { visible: boolean; locked: boolean };
   /** The object shelf's brush bar standing open in the picture, with the way, shape and spacing it

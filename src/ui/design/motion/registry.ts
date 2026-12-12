@@ -8,7 +8,7 @@ import { TAPE, VIGNETTE_DEPTH } from '../tokens';
 import { GESTURE_TIMING } from '../../../platform/input/gesture-timing';
 import { animConfig } from '../../../view/shared/motion/anim-config';
 import type { CurveId } from './curves';
-import { DURATIONS, FOLLOW_S, STAGGERS } from './durations';
+import { DURATIONS, FOLLOW_S, READING_FOLLOW_S, STAGGERS } from './durations';
 
 /** How far a hover grows a tile, the shared control size; `press.tile` declares it. */
 const TILE_HOVER_SCALE = 1.08;
@@ -101,7 +101,7 @@ interface Curved extends Base {
 /** A per-frame exponential follow (`design/motion:followToward`): it closes on a target that may move
  *  every frame, so it has a time constant and no curve. */
 interface Followed extends Base {
-  follow: typeof FOLLOW_S;
+  follow: typeof FOLLOW_S | typeof READING_FOLLOW_S;
   curve?: never;
   duration?: never;
 }
@@ -174,6 +174,9 @@ export const MOTIONS = {
   'press.toggle': { ...PRESS, hover: { scale: 1.03 }, press: { scale: 0.97 } },
   'press.pill': { ...PRESS, hover: { scale: 1.03 }, press: { scale: 0.96 } },
   'press.row': { ...PRESS, hover: { scale: 1.01 }, press: { scale: 0.985 } },
+  /** A wide picture that a press swaps for another while it is held: the swap is its answer to the
+   *  press, and the two are compared at one size. */
+  'press.compare': { ...PRESS, hover: { scale: 1.01 } },
   'press.tap': { ...PRESS, press: { scale: 0.9 } },
   'press.action-tap': { ...PRESS, press: { scale: 0.95 } },
   'press.pill-tap': { ...PRESS, press: { scale: 0.96 } },
@@ -196,10 +199,12 @@ export const MOTIONS = {
   'modal.dim': { tier: 'inform', curve: 'punchy', duration: DURATIONS.long, says: 'the window is at work and the page waits' },
   'map.view.crossfade': { tier: 'inform', curve: 'punchy', duration: DURATIONS.long, says: 'the map view changed underneath you' },
   /** The ring filling by a still finger over the hold time, after which the map's menu opens or
-   *  the held card lifts into the hand. */
+   *  the held card lifts into the hand, and by a still mouse press on the map, after which its drag
+   *  draws the band; every pointer's hold time is the one length, and a mouse's ring, shown once the
+   *  press has outlasted a click, fills over what is left of it. */
   'press.hold': {
-    tier: 'inform', curve: 'linear', duration: GESTURE_TIMING.touch.holdMs / 1000, lengthFrom: 'the touch hold time the press has to outlast',
-    says: 'keep holding here and what you hold acts: the menu opens or the card lifts',
+    tier: 'inform', curve: 'linear', duration: GESTURE_TIMING.touch.holdMs / 1000, lengthFrom: 'the hold time the press has to outlast',
+    says: 'keep holding here and what you hold acts: the menu opens, the card lifts or the drag becomes a band',
   },
   /** The magnifier rising over a touch press. */
   'map.loupe.arrive': { tier: 'inform', curve: 'punchy', duration: DURATIONS.short, says: 'this circle shows the cells under your finger' },
@@ -355,7 +360,7 @@ export const MOTIONS = {
   'splash.logo.travel': {
     tier: 'ambient', curve: 'punchy', duration: DURATIONS.slow, amplitude: 160, amplitudeUnit: 'px',
   },
-  /** The map and the pill fading up once the logo has landed. */
+  /** The map and the pill fading up once the logo has landed, and a Lite entry page's failure fading up in the pill's place. */
   'splash.content.fade': {
     tier: 'ambient', curve: 'punchy', duration: DURATIONS.long, amplitude: 1, amplitudeUnit: 'opacity',
   },
@@ -668,7 +673,7 @@ export const MOTIONS = {
   /** The panel wipe and hosted-character step share one clock and the character's seat origin. */
   'panel.open': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.long, amplitude: 1, amplitudeUnit: 'opacity',
-    says: 'the desk that just opened is the assistant you pressed',
+    says: 'the panel that just opened is the assistant you pressed',
   },
   /** The panel folds to the character button on the same clock used by the first dock-transition beat. */
   'panel.close': {
@@ -680,59 +685,51 @@ export const MOTIONS = {
     tier: 'inform', curve: 'punchy', duration: PANEL_HEIGHT_S,
     says: 'the panel now holds a different amount of standing content',
   },
-  /** Crossfades in-place dock updates that do not change the session-state identity. */
-  'panel.dock.paper': {
+  /** A part of the panel changes in place: the status card's paper, a cell's tint, the send seat, a
+   *  picture's width, a fade between two pictures of one place, a turned page of reasoning, a row's
+   *  control fading where it stands. */
+  'panel.repaint': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.short,
-    says: 'the assistant has moved from one state to another',
+    says: 'this part of the panel now shows another state',
   },
-  /** Live status text changes stay legible throughout their brief emphasis. */
-  'panel.status.update': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.35, amplitudeUnit: 'opacity',
-    says: 'the current operation has changed while the same task continues',
-  },
-  /** Flips the dock card for a session-state identity change; in-place text updates use dock.paper. */
-  'panel.dock.flip': {
+  /** Turns the status card over for a change of session state; a change in place uses panel.repaint. */
+  'panel.status.turn': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base, outShare: 0.54,
     outCurve: 'accel', overshootAt: 0.66, landCurve: 'settle',
     says: 'the assistant has moved to a different session state, not just repainted the one it was in',
   },
-  /** A new operation row rises onto the ticket. */
-  'panel.op.enter': {
+  /** A new step or record line rises into a list already in view. */
+  'panel.row.enter': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 12, amplitudeUnit: 'px',
-    says: 'this step is new since you last looked at the ticket',
+    says: 'this step is new since you last looked',
   },
-  /** The existing operation mark scales once when a running row settles. */
-  'panel.tick.settle': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.3, amplitudeUnit: 'scale',
-    says: 'this step is done, and this is how it went',
+  /** A working helper's tag grows from the point of its arrow, the one nearest its area on the map; it leaves as a surface does. */
+  'panel.tag.enter': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.1, amplitudeUnit: 'scale',
+    says: 'a helper has begun work at this place',
+  },
+  /** A helper's mark dims while its helper waits or after it was stopped, and comes back when it works again. */
+  'panel.helper.dim': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
+    says: 'this helper is not at work now',
+  },
+  /** The tick, exclamation or square of a helper that ended lands in a bite out of its mark. */
+  'panel.helper.badge': {
+    tier: 'inform', curve: 'snap', duration: DURATIONS.base,
+    says: 'this helper has ended, and this is how',
   },
   /** The marked-region outline pulses when an out-of-region write rolls the call back. */
   'panel.region.pulse': {
     tier: 'inform', curve: 'swing', duration: DURATIONS.slow, amplitude: 0.45, amplitudeUnit: 'opacity',
     says: 'your region held, and this is its edge',
   },
-  /** A completion check lands on a newly finished plan stage. */
-  'panel.plan.check': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.4, amplitudeUnit: 'scale',
-    says: 'this stage of the plan is behind you',
-  },
-  /** A blocking question card grows in place when the record pauses for an answer. */
-  'panel.gate.enter': {
+  /** A request cell grows in place above the field, whatever it asks. */
+  'panel.request.enter': {
     tier: 'inform', curve: 'stiff', amplitude: 0.03, amplitudeUnit: 'scale',
-    says: 'nothing further happens until you answer this',
-  },
-  /** A gate verdict rises onto the card when the question becomes a settled record line. */
-  'panel.gate.verdict': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 12, amplitudeUnit: 'px',
-    says: 'this gate has an answer now',
-  },
-  /** Answered ask cards fan from and restack into their in-place deck. */
-  'panel.gate.deck': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
-    says: 'these are the answered asks the deck was holding, standing where they were answered',
+    says: 'something is asked of you here',
   },
   /** The parked character's status chip indicates that work continues while the panel is closed. */
-  'panel.chip.hero': {
+  'panel.chip.folded': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.3, amplitudeUnit: 'scale',
     says: 'the assistant is still working on the map while the panel is shut',
   },
@@ -742,7 +739,7 @@ export const MOTIONS = {
     overshootAt: 0.62, landCurve: 'settle',
     outShare: FORM_LEAVE_S / CHARACTER_POP_S, outCurve: 'accel',
     amplitude: 0.34, amplitudeUnit: 'scale',
-    says: 'the assistant is sitting at this desk now',
+    says: 'the assistant is sitting in this panel now',
   },
   /** Character hover uses the same growth and spring as neighboring controls. */
   'panel.character.hover': {
@@ -758,21 +755,6 @@ export const MOTIONS = {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base, outShare: 1, outCurve: 'accel',
     says: 'the panel is going to the other end of the window, and this is one crossing',
   },
-  /** A typed note grows into its place in the next-step queue. */
-  'panel.steer.chip': {
-    tier: 'inform', curve: 'stiff', amplitude: 0.1, amplitudeUnit: 'scale',
-    says: 'what you typed is queued for the next step, not for this one',
-  },
-  /** A note consumed by the next step lifts out of the queue; recalled notes reverse their entry. */
-  'panel.steer.deliver': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.quick, amplitude: 26, amplitudeUnit: 'px',
-    says: 'this note has left the queue and gone into the step it was queued for',
-  },
-  /** Each retry-countdown digit rolls upward as the wait shortens. */
-  'panel.retry.digit': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.quick, amplitude: 8, amplitudeUnit: 'px',
-    says: 'the wait is shorter than it was a second ago',
-  },
   /** Setup groups move with the panel-height transition when the active step changes. */
   'panel.setup.step': {
     tier: 'inform', curve: 'punchy', duration: PANEL_HEIGHT_S,
@@ -782,34 +764,43 @@ export const MOTIONS = {
   'panel.setup.refuse': {
     tier: 'ambient', ...SHAKE,
   },
-  /** The composer field preserves one element while changing between compact and paragraph sizes. */
-  'panel.composer.unfold': {
+  /** The field stays one element while it changes between its compact and paragraph sizes. */
+  'panel.field.unfold': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
     says: 'this is the same field you were typing in, at the size a paragraph needs',
   },
-  /** The finished-jobs strip and its chevron share one open-and-close clock. */
-  'panel.history.fold': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
-    says: 'the jobs that are already finished are folded away here',
-  },
-  /** The thoughts disclosure animates its own bounded height while record auto-follow is suspended. */
+  /** Folded model words open to their full height, and the fade over their last line leaves. */
   'panel.thoughts.open': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
     says: 'this is the thinking behind the row you pressed',
   },
-  /** Duration caps a streamed burst; stagger is the ordinary interval between graphemes. */
+  /** The fastest the model's words are written while a backlog waits: `stagger` a grapheme. */
   'panel.thoughts.stream': {
     tier: 'inform', curve: 'linear', duration: DURATIONS.short, stagger: STAGGERS.glyph,
     says: 'new thoughts are arriving',
   },
+  /** A step's token or a helper joins a list already in view by growing from a point into its seat. */
+  /** What one step did in several calls lands one call's kind after another, `stagger` apart. */
+  'panel.step.pop': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 0.6, amplitudeUnit: 'scale', stagger: STAGGERS.row,
+    says: 'this step or helper has just joined the job',
+  },
+  /** The model's words are written along their line at `stagger` a grapheme; a backlog writes
+   *  faster, up to the stream's own pace. */
+  'panel.thought.write': {
+    tier: 'inform', curve: 'linear', duration: DURATIONS.short, stagger: STAGGERS.written,
+    says: 'the assistant is writing these words now',
+  },
+  /** The window on the model's words follows the line being written. */
+  'panel.thought.follow': { tier: 'inform', follow: READING_FOLLOW_S, says: 'the line being written stays in view' },
   /** Shared unfold timing for operation details, full prose and management verdicts. */
   'panel.detail.unfold': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
     says: 'here is the rest of what this element holds',
   },
-  /** Incoming screens and the composer share one reveal after the previous screen unmounts. */
+  /** The body's view and the foot's request change: the old view leaves in `outShare` of the time the new one takes to arrive. */
   'panel.zone.swap': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 8, amplitudeUnit: 'px',
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.short, amplitude: 8, amplitudeUnit: 'px', outShare: 0.5,
     says: 'the panel switched to the screen your press asked for',
   },
   /** Active construction tape moves exactly one stripe period per seamless linear cycle. */
@@ -817,7 +808,6 @@ export const MOTIONS = {
     tier: 'ambient', curve: 'linear', duration: 1.6, lengthFrom: 'one stripe period at a slow crawl', loop: true,
     amplitude: TAPE_STRIPE_PX, amplitudeUnit: 'px',
   },
-  /** The streaming-text caret uses a discrete opacity blink; duration covers one full cycle. */
   /** The sleeper's zzz light in sequence, `stagger` apart, and go out together. */
   'character.zzz.plume': {
     tier: 'ambient', curve: 'linear', duration: 2.1, lengthFrom: 'one breath of the sleeper', loop: true,
@@ -830,6 +820,7 @@ export const MOTIONS = {
     lengthFrom: 'the middle of the pieces\' falls, each drawn within a quarter of it so no two land together',
     amplitude: 40, amplitudeUnit: 'px',
   },
+  /** A painted caret's discrete opacity blink; duration covers one full cycle. */
   'panel.says.caret': {
     tier: 'ambient', curve: 'linear', duration: 1, lengthFrom: 'one blink of the caret', loop: true, amplitude: 1, amplitudeUnit: 'opacity',
   },
@@ -838,17 +829,12 @@ export const MOTIONS = {
     tier: 'inform', curve: 'linear', duration: DURATIONS.base,
     says: 'this is the badge the assistant is wearing now',
   },
-  /** Both ticket faces remain mounted while one card rotates between them. */
-  'panel.ticket.flip': {
-    tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
-    says: 'this ticket has another side, and it is the same ticket',
-  },
   /** Construction-tape width advances to the completed fraction of the plan. */
   'panel.tape.fill': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
     says: 'this much of the plan is behind you',
   },
-  /** Receipt statistics count once from zero and decelerate into their final values. */
+  /** A finished job's figures count once from zero and decelerate into their final values. */
   'panel.stat.count': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.slow,
     says: 'this is what the job actually built',

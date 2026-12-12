@@ -33,8 +33,10 @@ import { type CameraTweenHandle } from '../camera/tween';
 import { camera2d } from '../camera/camera-2d';
 import { MISSED_RENDER_CHECK, MissedRenderCheck, viewFrameReader } from './missed-render-check';
 import { watchContextLoss } from '../../shared/gl/context-loss';
+import { StagedArrival, arrivalSteps } from '../../shared/motion/staged-arrival';
+import { STAGED_CAUSE } from '../../../core/commands/events';
 import { TERRAIN_GRID } from '../../../core/game/profile';
-import type { GridId } from '../../../core/grid/grids';
+import { cellSet, type GridId } from '../../../core/grid/grids';
 import { cellsOn } from '../../../core/grid/grid-convert';
 
 // Sprites snap to whole device pixels: at fractional zooms an icon otherwise samples between
@@ -44,6 +46,13 @@ PIXI.settings.ROUND_PIXELS = true;
 // hit-tests through state/object-index. Without its event system Pixi adds no document listeners and
 // keeps no callback on its system ticker, which otherwise requests an animation frame on every frame.
 PIXI.extensions.remove(PIXI.EventSystem);
+// Nor is anything in it an accessible target: the plugin would hear every key press and, on a
+// phone, put a hidden button with an English title on the page. Named by its registration, since
+// the Lite bundle's Pixi carries no such plugin to name.
+PIXI.extensions.remove({
+  name: 'accessibility',
+  type: [PIXI.ExtensionType.RendererPlugin, PIXI.ExtensionType.CanvasRendererPlugin],
+});
 
 /** How long a zoom rests, in ms, before the grid's strokes are drawn again at its own scale. */
 const GRID_SETTLE_MS = 120;
@@ -66,6 +75,8 @@ export class MapRenderer implements ViewSettingsTarget {
   /** The map drawn is a still one (a stand-in, `state/map-stand-in.ts`): the bus's edits and their
    *  flashes belong to the live map, so they leave it as it is. */
   private still = false;
+  /** Work that landed at once and is still arriving on screen. */
+  private readonly arrival = new StagedArrival();
 
   /** Every canvas animation of this view, stepped by its frame loop. */
   private readonly beats = new Beats(() => this.requestRender());
@@ -256,19 +267,31 @@ export class MapRenderer implements ViewSettingsTarget {
       'cells-changed': (data) => {
         if (!this.currentState || this.still) return;
         const cells = cellsOn(data.cells, TERRAIN_GRID);
-        this.baseLayer.redrawCells(cells, this.currentState);
-        this.terrainLayer.redrawCells(cells, this.currentState);
-        this.refreshNumbers(cells);
-        this.requestRender();
+        const show = (staged: boolean): void => {
+          if (!this.currentState) return;
+          this.baseLayer.redrawCells(cells, this.currentState);
+          this.terrainLayer.redrawCells(cells, this.currentState);
+          this.refreshNumbers(cells);
+          if (staged && cells.length > 0) this.overlayLayer.flashCommit([cellSet(TERRAIN_GRID, cells)]);
+          this.requestRender();
+        };
+        // A staged change that moved no terrain shows nothing here, so it takes no turn.
+        if (data.cause === STAGED_CAUSE && cells.length === 0) show(false);
+        else this.arrival.show(data.cause, show);
       },
       'objects-changed': (data) => {
         if (this.still) return;
-        const numbers = this.terrainLayer.isShowingNumbers();
-        const masked = numbers ? this.numberCellsMaskedBy(data.removed ?? [], data.added ?? []) : null;
-        if (data.removed) this.objectLayer.removeObjects(data.removed);
-        if (data.added) this.objectLayer.addObjects(data.added);
-        if (numbers) this.refreshNumbers(masked ?? undefined);
-        this.requestRender();
+        for (const step of arrivalSteps(data)) {
+          this.arrival.show(step.cause, (staged) => {
+            const numbers = this.terrainLayer.isShowingNumbers();
+            const masked = numbers ? this.numberCellsMaskedBy(step.removed ?? [], step.added ?? []) : null;
+            if (step.removed) this.objectLayer.removeObjects(step.removed);
+            if (staged) for (const added of step.added ?? []) this.objectLayer.requestPlop(added.id);
+            if (step.added) this.objectLayer.addObjects(step.added);
+            if (numbers) this.refreshNumbers(masked ?? undefined);
+            this.requestRender();
+          });
+        }
       },
       'validation-failed': (data) => {
         if (this.still) return;
@@ -278,6 +301,7 @@ export class MapRenderer implements ViewSettingsTarget {
       // Latest-wins, so a burst of undos flashes once.
       'history-applied': ({ cells, objects }) => {
         if (this.still) return;
+        this.arrival.land();
         this.overlayLayer.flashCommit(resolveHistoryFlash(cells, objects));
         this.requestRender();
       },
@@ -294,6 +318,7 @@ export class MapRenderer implements ViewSettingsTarget {
   /** `grid` is the grid the cell lines draw on, or null for none; a `still` map takes none of the
    *  bus's edits. */
   initMap(state: GridState, grid: GridId | null, showChunks?: boolean, opts?: { labels?: boolean; still?: boolean }): void {
+    this.arrival.drop();
     this.currentState = state;
     this.still = opts?.still ?? false;
     // Number rasters built so far are the previous map's, which the view settings may rebuild just before a swap.
@@ -426,7 +451,7 @@ export class MapRenderer implements ViewSettingsTarget {
 
   /** The plan-notes layer, drawn whole. */
   drawAnnotations(...args: Parameters<AnnotationLayer['draw']>): void {
-    this.overlayLayer.noteInkScale = args[1].inkScale;
+    this.overlayLayer.setNoteInkScale(args[1].inkScale);
     this.annotationLayer.draw(...args);
   }
 
@@ -541,6 +566,7 @@ export class MapRenderer implements ViewSettingsTarget {
   /** Reveals every culled chunk for a capture, which renders the whole map whatever the camera
    *  shows, after repainting pending edits and road surfaces. Returns the re-cull. */
   private uncullForCapture(): () => void {
+    this.arrival.land();
     this.flushDirtyChunks();
     this.objectLayer.flushRoadRegions();
     const everything = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
@@ -572,6 +598,7 @@ export class MapRenderer implements ViewSettingsTarget {
   /** The live map as `options` describe it (`view/map-capture.ts`). A `complete` capture shows
    *  every layer, hidden ones included, as a saved map holds them. */
   capture(options: MapCaptureOptions = {}): HTMLCanvasElement | null {
+    this.arrival.land();
     const { content = 'map', maxPx = DEFAULT_CAPTURE_PX, grid = false, annotations, rect, tile } = options;
     switch (content) {
       case 'notes': return this.live.annotationsCanvas(maxPx);
@@ -617,6 +644,7 @@ export class MapRenderer implements ViewSettingsTarget {
 
   destroy(): void {
     this.destroyed = true;
+    this.arrival.drop();
     if (this.gridSettle !== null) clearTimeout(this.gridSettle);
     this.beats.clear();
     this.loupeRegion?.release();

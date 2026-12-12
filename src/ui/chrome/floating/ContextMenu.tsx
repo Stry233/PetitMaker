@@ -26,7 +26,7 @@ import { roleFont } from '../../design/text-weight';
 import { MoveIcon, MultiSelectIcon, PasteIcon, PickIcon, RotateIcon, TrashIcon } from '../../primitives/line-glyphs';
 import { cellAtScreen } from '../../../editor/editing/clipboard';
 import { pasteOffered } from '../../../state/clipboard';
-import { Thumb } from './SelectionCard';
+import { Thumb } from './card-plate';
 import { FloatMenu } from '../../primitives/FloatMenu';
 import type { HelpPageId } from '../../../editor/help/page-schema';
 import { ROTATIONS, type Rotation } from '../../../core/model/types';

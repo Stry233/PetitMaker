@@ -5,9 +5,10 @@
   "name": {
     "en": "Simple Brick Path",
     "zh": "朴素砖路",
-    "ja": "素朴なタイルの道",
+    "ja": "素朴なレンガの道",
+    "ko": "소박한 벽돌 길",
     "ru": "Простая кирпичная дорога",
-    "th": "ทางเดินอิฐเรียบง่าย",
+    "th": "ทางอิฐเรียบง่าย",
     "id": "Simple Brick Path",
     "fr": "Chemin simple en briques"
   },
@@ -46,5 +47,13 @@
         }
       }
     ]
+  },
+  "aliases": [
+    "素朴なタイルの道",
+    "ทางเดินอิฐเรียบง่าย"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

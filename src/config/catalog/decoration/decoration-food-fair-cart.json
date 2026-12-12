@@ -5,6 +5,7 @@
     "en": "Food Fair Cart",
     "zh": "美食展推车",
     "ja": "フードフェアのワゴン",
+    "ko": "푸드 페어 카트",
     "ru": "Тележка гастрофестиваля",
     "fr": "Chariot foire gourmande",
     "th": "รถเข็นงานมหกรรมอาหาร",
@@ -13,7 +14,7 @@
   "icon": "decoration-food-fair-cart",
   "width": 1,
   "height": 1,
-  "loadValue": 257.7,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "stall",
     "series": "food-fair"
+  },
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

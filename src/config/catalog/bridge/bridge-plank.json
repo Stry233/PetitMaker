@@ -5,6 +5,7 @@
     "en": "Simple Wooden Bridge",
     "zh": "简木板桥",
     "ja": "木製の橋",
+    "ko": "심플 원목 판자 다리",
     "ru": "Простой деревянный мост",
     "th": "สะพานไม้เรียบง่าย",
     "id": "Simple Wooden Bridge",
@@ -19,7 +20,7 @@
   "iconColor": "#a4795e",
   "width": 1,
   "height": 1,
-  "loadValue": 128.4,
+  "loadValue": 150,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

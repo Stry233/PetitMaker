@@ -5,6 +5,7 @@
     "en": "Teal Mooncycle Rose",
     "zh": "青月季",
     "ja": "水色のコウシンバラ",
+    "ko": "푸른 월계화",
     "ru": "Бирюзовая чайная роза",
     "th": "กุหลาบจันทราสีเขียวอมฟ้า",
     "id": "Teal Mooncycle Rose",
@@ -33,6 +34,10 @@
   "plant": {
     "species": "flower-rose",
     "colorFamily": "cyan"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

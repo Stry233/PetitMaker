@@ -30,7 +30,7 @@ import type { FlipAxes } from '../../../../tools/objects';
 import { isMotionReduced } from '../../../../platform/channels/motion-state';
 import { ribbonStrips } from '../../geometry/ink-path';
 import { RoadSurfaces3D } from '../road-surfaces';
-import { roadGhost } from '../../../shared/road/region-cache';
+import { RoadGhostFrame } from '../../../shared/road/region-cache';
 import { clipMeshToRects, type GroundRect } from '../../geometry/mesh-clip';
 import type { RoadLookup } from '../../../../core/model/road-lookup';
 import { roadLookup } from '../../../../state/object-index';
@@ -64,8 +64,6 @@ const NO_GEOMETRY = new THREE.BufferGeometry();
 const NO_LAYERS: ReadonlySet<number> = new Set();
 /** The id a ghost body's object takes, which no object on the map has. */
 const GHOST_ID = '__ghost__';
-/** Never written: an empty road ghost's objects. */
-const NO_OBJECTS = new Map<string, PlacedObject>();
 
 /** A placement ghost as the object it would place, under `id`, which no object on the map has. */
 function ghostObject({ catalogId, x, y, rotation, elevation, spanLength }: PlacementGhost, id: string): PlacedObject {
@@ -237,6 +235,9 @@ export class PlacementGhost3D {
   private roadGhostVersion = 0;
   /** The lookup the last road ghost's surfaces read. */
   private roadLookup: RoadLookup | undefined;
+  private readonly roadFrame = new RoadGhostFrame();
+  /** Where the last road ghost's frame stands on the map, in cells. */
+  private roadOrigin = { x: 0, y: 0 };
   /** The cells the last road ghost's surfaces are cut to: its own tiles and those it joins. */
   private roadCells: { own: GroundRect[]; beside: GroundRect[] } = { own: [], beside: [] };
 
@@ -291,9 +292,7 @@ export class PlacementGhost3D {
       mesh.geometry.dispose();
       setBodyGeometry(mesh, NO_GEOMETRY);
     }
-    for (const roads of Object.values(this.roads)) {
-      roads.rebuild(undefined, { ...this.host.state(), objects: NO_OBJECTS, objectsVersion: --this.roadGhostVersion });
-    }
+    for (const roads of Object.values(this.roads)) roads.clear();
     for (const mesh of this.outline) {
       this.host.group.remove(mesh);
       mesh.geometry.dispose();
@@ -367,6 +366,7 @@ export class PlacementGhost3D {
       maxAnisotropy: () => 1, disposed: () => false, requestRender: () => this.host.requestRender(),
       rebuildOwed: () => this.host.requestRender(),
       roads: (state) => this.roadLookup ?? roadLookup(state),
+      origin: () => this.roadOrigin,
       ...(key === 'valid' ? {} : { clip: (mesh: MeshData) => clipMeshToRects(mesh, key === 'refused' ? this.roadCells.own : this.roadCells.beside) }),
       paint: (mat) => {
         mat.opacity = GHOST_LOOK.opacity;
@@ -378,8 +378,9 @@ export class PlacementGhost3D {
   /** The road tiles through the road surfaces the map draws, joined to the roads beside them; a
    *  refused ghost tints only its own tiles. */
   private paintRoads(live: GridState, tiles: readonly PlacedObject[], valid: boolean): void {
-    const ghost = roadGhost(live, tiles, --this.roadGhostVersion);
+    const ghost = this.roadFrame.ghost(live, tiles, --this.roadGhostVersion);
     this.roadLookup = ghost.roads;
+    this.roadOrigin = ghost.origin;
     if (valid) { this.roadSurfaces('valid').rebuild(undefined, ghost.state); return; }
     const { width, height } = live.template;
     const rect = (o: PlacedObject): GroundRect => {

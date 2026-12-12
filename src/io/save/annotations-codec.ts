@@ -3,7 +3,7 @@
 import { clampBrushSize } from '../../state/editing/edit-mode';
 import { CUSTOM_TAG_MAX, HALVES, ZONE_CELL_MAX, admitTagText, generateAnnotationId, isCustomTagId, isMeasureSpan, zoneCellsOnGrid, type AnnotationsState, type CustomTag, type CustomTagId, type MapAnnotation, type NoteTag } from '../../core/model/annotations';
 import { HALF_GRID } from '../../core/game/profile';
-import { ID_MAX_LENGTH } from '../../core/base/guards';
+import { ID_MAX_LENGTH, isValidId } from '../../core/base/guards';
 import { ANNOTATION_COLORS } from '../../config/annotation-palette';
 import { isTagId } from '../../config/annotation-tags';
 import type { MacroCoord } from '../../core/model/types';
@@ -63,7 +63,7 @@ function decodeCustomTags(raw: unknown): { tags: CustomTag[]; alias: Map<string,
 function decodeAnnotation(raw: unknown, tagOf: (v: unknown) => NoteTag | null): MapAnnotation | null {
   if (!raw || typeof raw !== 'object') return null;
   const n = raw as Record<string, unknown>;
-  const id = typeof n.id === 'string' && n.id ? n.id.slice(0, 40) : generateAnnotationId();
+  const id = isValidId(n.id) ? n.id : generateAnnotationId();
   const color = typeof n.color === 'string' && HEX_COLOR.test(n.color) ? n.color : ANNOTATION_COLORS[0]!;
   if (n.kind === 'zone') {
     if (!Array.isArray(n.cells)) return null;

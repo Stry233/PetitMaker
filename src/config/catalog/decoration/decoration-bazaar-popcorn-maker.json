@@ -5,6 +5,7 @@
     "en": "Bazaar Popcorn Maker",
     "zh": "星空街爆米花机",
     "ja": "マーケットのポップコーンマシン",
+    "ko": "별하늘 바자 팝콘 메이커",
     "ru": "Автомат с попкорном с Галактического базара",
     "fr": "Machine à pop-corn bazar",
     "th": "เครื่องทำป๊อปคอร์นห้วงดารา",
@@ -13,7 +14,7 @@
   "icon": "decoration-bazaar-popcorn-maker",
   "width": 1,
   "height": 1,
-  "loadValue": 240,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "stall",
     "series": "bazaar"
+  },
+  "shopPrice": {
+    "amount": 180,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "blue"

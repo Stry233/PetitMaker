@@ -128,7 +128,7 @@ export const BUILD_PAGES: readonly HelpPage[] = [
     sections: [
       { kind: 'prose', anchor: 'select-click', titleKey: 'help.select.click_t', bodyKeys: ['help.select.click_b1'] },
       { kind: 'prose', anchor: 'select-pick', titleKey: 'help.select.pick_t', bodyKeys: ['help.select.pick_b1'] },
-      { kind: 'prose', anchor: 'select-multi', titleKey: 'help.select.multi_t', bodyKeys: ['help.select.multi_b1'] },
+      { kind: 'prose', anchor: 'select-multi', titleKey: 'help.select.multi_t', bodyKeys: ['help.select.multi_b1', 'help.select.multi_b2'] },
       { kind: 'prose', anchor: 'select-group', titleKey: 'help.select.group_t', bodyKeys: ['help.select.group_b1', 'help.select.move3d_b1'] },
       { kind: 'prose', anchor: 'select-kinds', titleKey: 'help.select.kinds_t', bodyKeys: ['help.select.kinds_b1'] },
       { kind: 'prose', anchor: 'select-rotate', titleKey: 'help.select.rotate_t', bodyKeys: ['help.select.rotate_b1'] },

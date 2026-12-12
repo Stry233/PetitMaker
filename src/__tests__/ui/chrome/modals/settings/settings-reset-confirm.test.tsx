@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SettingsModal } from '../../../../../ui/chrome/modals/settings/SettingsModal';
-import { I18nProvider } from '../../../../../i18n/context';
+import { I18nProvider, translateFor } from '../../../../../i18n/context';
 
 vi.mock('../../../../../io/storage/local-reset', () => ({ resetAllLocalData: vi.fn(() => new Promise(() => {})) }));
 import { resetAllLocalData } from '../../../../../io/storage/local-reset';
@@ -39,7 +39,7 @@ describe('SettingsModal — erase-confirm dialog', () => {
     renderModal();
     fireEvent.click(screen.getByText('Erase & restart…'));
     expect(screen.getByRole('dialog', { name: 'Erase local data?' })).toBeTruthy();
-    expect(screen.getByText(/Removes everything this app stored/)).toBeTruthy();
+    expect(screen.getByText(translateFor('en', 'modal.settings_reset_warn'))).toBeTruthy();
     expect(screen.getByText('Cancel')).toBeTruthy();
     expect(screen.getByText('Erase everything')).toBeTruthy();
     // Layout stability: the opener never vanishes from the meta row.
@@ -68,7 +68,7 @@ describe('SettingsModal — erase-confirm dialog', () => {
   it('reopening Settings after a close starts with the dialog closed (open toggled false→true)', async () => {
     const { rerender } = renderModal();
     fireEvent.click(screen.getByText('Erase & restart…'));
-    expect(screen.getByText(/Removes everything this app stored/)).toBeTruthy();
+    expect(screen.getByText(translateFor('en', 'modal.settings_reset_warn'))).toBeTruthy();
 
     rerender(<I18nProvider><SettingsModal open={false} onClose={() => {}} /></I18nProvider>);
     rerender(<I18nProvider><SettingsModal open onClose={() => {}} /></I18nProvider>);

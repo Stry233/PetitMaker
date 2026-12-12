@@ -4,10 +4,11 @@
   "name": {
     "en": "Art Studio Landscape Easel",
     "zh": "画室风光画架",
-    "ja": "アトリエの風景イーゼル",
+    "ja": "アトリエの風景画イーゼル",
+    "ko": "화실 풍경 이젤",
     "ru": "Мольберт с пейзажем «Арт-студия»",
     "fr": "Chevalet de paysage d'atelier",
-    "th": "ขาตั้งวาดภาพทิวทัศน์ห้องวาดภาพ",
+    "th": "ขาตั้งรูปทิวทัศน์ห้องวาดภาพ",
     "id": "Art Studio Landscape Easel"
   },
   "icon": "decoration-art-studio-landscape-easel",
@@ -37,6 +38,10 @@
     "part": "ornament",
     "series": "art-studio"
   },
+  "aliases": [
+    "アトリエの風景イーゼル",
+    "ขาตั้งวาดภาพทิวทัศน์ห้องวาดภาพ"
+  ],
   "mainColors": [
     "orange"
   ],

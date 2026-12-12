@@ -6,7 +6,7 @@ import { createDefaultRegistry } from '../../../rules';
 import { TerrainType } from '../../../core/model/types';
 import { type EditorEvents } from '../../../state/editing/events';
 import { makeState, setTerrain } from '../../_support/map-state';
-import { executeToolCall, wireSchemas, type AgentToolDeps } from '../../../agent/tools';
+import { executeToolCall, roleToolNames, type AgentToolDeps } from '../../../agent/tools';
 import { createExecutor } from '../../../state/executor';
 import { detectWaterfalls } from '../../../core/domain/terrain/waterfall-geometry';
 
@@ -31,9 +31,9 @@ describe('waterfalls', () => {
     expect(detectWaterfalls(w.state).length).toBeGreaterThan(0);
   });
 
-  spec('ASST-40', 'a helper and a district lead are given the tool that makes them', () => {
+  spec('ASST-40', 'a helper and a district lead reach the tool that makes them, called on its own or from a step of several', () => {
     for (const seat of [{ subagent: true }, { district: true }] as const) {
-      expect(wireSchemas(seat).map((t) => t.name), JSON.stringify(seat)).toContain('carve_river');
+      expect(roleToolNames(seat), JSON.stringify(seat)).toContain('carve_river');
     }
   });
 });

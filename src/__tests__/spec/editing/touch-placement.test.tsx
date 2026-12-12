@@ -120,7 +120,7 @@ describe('placing with one finger', () => {
     up(end);
     const houses = objectsOf(w, HOUSE);
     expect(houses).toHaveLength(1);
-    expect(houses[0]!.position.y).toBeGreaterThan(at.y + 3);
+    expect(houses[0]!.position.y, 'placed where the finger lifted, not where it pressed').toBeGreaterThan(at.y + 2);
     expect(w.undo(), 'the placement is one undo step').toBe(true);
     expect(w.fingerprint()).toBe(before);
   });

@@ -3,7 +3,7 @@
  * Tween entries receive their declared duration; spring entries retain their physics configuration.
  */
 import type { MotionProps, TargetAndTransition, Transition } from 'framer-motion';
-import { CSS_CURVES, cssBezier, flingAt, isTween, scaleRest, type CurveId } from './curves';
+import { BOUNCY_CSS_SECONDS, CSS_CURVES, STIFF_CSS_SECONDS, cssBezier, flingAt, isTween, scaleRest, type CurveId } from './curves';
 import { CURVES, MOTIONS, type Motion, type MotionId } from './registry';
 
 /** Every entry as the declared shape, which the `as const` table narrows past its optional fields. */
@@ -161,6 +161,13 @@ export function cssMotion(id: MotionId, properties: readonly string[], reduced: 
   if (reduced) return 'none';
   const curve = CSS_CURVES[curveOf(id)];
   return properties.map((p) => `${p} ${seconds(id)}s ${curve}`).join(', ');
+}
+
+/** `cssMotion` for a page no script of the app's drives, where a spring runs as its CSS curve. */
+export function cssMotionUnscripted(id: MotionId, properties: readonly string[]): string {
+  const curve = curveOf(id);
+  const length = curve === 'bouncy' ? BOUNCY_CSS_SECONDS : curve === 'stiff' ? STIFF_CSS_SECONDS : seconds(id);
+  return properties.map((p) => `${p} ${length}s ${CSS_CURVES[curve]}`).join(', ');
 }
 
 export function staggerDelay(id: MotionId, index: number): number {

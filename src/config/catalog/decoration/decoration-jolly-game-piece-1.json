@@ -2,13 +2,14 @@
   "id": "decoration-jolly-game-piece-1",
   "category": "decoration",
   "name": {
-    "en": "Jolly Game Piece 1",
+    "en": "Jolly Game Piece No. 1",
     "zh": "戏游棋子1号",
-    "ja": "ゲームのコマ1号",
+    "ja": "ゲームの駒・1",
+    "ko": "놀이 체스 말 1호",
     "ru": "Игровая фигура №1",
     "fr": "Pièce de jeu n°1",
     "th": "เกมหมากหรรษา 1",
-    "id": "Jolly Game Piece 1"
+    "id": "Jolly Game Piece No. 1"
   },
   "icon": "decoration-jolly-game-piece-1",
   "width": 1,
@@ -35,6 +36,14 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "aliases": [
+    "Jolly Game Piece 1",
+    "ゲームのコマ1号"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

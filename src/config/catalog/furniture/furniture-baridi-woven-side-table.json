@@ -5,8 +5,9 @@
     "en": "Baridi Woven Side Table",
     "zh": "凉草编织边几",
     "ja": "バリディのサイドテーブル",
+    "ko": "서늘풀 사이드 테이블",
     "ru": "Плетёный приставной столик «Бариди»",
-    "fr": "Guéridon baridi",
+    "fr": "Guéridon tressé baridi",
     "th": "โต๊ะสานจากหญ้าบาริดิ",
     "id": "Baridi Woven Side Table"
   },
@@ -41,6 +42,9 @@
     "part": "low-table",
     "series": "baridi"
   },
+  "aliases": [
+    "Guéridon baridi"
+  ],
   "mainColors": [
     "brown",
     "orange"

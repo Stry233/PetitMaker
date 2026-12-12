@@ -5,6 +5,7 @@
     "en": "Fluorite Wilds House (Rebella)",
     "zh": "萤石旷野小屋（热贝尔）",
     "ja": "フローライトの荒野の家（リベーラ）",
+    "ko": "형석 광야 오두막 (리벨라)",
     "ru": "Флюоритовый домик (Ребелла)",
     "th": "บ้านหินฟลูออไรต์กลางทุ่ง (เรเบลล่า)",
     "id": "Fluorite Wilds House (Rebella)",
@@ -15,8 +16,8 @@
     "blue"
   ],
   "icon": "building-fluorite-cabin",
-  "width": 5,
-  "height": 4,
+  "width": 4,
+  "height": 5,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,

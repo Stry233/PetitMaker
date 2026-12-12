@@ -5,8 +5,9 @@
     "en": "Leisurely Pause Octagonal Well",
     "zh": "得闲八角水井",
     "ja": "閑暇の八角井戸",
+    "ko": "한가로이 팔각 우물",
     "ru": "Восьмиугольный колодец «Блаженная нега»",
-    "fr": "Puits octogonal Loisirs paisibles",
+    "fr": "Puits octogonal loisirs paisibles",
     "th": "บ่อน้ำแปดเหลี่ยมยามว่าง",
     "id": "Leisurely Pause Octagonal Well"
   },
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "fountain",
     "series": "leisurely-pause"
+  },
+  "shopPrice": {
+    "amount": 440,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

@@ -5,6 +5,7 @@
     "en": "Wooden Crossroads Signpost",
     "zh": "木纹交汇路牌",
     "ja": "木製の道しるべ",
+    "ko": "나무 무늬 교차로 표지판",
     "ru": "Деревянный указатель перекрёстка",
     "fr": "Panneau de croisement en bois",
     "th": "ป้ายบอกทางแยกลายไม้",
@@ -13,7 +14,7 @@
   "icon": "decoration-wooden-crossroads-signpost",
   "width": 1,
   "height": 1,
-  "loadValue": 130.5,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "sign"
+  },
+  "shopPrice": {
+    "amount": 500,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

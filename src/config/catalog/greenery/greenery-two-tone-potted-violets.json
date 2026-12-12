@@ -2,18 +2,19 @@
   "id": "greenery-two-tone-potted-violets",
   "category": "greenery",
   "name": {
-    "en": "Two-Tone Potted Violets",
+    "en": "Two-Tone Potted Stocks",
     "zh": "双色紫罗兰盆栽",
-    "ja": "2色のスミレの鉢植え",
+    "ja": "2色のストックの鉢植え",
+    "ko": "투톤 제비꽃 화분",
     "ru": "Двухцветная композиция из фиалок",
     "fr": "Pot de violettes deux couleurs",
     "th": "กระถางไวโอเล็ตสองสี",
-    "id": "Two-Tone Potted Violet"
+    "id": "Two-Tone Potted Stocks"
   },
   "icon": "greenery-two-tone-potted-violets",
   "width": 1,
   "height": 1,
-  "loadValue": 114,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,11 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "Two-Tone Potted Violets",
+    "2色のスミレの鉢植え",
+    "Two-Tone Potted Violet"
+  ],
   "mainColors": [
     "pink"
   ],

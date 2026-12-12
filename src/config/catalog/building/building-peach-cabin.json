@@ -5,6 +5,7 @@
     "en": "Peach Tassel House (Manna)",
     "zh": "桃穗侠舍小屋（蛮蛮）",
     "ja": "桃林義侠の家（マーナ）",
+    "ko": "도화협사 오두막 (만만)",
     "ru": "Домик персикового воина (Манна)",
     "th": "บ้านจอมยุทธ์รวงท้อ (แมนนา)",
     "id": "Peach Tassel House (Manna)",
@@ -15,8 +16,8 @@
     "yellow"
   ],
   "icon": "building-peach-cabin",
-  "width": 5,
-  "height": 4,
+  "width": 4,
+  "height": 5,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,

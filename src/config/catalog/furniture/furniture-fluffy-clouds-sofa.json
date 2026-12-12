@@ -5,6 +5,7 @@
     "en": "Fluffy Clouds Sofa",
     "zh": "毛绒天空沙发",
     "ja": "ふわもこ天空のソファ",
+    "ko": "포근구름 소파",
     "ru": "Диван «Пушистое облачко»",
     "fr": "Canapé nuages douillets",
     "th": "โซฟาปุยเมฆ",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "bench",
     "series": "fluffy-clouds"
+  },
+  "shopPrice": {
+    "amount": 640,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

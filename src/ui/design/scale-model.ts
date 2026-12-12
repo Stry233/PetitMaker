@@ -34,7 +34,8 @@ export const MIN_UI_ROOM = { w: 700, h: 525 } as const;
 export type DockAxis = 'x' | 'y';
 
 /** The strip a dock has taken out of the viewport: on `x` its width in reference px (the fit's
- *  widening), on `y` its height in css px, taken off the window's height. A size of 0 is none. */
+ *  widening), on `y` its height in css px, taken off the room above it and never off the fit. A size
+ *  of 0 is none. */
 export interface DockRef { axis: DockAxis; size: number }
 
 export const NO_DOCK: DockRef = { axis: 'x', size: 0 };
@@ -56,9 +57,16 @@ export interface ScaleView {
   room: ArrangementRoom | null;
 }
 
-/** The window the interface fits into beside a dock, and the reference widening a side dock costs. */
+/** The room the interface is laid out in beside a dock, and the reference widening a side dock costs. */
 export function besideDock(vw: number, vh: number, dock: DockRef): { vw: number; vh: number; widen: number } {
   return dock.axis === 'x' ? { vw, vh, widen: dock.size } : { vw, vh: Math.max(0, vh - dock.size), widen: 0 };
+}
+
+/** What a dock costs the fit, in reference px of widening: a side dock its width, so the interface and
+ *  the strip fit the window at one factor; a bottom dock nothing, since its depth is the user's to drag
+ *  (UI-32) and only divides the window's height, so nothing drawn changes size with it. */
+function fitWidening(dock: DockRef): number {
+  return dock.axis === 'x' ? dock.size : 0;
 }
 
 /**
@@ -92,18 +100,19 @@ function arrangementCap(vw: number, vh: number, widen: number, upright: boolean,
 function touchLineOf(view: ScaleView): number {
   const line = TOUCH_LINE * view.uiZoom;
   if (!view.room) return line;
-  const { vw, vh, widen } = besideDock(view.vw, view.vh, view.dock);
-  return Math.min(line, arrangementCap(vw, vh, widen, view.upright, view.room));
+  return Math.min(line, arrangementCap(view.vw, view.vh, fitWidening(view.dock), view.upright, view.room));
 }
 
 /**
  * The one scale, in chrome terms: the fit times the UI zoom within the workspace minimum, an upright
  * PC window fitting by its height alone. Touch mode keeps the reference fit in both arrangements, stays
  * on or over the touch line and bounds the whole by the arrangement's room, so every step of the UI
- * zoom changes every surface alike until the room stops them all together.
+ * zoom changes every surface alike until the room stops them all together. The window is the whole
+ * one whatever a bottom dock takes of its height (`fitWidening`).
  */
 export function uiScaleOf(view: ScaleView): number {
-  const { vw, vh, widen } = besideDock(view.vw, view.vh, view.dock);
+  const { vw, vh } = view;
+  const widen = fitWidening(view.dock);
   if (!view.touch) return fittedUiScale(vw, vh, view.uiZoom, widen, view.upright);
   const fitted = fittedUiScale(vw, vh, view.uiZoom, widen);
   const capped = view.room ? Math.min(fitted, arrangementCap(vw, vh, widen, view.upright, view.room)) : fitted;

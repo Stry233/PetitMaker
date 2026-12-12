@@ -5,6 +5,7 @@
     "en": "Gray Coffee Cup",
     "zh": "灰色咖啡杯",
     "ja": "グレーのコーヒーカップ",
+    "ko": "그레이 커피잔",
     "ru": "Серая кофейная кружка",
     "fr": "Tasse à café grise",
     "th": "แก้วกาแฟสีเทา",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 120,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

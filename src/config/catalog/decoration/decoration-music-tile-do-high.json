@@ -5,10 +5,11 @@
     "en": "Music Tile: Do (High)",
     "zh": "音乐地砖高音哆",
     "ja": "音楽タイル・高いド",
+    "ko": "뮤직 타일·높은 도",
     "ru": "Музыкальная плитка «Верхнее До»",
     "fr": "Dalle musicale : Do aigu",
-    "th": "กระเบื้องดนตรี โดเสียงสูง",
-    "id": "Music Tile: High Do"
+    "th": "กระเบื้องดนตรี: โดเสียงสูง",
+    "id": "Music Tile: Do (High)"
   },
   "icon": "decoration-music-tile-do-high",
   "width": 1,
@@ -37,6 +38,10 @@
     "part": "play",
     "series": "music-tiles"
   },
+  "aliases": [
+    "กระเบื้องดนตรี โดเสียงสูง",
+    "Music Tile: High Do"
+  ],
   "mainColors": [
     "pink"
   ]

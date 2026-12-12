@@ -5,8 +5,9 @@
     "en": "Winter Plum Crane Incense Burner",
     "zh": "不知寒梅鹤香炉",
     "ja": "雪中寒梅のツル型香炉",
+    "ko": "겨울매화 학 향로",
     "ru": "Курильница «Журавль и слива»",
-    "fr": "Encensoir en forme de grue prune d'hiver",
+    "fr": "Encensoir en forme de grue prunier d'hiver",
     "th": "กระถางธูปกระเรียนดอกเหมยท้าลมหนาว",
     "id": "Winter Plum Crane Incense Burner"
   },
@@ -37,6 +38,9 @@
     "part": "ornament",
     "series": "winter-plum"
   },
+  "aliases": [
+    "Encensoir en forme de grue prune d'hiver"
+  ],
   "mainColors": [
     "brown"
   ]

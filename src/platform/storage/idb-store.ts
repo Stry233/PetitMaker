@@ -4,7 +4,15 @@
  * an operation past the deadline has not answered yet. Only IndexedDB missing, an open that errors or
  * stays blocked past the deadline, or the work's own error or abort (a full disk among them) fails one.
  * No failed open or closed connection is kept: the next operation opens afresh, under its own deadline.
+ * Once a local data reset closed storage (`storage-gate.ts`) no database is opened, so none it deleted is made again.
  */
+import { storageOpen } from './storage-gate';
+
+/** How deleting a database ended: `deleted` once the browser completed it, which a browser without
+ *  IndexedDB reads as too, since it holds nothing; `failed` when the browser refused it; `unfinished`
+ *  when it had not completed by the deadline, as a rule behind a connection another tab still holds.
+ *  An unfinished deletion may still complete later, and a later one then answers `deleted`. */
+export type IdbRemoval = 'deleted' | 'failed' | 'unfinished';
 
 /** An operation's part on the open database: it passes its result to `done`, or calls `fail`. */
 type IdbWork<T> = (db: IDBDatabase, done: (value: T) => void, fail: () => void) => void;
@@ -16,8 +24,8 @@ interface IdbStore {
   /** `run` for a caller with an answer of its own: `fallback` where `run` rejects, and also when the
    *  work, once the database is open, has not answered by the deadline, which leaves it running. */
   settle<T>(work: IdbWork<T>, fallback: T): Promise<T>;
-  /** Closes this page's connection and deletes the database, resolving on completion, failure or the deadline. */
-  remove(): Promise<void>;
+  /** Closes this page's connection and deletes the database, and says how that ended. */
+  remove(): Promise<IdbRemoval>;
 }
 
 /** An open connection, and `drop`, which stops sharing it so the next operation opens afresh. */
@@ -36,7 +44,7 @@ export function idbStore(name: string, store: string, deadlineMs: number): IdbSt
     if (opening) return opening;
     const mine = new Promise<Connection | null>((resolve) => {
       const f = idb();
-      if (!f) { resolve(null); return; }
+      if (!f || !storageOpen()) { resolve(null); return; }
       let blocked: ReturnType<typeof setTimeout> | undefined;
       let gaveUp = false;
       try {
@@ -86,13 +94,18 @@ export function idbStore(name: string, store: string, deadlineMs: number): IdbSt
       const f = idb();
       const was = opening;
       opening = null;
-      if (!f) return Promise.resolve();
+      if (!f) return Promise.resolve('deleted');
       return (was ?? Promise.resolve(null)).then((conn) => {
         conn?.db.close();
-        return new Promise<void>((resolve) => {
-          const timer = setTimeout(resolve, deadlineMs);
-          const req = f.deleteDatabase(name);
-          req.onsuccess = req.onerror = req.onblocked = () => { clearTimeout(timer); resolve(); };
+        return new Promise<IdbRemoval>((resolve) => {
+          const timer = setTimeout(() => resolve('unfinished'), deadlineMs);
+          const end = (how: IdbRemoval): void => { clearTimeout(timer); resolve(how); };
+          try {
+            // A blocked request is left waiting: it succeeds once the other connection closes.
+            const req = f.deleteDatabase(name);
+            req.onsuccess = () => end('deleted');
+            req.onerror = () => end('failed');
+          } catch { end('failed'); }
         });
       });
     },

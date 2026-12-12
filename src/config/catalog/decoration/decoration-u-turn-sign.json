@@ -4,7 +4,8 @@
   "name": {
     "en": "U-Turn Sign",
     "zh": "掉头路牌",
-    "ja": "Uターン標識",
+    "ja": "Uターンの標識",
+    "ko": "유턴 표지판",
     "ru": "Дорожный знак «Разворот»",
     "fr": "Panneau « Demi-tour »",
     "th": "ป้ายบอกทางกลับรถ",
@@ -13,7 +14,7 @@
   "icon": "decoration-u-turn-sign",
   "width": 1,
   "height": 1,
-  "loadValue": 114,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "Uターン標識"
+  ],
   "mainColors": [
     "white",
     "blue"

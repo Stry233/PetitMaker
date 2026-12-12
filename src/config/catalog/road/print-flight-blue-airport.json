@@ -6,10 +6,11 @@
     "en": "Navy Hangar Decal",
     "zh": "深蓝停机坪印花",
     "ja": "待機マス（藍）",
+    "ko": "딥블루 착륙장 무늬",
     "ru": "Тёмно-синий паттерн «Ангар»",
-    "th": "ลายพิมพ์ลานจอดเครื่องบินสีน้ำเงินเข้ม",
+    "th": "ลายลานจอดยาน (สีน้ำเงินเข้ม)",
     "id": "Deep Blue Hangar Decal",
-    "fr": "Imprimé hangar bleu profond"
+    "fr": "Motif hangar bleu profond"
   },
   "color": "#548da2",
   "width": 1,
@@ -30,5 +31,14 @@
     "kind": "image",
     "image": "print-flight-blue-airport",
     "repeat": 1
+  },
+  "aliases": [
+    "ลายพิมพ์ลานจอดเครื่องบินสีน้ำเงินเข้ม",
+    "Imprimé hangar bleu profond"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

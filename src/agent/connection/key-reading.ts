@@ -13,7 +13,7 @@ import { checkKey, type ListModels } from './model-discovery';
 import { rememberedRoster, rosterKey } from './model-roster';
 import {
   connectionGaps, providerForSavedKey, providerRegion, runnerSettings, useAgentConnection, type AgentConnectionState,
-} from './store';
+} from './connection-store';
 import { createSignal } from '../../core/base/signal';
 
 /** How long typing must rest before a draft key or address is acted on, in ms. */

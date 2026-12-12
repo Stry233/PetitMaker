@@ -22,11 +22,12 @@ import { easingCss, seconds } from '../../design/motion';
 import { visualRect } from '../../design/visual-rect';
 import { clearMapArea } from '../../primitives/map-edge';
 import { useObservedSize } from '../../primitives/use-observed-size';
-import { arrowInset, maxLean, type CalloutArrow } from '../../primitives/callout-shape';
+import type { CalloutArrow } from '../../primitives/callout-shape';
 import type { CalloutAimer } from '../../primitives/CalloutOutline';
 import {
-  arrowAim, cardBoxStyle, holdPlace, placeFittedCard, type Area, type HeldPlace, type ScreenBounds, type ViewportSize,
+  arrowAim, cardArrow, cardBoxStyle, holdPlace, placeFittedCard, type Area, type HeldPlace, type ScreenBounds, type ViewportSize,
 } from './selection-card-layout';
+import { CARD_NAME_MAX, CARD_NAME_MIN } from './card-plate';
 import { selectedGroup } from '../../../state/placed-groups';
 import { groupScreenBox, projectedBox } from './projected-box';
 import { screenAngleOf } from './map-direction';
@@ -87,10 +88,6 @@ export function facingAngle(facing: Rotation, obj: PlacedObject | null, proj: Vi
   const centre = obj && size ? { x: obj.position.x + size.w / 2, y: obj.position.y + size.h / 2 } : null;
   return screenAngleOf(dx, dy, centre, proj);
 }
-
-/** The longest the header's name may run, and the least it shortens to for a narrow map area, in css px. */
-export const TITLE_MAX = 220;
-export const TITLE_MIN = 48;
 
 /** Where a card reads what it is placed against: the selection and its map, the projection, the room
  *  it stands in and when to place it again. The live card reads the store, the active view and the
@@ -171,7 +168,7 @@ export function useSelectionCardPlace(
     const drawn = box.style.visibility !== 'hidden' ? visualRect(header) : null;
     // The header is read with its name at its natural width, so the fit below never feeds on itself.
     const title = header.querySelector<HTMLElement>('[data-card-title]');
-    box.style.setProperty('--title-max', `${TITLE_MAX}px`);
+    box.style.setProperty('--title-max', `${CARD_NAME_MAX}px`);
     const parts = { title: (title?.offsetWidth ?? 0) * z, others: (header.offsetWidth - (title?.offsetWidth ?? 0)) * z };
     const natural = { w: header.offsetWidth * z, h: header.offsetHeight * z, body: (refs.body.current?.offsetHeight ?? 0) * z };
     const next = {
@@ -193,8 +190,8 @@ export function useSelectionCardPlace(
     // The right-hand column narrows the map only level with its own controls, here the header's row;
     // opened details may pass a column's label further up. The name shortens to fit that width.
     const fit = placeFittedCard(bounds, parts, natural, vp,
-      { areaAt, prefer: decision.prefer, titleMin: TITLE_MIN * z, titleMax: TITLE_MAX * z,
-        arrow: { lean: maxLean(arrow) * z, inset: arrowInset(row / 2, arrow) * z } });
+      { areaAt, prefer: decision.prefer, titleMin: CARD_NAME_MIN * z, titleMax: CARD_NAME_MAX * z,
+        arrow: cardArrow(row, arrow, z) });
     const { placement: p, area, size } = fit;
     if (title) {
       box.style.setProperty('--title-max', `${fit.titleCap / z}px`);

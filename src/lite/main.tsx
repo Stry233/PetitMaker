@@ -1,3 +1,5 @@
+import './boot-handoff';
+import './shipped-fonts';
 import { fitToContainer } from '../platform/device/container-fit';
 import { installArtRecovery } from '../platform/async/art-recovery';
 import { APP_FONT_FAMILY } from '../assets/fonts/family';

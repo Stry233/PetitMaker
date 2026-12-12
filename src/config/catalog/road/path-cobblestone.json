@@ -6,8 +6,9 @@
     "en": "Cobblestone Path",
     "zh": "广场石砖路",
     "ja": "広場の石畳の道",
+    "ko": "광장 돌길",
     "ru": "Брусчатая дорога",
-    "th": "ทางปูหินคอบเบิล",
+    "th": "ทางปูหินจัตุรัสคอบเบิล",
     "id": "Cobblestone Path",
     "fr": "Chemin pavé"
   },
@@ -36,5 +37,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางปูหินคอบเบิล"
+  ],
+  "shopPrice": {
+    "amount": 800,
+    "currency": "dough"
   }
 }

@@ -5,11 +5,12 @@
   "name": {
     "en": "Winter Leaf Decal",
     "zh": "安冬之叶印花",
-    "ja": "冬の葉のプリント",
-    "ru": "Принт «Зимние листья»",
-    "th": "ลายพิมพ์ใบไม้ฤดูหนาว",
-    "id": "Stempel Daun Andong",
-    "fr": "Imprimé fleur d'hiver"
+    "ja": "冬の葉のアクセント",
+    "ko": "겨울에 머무는 잎사귀 무늬",
+    "ru": "Паттерн «Зимние листья»",
+    "th": "ลายใบไม้ (ฤดูหนาว)",
+    "id": "Winter Leaf Decal",
+    "fr": "Motif fleur d'hiver"
   },
   "color": "#ac9468",
   "width": 1,
@@ -30,5 +31,12 @@
     "kind": "image",
     "image": "print-leaves-winter",
     "repeat": 1
-  }
+  },
+  "aliases": [
+    "冬の葉のプリント",
+    "Принт «Зимние листья»",
+    "ลายพิมพ์ใบไม้ฤดูหนาว",
+    "Stempel Daun Andong",
+    "Imprimé fleur d'hiver"
+  ]
 }

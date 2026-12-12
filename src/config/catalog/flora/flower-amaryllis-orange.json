@@ -5,6 +5,7 @@
     "en": "Orange Amaryllis",
     "zh": "橘朱顶红",
     "ja": "オレンジのアマリリス",
+    "ko": "주황 아마릴리스",
     "ru": "Оранжевый амариллис",
     "th": "ว่านสี่ทิศสีส้ม",
     "id": "Orange Amaryllis",
@@ -28,6 +29,10 @@
   "plant": {
     "species": "flower-amaryllis",
     "colorFamily": "orange"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

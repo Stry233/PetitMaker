@@ -5,6 +5,7 @@
     "en": "Vintage Red Mailbox",
     "zh": "红色复古邮筒",
     "ja": "レトロな赤いポスト",
+    "ko": "빨간색 레트로 우체통",
     "ru": "Красный почтовый ящик",
     "fr": "Boîte aux lettres rouge vintage",
     "th": "ตู้ไปรษณีย์วินเทจสีแดง",
@@ -13,7 +14,7 @@
   "icon": "decoration-vintage-red-mailbox",
   "width": 1,
   "height": 1,
-  "loadValue": 121.2,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "street-fixture"
+  },
+  "shopPrice": {
+    "amount": 350,
+    "currency": "dough"
   },
   "mainColors": [
     "red"

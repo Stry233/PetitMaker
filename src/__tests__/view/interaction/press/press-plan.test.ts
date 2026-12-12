@@ -8,8 +8,10 @@ import type { BlockRef } from '../../../../state/selection';
 import { toolDeclares } from '../../../../tools/pointer/runtime';
 import type { ToolArming } from '../../../../state/editing/arming';
 import {
-  resolvePress, resolveNavTap, cursorFactsFor, type PressFacts, type PressIntent,
+  resolvePress, resolveNavTap, cursorFactsFor, type PressFacts, type PressIntent, type PressPlan,
 } from '../../../../view/interaction/press/press-plan';
+import { resolvePending } from '../../../../view/interaction/press/pending';
+import { GESTURE_TIMING } from '../../../../platform/input/gesture-timing';
 
 const ARMED = 'tree-apple';
 
@@ -448,6 +450,85 @@ describe('a tool-owned select state answers the modifier as the map select mode 
     expect(remove.ctrlHint).toBe('select-remove');
     expect(cursorFactsFor(annotate({ multiSelectHeld: true })).ctrlHint).toBe('marquee');
     expect(cursorFactsFor(annotate()).ctrlHint).toBeNull();
+  });
+});
+
+describe('a mouse press held still arms the band', () => {
+  const timing = GESTURE_TIMING.pc;
+  const band: PressIntent = { kind: 'band-select', from: { x: 4, y: 5 } };
+  const pan: PressIntent = { kind: 'pan-camera', source: 'left-drag' };
+  /** The arm a drag runs after the press stood still for `stillMs`: the hold arm once the hold time
+   *  ran out before any travel, else the drag arm, as the pointer machine reads the two. */
+  const dragAfter = (p: PressPlan, stillMs: number): readonly PressIntent[] => {
+    const still = resolvePending({ heldMs: stillMs, dx: 0, dy: 0, pointers: 1, released: false, timing });
+    const hold = p.pending ? [] : p.onHold ?? [];
+    return still === 'hold' && hold.length > 0 ? hold : p.onDrag;
+  };
+
+  it('[EDIT-96] on open ground, mountain or water, a drag after the hold time draws the band', () => {
+    for (const over of [{ pick: { x: 4, y: 5 } }, {}]) {
+      const p = resolvePress(facts(over));
+      expect(p.pending).toBeUndefined();
+      expect(dragAfter(p, timing.holdMs)).toEqual([band]);
+    }
+  });
+
+  it('[EDIT-96] a drag before the hold time still pans, and the press acts as it did', () => {
+    const p = resolvePress(facts({ pick: { x: 4, y: 5 } }));
+    expect(dragAfter(p, timing.holdMs - 1)).toEqual([pan]);
+    expect(p.down).toEqual([{ kind: 'pick-cell', cell: { x: 4, y: 5 } }, { kind: 'tool-stroke' }]);
+    expect(p.onDrag).toEqual([pan]);
+    expect(cursorFactsFor(facts({ pick: { x: 4, y: 5 } })).ctrlHint).toBeNull();
+  });
+
+  it('[EDIT-96] an object that cannot be dragged arms the band, selected or not', () => {
+    const plaza = { id: 'plaza', draggable: false, locked: true };
+    expect(dragAfter(resolvePress(facts({ hit: plaza })), timing.holdMs)).toEqual([band]);
+    expect(dragAfter(resolvePress(facts({ hit: plaza, selection: [{ kind: 'object', id: 'plaza' }] })), timing.holdMs)).toEqual([band]);
+  });
+
+  it('[EDIT-96] a hold on an object that can be dragged never arms the band', () => {
+    const tree = { id: 'tree', draggable: true, locked: false };
+    const member: BlockRef = { kind: 'object', id: 'tree' };
+    const unselected = resolvePress(facts({ hit: tree }));
+    expect(unselected.onHold ?? []).toEqual([]);
+    expect(dragAfter(unselected, timing.holdMs)).toEqual([pan]);
+    const selected = resolvePress(facts({ hit: tree, selection: [member] }));
+    expect(selected.onHold ?? []).toEqual([]);
+    expect(dragAfter(selected, timing.holdMs)).toEqual([{ kind: 'move-selection', anchorId: 'tree' }]);
+  });
+
+  it('[EDIT-96] a placed blueprint, a placement just laid and a stand-in keep their drags', () => {
+    const group = { refs: [{ kind: 'object', id: 'tree' }] as BlockRef[], selected: false };
+    for (const over of [{ group }, { group: { ...group, selected: true }, selection: group.refs }, { inPlacement: true }, { lookOnly: true }]) {
+      expect(resolvePress(facts(over)).onHold ?? []).toEqual([]);
+    }
+  });
+
+  it('[EDIT-96] holds no band where the press is the tool\'s own stroke or the modifier already arms one', () => {
+    const outside = [
+      facts({ tool: ToolType.TerrainBrush }),
+      facts({ tool: ToolType.ObjectPlacer, armedPlacement: ARMED }),
+      facts({ tool: ToolType.Annotate, toolSelects: true }),
+      facts({ clickOnlyStroke: true, tool: ToolType.TerrainBrush }),
+      facts({ multiSelectHeld: true }),
+      facts({ panDragHeld: true }),
+      facts({ selectingRegion: true }),
+    ];
+    for (const f of outside) expect(resolvePress(f).onHold ?? []).toEqual([]);
+  });
+
+  it('[EDIT-96] a finger and a pen keep their own hold: a menu on an object, nothing on open map', () => {
+    const tree = { id: 'tree', draggable: true, locked: false };
+    const onGround = resolvePress(facts({ inputMode: 'touch', pick: { x: 4, y: 5 } }));
+    expect(onGround.pending).toBe(true);
+    expect(onGround.onHold).toEqual([]);
+    expect(onGround.onDrag).toEqual([pan]);
+    expect(dragAfter(onGround, GESTURE_TIMING.touch.holdMs)).toEqual([pan]);
+    const onObject = resolvePress(facts({ inputMode: 'touch', hit: tree }));
+    expect(onObject.onHold).toEqual([{ kind: 'context-menu', block: { kind: 'object', id: 'tree' } }]);
+    const onFixed = resolvePress(facts({ inputMode: 'touch', hit: { id: 'plaza', draggable: false, locked: true } }));
+    expect(onFixed.onHold).toEqual([{ kind: 'context-menu', block: { kind: 'object', id: 'plaza' } }]);
   });
 });
 

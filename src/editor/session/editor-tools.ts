@@ -13,6 +13,7 @@ import { getActiveView, registerToolManager } from '../../view/active-view';
 import type { GridState } from '../../core/model/types';
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import { useEditorStore, type EditorStore } from '../../state/store';
+import { editsInFlight } from '../../state/edits-in-flight';
 import { activeToolOf, brushSizeOf, contentTypeOf, designModeOf } from '../../state/editing/edit-mode';
 import { editorToolWiring } from './tool-wiring';
 import { poolAvailable, warmPool } from '../../tools/generation/run';
@@ -40,6 +41,8 @@ export function startEditorTools(): () => void {
   let map: GridState | null = null;
   let executor: CommandExecutor | null = null;
   let arming: ArmingKey | null = null;
+  /** Ends the live executor's watch of the edits still landing on its map. */
+  let unwatch: (() => void) | null = null;
 
   const announce = (): void => {
     const s = useEditorStore.getState();
@@ -56,9 +59,13 @@ export function startEditorTools(): () => void {
       arming = nextArming;
       tools = null;
       outgoing?.retire();
+      unwatch?.();
+      unwatch = null;
       if (map && executor) {
         // The manager registers the full default tool set in its constructor.
         tools = new ToolManager(getActiveView(), executor, map, editorToolWiring());
+        // A press that can still change the live map, a card carried to it and a build landing on it hold its strokes open.
+        unwatch = executor.watchGesture(() => editsInFlight());
         tools.syncArming();
       }
       registerToolManager(tools);
@@ -83,6 +90,8 @@ export function startEditorTools(): () => void {
     map = null;
     executor = null;
     outgoing?.retire();
+    unwatch?.();
+    unwatch = null;
     registerToolManager(null);
   };
 }

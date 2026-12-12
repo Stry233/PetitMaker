@@ -8,7 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEndpointReading } from '../../../agent/connection/endpoint-reading';
 import { IDLE_MS } from '../../../agent/connection/key-reading';
 import { forgetRosters } from '../../../agent/connection/model-roster';
-import { __resetAgentConnection, useAgentConnection } from '../../../agent/connection/store';
+import { __resetAgentConnection, connectionStamp, runnerSettings, useAgentConnection } from '../../../agent/connection/connection-store';
+import { repairStanding } from '../../../agent/core/view/repair-policy';
 
 const connection = () => useAgentConnection.getState();
 const settled = () => vi.advanceTimersByTimeAsync(0);
@@ -139,6 +140,46 @@ describe('a custom endpoint\'s address', () => {
     expect(listModels).toHaveBeenCalledTimes(asked);
     made.edit('not an address either');
     expect(made.get().bad, 'typing clears the refusal').toBe(false);
+  });
+
+  it('[ASST-86] reads an endpoint that refused the page as fixed once a check of the same address is answered, and as owed until then', async () => {
+    /** What the server does with the page's request: refuse it, stay silent, answer with no list, or list. */
+    let server: 'refuses' | 'silent' | 'no-list' | 'lists' = 'refuses';
+    const listModels = vi.fn(() => {
+      if (server === 'refuses') return Promise.reject(Object.assign(new Error('The endpoint answered, but does not allow requests from web pages.'), { status: 0 }));
+      if (server === 'silent') return Promise.reject(new Error('Failed to fetch'));
+      if (server === 'no-list') return Promise.reject(Object.assign(new Error('Not Found'), { status: 404 }));
+      return Promise.resolve(['local-model']);
+    });
+    connection().setCustomBaseUrl('http://localhost:11434/v1');
+    const made = reading(listModels);
+    await settled();
+    const armed = () => connectionStamp(runnerSettings(connection()));
+    const on = armed();
+    const standing = () => repairStanding({ cls: 'cors', on }, { connected: true, armed: armed() });
+    expect(made.get().endpointNote).toBe('blocked');
+    expect(standing()).toBe('owed');
+
+    made.confirm();
+    await settled();
+    expect(standing(), 'the server still refuses the page').toBe('owed');
+    server = 'silent';
+    made.refresh();
+    await settled();
+    expect(standing(), 'nothing answered').toBe('owed');
+
+    server = 'lists';
+    made.confirm();
+    await settled();
+    expect(made.get()).toMatchObject({ endpointNote: null, models: ['local-model'], draft: 'http://localhost:11434/v1' });
+    expect(standing()).toBe('fixed');
+    expect(armed(), 'the address, the model and the key are the ones that failed').toMatchObject({ endpoint: on.endpoint, model: on.model, keyStamp: on.keyStamp });
+
+    const again = armed();
+    server = 'no-list';
+    made.refresh();
+    await settled();
+    expect(repairStanding({ cls: 'cors', on: again }, { connected: true, armed: armed() }), 'an answer without a list is an answer the page read').toBe('fixed');
   });
 
   it('checks at once on confirm, and asks the same address again', async () => {

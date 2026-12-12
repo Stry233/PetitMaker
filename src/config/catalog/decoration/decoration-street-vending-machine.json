@@ -4,7 +4,8 @@
   "name": {
     "en": "Street Vending Machine",
     "zh": "街头贩卖机",
-    "ja": "街角の自動販売機",
+    "ja": "街中の自動販売機",
+    "ko": "길거리 자판기",
     "ru": "Уличный торговый автомат",
     "fr": "Distributeur automatique de rue",
     "th": "ตู้ขายของอัตโนมัติริมทาง",
@@ -13,7 +14,7 @@
   "icon": "decoration-street-vending-machine",
   "width": 1,
   "height": 1,
-  "loadValue": 127.2,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "stall",
     "series": "street"
+  },
+  "aliases": [
+    "街角の自動販売機"
+  ],
+  "shopPrice": {
+    "amount": 460,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

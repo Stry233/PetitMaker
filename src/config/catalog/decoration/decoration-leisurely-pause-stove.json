@@ -5,8 +5,9 @@
     "en": "Leisurely Pause Stove",
     "zh": "得闲火炉",
     "ja": "閑暇の七輪",
+    "ko": "한가로이 화로",
     "ru": "Очаг «Блаженная нега»",
-    "fr": "Poêle Loisirs paisibles",
+    "fr": "Poêle loisirs paisibles",
     "th": "เตาผิงยามว่าง",
     "id": "Leisurely Pause Stove"
   },
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "hearth",
     "series": "leisurely-pause"
+  },
+  "shopPrice": {
+    "amount": 330,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

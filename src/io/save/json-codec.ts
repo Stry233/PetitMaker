@@ -19,7 +19,8 @@ import { MAX_OBJECTS_PER_CELL } from './limits';
 import { CURRENT_VERSION, type SaveFile, type SaveObject, type PersistedCamera } from './format';
 import { serializeProvenance, deserializeProvenance, markLegacyUnknown } from '../../core/provenance/serialize';
 import { cellToToken, tokenToCell } from './terrain-token';
-import { decodeCorners, encodeCorners, NO_TERRAIN_TOKEN } from '../../core/model/terrain-text';
+import { decodeCorners, NO_TERRAIN_TOKEN } from '../../core/model/terrain-text';
+import { objectRecord } from './object-record';
 import { decodeAnnotations } from './annotations-codec';
 import { decodeGroups, encodeGroups } from './groups-codec';
 import { APP_VERSION } from '../../platform/build/build-info';
@@ -43,19 +44,7 @@ export function saveCellsAndObjects(state: Pick<GridState, 'template' | 'cells' 
   const objectList: SaveObject[] = [];
   for (const obj of objects.values()) {
     if (obj.locked) continue; // immutable structures (the landmarks) are recreated from the template on load
-    const saved: SaveObject = {
-      id: obj.id,
-      catalogId: obj.catalogId,
-      x: obj.position.x,
-      y: obj.position.y,
-      rotation: obj.rotation,
-      elevation: obj.elevation,
-    };
-    if (obj.spanLength !== undefined) saved.spanLength = obj.spanLength;
-    if (obj.corners) {
-      const suffix = encodeCorners(obj.corners);
-      if (suffix) saved.corners = suffix;
-    }
+    const saved: SaveObject = { id: obj.id, ...objectRecord({ ...obj, x: obj.position.x, y: obj.position.y }, 'elevation', obj.elevation) };
     if (obj.patchOnly) saved.patchOnly = true;
     objectList.push(saved);
   }

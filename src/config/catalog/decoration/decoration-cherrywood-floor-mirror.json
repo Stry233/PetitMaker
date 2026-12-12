@@ -5,15 +5,16 @@
     "en": "Cherrywood Floor Mirror",
     "zh": "樱桃木落地镜",
     "ja": "チェリー材のフロアミラー",
+    "ko": "체리목 전신 거울",
     "ru": "Напольное зеркало в раме из вишни",
     "fr": "Psyché en cerisier",
     "th": "กระจกตั้งพื้นไม้เชอร์รี่",
-    "id": "Cherrywood Standing Mirror"
+    "id": "Cherrywood Floor Mirror"
   },
   "icon": "decoration-cherrywood-floor-mirror",
   "width": 1,
   "height": 1,
-  "loadValue": 120,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "Cherrywood Standing Mirror"
+  ],
   "mainColors": [
     "brown"
   ],

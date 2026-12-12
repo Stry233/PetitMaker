@@ -5,8 +5,9 @@
     "en": "Holiday Thatched Stall",
     "zh": "假日草顶小摊",
     "ja": "ホリデーの草ぶき屋根の屋台",
+    "ko": "휴일 풀지붕 가판대",
     "ru": "Киоск с соломенной крышей «Каникулы»",
-    "fr": "Échoppe de chaume Vacances",
+    "fr": "Échoppe en chaume vacances",
     "th": "แผงหลังคามุงจากวันหยุด",
     "id": "Holiday Thatched Stall"
   },
@@ -40,6 +41,13 @@
   "furnishing": {
     "part": "table",
     "series": "holiday"
+  },
+  "aliases": [
+    "Échoppe de chaume Vacances"
+  ],
+  "shopPrice": {
+    "amount": 680,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

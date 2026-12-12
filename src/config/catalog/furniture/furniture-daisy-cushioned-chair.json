@@ -5,6 +5,7 @@
     "en": "Daisy Cushioned Chair",
     "zh": "小雏菊花垫椅",
     "ja": "デイジーのクッションチェア",
+    "ko": "데이지 꽃 쿠션 의자",
     "ru": "Стул с подушкой «Маргаритка»",
     "fr": "Chaise rembourrée marguerite",
     "th": "เก้าอี้เบาะลายดอกเดซี่",
@@ -13,7 +14,7 @@
   "icon": "furniture-daisy-cushioned-chair",
   "width": 1,
   "height": 1,
-  "loadValue": 101.4,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "daisy"
+  },
+  "shopPrice": {
+    "amount": 500,
+    "currency": "footprint"
   },
   "mainColors": [
     "green"

@@ -5,6 +5,7 @@
     "en": "Fresh Start Lavender Stool",
     "zh": "新生活藤紫方凳",
     "ja": "新生活のラベンダースツール",
+    "ko": "새출발 라벤더 사각 스툴",
     "ru": "Лиловый табурет «Новая жизнь»",
     "fr": "Tabouret lavande nouveau départ",
     "th": "เก้าอี้สตูลสีม่วงชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

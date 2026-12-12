@@ -4,16 +4,17 @@
   "name": {
     "en": "Holiday Parasol",
     "zh": "假日遮阳伞",
-    "ja": "ホリデーのパラソル",
+    "ja": "ホリデーのサッチ傘",
+    "ko": "휴일 파라솔",
     "ru": "Зонтик «Каникулы»",
-    "fr": "Parasol Vacances",
+    "fr": "Parasol vacances",
     "th": "ร่มกันแดดวันหยุด",
     "id": "Holiday Parasol"
   },
   "icon": "decoration-holiday-parasol",
   "width": 1,
   "height": 1,
-  "loadValue": 171.3,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "parasol",
     "series": "holiday"
+  },
+  "aliases": [
+    "ホリデーのパラソル"
+  ],
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

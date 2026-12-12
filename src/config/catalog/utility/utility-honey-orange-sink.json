@@ -5,6 +5,7 @@
     "en": "Honey Orange Sink",
     "zh": "蜜橙洗手台",
     "ja": "ハニーオレンジの洗面台",
+    "ko": "허니오렌지 세면대",
     "ru": "Умывальник «Медовый апельсин»",
     "fr": "Lavabo orange-miel",
     "th": "อ่างล้างมือส้มน้ำผึ้ง",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 510,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

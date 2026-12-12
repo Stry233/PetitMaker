@@ -168,7 +168,7 @@ describe('the reduced shell', () => {
     expect(button('Brush')).toBeTruthy();
     expect(button('Eraser')).toBeTruthy();
     expect(queryButton('Smart build')).toBeNull();
-    expect(button('Edge Cut')).toBeTruthy();
+    expect(button(t('design.edge_cut'))).toBeTruthy();
   });
 
   it('shows the layer numbers in the session as on a map', () => {

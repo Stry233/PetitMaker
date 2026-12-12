@@ -4,7 +4,8 @@
   "name": {
     "en": "Crystal Display Case",
     "zh": "晶石收藏柜",
-    "ja": "晶石コレクション棚",
+    "ja": "クリスタルの展示棚",
+    "ko": "크리스털 진열장",
     "ru": "Кристальная витрина",
     "fr": "Présentoir de cristaux",
     "th": "ตู้สะสมคริสตัล",
@@ -13,7 +14,7 @@
   "icon": "furniture-crystal-display-case",
   "width": 2,
   "height": 1,
-  "loadValue": 126,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -39,6 +40,13 @@
   ],
   "furnishing": {
     "part": "counter"
+  },
+  "aliases": [
+    "晶石コレクション棚"
+  ],
+  "shopPrice": {
+    "amount": 1180,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

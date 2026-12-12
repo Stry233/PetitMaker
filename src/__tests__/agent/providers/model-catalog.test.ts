@@ -140,6 +140,14 @@ describe('live model discovery', () => {
     expect(suggestedModels('doubao')).toEqual(['doubao-current']);
   });
 
+  it('keeps the bundled capabilities of a model the live catalog no longer lists, without suggesting it', async () => {
+    const [id, bundled] = Object.entries(snapshot.providers.claude)[0]!;
+    await load({ anthropic: { models: { 'claude-newer': { tool_call: true, modalities: { input: ['text'], output: ['text'] } } } } });
+    expect(modelCapabilities('claude', id)).toEqual(bundled);
+    expect(thinkingChoices(modelCapabilities('claude', id), 'claude').length).toBeGreaterThan(0);
+    expect(suggestedModels('claude')).toEqual(['claude-newer']);
+  });
+
   it('accepts capability data without adopting remote request bodies or endpoint URLs', () => {
     const parsed = parseModelCatalog({ openai: { api: 'https://wrong.example', models: { latest: { tool_call: true, provider: { body: { store: true } }, reasoning_options: [{ type: 'effort', values: ['high', {}, 'invalid value'] }] } } } });
     expect(parsed.openai?.latest).toEqual({ tools: true, efforts: ['high'] });

@@ -4,7 +4,8 @@
   "name": {
     "en": "Scarletwood Display Shelf",
     "zh": "古木绯花陈列架",
-    "ja": "古木と赤い花の飾り棚",
+    "ja": "古木と緋花の飾り棚",
+    "ko": "고목 붉은 꽃 진열대",
     "ru": "Красный деревянный стеллаж",
     "fr": "Présentoir en vieux bois aux fleurs écarlates",
     "th": "ชั้นวางไม้แดงโบราณ",
@@ -13,7 +14,7 @@
   "icon": "furniture-scarletwood-display-shelf",
   "width": 2,
   "height": 1,
-  "loadValue": 238.5,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "shelf"
+  },
+  "aliases": [
+    "古木と赤い花の飾り棚"
+  ],
+  "shopPrice": {
+    "amount": 620,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

@@ -49,12 +49,10 @@ export const DANGER_DEEP = '#7A2A21';
 export const SLIDER_YELLOW = '#FFD774';
 /** The map ground green a backdrop stands on before the map draws. */
 export const CANVAS_GREEN = '#8CC9A1';
-/** The assistant's paper tones: a paused dock, thinking before any tool has run, an abort. */
-export const PAUSED_TAUPE = '#CFC7B7';
+/** The assistant's paper tones: a wait on the provider, thinking before any tool has run, a stopped job. */
+export const WAIT_TAUPE = '#CFC7B7';
 export const THINKING_PAPER = '#E8E1D2';
 export const STOPPED_TAUPE = '#C3B7A3';
-/** The outcome ink for work the rules took back. */
-export const REVERT_AMBER = '#B97F24';
 /** The frame ink at any alpha: the hairline and shadow ink family. */
 export const inkTint = (alpha: number): string => rgbaOf(FRAME_INK, alpha);
 /** A 6-digit hex or `rgb()`/`rgba()` colour at no alpha, so a fade to or from it never passes through black. */

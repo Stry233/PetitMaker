@@ -2,18 +2,19 @@
   "id": "utility-fluffy-snowhill-lantern",
   "category": "utility",
   "name": {
-    "en": "Fluffy Snowhill Lantern",
+    "en": "Fluffy Snowdrift Lantern",
     "zh": "绒绒雪丘烛灯",
-    "ja": "モフモフの雪の丘のキャンドル",
+    "ja": "ふわふわ雪山のキャンドルライト",
+    "ko": "폭신폭신 눈 언덕 촛등",
     "ru": "Светильник «Пушистый сугроб»",
-    "fr": "Bougie colline de neige duveteuse",
+    "fr": "Lampe à bougies colline de neige duveteuse",
     "th": "เชิงเทียนเนินหิมะนุ่มฟู",
-    "id": "Fluffy Snowhill Lantern"
+    "id": "Fluffy Snowdrift Lantern"
   },
   "icon": "utility-fluffy-snowhill-lantern",
   "width": 1,
   "height": 1,
-  "loadValue": 200,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,11 @@
     "part": "floor-lamp",
     "series": "fluffy-snow"
   },
+  "aliases": [
+    "Fluffy Snowhill Lantern",
+    "モフモフの雪の丘のキャンドル",
+    "Bougie colline de neige duveteuse"
+  ],
   "mainColors": [
     "blue"
   ],

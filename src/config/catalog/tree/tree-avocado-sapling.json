@@ -1,0 +1,37 @@
+{
+  "id": "tree-avocado-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Avocado Sapling",
+    "zh": "牛油果树苗",
+    "ja": "アボカドの苗木",
+    "ko": "아보카도 나무 묘목",
+    "ru": "Росток авокадо",
+    "th": "ต้นกล้าอะโวคาโด",
+    "id": "Avocado Sapling",
+    "fr": "Pousse d'avocatier"
+  },
+  "icon": "tree-avocado-sapling",
+  "iconColor": "#899452",
+  "width": 1,
+  "height": 1,
+  "loadValue": 350,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-avocado",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

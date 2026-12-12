@@ -4,10 +4,11 @@
   "name": {
     "en": "Reading Room Bookshelf",
     "zh": "阅读室书架",
-    "ja": "閲覧室の本棚",
+    "ja": "読書室の本棚",
+    "ko": "독서실 책장",
     "ru": "Книжная полка «Читальный зал»",
-    "fr": "Étagère à livres salle de lecture",
-    "th": "ชั้นวางหนังสือในห้องอ่านหนังสือ",
+    "fr": "Étagère à livres de salle de lecture",
+    "th": "ชั้นวางหนังสือห้องอ่านหนังสือ",
     "id": "Reading Room Bookshelf"
   },
   "icon": "furniture-reading-room-bookshelf",
@@ -37,6 +38,11 @@
     "part": "shelf",
     "series": "reading-room"
   },
+  "aliases": [
+    "閲覧室の本棚",
+    "Étagère à livres salle de lecture",
+    "ชั้นวางหนังสือในห้องอ่านหนังสือ"
+  ],
   "mainColors": [
     "brown"
   ],

@@ -4,7 +4,8 @@
   "name": {
     "en": "Street Leaf Pile",
     "zh": "街头落叶堆",
-    "ja": "街角の落ち葉の山",
+    "ja": "街中の落ち葉の山",
+    "ko": "길거리 낙엽 더미",
     "ru": "Уличная куча листьев",
     "fr": "Tas de feuilles mortes de rue",
     "th": "กองใบไม้ร่วงริมทาง",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "street-fixture",
     "series": "street"
+  },
+  "aliases": [
+    "街角の落ち葉の山"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

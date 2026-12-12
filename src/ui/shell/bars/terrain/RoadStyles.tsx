@@ -5,15 +5,15 @@ import { SWATCH_FACE, SwatchTile } from '../SwatchTile';
 import { useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useSwapReel } from '../../../primitives/use-swap-clip';
-import { SwapIcon } from '../../../primitives/line-glyphs';
+import { SproutIcon, SwapIcon } from '../../../primitives/line-glyphs';
 import { iconArt, type IconArt } from '../../../../assets/icon-urls';
 import { IconImage } from '../../../primitives/IconImage';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
-import { isSurfacePrint } from '../../../../core/model/traits';
+import { hasTrait, isSurfacePrint } from '../../../../core/model/traits';
 import { getRoadMaterials, getCatalogItem } from '../../../../state/catalog';
 import { useEditorStore } from '../../../../state/store';
 import { z } from '../../../design/styles';
-import { PLATE, DARK_PLATE, PLATE_INK } from '../../../design/tokens';
+import { PLATE, DARK_PLATE, PLATE_INK, TILE_MODE_GREEN } from '../../../design/tokens';
 import { SHELF_SCALE } from '../../units';
 import { CardNameBubble, useTileReach, type CardNameReach } from '../CardNameBubble';
 import { ROW } from '../objects/object-shelf';
@@ -35,7 +35,13 @@ export interface MaterialSwatch {
   art?: ReactNode;
   rotation?: number;
   transparent?: boolean;
+  /** Flowers and trees stand on it: the tile wears the seedling mark. */
+  plantable?: boolean;
 }
+
+/** The seedling mark's disc, which sits on the tile's lower right corner and overhangs it a little. */
+const MARK = Math.round(TILE * 0.36);
+const MARK_OVERHANG = Math.round(MARK * 0.18);
 
 export function RoadStyles() {
   const t = useT();
@@ -45,10 +51,14 @@ export function RoadStyles() {
   const setTileMaterial = (id: string) => run('tool.material', { value: id });
   const rotation = useEditorStore(s => s.placementRotation);
   const prints = isSurfacePrint(getCatalogItem(tileMaterial));
-  const swatches = getRoadMaterials(prints).map((item): MaterialSwatch => ({
-    id: item.id, name: localizedName(item.name, locale), icon: item.icon ? iconArt(item.icon) : undefined, color: item.color,
-    transparent: prints, rotation: prints && item.id === tileMaterial ? rotation : 0,
-  }));
+  const swatches = getRoadMaterials(prints).map((item): MaterialSwatch => {
+    const plantable = hasTrait(item, 'plantable');
+    const name = localizedName(item.name, locale);
+    return {
+      id: item.id, name: plantable ? t('design.road_plantable', { name }) : name, icon: item.icon ? iconArt(item.icon) : undefined, color: item.color,
+      transparent: prints, rotation: prints && item.id === tileMaterial ? rotation : 0, plantable,
+    };
+  });
   const toggle = () => run('tool.road_family', { family: prints ? 'roads' : 'prints' });
   // The other family's strip comes in as a shelf's category does; the bar opens on its strip standing.
   const family = prints ? 'prints' : 'roads';
@@ -149,6 +159,14 @@ function MaterialTile({ item, active, onPick, onReach, onLeave }: {
         />
       ) : (
         <span style={{ ...SWATCH_FACE, background: item.color ?? PLATE }} />
+      )}
+      {item.plantable && (
+        <span aria-hidden="true" data-testid="plantable-mark" style={{
+          position: 'absolute', right: -MARK_OVERHANG, bottom: -MARK_OVERHANG, width: MARK, height: MARK, borderRadius: '50%',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', background: DARK_PLATE, color: TILE_MODE_GREEN,
+        }}>
+          <SproutIcon size={MARK * 0.72} />
+        </span>
       )}
     </SwatchTile>
   );

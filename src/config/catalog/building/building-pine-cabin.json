@@ -5,6 +5,7 @@
     "en": "Timeless Pine House (Heyu)",
     "zh": "松间四时小屋（鹤玉）",
     "ja": "悠久の松の家（ホーユイ）",
+    "ko": "솔숲의 사계 오두막 (하옥)",
     "ru": "Домик вечнозелёных сосен (Хэюй)",
     "th": "บ้านสี่ฤดูกลางทิวสน (เฮ่ออวี้)",
     "id": "Timeless Pine House (Heyu)",
@@ -17,8 +18,8 @@
     "red"
   ],
   "icon": "building-pine-cabin",
-  "width": 5,
-  "height": 4,
+  "width": 4,
+  "height": 5,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,

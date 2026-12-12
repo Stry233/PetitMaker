@@ -5,6 +5,7 @@
     "en": "Rustic Darkwood Divider",
     "zh": "田园深木隔板",
     "ja": "カントリー風の茶色い間仕切り",
+    "ko": "가든 다크우드 칸막이",
     "ru": "Тёмная панель по-деревенски",
     "fr": "Cloison rustique en bois sombre",
     "th": "ฉากกั้นไม้สีเข้มแนวคันทรี",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "screen"
+  },
+  "shopPrice": {
+    "amount": 50,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

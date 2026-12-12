@@ -5,6 +5,7 @@
     "en": "Radiant Star Tent",
     "zh": "灿烂星帐篷",
     "ja": "輝く星のテント",
+    "ko": "찬란한 별 텐트",
     "ru": "Палатка «Сияющие звёзды»",
     "fr": "Tente étoile radieuse",
     "th": "เต็นท์ประกายดาว",
@@ -13,7 +14,7 @@
   "icon": "decoration-radiant-star-tent",
   "width": 2,
   "height": 2,
-  "loadValue": 175.2,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

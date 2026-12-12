@@ -29,27 +29,50 @@ export function subscribePointerRegion(listener: () => void): () => void {
 }
 
 /** Samples the pointer over the map canvas into the region, and clears it as another map opens;
- *  returns the stop. */
+ *  returns the stop. A move that arrives before the next sample is due is sampled when it falls due,
+ *  so the reading names where the pointer came to rest. */
 export function watchPointerRegion(): () => void {
   let last = -Infinity;
+  let waiting: { x: number; y: number } | null = null;
+  let due: ReturnType<typeof setTimeout> | null = null;
+  const sample = (x: number, y: number): void => {
+    last = performance.now();
+    const at = chunkAtClient(x, y);
+    if (at) setPointerRegion(at);
+  };
+  const drop = (): void => {
+    if (due !== null) clearTimeout(due);
+    due = null;
+    waiting = null;
+  };
   const onMove = (e: PointerEvent): void => {
     // Only a pointer over the map canvas points at a region; the panels over it do not.
     if (!(e.target instanceof HTMLCanvasElement)) return;
-    const now = performance.now();
-    if (now - last < SAMPLE_MS) return;
-    last = now;
     const { x, y } = clientPoint(e);
-    const at = chunkAtClient(x, y);
-    if (at) setPointerRegion(at);
+    const wait = SAMPLE_MS - (performance.now() - last);
+    if (wait <= 0) {
+      drop();
+      sample(x, y);
+      return;
+    }
+    waiting = { x, y };
+    due ??= setTimeout(() => {
+      const at = waiting;
+      drop();
+      if (at) sample(at.x, at.y);
+    }, wait);
   };
   window.addEventListener('pointermove', onMove, { passive: true });
   // The live grid is mutated in place, so a new grid is a newly opened map.
   const offMap = useEditorStore.subscribe((next, previous) => {
-    if (next.gridState !== previous.gridState) setPointerRegion(null);
+    if (next.gridState === previous.gridState) return;
+    drop();
+    setPointerRegion(null);
   });
   return () => {
     window.removeEventListener('pointermove', onMove);
     offMap();
+    drop();
     setPointerRegion(null);
   };
 }

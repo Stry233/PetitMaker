@@ -4,9 +4,10 @@
   "name": {
     "en": "Green Pitch Podium No. 3",
     "zh": "绿茵3号领奖台",
-    "ja": "グリーン3号表彰台",
+    "ja": "グリーンピッチの表彰台・3",
+    "ko": "푸른 잔디 3호 시상대",
     "ru": "Пьедестал «Зелёное поле» №3",
-    "fr": "Podium n°3 de terrain de football",
+    "fr": "Podium n°3 terrain de football",
     "th": "แท่นรับรางวัลสนามเขียวขจีเบอร์ 3",
     "id": "Green Pitch Podium No. 3"
   },
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "play",
     "series": "green-pitch"
+  },
+  "aliases": [
+    "グリーン3号表彰台",
+    "Podium n°3 de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 550,
+    "currency": "dough"
   },
   "mainColors": [
     "blue",

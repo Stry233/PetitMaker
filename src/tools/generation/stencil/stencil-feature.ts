@@ -46,13 +46,9 @@ interface Feature {
 }
 
 /**
- * How much of the figure a feature may be, at most.
- *
- * A feature is the small thing the reduction deletes; the subject's own mass is not one, and marking it
- * would be a second picture drawn over the first. An eighth is measured rather than chosen: over the
- * benchmark a figure's largest region is about half of it and its next two about a fifth each, so an
- * eighth sits below every region a composition keeps and above the two or three cells an eye takes at
- * sixteen.
+ * The largest share of the figure a feature may be. A feature is the small thing the reduction
+ * deletes; a larger region is the subject's own mass, and marking it would draw a second picture over
+ * the first.
  */
 export const FEATURE_MAX_SHARE = 0.125;
 

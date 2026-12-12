@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { spec } from '../../_support/spec';
 import { ShareWindow } from '../../../ui/chrome/modals/export/ShareWindow';
-import { I18nProvider } from '../../../i18n/context';
+import { I18nProvider, translateFor } from '../../../i18n/context';
+import { RESOLUTION_KEYS, type ResolutionKey } from '../../../io/export/facts';
 import { useEditorStore } from '../../../state/store';
 import { createDefaultRegistry } from '../../../rules';
 import { createExecutor } from '../../../state/executor';
@@ -24,8 +25,8 @@ function openPicture() {
   render(<ShareWindow />, { wrapper: Wrapper });
 }
 
-const size = (name: string) => screen.getByRole('button', { name });
-const chosenSize = () => ['Compact', 'Standard', 'High', 'Native'].filter((name) => size(name).getAttribute('aria-pressed') === 'true');
+const size = (key: ResolutionKey) => screen.getByRole('button', { name: translateFor('en', `export.res_${key}`) });
+const chosenSize = () => RESOLUTION_KEYS.filter((key) => size(key).getAttribute('aria-pressed') === 'true');
 
 describe('the picture export remembers its size', () => {
   beforeEach(() => { localStorage.clear(); });
@@ -33,24 +34,24 @@ describe('the picture export remembers its size', () => {
 
   spec('FILE-37', 'opens at the size last chosen', () => {
     openPicture();
-    expect(chosenSize()).toEqual(['Standard']);
-    fireEvent.click(size('High'));
+    expect(chosenSize()).toEqual(['standard']);
+    fireEvent.click(size('high'));
     openPicture();
-    expect(chosenSize()).toEqual(['High']);
+    expect(chosenSize()).toEqual(['high']);
   });
 
   spec('FILE-37', 'opens at the size last chosen when it is the size the window opened at', () => {
     openPicture();
-    fireEvent.click(size('High'));
+    fireEvent.click(size('high'));
     openPicture();
-    fireEvent.click(size('Compact'));
-    fireEvent.click(size('High'));
+    fireEvent.click(size('compact'));
+    fireEvent.click(size('high'));
     openPicture();
-    expect(chosenSize()).toEqual(['High']);
+    expect(chosenSize()).toEqual(['high']);
 
-    fireEvent.click(size('Native'));
-    fireEvent.click(size('Standard'));
+    fireEvent.click(size('original'));
+    fireEvent.click(size('standard'));
     openPicture();
-    expect(chosenSize()).toEqual(['Standard']);
+    expect(chosenSize()).toEqual(['standard']);
   });
 });

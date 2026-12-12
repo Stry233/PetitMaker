@@ -5,6 +5,7 @@
     "en": "Sunflower Garden Arbor",
     "zh": "向日葵拱门",
     "ja": "ヒマワリのガーデンアーバー",
+    "ko": "해바라기 아치문",
     "ru": "Арка «Подсолнух»",
     "fr": "Arche de jardin tournesol",
     "th": "ซุ้มดอกทานตะวัน",
@@ -13,7 +14,7 @@
   "icon": "decoration-sunflower-garden-arbor",
   "width": 3,
   "height": 1,
-  "loadValue": 120,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

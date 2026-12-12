@@ -8,6 +8,7 @@ import { ToolType } from '../../../state/editing/vocabulary';
 import type { Command, GridState, MacroCell, MacroCoord } from '../../../core/model/types';
 import type { Tool } from '../runtime/types';
 import type { CurveToolContext } from './curve-session';
+import { showFigureSize } from './figure-size';
 import type { PreviewCell } from '../runtime/view-seam';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';
 import { brushCells, expandLine, line4, splineCells } from '../../../core/grid/shapes';
@@ -137,6 +138,7 @@ export class EraserTool implements Tool<GridId, CurveToolContext> {
     const shown = this.gesture.ghost(coord, shape, ctx.arming.brushSize, ctx.modifiers.constrain);
     if ('cells' in shown) ctx.overlay.showGhost(cellSet(this.grid(ctx), shown.cells), this.card(shown.at, ctx));
     else ctx.overlay.showGhostSpans(shown.spans, this.card(shown.at, ctx), this.grid(ctx));
+    showFigureSize(ctx, this.gesture.drag.active ? shown : null);
     if (shape !== 'free') return;
     const band = this.gesture.sweep(coord, ctx.arming.brushSize);
     if (band) this.eraseAt(band, ctx);
@@ -159,7 +161,7 @@ export class EraserTool implements Tool<GridId, CurveToolContext> {
     else if (last) this.eraseAt(expandLine(line4(last.x, last.y, coord.x, coord.y), ctx.arming.brushSize), ctx);
     const violations = this.stroke ? finishEraserStroke(ctx, this.stroke) : [];
     if (violations[0]) ctx.notify(violationToast(ctx.t, violations[0]), 'warning');
-    this.reset(); ctx.overlay.clearGhost();
+    this.reset(); ctx.overlay.clearGhost(); showFigureSize(ctx, null);
   }
 
   private previewCurve(coord: MacroCoord, ctx: CurveToolContext): void {
@@ -201,7 +203,7 @@ export class EraserTool implements Tool<GridId, CurveToolContext> {
   }
 
   cancelPending(ctx: CurveToolContext): boolean {
-    if (this.gesture.drag.active || this.chain.length) { this.reset(); ctx.overlay.clearGhost(); return true; }
+    if (this.gesture.drag.active || this.chain.length) { this.reset(); ctx.overlay.clearGhost(); showFigureSize(ctx, null); return true; }
     if (ctx.curve.isOpen()) { ctx.curve.end(); return true; }
     return false;
   }
@@ -210,13 +212,14 @@ export class EraserTool implements Tool<GridId, CurveToolContext> {
    *  keeps the anchors it had before this press, as the brush's does. */
   onPointerCancel(ctx: CurveToolContext): void {
     ctx.overlay.clearGhost();
+    showFigureSize(ctx, null);
     if (this.chain.length) { this.chain.cancelPress(); this.erasing = false; return; }
     if (this.erasing) this.stroke?.rollback();
     this.reset();
   }
 
   onActivate(_ctx: CurveToolContext): void { this.reset(); }
-  onDeactivate(ctx: CurveToolContext): void { ctx.curve.end(); this.reset(); ctx.overlay.clearGhost(); }
+  onDeactivate(ctx: CurveToolContext): void { ctx.curve.end(); this.reset(); ctx.overlay.clearGhost(); showFigureSize(ctx, null); }
 
   private reset(): void {
     this.erasing = false; this.gesture.clear(); this.strokeCells.clear();

@@ -8,7 +8,7 @@ export const loadStylizeWindow: () => Promise<unknown> = () => Promise.resolve()
 export function StylizeEntry() { return null; }
 export function PanelColumn(_props: ComponentProps<typeof Web.PanelColumn>) { return null; }
 export { GenerateShelf } from '../shell/bars/generate/GenerateShelf';
-export const EDITION_WARM_FILES: typeof Web.EDITION_WARM_FILES = [];
+export const editionWarmFiles: typeof Web.editionWarmFiles = () => [];
 export const useAssistantConnected: typeof Web.useAssistantConnected = () => false;
 export const clearAssistantSession: typeof Web.clearAssistantSession = () => {};
 export const assistantJobRunning: typeof Web.assistantJobRunning = () => false;

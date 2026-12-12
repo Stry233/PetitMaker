@@ -2,18 +2,19 @@
   "id": "furniture-heirloom-weapon-rack",
   "category": "furniture",
   "name": {
-    "en": "Heirloom Weapon Rack",
-    "zh": "传世武器架",
-    "ja": "伝承の武器ラック",
-    "ru": "Стойка для легендарного оружия",
-    "fr": "Râtelier d'armes légendaires",
-    "th": "ชั้นวางอาวุธระดับตำนาน",
-    "id": "Heirloom Weapon Rack"
+    "en": "Master's Weapon Rack",
+    "zh": "侠风武器架",
+    "ja": "義侠の武器ラック",
+    "ko": "협객풍 무기 거치대",
+    "ru": "Оружейная стойка странствующего воина",
+    "fr": "Râtelier d'armes du justicier",
+    "th": "ชั้นวางอาวุธจอมยุทธ์",
+    "id": "Master's Weapon Rack"
   },
   "icon": "furniture-heirloom-weapon-rack",
   "width": 2,
   "height": 1,
-  "loadValue": 149.1,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "shelf"
   },
+  "aliases": [
+    "Heirloom Weapon Rack",
+    "传世武器架",
+    "伝承の武器ラック",
+    "Стойка для легендарного оружия",
+    "Râtelier d'armes légendaires",
+    "ชั้นวางอาวุธระดับตำนาน"
+  ],
   "mainColors": [
     "brown"
   ],

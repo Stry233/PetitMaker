@@ -7,12 +7,14 @@ import { buildSaveFile } from './json-codec';
 import { encodeHistory } from './history-codec';
 import { getCatalogItem } from '../../state/catalog';
 import { getMapStats, placedLoad } from '../../state/map-stats';
-import { templateHash, catalogHash } from './canonical';
-import { crc32 } from '../../core/base/crc32';
-import { APP_VERSION } from '../../platform/build/build-info';
-import { CURRENT_VERSION, type PersistedCamera, type SaveFile } from './format';
+import { costSection, writtenShopPrice, type CostSection } from './cost-section';
+import { mapCost } from '../../state/map-cost';
+import { templateHash } from './canonical';
+import { exportManifest, sealFile, type FileManifest } from './manifest';
+import { CURRENT_VERSION, MAP_FILE_FORMAT, type PersistedCamera, type SaveFile } from './format';
 import { roundLoad } from '../../core/model/load';
 import type { ExportableState } from './exportable-state';
+import { MAX_IMPORT_BYTES } from './limits';
 
 export type { MapNotes };
 
@@ -69,6 +71,7 @@ interface StatsSection {
   cells: { byType: Record<string, number>; byElevation: number[] };
   objects: { total: number; byCategory: Record<string, number> };
   load: { total: number };
+  cost: CostSection;
 }
 
 interface CatalogInfoEntry {
@@ -77,16 +80,15 @@ interface CatalogInfoEntry {
   h: number;
   category: string;
   loadValue: number;
+  /** What a shop of the game sells one for; absent on an item no shop prices. */
+  shopPrice?: ReturnType<typeof writtenShopPrice>;
 }
 
-interface ManifestSection {
-  appVersion: string;
+/** A map file's manifest: what every exported file states (`manifest.ts`), with the save format's
+ *  version and the signature of the planet the map stands on. */
+interface ManifestSection extends FileManifest {
   saveVersion: number;
   templateHash: number;
-  catalogHash: number;
-  exportedAt: string;
-  /** CRC of the file excluding this field. Detects edits but cannot authenticate or recover content. */
-  integrity?: string;
 }
 
 export interface ExportJsonOptions {
@@ -130,7 +132,7 @@ function buildStats(state: GridState): StatsSection {
     load = roundLoad(load + placedLoad(obj));
   }
 
-  return { cells: { byType, byElevation }, objects: { total, byCategory }, load: { total: load } };
+  return { cells: { byType, byElevation }, objects: { total, byCategory }, load: { total: load }, cost: costSection(mapCost(state)) };
 }
 
 /** Self-describing reference for only the catalog ids actually used on the map. */
@@ -146,6 +148,7 @@ function buildCatalogInfo(state: GridState): Record<string, CatalogInfoEntry> {
       h: item.height,
       category: item.category,
       loadValue: item.loadValue,
+      ...(item.shopPrice === undefined ? {} : { shopPrice: writtenShopPrice(item.shopPrice) }),
     };
   }
   return info;
@@ -153,13 +156,8 @@ function buildCatalogInfo(state: GridState): Record<string, CatalogInfoEntry> {
 
 /** Diagnostics-only manifest (always written by serializeWithSections). */
 function buildManifest(state: GridState): ManifestSection {
-  return {
-    appVersion: APP_VERSION,
-    saveVersion: CURRENT_VERSION,
-    templateHash: templateHash(state.template),
-    catalogHash: catalogHash(),
-    exportedAt: new Date().toISOString(),
-  };
+  const { appVersion, catalogHash, exportedAt } = exportManifest();
+  return { appVersion, saveVersion: CURRENT_VERSION, templateHash: templateHash(state.template), catalogHash, exportedAt };
 }
 
 /* ── Assembly ────────────────────────────────────────────── */
@@ -188,40 +186,26 @@ function historySection(opts: ExportJsonOptions): ReturnType<typeof encodeHistor
 
 /** The sectioned save object: the one decision of which sections an export carries, which the
  *  serializer writes and the size estimate measures. */
-function assemble(state: GridState, opts: ExportJsonOptions): SaveFile {
-  const out = buildSaveFile(state, opts.carry.session ? opts.session?.camera : undefined);
+function assemble(state: GridState, opts: ExportJsonOptions): SaveFile & { manifest: ManifestSection } {
+  const out: SaveFile = { format: MAP_FILE_FORMAT, ...buildSaveFile(state, opts.carry.session ? opts.session?.camera : undefined) };
   for (const section of SECTIONS) section.write(out, state, opts);
-  out.manifest = buildManifest(state);
-  return out;
+  return Object.assign(out, { manifest: buildManifest(state) });
 }
 
 const enc = new TextEncoder();
 
-/** 8-hex-digit CRC-32 over a value's compact JSON. Format-independent (whitespace/pretty-print
- *  never enter it) so it survives re-formatting but changes on any content edit. */
-function crcHex(v: unknown): string {
-  return (crc32(enc.encode(JSON.stringify(v))) >>> 0).toString(16).padStart(8, '0');
-}
-
 export function serializeWithSections(state: ExportableState, opts: ExportJsonOptions): string {
   const obj = assemble(state, opts);
-  // The checksum covers every field except itself.
-  const manifest = obj.manifest as ManifestSection | undefined;
-  if (manifest) manifest.integrity = crcHex(obj);
+  sealFile(obj);
   return JSON.stringify(obj, null, opts.pretty ? 2 : undefined);
 }
 
-/** Verify a parsed export's integrity code. 'absent' = no code to check (hand-made / legacy /
- *  a plain autosave) — do not warn; 'modified' = the file was edited after export; 'ok' = intact. */
-export function verifyIntegrity(parsed: unknown): 'ok' | 'modified' | 'absent' {
-  if (!parsed || typeof parsed !== 'object') return 'absent';
-  const stored = (parsed as { manifest?: { integrity?: unknown } }).manifest?.integrity;
-  if (typeof stored !== 'string') return 'absent';
-  // Copy only the containers whose keys change; nested values retain their serialized ordering.
-  const source = parsed as { manifest: Record<string, unknown> };
-  const clone = { ...source, manifest: { ...source.manifest } };
-  delete clone.manifest.integrity;
-  return crcHex(clone) === stored ? 'ok' : 'modified';
+/** The save file `opts` make of `state`, or a refusal where it would pass the size an import reads.
+ *  Every save file the app hands out is written here, so none leaves that the file import refuses
+ *  unread. */
+export function writeSaveFile(state: ExportableState, opts: ExportJsonOptions): { text: string } | { refused: 'too-large' } {
+  const text = serializeWithSections(state, opts);
+  return enc.encode(text).length > MAX_IMPORT_BYTES ? { refused: 'too-large' } : { text };
 }
 
 /* ── Size estimation ─────────────────────────────────────── */

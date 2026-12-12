@@ -1,6 +1,6 @@
 /**
- * The inks drawn art paints with: the assistant's character, its badges and the masks the sprite and
- * the sketchbook cut with. Each is a colour of the drawing it belongs to, not an interface role, so a
+ * The inks drawn art paints with: the assistant's character, its badges and the masks the sprite
+ * cuts with. Each is a colour of the drawing it belongs to, not an interface role, so a
  * control never reads one.
  */
 import { ACTIVE } from './tokens';
@@ -14,10 +14,9 @@ export const LID_SKIN = '#F9DB99';
 export const LID_LASH_INK = '#6B5237';
 
 
-/** The yellow badges: the active yellow, outlined in warm tan, and the note card's paper. */
+/** The yellow badges: the active yellow, outlined in warm tan. */
 export const BADGE_GOLD = ACTIVE;
 export const BADGE_GOLD_OUTLINE = '#B5884F';
-export const BADGE_NOTE_PAPER = '#FFF7DF';
 
 /** The taupe badges: their fill, the fainter third zzz, and the gray outline they share with the breath rim. */
 export const BADGE_TAUPE = '#C9C2B4';

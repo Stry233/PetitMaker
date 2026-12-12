@@ -5,6 +5,7 @@
     "en": "Teal Lily",
     "zh": "青百合",
     "ja": "青いユリ",
+    "ko": "푸른 백합",
     "ru": "Бирюзовая лилия",
     "th": "ลิลลี่สีเขียวอมฟ้า",
     "id": "Teal Lily",
@@ -32,6 +33,10 @@
   "plant": {
     "species": "flower-lily",
     "colorFamily": "cyan"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

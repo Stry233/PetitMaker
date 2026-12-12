@@ -5,6 +5,7 @@
     "en": "Sprouting Star Large Planter",
     "zh": "露芽星大盆栽",
     "ja": "芽吹く星の大きな鉢植え",
+    "ko": "루아 스타 대형 화분",
     "ru": "Большое растение в горшке «Росток Луки»",
     "fr": "Grande jardinière étoile germée",
     "th": "กระถางใหญ่ดาวต้นอ่อนลูก้า",
@@ -13,7 +14,7 @@
   "icon": "decoration-sprouting-star-large-planter",
   "width": 1,
   "height": 1,
-  "loadValue": 486.9,
+  "loadValue": 500,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

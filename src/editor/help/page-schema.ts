@@ -12,7 +12,7 @@ import type { EditionNeed, EditionVariant } from '../../platform/build/edition';
 /** The `{token}` values whose owners rank above this layer: the assistant's limits and provider
  *  lists, and the settings Help's Generate figures show side by side. `facts.ts` builds every other. */
 export type HelpFactAbove =
-  | 'agentMaxTurns' | 'agentChildTurns' | 'agentTries' | 'agentFirstWaitMinutes' | 'agentBetweenWaitMinutes'
+  | 'agentMaxTurns' | 'agentChildTurns' | 'agentTries' | 'agentFirstWaitMinutes' | 'agentBetweenWaitMinutes' | 'agentAskQuestions'
   | 'agentProviderCount' | 'agentProviders' | 'regionalAgentProviders'
   | 'richShots' | 'tallShotLayers' | 'contrastShots' | 'reliefShotLayers';
 
@@ -32,7 +32,7 @@ export type HelpPageId =
   | 'generate' | 'gen-island' | 'maze' | 'gen-letter' | 'gen-picture' | 'candidates' | 'region'
   | 'notes' | 'layers' | 'load' | 'undo'
   | 'save' | 'share' | 'json' | 'checklist' | 'planet'
-  | 'agent-intro' | 'agent-setup' | 'agent-run' | 'agent-trail' | 'agent-region' | 'agent-trouble' | 'agent-undo'
+  | 'agent-intro' | 'agent-setup' | 'agent-run' | 'agent-oversight' | 'agent-trail' | 'agent-region' | 'agent-trouble' | 'agent-undo'
   | 'settings' | 'shortcuts' | 'faq';
 
 /** One row of a key table: what it does, and the tokens that do it (command ids where possible). */

@@ -69,6 +69,10 @@ export interface RegionGuides {
   scale: number;
 }
 
+/** An area someone is at work on, drawn as a plan zone: its cells on the placement grid, a plan
+ *  note's colour and the caption it stands under. */
+export interface WorkZone { id: string; rect: Rect; color: string; label: string }
+
 export interface ViewProjection {
   /** The map point under a screen point, in cells and unrounded (2D: inverse camera transform; 3D:
    *  visible-surface pick, else the ground plane). Which cell holds it depends on the grid asking,
@@ -93,6 +97,10 @@ export interface ViewProjection {
   /** Screen bounds of an object's body, or its surface footprint without a body. */
   objectScreenBox?(id: string): { x: number; y: number; w: number; h: number } | null;
 }
+
+/** What a hover box outlines besides ground: the placed object a press there selects, or the placed
+ *  blueprint it selects whole, by id. */
+export interface HoverBody { readonly kind: 'object' | 'group'; readonly id: string }
 
 /** A ghost cell: a cell of the ghost's own grid `G`, or one naming its own grid. */
 export type GhostCell<G extends GridId = GridId> = GridCell<G> | GridCellRef;
@@ -129,7 +137,8 @@ export interface ToolOverlay {
    *  stood before the placement (`prior`, null terrain for bare ground); with `flip` they open out
    *  from their mirror across those axes on the flip's clock instead; reduced motion shows nothing. */
   turnBlocks?(blocks: readonly GhostBlock[], prior: readonly GhostPrior[], pivot: { x: number; y: number }, sweepDeg: number, flip?: FlipAxes): void;
-  showHover(rect: Rect, grid: GridId): void;
+  /** `body` names what the box outlines where a press there selects one; without it the box is ground. */
+  showHover(rect: Rect, grid: GridId, body?: HoverBody | null): void;
   clearHover(): void;
   /** One acknowledgement over every set, each on its own grid: one undo step can hold a terrain
    *  change and an object change, and the two lie on different grids. */
@@ -154,6 +163,9 @@ export interface ToolOverlay {
   /** Hatched cells to look at and an optional footprint outline (a scanned planet's review); null
    *  cells take both down. 2D only. */
   showCellMarks?(cells: CellSet | null, outline: Rect | null): void;
+  /** The areas someone is at work on, each drawn as a plan zone beside the map's own notes and held
+   *  by no map; the list replaces the one before, and an empty one takes them down. */
+  showWorkZones?(zones: readonly WorkZone[]): void;
   /** Objects standing where they may not, each drawn whole above the landmarks with the loss red;
    *  null takes them down. */
   showFlaggedObjects?(objects: readonly PlacedObject[] | null): void;

@@ -5,7 +5,8 @@
  * but the template, its plot and fixed constants, so the same build gives the same worlds on any
  * thread: `scene-world.worker.ts` builds them off the main thread and `scene-worlds.ts` keeps them.
  * They are built on a bare edit context under the full rules, never a `SandboxWorld`, whose figure
- * verbs reach the 3D scene and its model table, which no worker may carry (`eager-bundle.test.ts`).
+ * verbs reach the 3D scene and its model table, which no worker may carry
+ * (`__tests__/ui/eager-bundle.contract.test.ts`).
  */
 import { DOOR } from '../../core/game/profile';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';

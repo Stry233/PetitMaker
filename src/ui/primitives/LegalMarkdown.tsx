@@ -171,7 +171,7 @@ function inlineOne(node: Inline, key: number, look: MarkdownLook, strong: CSSPro
 
 /** One run of inline spans in `look`, each keyed `keyPrefix` and its index, so runs from several
  *  blocks can stand in one list. */
-export function markdownInline(children: Inline[], look: MarkdownLook, keyPrefix = '', strong: CSSProperties = look.strong): ReactNode[] {
+function markdownInline(children: Inline[], look: MarkdownLook, keyPrefix = '', strong: CSSProperties = look.strong): ReactNode[] {
   return children.map((node, i) => <Fragment key={`${keyPrefix}${i}`}>{inlineOne(node, i, look, strong)}</Fragment>);
 }
 

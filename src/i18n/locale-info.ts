@@ -20,7 +20,7 @@ interface LocaleInfo {
   readonly plural: (n: number) => Intl.LDMLPluralRule;
 }
 
-/** Chinese, Japanese, Thai and Indonesian copy has one form for every count. */
+/** Chinese, Japanese, Korean, Thai and Indonesian copy has one form for every count. */
 const noPlural = (): Intl.LDMLPluralRule => 'other';
 
 /** Russian: whole counts by their last digits, fractions `other`. */
@@ -36,6 +36,7 @@ export const LOCALE_INFO: Readonly<Record<Locale, LocaleInfo>> = {
   zh: { tag: 'zh-CN', label: '中文', englishName: 'Simplified Chinese', list: { sep: '、', and: '、' }, plural: noPlural },
   en: { tag: 'en', label: 'English', englishName: 'English', list: { sep: ', ', and: ' and ' }, plural: (n) => (n === 1 ? 'one' : 'other') },
   ja: { tag: 'ja', label: '日本語', englishName: 'Japanese', list: { sep: '、', and: '、' }, plural: noPlural },
+  ko: { tag: 'ko', label: '한국어', englishName: 'Korean', list: { sep: ', ', and: ' 및 ' }, plural: noPlural },
   ru: { tag: 'ru', label: 'Русский', englishName: 'Russian', list: { sep: ', ', and: ' и ' }, plural: russianPlural },
   th: { tag: 'th', label: 'ไทย', englishName: 'Thai', list: { sep: ', ', and: ' และ ' }, plural: noPlural },
   id: { tag: 'id', label: 'Indonesia', englishName: 'Indonesian', list: { sep: ', ', and: ' dan ' }, plural: noPlural },
@@ -63,6 +64,11 @@ export function joinList(locale: Locale, values: readonly string[], { conjunctio
   if (values.length < 2) return values[0] ?? '';
   const { sep, and } = LOCALE_INFO[locale].list;
   return `${values.slice(0, -1).join(sep)}${conjunction ? and : sep}${values[values.length - 1]}`;
+}
+
+/** A time of day as the locale writes it short, hours and minutes, for a timestamp in ms. */
+export function shortTime(locale: Locale, at: number): string {
+  return new Date(at).toLocaleTimeString(localeTag(locale), { hour: 'numeric', minute: '2-digit' });
 }
 
 /** A day as the locale writes it short, with the month and no year ("Nov 3", "11月3日"), for a

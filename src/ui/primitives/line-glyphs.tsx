@@ -6,8 +6,12 @@
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { MASK_CUT, MASK_KEEP } from '../design/drawing-palette';
 
-const Glyph = ({ children, size = 22 }: { children: ReactNode; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+/** The set's stroke, and the heavier one of a mark that stands alone on a small disc. */
+const STROKE = 2.2;
+const BOLD_STROKE = 3.6;
+
+const Glyph = ({ children, size = 22, bold = false }: { children: ReactNode; size?: number; bold?: boolean }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bold ? BOLD_STROKE : STROKE} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
 
 /** A filled disc with a lowercase i knocked out of it: the line beside it describes, it does not warn.
@@ -92,7 +96,7 @@ export const PlayIcon = ({ size }: { size?: number }) => <Glyph size={size}><pat
 export const PlusIcon = ({ size }: { size?: number }) => <Glyph size={size}><path d="M12 5v14M5 12h14" /></Glyph>;
 
 /** The plus's crossbar alone: take away. */
-export const MinusIcon = ({ size }: { size?: number }) => <Glyph size={size}><path d="M5 12h14" /></Glyph>;
+export const MinusIcon = ({ size, bold }: { size?: number; bold?: boolean }) => <Glyph size={size} bold={bold}><path d={bold ? 'M6.5 12h11' : 'M5 12h14'} /></Glyph>;
 
 /** A cross: close the window. */
 export const CloseIcon = ({ size }: { size?: number }) => <Glyph size={size}><path d="M6 6l12 12M18 6 6 18" /></Glyph>;
@@ -104,6 +108,14 @@ export const DeviceIcon = ({ size }: { size?: number }) => <Glyph size={size}><r
 
 /** A tick: finish and keep what was made. */
 export const CheckIcon = ({ size }: { size?: number }) => <Glyph size={size}><path d="M5 12.5l4.5 4.5L19 7.5" /></Glyph>;
+
+/** A seedling, two filled leaves on a stem: what stands under it takes flowers and trees. */
+export const SproutIcon = ({ size }: { size?: number }) => (
+  <Glyph size={size}>
+    <path d="M12 20.5v-8.5" />
+    <path d="M12 13.5c-4.2 0-6.5-2.3-6.5-6 4.2 0 6.5 2.3 6.5 6zM12 11c0-3.4 2.1-5.5 6-5.5 0 3.4-2.1 5.5-6 5.5z" fill="currentColor" />
+  </Glyph>
+);
 
 /** Two opposed arrows: switch between related sets. */
 export const SwapIcon = ({ size }: { size?: number }) => <Glyph size={size}><path d="M4 7h16l-4-4M20 17H4l4 4" /></Glyph>;

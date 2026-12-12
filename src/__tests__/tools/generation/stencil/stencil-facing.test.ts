@@ -12,7 +12,7 @@ import { strokeTileMask } from '../../../../tools/generation/stencil/stencil-lin
 import { __setCatalogItem } from '../../../../state/catalog';
 import { ItemCategory } from '../../../../config/catalog/categories';
 
-const CABIN = 'building-forest-cabin';   // 5 wide, 4 deep, turns
+const CABIN = 'building-forest-cabin';   // 4 wide, 5 deep, turns
 const TREE = 'tree-apple';               // 1 by 1, never turns
 // A bench 1 wide and 2 deep that turns.
 const BENCH = 'facing-test-bench';
@@ -37,10 +37,10 @@ const placed = (state: GridState, catalogId: string) => [...state.objects.values
 describe('a stencil laid facing east', () => {
   it('[GEN-23] turns the pieces that turn, tiling the shape by their turned footprint', () => {
     const state = makeState(30, 30);
-    layObjects(state, solid(4, 5), CABIN, 90);
+    layObjects(state, solid(5, 4), CABIN, 90);
     expect(placed(state, CABIN).map((o) => o.rotation)).toEqual([90]);
     const north = makeState(30, 30);
-    layObjects(north, solid(4, 5), CABIN);
+    layObjects(north, solid(5, 4), CABIN);
     expect(placed(north, CABIN)).toHaveLength(0);
   });
 

@@ -15,6 +15,7 @@ import { selectedObjectIds, type BlockRef } from '../../../state/selection';
 import { objectRect } from '../../../state/object-geometry';
 import { deleteSelection, rotateObjectTo, rotateSelection } from '../../../editor/editing/group-edit';
 import { translate } from '../../../i18n/context';
+import { blueprintSkipNotices } from '../../../i18n/terms/copy-notices';
 import { setStoreState } from '../../_support/store';
 import { rect, TerrainType, world } from '../_world';
 import { open, roads, scene, shift, blueprintEditor } from './_blueprints';
@@ -61,8 +62,8 @@ spec('BLUE-06', 'a press places once, then nothing is armed and the placement is
   const skips = placeArmedAt(sc.free)!;
   expect(skips.ground + skips.objects).toBeGreaterThan(0);
   expect(sc.w.fingerprint()).toBe(before);
+  expect(editor.toasts()).toEqual(blueprintSkipNotices(translate, skips).map((notice) => notice.text));
   expect(editor.toasts()).toHaveLength(1);
-  expect(editor.toasts()[0]).toMatch(/did not place/);
 
   // One placement is one undo step.
   sc.w.undo();

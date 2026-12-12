@@ -5,6 +5,7 @@
     "en": "Wildwood Bonfire",
     "zh": "野木大篝火",
     "ja": "野木のキャンプファイヤー",
+    "ko": "야생목 대형 모닥불",
     "ru": "Костёр диколесья",
     "fr": "Feu de joie bois sauvage",
     "th": "กองไฟป่าไม้",
@@ -13,7 +14,7 @@
   "icon": "decoration-wildwood-bonfire",
   "width": 2,
   "height": 2,
-  "loadValue": 153,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "hearth"
+  },
+  "shopPrice": {
+    "amount": 260,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

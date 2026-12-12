@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProviderMessage } from '../../../agent/core/project-messages';
+import type { ProviderMessage } from '../../../agent/core/loop/project-messages';
 import type { StreamEvent } from '../../../agent/core/types';
 import type { AdapterRequest } from '../../../agent/core/adapter';
 
@@ -129,6 +129,19 @@ describe('providers/anthropic: streaming', () => {
         final: [{ callId: 'call_9', name: 'place_object', args: { id: 'tree-1' }, rawArgs: '{"id":"tree-1"}' }],
       },
     ]);
+  });
+
+  it('[ASST-87] maps the refusal stop reason to done.stop "refused"', async () => {
+    streamMock.mockReturnValue(fakeSdkStream([], () => ({
+      content: [],
+      stop_reason: 'refusal',
+      usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: null, cache_creation_input_tokens: null },
+    })));
+
+    const adapter = createAnthropicAdapter({ apiKey: 'sk-ant-test' });
+    const events = await collect(adapter.stream(baseRequest(), new AbortController().signal));
+
+    expect(events.at(-1)).toMatchObject({ t: 'done', stop: 'refused' });
   });
 
   it('builds the request with a cache_control system breakpoint, adaptive thinking, and maxRetries 0 on the client', async () => {

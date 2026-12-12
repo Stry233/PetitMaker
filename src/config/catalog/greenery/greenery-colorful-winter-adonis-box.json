@@ -4,16 +4,17 @@
   "name": {
     "en": "Colorful Winter Adonis Box",
     "zh": "缤纷冰凌花箱",
-    "ja": "カラフルなフクジュソウの箱",
-    "ru": "Ящик с разноцветными горицветами",
-    "fr": "Coffre de fleurs de givre colorées",
+    "ja": "カラフルなフクジュソウの花鉢",
+    "ko": "알록달록 얼음꽃 상자",
+    "ru": "Ящик с разноцветным горицветом",
+    "fr": "Jardinière adonis de l'amour colorés",
     "th": "กล่องวินเทอร์อะโดนิสหลากสี",
-    "id": "Kotak Winter Adonis Warna-Warni"
+    "id": "Colorful Winter Adonis Box"
   },
   "icon": "greenery-colorful-winter-adonis-box",
   "width": 1,
   "height": 1,
-  "loadValue": 445.5,
+  "loadValue": 450,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,12 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "カラフルなフクジュソウの箱",
+    "Ящик с разноцветными горицветами",
+    "Coffre de fleurs de givre colorées",
+    "Kotak Winter Adonis Warna-Warni"
+  ],
   "mainColors": [
     "brown",
     "blue"

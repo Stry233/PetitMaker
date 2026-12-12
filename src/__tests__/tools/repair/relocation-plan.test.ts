@@ -26,6 +26,9 @@ const FILE = join(__dirname, '..', '..', 'fixtures', 'saves', 'hexia-plaza-frame
 const BED = 'path-simple-flowerbed';
 /** The save's house whose doorstep faces a rise. */
 const HOUSE = 'mut4y2a817yibax';
+/** Two houses the save holds at the footprint they had then, which at their present depth reach
+ *  ground the rules refuse them. */
+const GROWN = ['muqq7yzv22ba1o', 'murq4o3k9wz6lra'];
 const rules = createDefaultRegistry;
 
 function loadedSave() {
@@ -44,39 +47,40 @@ const unlockedUnder = (state: GridState) => [...state.objects.values()].filter((
 const bed = (id: string, x: number, y: number, catalogId = BED): PlacedObject => ({ id, catalogId, position: { x, y }, rotation: 0, elevation: 0 });
 
 describe('the compatibility report of a save written before the plaza moved', () => {
-  it('[PLAN-27] takes off the 88 flowerbeds under the plaza and the house whose doorstep breaks the door rule, and plans a place for each', () => {
+  it('[PLAN-27] takes off the 88 flowerbeds under the plaza, the house whose doorstep breaks the door rule and two houses their present footprint does not fit, and plans a place for each', () => {
     const { state, saved, cleared } = loadedSave();
     const report = cleared.report!;
-    expect(cleared.objects).toBe(89);
-    expect(state.objects.size).toBe(saved - 89);
-    expect(report.objects).toHaveLength(89);
+    expect(cleared.objects).toBe(91);
+    expect(state.objects.size).toBe(saved - 91);
+    expect(report.objects).toHaveLength(91);
     const beds = report.objects.filter((o) => o.object.catalogId === BED);
     expect(beds).toHaveLength(88);
     expect(beds.every((o) => o.issue === 'covered')).toBe(true);
     // The save's own fault, a door against a rise, is the current rules' to repair too.
     expect(report.objects.filter((o) => o.object.catalogId !== BED)).toEqual([
+      ...GROWN.map((id) => expect.objectContaining({ issue: 'invalid', rule: 'V-PLACE-TRAIT', object: expect.objectContaining({ id }) })),
       expect.objectContaining({ issue: 'invalid', rule: 'V-PLACE-DOOR', object: expect.objectContaining({ id: HOUSE }) }),
     ]);
     expect(report.landmarks).toEqual([expect.objectContaining({ id: templateAnchor(state.template)!.id, distance: 6, was: expect.anything() })]);
     // Every object is planned, none removed: the beds that framed the plaza move as one with it and
-    // the house a cell, to the nearest doorstep that holds.
+    // each house a cell or two, the one at a rise to the nearest doorstep that holds.
     expect(report.plan.moves.filter((m) => m.proposal.kind === 'no-place')).toEqual([]);
     const shifts = new Set(report.plan.moves.map((m) => ('shift' in m.proposal ? `${m.proposal.shift.x},${m.proposal.shift.y}` : m.proposal.kind)));
-    expect([...shifts]).toEqual(['3,6', '0,-1']);
+    expect([...shifts]).toEqual(['3,6', '0,1', '2,0', '0,-1']);
     expect(report.terrain.every((t) => t.landmark !== undefined)).toBe(true);
     expect(ruleIds(state)).toEqual([]);
   });
 
-  it('[PLAN-29] applies the plan as one undo step: all 89 placed, none under the plaza, the map legal', () => {
+  it('[PLAN-29] applies the plan as one undo step: all 91 placed, none under the plaza, the map legal', () => {
     const { state, saved, cleared } = loadedSave();
     const ex = createExecutor(state, rules());
-    expect(applyRelocation(ex, state, cleared.report!.plan)).toEqual({ moved: 89, removed: 0, unplanned: 0 });
+    expect(applyRelocation(ex, state, cleared.report!.plan)).toEqual({ moved: 91, removed: 0, unplanned: 0 });
     expect(state.objects.size).toBe(saved);
     expect(isLegalMap(state, rules())).toBe(true);
     expect(unlockedUnder(state)).toEqual([]);
     expect(ex.historyDepth()).toBe(1);
     ex.undo();
-    expect(state.objects.size).toBe(saved - 89);
+    expect(state.objects.size).toBe(saved - 91);
     ex.redo();
     expect(state.objects.size).toBe(saved);
   });
@@ -210,6 +214,6 @@ describe('planRelocation', () => {
     const back = report.objects.map((o) => o.object);
     for (const o of back) state.objects.set(o.id, o);
     bumpObjectsVersion(state, { added: back });
-    expect(unresolved(state, rules(), back.map((o) => o.id))).toHaveLength(89);
+    expect(unresolved(state, rules(), back.map((o) => o.id))).toHaveLength(91);
   });
 });

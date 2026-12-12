@@ -2,7 +2,11 @@
  *  cards does, the folders, and exporting blueprints as one file, each saying what the visitor needs
  *  to hear. */
 import { listMove } from '../../../core/base/list-move';
-import { builtInFolderId, builtInFolderOf, encodeBlueprints, WHOLE_BLUEPRINT_FILE, type BlueprintFileChoices, type BlueprintRecord } from '../../../io/blueprint';
+import {
+  BLUEPRINT_FILE_MAX_RECORDS, builtInFolderId, builtInFolderOf, measureBlueprintFile, WHOLE_BLUEPRINT_FILE, writeBlueprintFile,
+  type BlueprintFileChoices, type BlueprintFilePart, type BlueprintFileRefusal, type BlueprintRecord, type OutgoingBlueprint,
+} from '../../../io/blueprint';
+import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
 import type { BlueprintPlace } from '../../../io/storage/blueprint-library';
 import { downloadJSON, exportFileName, safeName } from '../../../io/export/download';
 import { translate } from '../../../i18n/context';
@@ -120,7 +124,8 @@ export async function renameBlueprintFolder(from: string, to: string): Promise<'
   if (!blueprintFolderVerbs(from).includes('rename')) return 'fixed';
   const name = to.trim();
   if (!name || shownFolderNames().includes(name)) return 'taken';
-  const target = builtInFolderOf(from)?.role === 'examples' ? builtInFolderId({ role: 'examples', name }) : name;
+  const builtIn = builtInFolderOf(from);
+  const target = builtIn?.role === 'examples' ? builtInFolderId({ ...builtIn, name }) : name;
   let renamed = false;
   if (!(await written(editorBlueprintLibrary().renameFolder(from, target).then((done) => { renamed = done; })))) return 'failed';
   if (!renamed) return 'taken';
@@ -144,18 +149,27 @@ interface BlueprintExportHooks {
 }
 
 /** How an export of blueprints ended: the file written with that many blueprints, an edition that
- *  writes no files, nothing to export, or a notice that was not accepted. */
-type BlueprintExportOutcome = { exported: number } | 'no-files' | 'none' | 'declined';
+ *  writes no files, nothing to export, a file no import would open, or a notice that was not accepted. */
+type BlueprintExportOutcome = { exported: number } | { refused: BlueprintFileRefusal } | 'no-files' | 'none' | 'declined';
+
+/** What the visitor hears when a file of blueprints is not written. */
+function sayFileRefused(refused: BlueprintFileRefusal): void {
+  const reason = refused === 'too-many'
+    ? translate('blueprint.export_too_many', { max: BLUEPRINT_FILE_MAX_RECORDS })
+    : translate('blueprint.export_too_large', { size: MAX_IMPORT_BYTES / (1024 * 1024) });
+  showToast(reason, 'error');
+}
 
 /** Which blueprints go out: the ones the ids name, every blueprint of a folder, or blueprints given
  *  whole rather than read from the library (the app's own examples a Help picture shares). */
 export type BlueprintScope = readonly string[] | { folder: string } | { given: readonly BlueprintRecord[] };
 
-/** The blueprints `which` names with shown texts only, in the ids' or the library's order. */
+/** The blueprints `which` names with shown texts only, in the ids' or the library's order, each once. */
 function inScope(which: BlueprintScope): BlueprintRecord[] {
   if ('given' in which) return which.given.map((r) => ({ ...r, ...shownBlueprint(r) }));
   if ('folder' in which) return shownBlueprints().filter((r) => r.folder === which.folder);
-  return shownBlueprints().filter((r) => which.includes(r.id)).sort((a, b) => which.indexOf(a.id) - which.indexOf(b.id));
+  const held = new Map(shownBlueprints().map((r) => [r.id, r]));
+  return [...new Set(which)].flatMap((id) => held.get(id) ?? []);
 }
 
 /** The one folder `which` shares whole: a folder's, or the folder every given blueprint stands in. */
@@ -166,62 +180,83 @@ function scopeFolder(which: BlueprintScope): string | null {
   return which.given.every((r) => r.folder === folder) ? folder : null;
 }
 
+/** Whether folder `folder` shows a name made from an author's: an author's folder, the anonymous one apart. */
+function namedAfterAuthor(folder: string | null): boolean {
+  const builtIn = folder === null ? null : builtInFolderOf(folder);
+  return builtIn?.role === 'author' && builtIn.author !== null;
+}
+
 /** The blueprints `which` names as they leave the library, with shown texts only: newest saved first,
  *  or with `inShownOrder` the ids' own order (a folder's in the library's order). Several name each
  *  one's folder as shown but My Blueprints, and one names none, so the importer files them under their
- *  authors. `name` is the folder's shown name, else the one blueprint's, else null; `fileParts` name a
- *  file of them. */
+ *  authors; a folder name made from an author's is marked, for a file that names no authors. `name` is
+ *  the folder's shown name, else the one blueprint's, else null; `fileParts` name a file of them, and
+ *  `unsignedFileParts` one that names no authors. */
 export function blueprintsGoingOut(
   which: BlueprintScope, inShownOrder = false,
-): { records: BlueprintRecord[]; name: string | null; fileParts: (string | number)[] } {
+): { records: OutgoingBlueprint[]; name: string | null; fileParts: (string | number)[]; unsignedFileParts: (string | number)[] } {
   const shown = inScope(which);
   const chosen = inShownOrder ? shown : [...shown].sort(newestSaved);
   const named = (folder: string | null): string | null =>
     (chosen.length === 1 || folder === null || builtInFolderOf(folder)?.role === 'mine' ? null : blueprintFolderName(folder));
-  const records = chosen.map((r) => ({ ...r, folder: named(r.folder) }));
+  const records = chosen.map((r): OutgoingBlueprint => {
+    const folder = named(r.folder);
+    return { ...r, folder, ...(folder !== null && namedAfterAuthor(r.folder) ? { folderNamesAuthor: true } : {}) };
+  });
   const whole = scopeFolder(which);
   const folder = whole !== null ? blueprintFolderName(whole) : undefined;
   const name = folder ?? (records.length === 1 ? records[0]!.name : null);
-  return { records, name, fileParts: name !== null ? [safeName(name, 'blueprint')] : ['blueprints', records.length] };
+  const counted = ['blueprints', records.length];
+  const fileParts = name !== null ? [safeName(name, 'blueprint')] : counted;
+  return { records, name, fileParts, unsignedFileParts: folder !== undefined && namedAfterAuthor(whole) ? counted : fileParts };
 }
 
 /** Downloads the blueprints `which` names as one file once `hooks.confirmNotice` was accepted, as
  *  `blueprintsGoingOut` gives them newest first, so a file never carries the library's own order;
- *  nothing where the edition writes no files, and nothing to export asks no notice. The file holds what
- *  the library showed as the notice was asked. */
+ *  nothing where the edition writes no files, and nothing to export asks no notice. A file no import
+ *  would open (`writeBlueprintFile`) is refused with its reason said, before the notice. The file holds
+ *  what the library showed as the notice was asked. */
 export async function exportBlueprints(
   which: BlueprintScope, hooks: BlueprintExportHooks, choices: BlueprintFileChoices = WHOLE_BLUEPRINT_FILE,
 ): Promise<BlueprintExportOutcome> {
   if (!SUPPORTS_JSON_FILES) return 'no-files';
-  const { records, fileParts } = blueprintsGoingOut(which);
+  const { records, fileParts, unsignedFileParts } = blueprintsGoingOut(which);
   if (records.length === 0) return 'none';
+  const file = writeBlueprintFile(records, choices);
+  if ('refused' in file) {
+    sayFileRefused(file.refused);
+    return { refused: file.refused };
+  }
   if (!(await hooks.confirmNotice())) return 'declined';
-  downloadJSON(encodeBlueprints(records, choices), exportFileName(fileParts, 'blueprint.json'));
+  downloadJSON(file.text, exportFileName(choices.authors ? fileParts : unsignedFileParts, 'blueprint.json'));
   return { exported: records.length };
 }
 
-/** A part a blueprint file may leave out. */
-export type BlueprintFilePart = 'authors' | 'folders' | 'pictures';
+export type { BlueprintFilePart };
 
-/** What the file of `which` would weigh, in bytes, compact and pretty: its core (names, sizes and
- *  bodies) and what each part adds, and which parts these blueprints have anything for. */
-export function blueprintFileSizes(which: BlueprintScope): {
-  compact: Record<BlueprintFilePart | 'core', number>; pretty: Record<BlueprintFilePart | 'core', number>;
-  holds: Record<BlueprintFilePart, boolean>;
-} {
-  const { records } = blueprintsGoingOut(which);
-  const bytes = new TextEncoder();
-  const measure = (pretty: boolean) => {
-    const size = (keep: Partial<Record<BlueprintFilePart, boolean>>) =>
-      bytes.encode(encodeBlueprints(records, { authors: false, folders: false, pictures: false, ...keep, pretty })).length;
-    const core = size({});
-    return { core, authors: size({ authors: true }) - core, folders: size({ folders: true }) - core, pictures: size({ pictures: true }) - core };
-  };
-  return {
-    compact: measure(false), pretty: measure(true),
-    holds: {
-      authors: records.some((r) => r.author !== null), folders: records.some((r) => r.folder !== null),
-      pictures: records.some((r) => r.framing !== undefined),
-    },
+/** What the file panel shows of a file's size, in bytes: its core (names, sizes and bodies), what each
+ *  part adds as the switches stand, their sum `total`, which is the size of the file an export under
+ *  the same choices writes, and which parts these blueprints have anything for. */
+interface BlueprintFileSizes extends Record<BlueprintFilePart | 'core' | 'total', number> {
+  readonly holds: Record<BlueprintFilePart, boolean>;
+}
+
+/** Measures the file of `which` once and answers for any choices from that (`measureBlueprintFile`),
+ *  so a switch writes no body again. */
+export function blueprintFileSizes(which: BlueprintScope): (choices: BlueprintFileChoices) => BlueprintFileSizes {
+  const measure = measureBlueprintFile(blueprintsGoingOut(which).records);
+  return (choices) => {
+    const { pretty, authors } = choices;
+    const none: BlueprintFileChoices = { authors: false, folders: false, pictures: false, pretty };
+    const core = measure.bytes(none);
+    return {
+      core,
+      authors: measure.bytes({ ...none, authors: true }) - core,
+      // What the folders add depends on whether the file names authors.
+      folders: measure.bytes({ ...none, authors, folders: true }) - measure.bytes({ ...none, authors }),
+      pictures: measure.bytes({ ...none, pictures: true }) - core,
+      total: measure.bytes(choices),
+      holds: { authors: measure.holds('authors', choices), folders: measure.holds('folders', choices), pictures: measure.holds('pictures', choices) },
+    };
   };
 }

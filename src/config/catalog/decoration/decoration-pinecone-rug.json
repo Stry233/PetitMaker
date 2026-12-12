@@ -4,9 +4,10 @@
   "name": {
     "en": "Pinecone Rug",
     "zh": "松果地毯",
-    "ja": "松ぼっくりの敷物",
+    "ja": "松ぼっくりのラグ",
+    "ko": "솔방울 러그",
     "ru": "Ковёр из шишек",
-    "fr": "Tapis de pommes de pin",
+    "fr": "Tapis pomme de pin",
     "th": "พรมลูกสน",
     "id": "Pinecone Rug"
   },
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "rug"
   },
+  "aliases": [
+    "松ぼっくりの敷物",
+    "Tapis de pommes de pin"
+  ],
   "mainColors": [
     "brown"
   ],

@@ -46,7 +46,7 @@ describe('[UI-92] the TapTap package', () => {
     const [site, taptap] = [await help(''), await help('taptap')];
     expect(site.setup).toContain('agsetup-signin');
     expect(taptap.setup).toEqual(site.setup.filter((anchor) => anchor !== 'agsetup-signin'));
-    expect(site.immersive).toEqual(['help.settings.immersive_b1', 'help.settings.install_b1']);
+    expect(site.immersive).toEqual(['help.settings.immersive_b1', 'help.settings.install_b1', 'help.settings.install_b2', 'help.settings.install_b3']);
     expect(taptap.immersive).toEqual(['help.settings.immersive_hosted_b1']);
   });
 });

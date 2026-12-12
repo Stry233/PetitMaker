@@ -5,6 +5,7 @@
     "en": "Traffic Light",
     "zh": "行人信号灯",
     "ja": "歩行者用信号機",
+    "ko": "보행자 신호등",
     "ru": "Пешеходный светофор",
     "fr": "Feu de signalisation",
     "th": "ไฟจราจร",
@@ -13,7 +14,7 @@
   "icon": "decoration-traffic-light",
   "width": 1,
   "height": 1,
-  "loadValue": 300,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "street-fixture"
+  },
+  "shopPrice": {
+    "amount": 280,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

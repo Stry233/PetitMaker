@@ -4,9 +4,10 @@
   "name": {
     "en": "Leisurely Pause Lotus Lantern",
     "zh": "得闲方荷灯",
-    "ja": "閑暇の蓮華の灯籠",
+    "ja": "閑暇のハスの灯籠",
+    "ko": "한가로이 사각 연꽃등",
     "ru": "Лотосовый фонарь «Блаженная нега»",
-    "fr": "Lanterne de lotus Loisirs paisibles",
+    "fr": "Lanterne de lotus loisirs paisibles",
     "th": "โคมดอกบัวทรงเหลี่ยมยามว่าง",
     "id": "Leisurely Pause Lotus Lantern"
   },
@@ -43,6 +44,13 @@
   "furnishing": {
     "part": "floor-lamp",
     "series": "leisurely-pause"
+  },
+  "aliases": [
+    "閑暇の蓮華の灯籠"
+  ],
+  "shopPrice": {
+    "amount": 480,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

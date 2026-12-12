@@ -4,11 +4,12 @@
   "name": {
     "en": "Colorful Daisy Box",
     "zh": "缤纷雏菊箱",
-    "ja": "カラフルデイジーボックス",
+    "ja": "カラフルなデイジーの花鉢",
+    "ko": "알록달록 데이지 상자",
     "ru": "Ящик с разноцветными маргаритками",
-    "fr": "Coffre Marguerites Colorées",
+    "fr": "Jardinière marguerites colorées",
     "th": "กล่องเดซี่หลากสี",
-    "id": "Kotak Daisy Warna-warni"
+    "id": "Colorful Daisy Box"
   },
   "icon": "greenery-colorful-daisy-box",
   "width": 1,
@@ -36,6 +37,11 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "カラフルデイジーボックス",
+    "Coffre Marguerites Colorées",
+    "Kotak Daisy Warna-warni"
+  ],
   "mainColors": [
     "brown"
   ]

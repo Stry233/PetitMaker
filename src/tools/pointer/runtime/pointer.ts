@@ -17,7 +17,8 @@ interface ResolvedPointer<G extends GridId = GridId> {
 
 /**
  * Resolve screen point (sx, sy) for `tool`, and write the pointer facts the tool reads beside its
- * cell into `ctx`: the map point, the rendered label under it and the on-screen size of a cell there.
+ * cell into `ctx`: the map point, the screen point, the rendered label under it and the on-screen
+ * size of a cell there.
  * `ctx` is the context the tool is about to be called with.
  */
 export function resolvePointer<G extends GridId>(
@@ -26,6 +27,7 @@ export function resolvePointer<G extends GridId>(
   const { projection } = view;
   const point = projection.screenToPoint(sx, sy);
   ctx.point = point;
+  ctx.screen = { x: sx, y: sy };
   ctx.annotationLabelHit = projection.pickAnnotationLabel?.(sx, sy);
   ctx.cellPixels = projection.cellToScreen(Math.floor(point.x), Math.floor(point.y)).scale;
   const grid = tool.grid(ctx);

@@ -5,8 +5,9 @@
     "en": "Green Pitch Goal",
     "zh": "绿茵球场球门",
     "ja": "グリーンピッチのゴール",
+    "ko": "잔디 구장 골대",
     "ru": "Ворота «Зелёное поле»",
-    "fr": "Cages de but de terrain de football",
+    "fr": "Cage de but terrain de football",
     "th": "ประตูฟุตบอลสนามเขียวขจี",
     "id": "Green Pitch Goal"
   },
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "play",
     "series": "green-pitch"
+  },
+  "aliases": [
+    "Cages de but de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 750,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

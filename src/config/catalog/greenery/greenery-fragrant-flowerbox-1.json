@@ -5,6 +5,7 @@
     "en": "Fragrant Flowerbox #1",
     "zh": "花香花箱1号",
     "ja": "フラワーボックス・1",
+    "ko": "꽃향기 화분 상자 1호",
     "ru": "Цветочный ящик «Аромат» №1",
     "fr": "Jardinière parfumée n°1",
     "th": "กล่องดอกไม้หอม 1",
@@ -13,7 +14,7 @@
   "icon": "greenery-fragrant-flowerbox-1",
   "width": 1,
   "height": 1,
-  "loadValue": 214.8,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "planter"
+  },
+  "shopPrice": {
+    "amount": 400,
+    "currency": "footprint"
   },
   "mainColors": [
     "grey"

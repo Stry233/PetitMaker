@@ -5,6 +5,7 @@
     "en": "Potted Dahlia",
     "zh": "小丽花盆栽",
     "ja": "ダリアの鉢植え",
+    "ko": "미니 달리아 꽃 화분",
     "ru": "Георгин в горшке",
     "fr": "Pot de dahlias",
     "th": "กระถางดาเลียแคระ",
@@ -13,7 +14,7 @@
   "icon": "greenery-potted-dahlia",
   "width": 1,
   "height": 1,
-  "loadValue": 100,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

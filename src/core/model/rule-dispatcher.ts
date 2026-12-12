@@ -1,4 +1,4 @@
-import type { Command, GridState, StrokeScope, ValidationError } from './types';
+import type { Command, GridState, PostStrokeFollower, StrokeScope, ValidationError } from './types';
 
 /**
  * The rule-validation surface the command executor, and any caller that borrows the registry through
@@ -17,6 +17,15 @@ export interface RuleDispatcher {
   validatePreCommand(cmd: Command, state: GridState, scope?: StrokeScope): ValidationError[];
   /** Run all post-stroke rules against the full `state`. */
   validatePostStroke(state: GridState, opts?: { firstOnly?: boolean }): ValidationError[];
+  /** `validatePostStroke(state)` kept through edits of the map's terrain, each rule reading only
+   *  what an edit can reach where it knows how. */
+  followPostStroke(state: GridState): PostStrokeFollower;
   /** Each registered rule's id, phase and own statement of what it requires, in running order. */
   getRules(): { id: string; phase: 'pre-command' | 'post-stroke'; description: string }[];
+}
+
+/** A follower that runs `validate` whole on each map it is given. */
+export function followWhole(validate: (state: GridState) => ValidationError[], state: GridState): PostStrokeFollower {
+  let errors = validate(state);
+  return { errors: () => errors, after: (next) => (errors = validate(next)) };
 }

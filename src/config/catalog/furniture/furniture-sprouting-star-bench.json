@@ -5,6 +5,7 @@
     "en": "Sprouting Star Bench",
     "zh": "露芽星双人座椅",
     "ja": "芽吹く星のベンチ",
+    "ko": "루아 스타 2인용 의자",
     "ru": "Скамья «Росток Луки»",
     "fr": "Banc étoile germée",
     "th": "เก้าอี้สองที่ดาวต้นอ่อนลูก้า",
@@ -13,7 +14,7 @@
   "icon": "furniture-sprouting-star-bench",
   "width": 3,
   "height": 1,
-  "loadValue": 224.7,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

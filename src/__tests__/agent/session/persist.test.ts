@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { append, createLog, eventsOf, type SessionLog } from '../../../agent/core/log';
-import { deriveView } from '../../../agent/core/project-view';
+import { timeWorked } from '../../../agent/panel';
+import { deriveView } from '../../../agent/core/view/project-view';
+import { restApproved } from '../../../agent/core/loop/job-reads';
 import { REASONING_EXCERPT_CHARS, type SessionEvent, type SessionEventInput } from '../../../agent/core/types';
 import { loadLog, saveLog } from '../../../agent/session/persist';
 import { deserializeLog, serializeLog } from '../../../agent/session/log-codec';
@@ -104,6 +106,28 @@ describe('agent session persist', () => {
     ]);
   });
 
+  it('opens a stored plan whose stages carry a field no longer written, and reads it by its labels', () => {
+    const raw = JSON.stringify({ v: 3, events: [
+      { seq: 1, at: 0, kind: 'order', text: 'build', mapContext: 'ctx' },
+      { seq: 2, at: 0, kind: 'plan', stages: [{ label: 'Shape the ridge', checkpoint: true }, { label: 'Plant it' }], revision: 1 },
+    ] });
+    expect(deriveView(deserializeLog(raw)!).current?.plan?.stages.map((stage) => stage.label)).toEqual(['Shape the ridge', 'Plant it']);
+  });
+
+  it('[ASST-76] reads a stored `allow-always` answer as approving the rest of the job it was given in', () => {
+    const raw = JSON.stringify({ v: 3, events: [
+      { seq: 1, at: 0, kind: 'order', text: 'build', mapContext: 'ctx' },
+      { seq: 2, at: 0, kind: 'gateAsked', gateId: 'g1', scope: 'tool', summary: 'raise a terrace' },
+      { seq: 3, at: 0, kind: 'gateAnswered', gateId: 'g1', answer: 'allow-always' },
+      { seq: 4, at: 0, kind: 'jobEnd', outcome: 'done' },
+      { seq: 5, at: 0, kind: 'order', text: 'build more', mapContext: 'ctx' },
+    ] });
+    const revived = deserializeLog(raw)!;
+    const view = deriveView(revived);
+    expect(view.jobs[0]).toMatchObject({ asks: [{ verdict: 'approved-rest' }] });
+    expect(restApproved(revived)).toBe(false);
+  });
+
   it('strips a toolResult image for storage without touching the in-memory event', () => {
     const log = createLog(() => 1);
     const ev = append(log, {
@@ -156,7 +180,8 @@ describe('agent session persist', () => {
     expect(revived).not.toBeNull();
     expect(corrupt).toBe(false);
     const events = eventsOf(revived!);
-    expect(events[events.length - 1]?.kind).toBe('paused');
+    expect(events[events.length - 1]).toMatchObject({ kind: 'paused', by: 'reload' });
+    expect(deriveView(revived!).held, 'the job comes back held, with the reload as its cause').toEqual({ why: 'stopped', by: 'reload' });
 
     saveLog(revived!);
     const { log: revivedAgain } = loadLog();
@@ -164,7 +189,21 @@ describe('agent session persist', () => {
     expect(eventsAgain.filter((e) => e.kind === 'paused')).toHaveLength(1);
   });
 
-  it('loads a trailing pauseRequested with a synthetic paused too, not stranded in phase pausing forever', () => {
+  it('[ASST-67] leaves the time away out of the time a job interrupted by a reload has worked', () => {
+    let t = 1_000;
+    const log = createLog(() => t);
+    append(log, { kind: 'order', text: 'build', mapContext: '' });
+    t = 31_000;
+    append(log, { kind: 'assistant', parts: [{ kind: 'tool', callId: 'c1', name: 'draw_area', input: {}, argsDone: true }], stop: 'tool-calls' });
+    saveLog(log);
+
+    vi.spyOn(Date, 'now').mockReturnValue(3_600_000);
+    const job = deriveView(loadLog().log!).current!;
+    expect(job.worked).toEqual({ ms: 30_000 });
+    expect(timeWorked(job, 7_200_000)).toBe(30_000);
+  });
+
+  it('[ASST-12] loads a job an earlier version left waiting to pause as a held job', () => {
     const log = createLog(() => 1);
     append(log, { kind: 'order', text: 'build', mapContext: 'ctx' });
     append(log, { kind: 'assistant', parts: [{ kind: 'text', text: 'hi', done: true }], stop: 'stop' });
@@ -174,9 +213,8 @@ describe('agent session persist', () => {
     const { log: revived, corrupt } = loadLog();
     expect(revived).not.toBeNull();
     expect(corrupt).toBe(false);
-    const events = eventsOf(revived!);
-    expect(events[events.length - 1]?.kind).toBe('paused');
-    expect(deriveView(revived!).phase).toBe('paused');
+    expect(deriveView(revived!).phase).toBe('stopped');
+    expect(deriveView(revived!).held).toEqual({ why: 'stopped' });
   });
 
   it('strips an assistant raw payload for storage without touching the in-memory event', () => {

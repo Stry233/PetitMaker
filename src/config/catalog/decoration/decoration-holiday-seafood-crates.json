@@ -5,8 +5,9 @@
     "en": "Holiday Seafood Crates",
     "zh": "假日水产箱",
     "ja": "ホリデーのトロ箱",
-    "ru": "Аквариум для морских обитателей «Каникулы»",
-    "fr": "Caisses de fruits de mer Vacances",
+    "ko": "휴일 수산물 상자",
+    "ru": "Ящик для рыбы «Каникулы»",
+    "fr": "Caisses de fruits de mer vacances",
     "th": "กล่องอาหารทะเลวันหยุด",
     "id": "Holiday Seafood Crates"
   },
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "farm",
     "series": "holiday"
+  },
+  "aliases": [
+    "Аквариум для морских обитателей «Каникулы»"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

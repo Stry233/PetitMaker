@@ -5,6 +5,7 @@
     "en": "Daisy Rug",
     "zh": "小雏菊地毯",
     "ja": "デイジーのラグ",
+    "ko": "데이지 러그",
     "ru": "Коврик «Маргаритка»",
     "fr": "Tapis marguerite",
     "th": "พรมลายเดซี่",
@@ -39,6 +40,10 @@
   "furnishing": {
     "part": "rug",
     "series": "daisy"
+  },
+  "shopPrice": {
+    "amount": 300,
+    "currency": "footprint"
   },
   "mainColors": [
     "brown"

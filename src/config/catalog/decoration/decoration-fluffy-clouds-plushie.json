@@ -5,6 +5,7 @@
     "en": "Fluffy Clouds Plushie",
     "zh": "毛绒天空玩偶",
     "ja": "ふわもこ天空のぬいぐるみ",
+    "ko": "포근구름 인형",
     "ru": "Игрушка «Пушистое облачко»",
     "fr": "Peluche nuages douillets",
     "th": "ตุ๊กตาปุยเมฆ",
@@ -13,7 +14,7 @@
   "icon": "decoration-fluffy-clouds-plushie",
   "width": 2,
   "height": 1.5,
-  "loadValue": 164.4,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "plush",
     "series": "fluffy-clouds"
+  },
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

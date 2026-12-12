@@ -5,11 +5,12 @@
   "name": {
     "en": "Spring Leaf Decal",
     "zh": "留春之叶印花",
-    "ja": "春の葉のプリント",
-    "ru": "Принт «Весенние листья»",
-    "th": "ลายพิมพ์ใบไม้ฤดูใบไม้ผลิ",
-    "id": "Cap Daun Liuchun",
-    "fr": "Imprimé fleur de printemps"
+    "ja": "春の葉のアクセント",
+    "ko": "봄을 머금은 잎사귀 무늬",
+    "ru": "Паттерн «Весенние листья»",
+    "th": "ลายใบไม้ (ฤดูใบไม้ผลิ)",
+    "id": "Spring Leaf Decal",
+    "fr": "Motif fleur de printemps"
   },
   "color": "#b2ca71",
   "width": 1,
@@ -30,5 +31,12 @@
     "kind": "image",
     "image": "print-leaves-spring",
     "repeat": 1
-  }
+  },
+  "aliases": [
+    "春の葉のプリント",
+    "Принт «Весенние листья»",
+    "ลายพิมพ์ใบไม้ฤดูใบไม้ผลิ",
+    "Cap Daun Liuchun",
+    "Imprimé fleur de printemps"
+  ]
 }

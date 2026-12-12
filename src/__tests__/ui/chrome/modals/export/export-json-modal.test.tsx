@@ -48,13 +48,14 @@ describe('ExportJsonModal', () => {
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     expect(toggle.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(screen.getAllByRole('button', { name: 'Help' })[0]!);
-    expect(screen.getByText(/To respect the map creator’s original work/)).toBeTruthy();
+    expect(screen.getByText(translateFor('en', 'export.attribution_locked'))).toBeTruthy();
   });
   it('renders all section rows with size chips; generation disabled without a recipe', async () => {
     mount();
     render(<ShareWindow />, { wrapper: W });
-    for (const label of ['Map', 'Planning annotations', 'Title and description', 'Generation recipe', 'Step history', 'Editor session', 'Statistics', 'Catalog info']) {
-      expect(screen.getByText(label, { exact: true })).toBeTruthy();
+    const optional = ['annotations', 'notes', 'generation', 'history', 'session', 'stats', 'catalog'] as const;
+    for (const key of ['export.json_core', ...optional.map((section) => SECTION_LABELS[section])] as const) {
+      expect(screen.getByText(translateFor('en', key), { exact: true })).toBeTruthy();
     }
     await waitFor(() => expect(screen.getAllByText(/KB|B$/).length).toBeGreaterThan(0));
     const gen = screen.getByRole('switch', { name: /generation/i });

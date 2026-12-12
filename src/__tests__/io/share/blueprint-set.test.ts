@@ -1,7 +1,7 @@
 /**
  * A blueprint set's share code: blueprints go into the band a map's code rides and come back as they
  * were, and a code of one kind is never read as the other. `fixtures/share/blueprint-set.json` was
- * written once by `scripts/internal/compat/write-blueprint-share-fixture.mts` and is never regenerated.
+ * written once, by the codec of its day, and is never regenerated.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -15,6 +15,7 @@ import { SHARE_CATALOG_LIMIT, SHARE_CATALOG_ORDER } from '../../../io/share/code
 import { inspectMapLink } from '../../../io/import/file';
 import { bytesToBase64 } from '../../../core/base/bytes';
 import { decodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
+import { BLUEPRINT_MAX_SIDE } from '../../../tools/blueprint';
 import { TerrainType, type Rotation } from '../../../core/model/types';
 import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
 import { doorOf, objectRect } from '../../../state/object-geometry';
@@ -81,6 +82,20 @@ describe('a blueprint set code', () => {
     expect(result.file.records).toEqual(received(records, SHARE_META.appVersion));
     expect(result.unknownItems).toBe(0);
     expect(result.warnings).toEqual([]);
+  });
+
+  it('brings a blueprint of the largest frame back with the objects at its far edges where they stood', async () => {
+    const side = BLUEPRINT_MAX_SIDE;
+    const corners = [[0, 0], [side - 1, 0], [0, side - 1], [side - 1, side - 1]] as const;
+    const largest: BlueprintRecord = {
+      ...handMade,
+      body: {
+        w: side, h: side, cells: new Array<null>((side + 1) * (side + 1)).fill(null),
+        objects: corners.map(([x, y]) => ({ catalogId: 'tree-ginkgo', x, y, rotation: 0 as Rotation, rise: 0 })),
+      },
+    };
+    const result = await throughBand([largest]);
+    expect(result.ok && result.kind === 'blueprints' && result.file.records).toEqual(received([largest], SHARE_META.appVersion));
   });
 
   it('brings the examples whose items record their footprints back where they stood', async () => {

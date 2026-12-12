@@ -5,15 +5,16 @@
     "en": "Wooden Daikabutomaru Statue",
     "zh": "木大兜丸像",
     "ja": "木のオオカブト丸像",
+    "ko": "목제 오오카부토마루 조각상",
     "ru": "Деревянная статуя Дайкабутомару",
     "fr": "Statue de daikabutomaru en bois",
-    "th": "รูปปั้นไม้ไดคาบุโตะมารุ",
+    "th": "รูปปั้นไดคาบุโตะมารุไม้",
     "id": "Wooden Daikabutomaru Statue"
   },
   "icon": "decoration-wooden-daikabutomaru-statue",
   "width": 1,
   "height": 1,
-  "loadValue": 192,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "รูปปั้นไม้ไดคาบุโตะมารุ"
+  ],
   "mainColors": [
     "orange"
   ]

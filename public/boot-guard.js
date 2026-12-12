@@ -51,6 +51,13 @@
       firefox: 'Firefox を入手',
       proceed: 'このまま続ける'
     },
+    ko: {
+      title: '문제가 발생했습니다',
+      body: '잠시 후 페이지를 새로 고침하세요. 문제가 계속되면 브라우저를 업데이트하세요.',
+      chrome: 'Chrome 받기',
+      firefox: 'Firefox 받기',
+      proceed: '그대로 계속'
+    },
     ru: {
       title: 'Что-то пошло не так',
       body: 'Попробуйте перезагрузить страницу чуть позже. Если проблема не исчезнет, попробуйте обновить браузер.',
@@ -81,7 +88,7 @@
     }
   };
 
-  var LOCALES = ['zh', 'ja', 'ru', 'th', 'id', 'fr', 'en'];
+  var LOCALES = ['zh', 'ja', 'ko', 'ru', 'th', 'id', 'fr', 'en'];
 
   function pageLang() {
     var el = document.documentElement;

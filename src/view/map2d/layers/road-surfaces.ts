@@ -19,7 +19,7 @@ import { roadBandLayout, roadMaterialReady, type RoadBandWindow } from '../../sh
 import { RoadBuildCache } from '../../shared/road/build-cache';
 import { carriedRoadSurfaces, standingRoadSurfaces } from '../../shared/road/flight';
 import { FALLBACK_TINT } from '../../shared/icon/item-tint';
-import { drawBandWindow, drawRegion, fadeQuadsByWindow, roadFillTexture } from '../draw/road-surface';
+import { bandWindowGraphics, drawBandWindow, drawRegion, fadeQuadsByWindow, phaseBandWindow, roadFillTexture } from '../draw/road-surface';
 
 /** What the surfaces need from the object layer that holds them. */
 interface RoadSurfaceHost {
@@ -32,6 +32,9 @@ interface RoadSurfaceHost {
   state(): GridState | null;
   /** The road lookup the surfaces of `state` read; the state's own roads by default. */
   roads?(state: GridState): RoadLookup;
+  /** Where the cell (0, 0) of `state` lies on the map, in cells, for a state built in a frame of its
+   *  own (`RoadGhostFrame`); the host places the surfaces there, and their patterns phase at the map's origin. */
+  origin?(): { x: number; y: number };
 }
 
 export class RoadSurfaces {
@@ -89,7 +92,9 @@ export class RoadSurfaces {
     const gridState = this.host.state();
     if (!gridState) return;
     const roads = this.host.roads?.(gridState) ?? roadLookup(gridState);
-    const regions = this.regions.regionsFor(gridState, roadSurfaceTiles(gridState), roads);
+    const origin = this.host.origin?.();
+    // A state in a frame of its own is rebuilt in part on every move, and is drawn as one built whole.
+    const regions = this.regions.regionsFor(gridState, roadSurfaceTiles(gridState), roads, !!origin);
     const carried = (id: string): boolean => this.inFlight.has(id);
     // While a group tween carries members, their surfaces draw as `shared/road/flight.ts` describes.
     const drawn = this.inFlight.size === 0 ? regions : regions.flatMap((region) =>
@@ -116,6 +121,14 @@ export class RoadSurfaces {
       if (!seen.has(key)) this.dropRegion(key);
     }
     this.windowGfx.finish();
+    if (origin) {
+      for (const region of drawn) {
+        const entry = this.regionGfx.get(region.signature)!;
+        // Surfaces kept from the last build go back in the order of this one, which their overlapping fades blend in.
+        entry.g.parent.addChild(entry.g);
+        if (entry.windows) for (const window of entry.g.children) phaseBandWindow(window, origin);
+      }
+    }
     this.host.requestRender();
   }
 
@@ -129,7 +142,7 @@ export class RoadSurfaces {
     for (const window of layout.windows) {
       node.addChild(this.windowGfx.get(window.key, () => {
         fade ??= fadeQuadsByWindow(region, spec, layout, missing);
-        const g = new PIXI.Graphics();
+        const g = bandWindowGraphics();
         drawBandWindow(g, spec, { fade: fade.get(window), patches: window.patches() }, 1, this.repaint);
         return g;
       }));

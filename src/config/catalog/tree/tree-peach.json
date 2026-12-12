@@ -5,6 +5,7 @@
     "en": "Hexian Flower Tree",
     "zh": "禾夏花树",
     "ja": "ヘシャの花木",
+    "ko": "헤샤 꽃나무",
     "ru": "Цветущее дерево Хэся",
     "th": "ต้นดอกเหอเซี่ย",
     "id": "Hexian Flower Tree",
@@ -42,6 +43,10 @@
   "plant": {
     "species": "tree-peach",
     "colorFamily": "pink"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "pink"

@@ -5,15 +5,16 @@
     "en": "Snowlit Plum Hot Spring",
     "zh": "照雪栖梅温泉池",
     "ja": "雪見梅の温泉",
+    "ko": "설경 매화 온천탕",
     "ru": "Бассейн «Снежная слива»",
     "fr": "Bain thermal prunier sous la neige",
-    "th": "บ่อน้ำพุร้อนหิมะสะท้อนดอกเหมย",
+    "th": "บ่อน้ำพุร้อนหิมะดอกเหมย",
     "id": "Snowlit Plum Hot Spring"
   },
   "icon": "decoration-snowlit-plum-hot-spring",
   "width": 4,
   "height": 4,
-  "loadValue": 279.9,
+  "loadValue": 300,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "fountain"
   },
+  "aliases": [
+    "บ่อน้ำพุร้อนหิมะสะท้อนดอกเหมย"
+  ],
   "mainColors": [
     "brown",
     "orange"

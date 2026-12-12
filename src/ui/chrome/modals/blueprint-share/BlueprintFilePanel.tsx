@@ -36,13 +36,12 @@ export function BlueprintFilePanel({ open, which, onDone }: { open: boolean; whi
   const [chosen, setChosen] = useState<Chosen>(WHOLE);
   const version = useSyncExternalStore(watchBlueprintLibrary, blueprintLibraryVersion);
   const key = JSON.stringify(which);
-  // Measured once per opening and library change, never per switch.
-  const sizes = useVersioned(() => (open ? blueprintFileSizes(which) : null), [open, key, version]);
+  // The blueprints are measured once per opening and library change; a switch only reads that measure.
+  const measure = useVersioned(() => (open ? blueprintFileSizes(which) : null), [open, key, version]);
+  const sizes = useVersioned(() => measure?.(chosen) ?? null, [measure, chosen]);
   const notice = useExportNotice(open, JSON.stringify([key, chosen]), null, 'json');
   const [busy, setBusy] = useState(false);
   const carried = (part: BlueprintFilePart) => chosen[part] && (sizes?.holds[part] ?? true);
-  const shown = sizes ? (chosen.pretty ? sizes.pretty : sizes.compact) : null;
-  const total = shown ? shown.core + PARTS.reduce((sum, { key: part }) => sum + (carried(part) ? shown[part] : 0), 0) : null;
   const press = () => {
     setBusy(true);
     const args = { ...scopeArgs(which), authors: carried('authors'), folders: carried('folders'), pictures: carried('pictures'), pretty: chosen.pretty };
@@ -55,17 +54,17 @@ export function BlueprintFilePanel({ open, which, onDone }: { open: boolean; whi
     <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
       {notice.notice}
       <WindowBody contentStyle={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <SectionRow name={t('blueprint.file_core')} desc={t('blueprint.file_core_desc')} checked disabled onToggle={() => {}} bytes={shown?.core} />
+        <SectionRow name={t('blueprint.file_core')} desc={t('blueprint.file_core_desc')} checked disabled onToggle={() => {}} bytes={sizes?.core} />
         {PARTS.map(({ key: part, name, desc, none }) => {
           const holds = sizes?.holds[part] ?? true;
           return (
             <SectionRow key={part} name={t(name)} desc={t(desc)} hint={t(none)} checked={carried(part)} disabled={!holds}
-              onToggle={() => setChosen((was) => ({ ...was, [part]: !was[part] }))} bytes={holds ? shown?.[part] : undefined} />
+              onToggle={() => setChosen((was) => ({ ...was, [part]: !was[part] }))} bytes={holds ? sizes?.[part] : undefined} />
           );
         })}
       </WindowBody>
       <WindowFooter style={{ marginTop: 16, paddingTop: 12, borderTop: `1.5px solid ${skin.line}`, rowGap: 12, flex: 'none' }}
-        lead={<PrettyAndTotal pretty={chosen.pretty} onToggle={() => setChosen((was) => ({ ...was, pretty: !was.pretty }))} total={total} />}
+        lead={<PrettyAndTotal pretty={chosen.pretty} onToggle={() => setChosen((was) => ({ ...was, pretty: !was.pretty }))} total={sizes?.total ?? null} />}
         cancel={<ActionButton appearance="secondary" onClick={onDone}>{t('export.btn_cancel')}</ActionButton>}
         primary={<ActionButton appearance="primary" busy={busy} onClick={press}>{t('export.json_btn_export')}</ActionButton>} />
     </div>

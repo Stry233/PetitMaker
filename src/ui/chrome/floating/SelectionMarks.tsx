@@ -16,16 +16,14 @@ import type { ViewProjection } from '../../../tools/pointer/runtime';
 import { useEditorStore } from '../../../state/store';
 import { type BlockRef } from '../../../state/selection';
 import { getCatalogItem } from '../../../state/catalog';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
 import { INK, MAP_EDGE_ALPHA, MAP_TEXT, ON_DARK, rgbaOf } from '../../design/tokens';
 import { easingCss, seconds } from '../../design/motion';
 import { z } from '../../design/styles';
 import { isCoatingItem } from '../../../core/model/traits';
-import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { HOVER_BOX, SELECTION_MARKS, bracketArm, onRingShareChange, ringRadius, ringShareNow } from '../../../view/shared/overlay/selection-marks';
 import { groupScreenBox } from './projected-box';
 import { cellKey, rectsBounds } from '../../../core/grid/rect';
-import { groupsSelectable, selectedGroup } from '../../../state/placed-groups';
+import { selectedGroup } from '../../../state/placed-groups';
 import { mapGroups } from '../../../core/model/placed-group';
 
 const { stroke: STROKE, edge: EDGE, pad: PAD, groupPad: GROUP_PAD, ringStroke: RING_STROKE, ringEdge: RING_EDGE, ringLimit: RING_LIMIT } = SELECTION_MARKS;
@@ -58,22 +56,15 @@ const HOVER_FILL = rgbaOf(ON_DARK, HOVER_BOX.fillAlpha);
 const alphaHex = (alpha: number) => Math.round(alpha * 255).toString(16).padStart(2, '0');
 const hoverInk = `${INK}${alphaHex(HOVER_BOX.edgeAlpha)}`;
 
-/** The screen box of what is hovered: a placed blueprint's whole in Blueprint mode (the target is then
- *  its frame), else an object's projected body, or a terrain cell. */
+/** The screen box of what is hovered, as the pointer resolved it (`hoverTarget().body`): a placed
+ *  blueprint's whole, or an object's projected body; none over ground, which the scene's shadow marks. */
 function hoverBox(proj: ViewProjection): Box | null {
-  const target = hoverTarget();
-  if (!target || target.grid !== PLACEMENT_GRID) return null;
+  const body = hoverTarget()?.body;
+  if (!body) return null;
+  if (body.kind === 'object') return isRoad(body.id) ? null : proj.objectScreenBox?.(body.id) ?? null;
   const gs = useEditorStore.getState().gridState;
-  if (gs && groupsSelectable(useEditorStore.getState())) {
-    const group = mapGroups(gs).find((g) => g.frame.x === target.x && g.frame.y === target.y && g.frame.w === target.w && g.frame.h === target.h);
-    if (group) return groupScreenBox(proj, gs, group);
-  }
-  for (const obj of gs?.objects.values() ?? []) {
-    if (obj.position.x !== target.x || obj.position.y !== target.y) continue;
-    const size = getPlacedObjectSize(obj);
-    if (size.w === target.w && size.h === target.h) return isRoad(obj.id) ? null : proj.objectScreenBox?.(obj.id) ?? null;
-  }
-  return null;
+  const group = gs && mapGroups(gs).find((g) => g.id === body.id);
+  return gs && group ? groupScreenBox(proj, gs, group) : null;
 }
 
 const edgeInk = `${INK}${alphaHex(MAP_EDGE_ALPHA)}`;

@@ -5,6 +5,7 @@
     "en": "Stone Garden Mossy Rock",
     "zh": "石园青苔石",
     "ja": "石庭の苔むした岩",
+    "ko": "돌 정원 이끼 돌",
     "ru": "Замшелый валун «Сад камней»",
     "fr": "Pierre moussue jardin de pierre",
     "th": "หินตะไคร่น้ำสวนหิน",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "rockery",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

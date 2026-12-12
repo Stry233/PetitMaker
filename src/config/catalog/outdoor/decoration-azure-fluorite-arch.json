@@ -5,15 +5,16 @@
     "en": "Azure Fluorite Arch",
     "zh": "苍蓝萤石拱门",
     "ja": "ブルーフローライトのガーデンアーバー",
+    "ko": "새벽빛 형석 아치문",
     "ru": "Арка «Лазурный флюорит»",
-    "fr": "Arche en fluorite turquoise",
+    "fr": "Arche en fluorite d'azur",
     "th": "ซุ้มประตูหินฟลูออไรต์สีคราม",
     "id": "Azure Fluorite Arch"
   },
   "icon": "decoration-azure-fluorite-arch",
   "width": 3,
   "height": 1,
-  "loadValue": 195.3,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "arch"
   },
+  "aliases": [
+    "Arche en fluorite turquoise"
+  ],
   "mainColors": [
     "blue"
   ],

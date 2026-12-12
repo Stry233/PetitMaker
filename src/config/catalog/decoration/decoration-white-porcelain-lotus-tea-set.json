@@ -2,13 +2,14 @@
   "id": "decoration-white-porcelain-lotus-tea-set",
   "category": "decoration",
   "name": {
-    "en": "White Porcelain Lotus Tea Set",
-    "zh": "白瓷莲花茶具组",
-    "ja": "白いハスのティーセット",
-    "ru": "Сервиз «Белый лотос»",
-    "fr": "Service à thé lotus en porcelaine blanche",
-    "th": "ชุดน้ำชาดอกบัวพอร์ซเลนสีขาว",
-    "id": "White Porcelain Lotus Tea Set"
+    "en": "Snow-White Porcelain Tea Set",
+    "zh": "素瓷雪色茶具组",
+    "ja": "雪白の茶器セット",
+    "ko": "눈빛 백자 다기 세트",
+    "ru": "Чайный сервиз из белоснежного фарфора",
+    "fr": "Service à thé en porcelaine blanche immaculée",
+    "th": "ชุดถ้วยชาเซรามิกสีขาวหิมะ",
+    "id": "Snow-White Porcelain Tea Set"
   },
   "icon": "decoration-white-porcelain-lotus-tea-set",
   "width": 1,
@@ -42,6 +43,18 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "aliases": [
+    "White Porcelain Lotus Tea Set",
+    "白瓷莲花茶具组",
+    "白いハスのティーセット",
+    "Сервиз «Белый лотос»",
+    "Service à thé lotus en porcelaine blanche",
+    "ชุดน้ำชาดอกบัวพอร์ซเลนสีขาว"
+  ],
+  "shopPrice": {
+    "amount": 210,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

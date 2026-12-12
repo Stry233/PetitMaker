@@ -242,16 +242,15 @@ const curvebank: HelpScene = {
 
 const rectpad: HelpScene = {
   stage: INTERIOR,
-  plot: { x1: 63, y1: 99, x2: 74, y2: 105 },
+  plot: { x1: 63, y1: 99, x2: 74, y2: 106 },
   strip: { kind: 'tools', active: 'rect' },
   run: ({ world }, _t, form) => {
     // A shoulder standing before the rect arrives, with an existing cabin to one side. The
-    // shoulder's two rows below the pad are the doorstep the second cabin's door needs.
+    // shoulder's rows below the pad carry the second cabin's front row and its doorstep.
     world.place(CABIN, 63, 100);
     world.beginStroke();
-    world.paint(column(74, 99, 105), TerrainType.Mountain, 1);
-    world.paint(row(104, 69, 74), TerrainType.Mountain, 1);
-    world.paint(row(105, 69, 74), TerrainType.Mountain, 1);
+    world.paint(column(74, 99, 106), TerrainType.Mountain, 1);
+    for (const y of [104, 105, 106]) world.paint(row(y, 69, 74), TerrainType.Mountain, 1);
     world.commit();
     const hand = new Hand(form);
     return [
@@ -265,7 +264,7 @@ const rectpad: HelpScene = {
       // One drag, one flat layer: the rect lands the whole platform at once.
       hand.release({ capKey: 'help.fig.rectpad_2', dur: 1400 }),
       // The second cabin, armed as its shelf card arms it, stands on the platform through the placer.
-      hand.hover(71.5, 101.5, { pointer: 'place', dur: 600, on: (c) => armItem(c, CABIN2) }),
+      hand.hover(71.5, 102.5, { pointer: 'place', dur: 600, on: (c) => armItem(c, CABIN2) }),
       ...hand.tap({ dur: 240 }, { dur: 1400 }),
     ];
   },

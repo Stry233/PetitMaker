@@ -48,8 +48,8 @@ export function BrandLockup({ size, tagline, logoOnly }: BrandLockupProps) {
     color: FRAME_INK,
     lineHeight: 1.05,
   };
-  // brownText, not textSecondary: the tagline is normal-size text, and textSecondary measures
-  // below the 4.5:1 AA floor (see legal/a11y.test.tsx).
+  // `MUTED`, not `TEXT_SECONDARY`: the tagline is normal-size text, and `TEXT_SECONDARY` measures
+  // below the 4.5:1 AA floor.
   const sub: CSSProperties = {
     fontFamily: font.family,
     ...roleFont('label'),

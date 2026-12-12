@@ -2,13 +2,14 @@
   "id": "furniture-fluffy-clouds-kitty-stool",
   "category": "furniture",
   "name": {
-    "en": "Fluffy Clouds Kitty Stool",
+    "en": "Fluffy Clouds Kitty Pouf",
     "zh": "毛绒天空猫猫凳",
     "ja": "ふわもこ天空の猫スツール",
-    "ru": "Табурет-котик «Пушистое облачко»",
+    "ko": "포근구름 고양이 스툴",
+    "ru": "Котик-пуф «Пушистое облачко»",
     "fr": "Tabouret chat nuages douillets",
     "th": "เก้าอี้แมวปุยเมฆ",
-    "id": "Fluffy Clouds Kitty Stool"
+    "id": "Fluffy Clouds Kitty Pouf"
   },
   "icon": "furniture-fluffy-clouds-kitty-stool",
   "width": 1,
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "seat",
     "series": "fluffy-clouds"
+  },
+  "aliases": [
+    "Fluffy Clouds Kitty Stool",
+    "Табурет-котик «Пушистое облачко»"
+  ],
+  "shopPrice": {
+    "amount": 360,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

@@ -4,6 +4,103 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.1060] - 2026-12-12
+
+### Added
+
+- Added Korean as an interface language. Choose 한국어 under Language in Settings. A first visit opens in Korean when the browser's language is Korean.
+- Added the sapling of every tree species to the Trees tab of the Objects shelf, thirteen in all, each after its grown tree. A sapling takes one cell and can stand right beside other saplings, trees and houses, where two grown trees keep a cell apart.
+- Added the Farm Scarecrow to the Decor tab of the Objects shelf, the Fish Fountain to its Outdoor tab, and the Small Trading Rack, the Cooking Counter and the Composter to its Other tab. The fountain stands with the other fountains, and the rack beside the Medium and Large Trading Racks.
+- Added shop costs to Map stats under Save and share. Each object, road surface and print a shop in the game sells shows what it costs, and the page shows a total for each currency. The checklist of a shared blueprint and the copied text give the same figures.
+- Added a Utility folder to the blueprint library, with ready-made flower layouts for crossing and self-pollinating flowers. A library already in use receives the folder the next time PetitMaker opens.
+- Added box selection with a mouse without Ctrl: holding the mouse button still on open ground, mountain or water fills a ring at the pointer, and dragging once the ring is full draws the selection box.
+- Added the size of a brush shape beside the pointer: while you drag out a line, rectangle or circle with a terrain brush, the Eraser or Paint, its width and height in cells show next to the pointer.
+- Added a remove button to each kind in the selection card's details. With several objects selected, it takes every object of that kind out of the selection without affecting the others.
+- Added a seedling mark in Roads on the road surfaces that flowers and trees can be planted on, and their names say that they are plantable.
+- Added questions from the assistant before it builds. When your order leaves open a choice that changes the whole build, the assistant asks you up to three questions before it changes the map. Pick an answer or type your own in the input field.
+- Added marks on the map for the assistant's helpers. While a helper works, the map outlines its area in the helper's own colour, and a tag beside the area shows the helper's name and what it is doing. Each helper also has a record of its own in the panel.
+- Added a picture of the place the assistant is working on to its panel while that place is out of the map's view. Holding the picture of a finished job shows the place as it was before the job, without moving the map.
+
+### Changed
+
+- The loads of 284 objects now match the game's public release, so the regional load of a map made earlier can read higher or lower. Before, these objects carried the loads of the game's closed beta.
+- Object names now match the game's public release in every language. Before, they followed the game's closed beta. Searching the Objects shelf for an object's earlier name finds it.
+- A blueprint's frame can be up to 64 by 64 cells. Before, it stopped at 32 by 32.
+- The selection box is now a white line on a dark edge, and while you drag it, its width and height in cells show beside the pointer. Before, it was a thin blue dashed line that showed no size.
+- Paint lays a fence, railing, hedge or wall from the half cell where you press, as Place does, so a painted fence can run along the edge of a road or between two rows of cells. Before, Paint laid them on whole cells only.
+- Interface text is now set in Noto Sans SC, and a first visit has less to download before the editor opens. Before, it was set in Alibaba PuHuiTi.
+- The assistant's text, the welcome tips and Help were rewritten in all eight languages to read plainly and to use the same names as the controls. Help's pages on the assistant now describe the assistant as it works in this version.
+- A blueprint file now records which version of PetitMaker exported it and when, as a map file does. Importing a blueprint file that was edited after it was exported adds its blueprints and says that the file may not match the original. Before, an edited blueprint file was imported without a message.
+- A map file exported from now on is recognised on import whatever the file is named. Before, a map file was recognised only when its name ended in .json.
+- A stroke or a drag on the map with the mouse or a pen ends when the window loses focus while the button is held, and what was drawn so far is kept, as if the button had been released there. Before, the stroke stayed in progress with no button held.
+- A custom tag is kept on one line: a line break or a run of spaces in its text becomes one space. Before, a tag in a shared map could hold line breaks.
+- The assistant's panel has a new layout. The top shows what the assistant is doing, how long it has worked and which turn it is on; the middle shows the step in hand, the assistant's reasoning and what it last said; and whatever the assistant needs from you appears in one place above the input field. Before, status, questions, notices and actions were spread over several cards.
+- The assistant's Stop now holds a job where it is, and Continue takes the same job on from there with its plan and its rewind points; End the job ends it. Before, Pause held a job and Stop ended it.
+- When the assistant's job stops on an error that needs a change to the connection, changing the key, the model or the endpoint marks the error as Fixed, and Continue carries the job on from the request that failed. A custom endpoint whose server has since been set to allow requests from web pages is marked as Fixed by checking the same address again. Before, trying again sent the order again from its start.
+- The assistant's changes now arrive on the map one after another, in the order it made them, and objects land with the same motion as objects placed by hand. Before, each step's changes appeared all at once.
+- The assistant's panel recommends twenty tasks in place of five, and lists them whenever no job stands in the panel as well as before a provider is connected, with the suggestions for the open map first. Each task's picture shows its place in 2D while the map is in the 2D view and in 3D while it is in the 3D view. Before, it showed five tasks before connecting and only the suggestions for the open map afterwards.
+- The assistant asks its questions one at a time, the oldest first, and says how many follow. Under Strict, Approve the rest of the job answers the open questions and every later one of that job. Before, the panel showed one question with no sign of the others that were waiting.
+- When you decline a plan, the assistant makes no edit until it has proposed another plan and you have approved it. Before, it could go on to build after a declined plan.
+- Steps and questions in the assistant's panel name what they work on and how much, and the map shows where. Before, they printed grid coordinates.
+- The assistant's Job record now shows a picture of the map as it stood each time the assistant looked at it, whichever model is connected. Before, these pictures appeared only with models that can read images.
+- The record of an assistant's job now keeps its rewinds: a job rewound to its start reads as rewound from then on, in its record and under Past jobs, and after a rewind to one of its steps the steps that were taken back are marked. Before, a job read as rewound only until the map was edited again, and a rewind to a step marked nothing.
+- The assistant's jobs can no longer be filed away or set aside. A finished job's record is found under Past jobs.
+- A note the assistant has not read when its job stops comes back to the input field as text. Before, the note waited and was read with the next order.
+- The assistant's marked region can be cleared only between jobs. While a job is running or waiting to be continued, the row in the input field shows the region without Clear region, and the button returns when the job ends. Before, the region could be cleared during a job.
+- Under Checkpoint, the assistant undoes and redoes its own steps of the job in hand without asking. Before, it asked each time.
+- The assistant now hides planning annotations while it builds, so that the map shows what is being built. They stay hidden when the job ends; to see them again, ask the assistant to show them or use the layer's visibility button. Before, annotations stayed over the map while the assistant built.
+- The assistant clears every object from the whole planet or from an area in one step and leaves the terrain as it is. Before, it removed objects one at a time, or stopped to ask when there were many.
+- The assistant no longer opens the welcome tips. Open them from Settings. Before, the assistant could open them, which ended a Show me in progress and took the map back to where the Show me began.
+- When the assistant asks for approval, a name or a value it chose is shown in quotation marks on one line. Before, the question showed it as written, line breaks included.
+
+### Fixed
+
+- Fixed the autosave keeping nothing of a long stretch of editing with no pause when the page was then closed without warning, as a phone does when it closes an app. The map is now saved every few seconds while you keep editing.
+- Fixed the editor saying nothing when the browser did not keep the autosaved map. A notice now appears at once, gives the reason, and offers to export the map.
+- Fixed the blueprint library's Examples folder being left empty once its example blueprints had gone missing. The examples now return the next time PetitMaker opens.
+- Fixed Clear generated in Generate removing content from the whole planet on a map that had just been opened or imported, including what the assistant had built. It now removes nothing until you generate on the map again, and then only within the area of that generation.
+- Fixed the assistant taking back edits you made by hand while its job ran: when it undid its own steps, an edit you had made during the job was undone with them. You can now edit the map by hand at any time during a job.
+- Fixed the assistant's rewind confirmation leaving out the edits you made by hand while the job was working: it counted them as the job's own steps, and for a job that had been stopped it gave only the total. The confirmation now counts them among the steps that are not the job's.
+- Fixed the assistant's job that was continued after the page was reloaded being able to edit the map outside the region marked for it. A job now works inside the region it was ordered in until it ends, and after a reload that region shows on the map and in the input field again.
+- Fixed the assistant sending an order that the app had declined before sending to the provider together with the next order. An order the app declines is now never sent.
+- Fixed the size of neighbors' houses: every neighbor's house is now 4 cells wide and 5 cells deep, as in the game. Before, most were 5 wide and 4 deep. On existing maps, each house keeps its door where it was.
+- Fixed several selected objects, or a table with objects on it, landing half a cell away from where they were dragged and never lining up with whole cells again. They now move exactly as far as the pointer travels, by half cells when every one of them can stand on half cells and by whole cells otherwise.
+- Fixed the Welcome back offer disappearing for good after you chose Resume session and cancelled Repair this map, or after you tried a step with Show me in the welcome tips. The offer now comes back in both cases.
+- Fixed Erase & restart in Settings restarting as if everything were erased when the browser had not removed all of it, as can happen while PetitMaker is open in another tab. It now says that some data is left, and erasing again once the other tabs are closed removes it.
+- Fixed the assistant's job records coming back after Erase & restart in Settings when a job was running or had just ended at that moment.
+- Fixed the blueprint library's folders not matching its blueprints after the browser could not save part of a folder rename or an import. A rename now changes the whole folder or nothing, and a folder from a file appears only with a blueprint in it.
+- Fixed exporting a very large set of blueprints as a file, or as a zip of Share Image pictures, that Import then refused. An export that could not be imported now saves nothing and says why.
+- Fixed a map exported as JSON with a very long step history saving a file too large for Import to open. Such an export now saves nothing and asks you to include less of the step history.
+- Fixed imported blueprints by an author with a long name landing in an ordinary folder with a shortened name instead of that author's folder.
+- Fixed blueprint files exported with Authors switched off that named an author in a folder name. A blueprint kept in an author's folder carried that folder's name into the file; such a file now leaves those folder names out.
+- Fixed part of a road that closes into a loop being drawn as a plain strip without its lines and edging, in the 2D and 3D views.
+- Fixed the cut corners of one road surface laid inside another showing grass after an edit nearby. The surface around them now fills them at all times.
+- Fixed the gap between the Stone Garden Basic Wall and the Stone Garden Square Gate Wall in the 3D view. A wall in line with either end of the gate now joins it, as in the game.
+- Fixed objects showing no picture on the 2D map until the page was reloaded when their pictures failed to load, as on an unsteady connection. The editor now loads them again, and the pictures appear on the map.
+- Fixed the hover outline in the 3D view when the pointer was over an object standing on a table or a road that covers the same cells: the outline went round the table, or did not appear over a road. It now goes round the object a click selects.
+- Fixed the cards in Generate showing a map other than the one a click built after a layer was locked or unlocked. The cards are now drawn again when a lock changes.
+- Fixed Smart build laying no road between two levels when the road started on a paved area. Before, it reported that the road could not reach across.
+- Fixed furniture sets laid by the assistant and by Generate mixing pieces of several furniture series. Each set now takes its pieces from one series.
+- Fixed the Regional load readout naming a region the pointer had already left after a quick move over the map. It now names the region where the pointer stops.
+- Fixed the interface changing size with the assistant's panel on an upright screen: opening the assistant or dragging the handle above its panel made the buttons and the text larger or smaller. Dragging the handle now changes only how much of the window the panel takes.
+- Fixed the assistant's out-of-credit notice appearing only after several more attempts and offering no way to go on. It now appears at once, and Continue carries the job on once the account is topped up.
+- Fixed the assistant's job waiting about 25 minutes on a provider that sent nothing before it stopped with an error. It now stops after about 10 minutes.
+- Fixed the assistant's job ending without a word when the provider declined to answer. The job's record now says that the provider declined.
+- Fixed the assistant's panel saying that a job gave no reply when the app had declined the order before sending it. The panel now shows the reply that declines the order.
+- Fixed the assistant's error notice not saying why when a provider refused a request and gave its reason. The notice now shows the provider's message.
+- Fixed the assistant's error notice when the chosen model is one a provider lists but does not serve. It said only that something went wrong, or that the key was refused. It now says that the provider does not offer the model and offers to choose another.
+- Fixed the assistant's job stopping with an unexpected error when a request carrying several pictures of the map was too large for the provider. The assistant now sends the request again with fewer pictures.
+- Fixed the assistant not receiving pictures of the map on a custom endpoint, and on platforms that serve many vendors' models, when the connected model can read images.
+- Fixed some of the assistant's steps failing with some models connected through a custom provider, such as adding a planning annotation to the map.
+- Fixed the assistant failing to connect to Zhipu with a key from its international site.
+- Fixed the Thinking effort setting missing from the assistant's settings for some models.
+- Fixed the assistant working slowly for the rest of a session after a provider limited its requests once.
+- Fixed the assistant drawing a whole plan of annotations in one colour. Its planning annotations now differ in colour, and annotations that share a tag share a colour.
+- Fixed screen readers not announcing the notices that appear over the map, such as the reason a placement was refused. A notice is now read out as it appears.
+- Fixed the layer panel reading the same for every layer with a screen reader. Each row is now named for its layer, the row of the current layer says so, and each visibility and lock button names its layer and says whether the layer is shown or locked.
+- Fixed the map having no name for screen readers. In the 2D and the 3D view it is now announced as the map.
+- Fixed a hidden button with an English name that screen readers found on the page on phones and tablets.
+
 ## [2.3.622] - 2026-12-09
 
 ### Changed

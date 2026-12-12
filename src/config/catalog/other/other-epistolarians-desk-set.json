@@ -5,8 +5,9 @@
     "en": "Epistolarian's Desk Set",
     "zh": "寄念柜桌椅组",
     "ja": "星間通信デスクセット",
+    "ko": "별빛 통신 데스크 의자 세트",
     "ru": "Секретер со стулом",
-    "fr": "Ensemble bureau et chaise épistolier",
+    "fr": "Bureau d'épistolier",
     "th": "ชุดโต๊ะเก้าอี้ตู้ฝากความคิดถึง",
     "id": "Epistolarian's Desk Set"
   },
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "workbench"
   },
+  "aliases": [
+    "Ensemble bureau et chaise épistolier"
+  ],
   "mainColors": [
     "brown"
   ]

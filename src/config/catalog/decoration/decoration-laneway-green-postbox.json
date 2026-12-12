@@ -5,6 +5,7 @@
     "en": "Laneway Green Postbox",
     "zh": "街巷森绿邮筒",
     "ja": "街頭の濃緑ポスト",
+    "ko": "골목길 짙은 초록 우체통",
     "ru": "Уличный зелёный почтовый ящик",
     "fr": "Boîte aux lettres verte rue urbaine",
     "th": "ตู้ไปรษณีย์ป่าเขียวขจีรายทาง",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "street-fixture",
     "series": "laneway"
+  },
+  "shopPrice": {
+    "amount": 500,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

@@ -6,7 +6,7 @@ import { spec } from '../../_support/spec';
 import { createEndpointReading } from '../../../agent/connection/endpoint-reading';
 import { defaultListModels } from '../../../agent/connection/model-discovery';
 import { forgetRosters } from '../../../agent/connection/model-roster';
-import { __resetAgentConnection, useAgentConnection } from '../../../agent/connection/store';
+import { __resetAgentConnection, useAgentConnection } from '../../../agent/connection/connection-store';
 import { buildAdapter } from '../../../agent/providers/connect';
 import type { StreamEvent } from '../../../agent/core/types';
 

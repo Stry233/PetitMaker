@@ -4,7 +4,8 @@
   "name": {
     "en": "Supermarket Basket Stand",
     "zh": "超市购物篮架",
-    "ja": "スーパーの買い物かごラック",
+    "ja": "スーパーの買い物かごスタンド",
+    "ko": "마트 장바구니 거치대",
     "ru": "Стойка для корзин из супермаркета",
     "fr": "Support de paniers de supermarché",
     "th": "แท่นเก็บตะกร้าซูเปอร์มาร์เก็ต",
@@ -13,7 +14,7 @@
   "icon": "furniture-supermarket-basket-stand",
   "width": 1,
   "height": 1,
-  "loadValue": 116.4,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "crate",
     "series": "supermarket"
+  },
+  "aliases": [
+    "スーパーの買い物かごラック"
+  ],
+  "shopPrice": {
+    "amount": 330,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

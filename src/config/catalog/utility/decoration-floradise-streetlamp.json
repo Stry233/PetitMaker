@@ -5,6 +5,7 @@
     "en": "Floradise Streetlamp",
     "zh": "花野栖居路灯",
     "ja": "花薫る里の街灯",
+    "ko": "플로라 보금자리 가로등",
     "ru": "Фонарь «Цветочная обитель»",
     "fr": "Lampadaire floradis",
     "th": "ไฟถนนที่พำนักทุ่งดอกไม้",
@@ -13,7 +14,7 @@
   "icon": "decoration-floradise-streetlamp",
   "width": 1,
   "height": 1,
-  "loadValue": 221.7,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

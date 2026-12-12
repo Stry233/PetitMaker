@@ -225,7 +225,15 @@ function windowPatches(data: RegionData, spec: RoadMaterialSpec, window: Box): R
   const levels: ClipperLib.Paths[] = [intersectPaths(toPaths(clipRings(data.outline, data.outlineBounds, reach)), square)];
   if (spec.layers.length && levels[0]!.length) {
     const offset = new C.ClipperOffset();
-    offset.AddPaths(toPaths(clipRings(data.base, data.baseBounds, reach)), C.JoinType.jtSquare, C.EndType.etClosedPolygon);
+    // Rings clipped one by one no longer say which of them is a hole, and the offsetter turns every
+    // path the way of the one holding the lowest vertex, which a clipped hole can be. Cut to their
+    // own box they are a polygon set again, its lowest vertex on an outer contour.
+    const box: ClipperLib.Paths = [[
+      { X: reach.x0 * SCALE, Y: reach.y0 * SCALE }, { X: reach.x1 * SCALE, Y: reach.y0 * SCALE },
+      { X: reach.x1 * SCALE, Y: reach.y1 * SCALE }, { X: reach.x0 * SCALE, Y: reach.y1 * SCALE },
+    ]];
+    const base = intersectPaths(toPaths(clipRings(data.base, data.baseBounds, reach)), box);
+    offset.AddPaths(base, C.JoinType.jtSquare, C.EndType.etClosedPolygon);
     for (const layer of spec.layers) {
       const inset: ClipperLib.Paths = [];
       // Offsetting the union removes collapsed corridors and preserves holes after erosion.

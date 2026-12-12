@@ -417,8 +417,14 @@ export function planRoute(world: RouteWorld, from: MacroCoord, to: MacroCoord, p
   const astarCost = profileCost(world, profile);
 
   const occupiedSet = world.occupied as Set<number>;
-  const start = nearestWalkable(from, a, occupiedSet, W, H);
-  const goal = nearestWalkable(to, a, occupiedSet, W, H);
+  // An end on standing pavement or on a crossing is where the route starts: the nearest open cell may lie across a step or a bank.
+  const snap = (p: MacroCoord): MacroCoord | null => {
+    const i = idxAt(p, W);
+    const stands = p.x >= 0 && p.y >= 0 && p.x < W && p.y < H && (world.deck?.has(i) === true || (road.has(i) && !occupiedSet.has(i)));
+    return stands ? p : nearestWalkable(p, a, occupiedSet, W, H);
+  };
+  const start = snap(from);
+  const goal = snap(to);
   if (!start || !goal) return null;
 
   const blocked = new Set<number>();

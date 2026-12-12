@@ -4,16 +4,17 @@
   "name": {
     "en": "Pink Bunny Bean Bag",
     "zh": "粉兔懒人沙发",
-    "ja": "ピンクうさぎのビーズソファ",
+    "ja": "ピンクラビットのビーズソファ",
+    "ko": "분홍 토끼 빈백 소파",
     "ru": "Кресло-мешок «Розовый кролик»",
-    "fr": "Canapé paresseux lapin rose",
-    "th": "โซฟาขี้เกียจกระต่ายสีชมพู",
+    "fr": "Fauteuil lapin rose",
+    "th": "โซฟาบีนแบคกระต่ายสีชมพู",
     "id": "Pink Bunny Bean Bag"
   },
   "icon": "furniture-pink-bunny-bean-bag",
   "width": 1,
   "height": 1,
-  "loadValue": 112.2,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,11 @@
   "furnishing": {
     "part": "seat"
   },
+  "aliases": [
+    "ピンクうさぎのビーズソファ",
+    "Canapé paresseux lapin rose",
+    "โซฟาขี้เกียจกระต่ายสีชมพู"
+  ],
   "mainColors": [
     "pink"
   ],

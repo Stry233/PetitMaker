@@ -1,10 +1,14 @@
-/** Parses streamed tool arguments, closing complete partial values without inventing missing ones. */
+/**
+ * What has arrived of a call's arguments, for showing while they stream: complete partial values
+ * are closed and none is invented. Never the arguments a call runs on, since a cut value reads whole.
+ */
 export function parsePartial(raw: string): Record<string, unknown> {
-  return parseArgs(raw) ?? {};
+  return tryParse(raw) ?? tryParse(repair(raw)) ?? {};
 }
 
+/** A finished call's arguments, or undefined where they are not one whole JSON object. */
 export function parseArgs(raw: string): Record<string, unknown> | undefined {
-  return tryParse(raw) ?? tryParse(repair(raw));
+  return tryParse(raw);
 }
 
 function tryParse(s: string): Record<string, unknown> | undefined {

@@ -5,6 +5,7 @@
     "en": "Plum Tree",
     "zh": "李树",
     "ja": "スモモの木",
+    "ko": "자두나무",
     "ru": "Слива",
     "th": "ต้นพลัม",
     "id": "Plum Tree",
@@ -39,6 +40,10 @@
   "plant": {
     "species": "tree-plum",
     "colorFamily": "green"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "green"

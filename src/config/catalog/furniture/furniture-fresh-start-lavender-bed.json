@@ -5,6 +5,7 @@
     "en": "Fresh Start Lavender Bed",
     "zh": "新生活藤紫小床",
     "ja": "新生活のラベンダーベッド",
+    "ko": "새출발 라벤더 침대",
     "ru": "Лиловая кровать «Новая жизнь»",
     "fr": "Lit lavande nouveau départ",
     "th": "เตียงสีม่วงชีวิตใหม่",
@@ -13,7 +14,7 @@
   "icon": "furniture-fresh-start-lavender-bed",
   "width": 1.5,
   "height": 2.5,
-  "loadValue": 105,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "bed",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 400,
+    "currency": "dough"
   },
   "mainColors": [
     "purple"

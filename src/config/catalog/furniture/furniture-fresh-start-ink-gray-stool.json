@@ -5,6 +5,7 @@
     "en": "Fresh Start Ink-Gray Stool",
     "zh": "新生活墨灰方凳",
     "ja": "新生活のグレースツール",
+    "ko": "새출발 잉크그레이 사각 스툴",
     "ru": "Антрацитовый табурет «Новая жизнь»",
     "fr": "Tabouret gris encre nouveau départ",
     "th": "เก้าอี้สตูลสีเทาเข้มชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "black",

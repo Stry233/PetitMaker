@@ -2,18 +2,19 @@
   "id": "decoration-fluffy-snowhill-fountain",
   "category": "outdoor",
   "name": {
-    "en": "Fluffy Snowhill Fountain",
+    "en": "Fluffy Snowdrift Fountain",
     "zh": "绒绒雪丘喷泉",
-    "ja": "モフモフの雪の丘の噴水",
+    "ja": "ふわふわ雪山の噴水",
+    "ko": "폭신폭신 눈 언덕 분수",
     "ru": "Фонтан «Пушистый сугроб»",
     "fr": "Fontaine colline de neige duveteuse",
     "th": "น้ำพุเนินหิมะนุ่มฟู",
-    "id": "Fluffy Snowhill Fountain"
+    "id": "Fluffy Snowdrift Fountain"
   },
   "icon": "decoration-fluffy-snowhill-fountain",
   "width": 1,
   "height": 1,
-  "loadValue": 224.4,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -37,6 +38,10 @@
     "part": "fountain",
     "series": "fluffy-snow"
   },
+  "aliases": [
+    "Fluffy Snowhill Fountain",
+    "モフモフの雪の丘の噴水"
+  ],
   "mainColors": [
     "blue"
   ],

@@ -4,7 +4,7 @@
  * custom endpoints require an address. Model choice and oversight remain in management. Network
  * functions are injected, and default adapters load dynamically by provider dialect.
  */
-import { forwardRef, useEffect, useImperativeHandle, type CSSProperties } from 'react';
+import { forwardRef, useImperativeHandle, useLayoutEffect } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { defaultListModels, type ListModels, type ProviderId, type SetupEntry, type SetupRepair } from '../../../agent/panel';
 import type { Translate } from '../../../i18n/keys';
@@ -12,11 +12,11 @@ import { useT } from '../../../i18n/context';
 import { providerName } from '../../../i18n/terms/providers';
 import { useUiPreview } from '../../design/preview';
 import { DANGER_INK } from '../../design/tokens';
-import { ActionButton } from '../../primitives/ActionButton';
 import { FloatMenu } from '../../primitives/FloatMenu';
 import { InfoLine } from '../../primitives/InfoLine';
 import { useZoomedLayoutTransform } from '../../shell/use-frame-zoom';
-import { HelpLink } from '../parts/panel-parts';
+import { ACTION_ROW, PrimaryAction, QuietAction } from '../parts/actions';
+import { HelpLink } from '../parts/HelpLink';
 import { SetupKeyField, type Mark } from './SetupKeyField';
 import { SetupProviderFace } from './SetupProviderFace';
 import { FOOT_LABEL, noteLine, rosterItems, rowFace, urlHost } from './setup-copy';
@@ -29,8 +29,6 @@ import {
 } from './setup-parts';
 import { endpointUrlLooksUsable, endpointUrlProblem } from '../../../platform/remote/endpoint-url';
 
-export { type ListModels } from '../../../agent/panel';
-
 interface SetupScreenProps {
   /** Called once a key, a provider and a model are all settled. The shell leaves setup on it. */
   onDone?: () => void;
@@ -38,7 +36,7 @@ interface SetupScreenProps {
   listModels?: ListModels;
   /** Returns to the surface that opened setup. */
   onLeave?: () => void;
-  /** Reports the active setup face to the desk above it. */
+  /** Reports the active setup step to the head above it. */
   onFace?: (face: SetupFace | null) => void;
   /** Initial setup step, read once at mount. */
   entry?: SetupEntry;
@@ -53,6 +51,8 @@ interface SetupScreenProps {
 /** What the panel may ask of a standing setup screen. */
 export interface SetupHandle {
   focusKey(): void;
+  /** Leaves setup for the surface that opened it, where it can be left. */
+  leave(): void;
 }
 
 export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function SetupScreen({
@@ -74,7 +74,7 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
     ...(pasted !== undefined ? { pasted } : {}), ...(onManage ? { onManage } : {}), ...(onLeave ? { onLeave } : {}),
   });
   const { phase, refused, gate, pinned, shape, regionProvider, url, fieldRef } = r;
-  useImperativeHandle(ref, () => ({ focusKey: () => fieldRef.current?.focus() }), [fieldRef]);
+  useImperativeHandle(ref, () => ({ focusKey: () => fieldRef.current?.focus(), leave: r.leave }), [fieldRef, r.leave]);
 
   const typing = r.keyDraft.length > 0;
   const waiting = gate !== null && gate !== 'ask';
@@ -89,7 +89,7 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
     : regionProvider
       ? { id: regionProvider, name: providerName(regionProvider, t), sub: t('agent.setup_row_region'), dim: false }
     : asking
-      ? { id: null, name: t('agent.setup_row_whose'), sub: t(typing ? 'agent.setup_row_key_stays' : 'agent.setup_row_pick'), dim: false }
+      ? { id: null, name: t('agent.setup_row_whose'), sub: t('agent.setup_row_pick'), dim: false }
       : rowFace({ t, shape, pinned, checking, refused });
   // The two notes that explain a choice in front of the reader lead with the info mark; a danger note never does.
   const note: { text: string; danger: boolean; info?: boolean } | null = regionProvider && typing
@@ -99,7 +99,7 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
     : noteLine({ t, shape, pinned, typing, refused, needsEndpoint: r.needsEndpoint, checking, held: r.settings.keyed.length > 0 });
   const foot = r.repairs;
 
-  /** Derives the desk face from the same facts used by this screen's row, note and footer. */
+  /** Derives the step the head shows from the same facts used by this screen's row, note and footer. */
   const step: SetupFace = (() => {
     // The active screen step takes priority over status retained from an earlier step.
     if (phase === 'custom') {
@@ -115,11 +115,13 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
     if (row.id && r.accepted) return { step: 'shaped', name: row.name };
     return { step: typing ? 'typing' : 'awake' };
   })();
-  // Depend on scalar face fields because the derived object is rebuilt every render.
+  // Depend on scalar face fields because the derived object is rebuilt every render. The report is
+  // made before the frame is drawn: the window measures its glide when it hears the step, and a frame
+  // drawn first has already shown the new height.
   const stepId = step.step;
   const stepName = step.name ?? '';
-  useEffect(() => {
-    onFace?.(phase === 'manage' ? null : { step: stepId, ...(stepName ? { name: stepName } : {}) });
+  useLayoutEffect(() => {
+    onFace?.(phase === 'manage' ? null : { step: stepId, ...(stepName ? { name: stepName } : {}), ...(phase === 'custom' ? { address: true as const } : {}) });
   }, [onFace, stepId, stepName, phase]);
 
   const slides = stepSlide(reduced, zoomedLayout);
@@ -197,26 +199,19 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
             </p>
           </div>
           <div style={FOOT_STYLE}>
-            <div style={FOOT_ROW}>
-              <ActionButton
-                appearance="primary"
+            <div style={ACTION_ROW}>
+              <PrimaryAction
                 data-testid="setup-endpoint-save"
                 // Keep the disabled action in layout until the endpoint becomes usable.
                 data-gated={!endpointUrlLooksUsable(url.value) || undefined}
                 disabled={!endpointUrlLooksUsable(url.value)}
                 onClick={r.saveEndpoint}
-                style={FOOT_PRIMARY}
               >
                 {t('agent.setup_endpoint_check')}
-              </ActionButton>
-              <ActionButton
-                appearance="secondary"
-                data-testid="setup-act-reenter"
-                onClick={() => { url.settle(); r.setPhase('key'); }}
-                style={FOOT_GHOST}
-              >
+              </PrimaryAction>
+              <QuietAction data-testid="setup-act-reenter" onClick={() => { url.settle(); r.setPhase('key'); }}>
                 {t('agent.setup_back')}
-              </ActionButton>
+              </QuietAction>
             </div>
           </div>
         </>
@@ -234,22 +229,16 @@ function FootVerbs({ t, verbs, refused, reading }: { t: Translate; verbs: readon
     recheck: reading.confirmNow,
   };
   return (
-    <div style={FOOT_ROW}>
+    <div style={ACTION_ROW}>
       {verbs.map((verb) => {
-        const primary = verb === 'recheck' || verb === 'address';
+        const Action = verb === 'recheck' || verb === 'address' ? PrimaryAction : QuietAction;
         return (
-          <ActionButton
-            key={verb}
-            appearance={primary ? 'primary' : 'secondary'}
-            data-testid={`setup-act-${verb}`}
-            onClick={press[verb]}
-            style={primary ? FOOT_PRIMARY : FOOT_GHOST}
-          >
+          <Action key={verb} data-testid={`setup-act-${verb}`} onClick={press[verb]}>
             {/* Refused keys offer deliberate reuse. */}
             {verb === 'recheck'
-              ? t(refused ? 'agent.setup_use_this_key' : 'agent.dock_act_try_again')
+              ? t(refused ? 'agent.setup_use_this_key' : 'agent.setup_try_again')
               : t(FOOT_LABEL[verb])}
-          </ActionButton>
+          </Action>
         );
       })}
     </div>
@@ -259,15 +248,8 @@ function FootVerbs({ t, verbs, refused, reading }: { t: Translate; verbs: readon
 /** Footer action that returns from setup to its originating surface. */
 function LeaveRow({ t, onLeave }: { t: Translate; onLeave: () => void }) {
   return (
-    <div style={FOOT_ROW}>
-      <ActionButton appearance="secondary" data-testid="setup-leave" onClick={onLeave} style={FOOT_GHOST}>
-        {t('agent.setup_back')}
-      </ActionButton>
+    <div style={ACTION_ROW}>
+      <QuietAction data-testid="setup-leave" onClick={onLeave}>{t('agent.setup_back')}</QuietAction>
     </div>
   );
 }
-
-/** Recovery actions remain single-line and wrap as complete controls when translated copy is wider. */
-const FOOT_ROW: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 8 };
-const FOOT_PRIMARY: CSSProperties = { flex: '2 1 auto', whiteSpace: 'nowrap', padding: '12px 14px' };
-const FOOT_GHOST: CSSProperties = { flex: '1 1 auto', whiteSpace: 'nowrap', padding: '12px 12px' };

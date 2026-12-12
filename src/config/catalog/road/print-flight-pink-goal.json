@@ -6,10 +6,11 @@
     "en": "Pink Goal Decal",
     "zh": "粉色终点格印花",
     "ja": "ゴールマス（ピンク）",
+    "ko": "핑크색 종점 무늬",
     "ru": "Розовый паттерн «Финиш»",
-    "th": "ลายพิมพ์ช่องจุดหมายสีชมพู",
+    "th": "ลายช่องจุดหมาย (สีชมพู)",
     "id": "Pink Goal Decal",
-    "fr": "Imprimé but rose"
+    "fr": "Motif but rose"
   },
   "color": "#da8eaa",
   "width": 1,
@@ -30,5 +31,14 @@
     "kind": "image",
     "image": "print-flight-pink-goal",
     "repeat": 1
+  },
+  "aliases": [
+    "ลายพิมพ์ช่องจุดหมายสีชมพู",
+    "Imprimé but rose"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

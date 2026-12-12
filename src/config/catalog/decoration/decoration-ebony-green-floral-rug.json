@@ -5,6 +5,7 @@
     "en": "Ebony & Green Floral Rug",
     "zh": "褐绿花穗地毯",
     "ja": "深緑の花のマット",
+    "ko": "다크그린 꽃이삭 러그",
     "ru": "Эбеново-зелёный коврик с цветами",
     "fr": "Tapis floral vert ébène",
     "th": "พรมลายดอกสีเขียวอมน้ำตาล",
@@ -38,6 +39,10 @@
   ],
   "furnishing": {
     "part": "rug"
+  },
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

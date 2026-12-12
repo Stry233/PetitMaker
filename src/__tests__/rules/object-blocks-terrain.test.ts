@@ -40,7 +40,7 @@ describe('V-PLACE-BLOCK: terrain stays out from under objects', () => {
     const cmd = paintCmd([{ x: 5, y: 5 }, { x: 6, y: 6 }, { x: 11, y: 11 }, { x: 12, y: 12 }], TerrainType.Mountain, 1);
     const errors = objectBlocksTerrainRule.validate(cmd, state);
     expect(errors).toHaveLength(1);
-    expect(errors[0]!.rects).toEqual([{ x: 5, y: 5, w: 1, h: 1 }, { x: 10, y: 10, w: 5, h: 4 }]);
+    expect(errors[0]!.rects).toEqual([{ x: 5, y: 5, w: 1, h: 1 }, { x: 10, y: 10, w: 4, h: 5 }]);
   });
 
   it('lets a mountain paint and an erase follow a road, but refuses water on it', () => {

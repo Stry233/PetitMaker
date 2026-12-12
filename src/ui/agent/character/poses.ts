@@ -1,7 +1,7 @@
 /**
  * Character choreography as Web Animations data for the nested flip, pose and body transform layers.
- * `poseForPhase` maps durable session phases; one-shot `celebrating` and `noted` poses are triggered
- * from events. Setup supplies `keylean` and `pleased`, and region marking supplies `watching`.
+ * `poseForPhase` maps durable session phases; the one-shot `celebrating` is triggered by a job's end.
+ * A standing surface supplies the rest: setup `keylean`, region marking `watching`.
  */
 import type { SessionPhase } from '../../../agent/panel';
 import type { BadgeId } from './badges';
@@ -10,17 +10,18 @@ import { timeline } from '../../design/motion/timeline';
 
 export type PoseName =
   | 'idle' | 'thinking' | 'working' | 'asking' | 'celebrating'
-  | 'paused' | 'trouble' | 'sleeping' | 'noted'
+  | 'paused' | 'trouble' | 'sleeping'
   | 'keylean' | 'pleased' | 'watching';
 
-/** The three nested transform layers animated by `Character.tsx`. */
+/** The three nested transform layers `Character.tsx` draws and `pose-engine.ts` animates. */
 export type BodyPart = 'flip' | 'pose' | 'body';
 
-export interface PoseKeyframe {
+/** A type alias, so a keyframe is assignable to the Web Animations `Keyframe`. */
+type PoseKeyframe = {
   transform?: string;
   opacity?: number;
   offset?: number;
-}
+};
 
 /** One WAAPI `.animate()` call: which part, when it starts (ms after the pose's own timers are
  *  armed, default 0), how long, on which curve. `puffAt` (seq only) fires the dust-puff effect
@@ -32,10 +33,8 @@ export interface PoseTrack {
   easing: string;
   keyframes: PoseKeyframe[];
   puffAt?: number;
-  /** Additive, for a gesture that plays over a standing loop on the same part. A replacing animation
-   *  takes the loop's own value off the element for as long as it runs and hands it back at the end,
-   *  which reads as two hitches around a 120ms flick; `composite: 'add'` composes with it instead, so
-   *  the breath goes on underneath. Every ambient micro-gesture is one of these. */
+  /** Additive, for a gesture over a standing loop on the same part: a replacing animation takes the
+   *  loop's value off the element while it runs, which reads as a hitch at each end. */
   composite?: CompositeOperation;
 }
 
@@ -45,7 +44,7 @@ export interface PoseTimer {
   run: 'blink' | 'earflick';
 }
 
-interface BadgeTick {
+export interface BadgeTick {
   every: number;
   rotateBy: number;
   dur: number;
@@ -55,12 +54,10 @@ interface BadgeTick {
 interface PoseSpec {
   /** The badge shown while this pose holds, or null for none. */
   badge: BadgeId | null;
-  /** The pop-in curve `Character.tsx` gives the badge (default: the plain pop). */
+  /** The pop-in curve the badge arrives on (default: the plain pop). */
   badgeCurve?: 'boing';
-  /** Delay (ms) before the badge appears — a one-shot's badge lands mid-flight, not at pose start. */
+  /** Delay (ms) before the badge appears: a one-shot's badge lands mid-flight. */
   badgeAt?: number;
-  /** A one-shot's badge time-out (ms), after which it clears itself. */
-  badgeOutAt?: number;
   /** Whether this pose holds the eyelids down for its whole duration (sleeping only). */
   lids: boolean;
   /** Plays once, `fill:'forwards'`, when the pose is entered. */
@@ -80,8 +77,7 @@ interface PoseSpec {
   /** The reduced-motion still frame: the `pose` part's resting transform, applied with no
    *  animation at all. */
   static: string;
-  /** The reduced-motion still badge, when it differs from `badge` (the two one-shots keep their
-   *  badge showing at rest instead of clearing it). */
+  /** The reduced-motion still badge, where the pose's badge arrives late. */
   staticBadge?: BadgeId;
 }
 
@@ -195,19 +191,13 @@ export const POSES: Record<PoseName, PoseSpec> = timeline({
         { transform: 'none' }, { transform: 'translateY(7px) rotate(-4deg) scaleY(.94)' }] },
     ],
     loops: [
-      // The sleeping breath is two-axis, and the 1% narrowing is what makes it read as a chest rather
-      // than a vertical stretch: at 72px of art the rise is 2.8px against 1.9px for a scaleY-only
-      // 1.03.
+      // The breath narrows 1% as it rises, so it reads as a chest and not as a vertical stretch.
       { part: 'body', at: 900, dur: 3600, easing: CSS_CURVES.swing, keyframes: [
         { transform: 'scale(1,1)' }, { transform: 'scale(.99,1.045)', offset: .5 }, { transform: 'scale(1,1)' }] },
     ],
     static: 'translateY(7px) rotate(-4deg) scaleY(.94)',
   },
-  // The key-entry pair. The provider row under the field carries the verdict; these
-  // Double it as reaction garnish and never carry it alone, which is why the reading one wears no
-  // badge at all. A refused key is `trouble`: the hop back and the worried tremble is the one face
-  // the panel has for something going wrong, and a second droop with the same exclaim beside it was
-  // one gesture said twice.
+  // The lean toward the key field while a key is read; the provider row carries the verdict, so she wears no badge.
   keylean: {
     badge: null, lids: false,
     enter: [
@@ -221,8 +211,7 @@ export const POSES: Record<PoseName, PoseSpec> = timeline({
     timers: [{ every: 5200, jitter: 1400, run: 'blink' }],
     static: 'rotate(9deg) translateY(1px)',
   },
-  // A holding pose, not a one-shot: the confirmation stands until the gate moves the screen on, so
-  // there is no `settleTo` and the spark stays lit while the provider is confirmed.
+  // A holding pose with no `settleTo`: the spark stays lit for as long as the pose is worn.
   pleased: {
     badge: 'spark', badgeAt: 300, badgeCurve: 'boing', lids: false,
     enter: [
@@ -239,8 +228,7 @@ export const POSES: Record<PoseName, PoseSpec> = timeline({
     ],
     static: 'translateY(-2px)', staticBadge: 'spark',
   },
-  // The mirror of `keylean`: she turns away from the panel, toward the map, for the one state where
-  // the map holds the pencil and the panel is only watching.
+  // The mirror of `keylean`: she turns from the panel toward the map while a region is marked on it.
   watching: {
     badge: null, lids: false,
     enter: [
@@ -253,18 +241,6 @@ export const POSES: Record<PoseName, PoseSpec> = timeline({
     ],
     timers: [{ every: 5200, jitter: 1400, run: 'blink' }],
     static: 'rotate(-8deg) translateX(-2px)',
-  },
-  noted: {
-    badge: 'note', badgeAt: 60, badgeOutAt: 950, lids: false, oneShot: true, settleTo: 'idle', settleAt: 1150,
-    seq: [
-      { part: 'body', at: 0, dur: 90, easing: CSS_CURVES.toss, keyframes: [
-        { transform: 'none' }, { transform: 'scaleY(1.045)' }] },
-      { part: 'pose', at: 90, dur: 260, easing: CSS_CURVES.snap, keyframes: [
-        { transform: 'none' }, { transform: 'rotate(4deg) translateY(2px)', offset: .45 }, { transform: 'none' }] },
-      { part: 'body', at: 350, dur: 180, easing: CSS_CURVES.toss, keyframes: [
-        { transform: 'scaleY(1.045)' }, { transform: 'none' }] },
-    ],
-    static: '', staticBadge: 'note',
   },
 });
 
@@ -280,10 +256,7 @@ export const WAKE_BEAT: PoseTrack = timeline({
   ],
 });
 
-/**
- * Her acknowledgement when pressed: one springy squash in place. Additive for the ear-flick's reason: the breath loops on the same part and
- * property. `Character.tsx`'s `acknowledge` verb is the one player.
- */
+/** Her acknowledgement when pressed: one springy squash in place, additive over the breath on the same part. */
 export const PRESS_SQUASH: PoseTrack = timeline({
   part: 'body', dur: 320, easing: CSS_CURVES.linear, composite: 'add', keyframes: [
     { transform: 'scale(1,1)', offset: 0 },
@@ -310,12 +283,11 @@ export const BADGE_BEATS = timeline({ swapOut: 110, swapGap: 60, boing: 420 });
  */
 export const POSE_DWELL = 520;
 
-/** The dust three puffs kick up under the feet as a jump lands: how long one takes, how far apart
- *  they are struck, and how long after that the element is taken out of the layer (past the end, so
- *  the last frame is not swept away mid-paint). `Character.tsx:puff` is the one reader. */
+/** The three dust puffs under her feet as a jump lands, in ms: one puff's length, the gap between
+ *  them, and when each leaves the layer, past its end so its last frame is painted. */
 export const PUFF = timeline({ dur: 340, stagger: 20, clearAfter: 460 });
 
-/** The phase's pose. A disconnected session sleeps whatever the phase, and `aborted` settles to `idle`. */
+/** The phase's pose. A disconnected session sleeps whatever the phase. */
 function poseForPhase(phase: SessionPhase, opts: { connected: boolean }): PoseName {
   if (!opts.connected) return 'sleeping';
   switch (phase) {
@@ -323,12 +295,11 @@ function poseForPhase(phase: SessionPhase, opts: { connected: boolean }): PoseNa
     case 'thinking': case 'streaming': return 'thinking';
     case 'executing': return 'working';
     case 'gated': return 'asking';
-    case 'retrying': case 'incident': return 'trouble';
-    case 'paused': case 'pausing': return 'paused';
-    case 'aborted': return 'idle';
+    case 'incident': case 'failed': return 'trouble';
+    case 'retrying': case 'stopped': return 'paused';
+    case 'capped': case 'ended': return 'idle';
     default: {
-      // Exhaustiveness guard: a new SessionPhase member must be mapped above, not silently
-      // dropped here as idle.
+      // A new SessionPhase member fails to compile here until it is mapped above.
       const _exhaustive: never = phase;
       return _exhaustive;
     }

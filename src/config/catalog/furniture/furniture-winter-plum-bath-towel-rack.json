@@ -5,8 +5,9 @@
     "en": "Winter Plum Bath Towel Rack",
     "zh": "不知寒梅浴巾架",
     "ja": "雪中寒梅のタオルラック",
+    "ko": "겨울매화 수건걸이",
     "ru": "Полотенцедержатель «Зимняя слива»",
-    "fr": "Porte-serviettes prune d'hiver",
+    "fr": "Porte-serviettes prunier d'hiver",
     "th": "ราวแขวนผ้าเช็ดตัวดอกเหมยท้าลมหนาว",
     "id": "Winter Plum Bath Towel Rack"
   },
@@ -37,6 +38,9 @@
     "part": "shelf",
     "series": "winter-plum"
   },
+  "aliases": [
+    "Porte-serviettes prune d'hiver"
+  ],
   "mainColors": [
     "brown"
   ],

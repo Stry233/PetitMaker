@@ -1,8 +1,9 @@
 /**
- * Places the live character against folded and desk seat boxes. Positions are relative to the
+ * Places the live character against her folded seat and her seat in the head. Positions are relative to the
  * character layer because transformed ancestors change the containing block for fixed descendants.
  * Floating gestures apply one shared progress value to the panel carriage and character.
  */
+import type { CSSProperties } from 'react';
 import { getCharacterHandle } from './Character';
 import { CHARACTER_SEAT } from '../../shell/panel-frame';
 import { visualRect } from '../../design/visual-rect';
@@ -17,21 +18,36 @@ function layerOrigin(el: HTMLElement): { left: number; top: number } {
   return { left: r.left, top: r.top };
 }
 
-const deskBox = createSignal<HTMLElement | null>(null);
+/** Her seat in the head, in panel px: she is drawn as wide as it and centred in its height. */
+export const HEAD_SEAT = { w: 64, h: 72 } as const;
 
-/** Registers the desk seat element across the panel's lazy boundary. */
-export function setDeskSeat(el: HTMLElement | null): void {
-  if (deskBox.get() !== el) deskBox.emit(el);
+/** How much larger she is drawn in the head than folded. */
+const HEAD_GROWTH = HEAD_SEAT.w / (CHARACTER_SEAT.w - CHARACTER_SEAT.pad * 2);
+
+/** The box the host measures in the head: her folded box grown with her and centred on the seat, so one reading places her in both. */
+export const HEAD_SLOT: CSSProperties = {
+  position: 'absolute',
+  width: CHARACTER_SEAT.w * HEAD_GROWTH,
+  height: CHARACTER_SEAT.h * HEAD_GROWTH,
+  left: (HEAD_SEAT.w - CHARACTER_SEAT.w * HEAD_GROWTH) / 2,
+  top: (HEAD_SEAT.h - CHARACTER_SEAT.h * HEAD_GROWTH) / 2,
+};
+
+const seatInHead = createSignal<HTMLElement | null>(null);
+
+/** Registers her seat in the head across the panel's lazy boundary. */
+export function setHeadSeat(el: HTMLElement | null): void {
+  if (seatInHead.get() !== el) seatInHead.emit(el);
 }
 
-/** Returns the currently registered desk seat. */
-export function deskSeat(): HTMLElement | null {
-  return deskBox.get();
+/** Returns her currently registered seat in the head. */
+export function headSeat(): HTMLElement | null {
+  return seatInHead.get();
 }
 
-/** Subscribes to desk-seat registration changes. */
-export function watchDeskSeat(tell: () => void): () => void {
-  return deskBox.subscribe(tell);
+/** Subscribes to changes of her registered seat in the head. */
+export function watchHeadSeat(tell: () => void): () => void {
+  return seatInHead.subscribe(tell);
 }
 
 let carriage: HTMLElement | null = null;
@@ -59,16 +75,16 @@ export function seatBox(slot: HTMLElement | null): SeatedAt | null {
   };
 }
 
-/** Gesture travel in panel pixels plus the scale from panel space to the character layer. */
-interface CarryStep { left: number; top: number; scale: number }
+/** Gesture travel in panel pixels, the scale from panel space to the character layer, and how much wider she is folded, in layer px. */
+interface CarryStep { left: number; top: number; scale: number; grow: number }
 
 /** Shared gesture progress: 0 folded, 1 open. Module state supports interrupted retargeting. */
 let carriedAt = 0;
-let carriedStep: CarryStep = { left: 0, top: 0, scale: 1 };
+let carriedStep: CarryStep = { left: 0, top: 0, scale: 1, grow: 0 };
 /** Current carriage displacement in panel pixels. */
 let shift = { x: 0, y: 0 };
 
-/** Removes the active carriage displacement from a measured desk seat. */
+/** Removes the active carriage displacement from a measured seat in the head. */
 export function restingSeat(seat: SeatedAt | null): SeatedAt | null {
   if (!seat) return null;
   const scale = seatScale(seat);
@@ -99,7 +115,7 @@ function placeCarried(seat: SeatedAt, step: CarryStep, at: number): void {
   if (!hero) return;
   hero.el.style.transition = 'none';
   hero.el.style.position = 'fixed';
-  hero.el.style.width = `${seat.width}px`;
+  hero.el.style.width = `${seat.width + back * step.grow}px`;
   hero.el.style.left = `${seat.left + back * step.left * step.scale}px`;
   hero.el.style.top = `${seat.top + back * step.top * step.scale}px`;
 }
@@ -118,9 +134,9 @@ export function clipCharacterTo(viewport: HTMLElement | null): void {
   hero.el.style.clipPath = cut.every((d) => d === 0) ? '' : `inset(${cut.map((d) => `${d}px`).join(' ')})`;
 }
 
-/** Scale from panel pixels to the character layer, derived from the measured seat width. */
+/** Scale from panel pixels to the character layer, derived from her measured width in the head. */
 function seatScale(seat: SeatedAt): number {
-  return seat.width / (CHARACTER_SEAT.w - CHARACTER_SEAT.pad * 2);
+  return seat.width / HEAD_SEAT.w;
 }
 
 /** Stores current gesture progress and travel for resize-time repositioning. */
@@ -172,12 +188,13 @@ export function showCharacter(to: 0 | 1): void {
   hero.el.style.transform = 'none';
 }
 
-/** Measures travel from the desk seat to the folded seat in panel pixels. */
+/** Measures travel from her seat in the head to the folded seat in panel pixels. */
 export function carryStep(seat: SeatedAt, folded: SeatedAt): CarryStep {
   const scale = seatScale(seat);
   return {
     left: (folded.left - seat.left) / scale,
     top: (folded.top - seat.top) / scale,
     scale,
+    grow: folded.width - seat.width,
   };
 }

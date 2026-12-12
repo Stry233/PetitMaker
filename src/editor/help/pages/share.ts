@@ -14,21 +14,19 @@ export const SHARE_PAGES: readonly HelpPage[] = [
       { kind: 'prose', anchor: 'save-when', titleKey: 'help.save.when_t', bodyKeys: ['help.save.when_b1', 'help.save.background_b1'] },
       { kind: 'prose', anchor: 'save-return', titleKey: 'help.save.return_t', bodyKeys: ['help.save.return_b1', 'help.save.return_b2'] },
       { kind: 'prose', anchor: 'save-carry', titleKey: 'help.save.carry_t', bodyKeys: ['help.save.carry_b1'] },
-      { kind: 'prose', anchor: 'save-caution', titleKey: 'help.save.caution_t', bodyKeys: ['help.save.caution_b1'], lite: { bodyKeys: [EDITION_COPY.saveHint] } },
-      { kind: 'callout', bodyKey: 'help.save.co1', lite: false },
+      { kind: 'prose', anchor: 'save-caution', titleKey: 'help.save.caution_t', bodyKeys: ['help.save.caution_b1', 'help.save.fault_b1'], lite: { bodyKeys: [EDITION_COPY.saveHint] } },
     ],
     qa: [
       { qKey: 'help.save.q1', aKey: 'help.save.a1' },
       { qKey: 'help.save.q2', aKey: 'help.save.a2', lite: { aKey: EDITION_COPY.saveHint } },
       { qKey: 'help.save.q3', aKey: 'help.save.a3' },
-      { qKey: 'help.save.q4', aKey: 'help.save.a4' },
     ],
     seeAlso: ['share', 'json', 'planet'],
   },
   {
     id: 'share',
     group: 'share',
-    lite: { titleKey: 'share.title', navKey: 'share.title', ledeKey: EDITION_COPY.saveHint },
+    lite: { titleKey: 'share.title', navKey: 'share.title', ledeKey: EDITION_COPY.saveHint, entryKey: 'lite.help_share_entry' },
     titleKey: 'help.share.title',
     navKey: 'help.share.nav',
     ledeKey: 'help.share.lede',
@@ -65,7 +63,6 @@ export const SHARE_PAGES: readonly HelpPage[] = [
     ],
     qa: [
       { qKey: 'help.share.q1', aKey: 'help.share.a1', lite: false },
-      { qKey: 'help.share.q3', aKey: 'help.share.a3', lite: false },
       { qKey: 'help.share.q4', aKey: 'help.share.a4' },
       { qKey: 'help.sharelook.q3', aKey: 'help.sharelook.a3' },
       { qKey: 'help.stylize.q1', aKey: 'help.stylize.a1', lite: false },
@@ -107,7 +104,6 @@ export const SHARE_PAGES: readonly HelpPage[] = [
     sections: [
       { kind: 'prose', anchor: 'checklist-what', titleKey: 'help.checklist.what_t', bodyKeys: ['help.checklist.what_b1'] },
       { kind: 'prose', anchor: 'checklist-copy', titleKey: 'help.checklist.copy_t', bodyKeys: ['help.checklist.copy_b1'] },
-      { kind: 'prose', anchor: 'checklist-unknown', titleKey: 'help.checklist.unknown_t', bodyKeys: ['help.checklist.unknown_b1'] },
     ],
     qa: [
       { qKey: 'help.checklist.q1', aKey: 'help.checklist.a1' },
@@ -119,7 +115,8 @@ export const SHARE_PAGES: readonly HelpPage[] = [
   {
     id: 'planet',
     group: 'share',
-    titleKey: 'help.planet.title',
+    // The menu's own name for the window, so a search for the words on the menu finds the page.
+    titleKey: 'modal.new_title',
     ledeKey: 'help.planet.lede',
     entryKey: 'help.planet.entry',
     sections: [

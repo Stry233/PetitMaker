@@ -4,7 +4,8 @@
   "name": {
     "en": "Marigold Rug",
     "zh": "金盏花穗地毯",
-    "ja": "マリーゴールドのフリンジ敷物",
+    "ja": "マリーゴールドのマット",
+    "ko": "금잔화 꽃술 러그",
     "ru": "Ковёр с узором из календулы",
     "fr": "Tapis tagète",
     "th": "พรมพู่ดอกดาวเรือง",
@@ -38,6 +39,13 @@
   ],
   "furnishing": {
     "part": "rug"
+  },
+  "aliases": [
+    "マリーゴールドのフリンジ敷物"
+  ],
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

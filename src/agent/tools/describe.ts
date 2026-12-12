@@ -1,27 +1,32 @@
-/** Localized approval descriptions with map coordinates and object names. */
+/** What a call names and how much it does, in the interface language and never by place. */
 import { displayAgentText, toolVerbKey } from './labels';
 import type { ToolCall } from './spec';
-import { normalizeGeometry, rectInput, type FlatDefault, type PAINT_TERRAINS, type SMOOTH_STYLES, type TRIM_STYLES } from './geometry';
+import type { FlatDefault } from './geometry';
 import { TOOL_DEFAULTS, defaultRoadId } from './defaults';
+import { givenActionArgs } from './defs/app-actions';
+import { quotedText, withoutQuoteMarks } from './feedback';
 import { isToolName, type ToolName } from './names';
-import type { Translate, I18nKey } from '../../i18n/keys';
+import type { Translate } from '../../i18n/keys';
 import type { Infer } from './schema';
 import type { TOOLS } from './registry';
 import type { CommandArg, CommandInfo } from '../../editor/commands/run';
-import { layerNumber } from '../../core/game/profile';
-import { ANNOTATION_TAGS } from '../../config/annotation-tags';
+import type { StepWork } from '../core/types';
 
 type In = Record<string, unknown>;
 /** One tool's arguments as its schema declares them. A described call may be one the schema later
  *  refuses, so every field may be absent and the describer still guards what it prints. */
 type Args<N extends ToolName> = Partial<Infer<(typeof TOOLS)[N]['input']>>;
-type Describer<N extends ToolName> = (input: Args<N>, t: Translate, names: DescribeNames) => string;
+/** How a describer sets down text a call chose, cut to `most` characters: on one line, and in a question in the reader's quotation marks. */
+type Words = (text: string, most: number) => string;
+type Describer<N extends ToolName> = (input: Args<N>, t: Translate, names: DescribeNames, words: Words) => string;
 
 interface DescribeNames {
   catalog(id: string): string | undefined;
   object(id: string): string | undefined;
   /** The command an app action's id names, where the caller holds the commands. */
   action?(id: string): Pick<CommandInfo, 'labelKey' | 'args'> | undefined;
+  /** How many cells of the map a call's shape covers, where the caller holds the map. */
+  cells?(input: Record<string, unknown>, flatDefault: FlatDefault): number;
 }
 const NO_NAMES: DescribeNames = { catalog: () => undefined, object: () => undefined };
 const itemName = (id: unknown, t: Translate, names: DescribeNames): string => names.catalog(String(id)) ?? t('agent.object_name');
@@ -29,182 +34,126 @@ const itemName = (id: unknown, t: Translate, names: DescribeNames): string => na
 /** A number to print; an absent or malformed field reads as NaN, which drops the whole line. */
 const n = (v: unknown): number => Number(v);
 
-const TERRAIN_KEY: Record<(typeof PAINT_TERRAINS)[number], I18nKey> = {
-  mountain: 'agent.dc_t_mountain',
-  water: 'agent.dc_t_water',
-};
-const SMOOTH_KEY: Record<(typeof SMOOTH_STYLES)[number], I18nKey> = {
-  round: 'agent.dc_sm_round',
-  rect: 'agent.dc_sm_rect',
-};
-const TRIM_KEY: Record<(typeof TRIM_STYLES)[number], I18nKey> = {
-  square: 'agent.dc_cs_square',
-  fan: 'agent.dc_cs_fan',
-  tri: 'agent.dc_cs_tri',
-  empty: 'agent.dc_cs_empty',
-};
-/** Unknown enum values receive the generic operation label. */
-const word = <K extends string>(map: Record<K, I18nKey>, v: unknown, t: Translate): string => {
-  const key = (map as Record<string, I18nKey | undefined>)[String(v)];
-  return key ? t(key) : t('agent.verb_operation');
-};
+/** The most a question shows of one value a call chose, in characters. */
+const ACTION_VALUE_CHARS = 200;
+/** The most a question shows of a label a call chose, in characters. */
+const LABEL_CHARS = 90;
 
-const cellCount = (count: number, t: Translate): string => t('agent.dc_cells', { n: count });
+/** Text a call chose as a step's name shows it: on one line and cut. */
+const plainWords: Words = (text, most) => quotedText(text, most, true);
 
-/** Compact area phrase for the shared rect/circle/line/cells shape input, either spelling. */
-function shape(rawInput: In, t: Translate, flatDefault: FlatDefault = 'rect'): string {
-  const input = normalizeGeometry(rawInput, flatDefault);
-  const rect = input.rect as In | undefined;
-  const circle = input.circle as In | undefined;
-  const line = input.line as In | undefined;
-  const cells = input.cells as unknown[] | undefined;
-  if (rect) {
-    const corners = `(${n(rect.x1)},${n(rect.y1)})→(${n(rect.x2)},${n(rect.y2)})`;
-    return input.outline ? t('agent.dc_rect_outline', { rect: corners }) : corners;
-  }
-  if (circle) return t('agent.dc_circle', { r: n(circle.r), at: `(${n(circle.cx)},${n(circle.cy)})` });
-  if (line) {
-    const a = `(${n(line.x1)},${n(line.y1)})`, b = `(${n(line.x2)},${n(line.y2)})`;
-    return line.width ? t('agent.dc_line_width', { a, b, w: n(line.width) }) : t('agent.dc_line', { a, b });
-  }
-  if (cells?.length) return cellCount(cells.length, t);
-  return '';
-}
+/** Text a call chose as a question repeats it: on one line, cut, and inside the reader's quotation marks, holding none of its own. */
+const askedWords = (t: Translate): Words => (text, most) => t('agent.dc_quoted', { text: withoutQuoteMarks(quotedText(text, most, true)) });
 
-const at = (input: In): string => `(${n(input.x)},${n(input.y)})`;
-/** A call kept to a planning zone reads as the zone's number badge. */
-const inZone = (i: In): string | null => (i.zone !== undefined ? `#${n(i.zone)}` : null);
+/** A label a call chose, nothing where the call gave none. */
+const chosenLabel = (label: unknown, words: Words): string => (typeof label === 'string' && label.trim() ? words(label, LABEL_CHARS) : '');
 
 /** One app-action value as the interface words it: a switch as on or off, a choice by its label. */
-function actionValue(arg: CommandArg, value: unknown, t: Translate): string {
+function actionValue(arg: CommandArg, value: unknown, t: Translate, words: Words): string {
   if (typeof value === 'boolean') return t(value ? 'agent.dc_on' : 'agent.dc_off');
   const label = arg.kind === 'enum' ? arg.labels?.[String(value)] : undefined;
   if (label) return t(label);
-  return (arg.kind === 'string' ? arg.shown?.(String(value)) : undefined) ?? String(value);
+  // A value the call chose, or the name the user gave what it names, never stands as lines of its own or as the question's words.
+  const chosen = (arg.kind === 'string' ? arg.shown?.(String(value)) : undefined) ?? value;
+  return typeof chosen === 'string' ? words(chosen, ACTION_VALUE_CHARS) : String(chosen);
 }
 
-/** Arguments worth reviewing before a map operation. */
-const DESCRIBERS: { [N in ToolName]?: Describer<N> } = {
-  set_annotation: (i, t) => {
-    const kind = ({ zone: 'annot.layer', chip: 'annot.chip', route: 'annot.route', measure: 'annot.measure' } as Partial<Record<string, I18nKey>>)[String(i.kind)];
-    const preset = ANNOTATION_TAGS.find((tag) => tag.id === i.tag);
-    const label = typeof i.customTag === 'string' ? displayAgentText(i.customTag, t) : preset ? t(preset.labelKey) : '';
-    return [kind ? t(kind) : t('annot.layer'), label, Array.isArray(i.cells) ? cellCount(i.cells.length, t) : ''].filter(Boolean).join(' ');
-  },
-  remove_annotation: (_i, t) => t('annot.layer'),
-  paint_terrain: (i, t) => {
-    const terrain = word(TERRAIN_KEY, i.terrain, t);
-    const elev = layerNumber(n(i.elevation));
-    const area = inZone(i) ?? shape(i, t);
-    return i.smooth
-      ? t('agent.dc_paint_smooth', { terrain, elev, area, style: word(SMOOTH_KEY, i.smooth, t) })
-      : t('agent.dc_paint', { terrain, elev, area });
-  },
-  erase_terrain: (i, t) => t('agent.dc_erase', { area: shape(i, t) }),
-  clear_area: (i, t) => t('agent.dc_clear', { area: shape(i, t) }),
-  place_object: (i, t, names) => {
-    const what = itemName(i.catalogId, t, names), where = at(i);
-    return i.rotation ? t('agent.dc_at_rot', { what, at: where, deg: n(i.rotation) }) : t('agent.dc_at', { what, at: where });
-  },
-  remove_object: (i, t, names) => names.object(String(i.objectId)) ?? t('agent.object_name'),
-  rotate_object: (i, t, names) => `${names.object(String(i.objectId)) ?? t('agent.object_name')} → ${n(i.rotation)}°`,
-  trim_corner: (i, t) => t('agent.dc_corner', {
-    corner: ({ TL: '\u2196', TR: '\u2197', BL: '\u2199', BR: '\u2198' } as Record<string, string>)[String(i.corner)] ?? '',
-    at: at(i),
-    style: word(TRIM_KEY, i.style, t),
-  }),
-  lay_route: (i, t) => shape(i, t, 'line'),
-  draw_area: (i) => at(i),
-  build_road: (i, t, names) => t('agent.dc_along', { what: itemName(i.catalogId ?? defaultRoadId(), t, names), area: inZone(i) ?? shape(i, t, 'line') }),
-  scatter_objects: (i, t, names) => {
-    const ids = (i.catalogIds ?? []).map((id) => itemName(id, t, names));
-    const pool = ids.length > 2 ? `${ids.slice(0, 2).join(', ')} +${ids.length - 2}` : ids.join(', ');
-    const rect = rectInput(i);
-    return t('agent.dc_scatter', {
-      n: n(i.count),
-      pool,
-      where: inZone(i) ?? (rect ? shape({ rect }, t) : t('agent.dc_selection')),
-    });
-  },
-  sculpt_wall: (i, t) => t('agent.dc_wall', {
-    w: Math.abs(n(i.x2) - n(i.x1)) + 1,
-    h: Math.abs(n(i.y2) - n(i.y1)) + 1,
-    crest: layerNumber(n(i.crest) || TOOL_DEFAULTS.wallCrest),
-    flood: i.flood === true ? t('agent.dc_wall_flood') : '',
-  }),
+/** The first two names of a list, and how many more there are. */
+const firstNames = (list: readonly string[]): string => (list.length > 2 ? `${list.slice(0, 2).join(', ')} +${list.length - 2}` : list.join(', '));
+const catalogNames = (ids: readonly unknown[] | undefined, names: DescribeNames): string =>
+  firstNames((ids ?? []).flatMap((id) => names.catalog(String(id)) ?? []));
+
+/** The things a call names, per tool, and never where: an item, a helper's task, the plan's stages. */
+const SUBJECTS: { [N in ToolName]?: Describer<N> } = {
+  place_object: (i, _t, names) => names.catalog(String(i.catalogId)) ?? '',
+  build_road: (i, _t, names) => names.catalog(String(i.catalogId ?? defaultRoadId())) ?? '',
+  scatter_objects: (i, _t, names) => catalogNames(i.catalogIds, names),
+  remove_object: (i, _t, names) => (i.objectId !== undefined && !i.ids?.length && !i.catalogIds?.length
+    ? names.object(String(i.objectId)) ?? '' : catalogNames(i.catalogIds, names)),
+  rotate_object: (i, _t, names) => names.object(String(i.objectId)) ?? '',
   replace_objects: (i, t, names) => t('agent.dc_replace', {
     from: itemName(String(i.from ?? ''), t, names),
     to: itemName(String(i.to ?? ''), t, names),
   }),
-  mirror_area: (i, t) => shape(i, t),
-  place_set: (i, t) => shape(i, t),
-  check_build: (i, t) => shape(i, t),
-  copy_area: (i, t) => t('agent.dc_copy', {
-    w: Math.abs(n(i.x2) - n(i.x1)) + 1,
-    h: Math.abs(n(i.y2) - n(i.y1)) + 1,
-    at: `(${Math.min(n(i.x1), n(i.x2))},${Math.min(n(i.y1), n(i.y2))})`,
-    n: Array.isArray(i.copies) ? i.copies.length : 0,
-  }),
-  sink_pool: (i, t) => shape(i, t),
-  raise_platform: (i, t) => shape(i, t),
-  sculpt_terrace: (i, t) => t('agent.dc_terrace', {
-    tiers: n(i.tiers) || TOOL_DEFAULTS.terraceTiers,
-    r: n(i.baseRadius),
-    at: `(${n(i.cx)},${n(i.cy)})`,
-  }),
-  carve_river: (i, t) => {
-    const pts = i.points ?? [];
-    const course = t('agent.dc_river', { w: n(i.width) || TOOL_DEFAULTS.riverWidth, n: pts.length });
-    if (pts.length < 2) return course;
-    return `${course} (${n(pts[0]!.x)},${n(pts[0]!.y)})→(${n(pts[pts.length - 1]!.x)},${n(pts[pts.length - 1]!.y)})`;
-  },
-  run_app_action: (i, t, names) => {
+  run_app_action: (i, t, names, words) => {
     const action = names.action?.(String(i.id));
     if (!action) return '';
-    const given = (i.args ?? {}) as In;
+    const given = givenActionArgs(i) as In;
     // A command's only argument, those it cannot run without and those that name a stored thing say what
     // it does; other optional ones are read in the window it opens.
     const telling = action.args.length === 1 ? action.args
       : action.args.filter((arg) => !arg.optional || (arg.kind === 'string' && arg.shown !== undefined));
-    const values = telling.filter((arg) => given[arg.name] !== undefined).map((arg) => actionValue(arg, given[arg.name], t));
+    const values = telling.filter((arg) => given[arg.name] !== undefined).map((arg) => actionValue(arg, given[arg.name], t, words));
     return values.length > 0 ? t('agent.dc_app_action', { what: t(action.labelKey), value: values.join(', ') }) : t(action.labelKey);
   },
   undo: (i, t) => t('agent.dc_steps', { n: n(i.steps) || TOOL_DEFAULTS.historySteps }),
   redo: (i, t) => t('agent.dc_steps', { n: n(i.steps) || TOOL_DEFAULTS.historySteps }),
-  delegate_task: (i, t) => {
-    // A call recorded before briefs carries free text under `task`, an optional label and no corners.
-    const label = String(i.label ?? (i as { task?: unknown }).task ?? '').slice(0, 90);
-    const rect = rectInput(i);
-    return rect ? t('agent.dc_helper', { label, area: shape({ rect }, t) }) : label;
-  },
-  update_plan: (i, t) => {
+  delegate_task: (i, _t, _names, words) => chosenLabel(i.label ?? (i as { task?: unknown }).task, words),
+  update_plan: (i, t, _names, words) => {
     const stages = Array.isArray(i.stages) ? i.stages : undefined;
     if (!stages || stages.length === 0) return '';
-    const labels = stages.map((s) => String(s.label ?? '')).filter(Boolean);
+    const labels = stages.map((s) => chosenLabel(s.label, words)).filter(Boolean);
     const list = labels.slice(0, 3).join(', ') + (labels.length > 3 ? ` +${labels.length - 3}` : '');
     return t('agent.dc_plan', { n: labels.length, list });
   },
 };
 
-/** What the call is about, without the tool's own name: the half a ticket shows as its sub-line.
- *  Undefined when there is nothing to say beyond the name. Read directly rather than split back out
- *  of the line below, so the two can never disagree about where one half ends. */
-export function describeToolArgs(call: Pick<ToolCall, 'name' | 'input'>, t: Translate, names: DescribeNames = NO_NAMES): string | undefined {
-  const input = call.input ?? {};
-  const d = isToolName(call.name) ? DESCRIBERS[call.name] as Describer<ToolName> | undefined : undefined;
-  if (d) {
-    try {
-      const detail = d(input as Args<ToolName>, t, names);
-      return /NaN|Infinity|undefined/.test(detail) ? undefined : displayAgentText(detail, t);
-    } catch {
-      /* Invalid arguments receive the localized operation name. */
-    }
+/** A count as the interface words it; nothing where the call states none. */
+const counted = (key: 'units.cells' | 'units.objects', count: number, t: Translate): string => (count > 0 ? t(key, { n: count }) : '');
+const area: Describer<ToolName> = (i, t, names) => counted('units.cells', names.cells?.(i as In, 'rect') ?? 0, t);
+const course: Describer<ToolName> = (i, t, names) => counted('units.cells', names.cells?.(i as In, 'line') ?? 0, t);
+
+/** How much a call does, per tool: the cells its shape covers on the map, or the things it counts. */
+const SIZES: { [N in ToolName]?: Describer<N> } = {
+  set_annotation: area,
+  paint_terrain: area,
+  erase_terrain: area,
+  clear_area: area,
+  mirror_area: area,
+  place_set: area,
+  sink_pool: area,
+  raise_platform: area,
+  sculpt_wall: area,
+  copy_area: area,
+  delegate_task: area,
+  lay_route: course,
+  build_road: course,
+  scatter_objects: (i, t) => counted('units.objects', n(i.count), t),
+  remove_object: (i, t) => counted('units.objects', i.ids?.length ?? 0, t),
+};
+
+/** One table's words for a call; undefined where the tool has no row, says nothing or its arguments do not read. */
+function said(
+  table: { [N in ToolName]?: Describer<N> }, call: Pick<ToolCall, 'name' | 'input'>, t: Translate, names: DescribeNames, words: Words,
+): string | undefined {
+  const d = isToolName(call.name) ? table[call.name] as Describer<ToolName> | undefined : undefined;
+  if (!d) return undefined;
+  try {
+    const detail = d((call.input ?? {}) as Args<ToolName>, t, names, words);
+    return detail === '' || /NaN|Infinity|undefined/.test(detail) ? undefined : displayAgentText(detail, t);
+  } catch {
+    return undefined;
   }
-  return undefined;
 }
 
-export function describeToolCall(call: Pick<ToolCall, 'name' | 'input'>, t: Translate, names?: DescribeNames): string {
-  const args = describeToolArgs(call, t, names);
+/** What a call works on by name alone, for a reader who sees the place on the map: no coordinate, box,
+ *  zone number or size is printed. Undefined where the call names nothing. */
+export function describeToolSubject(call: Pick<ToolCall, 'name' | 'input'>, t: Translate, names: DescribeNames = NO_NAMES): string | undefined {
+  return said(SUBJECTS, call, t, names, plainWords);
+}
+
+/** The things the edits of one step named between them, each by name and once, for the caller to
+ *  join as its language lists names; empty where they named none the caller can name. */
+export function describeWorkSubject(work: readonly StepWork[], names: Pick<DescribeNames, 'catalog'>): string[] {
+  const ids = work.filter((entry) => entry.write && entry.calls > 0).flatMap((entry) => entry.items ?? []);
+  return [...new Set(ids.flatMap((id) => names.catalog(id) ?? []))];
+}
+
+/** A question's words for a call: the step's name, what it works on by name, and how much. Where it
+ *  works shows in the request's picture and on the map, so no coordinate, box or zone number is printed. */
+export function describeToolQuestion(call: Pick<ToolCall, 'name' | 'input'>, t: Translate, names: DescribeNames = NO_NAMES): string {
   const label = t(toolVerbKey(call.name));
-  return args ? `${label} (${args})` : label;
+  const words = askedWords(t);
+  const facts = [said(SUBJECTS, call, t, names, words), said(SIZES, call, t, names, words)].filter((fact) => fact !== undefined);
+  return facts.length > 0 ? `${label} (${facts.join(', ')})` : label;
 }

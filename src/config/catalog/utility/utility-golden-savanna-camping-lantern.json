@@ -5,6 +5,7 @@
     "en": "Golden Savanna Camping Lantern",
     "zh": "落日原露营灯",
     "ja": "夕焼け大地のランタン",
+    "ko": "노을 평원 캠핑 랜턴",
     "ru": "Кемпинговый фонарь «Золотая саванна»",
     "fr": "Lampe de camping savane dorée",
     "th": "โคมไฟตั้งแคมป์ทุ่งตะวันรอน",
@@ -13,7 +14,7 @@
   "icon": "utility-golden-savanna-camping-lantern",
   "width": 1,
   "height": 1,
-  "loadValue": 200,
+  "loadValue": 100,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

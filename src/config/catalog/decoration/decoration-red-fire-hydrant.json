@@ -5,6 +5,7 @@
     "en": "Red Fire Hydrant",
     "zh": "红色消火栓",
     "ja": "赤い消火栓",
+    "ko": "빨간색 소화전",
     "ru": "Красный пожарный гидрант",
     "fr": "Bouche d'incendie rouge",
     "th": "หัวจ่ายน้ำดับเพลิงสีแดง",
@@ -13,7 +14,7 @@
   "icon": "decoration-red-fire-hydrant",
   "width": 1,
   "height": 1,
-  "loadValue": 115.5,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "street-fixture"
+  },
+  "shopPrice": {
+    "amount": 230,
+    "currency": "dough"
   },
   "mainColors": [
     "red"

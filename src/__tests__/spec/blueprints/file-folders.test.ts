@@ -4,10 +4,13 @@
  *  file with one folder for the whole file still lands as it did. */
 import { beforeEach, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
-import { blueprintFolderName, exportBlueprints, importBlueprintFile, shownBlueprints } from '../../../editor/editing/blueprint';
+import {
+  blueprintFileSizes, blueprintFolderName, exportBlueprints, importBlueprintFile, shownBlueprints, type BlueprintScope,
+} from '../../../editor/editing/blueprint';
+import { TerrainType } from '../../../core/model/types';
 import { reviewBlueprintText } from '../../../editor/review/edition-review';
 import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/background-review';
-import type { BlueprintRecord } from '../../../io/blueprint';
+import { BLUEPRINT_NAME_MAX, builtInFolderId, encodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { useEditorStore } from '../../../state/store';
 import { blueprintEditor } from './_blueprints';
 
@@ -70,6 +73,58 @@ spec('BLUE-11', 'a file of one blueprint carries no folder, and one of several, 
   expect(exported().records).toEqual([['Harbour', 'Docks'], ['Garden corner', 'Gardens'], ['Market street', null], ['Pier', 'Docks']]);
 });
 
+spec('BLUE-11', 'a file without its authors names none in a folder either, and keeps the folders the player named, the anonymous folder and Adapted from', async () => {
+  const bos = builtInFolderId({ role: 'author', author: 'Bo' });
+  const anonymous = builtInFolderId({ role: 'author', author: null });
+  await editor.lib().save({ ...record('e', 'Terrace', bos, 8), author: 'Bo' });
+  await editor.lib().save({ ...record('f', 'Pond', bos, 7), author: 'Cy', origin: 'Dee' });
+  await editor.lib().save({ ...record('g', 'Lane', anonymous, 6), author: null });
+  const ids = ['e', 'f', 'g', 'a'];
+  const named = (): unknown[][] => (JSON.parse(exported().text) as { records: Record<string, unknown>[] }).records
+    .map((r) => [r.name, r.author, r.folder, r.origin]);
+
+  await exportBlueprints(ids, ACCEPTED);
+  const bosName = blueprintFolderName(bos);
+  const anonymousName = blueprintFolderName(anonymous);
+  expect(named()).toEqual([['Terrace', 'Bo', bosName, null], ['Pond', 'Cy', bosName, 'Dee'], ['Lane', null, anonymousName, null], ['Harbour', 'Ann', 'Docks', null]]);
+
+  await exportBlueprints(ids, ACCEPTED, { authors: false, folders: true, pictures: true, pretty: false });
+  expect(named()).toEqual([['Terrace', null, null, null], ['Pond', null, null, 'Dee'], ['Lane', null, anonymousName, null], ['Harbour', null, 'Docks', null]]);
+  expect(exported().text).not.toContain('Bo');
+
+  // The author's folder shared whole is named after the author, in the file's name too.
+  await exportBlueprints({ folder: bos }, ACCEPTED);
+  expect(download.downloadJSON.mock.calls.at(-1)![1]).toContain('Bo');
+  await exportBlueprints({ folder: bos }, ACCEPTED, { authors: false, folders: true, pictures: true, pretty: false });
+  expect(download.downloadJSON.mock.calls.at(-1)![1]).not.toContain('Bo');
+  expect(exported().text).not.toContain('Bo');
+});
+
+spec('BLUE-11', 'the size the file panel gives for any switches is the size of the file they write, and its rows add up to it', async () => {
+  const framing = { template: 'meadow', at: { x: 3, y: 4 }, flat: { x: 2, y: 3, width: 8, height: 4.7 }, lifted: { az: 140, el: 30, dist: 0.2 } };
+  const terrain: BlueprintRecord['body'] = {
+    w: 1, h: 1, cells: [{ type: TerrainType.Mountain, rise: 1 }, null, { type: TerrainType.Water, rise: 0 }, null],
+    objects: [{ catalogId: 'path-blue-board', x: 0, y: 0, rotation: 0, rise: 0 }],
+  };
+  await editor.lib().save({ ...record('e', '海边小屋 🏡', builtInFolderId({ role: 'author', author: 'Zoë' }), 8), author: 'Zoë', body: terrain, framing });
+  await editor.lib().save({ ...record('f', 'Étang', 'ที่จอดเรือ', 7), author: null, origin: '아라', framing });
+  await editor.lib().save({ ...record('g', 'Lane', builtInFolderId({ role: 'author', author: null }), 6), author: 'B' });
+  const scopes: BlueprintScope[] = [['e', 'f', 'g', 'a', 'c'], ['f'], { folder: 'Docks' }];
+  const parts = ['authors', 'folders', 'pictures'] as const;
+  const onOff = [false, true];
+  for (const which of scopes) {
+    const sizes = blueprintFileSizes(which);
+    for (const authors of onOff) for (const folders of onOff) for (const pictures of onOff) for (const pretty of onOff) {
+      const choices = { authors, folders, pictures, pretty };
+      const shown = sizes(choices);
+      await exportBlueprints(which, ACCEPTED, choices);
+      const written = new Blob([exported().text]).size;
+      expect({ which, choices, total: shown.total }).toEqual({ which, choices, total: written });
+      expect(shown.core + parts.reduce((sum, part) => sum + (choices[part] ? shown[part] : 0), 0)).toBe(written);
+    }
+  }
+});
+
 spec('BLUE-11', 'an export writes no file unless its notice was accepted, whoever asks for it', async () => {
   const asked = vi.fn(async () => false);
   expect(await exportBlueprints(['a'], { confirmNotice: asked })).toBe('declined');
@@ -93,6 +148,17 @@ spec('BLUE-11', 'importing a file recreates its blueprints\' folders, and one in
   expect(filed()).toEqual([['Harbour', 'Docks'], ['Garden corner', 'Gardens'], ['Market street', "Ann's Blueprints"], ['Pier', 'Docks']]);
   // Landing in several folders, it opens on All.
   expect(useEditorStore.getState().blueprint.folder).toBeNull();
+});
+
+spec('BLUE-11', 'a folder name a file writes longer than a name may be lands as one folder under the name cut to length', async () => {
+  await anotherBrowser();
+  const long = 'Docks by the old harbour wall, east side, upper quay and lower quay';
+  await importBlueprintFile(encodeBlueprints([record('x', 'Barn', long, 2), record('y', 'Silo', long, 1)]));
+  await importBlueprintFile(encodeBlueprints([record('z', 'Well', long, 3), record('w', 'Mill', null, 1)]));
+  await reviewBlueprintText();
+  const cut = long.slice(0, BLUEPRINT_NAME_MAX).trim();
+  expect([...editor.lib().folders().map(blueprintFolderName)].sort()).toEqual(["Ann's Blueprints", cut].sort());
+  expect(filed().filter(([, folder]) => folder === cut).map(([name]) => name).sort()).toEqual(['Barn', 'Silo', 'Well']);
 });
 
 spec('BLUE-11', 'an older file with one folder for the whole file still lands there, and one without in the folder open', async () => {

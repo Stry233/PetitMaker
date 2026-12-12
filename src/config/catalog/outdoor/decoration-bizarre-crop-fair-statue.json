@@ -4,7 +4,8 @@
   "name": {
     "en": "Bizarre Crop Fair Statue",
     "zh": "奇特作物展雕像",
-    "ja": "規格外の作物のオブジェ",
+    "ja": "夢幻の作物のオブジェ",
+    "ko": "기묘 작물 조각상",
     "ru": "Статуя с выставки фантастических растений",
     "fr": "Statue de la foire aux cultures étranges",
     "th": "รูปปั้นงานแสดงพืชผลอัศจรรย์",
@@ -13,7 +14,7 @@
   "icon": "decoration-bizarre-crop-fair-statue",
   "width": 1,
   "height": 1,
-  "loadValue": 237.6,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "statue"
+  },
+  "aliases": [
+    "規格外の作物のオブジェ"
+  ],
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

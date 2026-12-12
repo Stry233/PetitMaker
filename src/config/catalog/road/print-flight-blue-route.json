@@ -6,10 +6,11 @@
     "en": "Navy Flight Path Decal",
     "zh": "深蓝航线印花",
     "ja": "航空路（藍）",
-    "ru": "Тёмно-синяя разметка «Старт»",
-    "th": "ลายพิมพ์เส้นทางการบินสีน้ำเงินเข้ม",
+    "ko": "딥블루 항로 무늬",
+    "ru": "Тёмно-синий паттерн «Полёт»",
+    "th": "ลายเส้นทาง (สีน้ำเงินเข้ม)",
     "id": "Deep Blue Flight Path Decal",
-    "fr": "Imprimé trajectoire de vol bleu profond"
+    "fr": "Motif trajectoire de vol bleu profond"
   },
   "color": "#548da2",
   "width": 1,
@@ -30,5 +31,15 @@
     "kind": "image",
     "image": "print-flight-blue-route",
     "repeat": 1
+  },
+  "aliases": [
+    "Тёмно-синяя разметка «Старт»",
+    "ลายพิมพ์เส้นทางการบินสีน้ำเงินเข้ม",
+    "Imprimé trajectoire de vol bleu profond"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

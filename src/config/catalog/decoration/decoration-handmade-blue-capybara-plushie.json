@@ -5,15 +5,16 @@
     "en": "Handmade Blue Capybara Plushie",
     "zh": "手作蓝水豚玩偶",
     "ja": "青いカピバラのぬいぐるみ",
+    "ko": "수제 파란 카피바라 인형",
     "ru": "Самодельная плюшевая голубая капибара",
     "fr": "Peluche capybara bleue faite main",
-    "th": "ตุ๊กตาคาปิบาร่าสีฟ้าแฮนเมด",
+    "th": "ตุ๊กตาคาปิบาร่าสีฟ้าแฮนด์เมด",
     "id": "Handmade Blue Capybara Plushie"
   },
   "icon": "decoration-handmade-blue-capybara-plushie",
   "width": 1,
   "height": 1,
-  "loadValue": 209.7,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "plush"
   },
+  "aliases": [
+    "ตุ๊กตาคาปิบาร่าสีฟ้าแฮนเมด"
+  ],
   "mainColors": [
     "blue"
   ],

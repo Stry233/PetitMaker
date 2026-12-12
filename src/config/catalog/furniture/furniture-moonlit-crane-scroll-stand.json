@@ -4,7 +4,8 @@
   "name": {
     "en": "Moonlit Crane Scroll Stand",
     "zh": "月照仙鹤入画架",
-    "ja": "月照鶴の画架",
+    "ja": "鶴舞う月下の掛け軸スタンド",
+    "ko": "달빛 아래의 선학 이젤",
     "ru": "Мольберт «Журавль под луной»",
     "fr": "Présentoir à rouleau grue sous la lune",
     "th": "ขาตั้งภาพกระเรียนใต้แสงจันทร์",
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "shelf"
   },
+  "aliases": [
+    "月照鶴の画架"
+  ],
   "mainColors": [
     "brown"
   ],

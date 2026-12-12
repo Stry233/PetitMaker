@@ -24,6 +24,8 @@ import { applyExportPreset } from '../review/edition-review';
 import { switchLocale } from '../session/locale';
 import { EDITION_LOCALES, SUPPORTS_PICTURE_IMPORT, offersLocale } from '../../platform/build/edition';
 import { hasWebGL2 } from '../../platform/device/device-quality';
+import { viewportSize } from '../../platform/device/viewport-space';
+import { host } from '../host/host';
 import type { RunCommandId } from '../../state/keymap/registry';
 import { PASTE_AT_CELL } from './selection';
 import { type Command, type CommandArg, type CommandArgs, type CommandResult, type CommandValue, type OptionalArg, refuse, NO_MAP } from './types';
@@ -84,6 +86,12 @@ export function choice<V extends string>(
     },
   };
 }
+
+/** A map far past any template's side, so a place's numbers are checked as cells and nothing else. */
+const CELL_MAX = 4096;
+const cellArg = (name: string, description: string, min = 0): CommandArg => ({ name, kind: 'number', min, max: CELL_MAX, integer: true, description });
+const windowArg = (name: string, description: string): CommandArg => ({ name, kind: 'number', min: 0, max: 100000, optional: true, description });
+const VIEW_CANNOT_GLIDE = 'The view shown cannot glide to a place.';
 
 /** The layer argument: the number the interface shows, the ground being 1. */
 const LAYER_ARG: CommandArg = {
@@ -292,6 +300,28 @@ export const UNBOUND_COMMANDS: readonly Command[] = [
     { id: 'view.interface_hidden', labelKey: 'a11y.hide_ui', description: 'Hides the whole interface so only the map shows, or shows it again.' },
     () => interfaceHidden(store()), (on) => store().setInterfaceHidden(on),
   ),
+  {
+    id: 'camera.show_place', effect: 'change', target: 'app', labelKey: 'agent.site_show',
+    description: 'Glides the map view to a rectangle of the map, given in object cells, so it fills a part of the window as far as it fits.',
+    args: [
+      cellArg('x', 'The rectangle\'s left column.'), cellArg('y', 'The rectangle\'s top row.'),
+      cellArg('width', 'How many columns it spans.', 1), cellArg('height', 'How many rows it spans.', 1),
+      windowArg('window_left', 'The left edge of the part of the window to show it in, in px; the window\'s own when left out.'),
+      windowArg('window_top', 'The top edge of that part, in px; the window\'s own when left out.'),
+      windowArg('window_width', 'The width of that part, in px; to the window\'s right edge when left out.'),
+      windowArg('window_height', 'The height of that part, in px; to the window\'s bottom edge when left out.'),
+    ],
+    invoke({ x, y, width, height, window_left: left = 0, window_top: top = 0, window_width, window_height }) {
+      if (!store().gridState) return refuse(NO_MAP);
+      const size = viewportSize();
+      const into = {
+        left: Number(left), top: Number(top),
+        width: Number(window_width ?? size.width - Number(left)), height: Number(window_height ?? size.height - Number(top)),
+      };
+      return host.place.show({ x: Number(x), y: Number(y), w: Number(width), h: Number(height) }, into)
+        ? `The map view is gliding to the ${String(width)} by ${String(height)} cells at (${String(x)}, ${String(y)}).` : refuse(VIEW_CANNOT_GLIDE);
+    },
+  },
   {
     id: 'window.status', effect: 'answer', target: 'app', labelKey: 'modal.window',
     description: 'Lists the windows that are open.',

@@ -9,7 +9,7 @@ import { motion } from 'framer-motion';
 import { useT } from '../../../i18n/context';
 import { SCREEN_BLEED_BOX, SCREEN_EDGES, z, radii } from '../../design/styles';
 import { DEVICE_FONT_FAMILY } from '../../../assets/fonts/family';
-import { FRAME_INK, HAIRLINE, MUTED, PLATE, SLIDER_YELLOW, inkTint } from '../../design/tokens';
+import { FRAME_INK, HAIRLINE, MUTED, PLATE, SLIDER_YELLOW } from '../../design/tokens';
 import { roleWeight, roleFont } from '../../design/text-weight';
 import { useTransition, useMotionAllowed } from '../../design/motion/use-motion';
 import { amplitude, cssMotion } from '../../design/motion';
@@ -17,56 +17,15 @@ import { activeTarget } from '../../../platform/build/deploy-targets';
 import { warmBootAssets } from '../../../editor/session/boot-assets';
 import { startWarm } from '../warm/schedule';
 import { useViewportSize } from '../../design/scale';
-import { ZONE_COLORS, ELEVATION_COLORS, WATER_COLOR } from '../../../core/model/palette';
-import { CellZone } from '../../../core/game/zones';
 import { useEffectEvent } from '../../primitives/use-effect-event';
+import {
+  BANNER as MASTHEAD, COLUMN_GAP, DONE_BEAT_MS, HANDOFF_TRAVEL, ISLAND_SIZE, ISLAND_TILES, MIN_SHOW_MS, PILL, PILL_LABEL, PILL_WORDS, SPLASH_GROUND, TILE,
+  splashFit, splashShown,
+} from './splash-look';
 
 // The boot loader's own masthead URL, already downloaded; the domain alone picks the art so no wordmark
 // swaps mid-boot.
 const BANNER = `${import.meta.env.BASE_URL}${activeTarget().bootBanner}`;
-
-/** The map, in the editor's own palette: s = sand shore, g = grass, m/M = the first two
- *  mountain greens, p = pond. '.' is open ground (no tile). */
-const ISLAND = [
-  '..ssss.',
-  '.sggggs',
-  'sgmMggs',
-  'sgmgpgs',
-  '.sggss.',
-];
-const COLS = ISLAND[0]!.length;
-const HUES: Record<string, string> = {
-  s: ZONE_COLORS[CellZone.Beach]!, g: ZONE_COLORS[CellZone.Grass]!, m: ELEVATION_COLORS[1]!, M: ELEVATION_COLORS[2]!, p: WATER_COLOR,
-};
-
-interface Tile { x: number; y: number; hue: string; order: number }
-
-/** The tiles in build order: shore first, then inland — the map rises at its rim. */
-function islandTiles(): Tile[] {
-  const tiles: { x: number; y: number; hue: string }[] = [];
-  ISLAND.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch !== '.') tiles.push({ x, y, hue: HUES[ch]! });
-  }));
-  const dist = (t: { x: number; y: number }): number => Math.hypot(t.x - 3, (t.y - 2) * 1.4);
-  return tiles
-    .sort((a, b) => dist(b) - dist(a) || a.x - b.x)
-    .map((t, order) => ({ ...t, order }));
-}
-
-const TILES = islandTiles();
-const TILE_PX = 32;
-const TILE_GAP = 3;
-/** The floor on the splash's visible time: below it the build reads as a flicker, not a build. */
-const MIN_SHOW_MS = 1200;
-/** The pause between the map completing and the hand-off, long enough for the pill's fill to land. */
-const DONE_BEAT_MS = 550;
-/** The column's height with breathing room; shorter windows zoom the column down to fit. */
-const SPLASH_ROOM = 420;
-
-/** The column's zoom for a window of `viewportH` px, 1 wherever the column fits. */
-function splashFit(viewportH: number): number {
-  return Math.min(1, viewportH / SPLASH_ROOM);
-}
 
 /** How far below its resting place the banner opens, in the column's own px: the boot loader's
  *  centred banner top (50vh - 63) minus the zoomed column's (50vh - 184 * fit). */
@@ -127,14 +86,13 @@ export function Splash({ onHandoff, onDone }: SplashProps) {
     return () => { cancelled = true; subscription.abort(); };
   }, []);
 
-  const shown = Math.round(progress * TILES.length);
-  const pct = Math.round(progress * 100);
+  const { tiles: shown, percent: pct } = splashShown(progress);
 
   return (
     <motion.div
       data-testid="boot-splash"
       initial={false}
-      animate={leaving ? { y: '-104%' } : { y: 0 }}
+      animate={leaving ? { y: HANDOFF_TRAVEL } : { y: 0 }}
       transition={handoffTransition}
       // The overlay unmounts once the slide has played; under reduced motion it completes at once.
       onAnimationComplete={() => { if (leaving) onDone(); }}
@@ -150,15 +108,10 @@ export function Splash({ onHandoff, onDone }: SplashProps) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        // The app's cream ground with the editor's own macro grid, barely there. Not a scene.
-        background: [
-          `repeating-linear-gradient(0deg, transparent 0 33px, ${inkTint(0.05)} 33px 34px)`,
-          `repeating-linear-gradient(90deg, transparent 0 33px, ${inkTint(0.05)} 33px 34px)`,
-          PLATE,
-        ].join(', '),
+        background: SPLASH_GROUND,
       }}
     >
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 32, zoom: fit }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: COLUMN_GAP, zoom: fit }}>
       <motion.img
         src={BANNER}
         alt={t('app.name')}
@@ -166,21 +119,21 @@ export function Splash({ onHandoff, onDone }: SplashProps) {
         animate={{ y: 0 }}
         transition={travelTransition}
         onAnimationComplete={() => setPhase('ready')}
-        // The box is reserved before the file arrives (the masthead is 796x228): without it the
-        // img starts 0-high and the whole centred column jumps down when the art loads.
-        style={{ width: 300, maxWidth: '70vw', aspectRatio: '796 / 228', display: 'block' }}
+        // The box is reserved before the file arrives: without it the img starts 0-high and the whole
+        // centred column jumps down when the art loads.
+        style={{ width: MASTHEAD.width, maxWidth: MASTHEAD.maxWidth, aspectRatio: `${MASTHEAD.art.width} / ${MASTHEAD.art.height}`, display: 'block' }}
         draggable={false}
       />
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: `repeat(${COLS}, ${TILE_PX}px)`,
-          gridAutoRows: TILE_PX,
-          gap: TILE_GAP,
+          gridTemplateColumns: `repeat(${ISLAND_SIZE.cols}, ${TILE.size}px)`,
+          gridAutoRows: TILE.size,
+          gap: TILE.gap,
           ...contentStyle,
         }}
       >
-        {TILES.map((tile) => (
+        {ISLAND_TILES.map((tile) => (
           <motion.div
             key={tile.order}
             initial={false}
@@ -194,7 +147,7 @@ export function Splash({ onHandoff, onDone }: SplashProps) {
               borderRadius: radii.chip,
               background: tile.hue,
               // The frame casts no shadows; the pressed edge is a bottom border instead.
-              borderBottom: `2px solid ${HAIRLINE}`,
+              borderBottom: `${TILE.edge}px solid ${HAIRLINE}`,
               boxSizing: 'border-box',
               // A tile lands with an overshoot, and the newest must never pop up under a
               // neighbour that landed before it: later tiles stand higher.
@@ -208,12 +161,12 @@ export function Splash({ onHandoff, onDone }: SplashProps) {
           position: 'relative',
           // The pill fits its words: the longest locale's wording stands whole, never clipped.
           width: 'max-content',
-          minWidth: 236,
-          maxWidth: 'calc(100vw - 32px)',
-          height: 42,
+          minWidth: PILL.minWidth,
+          maxWidth: PILL.maxWidth,
+          height: PILL.height,
           borderRadius: radii.pill,
           background: PLATE,
-          border: `1.5px solid ${HAIRLINE}`,
+          border: `${PILL.border}px solid ${HAIRLINE}`,
           boxSizing: 'border-box',
           overflow: 'hidden',
           ...contentStyle,
@@ -234,19 +187,19 @@ export function Splash({ onHandoff, onDone }: SplashProps) {
             position: 'relative',
             height: '100%',
             boxSizing: 'border-box',
-            padding: '0 18px',
+            padding: `0 ${PILL_WORDS.padding}px`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 8,
+            gap: PILL_WORDS.gap,
             whiteSpace: 'nowrap',
             color: FRAME_INK,
             ...roleFont('head'),
           }}
         >
-          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{t('splash.preparing')}</span>
+          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{t(PILL_LABEL)}</span>
           {/* A fixed slot sized for 100% with centred digits, so the count never moves the pill's ink. */}
-          <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: roleWeight('small'), color: MUTED, minWidth: '2.9em', textAlign: 'center' }}>
+          <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: roleWeight('small'), color: MUTED, minWidth: PILL_WORDS.countSlot, textAlign: 'center' }}>
             {pct}%
           </span>
         </div>

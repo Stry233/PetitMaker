@@ -51,7 +51,7 @@ export function clampBrushSize(size: number): number {
   return Math.max(BRUSH_SIZE.min, Math.min(BRUSH_SIZE.max, size));
 }
 
-/** How many layers one mountain stroke raises or lowers a cell by. Source: owner ruling 2026-11-07. */
+/** How many layers one mountain stroke raises or lowers a cell by. */
 export const TERRAIN_THICKNESS = { min: 1, max: 3 } as const;
 
 /** Whether the armed tool takes a thickness: the mountain brush, its shapes and the mountain eraser,

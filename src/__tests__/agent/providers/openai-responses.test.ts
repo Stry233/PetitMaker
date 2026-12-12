@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type OpenAI from 'openai';
 import { streamResponses } from '../../../agent/providers/openai-responses';
 import type { AdapterRequest } from '../../../agent/core/adapter';
-import type { ProviderMessage } from '../../../agent/core/project-messages';
+import type { ProviderMessage } from '../../../agent/core/loop/project-messages';
 const create = vi.fn();
 const client = { responses: { create } } as unknown as OpenAI;
 const req: AdapterRequest = { system: 'Help edit a map', messages: [], tools: [{ name: 'paint_terrain', description: 'Paint', parameters: { type: 'object', properties: { x: { type: 'number' } } } }], model: 'gpt-6-astra', sameModel: true };

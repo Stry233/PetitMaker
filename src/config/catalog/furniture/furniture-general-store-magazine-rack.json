@@ -5,15 +5,16 @@
     "en": "General Store Magazine Rack",
     "zh": "小卖部报刊架",
     "ja": "売店のマガジンラック",
+    "ko": "매점 신문·잡지 진열대",
     "ru": "Стойка с газетами для магазина",
-    "fr": "Présentoir de magazines Épicerie de quartier",
+    "fr": "Présentoir de magazines d'épicerie de quartier",
     "th": "ชั้นวางหนังสือพิมพ์และนิตยสารร้านของชำ",
     "id": "General Store Magazine Rack"
   },
   "icon": "furniture-general-store-magazine-rack",
   "width": 1,
   "height": 1,
-  "loadValue": 138.6,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "shelf",
     "series": "general-store"
+  },
+  "aliases": [
+    "Présentoir de magazines Épicerie de quartier"
+  ],
+  "shopPrice": {
+    "amount": 520,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

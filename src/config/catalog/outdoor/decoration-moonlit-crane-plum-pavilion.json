@@ -4,7 +4,8 @@
   "name": {
     "en": "Moonlit Crane & Plum Pavilion",
     "zh": "月照鹤栖梅花亭",
-    "ja": "月照鶴の梅見亭",
+    "ja": "鶴舞う月下の梅見亭",
+    "ko": "달빛 아래의 매화정",
     "ru": "Беседка «Журавль и слива»",
     "fr": "Pavillon grue au prunier sous la lune",
     "th": "ศาลากระเรียนดอกเหมยใต้แสงจันทร์",
@@ -13,7 +14,7 @@
   "icon": "decoration-moonlit-crane-plum-pavilion",
   "width": 3,
   "height": 3,
-  "loadValue": 218.4,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "pavilion"
   },
+  "aliases": [
+    "月照鶴の梅見亭"
+  ],
   "mainColors": [
     "grey",
     "brown"

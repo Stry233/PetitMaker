@@ -81,7 +81,8 @@ export function composeSet(request: SetRequest): SetPlan[] {
   const steps = [...recipe.steps].filter((s) => s.ring === 'core' || !request.rings || request.rings.includes(s.ring))
     .sort((a, b) => RINGS.indexOf(a.ring) - RINGS.indexOf(b.ring));
   // The series is drawn even where one is named, so naming the series drawn unnamed gives the same set.
-  const drawn = chooseSeries(coreParts(request.kind), request.themes, request.avoidSeries ?? [], rng);
+  const wants = steps.filter((s) => s.ring !== 'core' && s.parts.length > 0).map((s) => s.parts);
+  const drawn = chooseSeries(coreParts(request.kind), request.themes, request.avoidSeries ?? [], rng, wants);
   const series = request.series ?? drawn;
   const choice: SeriesChoice = { series, themes: request.themes };
   const four = recipe.symmetry === 'four';

@@ -5,15 +5,16 @@
     "en": "Large Eco Terrarium",
     "zh": "大型生态昆虫缸",
     "ja": "虫のエコテラリウム・大",
+    "ko": "대형 생태 곤충 사육장",
     "ru": "Большой Эко-инсектарий",
     "fr": "Éco-terrarium (L)",
-    "th": "ตู้แมลงเชิงนิเวศขนาดใหญ่",
+    "th": "ตู้แมลงเชิงนิเวศ (ใหญ่)",
     "id": "Large Eco Terrarium"
   },
   "icon": "decoration-large-eco-terrarium",
   "width": 1.5,
   "height": 1,
-  "loadValue": 167.4,
+  "loadValue": 450,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "ตู้แมลงเชิงนิเวศขนาดใหญ่"
+  ],
   "mainColors": [
     "brown"
   ],

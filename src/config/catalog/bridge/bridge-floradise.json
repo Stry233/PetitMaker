@@ -5,6 +5,7 @@
     "en": "Floradise Petal Bridge",
     "zh": "花野栖居花桥",
     "ja": "花薫る里の橋",
+    "ko": "플로라 보금자리 다리",
     "ru": "Мост «Цветочная обитель»",
     "th": "สะพานบุปผาที่พำนักทุ่งดอกไม้",
     "id": "Floradise Petal Bridge",
@@ -19,7 +20,7 @@
   "icon": "bridge-floradise",
   "width": 2,
   "height": 1,
-  "loadValue": 204,
+  "loadValue": 225,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

@@ -4,7 +4,8 @@
   "name": {
     "en": "Darkwood Corner Cabinet",
     "zh": "深木三角边柜",
-    "ja": "蓮陽のコーナーキャビネット",
+    "ja": "ダークウッドのコーナーキャビネット",
+    "ko": "다크우드 삼각 사이드장",
     "ru": "Тёмный угловой шкаф",
     "fr": "Meuble d'angle bois sombre",
     "th": "ตู้เข้ามุมไม้สีเข้ม",
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "shelf"
+  },
+  "aliases": [
+    "蓮陽のコーナーキャビネット"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

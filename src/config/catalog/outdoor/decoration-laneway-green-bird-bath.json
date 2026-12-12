@@ -5,6 +5,7 @@
     "en": "Laneway Green Bird Bath",
     "zh": "街巷森绿水池",
     "ja": "街頭の濃緑バードバス",
+    "ko": "골목길 짙은 초록 연못",
     "ru": "Уличная зелёная ванночка для птиц",
     "fr": "Bassin verdoyant rue urbaine",
     "th": "บ่อน้ำป่าเขียวขจีรายทาง",
@@ -13,7 +14,7 @@
   "icon": "decoration-laneway-green-bird-bath",
   "width": 1,
   "height": 1,
-  "loadValue": 105,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "fountain",
     "series": "laneway"
+  },
+  "shopPrice": {
+    "amount": 440,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

@@ -5,6 +5,7 @@
     "en": "Pink & White Corner Cabinet",
     "zh": "粉白转角柜",
     "ja": "白とピンクのキャビネット",
+    "ko": "분홍 흰색 코너 수납장",
     "ru": "Бело-розовый угловой шкаф",
     "fr": "Meuble d'angle rose et blanc",
     "th": "ตู้เข้ามุมสีชมพูขาว",
@@ -13,7 +14,7 @@
   "icon": "furniture-pink-white-corner-cabinet",
   "width": 1,
   "height": 1,
-  "loadValue": 110.1,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "counter"
+  },
+  "shopPrice": {
+    "amount": 320,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

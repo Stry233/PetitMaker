@@ -5,6 +5,7 @@
     "en": "DIY Bench",
     "zh": "手工图桌",
     "ja": "工作台",
+    "ko": "DIY 작업대",
     "ru": "Верстак",
     "fr": "Établi de bricolage",
     "th": "โต๊ะทำงาน DIY",
@@ -13,7 +14,7 @@
   "icon": "other-diy-bench",
   "width": 2,
   "height": 1,
-  "loadValue": 224.7,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

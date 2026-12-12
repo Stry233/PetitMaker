@@ -5,6 +5,7 @@
     "en": "Stone Garden Rockery",
     "zh": "石园假山",
     "ja": "石庭の築山",
+    "ko": "돌 정원 가산",
     "ru": "Альпийская горка «Сад камней»",
     "fr": "Rocaille jardin de pierre",
     "th": "หินประดับสวนหิน",
@@ -13,7 +14,7 @@
   "icon": "decoration-stone-garden-rockery",
   "width": 2,
   "height": 2,
-  "loadValue": 115.5,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "rockery",
     "series": "stone-garden"
+  },
+  "shopPrice": {
+    "amount": 700,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

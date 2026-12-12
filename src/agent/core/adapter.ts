@@ -3,7 +3,7 @@
  * OpenAI-compatible) implement in `providers/`. SDK-free: the loop and the tests read it without
  * either SDK.
  */
-import type { ProviderMessage } from './project-messages';
+import type { ProviderMessage } from './loop/project-messages';
 import type { StreamEvent } from './types';
 
 /** What a model can do, merged from the bundled catalog and native discovery. */

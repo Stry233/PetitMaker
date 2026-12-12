@@ -7,6 +7,6 @@ describe('the footprint baseline', () => {
   it('holds every catalog item, so a file recording none reads it at its first footprint', () => {
     const baseline: Record<string, unknown> = BASELINE;
     const missing = getKnownItems().filter((i) => !isLandmarkItem(i.id) && !(i.id in baseline)).map((i) => i.id);
-    expect(missing, 'append them with node scripts/internal/compat/write-footprint-baseline.mts').toEqual([]);
+    expect(missing, 'give each its first footprint in config/catalog/footprint-baseline.json; a row there never changes').toEqual([]);
   });
 });

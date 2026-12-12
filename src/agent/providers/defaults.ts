@@ -120,8 +120,8 @@ export interface Quirks {
   thinkingBudgets?: true;
   /** Models.dev provider keys whose entries describe this provider's models, earlier keys winning. */
   catalogSources?: readonly string[];
-  /** Whether a model reads images: a conservative model-id `guess`, and `probe` where the id is no
-   *  authority, so a session probe confirms a positive guess. */
+  /** Whether a model reads images where no catalog says: a conservative model-id `guess`, and
+   *  `probe` where the id is no authority, so one session probe asks the endpoint itself. */
   vision: { guess: (model: string) => boolean; probe?: true };
   /** False where the platform has no model list a browser can read; the catalog suggests instead. */
   listsModels?: false;
@@ -215,7 +215,7 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
     thinkingWire: 'toggle',
     catalogSources: ['zai', 'zhipuai'],
     baseUrls: ['https://api.z.ai/api/paas/v4', 'https://open.bigmodel.cn/api/paas/v4'],
-    chatPath: { 'https://open.bigmodel.cn/api/paas/v4': '/chat/completions/' },
+    chatPath: { 'https://api.z.ai/api/paas/v4': '/chat/completions/', 'https://open.bigmodel.cn/api/paas/v4': '/chat/completions/' },
     reasoningFields: ['reasoning_content', 'reasoning'],
     vision: { guess: () => false },
   },

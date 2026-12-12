@@ -5,6 +5,7 @@
     "en": "Fresh Start Dark Nightstand",
     "zh": "新生活深色矮柜",
     "ja": "新生活のダークブラウンチェスト",
+    "ko": "새출발 다크브라운 협탁",
     "ru": "Тёмная тумбочка «Новая жизнь»",
     "fr": "Table de chevet sombre nouveau départ",
     "th": "ตู้ข้างเตียงสีเข้มชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "side-cabinet",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 260,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

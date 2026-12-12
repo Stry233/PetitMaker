@@ -63,7 +63,7 @@ describe('the shelf search', () => {
     expect(ofPart('street-lamp').length).toBeGreaterThan(1);
   });
 
-  spec('EDIT-89', 'finds every item of each kind and each colour by every one-word entry of its list, in all seven locales', () => {
+  spec('EDIT-89', 'finds every item of each kind and each colour by every one-word entry of its list, in every locale', () => {
     // An entry of several words is typed as several words, each matched on its own.
     const single = (locale: Locale, key: Key) => listed(locale, key).filter((word) => !/\s/.test(word));
     for (const locale of LOCALES) {
@@ -76,7 +76,7 @@ describe('the shelf search', () => {
     }
   });
 
-  spec('EDIT-89', 'finds every water feature, pond and fountain alike, by each word of its kind\'s list, in all seven locales, by words their names lack', () => {
+  spec('EDIT-89', 'finds every water feature, pond and fountain alike, by each word of its kind\'s list, in every locale, by words their names lack', () => {
     const waterFeatures = shelved().filter((item) => item.furnishing?.part === 'fountain');
     expect(waterFeatures.length).toBeGreaterThan(1);
     for (const locale of LOCALES) {

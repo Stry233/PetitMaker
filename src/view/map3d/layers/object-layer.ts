@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import type { GridState, PlacedObject } from '../../../core/model/types';
 import type { GlQuality } from '../../../platform/device/device-quality';
-import { isCoatingItem, joinsSameItem } from '../../../core/model/traits';
+import { isCoatingItem, joinFamily } from '../../../core/model/traits';
 import { getCatalogItem } from '../../../state/catalog';
 import { getPlacedObjectSize, objectElevation } from '../../../state/object-geometry';
 import { joinNeighbourIds, type JoinPreview } from '../../../state/fence-joins';
@@ -139,7 +139,8 @@ export class ObjectLayer3D {
   private elevations = new Map<string, number>();
   /** Objects whose models are on their way, by object id, as the last add described them. */
   private waiting = new Map<string, PlacedObject>();
-  /** Every joining fence this layer holds, by object id, as the last add described it. */
+  /** Every object this layer holds that takes part in fence joins (`joinFamily`), a fence or a fixed
+   *  piece fences join, by object id, as the last add described it. */
   private fences = new Map<string, PlacedObject>();
   /** The fences drawn as the current preview would leave them, and what that preview was. */
   private previewed = new Set<string>();
@@ -161,7 +162,7 @@ export class ObjectLayer3D {
     const item = getCatalogItem(obj.catalogId);
     const isRoad = isCoatingItem(item);
     if (isRoad) this.roadIds.add(obj.id);
-    if (joinsSameItem(item)) this.fences.set(obj.id, obj);
+    if (joinFamily(item) !== undefined) this.fences.set(obj.id, obj);
     if (missingModels([obj.catalogId]).length > 0) {
       this.waiting.set(obj.id, obj);
       if (!this.fetchQueued) {
@@ -330,8 +331,8 @@ export class ObjectLayer3D {
   }
 
   /** Draws `obj`'s instances at its transform without touching the canonical instance metadata:
-   *  the move preview's frame. A joining fence is left to `previewJoins`, which places its shape too,
-   *  so its stored instance sits at the target until the preview ends. */
+   *  the move preview's frame. An object that takes part in fence joins is left to `previewJoins`,
+   *  which places its shape too, so its stored instance sits at the target until the preview ends. */
   showAt(obj: PlacedObject): void {
     if (this.fences.has(obj.id)) return;
     for (const resolved of objectSlotInstances(this.host.state(), obj)) {

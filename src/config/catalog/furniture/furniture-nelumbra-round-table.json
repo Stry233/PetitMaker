@@ -5,6 +5,7 @@
     "en": "Nelumbra Round Table",
     "zh": "裁荷圆桌",
     "ja": "ハスの葉の丸テーブル",
+    "ko": "연꽃 원형 테이블",
     "ru": "Круглый стол «Нелумбра»",
     "fr": "Table ronde nelumbra",
     "th": "โต๊ะกลมลายบัวตัด",
@@ -13,7 +14,7 @@
   "icon": "furniture-nelumbra-round-table",
   "width": 2,
   "height": 2,
-  "loadValue": 152.1,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

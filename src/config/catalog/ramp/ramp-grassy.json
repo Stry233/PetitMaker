@@ -4,11 +4,12 @@
   "name": {
     "en": "Grassy Ramp",
     "zh": "自然草坡",
-    "ja": "自然な草の丘",
+    "ja": "自然の草の斜面",
+    "ko": "자연 풀 언덕",
     "ru": "Природный травяной склон",
     "th": "เนินหญ้าธรรมชาติ",
-    "id": "Lereng Rumput",
-    "fr": "Pente herbeuse naturelle"
+    "id": "Grassy Ramp",
+    "fr": "Rampe herbeuse"
   },
   "width": 2,
   "height": 3,
@@ -25,6 +26,15 @@
     }
   ],
   "icon": "ramp-grassy",
+  "aliases": [
+    "自然な草の丘",
+    "Lereng Rumput",
+    "Pente herbeuse naturelle"
+  ],
+  "shopPrice": {
+    "amount": 800,
+    "currency": "dough"
+  },
   "mainColors": [
     "brown"
   ]

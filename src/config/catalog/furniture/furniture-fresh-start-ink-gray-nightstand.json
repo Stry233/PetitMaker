@@ -5,6 +5,7 @@
     "en": "Fresh Start Ink-Gray Nightstand",
     "zh": "新生活墨灰矮柜",
     "ja": "新生活のグレーチェスト",
+    "ko": "새출발 잉크그레이 협탁",
     "ru": "Антрацитовая тумбочка «Новая жизнь»",
     "fr": "Table de chevet gris encre nouveau départ",
     "th": "ตู้ข้างเตียงสีเทาเข้มชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "side-cabinet",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 260,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

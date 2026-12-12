@@ -1,6 +1,10 @@
 import type { PlacedObject, Refusal } from '../model/types';
 import type { CellSet } from '../grid/grids';
 
+/** The cause of commands that land together as one piece of work made in order, as an assistant's script is: a view may show
+ *  their changes one after another instead of in one frame. The map itself holds every one from the moment it lands. */
+export const STAGED_CAUSE = 'staged';
+
 /** What the command kernel announces: the map's cells and objects changed, a command was refused,
  *  and the undo history moved. A change a command makes carries the `cause` its caller named with
  *  `CommandExecutor.withCause`; undo, redo and rollback carry none. */

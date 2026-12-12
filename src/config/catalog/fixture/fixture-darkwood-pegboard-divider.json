@@ -5,6 +5,7 @@
     "en": "Darkwood Pegboard Divider",
     "zh": "洞洞深木隔板",
     "ja": "茶色いペグボードの間仕切り",
+    "ko": "다크우드 타공 칸막이",
     "ru": "Перфорированная тёмная панель",
     "fr": "Cloison perforée en bois sombre",
     "th": "ฉากกั้นไม้ลายฉลุสีเข้ม",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "screen"
+  },
+  "shopPrice": {
+    "amount": 50,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

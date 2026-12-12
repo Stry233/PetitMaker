@@ -5,6 +5,7 @@
     "en": "Pufferfish Teacup",
     "zh": "鲀鲀茶杯",
     "ja": "フグの湯呑み",
+    "ko": "복어 찻잔",
     "ru": "Чашка «Иглобрюшка»",
     "fr": "Tasse à thé poisson-globe",
     "th": "ถ้วยชาปลาปักเป้า",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 20,
+    "currency": "omniVoucher"
   },
   "mainColors": [
     "brown"

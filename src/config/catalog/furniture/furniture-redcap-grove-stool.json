@@ -5,6 +5,7 @@
     "en": "Redcap Grove Stool",
     "zh": "红伞之森圆凳",
     "ja": "赤キノコの森の丸イス",
+    "ko": "붉은 우산숲 스툴",
     "ru": "Табурет «Алая сень»",
     "fr": "Tabouret bosquet des chapeaux rouges",
     "th": "เก้าอี้สตูลผืนป่าในร่มแดง",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "redcap-grove"
+  },
+  "shopPrice": {
+    "amount": 1700,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

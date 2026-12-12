@@ -5,8 +5,9 @@
     "en": "Harborlight Navigation Chart",
     "zh": "泊光星航图",
     "ja": "泊光の星の航路図",
+    "ko": "정박의 빛 별 항해도",
     "ru": "Астронавигационная карта «Гавань света»",
-    "fr": "Carte de navigation Portluisant",
+    "fr": "Carte de navigation lumidock",
     "th": "แผนที่ดาวจรัสแสง",
     "id": "Harborlight Navigation Chart"
   },
@@ -37,6 +38,9 @@
     "part": "ornament",
     "series": "harborlight"
   },
+  "aliases": [
+    "Carte de navigation Portluisant"
+  ],
   "mainColors": [
     "grey"
   ],

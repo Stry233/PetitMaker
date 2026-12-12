@@ -25,12 +25,19 @@ export interface ToolSpec<S extends Shape = Shape> {
   verifies?: boolean;
   /** Draws planning annotations: a plan drawn with it is filed through the plan protocol. */
   sketches?: boolean;
+  /** Edits the planning annotations alone, so it runs while the job owes a plan. */
+  annotates?: boolean;
   /** A successful call is work the user asked for though it edits no map, so a job that made one
    *  has delivered and its close is not sent back for edits. */
   delivers?: boolean;
   /** The approval one call needs where its arguments decide it, read before the arguments are
    *  checked; absent, `access` decides. */
   gate?(deps: AgentToolDeps, input: Record<string, unknown>): GateLevel;
+  /** The tool edits the map only through calls of other tools, each put to the job's gate on its own. */
+  nests?: true;
+  /** Whether this call can reach the map's history or an edit the user has in flight, where the arguments decide it and
+   *  `access` does not say: the door every call passes (`registry.ts:reachesMap`) asks what a call can do, not its label. */
+  reaches?(deps: AgentToolDeps, input: Record<string, unknown>): boolean;
   /** A minimal valid call in the tool's flat argument shape, shown beside an argument refusal. */
   example?: string | (() => string);
   /** Absent exactly for the protocol tools in `core/protocol.ts`, which the loop or the executor answers. */
@@ -65,6 +72,9 @@ export interface ToolOutcome {
   /** Optional rendered image (PNG data URL) — adapters encode it natively;
    *  only attach when the active model supports vision. */
   image?: { dataUrl: string };
+  /** The place a look read, drawn as the map stood then (PNG data URL), where the model was sent no
+   *  picture of it: the job's record shows it to the user. Never sent to the provider. */
+  scene?: { dataUrl: string };
   /** What the edit amounted to, for the panel's op rows: the handlers compute it as they run and
    *  `exec/executor.ts` passes it through. Never sent to the provider. */
   detail?: ToolResultDetail;

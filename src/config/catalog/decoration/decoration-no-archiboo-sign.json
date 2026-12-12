@@ -5,8 +5,9 @@
     "en": "No Archiboo Sign",
     "zh": "禁止阿奇宝路牌",
     "ja": "アーキボ禁止の標識",
-    "ru": "Табличка «Арчибу вход запрещен!»",
-    "fr": "Panneau « Interdit aux Archibous »",
+    "ko": "아키보 금지 표지판",
+    "ru": "Табличка «Арчибу вход запрещён!»",
+    "fr": "Panneau « Interdit aux archibous »",
     "th": "ป้ายห้ามอาชิบู",
     "id": "No Archiboo Sign"
   },
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "Табличка «Арчибу вход запрещен!»"
+  ],
   "mainColors": [
     "grey",
     "red"

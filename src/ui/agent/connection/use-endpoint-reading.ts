@@ -1,4 +1,4 @@
-/* The manage card's view of `agent/connection/endpoint-reading.ts`: one reading per card. */
+/* The connection settings' view of `agent/connection/endpoint-reading.ts`: one reading per screen. */
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createEndpointReading, type ListModels } from '../../../agent/panel';
 

@@ -5,6 +5,7 @@
     "en": "Fresh Start Light Nightstand",
     "zh": "新生活浅色矮柜",
     "ja": "新生活のライトブラウンチェスト",
+    "ko": "새출발 라이트브라운 협탁",
     "ru": "Светлая тумбочка «Новая жизнь»",
     "fr": "Table de chevet claire nouveau départ",
     "th": "ตู้ข้างเตียงสีส้มชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "side-cabinet",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 260,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

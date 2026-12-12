@@ -4,7 +4,8 @@
   "name": {
     "en": "Supermarket Checkout Counter",
     "zh": "超市柜台",
-    "ja": "スーパーのキャビネット",
+    "ja": "スーパーのレジカウンター",
+    "ko": "마트 카운터",
     "ru": "Прилавок для супермаркета",
     "fr": "Comptoir de caisse de supermarché",
     "th": "เคาน์เตอร์ซูเปอร์มาร์เก็ต",
@@ -40,6 +41,13 @@
   "furnishing": {
     "part": "counter",
     "series": "supermarket"
+  },
+  "aliases": [
+    "スーパーのキャビネット"
+  ],
+  "shopPrice": {
+    "amount": 680,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

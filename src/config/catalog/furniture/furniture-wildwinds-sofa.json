@@ -5,6 +5,7 @@
     "en": "Wildwinds Sofa",
     "zh": "野风沙发",
     "ja": "野風のソファ",
+    "ko": "들바람 소파",
     "ru": "Диван «Вольный ветер»",
     "fr": "Canapé vents sauvages",
     "th": "โซฟาสายลมในป่าใหญ่",
@@ -13,7 +14,7 @@
   "icon": "furniture-wildwinds-sofa",
   "width": 2,
   "height": 1,
-  "loadValue": 225.3,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

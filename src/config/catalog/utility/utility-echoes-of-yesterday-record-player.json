@@ -4,7 +4,8 @@
   "name": {
     "en": "Echoes of Yesterday Record Player",
     "zh": "昨日依稀唱片机",
-    "ja": "昨日の面影レコードプレーヤー",
+    "ja": "過去を奏でるレコードプレーヤー",
+    "ko": "아련한 어제의 음반 플레이어",
     "ru": "Граммофон «Эхо вчерашнего дня»",
     "fr": "Phonographe échos d'hier",
     "th": "เครื่องเล่นแผ่นเสียงแห่งวันวาน",
@@ -42,6 +43,13 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "aliases": [
+    "昨日の面影レコードプレーヤー"
+  ],
+  "shopPrice": {
+    "amount": 390,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

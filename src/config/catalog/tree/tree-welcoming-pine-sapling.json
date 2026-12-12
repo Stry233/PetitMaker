@@ -1,0 +1,38 @@
+{
+  "id": "tree-welcoming-pine-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Welcoming Pine Sapling",
+    "zh": "迎客松苗",
+    "ja": "迎客松の苗",
+    "ko": "영객송 묘목",
+    "ru": "Саженец гостеприимной сосны",
+    "th": "ต้นกล้าสนรับแขก",
+    "id": "Welcoming Pine Sapling",
+    "fr": "Pousse de pin de bienvenue"
+  },
+  "icon": "tree-welcoming-pine-sapling",
+  "iconColor": "#8b8945",
+  "width": 1,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-welcoming-pine",
+    "colorFamily": "green",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

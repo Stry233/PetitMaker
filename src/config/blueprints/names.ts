@@ -12,6 +12,19 @@ export const FOLDER_NAMES = {
   pendingDelete: 'blueprint.pending_delete_folder',
 } as const satisfies Record<string, I18nKey>;
 
+/** The further folders of the app's examples, by set id, in the order a new library holds them: the
+ *  name each shows, and the folder its records name in the example file (`index.ts`), whose records
+ *  naming none are the first folder's. A set's id is permanent, since a library's folder keeps it. */
+export const EXAMPLE_FOLDERS: Readonly<Record<string, { readonly name: I18nKey; readonly fileFolder: string }>> = {
+  practical: { name: 'blueprint.practical_folder', fileFolder: 'Utility' },
+};
+
+/** The set a record of the example file belongs to by the folder it names: null for the first folder. */
+export function exampleSetOf(fileFolder: string | null): string | null {
+  if (fileFolder === null) return null;
+  return Object.keys(EXAMPLE_FOLDERS).find((set) => EXAMPLE_FOLDERS[set]!.fileFolder === fileFolder) ?? null;
+}
+
 /** The name key of each example, by its record id. */
 export const EXAMPLE_BLUEPRINT_NAMES: Readonly<Record<string, I18nKey>> = {
   'example-tree-bed': 'blueprint.example_tree_bed',
@@ -56,4 +69,32 @@ export const EXAMPLE_BLUEPRINT_NAMES: Readonly<Record<string, I18nKey>> = {
   'example-canal-quay': 'blueprint.example_canal_quay',
   'example-tree-avenue': 'blueprint.example_tree_avenue',
   'example-star-plaza': 'blueprint.example_star_plaza',
+  'practical-adonis-white-orange': 'blueprint.practical_adonis_white_orange',
+  'practical-adonis-white-red': 'blueprint.practical_adonis_white_red',
+  'practical-agapanthus-white-blue': 'blueprint.practical_agapanthus_white_blue',
+  'practical-agapanthus-white-purple': 'blueprint.practical_agapanthus_white_purple',
+  'practical-amaryllis-orange': 'blueprint.practical_amaryllis_orange',
+  'practical-amaryllis-red-white': 'blueprint.practical_amaryllis_red_white',
+  'practical-bellflower-white': 'blueprint.practical_bellflower_white',
+  'practical-bellflower-yellow-teal': 'blueprint.practical_bellflower_yellow_teal',
+  'practical-canna-red-orange': 'blueprint.practical_canna_red_orange',
+  'practical-canna-yellow': 'blueprint.practical_canna_yellow',
+  'practical-dahlia-yellow-orange': 'blueprint.practical_dahlia_yellow_orange',
+  'practical-dahlia-yellow-teal': 'blueprint.practical_dahlia_yellow_teal',
+  'practical-daisy-teal': 'blueprint.practical_daisy_teal',
+  'practical-daisy-yellow-white': 'blueprint.practical_daisy_yellow_white',
+  'practical-portulaca-white-purple': 'blueprint.practical_portulaca_white_purple',
+  'practical-portulaca-yellow-purple': 'blueprint.practical_portulaca_yellow_purple',
+  'practical-protea-red': 'blueprint.practical_protea_red',
+  'practical-protea-white-purple': 'blueprint.practical_protea_white_purple',
+  'practical-rose-pink-blue': 'blueprint.practical_rose_pink_blue',
+  'practical-rose-teal': 'blueprint.practical_rose_teal',
+  'practical-sunflower-green': 'blueprint.practical_sunflower_green',
+  'practical-sunflower-red-yellow': 'blueprint.practical_sunflower_red_yellow',
+  'practical-violet-pink-purple': 'blueprint.practical_violet_pink_purple',
+  'practical-violet-pink-teal': 'blueprint.practical_violet_pink_teal',
+  'practical-flower-crossing-2': 'blueprint.practical_flower_crossing_2',
+  'practical-flower-terraces-2': 'blueprint.practical_flower_terraces_2',
+  'practical-flower-terraces-1': 'blueprint.practical_flower_terraces_1',
+  'practical-flower-crossing-1': 'blueprint.practical_flower_crossing_1',
 };

@@ -6,8 +6,9 @@
     "en": "Lattice Red Brick Path",
     "zh": "井格红砖路",
     "ja": "格子風赤タイルの道",
+    "ko": "격자무늬 붉은 벽돌 길",
     "ru": "Красная кирпичная дорога ёлочкой",
-    "th": "ทางอิฐแดงลายตาราง",
+    "th": "ทางอิฐแดงตาราง",
     "id": "Lattice Red Brick Path",
     "fr": "Chemin de briques rouges quadrillées"
   },
@@ -36,5 +37,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางอิฐแดงลายตาราง"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

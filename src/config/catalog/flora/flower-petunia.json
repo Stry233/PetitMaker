@@ -5,6 +5,7 @@
     "en": "Purple Petunia",
     "zh": "紫矮牵牛",
     "ja": "紫のペチュニア",
+    "ko": "보라 페튜니아",
     "ru": "Фиолетовая петуния",
     "th": "พิทูเนียสีม่วง",
     "id": "Purple Petunia",
@@ -32,6 +33,10 @@
   "plant": {
     "species": "flower-petunia",
     "colorFamily": "purple"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "purple",

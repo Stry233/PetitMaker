@@ -4,9 +4,10 @@
   "name": {
     "en": "Leisurely Pause Patio Umbrella",
     "zh": "得闲遮阳伞",
-    "ja": "閑暇の日よけ傘",
+    "ja": "閑暇のパラソル",
+    "ko": "한가로이 파라솔",
     "ru": "Зонт от солнца для патио «Блаженная нега»",
-    "fr": "Parasol de terrasse Loisirs paisibles",
+    "fr": "Parasol de terrasse loisirs paisibles",
     "th": "ร่มกันแดดยามว่าง",
     "id": "Leisurely Pause Patio Umbrella"
   },
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "parasol",
     "series": "leisurely-pause"
+  },
+  "aliases": [
+    "閑暇の日よけ傘"
+  ],
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

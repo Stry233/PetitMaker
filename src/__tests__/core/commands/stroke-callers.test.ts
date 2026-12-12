@@ -293,9 +293,8 @@ describe('agent stroke runners', () => {
 
   it('runStrokeBody rolls back an out-of-region body', async () => {
     const w = world();
-    const res = await runStrokeBody(deps(w, region()), 'the edit', async () => {
+    const res = await runStrokeBody(deps(w, region()), 'the edit', () => {
       w.executor.execute(mountain(5, 5));
-      await Promise.resolve();
       w.executor.execute(mountain(15, 15));
     });
     expect('refusal' in res && res.refusal.detail?.regionBlocked).toBe(true);
@@ -307,6 +306,14 @@ describe('agent stroke runners', () => {
         "undo": 0,
       }
     `);
+  });
+
+  it('runStrokeBody refuses a body that waits, so nothing else runs while the assistant is named as author', async () => {
+    const w = world();
+    const waiting = (async () => { w.executor.execute(mountain(5, 5)); }) as unknown as () => void;
+    await expect(runStrokeBody(deps(w), 'the edit', waiting)).rejects.toThrow('cannot wait');
+    expect(terrainAt(w.state, 5, 5)).toBeNull();
+    expect(w.executor.getAuthorship().currentSource().tool).toBeUndefined();
   });
 
   it('runStrokeBody reports a post-stroke revert', async () => {
@@ -348,6 +355,7 @@ describe('generation landing and clearing', () => {
       const s = w.executor.beginStroke();
       w.executor.execute(mountain(5, 5));
       s.commit();
+      s.setGeneration({ scope: 'map' });
     });
     const s = w.executor.beginStroke();
     w.executor.execute(mountain(7, 7));
@@ -374,6 +382,7 @@ describe('generation landing and clearing', () => {
       w.executor.execute(mountain(5, 5));
       w.executor.execute({ type: CommandType.PlaceObject, object: house('h1', 10, 10) });
       s.commit();
+      s.setGeneration({ scope: 'map' });
     });
     w.events.length = 0;
     instrument(2);

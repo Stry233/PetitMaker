@@ -212,21 +212,29 @@ export function auditPackages(closure: ClosureEntry[], opts: { rootDir?: string 
 
 // ---------------------------------------------------------------------------
 // Fonts section (static — fonts aren't npm packages, their license texts are
-// fetched/verified manually; see licenses/{alibaba-puhuiti-3,quicksand}/LICENSE).
+// fetched/verified manually; see licenses/{noto-sans-sc,quicksand}/LICENSE).
 // ---------------------------------------------------------------------------
 
 export const FONT_ENTRIES: FontEntry[] = [
   {
-    dirName: 'alibaba-puhuiti-3',
-    displayName: 'Alibaba PuHuiTi 3 (阿里巴巴普惠体 3.0)',
-    license: 'Alibaba PuHuiTi 3.0 official license statement (proprietary, free-of-charge grant)',
-    copyright: 'Alibaba (China) Co., Ltd. (阿里巴巴（中国）有限公司)',
+    dirName: 'noto-sans-sc',
+    displayName: 'Noto Sans SC (shipped as PW Sans SC)',
+    license: 'SIL Open Font License 1.1 (OFL-1.1)',
+    copyright:
+      'Copyright 2014-2021 Adobe ([https://www.adobe.com/](https://www.adobe.com/)), with Reserved Font Name "Source"',
     source:
-      '[https://www.alibabafonts.com/](https://www.alibabafonts.com/) ; statement: ' +
-      '[https://www.yuque.com/yiguang-wkqc2/puhuiti/nus9wiinq4aeiegy](https://www.yuque.com/yiguang-wkqc2/puhuiti/nus9wiinq4aeiegy)',
+      '[https://github.com/google/fonts/tree/main/ofl/notosanssc](https://github.com/google/fonts/tree/main/ofl/notosanssc) ' +
+      '(NotoSansSC[wght].ttf, Version 2.004)',
     subsettingFinding:
-      'NOT clearly permitted. Clause 4(1) requires Alibaba’s written authorization to "拆分" (split) the font; ' +
-      'this project ships the original, unmodified font files (no subsetting performed).',
+      'Permitted. The OFL-1.1 grant ("Permission is hereby granted... to use, study, copy, merge, embed, ' +
+      'modify, redistribute, and sell modified and unmodified copies of the Font Software") covers subsetting as ' +
+      'a Modified Version, subject to condition 3) not reusing the Reserved Font Name on a modified copy.',
+    rfnCompliance:
+      'The shipped files src/assets/fonts/PWSansSC-*.woff2 are a Modified Version: the variable font cut into ' +
+      'slices over weights 400 to 900, with proportional curly quotes, a narrower multiplication sign and a ' +
+      'baseline ellipsis. They are named "PW Sans SC" in their name tables and in this project\'s CSS, a name ' +
+      'that holds neither the Reserved Font Name "Source" nor the upstream family name; every file keeps the ' +
+      'copyright and licence strings.',
   },
   {
     dirName: 'quicksand',

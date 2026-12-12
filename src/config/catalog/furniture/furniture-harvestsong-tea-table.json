@@ -5,6 +5,7 @@
     "en": "Harvestsong Tea Table",
     "zh": "听丰年茶几",
     "ja": "豊作のティーテーブル",
+    "ko": "풍요 티테이블",
     "ru": "Чайный столик «Песня урожая»",
     "fr": "Table basse chant des récoltes",
     "th": "โต๊ะชาแว่วเสียงแสนอุดม",
@@ -13,7 +14,7 @@
   "icon": "furniture-harvestsong-tea-table",
   "width": 1,
   "height": 1,
-  "loadValue": 204.6,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

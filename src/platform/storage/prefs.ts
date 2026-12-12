@@ -6,6 +6,7 @@ import type { Locale } from '../../core/model/locale';
 import type { PlanetStart } from '../../core/model/template';
 import { EDITION_LOCALES } from '../build/edition';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../../core/game/profile';
+import { storageOpen } from './storage-gate';
 
 const HINT_LEVELS = ['full', 'concise', 'off'] as const;
 export type HintLevel = typeof HINT_LEVELS[number];
@@ -75,17 +76,20 @@ const parseNames = (raw: string): string[] | null => {
 const asBool = (raw: string): boolean | null => (raw === '1' ? true : raw === '0' ? false : null);
 const fromBool = (v: boolean): string => (v ? '1' : '0');
 
-/** What this browser's library was given of the example blueprints: their edition, and when the latest
- *  example it was given joined (its `savedAt`), null in a mark written before that was kept. */
-interface ExamplesGiven { readonly edition: string; readonly joined: number | null }
+/** What this browser's library was given of the example blueprints: their edition, when the latest
+ *  example it was given joined (its `savedAt`), null in a mark written before that was kept, and the
+ *  ids of the examples the player removed, null in a mark written before those were kept. */
+interface ExamplesGiven { readonly edition: string; readonly joined: number | null; readonly removed: readonly string[] | null }
 
 // '' and '0' are none; any other text is a mark from before the time was kept: '1' or an edition.
 const parseExamplesGiven = (raw: string): ExamplesGiven | null => {
   if (raw === '' || raw === '0') return null;
-  if (!raw.startsWith('{')) return { edition: raw, joined: null };
+  if (!raw.startsWith('{')) return { edition: raw, joined: null, removed: null };
   try {
     const v = JSON.parse(raw) as Record<string, unknown>;
-    return typeof v.edition === 'string' && typeof v.joined === 'number' && Number.isFinite(v.joined) ? { edition: v.edition, joined: v.joined } : null;
+    if (typeof v.edition !== 'string' || typeof v.joined !== 'number' || !Number.isFinite(v.joined)) return null;
+    const removed = Array.isArray(v.removed) ? v.removed.filter((id): id is string => typeof id === 'string') : null;
+    return { edition: v.edition, joined: v.joined, removed };
   } catch { return null; }
 };
 
@@ -147,10 +151,12 @@ export const PREFS = {
   inAppBrowserSeen:pref<boolean>({ key: 'petit.inAppBrowserNoticeSeen',   parse: asBool, fallback: () => false, write: fromBool }),
   // The object shelf's brush button has been pointed out once, or pressed before it was.
   brushHintSeen:   pref<boolean>({ key: 'petit-planet-brush-hint-seen',  parse: asBool, fallback: () => false, write: fromBool }),
-  // What the example blueprints this browser's library was given, null for none, so a deleted one never
-  // comes back; releases before editions stored '1' for given and '0' for not.
+  // What the example blueprints this browser's library was given, null for none, with the ones the
+  // player removed, so a deleted one never comes back and a lost one does; releases before editions
+  // stored '1' for given and '0' for not.
   blueprintExamplesGiven: pref<ExamplesGiven | null>({
-    key: 'petit-planet-blueprint-examples-given', parse: parseExamplesGiven, fallback: () => null, write: (v) => (v === null ? null : JSON.stringify(v)),
+    key: 'petit-planet-blueprint-examples-given', parse: parseExamplesGiven, fallback: () => null,
+    write: (v) => (v === null ? null : JSON.stringify(v.removed === null ? { edition: v.edition, joined: v.joined } : v)),
   }),
   // The app version this browser last opened; empty until a first visit records one.
   lastSeenVersion: pref<string>({  key: 'petit-planet-last-seen-version', parse: raw, fallback: none }),
@@ -231,15 +237,30 @@ export function removePref(id: PrefId): boolean {
   try { localStorage.removeItem(PREFS[id].key); return true; } catch { return false; }
 }
 
-/** Whether localStorage accepted the write. */
-export function writePref<K extends PrefId>(id: K, value: ValueOf<K>): boolean {
+/** How a write ended: stored, or why not. `full` is the browser's own word that the site's space ran
+ *  out; `refused` is every other refusal, whose reason the browser does not give. */
+export type PrefWrite = 'stored' | 'full' | 'refused';
+
+/** Whether `error` is the browser saying the site's storage is full, under each engine's name for it. */
+const saysFull = (error: unknown): boolean =>
+  error instanceof DOMException && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED' || error.code === 22);
+
+/** Writes the pref and says how the write ended; refused once a local data reset closed storage. */
+export function storePref<K extends PrefId>(id: K, value: ValueOf<K>): PrefWrite {
+  if (!storageOpen()) return 'refused';
   const def = PREFS[id] as unknown as PrefDef<ValueOf<K>>;
   try {
     const text = def.write ? def.write(value) : String(value);
     if (text === null) localStorage.removeItem(def.key); else localStorage.setItem(def.key, text);
-    return true;
-  } catch { /* storage disabled, or quota exceeded */ }
-  return false;
+    return 'stored';
+  } catch (error) {
+    return saysFull(error) ? 'full' : 'refused';
+  }
+}
+
+/** Whether localStorage accepted the write. */
+export function writePref<K extends PrefId>(id: K, value: ValueOf<K>): boolean {
+  return storePref(id, value) === 'stored';
 }
 
 /**

@@ -37,6 +37,8 @@ export interface ToolFacts {
   verifies(name: string): boolean;
   /** Whether the named tool draws planning annotations, the plan the plan protocol files. */
   sketches(name: string): boolean;
+  /** Whether the named tool edits the planning annotations alone, never what is built. */
+  annotates(name: string): boolean;
   /** Whether a successful call of the named tool delivers what a job was asked without editing the
    *  map, as an app action does. */
   delivers(name: string): boolean;
@@ -45,6 +47,9 @@ export interface ToolFacts {
   /** The approval this call needs where its arguments decide it; absent or undefined, the tool's
    *  access decides (`gateLevelOf`). */
   gateLevel?(name: string, input: Record<string, unknown>): GateLevel | undefined;
+  /** Whether the named tool edits the map only through calls of other tools, each put to the job's
+   *  gate on its own (`AdmitNested`): the tool itself asks nothing and waits for no plan. */
+  nests?(name: string): boolean;
   /** The tools the nudges name, so core prose names no tool itself. */
   guides: GuideTools;
 }
@@ -52,7 +57,8 @@ export interface ToolFacts {
 /** The approval a call needs: what its tool answers for these arguments, else what its access to
  *  the map implies. A call may need approval without editing the map, so the edit counters read
  *  `writesMap`, never this. */
-export function gateLevelOf(facts: Pick<ToolFacts, 'access' | 'gateLevel'>, name: string, input: Record<string, unknown>): GateLevel {
+export function gateLevelOf(facts: Pick<ToolFacts, 'access' | 'gateLevel' | 'nests'>, name: string, input: Record<string, unknown>): GateLevel {
+  if (facts.nests?.(name)) return 'none';
   const own = facts.gateLevel?.(name, input);
   if (own !== undefined) return own;
   const access = facts.access(name);
@@ -63,4 +69,9 @@ export function gateLevelOf(facts: Pick<ToolFacts, 'access' | 'gateLevel'>, name
 export function writesMap(facts: Pick<ToolFacts, 'access'>, name: string): boolean {
   const access = facts.access(name);
   return access === 'write' || access === 'wide';
+}
+
+/** Whether the named tool waits for a plan the job owes: every edit of the map but the plan's own annotations. */
+export function holdsForPlan(facts: Pick<ToolFacts, 'access' | 'annotates' | 'nests'>, name: string): boolean {
+  return writesMap(facts, name) && !facts.annotates(name) && facts.nests?.(name) !== true;
 }

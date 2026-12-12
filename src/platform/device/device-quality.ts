@@ -11,9 +11,13 @@
  * rasterizer. On a software rasterizer every pixel is CPU work, so a dpr-2 screen is four times the
  * fill of a dpr-1 one with no GPU to absorb it; a browser update blocklisting a GPU is enough to put
  * a machine there.
+ *
+ * A Lite host that keeps the light profile (`USES_LIGHT_PICTURE`) starts below these tiers and earns
+ * resolution from the 3D scene's frame budget; every other build follows them, and in the other Lite
+ * hosts that budget only takes quality away.
  */
 
-import { IS_LITE } from '../build/edition';
+import { IS_LITE, USES_LIGHT_PICTURE } from '../build/edition';
 import { readPref } from '../storage/prefs';
 
 /** A weak, conservative low-end signal (few cores or little memory). Only ever lowers quality, never
@@ -169,7 +173,7 @@ export function glQuality(): GlQuality {
   // lite on a healthy GPU, and a software-GL user may willingly pay for the full picture.
   const pinned = readPref('quality3d');
   if (pinned !== 'auto') return pinned;
-  return IS_LITE ? 'lite' : probeGl();
+  return USES_LIGHT_PICTURE ? 'lite' : probeGl();
 }
 
 /**
@@ -184,19 +188,21 @@ export function glQuality(): GlQuality {
  */
 export function maxRenderScale(surface?: { width: number; height: number; budgetScale: number }): number {
   const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
-  if (IS_LITE) {
+  if (USES_LIGHT_PICTURE) {
     const pixels = surface ? Math.max(1, surface.width * surface.height) : typeof window === 'undefined' ? 1 : Math.max(1, window.innerWidth * window.innerHeight);
     const initial = Math.min(dpr, 1, Math.sqrt(1_000_000 / pixels));
     const ceiling = Math.min(dpr, isLowEndDevice() ? 1.5 : 2, Math.sqrt(8_000_000 / pixels));
     return Math.min(ceiling, initial * (surface?.budgetScale ?? 1));
   }
-  if (glQuality() === 'lite') return Math.min(dpr, 1);
-  return Math.min(dpr, isLowEndDevice() ? 1.5 : 2);
+  // Outside the light profile a frame budget only ever takes resolution away.
+  const budget = Math.min(1, surface?.budgetScale ?? 1);
+  if (glQuality() === 'lite') return Math.min(dpr, 1) * budget;
+  return Math.min(dpr, isLowEndDevice() ? 1.5 : 2) * budget;
 }
 
 /** Higher resolution is earned by measured headroom, never by browser version. */
 export function canIncreaseRenderScale(): boolean {
-  return IS_LITE && readPref('quality3d') !== 'lite' && !isLowEndDevice() && probeGl() === 'full';
+  return USES_LIGHT_PICTURE && readPref('quality3d') !== 'lite' && !isLowEndDevice() && probeGl() === 'full';
 }
 
 /**

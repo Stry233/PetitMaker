@@ -6,6 +6,7 @@
     "en": "Patterned Tile Path",
     "zh": "锦花砖路",
     "ja": "ロゼット風タイルの道",
+    "ko": "비단꽃 벽돌 길",
     "ru": "Дорога из узорных плиток",
     "th": "ทางอิฐห้วงดอกไม้",
     "id": "Patterned Tile Path",
@@ -36,5 +37,9 @@
       }
     },
     "layers": []
+  },
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

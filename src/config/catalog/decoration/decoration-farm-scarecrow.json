@@ -1,0 +1,44 @@
+{
+  "id": "decoration-farm-scarecrow",
+  "category": "decoration",
+  "name": {
+    "en": "Farm Scarecrow",
+    "zh": "田地稻草人",
+    "ja": "畑を守るカカシ",
+    "ko": "밭 허수아비",
+    "ru": "Пугало на поле",
+    "fr": "Épouvantail de ferme",
+    "th": "หุ่นไล่กาในฟาร์ม",
+    "id": "Farm Scarecrow"
+  },
+  "icon": "decoration-farm-scarecrow",
+  "width": 1,
+  "height": 1,
+  "loadValue": 250,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "farm"
+  },
+  "mainColors": [
+    "brown",
+    "blue"
+  ]
+}

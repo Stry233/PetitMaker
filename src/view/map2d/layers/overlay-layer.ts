@@ -4,12 +4,13 @@ import type { Rect } from '../../../core/grid/rect';
 import type { TrimmedCell } from '../../../tools/trim';
 import type { MacroRect } from '../../interaction/marquee';
 import type { FlipAxes } from '../../../tools/objects';
-import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, PlacementGhost, RegionGuides, SelectionOpts } from '../../../tools/pointer/runtime';
+import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, PlacementGhost, RegionGuides, SelectionOpts, WorkZone } from '../../../tools/pointer/runtime';
 import type { CellSet, GridId, MixedCellSet } from '../../../core/grid/grids';
 import type { RowSpan } from '../../../core/grid/cell-spans';
 import type { PlanetFrame } from '../../../core/model/planet';
 import type { MapAnnotation } from '../../../core/model/annotations';
 import { OverlayNoteGhost, type NoteGhostHost } from './overlay/note-ghost';
+import { OverlayWorkZones } from './overlay/work-zones';
 import { OverlayFlashes } from './overlay/flash';
 import { OverlayGhosts, ghostObject } from './overlay/ghost';
 import { OverlayMarks } from './overlay/marks';
@@ -41,6 +42,7 @@ export class OverlayLayer implements NoteGhostHost {
   private readonly flashes = new OverlayFlashes(this);
   private readonly ghosts: OverlayGhosts;
   private readonly noteGhost = new OverlayNoteGhost(this);
+  private readonly workZones = new OverlayWorkZones(this);
   private readonly marks = new OverlayMarks(this);
   private readonly regions = new OverlayRegions(this);
   private readonly planet = new OverlayPlanetFrame(this);
@@ -58,6 +60,7 @@ export class OverlayLayer implements NoteGhostHost {
     this.ghosts = new OverlayGhosts(this, state).init();
     this.planet.planetFrameFlash.alpha = 0;
     this.container.addChild(
+      this.workZones.zoneSlot,
       this.regions.buildableGraphics,
       this.regions.routeGraphics,
       this.regions.reviewGraphics,
@@ -99,6 +102,7 @@ export class OverlayLayer implements NoteGhostHost {
     this.flashes.dispose();
     this.ghosts.dispose();
     this.noteGhost.dispose();
+    this.workZones.dispose();
     this.marks.dispose();
     this.regions.dispose();
     this.planet.endFrameFlash();
@@ -114,10 +118,12 @@ export class OverlayLayer implements NoteGhostHost {
     if (!(zoom > 0) || Math.abs(zoom - this.viewZoom) / this.viewZoom < 0.03) return;
     this.viewZoom = zoom;
     this.noteGhost.rezoom(zoom);
+    this.workZones.rezoom(zoom);
     this.planet.rezoom();
     this.regions.rezoom(zoom);
     this.marks.rezoom();
     this.flagged.rezoom();
+    this.band.rezoom();
   }
 
   flashErrors(errors: ValidationError[]): void { this.flashes.flashErrors(errors); }
@@ -155,6 +161,13 @@ export class OverlayLayer implements NoteGhostHost {
   clearBuildableRegion(): void { this.regions.clearBuildableRegion(); }
   pulseBuildableRegion(durationMs: number, dip: number): void { this.regions.pulseBuildableRegion(durationMs, dip); }
   showCellMarks(cells: CellSet | null, outline: Rect | null): void { this.regions.showCellMarks(cells, outline); }
+  showWorkZones(zones: readonly WorkZone[]): void { this.workZones.show(zones); }
+  /** The map's `annotationInkScale`, which the work zones' captions follow as the notes' do. */
+  setNoteInkScale(scale: number): void {
+    if (scale === this.noteInkScale) return;
+    this.noteInkScale = scale;
+    this.workZones.redraw();
+  }
   showFlaggedObjects(objects: readonly PlacedObject[] | null): void { this.flagged.show(objects); }
   showPath(set: CellSet): void { this.regions.showPath(set); }
   clearPath(): void { this.regions.clearPath(); }

@@ -5,8 +5,9 @@
     "en": "Winter Plum Floor Cushion",
     "zh": "不知寒梅蒲团",
     "ja": "雪中寒梅の円座",
+    "ko": "겨울매화 방석",
     "ru": "Подушка «Зимняя слива»",
-    "fr": "Coussin en rotin prune d'hiver",
+    "fr": "Coussin en rotin prunier d'hiver",
     "th": "เบาะรองนั่งดอกเหมยท้าลมหนาว",
     "id": "Winter Plum Floor Cushion"
   },
@@ -37,6 +38,9 @@
     "part": "seat",
     "series": "winter-plum"
   },
+  "aliases": [
+    "Coussin en rotin prune d'hiver"
+  ],
   "mainColors": [
     "brown"
   ],

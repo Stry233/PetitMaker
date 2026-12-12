@@ -1,4 +1,4 @@
-// Written by scripts/internal/catalog/import-game-items.mts from its selection file; do not edit by hand.
+// Generated from the catalog's item selection, in selection order; do not edit by hand.
 import type { CatalogItem } from '../../../core/model/types';
 import decoration_emerald_garden_gazebo from './decoration-emerald-garden-gazebo.json';
 import decoration_sprouting_star_gazebo from './decoration-sprouting-star-gazebo.json';
@@ -46,6 +46,7 @@ import decoration_redcap_grove_cascading_fountain from './decoration-redcap-grov
 import decoration_sunflower_fountain from './decoration-sunflower-fountain.json';
 import decoration_floradise_wishing_fountain from './decoration-floradise-wishing-fountain.json';
 import decoration_sprouting_star_fountain from './decoration-sprouting-star-fountain.json';
+import outdoor_vaulting_grace_fountain from './outdoor-vaulting-grace-fountain.json';
 import decoration_fluffy_snowhill_fountain from './decoration-fluffy-snowhill-fountain.json';
 import decoration_sunflower_well from './decoration-sunflower-well.json';
 import decoration_leisurely_pause_octagonal_well from './decoration-leisurely-pause-octagonal-well.json';
@@ -106,6 +107,7 @@ export const outdoor: CatalogItem[] = [
   decoration_sunflower_fountain,
   decoration_floradise_wishing_fountain,
   decoration_sprouting_star_fountain,
+  outdoor_vaulting_grace_fountain,
   decoration_fluffy_snowhill_fountain,
   decoration_sunflower_well,
   decoration_leisurely_pause_octagonal_well,

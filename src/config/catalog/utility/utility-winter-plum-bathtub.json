@@ -3,11 +3,12 @@
   "category": "utility",
   "name": {
     "en": "Winter Plum Bathtub",
-    "zh": "不知寒梅浴盆",
-    "ja": "雪中寒梅のバスタブ",
+    "zh": "不知寒梅浴桶",
+    "ja": "雪中寒梅の風呂桶",
+    "ko": "겨울매화 목욕통",
     "ru": "Ванна «Зимняя слива»",
-    "fr": "Baignoire prune d'hiver",
-    "th": "อ่างอาบน้ำดอกเหมยท้าลมหนาว",
+    "fr": "Baignoire prunier d'hiver",
+    "th": "ถังอาบน้ำดอกเหมยท้าลมหนาว",
     "id": "Winter Plum Bathtub"
   },
   "icon": "utility-winter-plum-bathtub",
@@ -37,6 +38,12 @@
     "part": "appliance",
     "series": "winter-plum"
   },
+  "aliases": [
+    "不知寒梅浴盆",
+    "雪中寒梅のバスタブ",
+    "Baignoire prune d'hiver",
+    "อ่างอาบน้ำดอกเหมยท้าลมหนาว"
+  ],
   "mainColors": [
     "brown",
     "blue"

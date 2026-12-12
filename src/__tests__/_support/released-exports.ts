@@ -298,7 +298,7 @@ export const RELEASED_EXPORT_PARTS = 10;
 
 /** Part `part` of the whole corpus as a test file runs it: each export a released version could write
  *  imports into the current version as that release read it back. With `PETIT_COMPAT_OBSERVE` naming a
- *  folder, each part writes what it read to `part-<n>.json` there (`scripts/internal/compat/compare.mts`). */
+ *  folder, each part writes what it read to `part-<n>.json` there. */
 export function releasedExportsPart(part: number): void {
   const observedLog: Record<string, Record<string, Observed>> = {};
   holdCompatClock();

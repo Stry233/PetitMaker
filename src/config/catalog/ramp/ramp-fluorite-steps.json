@@ -5,14 +5,16 @@
     "en": "Azure Fluorite Steps",
     "zh": "苍蓝萤石台阶",
     "ja": "ブルーフローライトの階段",
+    "ko": "새벽빛 형석 계단",
     "ru": "Лестница «Лазурный флюорит»",
     "th": "บันไดหินฟลูออไรต์สีคราม",
     "id": "Azure Fluorite Steps",
-    "fr": "Marches en fluorite turquoise"
+    "fr": "Marches en fluorite d'azur"
   },
   "aliases": [
     "蓝",
-    "blue"
+    "blue",
+    "Marches en fluorite turquoise"
   ],
   "width": 2,
   "height": 3,

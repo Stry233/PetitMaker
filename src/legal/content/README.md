@@ -21,4 +21,4 @@ Each of the following IS a repo file that exists for its own sake, so the app re
 | Changelog (en) | `docs/CHANGELOG.md` | Public doc, linked from both READMEs. |
 | Changelog (zh) | `docs/CHANGELOG.zh-CN.md` | The zh mirror of the above. |
 
-Every registry entry declares which case it is (`sourceKind`: `authored` | `canonical-root` | `generated`) together with its `sourcePath`, and `src/__tests__/legal/doc-sources.test.ts` holds those declarations to the filesystem — the declared path must exist, its bytes must be the bytes the registry imported, the path must match the kind, and this directory must contain exactly the authored bodies. Adding a document in some third arrangement fails a test rather than quietly establishing a new convention.
+Every registry entry declares which case it is (`sourceKind`: `authored` | `canonical-root` | `generated`) together with its `sourcePath`. No test compares those declarations with the filesystem, so a change to an entry keeps them true by hand: the declared path is the file the registry imports, the path matches the kind, and this directory contains exactly the authored bodies.

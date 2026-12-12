@@ -5,6 +5,7 @@
     "en": "Sunbeam Pot",
     "zh": "日光小煮锅",
     "ja": "蓮陽の鍋",
+    "ko": "햇살 작은 냄비",
     "ru": "Кастрюля «Солнечный лучик»",
     "fr": "Marmite rayon de soleil",
     "th": "หม้อต้มแสงตะวัน",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 120,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

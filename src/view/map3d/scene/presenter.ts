@@ -1,10 +1,10 @@
 /**
  * The 3D view's WebGL renderer and the way a frame reaches the canvas: the scene renders into an
- * in-app multisampled target and a fullscreen copy pass presents the resolved frame. Lite and
- * software rendering draw straight to the canvas.
+ * in-app multisampled target and a fullscreen copy pass presents the resolved frame. Light graphics
+ * draw straight to the canvas.
  */
 import * as THREE from 'three';
-import { IS_LITE } from '../../../platform/build/edition';
+import { USES_LIGHT_PICTURE } from '../../../platform/build/edition';
 import { maxRenderScale } from '../../../platform/device/device-quality';
 
 export class Presenter {
@@ -137,10 +137,10 @@ export class Presenter {
   private setupMsaaTarget(w: number, h: number): void {
     // Rendering into a HalfFloat target needs EXT_color_buffer_float; where it's
     // missing, an 8-bit target still gives correct (slightly more banded) output.
-    const half = !IS_LITE && this.renderer.extensions.has('EXT_color_buffer_float');
+    const half = !USES_LIGHT_PICTURE && this.renderer.extensions.has('EXT_color_buffer_float');
     const size = this.targetSize(w, h);
     this.msaaTarget = new THREE.WebGLRenderTarget(size.w, size.h, {
-      samples: IS_LITE ? 2 : 4,
+      samples: USES_LIGHT_PICTURE ? 2 : 4,
       type: half ? THREE.HalfFloatType : THREE.UnsignedByteType,
     });
     const quadGeo = new THREE.PlaneGeometry(2, 2);

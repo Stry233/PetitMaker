@@ -5,6 +5,7 @@
     "en": "Ebony Standing TV",
     "zh": "乌木立式电视机",
     "ja": "コクタンのテレビ",
+    "ko": "흑단 스탠드 TV",
     "ru": "Эбеновый телевизор на ножках",
     "fr": "Télévision sur pied en ébène",
     "th": "ทีวีตั้งพื้นสีดำ",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 590,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

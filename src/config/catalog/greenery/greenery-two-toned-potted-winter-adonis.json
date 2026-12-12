@@ -5,10 +5,11 @@
     "en": "Two-Toned Potted Winter Adonis",
     "zh": "双色冰凌花盆栽",
     "ja": "2色のフクジュソウの鉢植え",
+    "ko": "투톤 얼음꽃 화분",
     "ru": "Двухцветная композиция из горицветов",
-    "fr": "Pot de fleurs de glace bicolore",
+    "fr": "Adonis de l'amour bicolores en pot",
     "th": "กระถางวินเทอร์อะโดนิสสองสี",
-    "id": "Tanaman Pot Winter Adonis Dua Warna"
+    "id": "Two-Toned Potted Winter Adonis"
   },
   "icon": "greenery-two-toned-potted-winter-adonis",
   "width": 1,
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "planter"
   },
+  "aliases": [
+    "Pot de fleurs de glace bicolore",
+    "Tanaman Pot Winter Adonis Dua Warna"
+  ],
   "mainColors": [
     "orange",
     "brown"

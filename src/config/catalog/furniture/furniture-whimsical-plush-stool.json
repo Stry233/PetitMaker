@@ -4,7 +4,8 @@
   "name": {
     "en": "Whimsical Plush Stool",
     "zh": "童真玩偶凳",
-    "ja": "童心のぬいぐるみスツール",
+    "ja": "童心のクッションスツール",
+    "ko": "동심 인형 스툴",
     "ru": "Стул-игрушка «Детство»",
     "fr": "Tabouret peluche enfantine",
     "th": "เก้าอี้ตุ๊กตาไร้เดียงสา",
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "seat"
+  },
+  "aliases": [
+    "童心のぬいぐるみスツール"
+  ],
+  "shopPrice": {
+    "amount": 360,
+    "currency": "dough"
   },
   "mainColors": [
     "blue",

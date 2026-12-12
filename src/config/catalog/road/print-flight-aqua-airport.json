@@ -6,10 +6,11 @@
     "en": "Light Blue Hangar Decal",
     "zh": "浅蓝停机坪印花",
     "ja": "待機マス（ライトブルー）",
-    "ru": "Светло-голубой паттерн «Ангар»",
-    "th": "ลายพิมพ์ลานจอดเครื่องบินสีฟ้าอ่อน",
+    "ko": "연하늘색 착륙장 무늬",
+    "ru": "Светло-голубой паттерн «Взлётное поле»",
+    "th": "ลายลานจอดยาน (สีฟ้าอ่อน)",
     "id": "Light Blue Hangar Decal",
-    "fr": "Imprimé hangar bleu clair"
+    "fr": "Motif hangar bleu clair"
   },
   "color": "#8bc6c5",
   "width": 1,
@@ -30,5 +31,15 @@
     "kind": "image",
     "image": "print-flight-aqua-airport",
     "repeat": 1
+  },
+  "aliases": [
+    "Светло-голубой паттерн «Ангар»",
+    "ลายพิมพ์ลานจอดเครื่องบินสีฟ้าอ่อน",
+    "Imprimé hangar bleu clair"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

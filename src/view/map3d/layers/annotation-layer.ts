@@ -60,6 +60,11 @@ const INK_3D_BOOST = 1.5;
 const ORDER = { wash: 90, outlineHalo: 91, outline: 92, select: 97, routeHalo: 93, route: 94, headHalo: 95, head: 96, label: 100 } as const;
 const OUTLINE_ORDERS = { halo: ORDER.outlineHalo, line: ORDER.outline } as const;
 
+/** The ink scale a 3D notes layer draws `state`'s notes at, in cells. */
+export function noteInk3D(state: GridState): number {
+  return annotationInkScale(state.template) * INK_3D_BOOST;
+}
+
 export interface AnnotationLayer3DOpts extends AnnotationDrawBase {
   /** Transient editing dimensions share the annotation lettering and drape. */
   dimensions?: DimensionDrawing;
@@ -147,7 +152,7 @@ export class AnnotationLayer3D {
   /** Draws the ask. `moved` names the terrain chunks remeshed since the last ask ('all' for every
    *  one), whose standing notes are re-draped. */
   update(state: GridState, data: AnnotationsState | null, opts: AnnotationLayer3DOpts, moved?: ReadonlySet<string> | 'all'): void {
-    const ink = annotationInkScale(state.template) * INK_3D_BOOST;
+    const ink = noteInk3D(state);
     const visible = data?.visible !== false;
     const whole = this.wholeNext || moved === 'all' || state !== this.lastState || ink !== this.ink || !visible || !this.group.visible;
     this.lastData = data;

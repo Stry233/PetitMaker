@@ -5,15 +5,16 @@
     "en": "Large Tidepool Aquarium",
     "zh": "大型生态海岸缸",
     "ja": "沿岸生物のエコテラリウム・大",
+    "ko": "대형 해안 생태 수조",
     "ru": "Большой аквариум прибрежных существ",
     "fr": "Aquarium de marée (L)",
-    "th": "ตู้ปลาเชิงนิเวศชายฝั่งขนาดใหญ่",
+    "th": "ตู้ปลาเชิงนิเวศชายฝั่ง (ใหญ่)",
     "id": "Large Tidepool Aquarium"
   },
   "icon": "decoration-large-tidepool-aquarium",
   "width": 2,
   "height": 1,
-  "loadValue": 200,
+  "loadValue": 500,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "ตู้ปลาเชิงนิเวศชายฝั่งขนาดใหญ่"
+  ],
   "mainColors": [
     "brown"
   ],

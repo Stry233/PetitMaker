@@ -2,18 +2,19 @@
   "id": "furniture-lazy-day-cubby-shelf",
   "category": "furniture",
   "name": {
-    "en": "Lazy-Day Cubby Shelf",
-    "zh": "悠闲格子柜",
-    "ja": "のんびり格子棚",
-    "ru": "Клетчатый шкафчик «Беззаботность»",
-    "fr": "Étagère à casiers jour de détente",
-    "th": "ตู้ชั้นวางแบบช่องแสนสบาย",
-    "id": "Lazy-Day Cubby Shelf"
+    "en": "Woodland Cubby Shelf",
+    "zh": "林野格子柜",
+    "ja": "ウッドランドのキャビネット",
+    "ko": "숲속 격자 수납장",
+    "ru": "Шкаф с ящиками «Дикий лес»",
+    "fr": "Étagère à casiers forêt sauvage",
+    "th": "ตู้ช่องเก็บของแดนป่าไม้",
+    "id": "Woodland Cubby Shelf"
   },
   "icon": "furniture-lazy-day-cubby-shelf",
   "width": 2,
   "height": 1,
-  "loadValue": 205.5,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "counter"
   },
+  "aliases": [
+    "Lazy-Day Cubby Shelf",
+    "悠闲格子柜",
+    "のんびり格子棚",
+    "Клетчатый шкафчик «Беззаботность»",
+    "Étagère à casiers jour de détente",
+    "ตู้ชั้นวางแบบช่องแสนสบาย"
+  ],
   "mainColors": [
     "brown"
   ],

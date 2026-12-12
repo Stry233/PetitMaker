@@ -1,0 +1,55 @@
+{
+  "id": "outdoor-vaulting-grace-fountain",
+  "category": "outdoor",
+  "name": {
+    "en": "Fish Fountain",
+    "zh": "鱼涌喷泉",
+    "ja": "魚の噴水",
+    "ko": "샘솟는 물고기 분수",
+    "ru": "Фонтан «Рыбий всплеск»",
+    "fr": "Fontaine grâce bondissante",
+    "th": "น้ำพุปลาแหวกว่าย",
+    "id": "Fish Fountain"
+  },
+  "icon": "outdoor-vaulting-grace-fountain",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": true,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "halfStep"
+    },
+    {
+      "type": "flat"
+    },
+    {
+      "type": "coatingSupport"
+    },
+    {
+      "type": "groundZones",
+      "onGrass": true,
+      "onSand": true,
+      "acrossBoundary": false
+    }
+  ],
+  "furnishing": {
+    "part": "fountain"
+  },
+  "aliases": [
+    "Vaulting Grace Fountain",
+    "踊る魚の噴水",
+    "Fontaine de la grâce bondissante"
+  ],
+  "shopPrice": {
+    "amount": 50,
+    "currency": "omniVoucher"
+  },
+  "mainColors": [
+    "grey"
+  ],
+  "gameWords": [
+    "喷泉"
+  ]
+}

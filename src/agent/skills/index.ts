@@ -31,7 +31,10 @@ import { NEIGHBORS } from '../../config/neighbors';
 function neighborsBody(): string {
   const lines = NEIGHBORS.flatMap(({ name, profile }) => {
     if (!profile) return [];
-    const names = [...new Set(Object.values(name))].join(' / ');
+    // Each name carries its language, so a reply takes the one in the language it is written in.
+    const named = Object.entries(name).map(([lang, n]) => ({ lang, text: `${lang} ${n}` }));
+    // The Latin spelling comes last, so a reply in another script meets its own first.
+    const names = [...named.filter((n) => n.lang !== 'en'), ...named.filter((n) => n.lang === 'en')].map((n) => n.text).join(', ');
     const home = profile.home ? ` Their house: ${profile.home}` : '';
     return [`- ${profile.house}: ${names}, ${profile.role}. Loves ${profile.loves.join(', ')}; likes ${profile.likes.join(', ')}.${home}`];
   });

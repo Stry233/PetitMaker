@@ -4,7 +4,8 @@
   "name": {
     "en": "Greenhouse Potting Bench",
     "zh": "温室工具桌",
-    "ja": "温室の道具作業台",
+    "ja": "温室の園芸作業台",
+    "ko": "온실 도구 작업대",
     "ru": "Пересадочный стол для теплицы",
     "fr": "Table de rempotage de serre",
     "th": "โต๊ะเครื่องมือโรงเรือน",
@@ -40,6 +41,13 @@
   "furnishing": {
     "part": "table",
     "series": "greenhouse"
+  },
+  "aliases": [
+    "温室の道具作業台"
+  ],
+  "shopPrice": {
+    "amount": 680,
+    "currency": "dough"
   },
   "mainColors": [
     "green",

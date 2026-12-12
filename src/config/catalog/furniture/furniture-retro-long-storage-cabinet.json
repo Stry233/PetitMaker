@@ -2,18 +2,19 @@
   "id": "furniture-retro-long-storage-cabinet",
   "category": "furniture",
   "name": {
-    "en": "Retro Long Storage Cabinet",
+    "en": "Retro Sideboard",
     "zh": "复古长条储物柜",
     "ja": "レトロなロングキャビネット",
+    "ko": "레트로 수납장",
     "ru": "Длинный ретро-шкафчик",
     "fr": "Commode allongée rétro",
     "th": "ตู้เก็บของทรงยาววินเทจ",
-    "id": "Retro Long Storage Cabinet"
+    "id": "Retro Sideboard"
   },
   "icon": "furniture-retro-long-storage-cabinet",
   "width": 2,
   "height": 1,
-  "loadValue": 200.4,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "counter"
+  },
+  "aliases": [
+    "Retro Long Storage Cabinet"
+  ],
+  "shopPrice": {
+    "amount": 380,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

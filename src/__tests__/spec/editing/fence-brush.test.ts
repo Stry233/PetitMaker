@@ -1,7 +1,8 @@
-/** Paint with a fence that joins its neighbours armed: one piece on every whole cell of the shape's
- *  trace, a rectangle or circle its outline alone, linked across corners for a fence that joins
- *  diagonally and along sides alone for the wall that joins only there; other half-cell items stay
- *  one at a time. Driven through the map's own tool manager on a spec world. */
+/** Paint with a fence that joins its neighbours armed: one piece on every cell of the shape's trace,
+ *  counted from the half point the stroke was pressed on, a rectangle or circle its outline alone,
+ *  linked across corners for a fence that joins diagonally and along sides alone for the wall that
+ *  joins only there; other half-cell items stay one at a time. Driven through the map's own tool
+ *  manager on a spec world. */
 import { beforeEach, describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { world, type SpecWorld } from '../_world';
@@ -14,6 +15,7 @@ import { armedPicksOf } from '../../../state/editing/edit-mode';
 import { useEditorStore } from '../../../state/store';
 import { toggleItemPick } from '../../../editor/editing/object-shelf';
 import { resetStore } from '../../_support/store';
+import { translateFor } from '../../../i18n/context';
 
 /** A fence that joins its eight neighbours, and the wall that joins its four side neighbours alone. */
 const FENCE = 'decoration-darkwood-fence';
@@ -143,7 +145,47 @@ describe('painting a joining fence', () => {
     p.drag(o, { x: o.x + 4, y: o.y + 2 });
     expect(laid(w, FENCE, o)).toHaveLength(11);
     expect(laid(w, FENCE, o)).not.toContain('2,0');
-    expect(p.toasts).toEqual(['1 spot could not take an item and was skipped']);
+    expect(p.toasts).toEqual([translateFor('en', 'objects.paint_skipped', { n: 1 })]);
+  });
+
+  spec('EDIT-69', 'a stroke pressed on the line between two rows lays its wall along that line, a cell apart and joined', () => {
+    const w = world();
+    const o = w.openGround(8, 6);
+    const p = painter(w, WALL, 'line');
+    p.manager.handlePointerDown(o.x + 1.5, o.y + 2, 0);
+    p.manager.handlePointerMove(o.x + 4.5, o.y + 2.1, 0);
+    expect(p.ghost.map((g) => `${g.x - o.x},${g.y - o.y}`).sort(), 'the preview stands where the release lays').toEqual(cells([1, 1.5], [2, 1.5], [3, 1.5], [4, 1.5]));
+    p.manager.handlePointerUp(o.x + 4.5, o.y + 2.1, 1000);
+    expect(laid(w, WALL, o)).toEqual(cells([1, 1.5], [2, 1.5], [3, 1.5], [4, 1.5]));
+    expect(objectsOf(w, WALL).map((f) => shapeOf(w, f)).sort()).toEqual(['end', 'end', 'straight', 'straight']);
+  });
+
+  spec('EDIT-69', 'a freehand stroke keeps the half point it was pressed on through every later cell', () => {
+    const w = world();
+    const o = w.openGround(8, 6);
+    const p = painter(w, FENCE, 'free');
+    p.manager.handlePointerDown(o.x + 2, o.y + 2, 0);
+    p.manager.handlePointerMove(o.x + 3.4, o.y + 2.3, 0);
+    p.manager.handlePointerMove(o.x + 4.6, o.y + 2.4, 0);
+    p.manager.handlePointerUp(o.x + 4.6, o.y + 2.4, 1000);
+    expect(laid(w, FENCE, o)).toEqual(cells([1.5, 1.5], [2.5, 1.5], [3.5, 1.5], [4.5, 1.5]).sort());
+  });
+
+  spec('EDIT-69', 'the first piece of a stroke stands where Place lays one from the same press, and the hover shows it there', () => {
+    for (const [x, y] of [[2.1, 1.6], [2.4, 1.2], [1.8, 1.9], [2.6, 2.3]] as const) {
+      const placed = world(), painted = world();
+      const a = placed.openGround(6, 6), b = painted.openGround(6, 6);
+      const place = new Pointer(placed, { tool: ToolType.ObjectPlacer, armedItem: WALL, picks: [WALL], objectBrush: 'place' });
+      place.manager.handlePointerDown(a.x + x, a.y + y, 0);
+      place.manager.handlePointerUp(a.x + x, a.y + y, 1000);
+      const paint = painter(painted, WALL, 'free');
+      paint.manager.handlePointerMove(b.x + x, b.y + y, 0);
+      const hover = paint.body && `${paint.body.at.x - b.x},${paint.body.at.y - b.y}`;
+      paint.manager.handlePointerDown(b.x + x, b.y + y, 0);
+      paint.manager.handlePointerUp(b.x + x, b.y + y, 1000);
+      expect(laid(painted, WALL, b), `pressed at ${x},${y}`).toEqual(laid(placed, WALL, a));
+      expect(hover, `hovered at ${x},${y}`).toBe(laid(placed, WALL, a)[0]);
+    }
   });
 
   spec('EDIT-84', 'Place lays one fence on the half point nearest the pointer, as before', () => {

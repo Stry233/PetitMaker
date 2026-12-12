@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { toolVerbKey, displayAgentText } from '../../../agent/tools/labels';
-import { describeToolCall } from '../../../agent/tools/describe';
+import { describeToolQuestion, describeToolSubject, describeWorkSubject } from '../../../agent/tools/describe';
+import { workTools } from '../../../agent/core/tool-result';
 import { TOOL_FACTS, TOOL_NAMES } from '../../../agent/tools';
 import { writesMap } from '../../../agent/core/tool-facts';
 import { translateFor } from '../../../i18n/context';
@@ -12,6 +13,8 @@ import type { TextKey } from '../../../i18n/keys';
 // as the raw key rather than as copy.
 const tr = (loc: Locale = 'en') => (k: TextKey, p?: Record<string, string | number>) => translateFor(loc, k, p);
 const en = tr();
+/** Text a call chose, as an English question quotes it. */
+const q = (text: string): string => en('agent.dc_quoted', { text });
 
 /** One typical input per tool the panel can describe, so a locale sweep sees the
  *  connecting words of every describer, not just the ones with no arguments. */
@@ -38,7 +41,17 @@ const CALLS: { name: string; input: Record<string, unknown> }[] = [
   { name: 'update_plan', input: { stages: [{ label: 'Shape the hill' }, { label: 'Lay the paths' }, { label: 'Plant' }, { label: 'Review' }] } },
 ];
 
-describe('describeToolCall (human-readable approvals)', () => {
+/** The cells a call's shape covers, as a caller holding the map counts them. */
+const cells = (input: Record<string, unknown>): number => {
+  const rect = (input.rect ?? input) as Record<string, number>;
+  return Array.isArray(input.cells) ? input.cells.length
+    : Number.isFinite(rect.x1) ? (Math.abs(rect.x2! - rect.x1!) + 1) * (Math.abs(rect.y2! - rect.y1!) + 1) : 0;
+};
+const NAMES = { catalog: (id: string) => `the ${id}`, object: () => 'Oak tree', cells };
+const HELPER = { name: 'delegate_task', input: { label: 'Quay houses', x1: 62, y1: 44, x2: 72, y2: 52, zone: 3 } };
+const PLACES = /\(\s*-?\d+\s*,\s*-?\d+\s*\)|→|#\d/;
+
+describe('describeToolQuestion (what an approval asks)', () => {
   it('keeps tool identifiers out of displayed prose in every locale without changing the source', () => {
     const source = 'delegate_task paint_water fill_terrian paint_terrain';
     for (const locale of Object.keys(translations) as Locale[]) {
@@ -49,89 +62,84 @@ describe('describeToolCall (human-readable approvals)', () => {
     expect(source).toContain('delegate_task');
   });
 
-  it('uses localized catalog and object names supplied by the editor', () => {
-    const names = { catalog: () => 'Village home', object: () => 'Oak tree' };
-    expect(describeToolCall({ name: 'place_object', input: { catalogId: 'building-home', x: 3, y: 4 } }, en, names)).toContain('Village home');
-    expect(describeToolCall({ name: 'remove_object', input: { objectId: 'obj-7' } }, en, names)).toContain('Oak tree');
+  it('[ASST-17] never prints a coordinate, a box, an arrow or a zone number, in any locale', () => {
+    for (const loc of Object.keys(translations) as Locale[]) {
+      for (const call of [...CALLS, HELPER, { name: 'paint_terrain', input: { zone: 4, terrain: 'water', elevation: 0 } }]) {
+        const text = describeToolQuestion(call, tr(loc), NAMES);
+        expect(text, `${loc} ${call.name}: ${text}`).not.toMatch(PLACES);
+        expect(text, `${loc} ${call.name}: ${text}`).not.toMatch(/agent\.|units\.|[{}"]/);
+      }
+    }
   });
 
-  it('renders the common write tools without raw JSON', () => {
-    expect(describeToolCall({ name: 'place_object', input: { catalogId: 'building-myhouse', x: 3, y: 4 } }, en))
-      .toBe(`${en(toolVerbKey('place_object'))} (Object at (3,4))`);
-    expect(describeToolCall({ name: 'paint_terrain', input: { rect: { x1: 2, y1: 2, x2: 8, y2: 6 }, terrain: 'water', elevation: 0 } }, en))
-      .toBe(`${en(toolVerbKey('paint_terrain'))} (water, layer 1, (2,2)→(8,6))`);
-    expect(describeToolCall({ name: 'scatter_objects', input: { catalogIds: ['tree-a', 'tree-b', 'tree-c'], count: 30 } }, en))
-      .toContain(en('agent.dc_scatter', { n: 30, pool: 'Object, Object +1', where: en('agent.dc_selection') }));
-    expect(describeToolCall({ name: 'carve_river', input: { points: [{ x: 1, y: 2 }, { x: 9, y: 9 }], width: 3 } }, en))
-      .toContain('(1,2)→(9,9)');
+  it('[ASST-17] says the step, what it works on by name, and how much', () => {
+    const asked = (name: string, input: Record<string, unknown>) => describeToolQuestion({ name, input }, en, NAMES);
+    expect(asked('place_object', { catalogId: 'building-home', x: 3, y: 4 })).toBe(`${en(toolVerbKey('place_object'))} (the building-home)`);
+    expect(asked('remove_object', { objectId: 'obj-7' })).toBe(`${en(toolVerbKey('remove_object'))} (Oak tree)`);
+    expect(asked('paint_terrain', { rect: { x1: 2, y1: 2, x2: 8, y2: 6 }, terrain: 'water', elevation: 0 }))
+      .toBe(`${en(toolVerbKey('paint_terrain'))} (35 cells)`);
+    expect(asked('scatter_objects', { catalogIds: ['tree-a', 'tree-b', 'tree-c'], count: 30 }))
+      .toBe(`${en(toolVerbKey('scatter_objects'))} (the tree-a, the tree-b +1, 30 objects)`);
+    expect(asked('delegate_task', HELPER.input)).toBe(`${en(toolVerbKey('delegate_task'))} (${q('Quay houses')}, 99 cells)`);
+    expect(asked('redo', { steps: 2 })).toBe(`${en(toolVerbKey('redo'))} (2 steps)`);
   });
 
   it('[ASST-17] never emits JSON braces for any write tool with typical inputs', () => {
     for (const name of TOOL_NAMES.filter((n) => writesMap(TOOL_FACTS, n))) {
-      const text = describeToolCall({ name, input: { x: 1, y: 2, w: 3, h: 4, catalogId: 'path-overgrown-dirt' } }, en);
+      const text = describeToolQuestion({ name, input: { x: 1, y: 2, w: 3, h: 4, catalogId: 'path-overgrown-dirt' } }, en);
       expect(text).not.toMatch(/[{}"]/);
       expect(text).toContain(en(toolVerbKey(name)));
       if (name.includes('_')) expect(text).not.toContain(name);
     }
   });
 
-  it('describes where a pool sinks, and how far a redo reaches', () => {
-    expect(describeToolCall({ name: 'sink_pool', input: { x1: 20, y1: 30, x2: 34, y2: 40 } }, en))
-      .toBe(`${en(toolVerbKey('sink_pool'))} ((20,30)→(34,40))`);
-    expect(describeToolCall({ name: 'redo', input: { steps: 2 } }, en)).toBe(`${en(toolVerbKey('redo'))} (2 steps)`);
-  });
-
   it('names the plan being approved: stages counted, first three labels, +N tail past three', () => {
     const stages = [{ label: 'Shape the hill' }, { label: 'Lay the paths' }, { label: 'Plant' }, { label: 'Review' }];
-    expect(describeToolCall({ name: 'update_plan', input: { stages } }, en))
-      .toBe(`${en(toolVerbKey('update_plan'))} (4 stages: Shape the hill, Lay the paths, Plant +1)`);
+    expect(describeToolQuestion({ name: 'update_plan', input: { stages } }, en))
+      .toBe(`${en(toolVerbKey('update_plan'))} (4 stages: ${q('Shape the hill')}, ${q('Lay the paths')}, ${q('Plant')} +1)`);
+    expect(describeToolQuestion({ name: 'update_plan', input: { stages: stages.slice(0, 3) } }, en))
+      .toBe(`${en(toolVerbKey('update_plan'))} (3 stages: ${q('Shape the hill')}, ${q('Lay the paths')}, ${q('Plant')})`);
   });
 
-  it('lists three or fewer stages whole, with no tail', () => {
-    const stages = [{ label: 'Shape the hill' }, { label: 'Lay the paths' }, { label: 'Plant' }];
-    expect(describeToolCall({ name: 'update_plan', input: { stages } }, en))
-      .toBe(`${en(toolVerbKey('update_plan'))} (3 stages: Shape the hill, Lay the paths, Plant)`);
+  it('says the step alone where the call names nothing it can word', () => {
+    expect(describeToolQuestion({ name: 'update_plan', input: {} }, en)).toBe(en(toolVerbKey('update_plan')));
+    expect(describeToolQuestion({ name: 'update_plan', input: { stages: 'not-an-array' } }, en)).toBe(en(toolVerbKey('update_plan')));
+    expect(describeToolQuestion({ name: 'delegate_task', input: { task: 'raise a hill' } }, en)).toBe(`${en(toolVerbKey('delegate_task'))} (${q('raise a hill')})`);
+    expect(describeToolQuestion({ name: 'mystery_tool', input: { a: 1, b: 'x', deep: { no: 1 } } }, en)).toBe(en('agent.verb_operation'));
   });
+});
 
-  it('falls back to a localized operation when stages is missing, empty, or not an array', () => {
-    expect(describeToolCall({ name: 'update_plan', input: {} }, en)).toBe(en(toolVerbKey('update_plan')));
-    expect(describeToolCall({ name: 'update_plan', input: { stages: [] } }, en)).toBe(en(toolVerbKey('update_plan')));
-    expect(describeToolCall({ name: 'update_plan', input: { stages: 'not-an-array' } }, en)).toBe(en(toolVerbKey('update_plan')));
-  });
+describe('describeToolSubject (what a step names in the panel)', () => {
+  const names = { catalog: (id: string) => `the ${id}`, object: () => undefined };
 
-  it("names a helper by its brief's label and bounds", () => {
-    const input = { label: 'north grove', x1: 10, y1: 12, x2: 30, y2: 24, goal: 'An oak grove around a clearing.' };
-    const shown = describeToolCall({ name: 'delegate_task', input }, en);
-    expect(shown).toBe(`${en(toolVerbKey('delegate_task'))} (${en('agent.dc_helper', { label: 'north grove', area: '(10,12)→(30,24)' })})`);
-  });
-
-  it('still names a helper call recorded with free text and no bounds', () => {
-    const labelled = { task: 'Complete, self-contained instructions: plant an oak grove north of the lake.', label: 'north grove' };
-    expect(describeToolCall({ name: 'delegate_task', input: labelled }, en)).toBe(`${en(toolVerbKey('delegate_task'))} (north grove)`);
-    expect(describeToolCall({ name: 'delegate_task', input: { task: 'raise a hill' } }, en))
-      .toBe(`${en(toolVerbKey('delegate_task'))} (raise a hill)`);
-  });
-
-  it('uses a localized fallback for unknown tools without exposing parameters', () => {
-    expect(describeToolCall({ name: 'mystery_tool', input: { a: 1, b: 'x', deep: { no: 1 } } }, en))
-      .toBe(en('agent.verb_operation'));
-    expect(describeToolCall({ name: 'mystery_tool', input: {} }, en)).toBe(en('agent.verb_operation'));
-  });
-
-  it('every connecting word is real copy in every locale, never a bare key', () => {
-    for (const loc of Object.keys(translations) as Locale[]) {
-      for (const call of CALLS) {
-        const text = describeToolCall(call, tr(loc));
-        expect({ loc, call: call.name, text }).not.toMatchObject({ text: expect.stringContaining('agent.') });
-        expect({ loc, call: call.name, text }).not.toMatchObject({ text: expect.stringContaining('{') });
-      }
+  it('[ASST-70] never prints a coordinate, a box or a zone number, whatever the call', () => {
+    for (const call of [...CALLS, HELPER, { name: 'paint_terrain', input: { zone: 4, terrain: 'water', elevation: 0 } }]) {
+      const said = describeToolSubject(call, en, names) ?? '';
+      expect(said, `${call.name}: ${said}`).not.toMatch(PLACES);
     }
   });
 
-  it('[ASST-17] the localized line never borrows the English words', () => {
-    const zh = describeToolCall({ name: 'paint_terrain', input: { rect: { x1: 2, y1: 2, x2: 8, y2: 6 }, terrain: 'mountain', elevation: 3 } }, tr('zh'));
-    expect(zh).toBe(`${tr('zh')(toolVerbKey('paint_terrain'))} (第 4 层山体，(2,2)→(8,6))`);
-    expect(describeToolCall({ name: 'scatter_objects', input: { catalogIds: ['tree-a'], count: 4 } }, tr('zh')))
-      .toBe(`${tr('zh')(toolVerbKey('scatter_objects'))} (${tr('zh')('agent.dc_scatter', { n: 4, pool: tr('zh')('agent.object_name'), where: tr('zh')('agent.dc_selection') })})`);
+  it('[ASST-70] names the item a step places and the helper a step briefs', () => {
+    expect(describeToolSubject({ name: 'place_object', input: { catalogId: 'building-myhouse', x: 3, y: 4 } }, en, names)).toBe('the building-myhouse');
+    expect(describeToolSubject(HELPER, en, names)).toBe('Quay houses');
+    expect(describeToolSubject({ name: 'clear_area', input: { rect: { x1: 1, y1: 1, x2: 4, y2: 4 } } }, en, names)).toBeUndefined();
+  });
+
+  it('[ASST-70] names a step of several edits by the things its edits placed and by the edit that changed most', () => {
+    const work = [
+      { name: 'inspect_region', calls: 1, cells: 0, objects: 0 },
+      { name: 'place_object', write: true as const, calls: 2, cells: 0, objects: 2, items: ['bridge-plank'] },
+      { name: 'build_road', write: true as const, calls: 3, cells: 0, objects: 55, items: ['path-overgrown-dirt'] },
+      { name: 'scatter_objects', write: true as const, calls: 0, cells: 0, objects: 0, items: ['tree-fir'] },
+    ];
+    expect(workTools(work)).toEqual(['build_road', 'place_object']);
+    expect(describeWorkSubject(work, names)).toEqual(['the bridge-plank', 'the path-overgrown-dirt']);
+  });
+
+  it('[ASST-70] names a step of several calls that changed nothing by what it looked at, and one whose edits were refused by the edit', () => {
+    expect(workTools([{ name: 'inspect_region', calls: 2, cells: 0, objects: 0 }, { name: 'check_build', calls: 1, cells: 0, objects: 0 }])).toEqual(['inspect_region', 'check_build']);
+    expect(workTools([{ name: 'inspect_region', calls: 1, cells: 0, objects: 0 }, { name: 'place_object', write: true, calls: 0, cells: 0, objects: 0 }])).toEqual(['place_object']);
+    expect(workTools(undefined)).toEqual([]);
+    expect(describeWorkSubject([{ name: 'inspect_region', calls: 2, cells: 0, objects: 0 }], names)).toEqual([]);
   });
 });

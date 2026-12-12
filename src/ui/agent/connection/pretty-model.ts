@@ -73,10 +73,3 @@ export function prettyModel(id: string): string {
   const name = words.join(' ').replace(/\s+/g, ' ').trim();
   return name || seg || id;
 }
-
-/** Drops a trailing version when at least two family-name words remain. */
-export function shortModel(id: string): string {
-  const name = prettyModel(id);
-  const cut = name.replace(/\s+\d[\d.]*$/, '');
-  return cut.includes(' ') ? cut : name;
-}

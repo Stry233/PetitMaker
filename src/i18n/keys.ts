@@ -29,14 +29,11 @@ type TextParams = Record<string, string | number>;
 
 /** The interface strings that name a layer, by the param carrying its number. That param takes a
  *  `LayerNumber` alone, so a raw elevation never reaches the copy; `terms/layer-name.ts` words a layer
- *  through `layer.name` and `layer.tile`, and `__tests__/i18n/layer-name.test.ts` holds every string naming a layer to this list. */
+ *  through `layer.name` and `layer.tile`, and every string naming a layer is listed here. */
 export const LAYER_PARAMS = {
   'layer.name': 'n',
   'layer.tile': 'n',
   'error.elevation_limit': 'max',
-  'agent.dc_paint': 'elev',
-  'agent.dc_paint_smooth': 'elev',
-  'agent.dc_wall': 'crest',
 } as const satisfies { readonly [K in I18nKey]?: string };
 
 /** The params key `K` takes: a layer string's layer param is a `LayerNumber`. A key not known

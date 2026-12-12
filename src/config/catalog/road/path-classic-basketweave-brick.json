@@ -6,8 +6,9 @@
     "en": "Classic Basketweave Brick Path",
     "zh": "经典木纹砖路",
     "ja": "クラシックな木目調タイルの道",
+    "ko": "클래식 우드 벽돌 길",
     "ru": "Классическая плитка под дерево",
-    "th": "ทางเดินอิฐลายสานคลาสสิก",
+    "th": "ทางอิฐสานคลาสสิก",
     "id": "Classic Basketweave Brick Path",
     "fr": "Chemin classique de briques texture bois"
   },
@@ -46,5 +47,12 @@
         }
       }
     ]
+  },
+  "aliases": [
+    "ทางเดินอิฐลายสานคลาสสิก"
+  ],
+  "shopPrice": {
+    "amount": 1000,
+    "currency": "dough"
   }
 }

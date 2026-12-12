@@ -17,23 +17,23 @@ function withObjects(...objs: PlacedObject[]): GridState {
 }
 
 describe('V-PLACE-OVERLAP: solid footprints never overlap', () => {
-  const cabin = at('cabin', 'building-forest-cabin', 10, 10); // 5 by 4 cells
+  const cabin = at('cabin', 'building-forest-cabin', 10, 10); // 4 by 5 cells
 
   it('refuses a solid over a solid and shades only the overlap', () => {
-    const errors = placementOverlapRule.validate(place(at('t', 'tree-apple', 14, 13)), withObjects(cabin));
+    const errors = placementOverlapRule.validate(place(at('t', 'tree-apple', 13, 14)), withObjects(cabin));
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatchObject({ ruleId: 'V-PLACE-OVERLAP', message: 'error.object_overlap', grid: PLACEMENT_GRID });
-    expect(errors[0]!.rects).toEqual([{ x: 14, y: 13, w: 1, h: 1 }]);
+    expect(errors[0]!.rects).toEqual([{ x: 13, y: 14, w: 1, h: 1 }]);
   });
 
   it('shades every overlap when one footprint covers several objects', () => {
-    const state = withObjects(at('a', 'tree-apple', 10, 10), at('b', 'tree-apple', 14, 13));
+    const state = withObjects(at('a', 'tree-apple', 10, 10), at('b', 'tree-apple', 13, 14));
     const errors = placementOverlapRule.validate(place({ ...cabin, id: 'new' }), state);
-    expect(errors[0]!.rects).toEqual(expect.arrayContaining([{ x: 10, y: 10, w: 1, h: 1 }, { x: 14, y: 13, w: 1, h: 1 }]));
+    expect(errors[0]!.rects).toEqual(expect.arrayContaining([{ x: 10, y: 10, w: 1, h: 1 }, { x: 13, y: 14, w: 1, h: 1 }]));
     expect(errors[0]!.rects).toHaveLength(2);
   });
 
-  it.each([[15, 10], [9, 10], [10, 14], [10, 9]])('allows a tree at (%s, %s), touching the cabin edge', (x, y) => {
+  it.each([[14, 10], [9, 10], [10, 15], [10, 9]])('allows a tree at (%s, %s), touching the cabin edge', (x, y) => {
     expect(placementOverlapRule.validate(place(at('t', 'tree-apple', x, y)), withObjects(cabin))).toEqual([]);
   });
 
@@ -45,7 +45,7 @@ describe('V-PLACE-OVERLAP: solid footprints never overlap', () => {
     const errors = placementOverlapRule.validate(place({ ...cabin, position: { x: 20, y: 20 } }), withObjects(cabin));
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatchObject({ ruleId: 'V-PLACE-OVERLAP', message: 'error.object_overlap' });
-    expect(errors[0]!.rects).toEqual([{ x: 10, y: 10, w: 5, h: 4 }]);
+    expect(errors[0]!.rects).toEqual([{ x: 10, y: 10, w: 4, h: 5 }]);
     expect(placementOverlapRule.validate(place({ ...cabin, catalogId: 'tree-apple' }), withObjects(cabin))).toHaveLength(1);
   });
 

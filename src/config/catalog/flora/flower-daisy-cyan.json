@@ -5,6 +5,7 @@
     "en": "Teal Daisy",
     "zh": "青雏菊",
     "ja": "青いデイジー",
+    "ko": "파란 데이지",
     "ru": "Бирюзовая маргаритка",
     "th": "เดซี่สีเขียวอมฟ้า",
     "id": "Teal Daisy",
@@ -32,6 +33,10 @@
   "plant": {
     "species": "flower-daisy",
     "colorFamily": "cyan"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "blue",

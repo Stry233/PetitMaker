@@ -5,6 +5,7 @@
     "en": "Sprouting Star Gazebo",
     "zh": "露芽星花园亭",
     "ja": "芽吹く星のガゼボ",
+    "ko": "루아 스타 파빌리온",
     "ru": "Садовый павильон «Росток Луки»",
     "fr": "Belvédère étoile germée",
     "th": "ศาลาในสวนดาวต้นอ่อนลูก้า",
@@ -13,7 +14,7 @@
   "icon": "decoration-sprouting-star-gazebo",
   "width": 2,
   "height": 2,
-  "loadValue": 244.2,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

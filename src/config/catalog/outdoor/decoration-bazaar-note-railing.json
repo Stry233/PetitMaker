@@ -5,8 +5,9 @@
     "en": "Bazaar Note Railing",
     "zh": "星空街音符栏杆",
     "ja": "マーケットの音符の柵",
+    "ko": "별하늘 바자 음표 난간",
     "ru": "Нотное ограждение с Галактического базара",
-    "fr": "Balustrade musicale boulevard des étoiles",
+    "fr": "Balustrade musicale bazar",
     "th": "รั้วตัวโน้ตห้วงดารา",
     "id": "Bazaar Note Railing"
   },
@@ -39,6 +40,13 @@
   "furnishing": {
     "part": "fence",
     "series": "bazaar"
+  },
+  "aliases": [
+    "Balustrade musicale boulevard des étoiles"
+  ],
+  "shopPrice": {
+    "amount": 10,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "blue",

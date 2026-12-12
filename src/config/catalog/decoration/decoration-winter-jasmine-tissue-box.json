@@ -5,9 +5,10 @@
     "en": "Winter Jasmine Tissue Box",
     "zh": "迎春花抽纸盒",
     "ja": "オウバイのティッシュケース",
+    "ko": "영춘화 티슈 케이스",
     "ru": "Салфетница «Зимний жасмин»",
     "fr": "Boîte à mouchoirs jasmin d'hiver",
-    "th": "กล่องทิชชู่ดอกเหมันต์",
+    "th": "กล่องทิชชู่รับบุปผาวสันต์",
     "id": "Winter Jasmine Tissue Box"
   },
   "icon": "decoration-winter-jasmine-tissue-box",
@@ -42,6 +43,13 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "aliases": [
+    "กล่องทิชชู่ดอกเหมันต์"
+  ],
+  "shopPrice": {
+    "amount": 200,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

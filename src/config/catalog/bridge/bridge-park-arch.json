@@ -5,6 +5,7 @@
     "en": "Park Arch Bridge",
     "zh": "公园拱桥",
     "ja": "公園のアーチ橋",
+    "ko": "공원 아치교",
     "ru": "Парковый арочный мост",
     "th": "สะพานโค้งสวนสาธารณะ",
     "id": "Park Arch Bridge",
@@ -19,7 +20,7 @@
   "icon": "bridge-park-arch",
   "width": 2,
   "height": 1,
-  "loadValue": 168,
+  "loadValue": 175,
   "rotatable": false,
   "placementMode": "point",
   "traits": [

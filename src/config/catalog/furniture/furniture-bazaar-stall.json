@@ -5,6 +5,7 @@
     "en": "Bazaar Stall",
     "zh": "星空街展台",
     "ja": "マーケットの屋台",
+    "ko": "별하늘 바자 진열대",
     "ru": "Стенд с Галактического базара",
     "fr": "Stand bazar",
     "th": "บูธห้วงดารา",
@@ -13,7 +14,7 @@
   "icon": "furniture-bazaar-stall",
   "width": 2,
   "height": 1,
-  "loadValue": 276,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "table",
     "series": "bazaar"
+  },
+  "shopPrice": {
+    "amount": 240,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "green",

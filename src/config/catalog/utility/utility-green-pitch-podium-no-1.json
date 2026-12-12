@@ -4,9 +4,10 @@
   "name": {
     "en": "Green Pitch Podium No. 1",
     "zh": "绿茵1号领奖台",
-    "ja": "グリーン1号表彰台",
+    "ja": "グリーンピッチの表彰台・1",
+    "ko": "푸른 잔디 1호 시상대",
     "ru": "Пьедестал «Зелёное поле» №1",
-    "fr": "Podium n°1 de terrain de football",
+    "fr": "Podium n°1 terrain de football",
     "th": "แท่นรับรางวัลสนามเขียวขจีเบอร์ 1",
     "id": "Green Pitch Podium No. 1"
   },
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "play",
     "series": "green-pitch"
+  },
+  "aliases": [
+    "グリーン1号表彰台",
+    "Podium n°1 de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 550,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

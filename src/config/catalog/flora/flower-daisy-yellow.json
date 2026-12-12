@@ -5,6 +5,7 @@
     "en": "Yellow Daisy",
     "zh": "黄雏菊",
     "ja": "黄色いデイジー",
+    "ko": "노란 데이지",
     "ru": "Жёлтая маргаритка",
     "th": "เดซี่สีเหลือง",
     "id": "Yellow Daisy",
@@ -28,6 +29,10 @@
   "plant": {
     "species": "flower-daisy",
     "colorFamily": "yellow"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "yellow"

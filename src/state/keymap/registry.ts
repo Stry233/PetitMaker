@@ -222,7 +222,7 @@ export const MAP_EDIT_COMMANDS: ReadonlySet<string> = new Set<string>([
   ] satisfies CommandId[]),
   // No key runs these, so the keymap has no row for them.
   'generate.land', 'generate.clear',
-  'selection.face', 'selection.pick', 'selection.save_blueprint', 'selection.narrow', 'notes.merge', 'notes.flip', 'terrain.peel',
+  'selection.face', 'selection.pick', 'selection.save_blueprint', 'selection.narrow', 'selection.drop', 'notes.merge', 'notes.flip', 'terrain.peel',
   'selection.clear', 'selection.turn', 'selection.flip_selected', 'selection.delete_selected', 'selection.latch_move', 'selection.latch_multi',
 ]);
 

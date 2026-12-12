@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROTATIONS, type GridState, type PlacedObject, type Rotation } from '../../core/model/types';
 import { getRotatedSize } from '../../core/grid/footprint';
-import { findTrait } from '../../core/model/traits';
+import { findTrait, isYoungPlant } from '../../core/model/traits';
 import { getCatalogItem, getCatalogByRole } from '../../state/catalog';
 import { hasGate } from '../../state/object-geometry';
 import { traitPlacementRule } from '../../rules/placement';
@@ -13,7 +13,10 @@ const TREE = 'tree-apple';
 const at = (id: string, catalogId: string, x: number, y: number, rotation: Rotation = 0): PlacedObject =>
   ({ id, catalogId, position: { x, y }, rotation, elevation: 0 });
 
-/** A 40 x 40 grass map with a house standing at (16, 16), unturned (5 x 4). */
+/** The standing house's unturned footprint. */
+const STANDING = getRotatedSize(getCatalogItem(HOUSE)!, 0);
+
+/** A 40 x 40 grass map with a house standing at (16, 16), unturned. */
 function withHouse(): GridState {
   const state = makeState(40, 40);
   state.objects.set('h', at('h', HOUSE, 16, 16));
@@ -32,9 +35,9 @@ describe('exclusionRadius between houses, facilities and trees', () => {
   it.each(ROTATIONS)('keeps a cell between two houses on every side, the second turned %i degrees', (rotation) => {
     const state = withHouse();
     const { w, h } = getRotatedSize(getCatalogItem(HOUSE)!, rotation);
-    // East, west, south and north of the standing house's 5 x 4 footprint at (16..20, 16..19).
+    // East, west, south and north of the standing house's footprint from (16, 16).
     const sides = (gap: number) => [
-      { x: 21 + gap, y: 16 }, { x: 16 - w - gap, y: 16 }, { x: 16, y: 20 + gap }, { x: 16, y: 16 - h - gap },
+      { x: 16 + STANDING.w + gap, y: 16 }, { x: 16 - w - gap, y: 16 }, { x: 16, y: 16 + STANDING.h + gap }, { x: 16, y: 16 - h - gap },
     ];
     for (const p of sides(0)) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([['error.house_too_close', 1]]);
     for (const p of sides(1)) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([]);
@@ -44,7 +47,8 @@ describe('exclusionRadius between houses, facilities and trees', () => {
     const state = withHouse();
     const { w, h } = getRotatedSize(getCatalogItem(HOUSE)!, rotation);
     const corners = (gap: number) => [
-      { x: 21 + gap, y: 20 + gap }, { x: 16 - w - gap, y: 20 + gap }, { x: 21 + gap, y: 16 - h - gap }, { x: 16 - w - gap, y: 16 - h - gap },
+      { x: 16 + STANDING.w + gap, y: 16 + STANDING.h + gap }, { x: 16 - w - gap, y: 16 + STANDING.h + gap },
+      { x: 16 + STANDING.w + gap, y: 16 - h - gap }, { x: 16 - w - gap, y: 16 - h - gap },
     ];
     for (const p of corners(0)) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([['error.house_too_close', 1]]);
     for (const p of corners(1)) expect(messages(state, at('n', HOUSE, p.x, p.y, rotation)), `${p.x},${p.y}`).toEqual([]);
@@ -78,8 +82,8 @@ describe('exclusionRadius between houses, facilities and trees', () => {
     expect(messages(state, at('t2', TREE, 31, 31))).toEqual([['error.too_close_same_kind', 1]]);
     expect(messages(state, at('t2', TREE, 32, 30))).toEqual([]);
     const flower = getCatalogByRole('groundcover')[0]!.id;
-    expect(messages(state, at('f', flower, 21, 16))).toEqual([]);
-    expect(messages(state, at('s', 'other-medium-trading-rack', 21, 16))).toEqual([]);
+    expect(messages(state, at('f', flower, 16 + STANDING.w, 16))).toEqual([]);
+    expect(messages(state, at('s', 'other-medium-trading-rack', 16 + STANDING.w, 16))).toEqual([]);
   });
 
   it.each(['facility-shop', 'facility-pavilion'])('keeps a cell between %s and a tree, a house or the other facility', (facility) => {
@@ -105,5 +109,39 @@ describe('exclusionRadius between houses, facilities and trees', () => {
   it('moving a house onto its own spot is not spacing against itself', () => {
     const state = withHouse();
     expect(createDefaultRegistry().validatePreCommand(placeCmd(at('h', HOUSE, 16, 16)), state).filter((e) => e.ruleId === 'V-PLACE-TRAIT')).toEqual([]);
+  });
+});
+
+describe('saplings and the trees\' spacing', () => {
+  const saplings = getCatalogByRole('canopy').filter(isYoungPlant);
+  /** The grown plant of a sapling's species. */
+  const grownOf = (sapling: { plant?: { species: string } }): string =>
+    getCatalogByRole('canopy').find((i) => !isYoungPlant(i) && i.plant?.species === sapling.plant!.species)!.id;
+  /** The eight cells round (20, 20): the four sides and the four corners. */
+  const AROUND = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: 20 + dx, y: 20 + dy }))).filter((p) => p.x !== 20 || p.y !== 20);
+  const verdict = (standing: string, placed: string, p: { x: number; y: number }) => {
+    const state = makeState(40, 40);
+    state.objects.set('a', at('a', standing, 20, 20));
+    return createDefaultRegistry().validatePreCommand(placeCmd(at('b', placed, p.x, p.y)), state).map((e) => e.message);
+  };
+
+  it('[EDIT-99] the catalog offers a sapling, each beside a grown tree of its species', () => {
+    expect(saplings.length).toBeGreaterThan(0);
+    for (const sapling of saplings) expect(getCatalogItem(grownOf(sapling)), sapling.id).toBeDefined();
+  });
+
+  it('[EDIT-99] a sapling stands on every side and corner of another sapling, a grown tree and a house, whichever comes second', () => {
+    for (const sapling of saplings) {
+      const grown = grownOf(sapling);
+      for (const p of AROUND) {
+        expect(verdict(sapling.id, sapling.id, p), `${sapling.id} beside itself at ${p.x},${p.y}`).toEqual([]);
+        expect(verdict(grown, sapling.id, p), `${sapling.id} beside ${grown} at ${p.x},${p.y}`).toEqual([]);
+        expect(verdict(sapling.id, grown, p), `${grown} beside ${sapling.id} at ${p.x},${p.y}`).toEqual([]);
+        expect(verdict(grown, grown, p), `${grown} beside itself at ${p.x},${p.y}`).toEqual(['error.too_close_same_kind']);
+      }
+      const house = getCatalogItem(HOUSE)!;
+      expect(verdict(sapling.id, HOUSE, { x: 21, y: 20 }), `${HOUSE} beside ${sapling.id}`).toEqual([]);
+      expect(verdict(HOUSE, sapling.id, { x: 20 + house.width, y: 20 }), `${sapling.id} beside ${HOUSE}`).toEqual([]);
+    }
   });
 });

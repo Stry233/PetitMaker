@@ -23,6 +23,8 @@ export const TOOL_LIMITS = {
   placeSide: 56,
   /** The longest side of a district, which a lead of its own plans and divides into places. */
   districtSide: 72,
+  /** The helpers and district leads one job may brief; the rest of its area it builds itself. */
+  helpersPerJob: 4,
 } as const;
 
 /** The `{token}`s a skill body may name, filled from `TOOL_LIMITS` when the skill loads. */

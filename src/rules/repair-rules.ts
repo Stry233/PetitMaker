@@ -4,7 +4,7 @@
  * violation found only under those objects does not refuse the stroke: it is what the repair is there
  * to clear, and each object stops counting once it stands legally (`legality.ts:unresolved`).
  */
-import type { RuleDispatcher } from '../core/model/rule-dispatcher';
+import { followWhole, type RuleDispatcher } from '../core/model/rule-dispatcher';
 import type { GridState } from '../core/model/types';
 import { objectRect } from '../state/object-geometry';
 import { evidenceBoxes, unresolved } from './legality';
@@ -26,6 +26,10 @@ export function repairRules(base: RuleDispatcher, problems: () => ReadonlySet<st
       const excused = (box: Rect) => standing.some((r) => rectsOverlap(box, r));
       const kept = violations.filter((v) => v.cells.length === 0 || !evidenceBoxes(v).every(excused));
       return opts?.firstOnly ? kept.slice(0, 1) : kept;
+    },
+    // What a repair excuses is read from the whole map, so a map under repair is validated whole.
+    followPostStroke(state: GridState) {
+      return problems().size === 0 ? base.followPostStroke(state) : followWhole((s) => this.validatePostStroke(s), state);
     },
   };
 }

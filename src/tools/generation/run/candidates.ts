@@ -3,7 +3,7 @@
  * the cache that answers the same recipe on the same ground again. A candidate is built in the
  * worker pool where there is one and on this thread otherwise.
  */
-import { cloneGridState } from '../../../core/model/grid-model';
+import { cloneGridState, mapVersionKey } from '../../../core/model/grid-model';
 import { decodeGridState, encodeGridState } from '../../../core/model/grid-wire';
 import type { Command, GridState, MacroCoord } from '../../../core/model/types';
 import { recipeHash, type GenerateConfig } from '../recipe';
@@ -122,18 +122,17 @@ function recipeKey(fingerprint: string, config: GenerateConfig): string {
  *
  * `mapFingerprint` walks every cell and every object, which is milliseconds on a real map, and a
  * shelf asks for it once per card in a batch while nothing between the asks has touched the map.
- * The version counters move on every mutation, so a matching pair is proof the content is the one
- * measured — the same discipline `state/object-index` and `state/map-stats` cache under.
+ * `mapVersionKey` moves with everything the fingerprint mixes: the counters on every mutation, and
+ * the layer locks and the load policy, which change without one.
  */
-const fingerprints = new WeakMap<GridState, { cells: number; objects: number; ignoreLoad: boolean; fp: string }>();
+const fingerprints = new WeakMap<GridState, { key: string; fp: string }>();
 
 function fingerprintOf(state: GridState): string {
-  const cells = state.cellsVersion;
-  const objects = state.objectsVersion;
+  const key = mapVersionKey(state);
   const seen = fingerprints.get(state);
-  if (seen && seen.cells === cells && seen.objects === objects && seen.ignoreLoad === !!state.ignoreChunkLoad) return seen.fp;
+  if (seen && seen.key === key) return seen.fp;
   const fp = mapFingerprint(state);
-  fingerprints.set(state, { cells, objects, ignoreLoad: !!state.ignoreChunkLoad, fp });
+  fingerprints.set(state, { key, fp });
   return fp;
 }
 

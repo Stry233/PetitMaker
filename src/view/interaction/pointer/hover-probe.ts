@@ -10,7 +10,7 @@ import { getActiveView } from '../../active-view';
 import { toolDeclares } from '../../../tools/pointer/runtime';
 import { armingInputs, armingOf } from '../../../state/editing/arming';
 import { isCommandHeld } from '../../../state/keymap/held';
-import { groupHoverFrame, selectionHoverBox } from '../selection-hover';
+import { hoveredGroup, selectionHoverBox } from '../selection-hover';
 import { cursorFactsFor } from '../press/press-plan';
 import { pressFactsAt, probePointer } from './press-facts';
 import { PRIMARY_BUTTON } from '../press/pointer-buttons';
@@ -107,10 +107,10 @@ export class HoverProbe {
     const box = probe && !standInShown(probe.store)
       ? selectionHoverBox(
         probe.gridState, probe.target, toolDeclares(activeToolOf(probe.store)).selectMode(armingOf(probe.store)),
-        probe.store.selectingRegion, groupHoverFrame(probe.store, probe.target, probe.macro),
+        probe.store.selectingRegion, hoveredGroup(probe.store, probe.target, probe.macro),
       )
       : null;
-    if (box) hoverView.overlay.showHover(box, box.grid);
+    if (box) hoverView.overlay.showHover(box, box.grid, box.body);
     else hoverView.overlay.clearHover();
     if (!probe) return;
 

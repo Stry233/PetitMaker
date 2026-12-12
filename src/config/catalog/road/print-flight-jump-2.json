@@ -6,10 +6,11 @@
     "en": "Jump Tile Decal 2",
     "zh": "飞跃格印花2号",
     "ja": "フライトマス・2",
+    "ko": "폴짝 타일 2호",
     "ru": "Паттерн «Прыжковая плитка» 2",
-    "th": "ลายพิมพ์ช่องกระโดด 2",
+    "th": "ลายช่องกระโดด 2",
     "id": "Jump Tile Decal 2",
-    "fr": "Imprimé tuile de saut 2"
+    "fr": "Motif tuile de saut 2"
   },
   "color": "#8bc6c5",
   "width": 1,
@@ -32,5 +33,14 @@
     "background": "#8bc6c5",
     "paths": []
   },
-  "disabled": true
+  "disabled": true,
+  "aliases": [
+    "ลายพิมพ์ช่องกระโดด 2",
+    "Imprimé tuile de saut 2"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
+  }
 }

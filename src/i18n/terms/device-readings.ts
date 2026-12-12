@@ -12,6 +12,9 @@ import type { Translate, TextKey } from '../keys';
 const TOUCH: Partial<Record<TextKey, TextKey>> = {
   'help.frame.a2': 'help.frame.a2_touch',
   'help.frame.rail_b2': 'help.frame.rail_b2_touch',
+  'help.frame.hideui_b1': 'help.frame.hideui_b1_touch',
+  'help.frame.a1': 'help.frame.a1_touch',
+  'help.trim.click_b1': 'help.trim.click_b1_touch',
   'help.camera.entry': 'help.camera.entry_touch',
   'help.camera.drag_b1': 'help.camera.drag_b1_touch',
   'help.camera.drag_b2': 'help.camera.drag_b2_touch',
@@ -29,6 +32,7 @@ const TOUCH: Partial<Record<TextKey, TextKey>> = {
   'help.objects.rotate_b1': 'help.objects.rotate_b1_touch',
   'help.objects.a2': 'help.objects.a2_touch',
   'help.select.click_b1': 'help.select.click_b1_touch',
+  'help.select.multi_b2': 'help.camera.g_multi',
   'help.select.menu_t': 'help.select.menu_t_touch',
   'help.select.menu_b1': 'help.select.menu_b1_touch',
   'help.select.copy_b1': 'help.select.copy_b1_touch',
@@ -125,7 +129,6 @@ const TOUCH: Partial<Record<TextKey, TextKey>> = {
   'tour.reel.view3d.move': 'tour.reel.view3d.move_touch',
   'tour.reel.view3d.flat': 'tour.reel.view3d.flat_touch',
   'objects.brush_bubble': 'objects.brush_bubble_touch',
-  'help.objects.brush_b2': 'help.objects.brush_b2_touch',
   'help.settings.feel_b1': 'help.settings.feel_b1_touch',
   'help.settings.keyboard_b1': 'help.settings.keyboard_b1_touch',
 };

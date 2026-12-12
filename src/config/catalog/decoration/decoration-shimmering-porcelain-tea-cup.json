@@ -5,6 +5,7 @@
     "en": "Shimmering Porcelain Tea Cup",
     "zh": "琉璃陶瓷杯",
     "ja": "きらめく陶器のティーカップ",
+    "ko": "유리빛 도자기 컵",
     "ru": "Глазурованная чашка",
     "fr": "Tasse à thé porcelaine scintillante",
     "th": "ถ้วยชาเซรามิกเปล่งประกาย",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "tabletop"
+  },
+  "shopPrice": {
+    "amount": 210,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

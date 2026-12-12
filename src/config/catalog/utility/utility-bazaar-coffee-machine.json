@@ -5,15 +5,16 @@
     "en": "Bazaar Coffee Machine",
     "zh": "星空街咖啡机",
     "ja": "マーケットのコーヒーマシン",
+    "ko": "별하늘 바자 커피 머신",
     "ru": "Кофемашина с Галактического базара",
-    "fr": "Machine à café boulevard des étoiles",
+    "fr": "Machine à café bazar",
     "th": "เครื่องชงกาแฟห้วงดารา",
     "id": "Bazaar Coffee Machine"
   },
   "icon": "utility-bazaar-coffee-machine",
   "width": 1,
   "height": 1,
-  "loadValue": 261,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "tabletop",
     "series": "bazaar"
+  },
+  "aliases": [
+    "Machine à café boulevard des étoiles"
+  ],
+  "shopPrice": {
+    "amount": 290,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "brown"

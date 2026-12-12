@@ -130,13 +130,44 @@ export function rememberNativeModels(provider: ProviderId, rows: unknown[], endp
   changed();
 }
 
+/** The id a catalog lists a model under: a fine-tune's base model, and no `models/` prefix. */
+const catalogId = (id: string): string => id.startsWith('ft:') ? id.split(':')[1] ?? id : id.replace(/^models\//, '');
+
+/** A provider's catalog entry for `name`, dated or not. A model the live catalog no longer lists
+ *  keeps what the bundled extract says of it. */
+function listed(provider: ProviderId, name: string): ModelCapabilities | undefined {
+  const undated = name.replace(/-\d{4}-?\d{2}-?\d{2}$/, '');
+  const bundled = MODEL_CATALOG_SNAPSHOT.providers[provider];
+  return catalog[provider]?.[name] ?? catalog[provider]?.[undated] ?? bundled?.[name] ?? bundled?.[undated];
+}
+
 /** `endpoint` may be any URL a reader holds; only a custom connection's URL selects a native list. */
 export function modelCapabilities(provider: ProviderId, id: string, endpoint?: string): ModelCapabilities | undefined {
-  const source = catalog[catalogProvider(provider, endpoint)];
-  const base = id.startsWith('ft:') ? id.split(':')[1] ?? id : id.replace(/^models\//, '');
-  const remote = source?.[base] ?? source?.[base.replace(/-\d{4}-?\d{2}-?\d{2}$/, '')];
+  const remote = listed(catalogProvider(provider, endpoint), catalogId(id));
   const direct = native.get(nativeKey(provider, endpoint))?.[id];
   return remote || direct ? { ...remote, ...direct } : undefined;
+}
+
+/**
+ * What the rest of the catalog says of an id: the entry of the provider a vendor prefix names
+ * (`vendor/name`), else every other provider's entry for the id, which may disagree. A prior for a
+ * seat whose ids are no authority, where a served model may differ from its namesake; never an
+ * answer about the connection.
+ */
+export function catalogPriors(provider: ProviderId, id: string, endpoint?: string): ModelCapabilities[] {
+  const described = catalogProvider(provider, endpoint);
+  const others = PROVIDER_IDS.filter((other) => other !== described);
+  const full = catalogId(id);
+  const find = (other: ProviderId, name: string) => listed(other, name) ?? listed(other, name.toLowerCase());
+  const slash = full.indexOf('/');
+  const name = slash > 0 ? full.slice(slash + 1) : undefined;
+  if (name !== undefined) {
+    const vendor = full.slice(0, slash).toLowerCase();
+    const publisher = others.find((other) => other === vendor || QUIRKS[other].catalogSources?.includes(vendor));
+    const entry = publisher && find(publisher, name);
+    if (entry) return [entry];
+  }
+  return others.flatMap((other) => find(other, full) ?? (name === undefined ? undefined : find(other, name)) ?? []);
 }
 
 function unrelated(id: string): boolean {

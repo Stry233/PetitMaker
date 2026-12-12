@@ -10,7 +10,7 @@
 
 1. **代码**：应用与工具的源代码，以及下文未另列为素材或文档内容的配置文件。采用 **FSL-1.1-ALv2**（Functional Source License）授权，每个版本在发布满两年后改按 Apache-2.0 授权；v2.0.916 及以前发布的版本按 Apache-2.0 授权（见 `LICENSE` 与 `NOTICE`）。外部代码贡献按同一许可接受（见 `CONTRIBUTING.md`）。文件位于 `src/` 或 `scripts/` 下，并不当然表示它适用代码许可。
 2. **品牌、Logo 与原创美术**：谷地工坊的名称与 Logo，以及为本项目创作的原创美术。例如 `src/assets/icons/catalog/` 下的物品图标、`src/assets/icons/ui/` 下的界面图标，以及在物品目录模型文件（`src/config/catalog/**/*.model.json`）中编写的原创低多边形 3D 模型描述（`model3d`）。除特定文件或章节另有声明外，这些材料均为**保留所有权利（All Rights Reserved）**，**不**适用代码的 Apache-2.0 许可。本项目的原创美术由 **火山野牛王** 主笔。您可以分享从编辑器导出的、包含这些美术素材的地图成果，具体许可见[分享您导出的内容](#分享您导出的内容)。
-3. **第三方素材与字体**：第三方材料保留**其自身的许可**，各项许可分别适用。内置的软件依赖记录在 `THIRD_PARTY_NOTICES.md` 中；随应用分发的字体（阿里巴巴普惠体 3 与基于 Quicksand 的 PW Rounded Sans）及其许可全文、子集化结论，记录在 `THIRD_PARTY_NOTICES.md` 的**字体**一节，字体条款请以该节为准，而非本文件。
+3. **第三方素材与字体**：第三方材料保留**其自身的许可**，各项许可分别适用。内置的软件依赖记录在 `THIRD_PARTY_NOTICES.md` 中；随应用分发的字体（基于思源黑体 Noto Sans SC 的 PW Sans SC，以及基于 Quicksand 的 PW Rounded Sans）及其许可全文、子集化结论，记录在 `THIRD_PARTY_NOTICES.md` 的**字体**一节，字体条款请以该节为准，而非本文件。
 4. **用户地图**：用户在编辑器中创作的地图及其他内容，其权利归各自创作者所有，但其中包含的第三方材料（与游戏相关的名称、地图模板或素材）仍归其权利人所有。关于您导出并分享的图片与文件，见[分享您导出的内容](#分享您导出的内容)。
 
 ## 分享您导出的内容
@@ -49,9 +49,10 @@
 
 | 项目 | 许可 | 权利人 | 说明 |
 |---|---|---|---|
-| 阿里巴巴普惠体 3.0，文件 `AlibabaPuHuiTi-*.woff2` | 阿里巴巴普惠体 3.0 声明 | 阿里巴巴（中国）有限公司 | 由于拆分或子集化需要书面授权，本项目以原始、未经修改的文件分发；见 `THIRD_PARTY_NOTICES.md`。 |
+| PW Sans SC，基于思源黑体（Noto Sans SC），文件 `PWSansSC-*.woff2` | SIL 开放字体许可 1.1（SIL Open Font License 1.1） | Adobe | 已切分为按需加载的分片，修改了三个字形并改名；详见 `THIRD_PARTY_NOTICES.md`。 |
 | PW Rounded Sans，基于 Quicksand，文件 `Quicksand-*.woff2` | SIL 开放字体许可 1.1（SIL Open Font License 1.1） | The Quicksand Project Authors | 已修改，并按保留字体名称要求改名；详见 `THIRD_PARTY_NOTICES.md`。 |
 | PW Legend，基于 MgOpen Helvetiker Bold，文件 `legend-bold.typeface.json`（3D 图例轮廓） | MgOpen 字体许可 | MAGENTA Ltd. | 取自 three.js r169 所附版本中图例用到的字母、数字和 `?`，字形轮廓未作改动，并按许可对修改版本的要求改名；不得单独出售；详见 `THIRD_PARTY_NOTICES.md`。 |
+| 智能体推荐任务的画面（`src/assets/agent/dreams/`） | 在法律允许保护的范围内保留所有权利；未另行授权再利用 | 谷地工坊贡献者 | 编辑器 2D 和 3D 地图视图的截图，每张展示一处在编辑器中建成的地点，用作智能体某项推荐任务的配图。画面中的物品图像适用上文为该类素材列出的条款。 |
 | 团队成员头像（`src/assets/team/`） | 已取得项目展示授权；未授予独立再利用许可 | 各位成员本人 | <!-- web -->「关于」页面展示的哔哩哔哩头像。<!-- /web --><!-- lite: 「关于」页面展示的成员的社交媒体头像。 -->各成员已同意在本项目中公开展示。 |
 | AI 服务商品牌标识（`src/assets/agent/provider-logos.tsx`） | 图标集：MIT（Lobe Icons）。标识本身：归各自权利人所有；项目不主张已获商标许可 | LobeHub（图标集）；各服务商（各自的标识） | 显示在 API 密钥输入框旁，仅用于辨认服务平台。见下方说明与 `THIRD_PARTY_NOTICES.md` 的「Vendored assets」一节。 |
 

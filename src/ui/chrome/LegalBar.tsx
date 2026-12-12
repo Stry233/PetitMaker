@@ -20,7 +20,7 @@ const barStyle: CSSProperties = {
   zIndex: z.filing,
   fontFamily: font.family,
   fontSize: TEXT_ROLES.caption.px,
-  // brownText clears 4.5:1 against panelCream (pinned in legal-bar.test.tsx).
+  // `MUTED` clears 4.5:1 against `PLATE`.
   color: MUTED,
   background: PLATE,
   borderRadius: radii.pill,

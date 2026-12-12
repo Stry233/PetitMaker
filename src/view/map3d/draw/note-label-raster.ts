@@ -6,6 +6,7 @@
 import { APP_FONT_FAMILY } from '../../../assets/fonts/family';
 import { INK_ZONE_DISC, isAnnotationInk } from '../../../config/annotation-palette';
 import { MAP_INK, MAP_TEXT } from '../../../assets/brand-palette';
+import { rrPath } from '../../shared/viewport/round-rect';
 
 /** The canvas raster behind a billboard, px per world unit — crisp at the fly-in's framing. */
 const TEX_PX_PER_UNIT = 96;
@@ -97,7 +98,7 @@ export function paintChipLabel(ctx: CanvasRenderingContext2D, h: number, label: 
   ctx.fillStyle = color;
   ctx.strokeStyle = 'rgba(255,255,255,0.85)';
   ctx.lineWidth = 2;
-  roundRect(ctx, { x: 4, y: cy - chipH / 2, w: w + padX * 2, h: chipH }, chipH * 0.36);
+  rrPath(ctx, { x: 4, y: cy - chipH / 2, w: w + padX * 2, h: chipH }, chipH * 0.36);
   ctx.fill();
   if (selected) {
     ctx.strokeStyle = MAP_INK; ctx.lineWidth = 8; ctx.stroke();
@@ -109,17 +110,6 @@ export function paintChipLabel(ctx: CanvasRenderingContext2D, h: number, label: 
   ctx.textBaseline = 'alphabetic';
   ctx.fillText(label, 4 + padX, centeredBaseline(ctx, label, cy));
   return w + padX * 2 + 8;
-}
-
-function roundRect(ctx: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }, r: number): void {
-  const { x, y, w, h } = box;
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
 }
 
 /** Center visible glyph ink rather than the font's ascent/descent line box. */

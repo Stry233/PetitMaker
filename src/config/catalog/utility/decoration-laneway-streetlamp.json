@@ -5,7 +5,8 @@
     "en": "Laneway Streetlamp",
     "zh": "街巷铁艺路灯",
     "ja": "街頭の鉄製街灯",
-    "ru": "Уличный кованый фонарь",
+    "ko": "골목 철제 가로등",
+    "ru": "Кованый фонарь для улицы",
     "fr": "Réverbère en fer rue urbaine",
     "th": "โคมไฟถนนเหล็กดัดรายทาง",
     "id": "Laneway Streetlamp"
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "street-lamp",
     "series": "laneway"
+  },
+  "shopPrice": {
+    "amount": 260,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

@@ -6,10 +6,11 @@
     "en": "Light Blue Flight Path Decal",
     "zh": "浅蓝航线印花",
     "ja": "航空路（水色）",
-    "ru": "Светло-голубая разметка «Направление»",
-    "th": "ลายพิมพ์เส้นทางการบินสีฟ้าอ่อน",
+    "ko": "연하늘색 항로 무늬",
+    "ru": "Светло-голубой паттерн «Полёт»",
+    "th": "ลายเส้นทาง (สีฟ้าอ่อน)",
     "id": "Light Blue Flight Path Decal",
-    "fr": "Imprimé trajectoire de vol bleu clair"
+    "fr": "Motif trajectoire de vol bleu clair"
   },
   "color": "#8bc6c5",
   "width": 1,
@@ -30,5 +31,15 @@
     "kind": "image",
     "image": "print-flight-aqua-route",
     "repeat": 1
+  },
+  "aliases": [
+    "Светло-голубая разметка «Направление»",
+    "ลายพิมพ์เส้นทางการบินสีฟ้าอ่อน",
+    "Imprimé trajectoire de vol bleu clair"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-flight"
   }
 }

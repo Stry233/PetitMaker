@@ -1,6 +1,6 @@
 # PetitMaker (Lite) for Xiaohongshu and Bilibili Toy
 
-PetitMaker (Lite) (谷地工坊 (Lite)) is an offline edition packaged for one of two hosts: Xiaohongshu’s 小工具 container and Bilibili Toy (哔哩哔哩 Toy). It shares PetitMaker’s map rules, terrain and object tools, custom planets, annotations, undo and redo, local autosave, and 2D and supported-device 3D views. The Bilibili Toy package carries all seven interface languages; the Xiaohongshu package carries Chinese and English, for the interface and Help, and opens in English where the browser asks for another language.
+PetitMaker (Lite) (谷地工坊 (Lite)) is an offline edition packaged for one of two hosts: Xiaohongshu’s 小工具 container and Bilibili Toy (哔哩哔哩 Toy). It shares PetitMaker’s map rules, terrain and object tools, custom planets, annotations, undo and redo, local autosave, and 2D and supported-device 3D views. The Bilibili Toy package carries all eight interface languages; the Xiaohongshu package carries Chinese and English, for the interface and Help, and opens in English where the browser asks for another language.
 
 ## Build and preview
 

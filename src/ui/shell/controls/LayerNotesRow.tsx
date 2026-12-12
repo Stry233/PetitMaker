@@ -77,7 +77,8 @@ export function NotesRow({ lane, selected }: { lane: number; selected: boolean }
       <div style={{ display: 'flex', alignItems: 'center', gap: tileM.toggleGap }}>
         <TileToggle
           icon={`${visible ? 'eye-open' : 'eye-closed'}-selected`}
-          label={t('a11y.toggle_visibility')}
+          label={t('layer.show', { layer: t('annot.layer') })}
+          pressed={visible}
           testId={measurer ? 'shell-layer-annotation-eye-width' : 'shell-layer-annotation-eye'}
           pair="right"
           size={tileM.icon}
@@ -87,7 +88,8 @@ export function NotesRow({ lane, selected }: { lane: number; selected: boolean }
         />
         <TileToggle
           icon={`${locked ? 'lock' : 'unlock'}-selected`}
-          label={t('a11y.toggle_lock')}
+          label={t('layer.lock', { layer: t('annot.layer') })}
+          pressed={locked}
           testId={measurer ? 'shell-layer-annotation-lock-width' : 'shell-layer-annotation-lock'}
           pair="left"
           size={tileM.icon}

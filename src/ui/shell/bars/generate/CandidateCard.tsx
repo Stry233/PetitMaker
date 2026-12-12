@@ -208,6 +208,7 @@ export function CandidateCard({ seed, name, note, shot, selected, failed, landin
       interaction="action" dim="caller" unavailable={refuses}
       aria-label={label}
       aria-pressed={selected}
+      aria-busy={shot === undefined}
       data-testid={`shell-candidate-${name ?? seed}`}
       onClick={() => { if (!refuses) onSelect(); }}
       style={{

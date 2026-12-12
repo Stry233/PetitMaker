@@ -3,7 +3,7 @@ import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
 import { hexStringToNumber } from '../../../core/base/color';
 import { getAllItems, itemRole } from '../../../state/catalog';
 import { tilesAShape } from './stencil';
-import { generatorPlaces, isCoating, isSurfacePrint } from '../../../core/model/traits';
+import { generatorPlaces, isCoating, isSurfacePrint, isYoungPlant } from '../../../core/model/traits';
 
 /** Mixed mosaics omit trees so their height cannot obscure neighboring flowers. */
 export type ObjectPaletteKind = 'mixed' | 'flora' | 'trees' | 'roads';
@@ -17,7 +17,7 @@ export function paletteItems(material: ObjectPaletteKind): CatalogEntry[] {
   const all = getAllItems();
   // Transparent overlays cannot supply the complete color of a mosaic cell.
   if (material === 'roads') return all.filter((i) => isCoating(i) && !isSurfacePrint(i) && single(i));
-  const usable = all.filter((i) => tilesAShape(i) && single(i));
+  const usable = all.filter((i) => tilesAShape(i) && single(i) && !isYoungPlant(i));
   if (material === 'flora') return usable.filter((i) => itemRole(i) === 'groundcover');
   if (material === 'trees') return usable.filter((i) => itemRole(i) === 'canopy');
   return usable.filter((i) => itemRole(i) !== 'canopy' && generatorPlaces(itemRole(i)));

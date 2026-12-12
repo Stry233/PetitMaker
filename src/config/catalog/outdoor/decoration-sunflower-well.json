@@ -5,6 +5,7 @@
     "en": "Sunflower Well",
     "zh": "向日葵水井",
     "ja": "ヒマワリの井戸",
+    "ko": "해바라기 우물",
     "ru": "Колодец «Подсолнух»",
     "fr": "Puits tournesol",
     "th": "บ่อน้ำดอกทานตะวัน",
@@ -13,7 +14,7 @@
   "icon": "decoration-sunflower-well",
   "width": 1,
   "height": 1,
-  "loadValue": 168.9,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

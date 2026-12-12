@@ -5,8 +5,9 @@
     "en": "Holiday Signpost",
     "zh": "假日路牌",
     "ja": "ホリデーの看板",
+    "ko": "휴일 표지판",
     "ru": "Указатель «Каникулы»",
-    "fr": "Panneau Vacances",
+    "fr": "Panneau vacances",
     "th": "ป้ายบอกทางวันหยุด",
     "id": "Holiday Signpost"
   },
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "sign",
     "series": "holiday"
+  },
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

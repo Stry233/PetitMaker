@@ -5,6 +5,7 @@
     "en": "Left Turn Sign",
     "zh": "左转路牌",
     "ja": "左折の標識",
+    "ko": "좌회전 표지판",
     "ru": "Дорожный знак «Поворот налево»",
     "fr": "Panneau « Tourner à gauche »",
     "th": "ป้ายบอกทางเลี้ยวซ้าย",
@@ -13,7 +14,7 @@
   "icon": "decoration-left-turn-sign",
   "width": 1,
   "height": 1,
-  "loadValue": 114,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

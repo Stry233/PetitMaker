@@ -133,9 +133,11 @@ export interface PressPlan {
   onDrag: readonly PressIntent[];
   /** Set only on a touch press that waits (`pending.ts`): `down` is empty, and the machine runs
    *  `onTap`, `onDrag` or `onHold` once the press resolves, against the facts of the landing. Absent
-   *  on every other plan, so a mouse plan is the object it always was. */
+   *  on every other plan, which acts on the way down. */
   pending?: true;
-  /** What a still press does once the hold time runs out; read only while `pending`. */
+  /** What a still press does once the hold time runs out. On a `pending` plan it ends the press; on
+   *  a plan that acted on the way down (a mouse's) it takes the place of `onDrag`, so the drag that
+   *  follows is this arm's. Absent where a hold means nothing. */
   onHold?: readonly PressIntent[];
   /** What a tap does in place of `onTap` when it follows a tap with this same arm inside the
    *  double-tap window and slop; read only while `pending`. */
@@ -252,8 +254,18 @@ function resolveSelectionPress(f: PressFacts, dragMode: boolean): PressPlan {
     down.push({ kind: 'tool-stroke' });
     onDrag.push(...leftDragPan(dragMode));
   }
+  if (!arms && holdArmsBand(f, dragMode)) return plan({ down, onTap, onDrag, onHold: [{ kind: 'band-select', from: f.macro }] });
 
   return plan({ down, onTap, onDrag });
+}
+
+/**
+ * Whether a press whose drag would only pan arms the band once held still: a mouse press in a select
+ * mode on nothing a drag picks up, so open ground, mountain, water or an object that stays put. A
+ * placed blueprint's frame counts as the object it is selected as.
+ */
+function holdArmsBand(f: PressFacts, dragMode: boolean): boolean {
+  return dragMode && f.inputMode === 'pc' && !f.hit?.draggable && !f.group;
 }
 
 /** A touch press waits with nothing armed and with an item armed in the placer to place once. Every

@@ -5,6 +5,7 @@
     "en": "Red Petunia",
     "zh": "红矮牵牛",
     "ja": "赤いペチュニア",
+    "ko": "붉은 페튜니아",
     "ru": "Красная петуния",
     "th": "พิทูเนียสีแดง",
     "id": "Red Petunia",
@@ -32,6 +33,10 @@
   "plant": {
     "species": "flower-petunia",
     "colorFamily": "red"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "red",

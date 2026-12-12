@@ -5,6 +5,7 @@
     "en": "Floral Patchwork Sofa",
     "zh": "花叶拼布沙发",
     "ja": "フラワーパッチワークのソファ",
+    "ko": "플라워패치 소파",
     "ru": "Диван «Цветные лоскутки»",
     "fr": "Canapé patchwork floral",
     "th": "โซฟาผ้าต่อลายดอกไม้",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "bench",
     "series": "floral-patchwork"
+  },
+  "shopPrice": {
+    "amount": 640,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

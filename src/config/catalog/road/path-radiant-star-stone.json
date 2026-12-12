@@ -6,8 +6,9 @@
     "en": "Radiant Star Stone Path",
     "zh": "灿烂星石路",
     "ja": "輝く星の道",
+    "ko": "찬란한 별 길",
     "ru": "Дорога из звёздных камней",
-    "th": "ทางเดินหินประกายดาว",
+    "th": "ทางหินประกายดาว",
     "id": "Radiant Star Stone Path",
     "fr": "Chemin de pierres étoile radieuse"
   },
@@ -36,5 +37,12 @@
       }
     },
     "layers": []
+  },
+  "aliases": [
+    "ทางเดินหินประกายดาว"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

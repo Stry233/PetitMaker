@@ -1,0 +1,37 @@
+{
+  "id": "tree-flame-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Taffean Flower Tree Sapling",
+    "zh": "塔法花树苗",
+    "ja": "タファの花木の苗",
+    "ko": "타파 꽃나무 묘목",
+    "ru": "Росток цветущего дерева Тафиса",
+    "th": "ต้นกล้าดอกทัฟเฟ่",
+    "id": "Taffean Flower Tree Sapling",
+    "fr": "Pousse d'arbre floral de Taffeh"
+  },
+  "icon": "tree-flame-sapling",
+  "iconColor": "#be7036",
+  "width": 1,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-flame",
+    "colorFamily": "orange",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

@@ -5,6 +5,7 @@
     "en": "Red Sunflower",
     "zh": "红向日葵",
     "ja": "赤いヒマワリ",
+    "ko": "붉은 해바라기",
     "ru": "Красный подсолнух",
     "th": "ทานตะวันสีแดง",
     "id": "Red Sunflower",
@@ -32,6 +33,10 @@
   "plant": {
     "species": "flower-sunflower",
     "colorFamily": "red"
+  },
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
   },
   "mainColors": [
     "red",

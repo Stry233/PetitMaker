@@ -1,5 +1,6 @@
 import { LITE_HOST_ALIASES, liteAliases, liteLocalePlugin, webEditionBoundary } from './scripts/edition-build.mts';
 import { liteBuildFolder } from './scripts/lite-package-core.mts';
+import { coinablePlatformNames } from './scripts/lite-validation.mts';
 import { liteCompatibilityPlugin } from './scripts/lite-compat-build.mts';
 import { CATALOG_PICTURES_MODULE, catalogAtlases, liteBuildPlugin } from './scripts/lite-build-plugin.mts';
 import { artworkBuildPlugin } from './scripts/artwork-build.mts';
@@ -7,8 +8,8 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { transformHomepage } from './scripts/site-html.mts';
 import { STAMP_PATH, resolveBuildInfo, resolveVersion, unstampedMessage } from './scripts/build-info-core.mts';
-import { readFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { basename, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundleReportPlugin } from './scripts/bundle-report-plugin.mts';
 import { catalogInlinePlugin } from './scripts/catalog-inline-plugin.mts';
@@ -92,6 +93,23 @@ export const DEP_SCAN_ENTRIES = ['index.html', 'scripts/internal/**/*.html'];
  * harness Vite caches under tool output stay servable.
  */
 export const SERVE_DENY = ['.env', '.env.*', '*.{crt,pem,key}', '.key', '**/.git/**', `${ROOT}/.claude/**`, `${ROOT}/artifacts/**/node_modules/**`];
+
+/** Where the dependencies really are: a worktree's node_modules is a link to the main checkout's. */
+const DEPENDENCIES = existsSync(`${ROOT}/node_modules`) ? realpathSync(`${ROOT}/node_modules`) : undefined;
+
+/**
+ * The folders the dev server serves from: the root, and where the dependencies really are. A worktree
+ * links the main checkout's node_modules, and a dependency that fetches an asset of its own (the script
+ * engine's wasm) asks for it at that real path, which Vite refuses outside the root.
+ */
+const SERVE_ALLOW = [ROOT, ...(DEPENDENCIES ? [DEPENDENCIES] : [])];
+
+/**
+ * A worktree keeps the dev server's pre-bundled dependencies in a folder of its own. The default sits
+ * inside node_modules, which every worktree shares: a server of another branch rewrites it for its own
+ * imports, and pages of this one then ask for files that are gone.
+ */
+const DEV_CACHE = DEPENDENCIES && DEPENDENCIES !== `${ROOT}/node_modules` ? `${DEPENDENCIES}/.vite-${basename(ROOT)}` : undefined;
 
 const { info: BUILD_INFO, stamped: BUILD_IS_STAMPED } = resolveBuildInfo({ readStamp });
 // The platform a web build is packaged for (PETIT_WEB_HOST), null for the site; it names its deployment.
@@ -232,7 +250,9 @@ export default defineConfig(({ mode, command }) => {
   const webBuild = !lite && command === 'build';
   const moderationFolder = webBuild ? moderationDir() : 'moderation/';
   // Console and debugger statements leave the production bundle here; the Oxc transform has no drop option.
-  const minify = mode !== 'development' ? { compress: { dropConsole: true, dropDebugger: true } } : undefined;
+  // A Lite package may not carry another host's name, so its minifier never coins one for a binding.
+  const mangle = lite ? { mangle: { reserved: coinablePlatformNames(LITE_HOST.id) } } : {};
+  const minify = mode !== 'development' ? { compress: { dropConsole: true, dropDebugger: true }, ...mangle } : undefined;
   // Production must identify a source build; local development can run before its first stamp.
   if (!BUILD_IS_STAMPED) {
     if (command === 'build') throw new Error(unstampedMessage(true));
@@ -276,6 +296,7 @@ export default defineConfig(({ mode, command }) => {
     resolve: {
       alias: lite ? [...LITE_HOST_ALIASES[LITE_HOST.id], ...liteAliases] : [],
     },
+    ...(DEV_CACHE ? { cacheDir: DEV_CACHE } : {}),
     optimizeDeps: {
       entries: DEP_SCAN_ENTRIES,
       // Worker-only imports escape the initial scan; discovering them during inference reloads the page.
@@ -293,7 +314,7 @@ export default defineConfig(({ mode, command }) => {
       // tooling environments, reference media) is unwatched, since a few servers watching the whole
       // tree exhausted the inotify limit. Unwatched files still serve and import.
       watch: { ignored: (path: string) => { const rel = relative(ROOT, path); return rel !== '' && !rel.startsWith('..') && !WATCHED.some((top) => rel === top || rel.startsWith(`${top}/`)); } },
-      fs: { deny: SERVE_DENY },
+      fs: { deny: SERVE_DENY, allow: SERVE_ALLOW },
     },
     define: {
       ...(lite ? { 'import.meta.url': 'document.baseURI' } : {}),

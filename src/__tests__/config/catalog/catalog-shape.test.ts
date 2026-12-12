@@ -13,6 +13,7 @@ import { makeState } from '../../_support/map-state';
 import type { PlacementTrait, StandingSurface } from '../../../core/model/types';
 import { hasTrait } from '../../../core/model/traits';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
+import { SHOP_CURRENCIES } from '../../../config/catalog/shop-currencies';
 import { LOCALES } from '../../../core/model/locale';
 
 /** The fields each trait carries beside `type`, numbers unless typed `:boolean`; `?` marks an
@@ -20,6 +21,7 @@ import { LOCALES } from '../../../core/model/locale';
 const TRAIT_FIELDS: Record<PlacementTrait['type'], readonly string[]> = {
   flat: [], coatingSupport: [], plantable: [], growsOnPlantable: [], terrainBase: [],
   halfStep: [], footprintTurn: [], joinsSameItem: ['sidesOnly:boolean?'],
+  joinsAtEnds: ['item:string'],
   waterSpan: ['min', 'max'],
   heightDrop: ['layers'],
   surfaceCoating: ['layer?'],
@@ -50,10 +52,11 @@ const ENTRY_KEYS = {
   loadValue: true, loadUnknown: true, maxCount: true, ruleTBD: true, disabled: true, rotatable: true,
   artInFootprint: true, placementMode: true, traits: true, strokeConnections: true, strokeCurve: true,
   plant: true, furnishing: true, iconColor: true, footprintColor: true, roadMaterial: true, surfacePrint: true, aliases: true,
-  mainColors: true, gameWords: true,
+  mainColors: true, gameWords: true, shopPrice: true,
 } as const satisfies Record<keyof CatalogEntry, true>;
 
-const PLANT_KEYS = { species: true, colorFamily: true } as const satisfies Record<keyof NonNullable<CatalogEntry['plant']>, true>;
+const PLANT_KEYS = { species: true, colorFamily: true, stage: true } as const satisfies Record<keyof NonNullable<CatalogEntry['plant']>, true>;
+const SHOP_PRICE_KEYS = { amount: true, currency: true, set: true } as const satisfies Record<keyof NonNullable<CatalogEntry['shopPrice']>, true>;
 const FURNISHING_KEYS = { part: true, series: true } as const satisfies Record<keyof NonNullable<CatalogEntry['furnishing']>, true>;
 
 /** The keys of `value` that `allowed` does not name. */
@@ -76,6 +79,11 @@ describe('catalog data', () => {
       if (!Number.isInteger(size)) expect(hasTrait(item, 'halfStep'), 'a half-cell side carries halfStep').toBe(true);
     }
     expect(Number.isFinite(item.loadValue)).toBe(true);
+    if (item.shopPrice !== undefined) {
+      expect(strayKeys(item.shopPrice, Object.keys(SHOP_PRICE_KEYS)), `${item.id} shop price keys`).toEqual([]);
+      expect(Number.isInteger(item.shopPrice.amount) && item.shopPrice.amount > 0, 'a shop price is a positive whole number').toBe(true);
+      expect(SHOP_CURRENCIES.map((c) => c.id), `${item.id} shop currency`).toContain(item.shopPrice.currency);
+    }
     expect(typeof item.rotatable).toBe('boolean');
     expect(['point', 'brush']).toContain(item.placementMode);
     expect(Array.isArray(item.traits)).toBe(true);
@@ -113,5 +121,18 @@ describe('catalog data', () => {
     const state = makeState(40, 40);
     const cmd = placeObjectCommand({ id: 'probe', catalogId: item.id, position: { x: 10, y: 10 }, rotation: 0, elevation: 0 });
     expect(() => traitPlacementRule.validate(cmd, state)).not.toThrow();
+  });
+});
+
+describe('shop prices', () => {
+  it('prices every item of a set alike, since the set is one purchase', () => {
+    const bySet = new Map<string, Set<string>>();
+    for (const { shopPrice } of getKnownItems()) {
+      if (shopPrice?.set === undefined) continue;
+      if (!bySet.has(shopPrice.set)) bySet.set(shopPrice.set, new Set());
+      bySet.get(shopPrice.set)!.add(`${shopPrice.amount} ${shopPrice.currency}`);
+    }
+    expect(bySet.size).toBeGreaterThan(0);
+    for (const [set, prices] of bySet) expect([...prices], `set ${set}`).toHaveLength(1);
   });
 });

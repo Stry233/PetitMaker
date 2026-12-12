@@ -5,6 +5,7 @@
     "en": "Grainharvester's Haystacks",
     "zh": "拾穗麦草垛",
     "ja": "ハーベストの干草",
+    "ko": "이삭 밀짚더미",
     "ru": "Сноп соломы «Сбор урожая»",
     "fr": "Meules de foin du moissonneur",
     "th": "กองฟางข้าวสาลีเก็บเกี่ยวรวงข้าว",
@@ -13,7 +14,7 @@
   "icon": "decoration-grainharvesters-haystacks",
   "width": 2,
   "height": 1,
-  "loadValue": 152.1,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

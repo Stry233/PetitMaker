@@ -14,10 +14,10 @@ import { isRug } from '../../../core/model/traits';
 import { catalogLoadValue, getCatalogItem, getPlaceableWhere } from '../../../state/catalog';
 import { getPlacedObjectSize, surfaceElevationAt } from '../../../state/object-geometry';
 import { placeObjectCommand } from '../../../core/model/command-build';
-import { seriesFor } from '../../../tools/sets';
-import { executeToolCall, TOOL_FACTS, wireSchemas, type AgentToolDeps } from '../../../agent/tools';
+import { seriesFor, SET_KINDS } from '../../../tools/sets';
+import { executeToolCall, roleToolNames, TOOL_FACTS, type AgentToolDeps } from '../../../agent/tools';
 import { gateLevelOf } from '../../../agent/core/tool-facts';
-import { shouldGate } from '../../../agent/core/gates';
+import { shouldGate } from '../../../agent/core/loop/gates';
 import { makeState, setTerrain } from '../../_support/map-state';
 
 const call = (name: string, input: Record<string, unknown>) => ({ id: 't1', name, input });
@@ -50,11 +50,11 @@ describe('place_set', () => {
   spec('ASST-44', 'asks approval as an edit', () => {
     const level = gateLevelOf(TOOL_FACTS, 'place_set', DINING);
     expect(level).toBe('write');
-    expect(shouldGate({ isWrite: level !== 'none', isWide: level === 'wide', oversight: 'strict', allowAll: false })).toBe(true);
+    expect(shouldGate({ isWrite: level !== 'none', isWide: level === 'wide', oversight: 'strict', restApproved: false })).toBe(true);
   });
 
-  spec('ASST-47', 'is offered to the helpers and district leads', () => {
-    for (const seat of [{ subagent: true }, { district: true }] as const) expect(wireSchemas(seat).map((t) => t.name)).toContain('place_set');
+  spec('ASST-47', 'is within reach of the helpers and district leads, called on its own or from a step of several', () => {
+    for (const seat of [{ subagent: true }, { district: true }] as const) expect(roleToolNames(seat)).toContain('place_set');
   });
 
   spec('ASST-44', 'lays the set as one undo step of ordinary objects, as if placed one by one', async () => {
@@ -200,6 +200,41 @@ describe('place_set', () => {
     for (const s of fits) expect(done.content).toContain(s);
   });
 
+  spec('ASST-42', 'draws every piece its series has from that series, fills the rest with plain pieces and names the series', async () => {
+    const { state, deps } = world();
+    const done = await executeToolCall(call('place_set', DINING), deps);
+    expect(done.isError, done.content).toBe(false);
+    const drawn = [...new Set(objects(state).map(seriesOf).filter((s) => s !== undefined))];
+    expect(drawn, done.content).toHaveLength(1);
+    expect(done.content).toContain(`Its series: ${drawn[0]}`);
+  });
+
+  spec('ASST-43', 'lays a set given no series in the series of the furniture of its kind of place standing near it', async () => {
+    const big = (): ReturnType<typeof world> => {
+      const state = makeState(60, 40);
+      const exec = createExecutor(state, createDefaultRegistry());
+      return { state, exec, deps: { getState: () => state, getExecutor: () => exec, getRegion: () => [] } };
+    };
+    const named = (content: string): string | undefined => /Its series: ([\w-]+)/.exec(content)?.[1];
+    const first = big();
+    const dining = await executeToolCall(call('place_set', DINING), first.deps);
+    const series = named(dining.content)!;
+    expect(series, dining.content).toBeDefined();
+    const NEAR = { x1: 4, y1: 14, x2: 40, y2: 36, facing: 'south', theme: 'cafe' };
+    // A kind of set whose core the dining set's series holds, which laid alone draws another series.
+    const alone = await Promise.all(SET_KINDS.filter((k) => k !== 'dining' && seriesFor(k, ['cafe']).includes(series))
+      .map(async (kind) => ({ kind, drawn: named((await executeToolCall(call('place_set', { ...NEAR, kind }), big().deps)).content) })));
+    const other = alone.find((a) => a.drawn !== undefined && a.drawn !== series);
+    expect(other, JSON.stringify(alone)).toBeDefined();
+    const before = new Set(objects(first.state).map((o) => o.id));
+    const beside = await executeToolCall(call('place_set', { ...NEAR, kind: other!.kind }), first.deps);
+    expect(beside.isError, beside.content).toBe(false);
+    expect(named(beside.content)).toBe(series);
+    const laid = objects(first.state).filter((o) => !before.has(o.id) && seriesOf(o) !== undefined);
+    expect(laid.length).toBeGreaterThan(0);
+    for (const o of laid) expect(seriesOf(o), o.catalogId).toBe(series);
+  });
+
   spec('ASST-42', 'refuses a series that cannot hold the set, naming the series that can', async () => {
     const fits = seriesFor('dining', ['cafe']);
     const outside = FURNITURE_SERIES.find((s) => !fits.includes(s.id))!;
@@ -214,17 +249,17 @@ describe('place_set', () => {
     }
   });
 
-  spec('ASST-42', 'lays a smaller version where the frame cannot hold the whole set, and counts the pieces it left out', async () => {
+  spec('ASST-42', 'lays a smaller version where the frame cannot hold the whole set and cannot grow to it, and counts the pieces it left out', async () => {
     const { state, exec, deps } = world();
     const whole = await executeToolCall(call('place_set', DINING), deps);
     expect(whole.isError, whole.content).toBe(false);
     const all = objects(state);
     exec.undo();
-    // The frame of the core alone: the table and its chairs in a row, one cell deep.
+    // The frame of the core alone, the table and its chairs in a row, on the map's last row so it cannot grow.
     const row = all.filter(isCore);
     const x1 = Math.floor(Math.min(...row.map((o) => o.position.x)));
     const x2 = Math.ceil(Math.max(...row.map((o) => o.position.x + getCatalogItem(o.catalogId)!.width))) - 1;
-    const done = await executeToolCall(call('place_set', { ...DINING, x1, y1: 4, x2, y2: 5 }), deps);
+    const done = await executeToolCall(call('place_set', { ...DINING, x1, y1: 23, x2, y2: 23 }), deps);
     expect(done.isError, done.content).toBe(false);
     expect(objects(state).length).toBeLessThan(all.length);
     const left = /Left out: ([^.\n]+)\./.exec(done.content)?.[1];
@@ -304,10 +339,10 @@ describe('place_set', () => {
     expect(exec.historyDepth()).toBe(depth);
   });
 
-  spec('ASST-42', 'refuses a frame too small for its core without touching the map', async () => {
+  spec('ASST-42', 'refuses a frame too small for its core that cannot grow to the set, without touching the map', async () => {
     const { state, exec, deps } = world();
     const depth = exec.historyDepth();
-    const done = await executeToolCall(call('place_set', { ...DINING, x1: 4, y1: 4, x2: 4, y2: 4 }), deps);
+    const done = await executeToolCall(call('place_set', { ...DINING, x1: 39, y1: 23, x2: 39, y2: 23 }), deps);
     expect(done.isError).toBe(true);
     expect(done.content).toMatch(/needs at least \d+ by \d+ cells/);
     expect(objects(state)).toHaveLength(0);

@@ -5,6 +5,7 @@
     "en": "Silver Daikabutomaru Statue",
     "zh": "银大兜丸像",
     "ja": "銀のオオカブト丸像",
+    "ko": "은제 오오카부토마루 조각상",
     "ru": "Серебряная статуя Дайкабутомару",
     "fr": "Statue de daikabutomaru argentée",
     "th": "รูปปั้นไดคาบุโตะมารุเงิน",
@@ -13,7 +14,7 @@
   "icon": "decoration-silver-daikabutomaru-statue",
   "width": 1,
   "height": 1,
-  "loadValue": 192,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

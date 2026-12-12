@@ -4,7 +4,8 @@
   "name": {
     "en": "Greenhouse Heat Lamp",
     "zh": "温室暖灯",
-    "ja": "温室の暖かなランプ",
+    "ja": "温室の保温ランプ",
+    "ko": "온실 보온등",
     "ru": "Лампа для теплицы",
     "fr": "Lampe chauffante de serre",
     "th": "โคมไฟโรงเรือน",
@@ -43,6 +44,13 @@
   "furnishing": {
     "part": "table-lamp",
     "series": "greenhouse"
+  },
+  "aliases": [
+    "温室の暖かなランプ"
+  ],
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

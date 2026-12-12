@@ -5,6 +5,7 @@
     "en": "Wavesong House (Nerina)",
     "zh": "澜音小屋（纳蕾娜）",
     "ja": "波音の家（ネレイナ）",
+    "ko": "파도 소리 오두막 (네리나)",
     "ru": "Дом шумящих волн (Нерина)",
     "th": "กระท่อมเสียงคลื่น (เนริน่า)",
     "id": "Wavesong House (Nerina)",
@@ -15,8 +16,8 @@
     "blue"
   ],
   "icon": "building-wave-cabin",
-  "width": 5,
-  "height": 4,
+  "width": 4,
+  "height": 5,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,

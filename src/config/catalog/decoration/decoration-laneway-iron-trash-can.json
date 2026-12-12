@@ -5,6 +5,7 @@
     "en": "Laneway Iron Trash Can",
     "zh": "街巷铁垃圾桶",
     "ja": "街頭の鉄製ゴミ箱",
+    "ko": "골목길 철제 쓰레기통",
     "ru": "Уличный железный мусорный бак",
     "fr": "Poubelle en fer rue urbaine",
     "th": "ถังขยะเหล็กรายทาง",
@@ -13,7 +14,7 @@
   "icon": "decoration-laneway-iron-trash-can",
   "width": 1,
   "height": 1,
-  "loadValue": 144.6,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "bin",
     "series": "laneway"
+  },
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "grey"

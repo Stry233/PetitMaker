@@ -4,7 +4,8 @@
   "name": {
     "en": "Greenhouse Growing Bench",
     "zh": "温室育苗架",
-    "ja": "温室の育苗棚",
+    "ja": "温室の育苗スタンド",
+    "ko": "온실 모종 선반",
     "ru": "Тепличный стеллаж для рассады",
     "fr": "Banc de culture de serre",
     "th": "ชั้นวางเพาะต้นกล้าโรงเรือน",
@@ -36,6 +37,13 @@
   "furnishing": {
     "part": "farm",
     "series": "greenhouse"
+  },
+  "aliases": [
+    "温室の育苗棚"
+  ],
+  "shopPrice": {
+    "amount": 500,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

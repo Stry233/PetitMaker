@@ -2,6 +2,7 @@ import { viewportRect } from '../../platform/device/viewport-space';
 import { useEffect, useRef, useState } from 'react';
 import { motion, type Transition } from 'framer-motion';
 import { useEditorStore } from '../../state/store';
+import { useT } from '../../i18n/context';
 import { MapRenderer } from './scene/map-renderer';
 import { useWasdPan } from '../interaction/use-view-shortcuts';
 import { usePointerInteraction } from '../interaction/use-pointer-interaction';
@@ -33,6 +34,7 @@ export function PixiCanvas({ reveal }: { reveal: Transition }) {
 function Canvas2D({ reveal, onUnrecoverableLoss }: { reveal: Transition; onUnrecoverableLoss: () => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const rendererRef = useRef<MapRenderer | null>(null);
+  const t = useT();
 
   // The held-key pan, independent of the pointer-gesture machine below; the one-shot shortcuts
   // are ui/shell/use-editor-shortcuts.ts.
@@ -122,6 +124,9 @@ function Canvas2D({ reveal, onUnrecoverableLoss }: { reveal: Transition; onUnrec
     <motion.div
       ref={containerRef}
       {...mapHostAttr}
+      // The canvas has no content a reader can enter, so the host is one named image.
+      role="img"
+      aria-label={t('a11y.map')}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={reveal}

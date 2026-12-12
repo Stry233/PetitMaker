@@ -114,6 +114,8 @@ interface AsideStep {
   readonly at: number;
   readonly before: unknown;
   readonly after: unknown;
+  /** The source the step was recorded under, kept as undo and redo carry it across. */
+  readonly source: SourceContext;
 }
 
 /** The aside around one map entry: `before` as the entry was recorded or last redone, `after` as it
@@ -138,6 +140,11 @@ export interface RefusalHold {
   release(): void;
   /** Close the hold, reporting nothing it kept. */
   discard(): void;
+}
+
+/** Whether two steps have one author: the same kind of source, the same tool and piece of work, and for a model's write the same call. */
+function sameAuthor(a: SourceContext | undefined, b: SourceContext | undefined): boolean {
+  return a === b || (a?.source === b?.source && a?.tool === b?.tool && a?.work === b?.work && a?.ai?.toolCallId === b?.ai?.toolCallId);
 }
 
 /**
@@ -165,8 +172,14 @@ export class CommandExecutor {
    *  its stack's length (`settleAsides`); a redo step's `at` counts the redo entries below it. */
   private undoAsides: AsideStep[] = [];
   private redoAsides: AsideStep[] = [];
+  /** The undo that took each entry off the history last, by its count (`takeOf`). */
+  private readonly takes = new WeakMap<HistoryEntry, number>();
+  private taken = 0;
   /** The aside around each map entry recorded while one was attached. */
   private readonly spans = new WeakMap<HistoryEntry, AsideSpan>();
+  /** The source each map entry was recorded under: whose step it is, for as long as it is in the
+   *  history. Kept beside the entries, whose saved shape it leaves alone. */
+  private readonly sources = new WeakMap<HistoryEntry, SourceContext>();
   /** The marks this executor took; a mark from another map's executor is not one of them. */
   private readonly marks = new WeakSet<HistoryMark>();
   /** Counts the histories `returnTo` restored. A stroke begun under an earlier count is over: the
@@ -175,6 +188,9 @@ export class CommandExecutor {
   /** Silenced runs in progress; while any is, rejected commands emit no validation-failed (no error
    *  toast). A count, so async runs that overlap and settle in any order restore it exactly. */
   private silentRuns = 0;
+  /** The awaiting transactions under way, and the answers to whether a gesture is (`watchGesture`). */
+  private awaiting = 0;
+  private readonly gestures = new Set<() => boolean>();
   /** The refusals each open hold keeps, innermost last; a refusal goes to the innermost. */
   private refusalHolds: Refusal[][] = [];
   /** The objects the open stroke took off the map, by id; cleared when it commits, rolls back or
@@ -272,22 +288,46 @@ export class CommandExecutor {
   }
 
   /** `transaction` for a body that awaits; the source and silence hold until it settles. Object
-   *  changes are not held across its awaits, so the map shows its progress. */
+   *  changes are not held across its awaits, so the map shows its progress. Its stroke is held
+   *  open while it awaits (`heldOpen`). */
   async transactionAsync<T>(opts: TransactionOptions, body: (tx: Stroke) => Promise<T>): Promise<T> {
     const start = this.undoStack.length;
     const returns = this.returns;
     const tx = this.beginStroke();
     if (opts.source) this.pushSource(opts.source);
     if (opts.silent) this.silentRuns++;
+    this.awaiting++;
     try {
       return await body(tx);
     } catch (err) {
       if (returns === this.returns) this.rollbackAfterThrow(start);
       throw err;
     } finally {
+      this.awaiting--;
       if (opts.silent) this.silentRuns--;
       if (opts.source) this.popSource();
     }
+  }
+
+  /**
+   * Registers `under`, which answers whether a gesture that records as it goes is under way: a press
+   * not yet released or cancelled, or a release whose commands are still being built. Returns the
+   * unregister.
+   */
+  watchGesture(under: () => boolean): () => void {
+    this.gestures.add(under);
+    return () => { this.gestures.delete(under); };
+  }
+
+  /**
+   * Whether a stroke is held open while time passes: a transaction that awaits, or a gesture under
+   * way. Its commit, rollback and fold reach every entry recorded since it opened, so an author that
+   * is not its own records nothing, and takes nothing back, until it closes.
+   */
+  heldOpen(): boolean {
+    if (this.awaiting > 0) return true;
+    for (const under of this.gestures) if (under()) return true;
+    return false;
   }
 
   /** A rollback that itself throws is logged, so the body's own error is the one that propagates. */
@@ -385,6 +425,7 @@ export class CommandExecutor {
       writeGroups(this.state, groups);
     }
     this.undoStack.push(entry);
+    this.sources.set(entry, this.provenance.currentSource());
     if (this.aside) this.spans.set(entry, { before: this.aside.read(), after: undefined });
     this.clearRedo();
 
@@ -509,14 +550,43 @@ export class CommandExecutor {
   }
 
   /**
-   * Merge undoStack entries [start, top) into one: earliest `before` + latest `after` per
-   * cell for terrain, plus the net object add/removes (objectOps) so grouped object
+   * Fold undoStack entries [start, top) into one step per author: earliest `before` + latest `after`
+   * per cell for terrain, plus the net object add/removes (objectOps) so grouped object
    * placements/removals undo/redo together. `Stroke.collapse` lets tools fold follow-up commands
    * into the user-visible step they belong to.
+   *
+   * Entries of different authors (`sameAuthor`) are never folded together: a step has one author, so
+   * where another author's entry stands among a stroke's own (it landed while the stroke was open),
+   * each run of one author becomes a step of its own, in the order they were recorded.
    */
   private collapseHistory(start: number): void {
     if (this.undoStack.length - start <= 1) return;
     const group = this.undoStack.splice(start);
+    const runs: HistoryEntry[][] = [];
+    for (const entry of group) {
+      const run = runs[runs.length - 1];
+      if (run && sameAuthor(this.sources.get(run[0]!), this.sources.get(entry))) run.push(entry);
+      else runs.push([entry]);
+    }
+    // Where each run began among the group's entries, for the steps beside the map recorded between them.
+    const begins: number[] = [];
+    let at = start;
+    for (const run of runs) {
+      begins.push(at);
+      at += run.length;
+      this.undoStack.push(run.length > 1 ? this.merged(run) : run[0]!);
+    }
+    // A step beside the map stands above the folded step its place fell in.
+    if (this.undoAsides.some((step) => step.at > start)) {
+      this.undoAsides = this.undoAsides.map((step) => (step.at > start ? { ...step, at: start + begins.filter((begin) => begin < step.at).length } : step));
+    }
+    this.settleAsides();
+    // The map is unchanged, so no cells-changed follows; whatever keeps the history (the autosave) hears this.
+    this.emitHistoryChanged();
+  }
+
+  /** One entry for a run of entries recorded under one source, oldest first. */
+  private merged(group: readonly HistoryEntry[]): HistoryEntry {
     const firstBefore = new Map<string, CellSnapshot>();
     const lastAfter = new Map<string, CellSnapshot>();
     const added = new Map<string, PlacedObject>();
@@ -554,12 +624,11 @@ export class CommandExecutor {
         ? { groups: { before: grouped[0]!.groups!.before, after: grouped[grouped.length - 1]!.groups!.after } }
         : {}),
     };
-    this.undoStack.push(merged);
+    const source = this.sources.get(group[0]!);
+    if (source) this.sources.set(merged, source);
     const span = this.spans.get(group[0]!);
     if (span) this.spans.set(merged, { before: span.before, after: undefined });
-    this.settleAsides();
-    // The map is unchanged, so no cells-changed follows; whatever keeps the history (the autosave) hears this.
-    this.emitHistoryChanged();
+    return merged;
   }
 
   /**
@@ -576,7 +645,7 @@ export class CommandExecutor {
     const top = this.topAside(this.undoAsides, this.undoStack.length);
     if (top && port) {
       this.undoAsides.pop();
-      this.redoAsides.push({ at: this.redoStack.length, before: top.before, after: above });
+      this.redoAsides.push({ at: this.redoStack.length, before: top.before, after: above, source: top.source });
       port.write(top.before);
       this.emitHistoryChanged();
       return true;
@@ -594,12 +663,13 @@ export class CommandExecutor {
         // Aside steps between two entries one undo reverts go to redo with them, in order.
         for (let step = this.topAside(this.undoAsides, this.undoStack.length); step; step = this.topAside(this.undoAsides, this.undoStack.length)) {
           this.undoAsides.pop();
-          this.redoAsides.push({ at: this.redoStack.length, before: step.before, after: above });
+          this.redoAsides.push({ at: this.redoStack.length, before: step.before, after: above, source: step.source });
           above = step.before;
         }
         const entry = this.undoStack.pop()!;
         reverted.push(entry);
         affectedCoords.push(...this.revertEntry(entry));
+        this.takes.set(entry, ++this.taken);
         this.redoStack.push(entry);
         const span = this.spans.get(entry);
         if (span) { span.after = above; above = span.before; }
@@ -627,7 +697,7 @@ export class CommandExecutor {
     const top = this.topAside(this.redoAsides, this.redoStack.length);
     if (top && port) {
       this.redoAsides.pop();
-      this.undoAsides.push({ at: this.undoStack.length, before: below, after: top.after });
+      this.undoAsides.push({ at: this.undoStack.length, before: below, after: top.after, source: top.source });
       port.write(top.after);
       this.emitHistoryChanged();
       return true;
@@ -643,7 +713,7 @@ export class CommandExecutor {
       while (this.redoStack.length > 0) {
         for (let step = this.topAside(this.redoAsides, this.redoStack.length); step; step = this.topAside(this.redoAsides, this.redoStack.length)) {
           this.redoAsides.pop();
-          this.undoAsides.push({ at: this.undoStack.length, before: below, after: step.after });
+          this.undoAsides.push({ at: this.undoStack.length, before: below, after: step.after, source: step.source });
           below = step.after;
         }
         const entry = this.redoStack.pop()!;
@@ -687,6 +757,7 @@ export class CommandExecutor {
     const coords: MacroCoord[] = [];
     this.objectChanges.hold(() => { coords.push(...this.reapplyEntry(inverse)); });
     this.undoStack.push(inverse);
+    this.sources.set(inverse, this.provenance.currentSource());
     this.clearRedo();
     const cells = restoredCells(coords);
     this.eventBus.emit('cells-changed', { cells });
@@ -702,6 +773,20 @@ export class CommandExecutor {
     const depth = this.undoStack.length;
     while (depth > 0 && this.undoStack.length >= depth && this.undo()) { /* aside steps first */ }
     return this.undoStack.length < depth;
+  }
+
+  /**
+   * Takes the newest map entry back as `undoEdit` does and forgets it, so no redo repeats it. False,
+   * with the history as it was, when there is none or that undo would take more than the one entry.
+   */
+  discardEdit(): boolean {
+    const depth = this.undoStack.length, redo = this.redoStack.length, asides = this.redoAsides.length;
+    if (!this.undoEdit()) return false;
+    if (this.undoStack.length < depth - 1) { this.redoEdit(); return false; }
+    this.redoStack.length = redo;
+    this.redoAsides.length = asides;
+    this.emitHistoryChanged();
+    return true;
   }
 
   /** Mirrors `undoEdit`. */
@@ -727,7 +812,7 @@ export class CommandExecutor {
     if (!port) return;
     const after = port.read();
     if (port.same(before, after)) return;
-    this.undoAsides.push({ at: this.undoStack.length, before, after });
+    this.undoAsides.push({ at: this.undoStack.length, before, after, source: this.provenance.currentSource() });
     this.clearRedo();
     this.emitHistoryChanged();
   }
@@ -854,9 +939,44 @@ export class CommandExecutor {
   historyDepth(): number { return this.undoStack.length; }
   getRegistry(): RuleDispatcher { return this.registry; }
 
+  /** The source `entry` was recorded under: whose step it is. Undefined for an entry this executor
+   *  did not record, as one a saved history brought. */
+  sourceOf(entry: HistoryEntry): SourceContext | undefined {
+    return this.sources.get(entry);
+  }
+
+  /**
+   * How many map entries on top of the undo history are `own`, each with every step beside the map
+   * that stands above it: as far back as `undoEdit` can go and take back nothing recorded under a
+   * source `own` refuses. `beside` tells `own` a step beside the map from a map entry.
+   */
+  ownOnTop(own: (source: SourceContext | undefined, beside: boolean) => boolean): number {
+    let asides = this.undoAsides.length;
+    let n = 0;
+    for (let i = this.undoStack.length - 1; i >= 0; i--, n++) {
+      // Undoing entry `i` first takes the steps beside the map that stand above it.
+      for (; asides > 0 && this.undoAsides[asides - 1]!.at > i; asides--) if (!own(this.undoAsides[asides - 1]!.source, true)) return n;
+      if (!own(this.sources.get(this.undoStack[i]!), false)) return n;
+    }
+    return n;
+  }
+
   /** The whole undo history, oldest first, as a copy. */
   getUndoEntries(): HistoryEntry[] {
     return this.undoStack.slice();
+  }
+
+  /** The entries an undo took off the history that a redo would bring back, the next to return last, as a copy. */
+  getRedoEntries(): HistoryEntry[] {
+    return this.redoStack.slice();
+  }
+
+  /**
+   * Which undo took `entry` off the history last: a number no other undo of this executor shares, so two reads that agree
+   * name one take-back and a caller can tell the undo it made from one made since. Undefined for an entry never undone.
+   */
+  takeOf(entry: HistoryEntry): number | undefined {
+    return this.takes.get(entry);
   }
 
   /**

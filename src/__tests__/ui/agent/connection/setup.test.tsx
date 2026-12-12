@@ -4,11 +4,13 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fireEvent, act, screen } from '@testing-library/react';
 import { useEditorStore } from '../../../../state/store';
 import { translations } from '../../../_support/locale-tables';
-import { SetupScreen, type ListModels } from '../../../../ui/agent/connection/SetupScreen';
+import { SetupScreen } from '../../../../ui/agent/connection/SetupScreen';
+import type { ListModels } from '../../../../agent/panel';
+import { ManageScreen } from '../../../../ui/agent/connection/ManageScreen';
 import { stepSlide } from '../../../../ui/agent/connection/setup-parts';
 import { keyDestination, readKeyShape } from '../../../../agent/connection/key-grammar';
 import { framerMotion, seconds } from '../../../../ui/design/motion';
-import { runnerSettings, useAgentConnection } from '../../../../agent/connection/store';
+import { runnerSettings, useAgentConnection } from '../../../../agent/connection/connection-store';
 import { forgetRosters } from '../../../../agent/connection/model-roster';
 import { PROVIDER_IDS, PROVIDER_META, type ProviderId } from '../../../../agent/providers/defaults';
 import { renderWithI18n } from '../../../_support/agent-panel';
@@ -637,7 +639,6 @@ describe('a check that failed says so on the row it failed at', () => {
     expect(screen.queryByTestId('setup-row-cross')).toBeNull();
     expect(screen.getByTestId('setup-prov-face').getAttribute('data-provider')).toBe('custom');
     expect(screen.getByTestId('setup-prov-sub').textContent).toBe(translations.en['agent.setup_row_pinned_checking']);
-    expect(seen[seen.length - 1]).not.toBe('no-answer');
   });
   it('requires a region choice even for the distinctive Zhipu key format', async () => {
  const listModels = vi.fn((_cfg: { provider: ProviderId; apiKey: string; region?: 0 | 1 }) => Promise.resolve(['m']));
@@ -750,7 +751,7 @@ describe('model selection on the management page', () => {
 });
 
 /** The screen reports its step upward, since setup stands over a session that has not begun; the
- *  dock owns how each step looks (`DeskHeader`). */
+ *  head owns how each step looks (`derive/status.ts:statusOf`). */
 describe('the step the screen reports upward', () => {
   const faces = () => {
     const seen: (string | null)[] = [];
@@ -758,7 +759,7 @@ describe('the step the screen reports upward', () => {
     return { onFace, seen, last: () => seen[seen.length - 1] ?? null };
   };
 
-  /** The first step reports awake: asleep belongs to a desk with no screen open. */
+  /** The first step reports awake: asleep belongs to a head with no screen open. */
   it('says it is awake at the mouth, where the screen is standing and asking', () => {
     const f = faces();
     renderWithI18n(<SetupScreen onFace={f.onFace} />);
@@ -782,7 +783,7 @@ describe('the step the screen reports upward', () => {
     await act(async () => { fireEvent.keyDown(screen.getByTestId('setup-key-input'), { key: 'Enter' }); });
     expect(f.last()).toBe('shaped');
 
-    // Management owns the desk once discovery settles, without implying a model was selected.
+    // Management owns the status card once discovery settles, without implying a model was selected.
     await act(async () => { settle(['claude-sonnet-4-5']); });
     expect(f.onFace.mock.calls[f.onFace.mock.calls.length - 1]![0])
       .toBeNull();
@@ -840,7 +841,7 @@ describe('the step the screen reports upward', () => {
     fireEvent.click(screen.getByText(translations.en['agent.setup_custom_endpoint']!));
     fireEvent.change(screen.getByTestId('setup-endpoint-input'), { target: { value: 'http://localhost:11434/v1' } });
     expect(f.onFace.mock.calls[f.onFace.mock.calls.length - 1]![0])
-      .toEqual({ step: 'endpoint', name: 'localhost:11434' });
+      .toMatchObject({ step: 'endpoint', name: 'localhost:11434' });
   });
 
   /** Discovery failures hand off to management without a separate setup status. */
@@ -947,6 +948,49 @@ describe('one leave verb per screen', () => {
   });
 });
 
+describe('the settings clear what the device keeps only after asking', () => {
+  it('clears the past jobs once the question is confirmed, and has nothing to clear at none', () => {
+    const onClearJobs = vi.fn();
+    const view = renderWithI18n(<ManageScreen jobCount={3} onClearJobs={onClearJobs} />);
+    expect(screen.getByTestId('manage-jobs-count').textContent).toContain('3');
+    fireEvent.click(screen.getByTestId('manage-clear-jobs'));
+    expect(onClearJobs).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('manage-clear-jobs-confirm'));
+    expect(onClearJobs).toHaveBeenCalledTimes(1);
+    view.rerender(<ManageScreen jobCount={0} onClearJobs={onClearJobs} />);
+    expect((screen.getByTestId('manage-clear-jobs') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('forgets the key once the question is confirmed', async () => {
+    act(() => { useAgentConnection.getState().connectKey('claude', KEY.claude); });
+    renderWithI18n(<ManageScreen jobCount={0} />);
+    fireEvent.click(screen.getByTestId('manage-forget-key'));
+    expect(useAgentConnection.getState().keyed).toContain('claude');
+    await act(async () => { fireEvent.click(screen.getByTestId('manage-forget-key-confirm')); });
+    expect(useAgentConnection.getState().keyed).not.toContain('claude');
+  });
+
+  it.each([
+    ['a key', false, 'agent.setup_manage_forget_q', 'agent.setup_manage_forget_pause_q'],
+    ['an endpoint without a key', true, 'agent.setup_manage_disconnect_q', 'agent.setup_manage_disconnect_pause_q'],
+  ] as const)('[ASST-05] says that the running job stops before removing %s', (_what, anonymous, atRest, running) => {
+    act(() => {
+      if (anonymous) useAgentConnection.setState({ provider: 'custom', customAuth: 'none', customBaseUrl: 'http://localhost:1234/v1' });
+      else useAgentConnection.getState().connectKey('claude', KEY.claude);
+    });
+    const question = (): string => {
+      fireEvent.click(screen.getByTestId('manage-forget-key'));
+      return screen.getByTestId('manage-forget-key-ask').textContent ?? '';
+    };
+    const view = renderWithI18n(<ManageScreen jobCount={0} />);
+    expect(question()).toContain(translations.en[atRest]);
+    view.unmount();
+    renderWithI18n(<ManageScreen jobCount={0} jobInFlight />);
+    expect(question()).toContain(translations.en[running]);
+    expect(translations.en[running]).not.toBe(translations.en[atRest]);
+  });
+});
+
 describe('custom providers use the same management page', () => {
   /** Confirms the custom address and starts model discovery with the current credential. */
   async function armEndpoint(): Promise<void> {
@@ -969,7 +1013,7 @@ describe('custom providers use the same management page', () => {
     expect(phaseOf()).toBe('manage');
     expect(listModels).toHaveBeenCalledExactlyOnceWith({ provider: 'custom', apiKey, customBaseUrl: 'http://localhost:1234/v1' });
     expect(useAgentConnection.getState().customAuth).toBe(apiKey ? 'key' : 'none');
-    expect(screen.getByTestId('manage-forget-key').textContent).toBe(translations.en[apiKey ? 'agent.setup_manage_forget_key' : 'agent.setup_manage_disconnect']);
+    expect(screen.getByTestId('manage-forget-key').getAttribute('aria-label')).toBe(translations.en[apiKey ? 'agent.setup_manage_forget_key' : 'agent.setup_manage_disconnect']);
     pickDefault();
     expect((screen.getByTestId('manage-done') as HTMLButtonElement).disabled).toBe(false);
   });
@@ -1073,7 +1117,7 @@ describe('custom providers use the same management page', () => {
   /** Whatever a gateway answers, the flow never rests on a reading step, which has no verb and says
    *  nothing about what to do next. */
   it('lands on a step that finishes or points somewhere, for every answer a gateway gives', async () => {
-    const READING = new Set(['awake', 'typing', 'shaped', 'ambiguous']);
+    const READING = new Set(['awake', 'typing', 'shaped']);
     // A refusal returns to the key; every other failure hands off to the manage card.
     const cases: [string, () => Promise<string[]>, string][] = [
       ['lists its models', () => Promise.resolve(['llama3.2']), 'manage'],

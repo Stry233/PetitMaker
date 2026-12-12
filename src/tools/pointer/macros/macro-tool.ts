@@ -70,6 +70,7 @@ export class MacroTool implements Tool<GridId, MacroToolContext> {
   }
   cancelPending(ctx: MacroToolContext): boolean { const sprayed = this.mountain.cancel(ctx); return this.drag.cancel(ctx) || sprayed; }
   hasPending(): boolean { return this.drag.hasPending() || this.mountain.hasPending(); }
+  building(): boolean { return this.drag.building() || this.mountain.hasPending() || this.planting.building(); }
   onActivate(): void { this.seed = 1; }
   onDeactivate(ctx: MacroToolContext): void { this.planting.finish(); this.drag.cancel(ctx); this.mountain.cancel(ctx); this.planting.clearGhost(ctx); }
   onPointerCancel(ctx: MacroToolContext): void {

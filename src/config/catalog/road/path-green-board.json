@@ -6,6 +6,7 @@
     "en": "Green Board Path",
     "zh": "绿色棋格路",
     "ja": "緑ボードの道",
+    "ko": "그린보드 길",
     "ru": "Зелёная клетчатая дорога",
     "th": "ทางเดินตารางหมากรุกสีเขียว",
     "id": "Green Board Path",
@@ -36,5 +37,9 @@
       }
     },
     "layers": []
+  },
+  "shopPrice": {
+    "amount": 1000,
+    "currency": "dough"
   }
 }

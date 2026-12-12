@@ -307,6 +307,11 @@ const TRAIT_VALIDATORS: { [K in PlacementTrait['type']]: TraitEntry<K> } = {
     description: 'Joins fences of the same item on its eight neighbouring cells on the same layer, drawn as one continuous fence in 3D; never stored. With `sidesOnly` it joins only the four cells along its sides, never a diagonal one.',
     validate: passive,
   },
+  // Read by `state/fence-joins.ts`, beside `joinsSameItem`.
+  joinsAtEnds: {
+    description: 'A fixed piece of the run of `item`\'s fences, such as a gate set in a wall. It is a member of that fence\'s join family and joins at the two ends of its length alone: a member in line just past an end, on the same layer, joins it there, and in 3D both run on to meet. Never stored.',
+    validate: passive,
+  },
   // Read by the planet session (editor/operations/planet-session).
   footprintTurn: {
     description: 'Turns as a whole footprint about its centre, width and height swapping, while the map it stands on is being shaped as a planet.',

@@ -16,6 +16,7 @@ export const TOOL_NAMES = [
   'view_map',
   'evaluate_map',
   PROTOCOL.plan,
+  PROTOCOL.ask,
   'list_app_actions',
   'run_app_action',
   PROTOCOL.reply,
@@ -47,6 +48,7 @@ export const TOOL_NAMES = [
   'list_skills',
   'load_skill',
   PROTOCOL.delegate,
+  'run_script',
   'undo',
   'redo',
 ] as const;

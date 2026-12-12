@@ -3,33 +3,53 @@
  * the tool facts the approval gate reads, the helper surface and dispatch all read `TOOLS`, so a tool
  * cannot be offered without a handler, run without a schema, or edit the map without passing the gate.
  */
-import { getAnnotationsTool, removeAnnotationTool, setAnnotationTool } from './annotations';
-import { listAppActionsTool, runAppActionTool } from './app-actions';
+import { getAnnotationsTool, removeAnnotationTool, setAnnotationTool } from './defs/annotations';
+import { listAppActionsTool, runAppActionTool } from './defs/app-actions';
 import { argError } from './feedback';
-import { copyAreaTool, mirrorAreaTool, replaceObjectsTool } from './pattern';
-import { placeSetTool } from './furnish';
-import { checkBuildTool } from './check';
-import { raisePlatformTool } from './platform';
-import { layRouteTool } from './route';
-import { drawAreaTool } from './draw';
+import { copyAreaTool, mirrorAreaTool, replaceObjectsTool } from './defs/pattern';
+import { placeSetTool } from './defs/furnish';
+import { checkBuildTool } from './defs/check';
+import { raisePlatformTool } from './defs/raise-platform';
+import { layRouteTool } from './defs/route';
+import { drawAreaTool } from './defs/draw';
+import { scriptTool } from './script/run';
+import type { ScriptSession } from './deps';
 import {
-  delegateTaskTool, listSkillsTool, loadSkillTool, redoTool, suggestReplyTool, undoTool, updatePlanTool,
-} from './harness';
-import { toolCrashed, unknownTool } from '../core/nudges';
+  askUserTool, delegateTaskTool, listSkillsTool, loadSkillTool, redoTool, suggestReplyTool, undoTool, updatePlanTool,
+} from './defs/job';
+import { toolCrashed, unknownTool } from '../core/loop/nudges';
 import { loopNoteResult } from '../core/tool-result';
 import type { GuideTools, ToolFacts } from '../core/tool-facts';
 import type { AgentToolDeps } from './deps';
 import { callFootprint } from './geometry';
 import {
   evaluateMapTool, findSpeckleTool, getCatalogItemTool, getObjectsTool, getSelectionTool, inspectRegionTool, viewMapTool,
-} from './inspect';
+} from './defs/inspect';
 import { TOOL_NAMES, type ToolName } from './names';
-import { buildRoadTool, placeObjectTool, removeObjectTool, rotateObjectTool, scatterObjectsTool } from './objects';
+import { buildRoadTool, placeObjectTool, removeObjectTool, rotateObjectTool, scatterObjectsTool } from './defs/objects';
 import { checkArgs, toJsonSchema, type Shape } from './schema';
-import { findBridgeSitesTool, findFlatAreasTool, findRampSitesTool } from './search';
+import { findBridgeSitesTool, findFlatAreasTool, findRampSitesTool } from './defs/search';
 import type { ToolCall, ToolOutcome, ToolResult, ToolSchema, ToolSpec } from './spec';
-import { clearAreaTool, eraseTerrainTool, paintTerrainTool, trimCornerTool } from './terrain';
-import { carveRiverTool, sculptTerraceTool, sculptWallTool, sinkPoolTool } from './terraform';
+import { freeToWrite, heldResult, historyChange } from './stroke';
+import { clearAreaTool, eraseTerrainTool, paintTerrainTool, trimCornerTool } from './defs/terrain';
+import { carveRiverTool, sculptTerraceTool, sculptWallTool, sinkPoolTool } from './defs/terraform';
+
+/** run_script over this registry: its nested calls are this module's own dispatch. */
+const runScriptTool = scriptTool({
+  run: (call, deps) => executeToolCall(call, deps),
+  schema: (name) => {
+    const spec = toolSpec(name);
+    return spec?.run && name !== 'run_script' ? { description: spec.description, parameters: toJsonSchema(spec.input) } : undefined;
+  },
+  reach: (role) => scriptReach(role),
+  facts: {
+    access: (name) => toolSpec(name)?.access,
+    verifies: (name) => toolSpec(name)?.verifies === true,
+    sketches: (name) => toolSpec(name)?.sketches === true,
+    annotates: (name) => toolSpec(name)?.annotates === true,
+    delivers: (name) => toolSpec(name)?.delivers === true,
+  },
+});
 
 export const TOOLS = {
   get_annotations: getAnnotationsTool,
@@ -42,6 +62,7 @@ export const TOOLS = {
   view_map: viewMapTool,
   evaluate_map: evaluateMapTool,
   update_plan: updatePlanTool,
+  ask_user: askUserTool,
   list_app_actions: listAppActionsTool,
   run_app_action: runAppActionTool,
   suggest_reply: suggestReplyTool,
@@ -73,6 +94,7 @@ export const TOOLS = {
   list_skills: listSkillsTool,
   load_skill: loadSkillTool,
   delegate_task: delegateTaskTool,
+  run_script: runScriptTool,
   undo: undoTool,
   redo: redoTool,
 } satisfies Record<ToolName, ToolSpec<Shape>>;
@@ -108,29 +130,50 @@ const HELPER_TOOLS: readonly ToolName[] = [
   'list_skills', 'load_skill',
 ];
 
-const SUBAGENT_TOOL_SCHEMAS: ToolSchema[] = TOOL_SCHEMAS.filter((t) => HELPER_TOOLS.includes(t.name as ToolName));
+/** What each role is offered on the wire: the script and the harness's own tools. Every other tool is reached inside a script. */
+const LEAD_WIRE: readonly ToolName[] = [
+  'run_script', 'update_plan', 'ask_user', 'suggest_reply', 'list_skills', 'load_skill', 'delegate_task', 'list_app_actions', 'run_app_action', 'undo', 'redo',
+];
+const DISTRICT_WIRE: readonly ToolName[] = ['run_script', 'update_plan', 'list_skills', 'load_skill'];
+const HELPER_WIRE: readonly ToolName[] = ['run_script', 'list_skills', 'load_skill'];
 
-/** What a district lead is offered: a helper's tools, and what it takes to plan an area, hand its places on and lay one side as the mirror of the other. */
+const offered = (names: readonly ToolName[]): ToolSchema[] => TOOL_SCHEMAS.filter((t) => names.includes(t.name as ToolName));
+const SUBAGENT_TOOL_SCHEMAS: ToolSchema[] = offered(HELPER_WIRE);
+const LEAD_TOOL_SCHEMAS: ToolSchema[] = offered(LEAD_WIRE);
+
+/** The tools a role's script reaches as `tools.<name>`: the role's own set, the script itself left out. */
+function scriptReach(role: ScriptSession['role']): readonly string[] {
+  const names: readonly string[] = role === 'helper' ? HELPER_TOOLS : role === 'district' ? DISTRICT_TOOLS : TOOL_NAMES;
+  return names.filter((name) => name !== 'run_script');
+}
+
+/** Every tool a role's executor runs by name: what it is offered and what its scripts reach. */
+export function roleToolNames(opts?: { subagent?: boolean; district?: boolean }): string[] {
+  const role = opts?.subagent ? 'helper' : opts?.district ? 'district' : 'lead';
+  return [...new Set([...wireSchemas(opts).map((s) => s.name), ...scriptReach(role)])];
+}
+
+/** What a district lead is offered: a helper's tools, and what it takes to plan an area and lay one side as the mirror of the other. */
 const DISTRICT_TOOLS: readonly ToolName[] = [
-  ...HELPER_TOOLS, 'set_annotation', 'get_annotations', 'remove_annotation', 'update_plan', 'delegate_task', 'mirror_area', 'copy_area',
+  ...HELPER_TOOLS, 'set_annotation', 'get_annotations', 'remove_annotation', 'update_plan', 'mirror_area', 'copy_area',
 ];
 
-const DISTRICT_TOOL_SCHEMAS: ToolSchema[] = TOOL_SCHEMAS.filter((t) => DISTRICT_TOOLS.includes(t.name as ToolName));
-
-/** A search family's wildcard, typed so the family must still have a member. */
-type FamilyWildcard<P extends string> = Extract<ToolName, `${P}_${string}`> extends never ? never : `${P}_*`;
+const DISTRICT_TOOL_SCHEMAS: ToolSchema[] = offered(DISTRICT_WIRE);
 
 /** The tools the loop's advice names, by what each offers. */
-const GUIDES = {
-  inspect: 'inspect_region', view: 'view_map', score: 'evaluate_map', skill: 'load_skill', search: 'find_*', helper: 'delegate_task', sketch: 'get_annotations',
-} as const satisfies { [K in keyof GuideTools]: K extends 'search' ? FamilyWildcard<'find'> : ToolName };
+const GUIDES: GuideTools = {
+  inspect: 'look(r)', view: 'view(r)', score: 'tools.evaluate_map()', skill: 'load_skill', search: 'sites(...) or fits(...)',
+  helper: 'delegate_task', sketch: 'tools.get_annotations()',
+};
 
 /** The registry as the harness reads it, without naming a tool. */
 export const TOOL_FACTS: ToolFacts = {
   access: (name) => toolSpec(name)?.access,
   verifies: (name) => toolSpec(name)?.verifies === true,
   sketches: (name) => toolSpec(name)?.sketches === true,
+  annotates: (name) => toolSpec(name)?.annotates === true,
   delivers: (name) => toolSpec(name)?.delivers === true,
+  nests: (name) => toolSpec(name)?.nests === true,
   footprint: callFootprint,
   guides: GUIDES,
 };
@@ -142,7 +185,7 @@ export function toolFacts(deps: AgentToolDeps): ToolFacts {
 
 /** The schemas a provider is sent at the requested execution depth. */
 export function wireSchemas(opts?: { subagent?: boolean; district?: boolean }): { name: string; description: string; parameters: Record<string, unknown> }[] {
-  const schemas = opts?.subagent ? SUBAGENT_TOOL_SCHEMAS : opts?.district ? DISTRICT_TOOL_SCHEMAS : TOOL_SCHEMAS;
+  const schemas = opts?.subagent ? SUBAGENT_TOOL_SCHEMAS : opts?.district ? DISTRICT_TOOL_SCHEMAS : LEAD_TOOL_SCHEMAS;
   return schemas.map((s) => ({ name: s.name, description: s.description, parameters: s.inputSchema }));
 }
 
@@ -157,21 +200,39 @@ export function checkToolArgs(name: string, input: Record<string, unknown> | und
   return { refusal: argError(`${checked.problem} Nothing was changed.`, example) };
 }
 
+/**
+ * Whether a call can reach the map's history or an edit the user has in flight: every tool that is not a reading, unless
+ * its own answer says otherwise (an app action by its command's effect). A tool that edits only through calls of other
+ * tools reaches nothing itself: each of those calls passes the door on its own.
+ */
+function reachesMap(spec: ToolSpec<Shape>, deps: AgentToolDeps, input: Record<string, unknown>): boolean {
+  if (spec.nests) return false;
+  return spec.reaches ? spec.reaches(deps, input) : spec.access !== 'read';
+}
+
 export async function executeToolCall(call: ToolCall, deps: AgentToolDeps): Promise<ToolResult> {
   let body: ToolOutcome;
+  const history = deps.getExecutor().getUndoEntries();
   // The only place the call id reaches the provenance source, which tells an edit approved at this
-  // call's gate from one run under allow-always for the export disclosure's `aiAccepted` count.
+  // call's gate from one run under an approval of the rest of its job for the export disclosure's
+  // `aiAccepted` count.
   const scoped: AgentToolDeps = deps.getProvenanceSource
     ? { ...deps, getProvenanceSource: () => deps.getProvenanceSource!(call.id) }
     : deps;
   try {
     const spec = toolSpec(call.name);
     const args = checkToolArgs(call.name, call.input);
+    // The one door: a call that can reach the map's history or an edit in flight waits here for a stroke the user or a
+    // generation run holds open, and is refused where that one stays open. Nothing behind the door runs under such a stroke.
+    const held = spec?.run && !('refusal' in args) && reachesMap(spec, scoped, args.input) && !(await freeToWrite(scoped));
     body = !spec?.run
       ? { isError: true, content: unknownTool(call.name) }
-      : 'refusal' in args ? args.refusal : await spec.run(scoped, args.input);
+      : 'refusal' in args ? args.refusal : held ? heldResult(scoped) : await spec.run(scoped, args.input);
   } catch (err) {
     body = loopNoteResult(toolCrashed(err));
   }
-  return { toolCallId: call.id, ...body };
+  // A call that may edit the map says what it did to the history even where it did nothing, so its
+  // result reads apart from one stored before calls were measured.
+  const measured = historyChange(deps.getExecutor(), history, toolSpec(call.name)?.access !== 'read');
+  return { toolCallId: call.id, ...body, ...(measured.history ? { detail: { ...body.detail, ...measured } } : {}) };
 }

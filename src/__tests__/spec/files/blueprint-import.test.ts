@@ -38,11 +38,12 @@ import { THUMB_ASPECT } from '../../../io/blueprint/facts';
 import { reviewBlueprintText } from '../../../editor/review/edition-review';
 import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/background-review';
 import { useEditorStore } from '../../../state/store';
-import { blueprintEditor, open, scene } from '../blueprints/_blueprints';
+import { blueprintEditor, open, ROAD, scene } from '../blueprints/_blueprints';
 import { world } from '../_world';
 import { readImportText } from '../../../io/import/read-blob';
 import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
 import { captureBlueprint } from '../../../tools/blueprint';
+import { TerrainType } from '../../../core/model/types';
 
 const editor = blueprintEditor();
 const ROUTING = { map: 'read', planet: 'card', video: 'card', unknown: 'read' } as const;
@@ -177,6 +178,77 @@ describe('blueprint import', () => {
     review.reviewText.mockResolvedValue({ allowed: true });
     release.forEach((r) => r({ allowed: true }));
     await reviewBlueprintText();
+  });
+
+  interface WrittenFile { records: { id: string; name: string }[]; manifest: { appVersion: string; exportedAt: string; integrity?: string } }
+  /** The file the last export wrote, parsed. */
+  const lastExport = (): WrittenFile => JSON.parse((download.downloadJSON.mock.calls.at(-1) as [string, string])[0]) as WrittenFile;
+  /** The file an export of one saved blueprint writes. */
+  async function exportedFile(): Promise<WrittenFile> {
+    const sc = scene();
+    const saved = await saveBlueprintTo(editor.lib(), sc.w.state, { frame: sc.frame, name: 'Terrace', author: 'Mei', folder: null }, null);
+    if (typeof saved === 'string') throw new Error(saved);
+    await exportBlueprints([saved.id], { confirmNotice: async () => true });
+    return lastExport();
+  }
+  /** `file` under another id, so the library takes it as a blueprint it does not hold. */
+  const as = <F extends { records: { id: string }[] }>(id: string, file: F): F => ({ ...file, records: [{ ...file.records[0]!, id }] });
+  /** Drops `file` on the page and gives the toasts that followed. */
+  async function dropped(file: unknown): Promise<string[]> {
+    const before = editor.toasts().length;
+    await routeImport(new File([JSON.stringify(file)], 'plots.json', { type: 'application/json' }), 'plots.json', ROUTING);
+    return editor.toasts().slice(before);
+  }
+
+  spec('FILE-06', 'an exported blueprint file opens again with no warning, and one edited after export opens with the map file\'s warning', async () => {
+    const file = await exportedFile();
+    expect(file.manifest.integrity).toMatch(/^[0-9a-f]{8}$/);
+    await deleteBlueprints([file.records[0]!.id]);
+    expect(await dropped(file)).toEqual([en('blueprint.imported', { n: 1 })]);
+
+    const edited = structuredClone(file);
+    edited.records[0]!.id = 'edited';
+    edited.records[0]!.name = 'Terrace, edited by hand';
+    expect(await dropped(edited)).toEqual([en('blueprint.imported', { n: 1 }), en('import.warn_modified')]);
+    await reviewBlueprintText();
+    expect(editor.lib().records().find((r) => r.id === 'edited')!.name).toBe('Terrace, edited by hand');
+  });
+
+  spec('FILE-06', 'a blueprint file without an integrity code, as every file before it was, opens with no warning', async () => {
+    const { manifest, ...asBefore } = await exportedFile();
+    const { integrity: _code, ...unsigned } = manifest;
+    expect(await dropped(as('before', asBefore))).toEqual([en('blueprint.imported', { n: 1 })]);
+    expect(await dropped(as('unsigned', { ...asBefore, manifest: unsigned }))).toEqual([en('blueprint.imported', { n: 1 })]);
+    expect(await dropped(as('odd', { ...asBefore, manifest: 'not a manifest' }))).toEqual([en('blueprint.imported', { n: 1 })]);
+  });
+
+  spec('BLUE-11', 'a blueprint the library holds is skipped when its own file comes back, whatever of it a file leaves unsaid', async () => {
+    // A corner with no cut may stand as four square corners on a cell or an object, which a file does not write.
+    const square = ['square', 'square', 'square', 'square'] as const;
+    const cells = Array.from({ length: 9 }, (_, i) => (i === 4 ? { type: TerrainType.Mountain, rise: 1, corners: [...square] } : null));
+    const held: BlueprintRecord = {
+      id: 'held', name: 'Terrace', folder: null, author: null, origin: null, savedAt: 1, appVersion: 'x', thumbs: { flat: '', lifted: '' },
+      body: { w: 2, h: 2, cells, objects: [{ catalogId: ROAD, x: 0, y: 0, rotation: 0, rise: 0, corners: [...square] }] } as BlueprintRecord['body'],
+    };
+    await editor.lib().save(held);
+    await exportBlueprints(['held'], { confirmNotice: async () => true });
+    expect(await dropped(lastExport())).toEqual([en('blueprint.import_skipped', { n: 1 })]);
+    expect(editor.lib().records()).toHaveLength(1);
+  });
+
+  spec('FILE-06', 'a blueprint imported and exported again is written with a new manifest, nothing of the one it came with', async () => {
+    const file = await exportedFile();
+    const incoming = as('incoming', { ...file, manifest: { ...file.manifest, appVersion: '0.0.1-elsewhere', exportedAt: '2001-01-01T00:00:00.000Z', planted: 'kept' } });
+    expect(await dropped(incoming)).toEqual([en('blueprint.imported', { n: 1 }), en('import.warn_modified')]);
+    await reviewBlueprintText();
+    expect(JSON.stringify(editor.lib().records())).not.toMatch(/elsewhere|2001-01-01|planted|manifest/);
+
+    await exportBlueprints(['incoming'], { confirmNotice: async () => true });
+    const again = lastExport();
+    expect(JSON.stringify(again)).not.toMatch(/elsewhere|2001-01-01|planted/);
+    expect(again.manifest.appVersion).toBe(file.manifest.appVersion);
+    await deleteBlueprints(['incoming']);
+    expect(await dropped(again)).toEqual([en('blueprint.imported', { n: 1 })]);
   });
 
   spec('BLUE-11', 'a blueprint file past the import limit is refused, not read', async () => {

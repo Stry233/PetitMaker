@@ -4,9 +4,10 @@
   "name": {
     "en": "Memory Candleholder",
     "zh": "记忆烛光灯台",
-    "ja": "記憶のキャンドルスタンド",
+    "ja": "思い出のキャンドルスタンド",
+    "ko": "기억의 촛불 스탠드",
     "ru": "Подсвечник воспоминаний",
-    "fr": "Chandelier de la flamme du souvenir",
+    "fr": "Chandelier flamme du souvenir",
     "th": "เชิงเทียนแสงความทรงจำ",
     "id": "Memory Candleholder"
   },
@@ -42,6 +43,14 @@
   ],
   "furnishing": {
     "part": "table-lamp"
+  },
+  "aliases": [
+    "記憶のキャンドルスタンド",
+    "Chandelier de la flamme du souvenir"
+  ],
+  "shopPrice": {
+    "amount": 510,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

@@ -13,9 +13,11 @@ import { regionOf } from '../../state/editing/region';
 import { host } from '../../editor/host/host';
 import { listCommands, runCommand } from '../../editor/commands/run';
 import { editAnnotationsOn } from '../../editor/editing/annotation-edit';
-import { useAgentConnection } from '../connection/store';
-import { callApproved } from '../core/gates';
-import { jobUndoFloor } from '../core/job-reads';
+import { useAgentConnection } from '../connection/connection-store';
+import { callApproved } from '../core/loop/gates';
+import { jobUndoFloor } from '../core/loop/job-reads';
+import { layerOrdered, liveAnnotationsLayer, ownAnnotations } from './annotations-layer';
+import { terrainRectUnder } from '../tools/cells';
 import type { AgentToolDeps } from '../tools/deps';
 import type { SessionPort } from './session-port';
 import { takeGroundSnapshot, takeMapRegionSnapshot, takeMapSnapshot } from './snapshot';
@@ -24,7 +26,8 @@ export function makeToolDeps(opts: { vision: boolean; session: SessionPort }): A
   const { session } = opts;
   const live = useEditorStore.getState();
   const { gridState, commandExecutor } = live;
-  // A job's scope is the region the user painted for the assistant when it starts.
+  // The region painted for the assistant now, which a new order takes; a launch works in the
+  // region its job's order records (`runner.ts:launch`).
   const region = regionOf(live, 'agent');
   // The author of every edit this job makes, read once at launch, so the pair is the connection the
   // requests go out on even if the user changes the model mid-run.
@@ -50,7 +53,7 @@ export function makeToolDeps(opts: { vision: boolean; session: SessionPort }): A
     // The running job's own floor, read live: the checkpoint is appended when its first write runs.
     undoFloor: () => jobUndoFloor(session.log()),
     // Fresh per launch, so a resumed job redoes nothing undone before it resumed.
-    redoCeiling: { depth: 0 },
+    takenBack: new Map(),
     // Its cells flash only while the job's map is the one shown.
     onFlash: (sets) => { if (shownMap(useEditorStore.getState()) === gridState) host.feedback.flash(sets); },
     onMapLeft: (listener) => {
@@ -59,9 +62,9 @@ export function makeToolDeps(opts: { vision: boolean; session: SessionPort }): A
       const off = useEditorStore.subscribe((st) => { if (left(st)) { off(); listener(); } });
       return off;
     },
-    // The approval is a fact about this call, read off the log's own gate pair. `allow-always` still
-    // reads as an AI write: it is a standing session permission, not a press about this edit
-    // (`core/gates.ts:callApproved`).
+    // The approval is a fact about this call, read off the log's own gate pair. An edit run under an
+    // approval of the rest of its job still reads as an AI write: no press was about this edit
+    // (`core/loop/gates.ts:callApproved`).
     getProvenanceSource: (toolCallId) => ({
       provider,
       model: authorModel,
@@ -71,6 +74,16 @@ export function makeToolDeps(opts: { vision: boolean; session: SessionPort }): A
     listAppActions: () => listCommands(),
     runAppAction: (id, args) => runCommand(id, args),
   };
+  const layer = liveAnnotationsLayer();
+  if (layer) {
+    deps.runAppAction = async (id, args) => {
+      const outcome = await runCommand(id, args);
+      if (outcome.ok) layerOrdered(session.log(), layer, id);
+      return outcome;
+    };
+    deps.annotationsLayer = layer;
+    deps.ownAnnotations = ownAnnotations(() => session.log(), layer);
+  }
   // Wired only where the armed model can read an image; without them `view_map` degrades to the
   // token grid rather than sending a picture to a model that will refuse it. The region member is
   // the look-closer half of the same capability.
@@ -78,6 +91,12 @@ export function makeToolDeps(opts: { vision: boolean; session: SessionPort }): A
     deps.snapshot = (opts) => takeMapSnapshot(gridState, opts?.notes ?? false);
     deps.snapshotRegion = (rect, opts) => takeMapRegionSnapshot(gridState, rect, opts?.notes ?? false);
     deps.snapshotGround = (rect) => takeGroundSnapshot(gridState, rect);
+  } else {
+    // The same pictures, drawn for the job's record alone: the model reads the look as text.
+    deps.scene = async ({ rect, layer }) => {
+      if (layer === 'ground') return (await takeGroundSnapshot(gridState, rect && terrainRectUnder(rect))).url;
+      return rect ? takeMapRegionSnapshot(gridState, rect, layer === 'plan') : takeMapSnapshot(gridState, layer === 'plan');
+    };
   }
   return deps;
 }

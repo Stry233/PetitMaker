@@ -10,6 +10,7 @@ import { decodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { EXAMPLE_BLUEPRINTS_FILE } from '../../../config/blueprints';
 import { readPref, writePref } from '../../../platform/storage/prefs';
 import { edition as EXAMPLES_EDITION } from '../../../config/blueprints/edition.json';
+import { EXAMPLE_BLUEPRINT_NAMES } from '../../../config/blueprints/names';
 
 const mem = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -41,6 +42,11 @@ function slowIndexedDb(opening: Opening = 'answers') {
         if (changes.push(apply) === 1) later(() => { for (const c of changes) c(); tx.oncomplete?.(); });
       };
       const store = {
+        getAllKeys: () => {
+          const req = { result: undefined as unknown, onsuccess: null as null | (() => void), onerror: null };
+          later(() => { req.result = [...held.keys()]; req.onsuccess?.(); });
+          return req;
+        },
         getAll: () => {
           const req = { result: undefined as unknown, onsuccess: null as null | (() => void), onerror: null };
           later(() => { req.result = [...held.values()].map((v) => structuredClone(v)); req.onsuccess?.(); });
@@ -112,7 +118,7 @@ spec('BLUE-13', 'a first visit on a browser slow to open the library gets the ex
   await settled(blueprintLibrary.load().then(() => giveBlueprintExamples(blueprintLibrary)));
   expect(blueprintLibrary.records().map((r) => r.id).sort()).toEqual(examples().map((r) => r.id).sort());
   expect(held.size).toBe(examples().length);
-  expect(readPref('blueprintExamplesGiven')).toEqual({ edition: EXAMPLES_EDITION, joined: Math.max(...examples().map((r) => r.savedAt)) });
+  expect(readPref('blueprintExamplesGiven')).toEqual({ edition: EXAMPLES_EDITION, joined: Math.max(...examples().map((r) => r.savedAt)), removed: [] });
   expect(errors).not.toHaveBeenCalled();
 });
 
@@ -122,7 +128,8 @@ spec('BLUE-10', 'a library a slow browser opens shows its blueprints in their ow
   held.set(first!.id, first);
   held.set(second!.id, second);
   writePref('blueprintOrder', [first!.id, second!.id]);
-  writePref('blueprintExamplesGiven', { edition: EXAMPLES_EDITION, joined: Date.now() });
+  // A library given the examples whose player removed every one of them.
+  writePref('blueprintExamplesGiven', { edition: EXAMPLES_EDITION, joined: Date.now(), removed: Object.keys(EXAMPLE_BLUEPRINT_NAMES) });
   vi.stubGlobal('indexedDB', factory);
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const newest = { ...third!, savedAt: Math.max(first!.savedAt, second!.savedAt) + 1 };
@@ -137,12 +144,15 @@ for (const opening of ['errors', 'stays blocked'] as const) {
   spec('BLUE-10', `a browser whose library open ${opening} refuses every save and gives no examples`, async () => {
     vi.stubGlobal('indexedDB', slowIndexedDb(opening).factory);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    await settled(blueprintLibrary.load());
+    // The library says it could not be read, which is no empty library.
+    await expect(settled(blueprintLibrary.load())).rejects.toThrow();
+    expect(blueprintLibrary.unread().failed).toBe(true);
     expect(blueprintLibrary.records()).toEqual([]);
     const save = await settled(blueprintLibrary.save({ ...examples()[0]!, folder: null }).then(() => null, (err: unknown) => err));
     expect(save).toBeInstanceOf(Error);
     expect(save).not.toBeInstanceOf(BlueprintLibraryWiped);
-    await expect(settled(giveBlueprintExamples(blueprintLibrary))).rejects.toThrow();
+    await settled(giveBlueprintExamples(blueprintLibrary));
+    expect(blueprintLibrary.records()).toEqual([]);
     expect(readPref('blueprintExamplesGiven')).toBeNull();
   });
 }

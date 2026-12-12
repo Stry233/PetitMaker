@@ -12,6 +12,14 @@ button, input, select, textarea {
   font-family: inherit;
 }
 
+/* Korean breaks a line between words, never inside one; a word longer than its line still breaks.
+   Engines without `anywhere` (before Chromium 80) keep the first value. */
+:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
 /* No global button:hover / :active rules: components own their hover/tap
    motion via Framer Motion (the shared `pressable` preset). A global
    `box-shadow … !important` would draw a rectangular shadow around every
@@ -129,7 +137,7 @@ html[data-input-mode='touch'] *::-webkit-scrollbar-thumb {
   50%, 100% { opacity: 0; }
 }
 
-/* Hidden-scrollbar scroll container (ticket back face, the site log, the shell's item row). */
+/* Hidden-scrollbar scroll container (the shell's item rows and shelf tabs). */
 .pw-noscroll { scrollbar-width: none; }
 .pw-noscroll::-webkit-scrollbar { width: 0; height: 0; display: none; }
 

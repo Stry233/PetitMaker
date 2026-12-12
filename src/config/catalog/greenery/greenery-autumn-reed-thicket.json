@@ -5,6 +5,7 @@
     "en": "Autumn Reed Thicket",
     "zh": "金秋芦苇丛",
     "ja": "秋のヨシ原",
+    "ko": "황금빛 가을 갈대숲",
     "ru": "Золотой осенний тростник",
     "fr": "Fourré roseau d'automne",
     "th": "พุ่มดอกอ้อฤดูใบไม้ร่วง",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "topiary"
+  },
+  "shopPrice": {
+    "amount": 150,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

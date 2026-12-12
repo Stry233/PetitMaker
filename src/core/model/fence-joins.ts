@@ -1,5 +1,5 @@
-/* How a fence that joins the same fences around it is shaped: its joined directions and the user's turn
- * give one of fifteen canonical shapes, mirrored and turned into place; y grows south. */
+/* How a member of a join family is shaped, a fence or a fixed piece of its run: its joined directions
+ * and the user's turn give one of fifteen canonical shapes, mirrored and turned into place; y grows south. */
 import type { Rotation } from '../base/coords';
 import { rotateExits, mirrorExits } from '../grid/directions';
 
@@ -49,14 +49,12 @@ export const CANONICAL_ARMS: Readonly<Record<FenceShapeName, { arms: JoinMask; o
 
 const SIDES = 15;
 
-/** The four side joins, all a fence that joins along its sides alone can make. */
-export const SIDE_JOINS: JoinMask = SIDES;
+/** Where a member of a join family joins: all around it, along its four sides alone, or at the two
+ *  ends of its length alone. */
+export type JoinReach = 'around' | 'sides' | 'ends';
 
-/** The shapes a fence that joins along its sides alone takes: those whose arms all lie on sides. */
-const SIDE_FENCE_SHAPES: readonly FenceShapeName[] = FENCE_SHAPES.filter((s) => (CANONICAL_ARMS[s].arms & ~SIDES) === 0);
-
-/** Every shape a fence takes: all of them, or with `sidesOnly` the side ones alone. */
-export const fenceShapesOf = (sidesOnly: boolean): readonly FenceShapeName[] => (sidesOnly ? SIDE_FENCE_SHAPES : FENCE_SHAPES);
+/** The directions each reach joins in at no turn, a length lying east to west. */
+const REACH_JOINS: Readonly<Record<JoinReach, JoinMask>> = { around: SIDES | (SIDES << 4), sides: SIDES, ends: E | W };
 
 /** `mask` mirrored left to right: east and west trade, and so do the corners on each side. */
 function mirrorJoins(mask: JoinMask): JoinMask {
@@ -72,6 +70,16 @@ const placed = (mask: JoinMask, turns: number, mirror: boolean): JoinMask =>
   turnJoins(mirror ? mirrorJoins(mask) : mask, turns);
 
 const joinedArms = (shape: FenceShapeName): JoinMask => CANONICAL_ARMS[shape].arms & ~CANONICAL_ARMS[shape].open;
+
+/** The directions a member with `reach` joins in once turned by `rotation`. */
+export const reachJoins = (reach: JoinReach, rotation: Rotation): JoinMask => turnJoins(REACH_JOINS[reach], rotation / 90);
+
+/** The direction opposite each one of `mask`. */
+export const oppositeJoins = (mask: JoinMask): JoinMask => turnJoins(mask, 2);
+
+/** Every shape a member with `reach` takes: those whose joined arms all lie within it. */
+export const fenceShapesOf = (reach: JoinReach): readonly FenceShapeName[] =>
+  FENCE_SHAPES.filter((s) => (joinedArms(s) & ~REACH_JOINS[reach]) === 0);
 
 /** The joins that count: a corner is dropped when either side next to it is joined. */
 function countedJoins(joined: JoinMask): JoinMask {
@@ -98,7 +106,7 @@ function poseOf(shape: FenceShapeName, live: JoinMask, fromTurn: number): FenceP
 const MULTI_JOIN_SHAPES = FENCE_SHAPES.filter((s) => bitCount(joinedArms(s)) > 1);
 
 /**
- * The pose a fence takes from the directions it joins and the turn the user gave it. With no join it
+ * The pose a member takes from the directions it joins and the turn the user gave it. With no join it
  * is `lone` along that turn; with one side joined it keeps the turn's axis, an `end` when the side lies
  * on that axis and a `side-arm` across it; with one corner alone a `diagonal-end` reaching it; with two
  * or more the shape the joins alone give, whatever the turn.

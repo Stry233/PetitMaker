@@ -3,7 +3,7 @@ import { baseUrlFor, QUIRKS, type Quirks } from '../../../agent/providers/defaul
 import { detectProviderFromKey } from '../../../agent/providers/detect';
 import { readKeyShape } from '../../../agent/connection/key-grammar';
 import { agentProviderDisclosureList } from '../../../legal/providers-list';
-import type { ProviderMessage } from '../../../agent/core/project-messages';
+import type { ProviderMessage } from '../../../agent/core/loop/project-messages';
 import type { StreamEvent } from '../../../agent/core/types';
 import type { AdapterRequest } from '../../../agent/core/adapter';
 
@@ -251,6 +251,30 @@ describe('providers/openai: streaming', () => {
     });
   });
 
+  it('[ASST-93] leaves args undefined when the arguments stop mid-value, however much of them would parse', async () => {
+    createMock.mockResolvedValue(fakeChunkStream([
+      { choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'call_x', function: { name: 'place_object', arguments: '{"x":1,"note":"by the po' } }] }, finish_reason: null }] },
+      { choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }] },
+    ]));
+
+    const adapter = createOpenAIAdapter({ apiKey: 'sk-test', baseUrl: 'https://api.openai.com/v1', providerId: 'openai', quirks: QUIRKS.openai });
+    const events = await collect(adapter.stream(baseRequest(), new AbortController().signal));
+
+    expect(events[events.length - 1]).toMatchObject({ t: 'done', final: [{ callId: 'call_x', args: undefined, rawArgs: '{"x":1,"note":"by the po' }] });
+  });
+
+  it('[ASST-38] reports a stream that closes mid-arguments with no finish reason as a network fault, never as a finished turn', async () => {
+    createMock.mockResolvedValue(fakeChunkStream([
+      { choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: 'call_x', function: { name: 'place_object', arguments: '{"x":1,"note":"by the po' } }] }, finish_reason: null }] },
+    ]));
+
+    const adapter = createOpenAIAdapter({ apiKey: 'sk-test', baseUrl: 'https://api.openai.com/v1', providerId: 'openai', quirks: QUIRKS.openai });
+    const events = await collect(adapter.stream(baseRequest(), new AbortController().signal));
+
+    expect(events.some((e) => e.t === 'done')).toBe(false);
+    expect(events[events.length - 1]).toMatchObject({ t: 'error', error: { cls: 'network' } });
+  });
+
   it('synthesizes call-<index>-<n> when a tool-call chunk omits id, and still executes it', async () => {
     createMock.mockResolvedValue(fakeChunkStream([
       { choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { name: 'place_object', arguments: '{}' } }] }, finish_reason: null }] },
@@ -285,6 +309,15 @@ describe('providers/openai: streaming', () => {
     expect(firstCallId).toBeDefined();
     expect(secondCallId).toBeDefined();
     expect(secondCallId).not.toBe(firstCallId);
+  });
+
+  it('[ASST-87] maps finish_reason "content_filter" to done.stop "refused"', async () => {
+    createMock.mockResolvedValue(fakeChunkStream([{ choices: [{ index: 0, delta: {}, finish_reason: 'content_filter' }] }]));
+
+    const adapter = createOpenAIAdapter({ apiKey: 'sk-test', baseUrl: 'https://api.openai.com/v1', providerId: 'openai', quirks: QUIRKS.openai });
+    const events = await collect(adapter.stream(baseRequest(), new AbortController().signal));
+
+    expect(events).toEqual([{ t: 'done', stop: 'refused', final: [] }]);
   });
 
   it('maps finish_reason "length" to done.stop "length"', async () => {
@@ -400,18 +433,17 @@ describe('providers/openai: streaming', () => {
     });
   });
 
-  it('sends Zhipu China chat to the slashed path, the one whose preflight lets a web page call it', async () => {
+  it.each(QUIRKS.zhipu.baseUrls!)('sends Zhipu chat at %s to the slashed path, the one whose preflight lets a web page call it', async (host) => {
     createMock.mockResolvedValue(fakeChunkStream([]));
-    const china = QUIRKS.zhipu.baseUrls![1]!;
-    const adapter = createOpenAIAdapter({ apiKey: 'k', baseUrl: china, providerId: 'zhipu', quirks: QUIRKS.zhipu });
+    const adapter = createOpenAIAdapter({ apiKey: 'k', baseUrl: host, providerId: 'zhipu', quirks: QUIRKS.zhipu });
     await collect(adapter.stream(baseRequest(), new AbortController().signal));
     expect(createMock).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ path: '/chat/completions/' }));
   });
 
   it('keeps the SDK path for a host that answers the plain preflight', async () => {
     createMock.mockResolvedValue(fakeChunkStream([]));
-    const global = QUIRKS.zhipu.baseUrls![0]!;
-    const adapter = createOpenAIAdapter({ apiKey: 'k', baseUrl: global, providerId: 'zhipu', quirks: QUIRKS.zhipu });
+    const host = QUIRKS.moonshot.baseUrls![0]!;
+    const adapter = createOpenAIAdapter({ apiKey: 'k', baseUrl: host, providerId: 'moonshot', quirks: QUIRKS.moonshot });
     await collect(adapter.stream(baseRequest(), new AbortController().signal));
     expect(createMock.mock.calls.at(-1)![1]).not.toHaveProperty('path');
   });

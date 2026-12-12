@@ -3,10 +3,22 @@ import { TILE_SIZE, gridCellPx, gridOffsetPx } from '../../geometry/world';
 import type { GridId } from '../../../../core/grid/grids';
 import type { ErrorFlashRect } from '../../../shared/overlay/error-flash';
 import type { CellSpan } from '../../../../core/grid/cell-spans';
+import { hexStringToNumber } from '../../../../core/base/color';
+import { REGION_EDGE } from '../../../shared/overlay/region-edge';
 
 export interface WorldRect { x: number; y: number; w: number; h: number }
 /** A grid's offset in world px. */
 export type Shift = { x: number; y: number };
+
+/** Stroke what `path` draws on `g` as a framed region's edge (`REGION_EDGE`), each line `scale`
+ *  times its width: 1 for world px, the inverse of the view's zoom for screen px. */
+export function strokeRegionEdge(g: PIXI.Graphics, scale: number, path: () => void): void {
+  for (const { width, color, alpha } of REGION_EDGE) {
+    g.lineStyle(width * scale, hexStringToNumber(color), alpha);
+    path();
+  }
+  g.lineStyle();
+}
 
 /** Draw one cell-sized rect on `g`, on `grid`. */
 export function cellRect(g: PIXI.Graphics, x: number, y: number, grid: GridId): void {

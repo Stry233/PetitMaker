@@ -5,6 +5,7 @@
     "en": "Red Panda Cushioned Chair",
     "zh": "小熊猫软垫椅",
     "ja": "レッサーパンダのイス",
+    "ko": "레서판다 의자",
     "ru": "Стул «Рыжая панда»",
     "fr": "Chaise rembourrée panda roux",
     "th": "เก้าอี้เบาะนุ่มแพนด้าแดง",
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "seat"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "brown",

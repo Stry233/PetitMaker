@@ -5,6 +5,7 @@
     "en": "Fresh Start Sky Blue Stool",
     "zh": "新生活天蓝方凳",
     "ja": "新生活のスカイブルースツール",
+    "ko": "새출발 스카이블루 사각 스툴",
     "ru": "Небесно-голубой табурет «Новая жизнь»",
     "fr": "Tabouret bleu ciel nouveau départ",
     "th": "เก้าอี้สตูลสีฟ้าใสชีวิตใหม่",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "seat",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 220,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ImportModal } from '../../../../../ui/chrome/modals/import/ImportModal';
-import { I18nProvider } from '../../../../../i18n/context';
+import { I18nProvider, translateFor } from '../../../../../i18n/context';
 import { setStoreState, setStoreModal } from '../../../../_support/store';
 import { makeState, setTerrain } from '../../../../_support/map-state';
 import { TerrainType } from '../../../../../core/model/types';
@@ -54,7 +54,7 @@ describe('ImportModal', () => {
     setStoreModal('import');
     render(<ImportModal />, { wrapper: Wrapper });
     fireEvent.drop(screen.getByTestId('import-drop-zone'), { dataTransfer: { files: [new File(['{}'], 'map.json', { type: 'application/json' })] } });
-    await waitFor(() => expect(screen.getByText("It replaces the map you're working on.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(translateFor('en', 'import.confirm_replace'))).toBeTruthy());
     expect(screen.getByRole('button', { name: 'Replace' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(commit).not.toHaveBeenCalled();

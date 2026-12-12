@@ -4,7 +4,8 @@
   "name": {
     "en": "No Picking Sign",
     "zh": "禁止采摘路牌",
-    "ja": "採取禁止の標識",
+    "ja": "採集禁止の標識",
+    "ko": "채집 금지 표지판",
     "ru": "Табличка «Сбор запрещён!»",
     "fr": "Panneau « Cueillette interdite »",
     "th": "ป้ายห้ามเด็ด",
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "sign"
   },
+  "aliases": [
+    "採取禁止の標識"
+  ],
   "mainColors": [
     "grey",
     "red"

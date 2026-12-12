@@ -5,6 +5,7 @@
     "en": "Bow-Tied Cat",
     "zh": "带领结的猫",
     "ja": "蝶ネクタイの猫",
+    "ko": "나비넥타이를 맨 고양이",
     "ru": "Кот в галстуке-бабочке",
     "fr": "Chat à nœud papillon",
     "th": "แมวโบว์หูกระต่าย",
@@ -13,7 +14,7 @@
   "icon": "decoration-bow-tied-cat",
   "width": 1,
   "height": 1,
-  "loadValue": 171,
+  "loadValue": 175,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

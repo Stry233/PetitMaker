@@ -1,6 +1,6 @@
 /** The 3D view's sky, fog colour, lights and shadow frustum. */
 import * as THREE from 'three';
-import { IS_LITE } from '../../../platform/build/edition';
+import { USES_LIGHT_PICTURE } from '../../../platform/build/edition';
 import { maxRenderScale } from '../../../platform/device/device-quality';
 import type { MapBounds } from '../camera/controls';
 
@@ -96,7 +96,7 @@ export function setupShadows(scene: THREE.Scene, sun: THREE.DirectionalLight, b:
   // frame (autoUpdate off), so a bigger map is a one-time cost — use 4096² on capable devices for a
   // crisper contact; low-end stays 2048². normalBias pins the shadow to the object's base (kills the
   // peter-pan gap between object and shadow that reads as floating).
-  const shadowRes = IS_LITE ? 1024 : maxRenderScale() >= 2 ? 4096 : 2048;
+  const shadowRes = USES_LIGHT_PICTURE ? 1024 : maxRenderScale() >= 2 ? 4096 : 2048;
   sun.shadow.mapSize.set(shadowRes, shadowRes);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;

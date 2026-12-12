@@ -5,6 +5,7 @@
     "en": "Orchard Sprout House (Tika)",
     "zh": "果园新芽小屋（缇卡）",
     "ja": "果樹園の新芽の家（ティカ）",
+    "ko": "과수원 새싹 오두막 (티카)",
     "ru": "Домик юной поросли (Тика)",
     "th": "บ้านยอดอ่อนสวนผลไม้ (ทิก้า)",
     "id": "Orchard Sprout House (Tika)",
@@ -15,8 +16,8 @@
     "green"
   ],
   "icon": "building-orchard-cabin",
-  "width": 5,
-  "height": 4,
+  "width": 4,
+  "height": 5,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,

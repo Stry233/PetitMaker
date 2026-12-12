@@ -5,9 +5,10 @@
     "en": "Rustic Wooden Divider",
     "zh": "田园木隔板",
     "ja": "カントリー風の間仕切り",
+    "ko": "가든 우드 칸막이",
     "ru": "Деревянная панель по-деревенски",
     "fr": "Cloison en bois rustique",
-    "th": "ฉากไม้แนวคันทรี",
+    "th": "ฉากกั้นไม้แนวคันทรี",
     "id": "Rustic Wooden Divider"
   },
   "icon": "fixture-rustic-wooden-divider",
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "screen"
+  },
+  "aliases": [
+    "ฉากไม้แนวคันทรี"
+  ],
+  "shopPrice": {
+    "amount": 50,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

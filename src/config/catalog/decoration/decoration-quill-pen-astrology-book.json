@@ -5,6 +5,7 @@
     "en": "Quill Pen & Astrology Book",
     "zh": "羽笔星空书",
     "ja": "羽根ペンと星空の本",
+    "ko": "깃털 펜 & 별하늘 책",
     "ru": "Книга о звёздах и перо",
     "fr": "Plume d'oie et livre d'astrologie",
     "th": "ปากกาขนนกและหนังสือศาสตร์ดวงดาว",
@@ -42,6 +43,10 @@
   ],
   "furnishing": {
     "part": "ornament"
+  },
+  "shopPrice": {
+    "amount": 250,
+    "currency": "dough"
   },
   "mainColors": [
     "red"

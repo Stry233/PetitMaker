@@ -5,6 +5,7 @@
     "en": "Fluffy Clouds Pillow Pile",
     "zh": "毛绒天空抱枕堆",
     "ja": "ふわもこ天空の積まれたクッション",
+    "ko": "포근구름 쿠션 더미",
     "ru": "Куча подушек «Пушистое облачко»",
     "fr": "Pile de coussins nuages douillets",
     "th": "กองหมอนนุ่มนิ่มปุยเมฆ",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "ornament",
     "series": "fluffy-clouds"
+  },
+  "shopPrice": {
+    "amount": 290,
+    "currency": "dough"
   },
   "mainColors": [
     "white"

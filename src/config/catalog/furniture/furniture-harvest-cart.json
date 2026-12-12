@@ -4,16 +4,17 @@
   "name": {
     "en": "Harvest Cart",
     "zh": "收获作物板车",
-    "ja": "作物収穫台車",
+    "ja": "豊穣の収穫台車",
+    "ko": "풍요의 수확 수레",
     "ru": "Тележка для сбора урожая",
-    "fr": "Charrette de récolte",
+    "fr": "Chariot de récolte",
     "th": "รถเข็นเก็บเกี่ยวพืชผล",
     "id": "Harvest Cart"
   },
   "icon": "furniture-harvest-cart",
   "width": 2,
   "height": 1,
-  "loadValue": 142.8,
+  "loadValue": 150,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -40,6 +41,14 @@
   "furnishing": {
     "part": "table",
     "series": "harvest"
+  },
+  "aliases": [
+    "作物収穫台車",
+    "Charrette de récolte"
+  ],
+  "shopPrice": {
+    "amount": 720,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

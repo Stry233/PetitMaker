@@ -5,6 +5,7 @@
     "en": "Firstlight Table",
     "zh": "朝芒餐桌",
     "ja": "陽の香のテーブル",
+    "ko": "아침햇살 다이닝 테이블",
     "ru": "Обеденный стол «Утренний свет»",
     "fr": "Table première lueur",
     "th": "โต๊ะอาหารแสงอรุณ",
@@ -40,6 +41,10 @@
   "furnishing": {
     "part": "table",
     "series": "firstlight"
+  },
+  "shopPrice": {
+    "amount": 630,
+    "currency": "dough"
   },
   "mainColors": [
     "orange",

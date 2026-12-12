@@ -5,6 +5,7 @@
     "en": "Sunbeam Stove",
     "zh": "日光小灶",
     "ja": "蓮陽のコンロ",
+    "ko": "햇살 화로",
     "ru": "Плита «Солнечный лучик»",
     "fr": "Gazinière rayon de soleil",
     "th": "เตาแสงตะวัน",
@@ -13,7 +14,7 @@
   "icon": "utility-sunbeam-stove",
   "width": 1,
   "height": 1,
-  "loadValue": 120.6,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "appliance"
+  },
+  "shopPrice": {
+    "amount": 290,
+    "currency": "dough"
   },
   "mainColors": [
     "white",

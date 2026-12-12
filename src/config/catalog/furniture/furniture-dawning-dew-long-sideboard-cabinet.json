@@ -2,13 +2,14 @@
   "id": "furniture-dawning-dew-long-sideboard-cabinet",
   "category": "furniture",
   "name": {
-    "en": "Dawning Dew Long Sideboard Cabinet",
-    "zh": "沐芒长边柜",
-    "ja": "マンゴーシャワーのキャビネット",
-    "ru": "Длинная тумба «Сияние росы»",
-    "fr": "Buffet long rosée matinale",
-    "th": "ตู้ไซด์บอร์ดยาวชโลมแสง",
-    "id": "Dawning Dew Long Sideboard Cabinet"
+    "en": "Sunny Sideboard",
+    "zh": "阳光长边柜",
+    "ja": "サンシャインのキャビネット",
+    "ko": "햇빛 긴 수납장",
+    "ru": "Длинная тумба «Солнечный свет»",
+    "fr": "Console soleil",
+    "th": "ตู้ไซด์บอร์ดยาวแสงอาทิตย์",
+    "id": "Sunny Sideboard"
   },
   "icon": "furniture-dawning-dew-long-sideboard-cabinet",
   "width": 2,
@@ -40,6 +41,18 @@
   "furnishing": {
     "part": "counter",
     "series": "dawning-dew"
+  },
+  "aliases": [
+    "Dawning Dew Long Sideboard Cabinet",
+    "沐芒长边柜",
+    "マンゴーシャワーのキャビネット",
+    "Длинная тумба «Сияние росы»",
+    "Buffet long rosée matinale",
+    "ตู้ไซด์บอร์ดยาวชโลมแสง"
+  ],
+  "shopPrice": {
+    "amount": 680,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

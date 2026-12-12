@@ -5,6 +5,7 @@
     "en": "Dawning Dew Shampoo Basket",
     "zh": "沐芒香波篮",
     "ja": "マンゴーシャワーのバスセット",
+    "ko": "머금은 빛 샴푸 바구니",
     "ru": "Корзинка с шампунем «Сияние росы»",
     "fr": "Panier de shampoing rosée matinale",
     "th": "ตะกร้าแชมพูชโลมแสง",
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "ornament",
     "series": "dawning-dew"
+  },
+  "shopPrice": {
+    "amount": 370,
+    "currency": "dough"
   },
   "mainColors": [
     "brown"

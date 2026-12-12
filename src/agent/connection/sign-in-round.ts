@@ -8,7 +8,7 @@ import { createSignal } from '../../core/base/signal';
 import type { ProviderId } from '../providers/defaults';
 import { PROVIDER_SIGN_INS } from '../providers/sign-in';
 import { newPkcePair, randomToken } from '../../platform/remote/pkce';
-import { useAgentConnection } from './store';
+import { useAgentConnection } from './connection-store';
 import { openSignInWindow, signInReturnUrl, type SignInResult } from '../../platform/remote/sign-in-window';
 
 /** The key a round returned, or how it ended without one. */

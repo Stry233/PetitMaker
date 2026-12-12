@@ -5,15 +5,16 @@
     "en": "Small Tidepool Aquarium",
     "zh": "小型生态海岸缸",
     "ja": "沿岸生物のエコテラリウム・小",
+    "ko": "소형 해안 생태 수조",
     "ru": "Маленький аквариум прибрежных существ",
     "fr": "Aquarium de marée (S)",
-    "th": "ตู้ปลาเชิงนิเวศชายฝั่งขนาดเล็ก",
+    "th": "ตู้ปลาเชิงนิเวศชายฝั่ง (เล็ก)",
     "id": "Small Tidepool Aquarium"
   },
   "icon": "decoration-small-tidepool-aquarium",
   "width": 1,
   "height": 1,
-  "loadValue": 200,
+  "loadValue": 500,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,9 @@
   "furnishing": {
     "part": "ornament"
   },
+  "aliases": [
+    "ตู้ปลาเชิงนิเวศชายฝั่งขนาดเล็ก"
+  ],
   "mainColors": [
     "brown"
   ],

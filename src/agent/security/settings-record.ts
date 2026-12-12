@@ -5,7 +5,7 @@
 import { PROVIDER_META, PROVIDER_IDS, providerBaseUrls, type ProviderId } from '../providers/defaults';
 import { sanitizeEndpointUrl } from '../../platform/remote/endpoint-url';
 import { writePref } from '../../platform/storage/prefs';
-import { isOversight, type Oversight } from '../core/gates';
+import { isOversight, type Oversight } from '../core/loop/gates';
 import { keysToStore, readObfuscatedKeys, storedSettings, upgradeToSealed, type SealState, type StoredKeys } from './key-storage';
 
 export interface AgentSettings {
@@ -23,6 +23,11 @@ export interface AgentSettings {
   regionBaseUrl?: Partial<Record<ProviderId, string>>;
   /** When the held key of a provider came from a sign-in, in ms since the epoch; a pasted key has no entry. */
   signedIn?: Partial<Record<ProviderId, number>>;
+  /** When each provider's key was last filed, in ms since the epoch: a number that tells one key
+   *  from the next without saying anything of either. */
+  keyStamp?: Partial<Record<ProviderId, number>>;
+  /** When the custom endpoint last answered a check the page could read, in ms since the epoch. */
+  endpointAnswered?: number;
 }
 
 /** Non-secret fields plus either obfuscated or vault-sealed keys. */
@@ -38,6 +43,8 @@ interface StoredRecord extends StoredKeys {
   customAuth?: 'none';
   regionBaseUrl?: Record<string, string>;
   signedIn?: Record<string, number>;
+  keyStamp?: Record<string, number>;
+  endpointAnswered?: number;
 }
 
 /** Accept stored regional hosts only when the provider registry declares them. */
@@ -51,8 +58,8 @@ function readRegionBaseUrl(rec: StoredRecord['regionBaseUrl']): AgentSettings['r
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-/** Accept sign-in times only for known providers and as finite numbers. */
-function readSignedIn(rec: StoredRecord['signedIn']): AgentSettings['signedIn'] {
+/** Accept per-provider times only for known providers and as finite numbers. */
+function readTimes(rec: Record<string, number> | undefined): Partial<Record<ProviderId, number>> | undefined {
   if (!rec || typeof rec !== 'object') return undefined;
   const out: Partial<Record<ProviderId, number>> = {};
   for (const [id, at] of Object.entries(rec)) {
@@ -103,7 +110,9 @@ export function loadAgentSettings(): AgentSettings {
       customBaseUrl: typeof parsed.customBaseUrl === 'string' ? sanitizeEndpointUrl(parsed.customBaseUrl) || undefined : undefined,
       ...(parsed.customAuth === 'none' ? { customAuth: 'none' as const } : {}),
       regionBaseUrl: readRegionBaseUrl(parsed.regionBaseUrl),
-      signedIn: readSignedIn(parsed.signedIn),
+      signedIn: readTimes(parsed.signedIn),
+      keyStamp: readTimes(parsed.keyStamp),
+      ...(typeof parsed.endpointAnswered === 'number' && Number.isFinite(parsed.endpointAnswered) ? { endpointAnswered: parsed.endpointAnswered } : {}),
     };
   } catch {
     return defaultAgentSettings();
@@ -124,6 +133,8 @@ export function saveAgentSettings(s: AgentSettings, seal: SealState): boolean {
       customAuth: s.customAuth,
       regionBaseUrl: s.regionBaseUrl,
       signedIn: s.signedIn,
+      keyStamp: s.keyStamp,
+      endpointAnswered: s.endpointAnswered,
     }),
   );
   void upgradeToSealed(seal).catch(() => {});

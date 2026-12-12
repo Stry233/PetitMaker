@@ -5,6 +5,7 @@
     "en": "Green Pitch Scoreboard",
     "zh": "绿茵球场计分板",
     "ja": "グリーンフィールドのスコアボード",
+    "ko": "푸른 잔디 구장 점수판",
     "ru": "Табло «Зелёное поле»",
     "fr": "Tableau de score de terrain de football",
     "th": "กระดานคะแนนสนามเขียวขจี",
@@ -43,6 +44,10 @@
   "furnishing": {
     "part": "play",
     "series": "green-pitch"
+  },
+  "shopPrice": {
+    "amount": 440,
+    "currency": "dough"
   },
   "mainColors": [
     "red"

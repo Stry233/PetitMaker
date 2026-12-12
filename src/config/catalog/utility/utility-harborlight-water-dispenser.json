@@ -5,8 +5,9 @@
     "en": "Harborlight Water Dispenser",
     "zh": "泊光饮水机",
     "ja": "泊光のウォーターサーバー",
+    "ko": "정박의 빛 정수기",
     "ru": "Кулер для воды «Гавань света»",
-    "fr": "Distributeur d'eau Portluisant",
+    "fr": "Distributeur d'eau lumidock",
     "th": "ตู้กดน้ำจรัสแสง",
     "id": "Harborlight Water Dispenser"
   },
@@ -44,6 +45,9 @@
     "part": "appliance",
     "series": "harborlight"
   },
+  "aliases": [
+    "Distributeur d'eau Portluisant"
+  ],
   "mainColors": [
     "blue"
   ]

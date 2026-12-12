@@ -1,0 +1,37 @@
+{
+  "id": "tree-ginkgo-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Ginkgo Sapling",
+    "zh": "银杏树苗",
+    "ja": "イチョウの苗木",
+    "ko": "은행 나무 묘목",
+    "ru": "Росток гинкго",
+    "th": "ต้นกล้าแปะก๊วย",
+    "id": "Ginkgo Sapling",
+    "fr": "Pousse de ginkgo"
+  },
+  "icon": "tree-ginkgo-sapling",
+  "iconColor": "#d0a14f",
+  "width": 1,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-ginkgo",
+    "colorFamily": "yellow",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "orange"
+  ]
+}

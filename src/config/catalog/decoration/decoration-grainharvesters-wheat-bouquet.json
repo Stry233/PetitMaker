@@ -5,6 +5,7 @@
     "en": "Grainharvester's Wheat Bouquet",
     "zh": "拾穗麦草花束",
     "ja": "ハーベストの干草ブーケ",
+    "ko": "이삭 밀짚 부케",
     "ru": "Букет из колосьев «Сбор урожая»",
     "fr": "Bouquet de blé du moissonneur",
     "th": "ช่อข้าวสาลีเก็บเกี่ยวรวงข้าว",
@@ -13,7 +14,7 @@
   "icon": "decoration-grainharvesters-wheat-bouquet",
   "width": 1,
   "height": 1,
-  "loadValue": 177.9,
+  "loadValue": 200,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "farm",
     "series": "grainharvester"
+  },
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

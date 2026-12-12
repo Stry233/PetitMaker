@@ -5,15 +5,16 @@
     "en": "Seaside Popcorn Cart",
     "zh": "海岸边爆米花车",
     "ja": "海辺のポップコーンワゴン",
+    "ko": "해변 팝콘 카트",
     "ru": "Тележка с попкорном с побережья",
-    "fr": "Chariot de popcorn en bord de mer",
+    "fr": "Chariot de popcorn bord de mer",
     "th": "รถป๊อปคอร์นริมทะเล",
     "id": "Seaside Popcorn Cart"
   },
   "icon": "decoration-seaside-popcorn-cart",
   "width": 1,
   "height": 1,
-  "loadValue": 240,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,13 @@
   ],
   "furnishing": {
     "part": "stall"
+  },
+  "aliases": [
+    "Chariot de popcorn en bord de mer"
+  ],
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "blue"

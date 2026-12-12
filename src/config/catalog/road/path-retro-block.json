@@ -6,8 +6,9 @@
     "en": "Retro Block Path",
     "zh": "复古街区路",
     "ja": "レトロな街の道",
+    "ko": "레트로 거리 길",
     "ru": "Дорога старого квартала",
-    "th": "ทางเดินย่านย้อนยุค",
+    "th": "ทางย่านย้อนยุค",
     "id": "Retro Block Path",
     "fr": "Chemin de blocs rétro"
   },
@@ -46,5 +47,12 @@
         }
       }
     ]
+  },
+  "aliases": [
+    "ทางเดินย่านย้อนยุค"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint"
   }
 }

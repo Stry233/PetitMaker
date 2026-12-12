@@ -5,6 +5,7 @@
     "en": "Mutated Crop Fair Statue",
     "zh": "异形作物展雕像",
     "ja": "変わった作物のオブジェ",
+    "ko": "돌연변이 작물 조각상",
     "ru": "Статуя с выставки причудливых растений",
     "fr": "Statue de la foire aux cultures mutantes",
     "th": "รูปปั้นงานแสดงพืชผลทรงประหลาด",
@@ -13,7 +14,7 @@
   "icon": "decoration-mutated-crop-fair-statue",
   "width": 1,
   "height": 1,
-  "loadValue": 237.9,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -35,6 +36,10 @@
   ],
   "furnishing": {
     "part": "statue"
+  },
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

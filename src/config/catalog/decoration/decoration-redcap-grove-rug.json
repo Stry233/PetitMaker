@@ -5,6 +5,7 @@
     "en": "Redcap Grove Rug",
     "zh": "红伞之森地毯",
     "ja": "赤キノコの森のラグ",
+    "ko": "붉은 우산숲 러그",
     "ru": "Ковёр «Алая сень»",
     "fr": "Tapis bosquet des chapeaux rouges",
     "th": "พรมผืนป่าในร่มแดง",
@@ -39,6 +40,10 @@
   "furnishing": {
     "part": "rug",
     "series": "redcap-grove"
+  },
+  "shopPrice": {
+    "amount": 1900,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

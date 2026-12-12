@@ -4,9 +4,10 @@
   "name": {
     "en": "Greenhouse Potting Soil Bags",
     "zh": "温室营养土袋",
-    "ja": "温室の栄養土袋",
+    "ja": "温室の培養土袋",
+    "ko": "온실 영양토 포대",
     "ru": "Мешок питательного грунта для теплицы",
-    "fr": "Sacs de terreau de serre",
+    "fr": "Sac de terreau de serre",
     "th": "ถุงดินปลูกโรงเรือน",
     "id": "Greenhouse Potting Soil Bags"
   },
@@ -36,6 +37,14 @@
   "furnishing": {
     "part": "farm",
     "series": "greenhouse"
+  },
+  "aliases": [
+    "温室の栄養土袋",
+    "Sacs de terreau de serre"
+  ],
+  "shopPrice": {
+    "amount": 420,
+    "currency": "dough"
   },
   "mainColors": [
     "orange"

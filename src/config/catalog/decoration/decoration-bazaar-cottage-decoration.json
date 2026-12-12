@@ -5,15 +5,16 @@
     "en": "Bazaar Cottage Decoration",
     "zh": "星空街小屋装饰",
     "ja": "マーケットの小屋のオブジェ",
+    "ko": "별하늘 바자 오두막 장식",
     "ru": "Украшение дома с Галактического базара",
-    "fr": "Décoration de cabane boulevard des étoiles",
+    "fr": "Décoration cabane bazar",
     "th": "ของตกแต่งบ้านห้วงดารา",
     "id": "Bazaar Cottage Decoration"
   },
   "icon": "decoration-bazaar-cottage-decoration",
   "width": 1,
   "height": 1,
-  "loadValue": 228.6,
+  "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -43,6 +44,13 @@
   "furnishing": {
     "part": "ornament",
     "series": "bazaar"
+  },
+  "aliases": [
+    "Décoration de cabane boulevard des étoiles"
+  ],
+  "shopPrice": {
+    "amount": 270,
+    "currency": "bazaarJelly"
   },
   "mainColors": [
     "blue"

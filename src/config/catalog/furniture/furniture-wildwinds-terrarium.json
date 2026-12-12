@@ -5,6 +5,7 @@
     "en": "Wildwinds Terrarium",
     "zh": "野风自然饲养柜",
     "ja": "野風の飼育箱",
+    "ko": "들바람 자연 사육장",
     "ru": "Террариум «Вольный ветер»",
     "fr": "Terrarium vents sauvages",
     "th": "ตู้จำลองระบบนิเวศสายลมในป่าใหญ่",
@@ -13,7 +14,7 @@
   "icon": "furniture-wildwinds-terrarium",
   "width": 2,
   "height": 1,
-  "loadValue": 265.2,
+  "loadValue": 225,
   "rotatable": true,
   "placementMode": "point",
   "traits": [

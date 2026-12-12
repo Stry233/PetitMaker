@@ -4,9 +4,10 @@
   "name": {
     "en": "Azure Mattock in the Stone",
     "zh": "苍蓝石中斧摆件",
-    "ja": "ブルーフローライトの石の中の斧",
+    "ja": "ブルーフローライトの石の中のマトック",
+    "ko": "새벽빛 형석 도끼 장식",
     "ru": "Лазурный топор в камне",
-    "fr": "Décoration hache en fluorite turquoise",
+    "fr": "Pioche azur dans une pierre",
     "th": "ของตกแต่งขวานในหินสีคราม",
     "id": "Azure Mattock in the Stone"
   },
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "statue"
   },
+  "aliases": [
+    "ブルーフローライトの石の中の斧",
+    "Décoration hache en fluorite turquoise"
+  ],
   "mainColors": [
     "grey"
   ]

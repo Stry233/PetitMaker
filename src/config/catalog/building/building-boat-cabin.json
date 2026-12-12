@@ -5,6 +5,7 @@
     "en": "Yakraft House (Dorjelang)",
     "zh": "高原雅舟小屋（多杰朗）",
     "ja": "高原ヤクラフトの家（ドジェロ）",
+    "ko": "고원 나룻배 오두막 (도제랑)",
     "ru": "Яктенный домик (Дорджеланг)",
     "th": "บ้านยาคราฟที่ราบสูง (ดอร์เจลาง)",
     "id": "Yakraft House (Dorjelang)",
@@ -14,8 +15,8 @@
     "船屋"
   ],
   "icon": "building-boat-cabin",
-  "width": 5,
-  "height": 4,
+  "width": 4,
+  "height": 5,
   "loadValue": 600,
   "maxCount": 1,
   "rotatable": true,

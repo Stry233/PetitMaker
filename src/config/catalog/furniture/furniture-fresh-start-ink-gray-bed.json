@@ -5,6 +5,7 @@
     "en": "Fresh Start Ink-Gray Bed",
     "zh": "新生活墨灰小床",
     "ja": "新生活のグレーベッド",
+    "ko": "새출발 잉크그레이 침대",
     "ru": "Антрацитовая кровать «Новая жизнь»",
     "fr": "Lit gris encre nouveau départ",
     "th": "เตียงสีเทาเข้มชีวิตใหม่",
@@ -13,7 +14,7 @@
   "icon": "furniture-fresh-start-ink-gray-bed",
   "width": 1.5,
   "height": 2.5,
-  "loadValue": 105,
+  "loadValue": 125,
   "rotatable": true,
   "placementMode": "point",
   "traits": [
@@ -36,6 +37,10 @@
   "furnishing": {
     "part": "bed",
     "series": "fresh-start"
+  },
+  "shopPrice": {
+    "amount": 400,
+    "currency": "dough"
   },
   "mainColors": [
     "grey",

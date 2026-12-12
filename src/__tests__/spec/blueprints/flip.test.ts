@@ -6,6 +6,7 @@ import { afterEach, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
 import { deserialize } from '../../_support/save-file';
 import { useEditorStore } from '../../../state/store';
+import { getCatalogItem } from '../../../state/catalog';
 import { groupRefs } from '../../../state/placed-groups';
 import { armBlueprint, flipSelectedGroup, moveSelectedGroup, placeArmedAt, saveBlueprint, selectedGroupDrag } from '../../../editor/editing/blueprint';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
@@ -214,7 +215,8 @@ spec('BLUE-14', 'a door, a ramp\'s downhill side and a print\'s exits face the m
   expect(laid('bridge-iron').rotation).toBe(0);
   // Each stands where the mirror puts its footprint.
   const mirrored = (o: PlacedObject, size: number) => frame.w - (o.position.x - at.x) - size;
-  expect(laid('building-forest-cabin').position).toEqual({ x: free.x + mirrored(was, 4), y: free.y + 8 });
+  // Turned a quarter, the cabin spans its depth along x.
+  expect(laid('building-forest-cabin').position).toEqual({ x: free.x + mirrored(was, getCatalogItem('building-forest-cabin')!.height), y: free.y + 8 });
   expect(laid('bridge-iron').position.x - free.x).toBe(mirrored(bridge, bridge.spanLength!));
 });
 

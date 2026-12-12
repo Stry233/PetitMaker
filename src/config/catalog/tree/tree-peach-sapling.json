@@ -1,0 +1,37 @@
+{
+  "id": "tree-peach-sapling",
+  "category": "tree",
+  "name": {
+    "en": "Hexian Flower Tree Sapling",
+    "zh": "禾夏花树苗",
+    "ja": "ヘシャの花木の苗",
+    "ko": "헤샤 꽃나무 묘목",
+    "ru": "Росток цветущего дерева Хэся",
+    "th": "ต้นกล้าดอกเหอเซี่ย",
+    "id": "Hexian Flower Tree Sapling",
+    "fr": "Pousse d'arbre floral de Hexia"
+  },
+  "icon": "tree-peach-sapling",
+  "iconColor": "#b67477",
+  "width": 1,
+  "height": 1,
+  "loadValue": 300,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "growsOnPlantable"
+    }
+  ],
+  "plant": {
+    "species": "tree-peach",
+    "colorFamily": "pink",
+    "stage": "sapling"
+  },
+  "mainColors": [
+    "pink"
+  ]
+}

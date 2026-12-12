@@ -5,8 +5,9 @@
     "en": "Pepper Streetlamp",
     "zh": "椒果路灯",
     "ja": "パプリカの街灯",
+    "ko": "페퍼 열매 가로등",
     "ru": "Уличный фонарь «Перчик»",
-    "fr": "Lampadaire piment",
+    "fr": "Réverbère piment",
     "th": "ไฟถนนผลพริก",
     "id": "Pepper Streetlamp"
   },
@@ -36,6 +37,9 @@
   "furnishing": {
     "part": "street-lamp"
   },
+  "aliases": [
+    "Lampadaire piment"
+  ],
   "mainColors": [
     "brown",
     "orange"

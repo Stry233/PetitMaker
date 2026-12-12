@@ -5,11 +5,12 @@
   "name": {
     "en": "Green Pitch Straight Decal",
     "zh": "绿茵直线印花",
-    "ja": "グリーンフィールド・ラインプリント",
-    "ru": "Принт «Зелёные линии»",
-    "th": "ลายพิมพ์เส้นตรงเขียวขจี",
-    "id": "Cetak Garis Hijau",
-    "fr": "Imprimé ligne directe de terrain de football"
+    "ja": "グリーンピッチの直線ライン",
+    "ko": "푸른 잔디 직선 무늬",
+    "ru": "Паттерн «Зелёные линии»",
+    "th": "ลายเส้นตรงเขียวขจี",
+    "id": "Green Pitch Straight Decal",
+    "fr": "Motif ligne directe de terrain de football"
   },
   "color": "#f0eedb",
   "width": 1,
@@ -31,5 +32,17 @@
     "image": "print-field-line",
     "repeat": 1
   },
-  "strokeConnections": 5
+  "strokeConnections": 5,
+  "aliases": [
+    "グリーンフィールド・ラインプリント",
+    "Принт «Зелёные линии»",
+    "ลายพิมพ์เส้นตรงเขียวขจี",
+    "Cetak Garis Hijau",
+    "Imprimé ligne directe de terrain de football"
+  ],
+  "shopPrice": {
+    "amount": 2000,
+    "currency": "footprint",
+    "set": "print-set-field"
+  }
 }
