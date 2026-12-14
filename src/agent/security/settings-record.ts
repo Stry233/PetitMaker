@@ -7,11 +7,37 @@ import { sanitizeEndpointUrl } from '../../platform/remote/endpoint-url';
 import { writePref } from '../../platform/storage/prefs';
 import { isOversight, type Oversight } from '../core/loop/gates';
 import { keysToStore, readObfuscatedKeys, storedSettings, upgradeToSealed, type SealState, type StoredKeys } from './key-storage';
+import { readCustomModels, type CustomModel } from '../providers/custom-models';
+
+/** A model's user-set token limits: the context window a job budgets against and the reply cap. */
+export interface TokenLimits { input?: number; output?: number }
+
+/** The largest limit accepted, past any model's window. */
+export const MAX_TOKEN_LIMIT = 10_000_000;
+
+const isLimit = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v > 0 && v <= MAX_TOKEN_LIMIT;
+
+/** Keeps the stored limits whose key and values are sound. */
+function readLimits(rec: unknown): Record<string, TokenLimits> | undefined {
+  if (!rec || typeof rec !== 'object') return undefined;
+  const out: Record<string, TokenLimits> = {};
+  for (const [key, value] of Object.entries(rec)) {
+    if (key.length >= 500 || !value || typeof value !== 'object') continue;
+    const { input, output } = value as Record<string, unknown>;
+    const kept: TokenLimits = { ...(isLimit(input) ? { input } : {}), ...(isLimit(output) ? { output } : {}) };
+    if (Object.keys(kept).length > 0) out[key] = kept;
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
 
 export interface AgentSettings {
   provider: ProviderId;
   model: Record<ProviderId, string>;
   effort?: Record<string, string>;
+  /** Token limits keyed like `effort`. */
+  limits?: Record<string, TokenLimits>;
+  /** The models the user lists for each custom endpoint, by its address. */
+  customModels?: Record<string, CustomModel[]>;
   keys: Partial<Record<ProviderId, string>>;
   /** Approval policy: every edit, checkpoints, or sketches only. */
   oversight: Oversight;
@@ -35,6 +61,8 @@ interface StoredRecord extends StoredKeys {
   provider?: ProviderId;
   model?: Record<ProviderId, string>;
   effort?: Record<string, string>;
+  limits?: unknown;
+  customModels?: unknown;
   /** Read only: records written before `oversight` existed say strict review this way. */
   askBeforeEdits?: boolean;
   /** Wider than `Oversight` so renamed stored values can be migrated. */
@@ -104,6 +132,8 @@ export function loadAgentSettings(): AgentSettings {
       provider: parsed.provider && parsed.provider in PROVIDER_META ? parsed.provider : base.provider,
       model: { ...base.model, ...parsed.model },
       effort: parsed.effort && typeof parsed.effort === 'object' ? Object.fromEntries(Object.entries(parsed.effort).filter(([key, value]) => key.length < 500 && typeof value === 'string' && /^(?:[a-z]+|budget:\d{1,7})$/.test(value))) : {},
+      limits: readLimits(parsed.limits),
+      customModels: readCustomModels(parsed.customModels),
       keys,
       oversight,
       // Stored free-text endpoints receive the same normalization as newly typed values.
@@ -127,7 +157,7 @@ export function saveAgentSettings(s: AgentSettings, seal: SealState): boolean {
   const written = writePref(
     'agentSettings',
     JSON.stringify({
-      provider: s.provider, model: s.model, effort: s.effort, keys, keysSealed,
+      provider: s.provider, model: s.model, effort: s.effort, limits: s.limits, customModels: s.customModels, keys, keysSealed,
       oversight: s.oversight,
       customBaseUrl: s.customBaseUrl,
       customAuth: s.customAuth,

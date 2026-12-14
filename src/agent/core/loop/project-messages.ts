@@ -201,7 +201,7 @@ function buildTagged(events: readonly SessionEvent[], maxTurns?: number): Tagged
     if (e.kind === 'order') {
       const context = earlier(e.seq) && e.mapContext.length > EARLIER_READ_KEPT_CHARS ? earlierMapContext() : e.mapContext;
       const text = withLanguageCue(orderMessage(context, e.text), e.text);
-      tagged.push({ message: { role: 'user', text }, opensGroup: true });
+      tagged.push({ message: { role: 'user', text, ...(e.images?.length ? { images: e.images } : {}) }, opensGroup: true });
     } else if (e.kind === 'steerDelivered') {
       if (recalledSteerSeqs.has(e.steerSeq)) continue;
       const text = steerTextBySeq.get(e.steerSeq);
@@ -288,6 +288,8 @@ function groupBy(tagged: Tagged[]): ProviderMessage[][] {
 const PICTURE_TOKENS = 1600;
 
 const pictureCount = (m: ProviderMessage): number => (m.role === 'tool' ? m.results.filter((r) => r.image !== undefined).length : 0);
+/** Pictures the user attached to an order, which the cost counts but the picture cap never drops. */
+const attachedCount = (m: ProviderMessage): number => (m.role === 'user' ? m.images?.length ?? 0 : 0);
 
 function messageText(m: ProviderMessage): string {
   if (m.role === 'user') return m.text;
@@ -295,7 +297,8 @@ function messageText(m: ProviderMessage): string {
   return m.results.map((r) => r.content).join('');
 }
 
-const messageCost = (m: ProviderMessage, estimate: (text: string) => number): number => estimate(messageText(m)) + pictureCount(m) * PICTURE_TOKENS;
+const messageCost = (m: ProviderMessage, estimate: (text: string) => number): number =>
+  estimate(messageText(m)) + (pictureCount(m) + attachedCount(m)) * PICTURE_TOKENS;
 
 /** The digest of the messages each log's latest request carried, before the loop's note. */
 const sentDigests = new WeakMap<SessionLog, string>();

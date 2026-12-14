@@ -6,9 +6,12 @@
 import { Pill } from '../../primitives/Pill';
 import { providerName } from '../../../i18n/terms/providers';
 import { EffortControl } from './EffortControl';
+import { LimitsControl } from './LimitsControl';
+import { CustomModelList } from './CustomModelList';
+import { ModelChooser } from './ModelChooser';
 import { ModelPicker } from './ModelPicker';
 import {
-  OVERSIGHTS, QUIRKS, type LiveConnection, type Oversight, type ProviderId,
+  OVERSIGHTS, QUIRKS, catalogCapabilities, customLabel, type CustomModel, type LiveConnection, type Oversight, type ProviderId,
   defaultListModels, forgetKeyAndRosters, type ListModels,
 } from '../../../agent/panel';
 import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -105,6 +108,29 @@ export function ManageScreen({
     id,
     label: index === 0 ? t('agent.setup_default_model_entry', { name: prettyModel(id) }) : prettyModel(id),
   }));
+  /** A custom endpoint's own model list, where the user wrote one; else the rows its listing gives. */
+  const ownRows = provider === 'custom' && customBaseUrl !== '' ? settings.customModels[customBaseUrl] : undefined;
+  const customized = ownRows !== undefined;
+  // Only the models the user ticked stand in the list; until then the picker offers what the endpoint lists.
+  const listRows: readonly CustomModel[] = ownRows ?? [];
+  const pickerItems: FloatMenuItem[] = customized
+    ? ownRows.map((m) => ({ id: m.id, label: customLabel(m) ?? prettyModel(m.id) }))
+    : modelItems;
+  /** The window that picks the list from what the endpoint lists. */
+  const [choosing, setChoosing] = useState(false);
+  /** The ticked ids become the list; a model it already held keeps its settings, and a new one takes
+   *  the name the endpoint's listing gives it. */
+  const saveChosen = (ids: string[]) => {
+    const held = new Map(listRows.map((m) => [m.id, m]));
+    settings.setCustomModels(ids.map((id) => {
+      const kept = held.get(id);
+      if (kept) return kept;
+      const name = catalogCapabilities('custom', id, customBaseUrl)?.name;
+      return name && name !== id ? { id, name } : { id };
+    }));
+    setChoosing(false);
+    noteNextJob();
+  };
   /** The verdict under the address field; empty where the address answered. */
   const endpointNote = endpoint.endpointNote === null ? '' : t(ENDPOINT_NOTES[endpoint.endpointNote]);
   /** The verdict last given, which a line that is folding away still reads. */
@@ -181,15 +207,18 @@ export function ManageScreen({
         </AnimatePresence>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div data-testid="manage-model-label" style={LABEL_STYLE}>{t('agent.setup_manage_model')}</div>
-          <Pill on="plate" variant="quiet" data-testid="manage-refresh-models" disabled={listing}
-            onClick={endpoint.refresh}>
-            {t('agent.setup_refresh_models')}
-          </Pill>
+          {/* A custom endpoint's list carries its own "get models" press. */}
+          {provider !== 'custom' && (
+            <Pill on="plate" variant="quiet" data-testid="manage-refresh-models" disabled={listing}
+              onClick={endpoint.refresh}>
+              {t('agent.setup_refresh_models')}
+            </Pill>
+          )}
         </div>
         <ModelPicker
           key={`${provider}|${customBaseUrl}`}
           model={model}
-          items={modelItems}
+          items={pickerItems}
           allowManual={allowManual}
           listing={listing}
           // A custom endpoint's address field carries the one listing spinner.
@@ -198,6 +227,27 @@ export function ManageScreen({
           onPick={(id) => { settings.setModel(id); noteNextJob(); }}
           onCard={setModelCard}
         />
+        {provider === 'custom' && !down && (
+          <CustomModelList
+            models={listRows}
+            customized={customized}
+            onChange={(rows) => { settings.setCustomModels(rows); noteNextJob(); }}
+            onFetch={() => { setChoosing(true); if (models.length === 0) endpoint.refresh(); }}
+            onRestore={() => { settings.restoreCustomModels(); noteNextJob(); }}
+          />
+        )}
+        {provider === 'custom' && (
+          <ModelChooser
+            open={choosing}
+            listed={models}
+            // Before the user picks any, nothing is ticked: the list is the endpoint's until then.
+            chosen={ownRows?.map((m) => m.id) ?? []}
+            listing={listing}
+            onRefresh={endpoint.refresh}
+            onSave={saveChosen}
+            onClose={() => setChoosing(false)}
+          />
+        )}
         <AnimatePresence initial={false}>
           {down && (
             <Disclosure key="blocked" spaceBefore={CHAIN_GAP} style={{ marginTop: -CHAIN_GAP }}>
@@ -211,6 +261,8 @@ export function ManageScreen({
 
       <div>
         <EffortControl held={provCard || modelCard} onChange={noteNextJob} />
+        {/* A custom endpoint's limits are written on its model rows. */}
+        {provider !== 'custom' && <LimitsControl onChange={noteNextJob} />}
         <OversightRow value={settings.oversight} onChange={settings.setOversight} />
       </div>
 

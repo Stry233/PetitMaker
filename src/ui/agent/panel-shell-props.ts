@@ -57,6 +57,8 @@ export interface PanelConnectionProps {
   ready?: boolean;
   /** Armed model display name. */
   modelName?: string;
+  /** Whether the armed model reads pictures, so the field offers to attach some. */
+  readsPictures?: boolean;
   /** Connection captured by the running job. */
   liveConnection?: LiveConnection;
   /** The armed provider where the user can sign in with it, and when its held key came from a sign-in. */
@@ -117,7 +119,7 @@ export type GateReply = 'allow' | 'allow-rest' | 'skip' | { words: string };
 
 /** Every verb the panel routes out to the runner and the record store. */
 export interface PanelVerbProps {
-  onSend(text: string): void;
+  onSend(text: string, images?: { src: string; thumb: string }[]): void;
   /** Holds the running job at once. */
   onStop(): void;
   /** Ends the held job. */

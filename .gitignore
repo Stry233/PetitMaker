@@ -29,6 +29,9 @@ artifacts/
 npm-debug.log*
 coverage/
 
+# Test cache
+.vitest-cache/
+
 # OS files
 .DS_Store
 Thumbs.db

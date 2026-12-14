@@ -5,6 +5,7 @@ import { createSignal } from '../../core/base/signal';
 import { activeTarget } from '../../platform/build/deploy-targets';
 import { withDeadline } from '../../platform/async/abort';
 import type { ModelCapabilities } from '../core/adapter';
+import { customCapabilities, type CustomModel } from './custom-models';
 
 export { MODEL_CATALOG_URL };
 
@@ -141,11 +142,36 @@ function listed(provider: ProviderId, name: string): ModelCapabilities | undefin
   return catalog[provider]?.[name] ?? catalog[provider]?.[undated] ?? bundled?.[name] ?? bundled?.[undated];
 }
 
-/** `endpoint` may be any URL a reader holds; only a custom connection's URL selects a native list. */
-export function modelCapabilities(provider: ProviderId, id: string, endpoint?: string): ModelCapabilities | undefined {
+/** What the catalog and native discovery say of a model, before any row the user wrote for it.
+ *  `endpoint` may be any URL a reader holds; only a custom connection's URL selects a native list. */
+export function catalogCapabilities(provider: ProviderId, id: string, endpoint?: string): ModelCapabilities | undefined {
   const remote = listed(catalogProvider(provider, endpoint), catalogId(id));
   const direct = native.get(nativeKey(provider, endpoint))?.[id];
   return remote || direct ? { ...remote, ...direct } : undefined;
+}
+
+/** The user's model lists, by custom endpoint address (`connection-store.ts` keeps them current). */
+let customTable: Record<string, CustomModel[]> = {};
+
+export function setCustomModelTable(table: Record<string, CustomModel[]>): void {
+  if (table === customTable) return;
+  customTable = table;
+  changed();
+}
+
+/** The row the user wrote for `id` on this custom endpoint, if any. */
+export function customModelFor(provider: ProviderId, id: string, endpoint?: string): CustomModel | undefined {
+  if (provider !== 'custom' || !endpoint) return undefined;
+  return customTable[endpoint]?.find((m) => m.id === id);
+}
+
+/** What a model can do: a row the user wrote for it stands over the catalog. */
+export function modelCapabilities(provider: ProviderId, id: string, endpoint?: string): ModelCapabilities | undefined {
+  const base = catalogCapabilities(provider, id, endpoint);
+  const row = customModelFor(provider, id, endpoint);
+  if (!row) return base;
+  const { budget: _budget, efforts: _efforts, effortValues: _values, context: _context, maxOutput: _max, ...rest } = base ?? {};
+  return { ...rest, ...customCapabilities(row) };
 }
 
 /**

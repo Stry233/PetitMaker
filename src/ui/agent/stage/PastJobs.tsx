@@ -56,7 +56,12 @@ export function PastJobs({ jobs, now, busy = false, initialOpen = false, otherMa
         ...(i === 0 ? { heading: t(group.label) } : {}),
         attrs: { 'data-testid': 'past-job', 'data-order-seq': String(job.orderSeq), 'data-group': group.id },
         icon: <span role="img" aria-label={ended} title={ended} style={{ display: 'inline-flex', flex: 'none', ...apart }}><Icon id={ENDED_ICON[endingOf(job)]} size={14} /></span>,
-        label: <span title={job.orderText} style={{ ...ORDER, ...apart }}>{job.orderText}</span>,
+        label: (
+          <span title={job.orderText} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minWidth: 0, ...apart }}>
+            {job.pictures?.length ? <span data-testid="past-job-pictures" style={{ display: 'inline-flex', flex: 'none' }}><Icon id="pw-snapshot" size={13} /></span> : null}
+            <span style={ORDER}>{job.orderText}</span>
+          </span>
+        ),
         text: job.orderText,
         sub: <span style={{ whiteSpace: 'nowrap', ...FIGURES, ...apart }}>{recent ? shortTime(locale, job.orderAt) : shortDate(locale, job.orderAt)}</span>,
       };

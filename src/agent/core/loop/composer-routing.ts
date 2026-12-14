@@ -24,11 +24,14 @@ export function composerRoute(phase: SessionPhase): ComposerRoute {
   }
 }
 
-/** Applies the phase route. Map context, region and template identity attach only to new orders,
+/** Applies the phase route. Map context, region, pictures and template identity attach only to new orders,
  *  and `memoryLost` only to a note that continues a held job. */
 export function submitComposer(
   log: SessionLog, phase: SessionPhase, text: string,
-  opts?: { mapContext?: string; region?: OrderRegion; mapId?: string; memoryLost?: boolean },
+  opts?: {
+    mapContext?: string; region?: OrderRegion; mapId?: string; memoryLost?: boolean;
+    images?: readonly string[]; thumbs?: readonly string[];
+  },
 ): { route: ComposerRoute; startsJob: boolean } {
   const trimmed = text.trim();
   const route = composerRoute(phase);
@@ -40,6 +43,8 @@ export function submitComposer(
         kind: 'order', text: trimmed, mapContext: opts?.mapContext ?? '',
         ...(opts?.region ? { region: opts.region } : {}),
         ...(opts?.mapId ? { mapId: opts.mapId } : {}),
+        ...(opts?.images?.length ? { images: [...opts.images] } : {}),
+        ...(opts?.thumbs?.length ? { thumbs: [...opts.thumbs] } : {}),
       });
       return { route, startsJob: true };
     case 'steer':

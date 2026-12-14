@@ -37,6 +37,8 @@ export interface LoopDeps {
   adapter: Adapter; model: string; system: string;
   capabilities?: AdapterRequest['capabilities'];
   thinking?: AdapterRequest['thinking'];
+  /** The reply cap each turn asks for; the adapter's own default where absent. */
+  maxOutputTokens?: number;
   tools: { name: string; description: string; parameters: Record<string, unknown> }[];
   executor: ToolExecutor;
   oversight: Oversight;
@@ -171,6 +173,7 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
         messages: appendSystemNote === undefined ? window.messages : [...window.messages, { role: 'user', text: appendSystemNote }],
         tools: deps.tools, model: deps.model, sameModel: deps.sameModel,
         capabilities: deps.capabilities, thinking: deps.thinking,
+        ...(deps.maxOutputTokens !== undefined ? { maxOutputTokens: deps.maxOutputTokens } : {}),
       };
     };
 

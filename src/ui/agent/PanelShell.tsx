@@ -22,6 +22,8 @@ import { Field } from './foot/Field';
 import { Foot } from './foot/Foot';
 import { NoteChips } from './foot/NoteChips';
 import { RegionButton, RegionChip } from './foot/region-chip';
+import { ModelSwitch } from './foot/ModelSwitch';
+import { showToast } from '../../platform/channels/toast-bus';
 import { Request } from './foot/Request';
 import { GlyphSprite } from './glyphs/Glyph';
 import { Head } from './head/Head';
@@ -337,6 +339,8 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
                 {...(guidance ? { blocked: { key: guidance, off: layout.refusesOrders } } : {})}
                 suggestion={droppedGhost?.orderSeq === owedJob?.orderSeq && droppedGhost?.text === view.suggestion ? null : view.suggestion}
                 onSend={verbs.onSend}
+                attach={connection.readsPictures === true}
+                modelSwitch={<ModelSwitch onSwitched={() => { if (connection.liveConnection) showToast(t('agent.setup_manage_next_job'), 'info'); }} />}
                 onDropSuggestion={() => setDroppedGhost({ orderSeq: owedJob?.orderSeq, text: view.suggestion })}
                 onDraftChange={setDrafting}
                 {...pick(panel, 'fill', 'onDraft')}

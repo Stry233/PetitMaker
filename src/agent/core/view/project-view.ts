@@ -160,6 +160,7 @@ function foldEvent(s: FoldState, e: SessionEvent): void {
   switch (e.kind) {
     case 'order':
       seatOrder(s, e);
+      if (e.thumbs?.length && s.currentJob) s.currentJob.pictures = e.thumbs;
       break;
     case 'assistant':
       if (job) {
