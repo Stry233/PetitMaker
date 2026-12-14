@@ -18,6 +18,7 @@ import { useEditorStore } from '../../../../state/store';
 import { provenanceSummaryOf } from '../../../../state/executor';
 import { FALLBACK_MAP_ASPECT, RESOLUTION_WIDTHS, formatFooterDate, isImportable, type ExportOptions, type ResolutionKey } from '../../../../io/export/facts';
 import { ExportControls } from './ExportControls';
+import { useExcelMapExport } from './ExcelMapExport';
 import { ExportPreview } from './ExportPreview';
 import { footerTokenValues } from '../../../../editor/export/preview';
 import type { HostMark } from '../../../../editor/export/brand';
@@ -68,19 +69,24 @@ type FooterMark = (resolution: ResolutionKey) => Promise<HostMark | null>;
  *  the share-code build, the preview's captures — so a mounted-but-hidden section costs nothing.
  *  `entered` is the host shell's `useModalEntered` answer: the picture waits for the card to settle. */
 export function ExportPanel(
-  { open, entered, onDone, deliveries, link, mark, artStyle }: {
+  { open, entered, onDone, deliveries, link, mark, artStyle, excelTerrain = false }: {
     open: boolean; entered: boolean; onDone: () => void; deliveries?: readonly ImageDelivery[];
     link?: MapLinkAction; mark?: FooterMark;
     /** The controls' Art style group (`ExportControls`). */
     artStyle?: ReactNode;
+    excelTerrain?: boolean;
   },
 ) {
   const t = useT();
+  const [excelSelected, setExcelSelected] = useState(false);
+  const excelActive = excelTerrain && excelSelected;
+  const pictureOpen = open && !excelActive;
   // Gated on `open`: this selector runs on every store update, and the provenance
   // summary re-derives a full cell-taint scan per edit — a closed, always-mounted
   // modal must cost nothing while the user paints.
   const summary = useEditorStore((s) => (open ? provenanceSummaryOf(s) : undefined));
   const gridState = useEditorStore((s) => s.gridState);
+  const excel = useExcelMapExport(gridState, open && excelActive);
   const locale = useLocale();
   // The window opens the way it was left: every choice but the map's own words is remembered.
   const [remembered, setOptions] = useState<ExportOptions>(openingExportOptions);
@@ -110,7 +116,7 @@ export function ExportPanel(
   /** A readied picture waiting for the tap that sends it, and the delivery it waits under. */
   const [tap, setTap] = useState<{ id: string; arm: (button: HTMLButtonElement) => void } | null>(null);
   const waiting = exporting && !tap;
-  const notice = useExportNotice(open, options, gridState);
+  const notice = useExportNotice(pictureOpen, options, gridState);
   const exportRun = useRef<AbortController | null>(null);
   function cancelExport() {
     exportRun.current?.abort(); exportRun.current = null;
@@ -127,8 +133,8 @@ export function ExportPanel(
   // The entrance comes first. The preview's capture, its paint and the share-code encode are all
   // synchronous main-thread work that would land inside the card's opening spring and stall it, so
   // the picture starts once the host's shell reports the card has entered (at once under reduced motion).
-  const settled = open && entered;
-  const mapReview = useMapReview(open, settled, true);
+  const settled = pictureOpen && entered;
+  const mapReview = useMapReview(pictureOpen, settled, true);
   useEffect(() => { cancelExport(); }, [gridState, mapReview.revision]);
   const ready = open && settled && mapReview.previewReady;
 
@@ -136,7 +142,7 @@ export function ExportPanel(
   useEffect(() => { if (!open) setComposing(false); }, [open]);
   const footerValues = open && gridState ? footerTokenValues(gridState, options, locale, summary ?? null) : {};
   const reviewParts = exportReviewParts(options, footerValues);
-  const textReview = useTextReview(open, reviewParts, composing);
+  const textReview = useTextReview(pictureOpen, reviewParts, composing);
   const issue = reviewIssue ?? textReview.issue;
   // The picture's words are checked as it exports; without them, nothing of the words holds it.
   const standing: ExportStanding = {
@@ -242,9 +248,18 @@ export function ExportPanel(
 
   const activeProgress = textReview.progress ?? reviewProgress;
   const [columns, bodyRef] = useWindowColumns();
+  const excelPreset = excelTerrain && gridState ? {
+    selected: excelActive,
+    select: () => setExcelSelected(true),
+    leave: () => setExcelSelected(false),
+  } : undefined;
 
   const controls = (
-      <ExportControls artStyle={artStyle} options={options} setOptions={setOptions} notes={notes} setNotes={setMapNotes} titleLocked={attribution.titleLocked} descriptionLocked={attribution.descriptionLocked} summary={summary ?? null} footerSamples={footerSamples} checkingFields={textReview.pending && !exporting ? reviewParts.map((part) => part.field) : []} refusedFields={issue && typeof issue === 'object' ? issue.fields : []} reviewLabel={t('export.review.checking')} />
+    <>
+      <ExportControls artStyle={artStyle} options={options} setOptions={setOptions} notes={notes} setNotes={setMapNotes} titleLocked={attribution.titleLocked} descriptionLocked={attribution.descriptionLocked} summary={summary ?? null} footerSamples={footerSamples} checkingFields={textReview.pending && !exporting ? reviewParts.map((part) => part.field) : []} refusedFields={issue && typeof issue === 'object' ? issue.fields : []} reviewLabel={t('export.review.checking')}
+        excelPreset={excelPreset} />
+      {excelActive && excel.controls}
+    </>
   );
   const composition = { onCompositionStartCapture: () => setComposing(true), onCompositionEndCapture: () => setComposing(false) };
   const settings = columns === 2
@@ -285,7 +300,12 @@ export function ExportPanel(
   const tapButton = useCallback((button: HTMLButtonElement | null) => { if (button) tap?.arm(button); }, [tap]);
   // A host's deliveries stand one under another, and like any footer join the settings' end where the
   // window is too short to keep them apart.
-  const actions = deliveries ? (
+  const actions = excelActive ? (
+    <WindowFooter style={{ marginTop: 14, flex: 'none', flexWrap: 'wrap' }}
+      cancel={<ActionButton appearance="secondary" onClick={onDone}>{t('export.btn_cancel')}</ActionButton>}
+      primary={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{excel.actions}</div>}
+    />
+  ) : deliveries ? (
     <WindowFooter stack style={{ marginTop: 14, flex: 'none' }}
       cancel={<ActionButton appearance="secondary" onClick={onDone}>{t('export.btn_cancel')}</ActionButton>}
       primary={<>
@@ -316,17 +336,17 @@ export function ExportPanel(
 
   const preview = (
     <div key="preview" data-testid="export-preview" style={{ minHeight: 0, display: 'flex', flexDirection: 'column', ...(columns === 1 ? { flex: 'none', height: STACKED_PREVIEW_HEIGHT, marginBottom: 14 } : null) }}>
-      <ExportPreview
+      {excelActive ? excel.preview : <ExportPreview
         key={mapReview.revision} open={ready} preparing={open && mapReview.previewReady} checkingMap={mapReview.pending}
         options={remembered} words={shownWords} summary={summary ?? null} codeImg={codeAsset?.canvas ?? null} codePending={code.pending}
         codeIssue={codeIssue} footerTokens={previewFooter} mark={mark ? previewMark : null}
-      />
+      />}
     </div>
   );
 
   const form = (
     <div key="form" style={{ display: 'flex', flexDirection: 'column', ...(columns === 2 ? { minHeight: 0 } : { flex: 'none' }) }}>
-      {settings}{findings}{columns === 2 && actions}
+      {settings}{!excelActive && findings}{columns === 2 && actions}
     </div>
   );
 

@@ -127,7 +127,7 @@ export function ShareWindow({ open: posedOpen, section: posedSection, subject, a
       )}
       {visited.includes('friend') && (
         <div style={slot(section === 'friend')}>
-          <ExportPanel open={open} entered={hasSettled('friend')} onDone={close} artStyle={artStyle} />
+          <ExportPanel open={open} entered={hasSettled('friend')} onDone={close} artStyle={artStyle} excelTerrain />
         </div>
       )}
       {visited.includes('stats') && (

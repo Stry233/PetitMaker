@@ -2,12 +2,14 @@
 import { captureImageAttribution } from '../../../../../io/save/image-attribution';
 vi.mock('../../../../../ui/chrome/modals/export/review/use-map-review', () => ({ useMapReview: () => ({ result: { status: 'clear' }, pending: false, previewReady: true, revision: '0', check: async () => ({ status: 'clear' }), retry: vi.fn(), cancel: vi.fn() }) }));
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { runCommand } from '../../../../../editor/commands/run';
 import { SECTION_LABELS } from '../../../../../io/save/facts';
 import { ShareWindow } from '../../../../../ui/chrome/modals/export/ShareWindow';
 import { useEditorStore } from '../../../../../state/store';
 import { makeState } from '../../../../_support/map-state';
+import { stubCanvasContext } from '../../../../_support/canvas-context';
+import { TerrainType } from '../../../../../core/model/types';
 import { createDefaultRegistry } from '../../../../../rules';
 import { I18nProvider, translateFor } from '../../../../../i18n/context';
 
@@ -20,8 +22,8 @@ vi.mock('../../../../../ui/chrome/modals/export/review/ExportNotice', () => ({
   useExportNotice: () => ({ request: async () => true, notice: null }),
 }));
 
-vi.mock('../../../../../io/export/download', async (orig) => ({ ...(await orig<typeof import('../../../../../io/export/download')>()), downloadJSON: vi.fn() }));
-import { downloadJSON } from '../../../../../io/export/download';
+vi.mock('../../../../../io/export/download', async (orig) => ({ ...(await orig<typeof import('../../../../../io/export/download')>()), downloadJSON: vi.fn(), downloadBlob: vi.fn() }));
+import { downloadBlob, downloadJSON } from '../../../../../io/export/download';
 import { setStoreState, resetStore } from '../../../../_support/store';
 import { createExecutor } from '../../../../../state/executor';
 
@@ -37,6 +39,66 @@ function mount() {
 const W = ({ children }: { children: React.ReactNode }) => <I18nProvider>{children}</I18nProvider>;
 
 describe('ExportJsonModal', () => {
+  it('validates the chunk range and downloads an Excel workbook', async () => {
+    const fillText = vi.fn();
+    const setLineDash = vi.fn();
+    const context = stubCanvasContext({ fillRect: vi.fn(), strokeRect: vi.fn(), fillText, setLineDash,
+      save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn() });
+    const png = new Blob([], { type: 'image/png' });
+    const encode = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(callback => callback(png));
+    try {
+    const state = mount();
+    state.cells[0]![0]!.terrain = { type: TerrainType.Water, elevation: 0 };
+    render(<ShareWindow />, { wrapper: W });
+    expect(screen.queryByRole('region', { name: 'Excel terrain map' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'For a friend' }));
+    expect(screen.queryByRole('button', { name: 'Export Excel' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Excel terrain map' }));
+    const preview = screen.getByRole('img', { name: 'Excel terrain map' });
+    const view = preview.parentElement!;
+    expect(view.style.transform).toContain('scale(1)');
+    fireEvent.wheel(preview, { deltaY: -100 });
+    expect(view.style.transform).toContain('scale(1.12)');
+    fireEvent.doubleClick(preview);
+    expect(view.style.transform).toContain('scale(1)');
+    expect(fillText).toHaveBeenCalledWith('Legend', expect.any(Number), 25);
+    const fillWater = screen.getByRole('switch', { name: 'Replace inland water with land at the same height' });
+    expect(fillWater.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(fillWater);
+    expect(fillWater.getAttribute('aria-checked')).toBe('true');
+    expect(fillText).toHaveBeenCalledWith('1', 30, 64, 23);
+    const boundaries = within(screen.getByRole('group', { name: 'Chunk boundaries' }));
+    const gridLine = boundaries.getByRole('button', { name: 'Grid line', pressed: true });
+    const hidden = boundaries.getByRole('button', { name: 'Hidden' });
+    const dashed = boundaries.getByRole('button', { name: 'Dashed line' });
+    expect(boundaries.getAllByRole('button')).toHaveLength(4);
+    fillText.mockClear();
+    fireEvent.click(hidden);
+    expect(hidden.getAttribute('aria-pressed')).toBe('true');
+    expect(gridLine.getAttribute('aria-pressed')).toBe('false');
+    expect(fillText).not.toHaveBeenCalledWith('Includes chunk boundary', expect.any(Number), expect.any(Number));
+    fireEvent.click(dashed);
+    expect(hidden.getAttribute('aria-pressed')).toBe('false');
+    expect(dashed.getAttribute('aria-pressed')).toBe('true');
+    expect(setLineDash).toHaveBeenCalled();
+    expect(fillText).toHaveBeenCalledWith('Chunk boundaries', expect.any(Number), expect.any(Number));
+    const first = screen.getByLabelText('First chunk');
+    const button = screen.getByRole('button', { name: 'Export Excel' }) as HTMLButtonElement;
+    fireEvent.change(first, { target: { value: 'B2' } });
+    expect(button.disabled).toBe(true);
+    fireEvent.change(first, { target: { value: 'a1' } });
+    fireEvent.click(button);
+    await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'petitmaker-Test-map.xlsx',
+    ));
+    fireEvent.click(screen.getByRole('button', { name: 'Export image' }));
+    await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(png, 'petitmaker-Test-terrain.png'));
+    } finally {
+      context.mockRestore();
+      encode.mockRestore();
+    }
+  });
+
   it('preserves original image notes and explains each locked field', async () => {
     const state = mount();
     state.notes = { title: 'Garden', description: 'A riverside walk' };
@@ -69,7 +131,7 @@ describe('ExportJsonModal', () => {
     const toggle = screen.getByRole('switch', { name: 'Planning annotations' });
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     if (!include) fireEvent.click(toggle);
-    fireEvent.click(screen.getByRole('button', { name: /export/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(downloadJSON).toHaveBeenCalledOnce());
     const saved = JSON.parse(vi.mocked(downloadJSON).mock.calls[0]![0]);
     expect(saved.annotations).toEqual(include ? state.annotations : undefined);
@@ -89,7 +151,7 @@ describe('ExportJsonModal', () => {
     expect((screen.getByLabelText('Description') as HTMLTextAreaElement).maxLength).toBe(200);
     fireEvent.change(title, { target: { value: 'River garden, revised' } });
     expect(s.notes).toEqual({ title: 'River garden, revised' });
-    const button = screen.getByRole('button', { name: /export/i });
+    const button = screen.getByRole('button', { name: 'Export' });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
     await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalled());
@@ -102,7 +164,7 @@ describe('ExportJsonModal', () => {
     mount();
     render(<ShareWindow />, { wrapper: W });
     fireEvent.click(screen.getByRole('switch', { name: /statistics/i }));
-    fireEvent.click(screen.getByRole('button', { name: /export/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalled());
     const json = JSON.parse(vi.mocked(downloadJSON).mock.calls[0]![0]!);
     expect(json.stats).toBeTruthy();

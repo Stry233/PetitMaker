@@ -57,7 +57,7 @@ export function readCatalogue(): Catalogue {
       problems.push(`docs/spec/${area}.md: missing`);
       continue;
     }
-    text.split('\n').forEach((raw, i) => {
+    text.split(/\r?\n/).forEach((raw, i) => {
       if (!raw.startsWith('- **')) return;
       const at = `docs/spec/${area}.md:${i + 1}`;
       const m = REQUIREMENT.exec(raw);

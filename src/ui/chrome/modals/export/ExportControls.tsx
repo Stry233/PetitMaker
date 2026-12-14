@@ -29,7 +29,8 @@ import { useEditorStore } from '../../../../state/store';
 import { notesOpenable } from '../../../../state/tour-gates';
 
 /** Settings only — the modal renders the fixed footer (Cancel / Export) outside the scroll region. */
-export function ExportControls({ options, setOptions, notes, setNotes, summary, footerSamples, artStyle, initialOpen = false, checkingFields = [], refusedFields = [], reviewLabel = '', titleLocked = false, descriptionLocked = false }: {
+export function ExportControls({ options, setOptions, notes, setNotes, summary, footerSamples, artStyle, excelPreset, initialOpen = false, checkingFields = [], refusedFields = [], reviewLabel = '', titleLocked = false, descriptionLocked = false }: {
+  excelPreset?: { selected: boolean; select: () => void; leave: () => void };
   options: ExportOptions; setOptions: (o: ExportOptions) => void; summary: MapProvenanceSummary | null;
   /** The map's own title and description, shared with the JSON export and the share code. */
   notes: MapNotes; setNotes: (n: MapNotes) => void;
@@ -60,9 +61,15 @@ export function ExportControls({ options, setOptions, notes, setNotes, summary, 
       {/* Preset */}
       <div {...helpTargetAttr('share', 'share-preset')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={capStyle}>{t('export.preset')}</div>
-        <SegmentedControl wrapLabels={WRAPS_EXPORT_OPTION_LABELS} idPrefix="preset" value={options.preset} options={EXPORT_PRESETS} render={(p) => t(`export.preset_${p}`)} onChange={setPreset} />
-        <div style={{ ...roleFont('note'), color: skin.muted, lineHeight: 1.4 }}>{t(exportPresetDescriptions[options.preset])}</div>
+        <SegmentedControl<ExportOptions['preset'] | 'excel'> wrapLabels={WRAPS_EXPORT_OPTION_LABELS} idPrefix="preset"
+          value={excelPreset?.selected ? 'excel' : options.preset} options={excelPreset ? [...EXPORT_PRESETS, 'excel'] : EXPORT_PRESETS}
+          render={(p) => p === 'excel' ? t('export.excel_title') : t(`export.preset_${p}`)} onChange={(p) => {
+            if (p === 'excel') excelPreset?.select();
+            else { setPreset(p); excelPreset?.leave(); }
+          }} />
+        {!excelPreset?.selected && <div style={{ ...roleFont('note'), color: skin.muted, lineHeight: 1.4 }}>{t(exportPresetDescriptions[options.preset])}</div>}
       </div>
+      {!excelPreset?.selected && <>
 
       {/* Title + description */}
       <Field label={t('export.field_title')} help={titleLocked ? t('export.attribution_locked') : undefined}>
@@ -142,6 +149,7 @@ export function ExportControls({ options, setOptions, notes, setNotes, summary, 
           </div>
         </Expand>
       </div>
+      </>}
     </div>
   );
 }
