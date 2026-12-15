@@ -51,9 +51,9 @@ export interface StencilResult {
 export interface StencilPlacement { origin: MacroCoord; stencil: Stencil; allow?: ReadonlySet<number>; facing?: Rotation }
 
 /** A piece of the picture at map cell `at`, standing on the surface there and turned with it. */
-export function piece(state: GridState, facing: Rotation | undefined, catalogId: string, at: MacroCoord): PlacedObject {
+export function piece(state: GridState, facing: Rotation | undefined, catalogId: string, at: MacroCoord, id = generateObjectId()): PlacedObject {
   return {
-    id: generateObjectId(), catalogId, position: at, rotation: pieceTurn(facing, catalogId),
+    id, catalogId, position: at, rotation: pieceTurn(facing, catalogId),
     elevation: surfaceElevation(getCell(state.cells, at.x, at.y)?.terrain),
   };
 }

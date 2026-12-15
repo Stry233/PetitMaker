@@ -21,6 +21,7 @@ import cardPlate from '../../../../assets/shell/shelf-generate/candidates/roundr
 import picturePlate from '../../../../assets/shell/shelf-generate/candidates/roundrect-2.svg';
 import { MOTIONS } from '../../../design/motion/registry';
 import { useTransition } from '../../../design/motion/use-motion';
+import type { useEntryCarry } from '../use-list-carry';
 
 /** How far over its frame a photograph stands as it lands, as a share: the registry's own amplitude,
  *  since a distance typed at an element is the same unfindable decision a duration typed there is. */
@@ -191,10 +192,12 @@ interface Props {
   failed?: boolean;
   /** This card's own click is being put on the map. */
   landing?: boolean;
+  /** A saved chart can use the library cards' carry in addition to its ordinary click. */
+  hand?: ReturnType<typeof useEntryCarry>;
   onSelect: () => void;
 }
 
-export function CandidateCard({ seed, name, note, shot, selected, failed, landing, onSelect }: Props) {
+export function CandidateCard({ seed, name, note, shot, selected, failed, landing, hand, onSelect }: Props) {
   const waited = useRef(shot === undefined);
   const t = useT();
   // A picture kind's card is what it shows -- the letter, or the picture's name -- so it names
@@ -202,17 +205,20 @@ export function CandidateCard({ seed, name, note, shot, selected, failed, landin
   const label = name ?? t('generate.recipe', { n: seed });
   /* A card with a note has nothing to land: it stands dimmed and refusing, the reason in its frame. */
   const refuses = Boolean(note) && !shot;
+  const press = () => { if (!refuses) onSelect(); };
 
   return (
     <ActionButton
+      ref={hand?.ref}
+      {...hand?.handlers}
       interaction="action" dim="caller" unavailable={refuses}
       aria-label={label}
       aria-pressed={selected}
       aria-busy={shot === undefined}
       data-testid={`shell-candidate-${name ?? seed}`}
-      onClick={() => { if (!refuses) onSelect(); }}
+      onClick={hand ? hand.click(press) : press}
       style={{
-        ...btnReset, ...BOX, cursor: refuses ? cursors.blocked : cursors.clickable, pointerEvents: 'auto',
+        ...btnReset, ...BOX, cursor: refuses ? cursors.blocked : cursors.clickable, pointerEvents: 'auto', touchAction: hand?.touchAction,
       }}
     >
       {/* Drawn first, so the card's own plate covers all of it but the margin. */}
@@ -233,7 +239,7 @@ export function CandidateCard({ seed, name, note, shot, selected, failed, landin
 }
 
 /** The picture kind's own card: an import in place of the field, then a candidate like any other. */
-export function ImportCard({ name, shot, selected, failed, landing, onPick, onSelect }: {
+export function ImportCard({ name, shot, selected, failed, landing, onPick, onSelect, emptyLabel }: {
   /** A name for the chosen picture, already made readable by the caller. Null while none is chosen. */
   name: string | null;
   shot: string | null | undefined;
@@ -242,9 +248,13 @@ export function ImportCard({ name, shot, selected, failed, landing, onPick, onSe
   landing?: boolean;
   onPick: () => void;
   onSelect: () => void;
+  /** A generator whose empty card opens an editor can name that action in the same pill. */
+  emptyLabel?: string;
 }) {
   const t = useT();
   const waited = useRef(shot === undefined);
+  const customEmpty = !name && emptyLabel !== undefined;
+  const captionStyle: CSSProperties = { ...LINE, display: 'flex', alignItems: 'center', justifyContent: 'center' };
   return (
     <div style={{ ...BOX, pointerEvents: 'auto' }} data-testid="shell-candidate-import">
       <ChosenPlate chosen={selected} />
@@ -256,6 +266,12 @@ export function ImportCard({ name, shot, selected, failed, landing, onPick, onSe
       />
       {/* The picture itself is the click that lands the run, once there is one; empty, the whole
           frame is the way to fetch one. */}
+      {customEmpty ? (
+        <ActionButton interaction="action" aria-label={emptyLabel} onClick={onPick}
+          style={{ ...btnReset, position: 'absolute', inset: 0, cursor: cursors.clickable, background: 'transparent' }}>
+          <span style={captionStyle}><span style={linePill()}><LinePillText text={emptyLabel} /></span></span>
+        </ActionButton>
+      ) : <>
       <ActionButton
         interaction="action"
         aria-label={name ? t('generate.import_change') : t('generate.import_pick')}
@@ -263,7 +279,7 @@ export function ImportCard({ name, shot, selected, failed, landing, onPick, onSe
         style={{ ...btnReset, ...PICTURE, borderRadius: PICTURE_CORNER, cursor: cursors.clickable, background: 'transparent' }}
       />
       {landing ? <Landing /> : null}
-      <span style={{ ...LINE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <span style={captionStyle}>
         <ActionButton
           interaction="action"
           aria-label={t('generate.import_change')}
@@ -273,6 +289,7 @@ export function ImportCard({ name, shot, selected, failed, landing, onPick, onSe
           <LinePillText text={failed ? t('generate.failed') : name ?? t('generate.import_pick')} />
         </ActionButton>
       </span>
+      </>}
     </div>
   );
 }

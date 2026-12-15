@@ -165,6 +165,7 @@ export const PREFS = {
   // `readStoredPref` because an unset flag means unseen, while unavailable storage suppresses the tour.
   tourSeen:      pref<string>({ key: 'petit-planet-tour-seen',  parse: raw, fallback: none }),
   autosave:      pref<string>({ key: 'petit-planet-autosave',    parse: raw, fallback: none }),
+  beadPlans:     jsonRecord('petitmaker-bead-plans'),
   // Undo history is separate so quota pressure cannot discard the autosaved map.
   autosaveHistory: pref<string>({ key: 'petit-planet-autosave-history', parse: raw, fallback: none }),
   agentSettings: pref<string>({ key: 'petit-agent-settings-v1',  parse: raw, fallback: none }),

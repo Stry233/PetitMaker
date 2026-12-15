@@ -1,5 +1,5 @@
 /**
- * The windows' stepped slider: a groove filled to the knob, a tick per stop with the default's tick
+ * The windows' stepped slider: a groove filled to the knob, ticks along the track with the default's tick
  * long, and the reading in a bubble over the knob while it is hovered or dragged. The owner holds the
  * value; a press or drag reports each stop it reaches once, and the knob glides to the value shown.
  * Arrow keys step, Home and End go to the ends, unless the owner answers keys itself. The knob and the
@@ -26,7 +26,7 @@ const INSET = KNOB / 2;
 const ARROW = calloutArrow(0.62);
 const ARROW_INSET = arrowInset(radii.md, ARROW);
 
-export function StepSlider({ label, stops, value, valueText, onPick, onRelease, onKeyDown, onDoubleClick, mark, aria }: {
+export function StepSlider({ label, stops, value, valueText, onPick, onRelease, onKeyDown, onDoubleClick, mark, aria, tickEvery = 1 }: {
   label: string;
   /** How many stops the track has, two or more. */
   stops: number;
@@ -43,6 +43,8 @@ export function StepSlider({ label, stops, value, valueText, onPick, onRelease, 
   onDoubleClick?: () => void;
   /** The stop drawn with the long tick: the default. */
   mark?: number;
+  /** Space the drawn ticks further apart without changing what a press or an arrow key can pick. */
+  tickEvery?: number;
   /** The numbers announced where the stop's index is not what the reading counts (a percentage). */
   aria?: { min: number; max: number; now: number };
 }) {
@@ -83,6 +85,7 @@ export function StepSlider({ label, stops, value, valueText, onPick, onRelease, 
         <div style={{ position: 'absolute', top: 8, left: 0, right: 0, height: 10, background: skin.track, borderRadius: radii.pill }} />
         <motion.div style={{ position: 'absolute', top: 8, left: 0, width: glide.percent, height: 10, background: skin.active, borderRadius: radii.pill }} />
         {Array.from({ length: last + 1 }, (_, i) => {
+          if (i !== last && i !== mark && i % tickEvery !== 0) return null;
           const long = i === mark;
           return (
             <span

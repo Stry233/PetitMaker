@@ -3,6 +3,7 @@
 import type { MacroCoord } from '../../../core/model/types';
 import type { BlueprintLaid, BlueprintPlacement, BlueprintPreview } from '../../blueprint/place';
 import type { BlockRef } from '../../../state/selection';
+import type { BeadDesign } from '../../../core/model/bead-design';
 
 export type { BlueprintLaid };
 
@@ -23,6 +24,8 @@ export interface PlacementDrag {
 }
 
 export interface BlueprintChannel {
+  /** Lays a selected bead chart through the editor's road placement operation. */
+  beadPlaced?: (design: BeadDesign, at: MacroCoord) => void;
   /** Hears each placement after it lands, laid as `p` asked with the group it recorded; the editor
    *  puts the blueprint down, says what was skipped and selects the group. */
   blueprintPlaced: (p: BlueprintPlacement, laid: BlueprintLaid) => void;

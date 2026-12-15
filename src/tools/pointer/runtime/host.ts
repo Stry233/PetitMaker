@@ -50,6 +50,7 @@ export interface ToolHostDeps {
   dealSeed?: MacroPressChannel['dealSeed'];
   /** Hears each blueprint the blueprint tool lays (`BlueprintChannel`); absent, nothing does. */
   blueprintPlaced?: BlueprintChannel['blueprintPlaced'];
+  beadPlaced?: BlueprintChannel['beadPlaced'];
   /** The editor's drag of a placement it holds selected (`BlueprintChannel`); absent, none. */
   placementDrag?: BlueprintChannel['placementDrag'];
   /** Shows a dragged figure's size beside the pointer (`FigureSizeChannel`); absent, nothing does. */
@@ -103,6 +104,7 @@ export function createToolHost(deps: ToolHostDeps): ToolHost & ToolChannels {
     tagLabel: deps.tagLabel ?? ((tag) => tag),
     curve: deps.curve ?? new CurveSessions(),
     blueprintPlaced: deps.blueprintPlaced ?? noop,
+    ...(deps.beadPlaced ? { beadPlaced: deps.beadPlaced } : {}),
     placementDrag: deps.placementDrag,
     figureSize: deps.figureSize ?? noop,
   };

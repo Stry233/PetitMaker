@@ -14,6 +14,7 @@ import type { StateCreator } from 'zustand';
 import type { DocId } from '../../legal/registry';
 import type { BlockRef } from '../selection';
 import type { GridState } from '../../core/model/types';
+import type { BeadDesign, BeadPlan } from '../../core/model/bead-design';
 import type { CameraAngle } from '../view-camera';
 import { readLayoutShape, type LayoutShape } from '../../platform/device/layout-shape';
 import type { InputMode } from '../../platform/device/input-mode';
@@ -21,7 +22,8 @@ import { readPref, writePref, UI_ZOOM_PREFS, type DockSide } from '../../platfor
 import { scaleProfileOf } from '../ui-scale';
 import type { ImportKind } from '../../io/import/kind';
 import type { EditSlice } from './edit';
-import { staleSurfaceFields, surfaceTicket, type SurfaceTicket } from '../editing/intent';
+import type { EngineSlice } from './engine';
+import { leftBehindFields, movesOn, staleSurfaceFields, surfaceTicket, type SurfaceTicket } from '../editing/intent';
 import type { EventBus } from '../../core/commands/event-bus';
 import type { EditorEvents } from '../editing/events';
 import { ANNOTATION_SESSION_RESET } from './annotations';
@@ -56,6 +58,8 @@ export const MODAL_IDS = [
   'blueprintShare',
   // The dedicated stylize window, reached from the export controls' own entry group.
   'stylize',
+  // The bead editor owns image drops while it stands over Generate.
+  'beadArt',
   // The release notes a returning browser has not read yet.
   'whatsNew',
   // Import planet's window over Change Planet: from a planet file or from a game video.
@@ -99,6 +103,7 @@ export const mapSessionReset = () => ({
   contextMenu: null,
   ...ANNOTATION_SESSION_RESET,
   generateApplied: null,
+  beadPlacement: null,
 } as const);
 
 /** The map's menu: where it opened, on what, the input mode of the press that opened it, and what
@@ -110,6 +115,11 @@ export interface ShellSlice {
    *  call. Several can be open at once: About opens over Settings and closing it returns there. */
   modals: Record<ModalId, boolean>;
   setModal: (id: ModalId, open: boolean) => void;
+  beadPlacement: { id: string; design: BeadDesign } | null;
+  setBeadPlacement: (placement: ShellSlice['beadPlacement']) => void;
+  /** The opening's own draft. Keep its input through the window's exit and reset it on the next open. */
+  beadEditor: { session: number; plan: BeadPlan | null } | null;
+  openBeadEditor: (plan: BeadPlan | null) => void;
   /** The section the save-and-share window opens at next, consumed as it opens; null opens the first. */
   shareTarget: ShareSection | null;
   setShareTarget: (section: ShareSection | null) => void;
@@ -223,6 +233,7 @@ type BusHeld = { eventBus: Pick<EventBus<EditorEvents>, 'on' | 'off'> };
  *  the sessions the frame pose reads, the UI scale and whether the tour runs. */
 type ShellDeps = ShellSlice & EditSlice & { blueprint: BlueprintUi; blueprintStep: BlueprintStep; gridState: GridState | null }
   & BusHeld & Pick<PlanetSessionSlice, 'planetSession'> & Pick<RepairSessionSlice, 'repairSession'>
+  & Pick<EngineSlice, 'selection' | 'pickedCell'>
   & Pick<PrefsSlice, 'uiZoom'> & Pick<TourSlice, 'tourRunning'>;
 
 /** `startMode` is the input mode the store starts in (`state/store.ts` reads the device once). */
@@ -256,6 +267,16 @@ export const createShellSlice = (startMode: InputMode): StateCreator<ShellDeps, 
   };
   return {
     modals: Object.fromEntries(MODAL_IDS.map((id) => [id, false])) as Record<ModalId, boolean>,
+    beadPlacement: null,
+    setBeadPlacement: (beadPlacement) => set((s) => s.beadPlacement === beadPlacement ? s : ({
+      beadPlacement, ...(movesOn(s, { ...s, beadPlacement }) ? leftBehindFields(s) : null),
+    })),
+    beadEditor: null,
+    openBeadEditor: (plan) => set((s) => ({
+      beadEditor: { session: (s.beadEditor?.session ?? 0) + 1, plan },
+      beadPlacement: null,
+      modals: { ...s.modals, beadArt: true },
+    })),
     shareTarget: null,
     setShareTarget: (section) => set({ shareTarget: section }),
     openShare: (section) => set((st) => ({ shareTarget: section, modals: { ...st.modals, share: true } })),

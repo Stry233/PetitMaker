@@ -148,6 +148,12 @@ const BACKABLES: readonly Backable[] = [
     key: (s) => (s.editMode.mode === 'blueprint' ? s.blueprint.armed : null),
     back: () => armBlueprint(null),
   },
+  {
+    // Escape puts down the chart but leaves its library card selected.
+    id: 'bead-armed',
+    key: (s) => s.editMode.mode === 'generate' ? s.beadPlacement?.id ?? null : null,
+    back: (s) => s.setBeadPlacement(null),
+  },
   { id: 'armed', key: armedKey, back: (s) => s.setEditMode({ arm: { kind: 'none' } }) },
   {
     // The selection with its picked block and the touch latches, which one clear ends together.

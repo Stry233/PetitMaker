@@ -69,6 +69,25 @@ export interface CarryHold {
   onEnd: () => void;
 }
 
+/** The shared carry for a shelf card or a library row, with its own scroll axis. */
+export interface EntryCarry {
+  lift: (id: string, hold: CarryHold) => Carry | null;
+  pan: 'x' | 'y';
+}
+
+/** Preserve a tap as the card's action and swallow the click ending a carry or scroll. */
+export function useEntryCarry(id: string, carry: EntryCarry) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const list = useListCarry(ref, { enabled: true, lift: (hold) => carry.lift(id, hold) });
+  return {
+    ref,
+    handlers: list.handlers,
+    click: (press: (e: ReactMouseEvent) => void) => (e: ReactMouseEvent) => { if (!list.takesClick()) press(e); },
+    touchAction: list.lifted ? 'none' : carry.pan === 'x' ? 'pan-x' : 'pan-y',
+    lifted: list.lifted,
+  } as const;
+}
+
 export interface ListCarry {
   /** The entry is in the hand. */
   lifted: boolean;

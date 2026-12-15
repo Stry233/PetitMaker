@@ -20,6 +20,7 @@ import type { EditorStore } from '../store';
 interface IntentFacts {
   readonly editMode: EditModeInputs;
   readonly blueprint: { readonly armed: string | null };
+  readonly beadPlacement?: { readonly id: string } | null;
   readonly selectingRegion: boolean;
   readonly regionSelectionOwner: string | null;
   readonly blueprintStep: BlueprintStep;
@@ -32,7 +33,7 @@ interface IntentFacts {
 export interface Purpose {
   readonly tool: ToolType;
   readonly picks: readonly string[];
-  /** Blueprint mode's armed blueprint; null for none. */
+  /** The armed blueprint or a bead chart's prefixed id; null for none. */
   readonly blueprint: string | null;
   /** The surface whose region brush paints, or null while none does. */
   readonly painting: string | null;
@@ -52,12 +53,16 @@ export interface ArmedFacts extends Purpose {
 const blueprintArmedIn = (s: Pick<IntentFacts, 'editMode' | 'blueprint'>): boolean =>
   s.editMode.mode === 'blueprint' && s.blueprint.armed !== null;
 
+const beadArmedIn = (s: Pick<IntentFacts, 'editMode' | 'beadPlacement'>): string | null =>
+  s.editMode.mode === 'generate' ? s.beadPlacement?.id ?? null : null;
+
 /** The purpose the store's facts hold. */
 export function purposeOf(s: IntentFacts): Purpose {
+  const bead = beadArmedIn(s);
   return {
     tool: activeToolOf(s),
     picks: armedPicksOf(s),
-    blueprint: blueprintArmedIn(s) ? s.blueprint.armed : null,
+    blueprint: blueprintArmedIn(s) ? s.blueprint.armed : bead === null ? null : `bead:${bead}`,
     painting: s.selectingRegion ? String(s.regionSelectionOwner) : null,
     carrying: s.carrying,
     explorer: explorerUnfolded(s.blueprintStep) ? s.blueprintStep.id : null,
@@ -93,14 +98,15 @@ export function purposeMovesOn(prev: Purpose, next: Purpose): boolean {
   return intent !== null && intent !== intentOf(prev);
 }
 
-/** Whether a press places what is armed: an item card, or Blueprint mode's armed blueprint. */
-export function placesArmed(s: Pick<IntentFacts, 'editMode' | 'blueprint'>): boolean {
-  return blueprintArmedIn(s) || armedPicksOf(s).length > 0;
+/** Whether a press places an armed item, blueprint or bead chart. */
+export function placesArmed(s: Pick<IntentFacts, 'editMode' | 'blueprint' | 'beadPlacement'>): boolean {
+  return blueprintArmedIn(s) || beadArmedIn(s) !== null || armedPicksOf(s).length > 0;
 }
 
 /** Puts down what a press would place (`placesArmed`), as a Ctrl selection that catches something does. */
-export function putArmedDown(s: Pick<EditorStore, 'editMode' | 'blueprint' | 'setEditMode' | 'setArmedBlueprint'>): void {
+export function putArmedDown(s: Pick<EditorStore, 'editMode' | 'blueprint' | 'beadPlacement' | 'setEditMode' | 'setArmedBlueprint' | 'setBeadPlacement'>): void {
   if (blueprintArmedIn(s)) s.setArmedBlueprint(null);
+  else if (beadArmedIn(s) !== null) s.setBeadPlacement(null);
   else if (armedPicksOf(s).length > 0) s.setEditMode({ arm: { kind: 'none' } });
 }
 

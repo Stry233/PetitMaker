@@ -18,6 +18,9 @@ import { tagLabel } from '../../i18n/terms/annotation-tags';
 import { showToast } from '../../platform/channels/toast-bus';
 import { poolAvailable, runMacroBuildInPool, runPreviewInPool } from '../../tools/generation/run';
 import { armedBlueprintPlaced, selectedGroupDrag } from '../editing/blueprint';
+import { layBeadDesign } from '../operations/bead-design';
+import { beadCopy } from '../../i18n/terms/bead-art';
+import { currentEditor } from './context';
 
 /** The editor's curve adjust phase, one per page: every map's tool manager shares it, the curve
  *  handles read it, and the command keys and the annotation bars close it here. */
@@ -81,6 +84,13 @@ export function editorToolWiring(): ToolManagerDeps {
       commitDraft: () => store().commitAnnotationDraft(),
     },
     blueprintPlaced: armedBlueprintPlaced,
+    beadPlaced: (design, at) => {
+      const ctx = currentEditor();
+      if (!ctx) return;
+      const result = layBeadDesign(ctx, design, at);
+      if (result.placed) store().setBeadPlacement(null);
+      showToast(beadCopy.placed(result));
+    },
     placementDrag: selectedGroupDrag,
     figureSize: showDragSize,
     tagLabel: (tag) => { const s = store(); return tagLabel(tag, s.locale, s.gridState?.annotations?.customTags); },

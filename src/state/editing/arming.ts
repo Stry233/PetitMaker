@@ -35,6 +35,8 @@ export interface NoteDocument {
 }
 
 export interface ToolArming extends Readonly<Pick<EditorStore, typeof STORE_FIELDS[number]>> {
+  /** A selected bead chart uses the blueprint pointer's placement gesture. */
+  readonly beadPlacement?: EditorStore['beadPlacement'];
   /** The tool the bar resolves to (`activeToolOf`). */
   readonly tool: ToolType;
   /** The figure the terrain brush draws; `free` while another tool is up. */
@@ -69,6 +71,7 @@ export function armingOf(s: EditorStore): ToolArming {
     arming = {
       ...passed,
       tool: activeToolOf(s),
+      beadPlacement: s.editMode.mode === 'generate' && !s.selectingRegion ? s.beadPlacement : null,
       shape: isDrawingMode(design) ? design : 'free',
       contentType: contentTypeOf(s),
       brushSize: brushSizeOf(s),

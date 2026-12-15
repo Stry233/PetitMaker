@@ -19,7 +19,8 @@ import { BLUEPRINT_SLOT_ATTR, CARRY_FACE_ATTR, cardPiece, withSlot } from './use
 import { NO_MOTION } from '../../../design/motion';
 import { useTransition } from '../../../design/motion/use-motion';
 import { LIFT_SCALE } from '../objects/ItemCard';
-import { entryMenu, useEntryCarry } from './BlueprintCard';
+import { entryMenu } from './BlueprintCard';
+import { useEntryCarry } from '../use-list-carry';
 import { useAskedPictures } from './use-asked-pictures';
 import type { BlueprintShelfModel } from './use-blueprint-shelf';
 import type { Pieces } from '../explorer/unfold-pieces';

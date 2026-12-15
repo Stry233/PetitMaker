@@ -12,6 +12,7 @@ import { ChunkLoadWindow } from '../../chrome/modals/load/ChunkLoadWindow';
 import { LandmarkRepairWindow } from '../../chrome/modals/repair/LandmarkRepairWindow';
 import { loadPreview3D } from '../../chrome/loaders';
 import { LazyWindow } from './LazyWindow';
+import { BeadWindow } from '../bars/generate/BeadWindow';
 
 const Preview3D = lazy(() => loadPreview3D().then(m => ({ default: m.Preview3D })));
 const HelpModal = lazy(() => loadHelpModal().then(m => ({ default: m.HelpModal })));
@@ -53,6 +54,7 @@ export function EditorWindows() {
       <ChunkLoadWindow />
       <LandmarkRepairWindow />
       <AnnotationDiscardModal />
+      <BeadWindow />
 
       <LazyWindow open={modals.preview3d}>
         <Preview3D onClose={() => setModal('preview3d', false)} />
