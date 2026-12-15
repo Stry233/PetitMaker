@@ -10,6 +10,9 @@ import { ManageScreen } from '../../../../ui/agent/connection/ManageScreen';
 import { stepSlide } from '../../../../ui/agent/connection/setup-parts';
 import { keyDestination, readKeyShape } from '../../../../agent/connection/key-grammar';
 import { framerMotion, seconds } from '../../../../ui/design/motion';
+import * as adapters from '../../../../agent/providers/connect';
+import type { Adapter } from '../../../../agent/core/adapter';
+import { rememberNativeModels } from '../../../../agent/providers/model-catalog';
 import { runnerSettings, useAgentConnection } from '../../../../agent/connection/connection-store';
 import { forgetRosters } from '../../../../agent/connection/model-roster';
 import { PROVIDER_IDS, PROVIDER_META, type ProviderId } from '../../../../agent/providers/defaults';
@@ -1185,5 +1188,213 @@ describe('the key screen points at Help', () => {
     fireEvent.click(screen.getByRole('button', { name: translations.en['agent.learn_more'] }));
     expect(useEditorStore.getState().helpTarget).toEqual({ page: 'agent-setup', anchor: 'agsetup-keys' });
     expect(useEditorStore.getState().modals.help).toBe(true);
+  });
+});
+
+describe('custom model discovery and advanced limits', () => {
+  const address = 'https://models.example/v1';
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => 'm' + i);
+  const saved = () => useAgentConnection.getState().customModels[address];
+  async function manage(listModels: ListModels) {
+    const state = useAgentConnection.getState();
+    state.setCustomBaseUrl(address);
+    state.connectKey('custom', '');
+    state.setCustomModels([{ id: 'm0', name: 'Listed', context: 90000 }, { id: 'manual' }]);
+    await act(async () => { renderWithI18n(<ManageScreen jobCount={0} listModels={listModels} />); });
+  }
+  const fetchModels = async () => {
+    await act(async () => { fireEvent.click(screen.getByTestId('custom-models-fetch')); });
+  };
+
+  it('checks a manual id once, keeps it on failure and adds it only after a successful reply', async () => {
+    await manage(async () => ids(1));
+    const stream = vi.fn<Adapter['stream']>().mockImplementationOnce(async function* () {
+      yield { t: 'error', error: { cls: 'model', detail: 'private diagnostic' } } as const;
+    }).mockImplementation(async function* () {
+      yield { t: 'text', delta: 'OK' } as const;
+      yield { t: 'done', stop: 'stop' } as const;
+    });
+    const adapter = vi.spyOn(adapters, 'buildAdapter').mockReturnValue({ stream, listModels: async () => [] });
+    try {
+      const input = screen.getByTestId('custom-models-add-input') as HTMLInputElement;
+      const add = screen.getByTestId('custom-models-add');
+      fireEvent.change(input, { target: { value: ' m2 ' } });
+      await act(async () => {
+        fireEvent.keyDown(input, { key: 'Enter' });
+        fireEvent.click(add);
+      });
+      expect(stream).toHaveBeenCalledOnce();
+      expect(stream.mock.calls[0]![0]).toMatchObject({ model: 'm2', tools: [], maxOutputTokens: 64 });
+      expect(saved()).toHaveLength(2);
+      expect(input.value).toBe(' m2 ');
+      expect(screen.getByRole('alert').textContent).toBe(translations.en['agent.status_err_model']);
+      await act(async () => { fireEvent.click(add); });
+      expect(saved()![2]).toEqual({ id: 'm2' });
+      expect(input.value).toBe('');
+      expect(screen.queryByTestId('custom-model-note')).toBeNull();
+      fireEvent.focus(screen.getAllByTestId('custom-model-open')[0]!);
+      expect(screen.queryByTestId('full-name-bubble')).toBeNull();
+      fireEvent.change(input, { target: { value: 'm2' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(stream).toHaveBeenCalledTimes(2);
+    } finally {
+      adapter.mockRestore();
+    }
+  });
+
+  it('aborts a pending manual check when the endpoint changes or stops answering', async () => {
+    await manage(async () => ids(1));
+    const stream = vi.fn<Adapter['stream']>().mockImplementation(async function* (_, signal) {
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
+      yield { t: 'done', stop: 'aborted' } as const;
+    });
+    const adapter = vi.spyOn(adapters, 'buildAdapter').mockReturnValue({ stream, listModels: async () => [] });
+    try {
+      vi.useFakeTimers();
+      const input = screen.getByTestId('custom-models-add-input');
+      fireEvent.change(input, { target: { value: 'pending' } });
+      fireEvent.click(screen.getByTestId('custom-models-add'));
+      await act(async () => { await vi.advanceTimersByTimeAsync(20_001); });
+      expect(stream.mock.calls[0]![1].aborted).toBe(true);
+      expect(screen.getByRole('alert').textContent).toBe(translations.en['agent.status_err_no_answer']);
+      fireEvent.click(screen.getByTestId('custom-models-add'));
+      await act(async () => { useAgentConnection.getState().setCustomBaseUrl('https://other.example/v1'); });
+      expect(stream.mock.calls[1]![1].aborted).toBe(true);
+      expect(saved()).toHaveLength(2);
+      expect(screen.queryByTestId('custom-model-row')).toBeNull();
+    } finally {
+      adapter.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([1, 10])('automatically adds %i distinct ids without losing custom or manual rows', async (count) => {
+    await manage(async () => [...ids(count), 'm0']);
+    await fetchModels();
+    expect(screen.queryByTestId('model-chooser')).toBeNull();
+    expect(saved()).toHaveLength(count + 1);
+    expect(saved()![0]).toEqual({ id: 'm0', name: 'Listed', context: 90000 });
+    expect(saved()![1]).toEqual({ id: 'manual' });
+  });
+
+  it('asks before adding eleven models and only saves checked rows', async () => {
+    await manage(async () => ids(11));
+    await fetchModels();
+    expect(saved()).toHaveLength(2);
+    const rows = screen.getAllByTestId('model-chooser-row');
+    expect(rows[0]!.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(rows[1]!);
+    fireEvent.click(screen.getByTestId('model-chooser-save'));
+    expect(saved()?.map((m) => m.id)).toEqual(['m0', 'm1', 'manual']);
+    expect(useEditorStore.getState().modals.modelChooser).toBe(false);
+  });
+
+  it('automatically adds a short refreshed list, but ignores the answer if the window was dismissed', async () => {
+    let count = 11;
+    await manage(async () => ids(count));
+    await fetchModels();
+    count = 10;
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('model-chooser-refresh'));
+      useEditorStore.getState().setModal('modelChooser', false);
+    });
+    expect(saved()).toHaveLength(2);
+    count = 11;
+    await fetchModels();
+    count = 10;
+    await act(async () => { fireEvent.click(screen.getByTestId('model-chooser-refresh')); });
+    expect(saved()).toHaveLength(11);
+    expect(useEditorStore.getState().modals.modelChooser).toBe(false);
+  });
+
+  it('leaves saved models alone on empty or failed requests', async () => {
+    let fail = false;
+    await manage(async () => { if (fail) throw new Error('offline'); return []; });
+    const original = saved();
+    await fetchModels();
+    fail = true;
+    await fetchModels();
+    expect(saved()).toBe(original);
+    expect(screen.queryByTestId('model-chooser')).toBeNull();
+  });
+
+  it('leaves limits unset until edited and clears the override on blank input', async () => {
+    await manage(async () => ids(2));
+    await fetchModels();
+    fireEvent.click(screen.getAllByTestId('custom-model-open')[2]!);
+    expect(screen.queryByTestId('custom-model-image')).toBeNull();
+    expect(screen.queryByTestId('custom-model-context')).toBeNull();
+    fireEvent.click(screen.getByTestId('custom-model-advanced'));
+    for (const field of ['context', 'input', 'output']) {
+      const box = screen.getByTestId('custom-model-' + field) as HTMLInputElement;
+      expect(box.value).toBe('');
+      fireEvent.blur(box);
+    }
+    expect(saved()![2]).toEqual({ id: 'm1' });
+    const input = screen.getByTestId('custom-model-input');
+    fireEvent.change(input, { target: { value: '32k' } });
+    fireEvent.blur(input);
+    expect(saved()![2]!.maxInput).toBe(32000);
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.blur(input);
+    expect(saved()![2]).toEqual({ id: 'm1' });
+  });
+
+  it('folds custom reasoning together with all limits and edits only the expanded model', async () => {
+    await manage(async () => ids(2));
+    await fetchModels();
+    act(() => {
+      useEditorStore.setState({ locale: 'zh' });
+      useAgentConnection.getState().setModel('m0');
+    });
+    fireEvent.click(screen.getAllByTestId('custom-model-open')[2]!);
+    expect(screen.getByTestId('manage-model-label').textContent).toBe('当前模型');
+    expect(screen.getByTestId('custom-models').textContent).toContain('模型配置');
+    const advanced = screen.getByTestId('custom-model-advanced');
+    expect(advanced.textContent).toBe(translations.zh['agent.limits_label']);
+    expect(screen.queryByTestId('manage-limit-advanced')).toBeNull();
+    const toggle = () => screen.queryByRole('switch', { name: translations.zh['agent.models_reasoning'] });
+    expect(toggle()).toBeNull();
+    fireEvent.click(advanced);
+    fireEvent.click(toggle()!);
+    expect(screen.getAllByTestId('custom-model-level')).toHaveLength(3);
+    fireEvent.keyDown(screen.getByRole('slider', { name: translations.zh['agent.effort_label'] }), { key: 'End' });
+    expect(runnerSettings(useAgentConnection.getState())).toMatchObject({ model: 'm0', effort: undefined });
+    fireEvent.click(advanced);
+    expect(toggle()).toBeNull();
+    expect(screen.queryByTestId('manage-effort')).toBeNull();
+    expect(screen.queryByTestId('custom-model-input')).toBeNull();
+    fireEvent.click(advanced);
+    expect(screen.getByTestId('manage-effort-value').textContent).toBe(translations.zh['agent.effort_high']);
+    act(() => useAgentConnection.getState().setModel('m1'));
+    expect(runnerSettings(useAgentConnection.getState()).effort).toBe('high');
+  });
+
+  it('keeps overrides on a typed id when discovery adds its own settings row', async () => {
+    await manage(async () => ids(2));
+    act(() => useAgentConnection.getState().setModel('m1'));
+    fireEvent.click(screen.getByTestId('manage-limit-advanced'));
+    const box = screen.getByTestId('manage-limit-output');
+    fireEvent.change(box, { target: { value: '8k' } });
+    fireEvent.blur(box);
+    await fetchModels();
+    expect(saved()![2]).toEqual({ id: 'm1', maxOutput: 8000 });
+    expect(screen.queryByTestId('manage-limit-advanced')).toBeNull();
+    expect(runnerSettings(useAgentConnection.getState()).maxOutput).toBeUndefined();
+  });
+
+  it('folds the built-in effort slider and all three limits together by default', async () => {
+    const state = useAgentConnection.getState();
+    state.connectKey('claude', KEY.claude);
+    state.setModel('m0');
+    rememberNativeModels('claude', [{ id: 'm0', reasoning_options: [{ type: 'effort', values: ['low', 'high'] }] }]);
+    await act(async () => { renderWithI18n(<ManageScreen jobCount={0} listModels={async () => ids(2)} />); });
+    expect(screen.queryByTestId('manage-limit-input')).toBeNull();
+    expect(screen.queryByTestId('manage-effort')).toBeNull();
+    fireEvent.click(screen.getByTestId('manage-limit-advanced'));
+    expect(screen.getByTestId('manage-effort-slider')).toBeTruthy();
+    for (const field of ['context', 'input', 'output']) {
+      expect((screen.getByTestId('manage-limit-' + field) as HTMLInputElement).value).toBe('');
+    }
   });
 });

@@ -1,10 +1,12 @@
 /*
  * The window "Get available models" opens: what the endpoint lists, each with a box, the ones
  * already in the list ticked. Saving makes the ticked ones the list, keeping the settings of those it
- * already held. A long id shows whole in a bubble when it is pointed at or focused.
+ * already held. Long ids wrap in place without a floating label.
  */
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useT } from '../../../i18n/context';
+import { useWindow } from '../../chrome/modals/use-window';
+import { roleFont } from '../../design/text-weight';
 import { ModalShell } from '../../primitives/ModalShell';
 import { WindowBody, WindowFooter, WindowHeader, windowFrame } from '../../primitives/Window';
 import { ActionButton } from '../../primitives/ActionButton';
@@ -14,18 +16,16 @@ import { CheckIcon } from '../../primitives/line-glyphs';
 import { INK, INSET, MUTED, TRACK } from '../../design/tokens';
 import { cursors } from '../../design/styles';
 import { NOTE_STYLE } from './setup-parts';
-import { FullName } from './FullName';
 
 const CARD: CSSProperties = { ...windowFrame, gap: 12 };
-const ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, padding: '6px 4px', cursor: cursors.clickable, minWidth: 0 };
+const ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, width: '100%', textAlign: 'left', background: 'transparent', border: 0, padding: '6px 4px', cursor: cursors.clickable, minWidth: 0 };
 const BOX: CSSProperties = {
   width: 18, height: 18, borderRadius: 4, border: `1px solid ${TRACK}`, background: INSET, color: INK,
   display: 'grid', placeItems: 'center', flex: 'none',
 };
-const NAME: CSSProperties = { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', fontSize: 13, color: INK };
+const NAME: CSSProperties = { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', ...roleFont('note'), color: INK };
 
 interface Props {
-  open: boolean;
   /** What the endpoint lists. */
   listed: readonly string[];
   /** The ids the list holds now, ticked as the window opens. */
@@ -33,14 +33,13 @@ interface Props {
   listing: boolean;
   onRefresh(): void;
   onSave(ids: string[]): void;
-  onClose(): void;
 }
 
-export function ModelChooser({ open, listed, chosen, listing, onRefresh, onSave, onClose }: Props) {
+export function ModelChooser({ listed, chosen, listing, onRefresh, onSave }: Props) {
+  const { open, close: onClose } = useWindow('modelChooser');
   const t = useT();
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set(chosen));
   const [query, setQuery] = useState('');
-  const [focused, setFocused] = useState<string | null>(null);
   // Each opening starts from the list as it stands.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -67,7 +66,7 @@ export function ModelChooser({ open, listed, chosen, listing, onRefresh, onSave,
 
   const title = t('agent.models_choose_title');
   return (
-    <ModalShell open={open} onClose={onClose} size="confirm" width={460} ariaLabel={title} cardStyle={CARD} testId="model-chooser">
+    <ModalShell helpTarget={{ page: 'agent-setup' }} open={open} onClose={onClose} size="confirm" width={460} ariaLabel={title} cardStyle={CARD} testId="model-chooser">
       <WindowHeader title={title} reserve close={{ label: t('hint.close'), onPress: onClose }} />
       <p style={{ ...NOTE_STYLE, padding: 0 }}>{t('agent.models_choose_intro')}</p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -87,20 +86,18 @@ export function ModelChooser({ open, listed, chosen, listing, onRefresh, onSave,
         {shown.map((id) => {
           const on = ticked.has(id);
           return (
-            <div key={id} role="checkbox" aria-checked={on} tabIndex={0} data-testid="model-chooser-row" data-model={id} style={ROW}
-              onClick={() => toggle(id)}
-              onFocus={() => setFocused(id)} onBlur={() => setFocused((f) => (f === id ? null : f))}
-              onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(id); } }}>
+            <ActionButton interaction="row" key={id} role="checkbox" aria-checked={on} tabIndex={0} data-testid="model-chooser-row" data-model={id} style={ROW}
+              onClick={() => toggle(id)}>
               <span style={BOX}>{on && <CheckIcon size={13} />}</span>
-              <FullName text={id} style={NAME} focused={focused === id} />
-            </div>
+              <span style={{ ...NAME, minWidth: 0, overflowWrap: 'anywhere' }}>{id}</span>
+            </ActionButton>
           );
         })}
       </WindowBody>
       <WindowFooter
         tertiary={<span style={{ ...NOTE_STYLE, color: MUTED }}>{t('agent.models_choose_count', { n: ticked.size })}</span>}
         cancel={<ActionButton appearance="secondary" data-testid="model-chooser-refresh" disabled={listing} onClick={onRefresh}>{t('agent.models_choose_refresh')}</ActionButton>}
-        primary={<ActionButton appearance="primary" data-testid="model-chooser-save" onClick={() => onSave(all.filter((id) => ticked.has(id)))}>{t('agent.models_choose_save')}</ActionButton>}
+        primary={<ActionButton appearance="primary" data-testid="model-chooser-save" disabled={listing} onClick={() => onSave(all.filter((id) => ticked.has(id)))}>{t('agent.models_choose_save')}</ActionButton>}
       />
     </ModalShell>
   );

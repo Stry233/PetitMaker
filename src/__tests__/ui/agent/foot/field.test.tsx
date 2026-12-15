@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 /** What Send takes from the field, and how a note handed back lands in it. */
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { I18nProvider } from '../../../../i18n/context';
 import type { ComposerRoute } from '../../../../agent/panel';
+import * as pictures from '../../../../ui/agent/foot/picture-attach';
 import { Field } from '../../../../ui/agent/foot/Field';
 
 const backing = new Map<string, string>();
@@ -29,6 +30,42 @@ const pressSend = (): void => { fireEvent.click(document.querySelector<HTMLEleme
 const ROUTES: ComposerRoute[] = ['order', 'steer', 'gate-words', 'resume-note'];
 
 describe('the field', () => {
+  it('shares one seat for the region and image actions, and keeps a direct way out while marking', () => {
+    const region = { bounds: null, onPress: vi.fn() };
+    const view = render(fieldOf({ region, attach: true }), { wrapper: Wrapper });
+    expect(screen.queryByTestId('field-model-switch')).toBeNull();
+    expect(screen.queryByTestId('field-attach')).toBeNull();
+    const pick = vi.spyOn(screen.getByTestId('field-attach-input'), 'click');
+    fireEvent.click(screen.getByTestId('field-tools'));
+    expect(screen.getByTestId('field-attach').querySelector('use')?.getAttribute('href')).toBe('#step-glyph-attach-picture');
+    fireEvent.click(screen.getByTestId('field-attach'));
+    expect(pick).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByTestId('field-tools'));
+    fireEvent.click(screen.getByTestId('field-region-mark'));
+    expect(region.onPress).toHaveBeenCalledOnce();
+    view.rerender(fieldOf({ region, attach: true, marking: true }));
+    expect(screen.queryByTestId('field-tools')).toBeNull();
+    fireEvent.click(screen.getByTestId('field-region-mark'));
+    expect(region.onPress).toHaveBeenCalledTimes(2);
+  });
+
+  it('accepts picker and clipboard images but leaves file drops to the map importer', async () => {
+    const read = vi.spyOn(pictures, 'readPicture').mockResolvedValue({ src: 'image', thumb: 'thumb' });
+    try {
+      render(fieldOf({ attach: true }), { wrapper: Wrapper });
+      const files = [new File(['x'], 'map.png', { type: 'image/png' })];
+      expect(fireEvent.drop(field(), { dataTransfer: { files } })).toBe(true);
+      expect(read).not.toHaveBeenCalled();
+      await act(async () => { fireEvent.paste(field(), { clipboardData: { files } }); });
+      await act(async () => { fireEvent.change(screen.getByTestId('field-attach-input'), { target: { files } }); });
+      expect(screen.getAllByTestId('field-picture-remove')).toHaveLength(2);
+      fireEvent.click(screen.getAllByTestId('field-picture-remove')[0]!);
+      expect(screen.getAllByTestId('field-picture-remove')).toHaveLength(1);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
   it.each(ROUTES)('[ASST-59] sends nothing from an empty field with no suggestion showing on the %s route', (route) => {
     const onSend = vi.fn();
     render(fieldOf({ route, onSend, suggestion: null }), { wrapper: Wrapper });

@@ -1534,6 +1534,7 @@ export const en = {
   'agent.setup_manage_on_device': 'Saved on this device',
   'agent.setup_manage_no_key': 'This endpoint uses no key',
   'agent.setup_manage_model': 'Model',
+  'agent.models_config': 'Model',
   'agent.setup_manage_model_needs_endpoint': 'You can choose a model here once the endpoint address connects.',
   'agent.setup_manage_next_job': 'A running job keeps the connection and thinking effort it started with. Changes apply to the next order, and to a stopped job or one that stopped due to an error as soon as you continue it.',
   'agent.setup_model_pick': 'Choose a model',

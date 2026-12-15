@@ -170,7 +170,9 @@ export function modelCapabilities(provider: ProviderId, id: string, endpoint?: s
   const base = catalogCapabilities(provider, id, endpoint);
   const row = customModelFor(provider, id, endpoint);
   if (!row) return base;
-  const { budget: _budget, efforts: _efforts, effortValues: _values, context: _context, maxOutput: _max, ...rest } = base ?? {};
+  // A note or an empty limits panel must not discard native token limits or detected modalities.
+  if (!row.reasoning) return { ...base, ...customCapabilities(row) };
+  const { budget: _budget, efforts: _efforts, effortValues: _values, ...rest } = base ?? {};
   return { ...rest, ...customCapabilities(row) };
 }
 

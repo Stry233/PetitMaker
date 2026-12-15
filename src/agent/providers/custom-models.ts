@@ -1,6 +1,6 @@
 /*
  * The models a user lists by hand for a custom endpoint: each one's id, display name, token limits,
- * whether it reads pictures and the reasoning levels it offers with the value each sends. Kept per
+ * and the reasoning levels it offers with the value each sends. Kept per
  * endpoint address; a listed model's settings stand over anything the catalog says of its id.
  */
 import type { ModelCapabilities } from '../core/adapter';
@@ -16,11 +16,9 @@ export interface CustomModel {
   id: string;
   /** The model's name as the endpoint's listing gives it, filled in when the model is picked. */
   name?: string;
-  /** The user's own optional note, shown in place of the name where there is one. */
-  note?: string;
   context?: number;
   maxOutput?: number;
-  image?: boolean;
+  maxInput?: number;
   reasoning?: { on: boolean; levels: CustomLevel[] };
 }
 
@@ -30,20 +28,16 @@ const OFF_EFFORT = 'none';
 /** The effort name a level carries on the slider and in the stored effort choice. */
 export const effortOf = (level: ReasoningLevel): string => (level === 'off' ? OFF_EFFORT : level);
 
-/** The words a listed model goes by: the user's note, else the endpoint's name, else undefined. */
-export const customLabel = (m: CustomModel): string | undefined => m.note || m.name || undefined;
-
 /** What a listed model can do, as its row says. */
 export function customCapabilities(m: CustomModel): ModelCapabilities {
   const levels = m.reasoning?.on ? m.reasoning.levels : [];
   const efforts = [...new Set(levels.map((l) => effortOf(l.level)))];
   const effortValues = Object.fromEntries(levels.map((l) => [effortOf(l.level), l.value?.trim() || effortOf(l.level)]));
-  const label = customLabel(m);
   return {
-    ...(label ? { name: label } : {}),
+    ...(m.name ? { name: m.name } : {}),
     tools: true,
-    input: m.image ? ['text', 'image'] : ['text'],
-    reasoning: m.reasoning?.on === true,
+    ...(m.reasoning ? { reasoning: m.reasoning.on } : {}),
+    ...(m.maxInput !== undefined ? { maxInput: m.maxInput } : {}),
     ...(efforts.length > 0 ? { efforts, effortValues } : {}),
     ...(m.context !== undefined ? { context: m.context } : {}),
     ...(m.maxOutput !== undefined ? { maxOutput: m.maxOutput } : {}),
@@ -72,10 +66,10 @@ function readModel(v: unknown): CustomModel | null {
   return {
     id: r.id,
     ...(isText(r.name) ? { name: r.name } : {}),
-    ...(isText(r.note) && r.note !== '' ? { note: r.note } : {}),
     ...(isCount(r.context) ? { context: r.context } : {}),
     ...(isCount(r.maxOutput) ? { maxOutput: r.maxOutput } : {}),
-    ...(r.image === true ? { image: true } : {}),
+    // Legacy image checkboxes no longer override automatic vision detection.
+    ...(isCount(r.maxInput) ? { maxInput: r.maxInput } : {}),
     ...(reasoning ? { reasoning: { on: reasoning.on === true, levels } } : {}),
   };
 }

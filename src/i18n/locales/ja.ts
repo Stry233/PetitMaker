@@ -1461,6 +1461,7 @@ export const ja = {
   'agent.setup_manage_on_device': 'この端末に保存',
   'agent.setup_manage_no_key': 'このエンドポイントはキー不要',
   'agent.setup_manage_model': 'モデル',
+  'agent.models_config': 'モデル',
   'agent.setup_manage_model_needs_endpoint': 'アドレスが応答すると、モデルを選べます。',
   'agent.setup_manage_next_job': '実行中の作業は開始時の接続と思考の深さを維持します。変更は次の指示から適用され、停止中またはエラーで止まった作業では再開した時点で適用されます。',
   'agent.setup_model_pick': 'モデルを選択',

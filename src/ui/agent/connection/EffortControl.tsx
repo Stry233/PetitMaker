@@ -30,12 +30,12 @@ const sameStanding = (a: Standing, b: Standing): boolean =>
  * while a menu's card hangs over the group's place: the card that chose the model covers the fold,
  * so the group arrives or leaves once the card has been put away.
  */
-export function EffortControl({ held = false, onChange }: { held?: boolean; onChange: () => void }) {
+export function EffortControl({ model, held = false, onChange }: { model: string; held?: boolean; onChange: () => void }) {
   const t = useT();
   const settings = useAgentConnection();
   useSyncExternalStore(subscribeCatalog, catalogVersion);
-  const caps = modelCapabilities(settings.provider, settings.model[settings.provider], settings.customBaseUrl);
-  const live: Standing = { choices: thinkingChoices(caps, settings.provider), chosen: settings.effort[effortKey(settings)] };
+  const caps = modelCapabilities(settings.provider, model, settings.customBaseUrl);
+  const live: Standing = { choices: thinkingChoices(caps, settings.provider), chosen: settings.effort[effortKey(settings, model)] };
   const [stood, setStood] = useState(live);
   if (!held && !sameStanding(stood, live)) setStood(live);
   const { choices, chosen } = held ? stood : live;
@@ -51,7 +51,7 @@ export function EffortControl({ held = false, onChange }: { held?: boolean; onCh
           <EffortFields label={label} current={current} count={choices.length}
             onPick={(value) => {
               const choice = choices[value - 1];
-              settings.setEffort(choice ? thinkingChoiceKey(choice) : 'auto');
+              settings.setEffort(choice ? thinkingChoiceKey(choice) : 'auto', model);
               onChange();
             }} />
         </Disclosure>

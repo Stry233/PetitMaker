@@ -1534,6 +1534,7 @@ export const fr = {
   'agent.setup_manage_on_device': 'Enregistrée sur cet appareil',
   'agent.setup_manage_no_key': 'Ce point d’accès est sans clé',
   'agent.setup_manage_model': 'Modèle',
+  'agent.models_config': 'Modèle',
   'agent.setup_manage_model_needs_endpoint': 'Vous pouvez choisir un modèle ici une fois que l’adresse répond.',
   'agent.setup_manage_next_job': 'Une tâche en cours conserve la connexion et l’effort de réflexion de départ. Les changements s’appliquent à la prochaine commande, et dès la reprise d’une tâche arrêtée ou interrompue par une erreur.',
   'agent.setup_model_pick': 'Choisir un modèle',

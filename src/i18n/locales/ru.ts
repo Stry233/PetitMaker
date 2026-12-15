@@ -1695,6 +1695,7 @@ export const ru = {
   'agent.setup_manage_on_device': 'На этом устройстве',
   'agent.setup_manage_no_key': 'Эта точка доступа без ключа',
   'agent.setup_manage_model': 'Модель',
+  'agent.models_config': 'Модель',
   'agent.setup_manage_model_needs_endpoint': 'Модель можно выбрать, когда адрес ответит.',
   'agent.setup_manage_next_job': 'Текущая задача сохраняет исходное подключение и глубину размышлений. Изменения применятся к следующему поручению, а для остановленной или прервавшейся из-за ошибки задачи начнут действовать сразу после её продолжения.',
   'agent.setup_model_pick': 'Выберите модель',

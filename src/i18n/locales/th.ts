@@ -1461,6 +1461,7 @@ export const th = {
   'agent.setup_manage_on_device': 'บันทึกไว้ในอุปกรณ์นี้',
   'agent.setup_manage_no_key': 'ปลายทางนี้ไม่ใช้คีย์',
   'agent.setup_manage_model': 'โมเดล',
+  'agent.models_config': 'โมเดล',
   'agent.setup_manage_model_needs_endpoint': 'เลือกโมเดลได้เมื่อที่อยู่ตอบกลับแล้ว',
   'agent.setup_manage_next_job': 'งานที่กำลังทำงานจะใช้การเชื่อมต่อและระดับการคิดเดิมที่เริ่มต้นไว้ การเปลี่ยนแปลงจะมีผลกับคำสั่งถัดไป และจะมีผลกับงานที่หยุดไว้หรือหยุดลงเพราะข้อผิดพลาดทันทีเมื่อคุณสั่งทำต่อ',
   'agent.setup_model_pick': 'เลือกโมเดล',

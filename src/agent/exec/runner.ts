@@ -51,6 +51,7 @@ export interface RunnerConfig {
   effort?: string;
   /** User-set token limits for the armed model: the context window the loop budgets against and the
    *  reply cap each request asks for. Absent means the model's own. */
+  context?: number;
   maxInput?: number;
   maxOutput?: number;
   /** The editor's display language, as the system prompt's `{uiLanguage}` fallback: the language to
@@ -211,8 +212,12 @@ export function createRunner(cfg: RunnerConfig): {
     const adapter = buildAdapter(cfg);
     const listed = modelCapabilities(cfg.providerId, cfg.model, cfg.customBaseUrl);
     const thinking = thinkingChoices(listed, cfg.providerId).find((choice) => thinkingChoiceKey(choice) === cfg.effort);
-    // A user-set input limit stands in for the catalog's context window wherever the job reads it.
-    const capabilities = cfg.maxInput !== undefined ? { ...listed, context: cfg.maxInput } : listed;
+    // Keep the total window separate from a smaller input budget. Empty overrides leave discovery intact.
+    const capabilities = cfg.context === undefined && cfg.maxInput === undefined ? listed : {
+      ...listed,
+      ...(cfg.context !== undefined ? { context: cfg.context } : {}),
+      ...(cfg.maxInput !== undefined ? { maxInput: cfg.maxInput } : {}),
+    };
     // A model the user listed for a custom endpoint asks for the reply cap its row names.
     const maxOutput = cfg.maxOutput ?? customModelFor(cfg.providerId, cfg.model, cfg.customBaseUrl)?.maxOutput;
     const replyEffort = lightestEffort(capabilities);

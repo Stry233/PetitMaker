@@ -22,6 +22,7 @@ import { useNameReveal } from '../../primitives/use-name-reveal';
 import { cssMotion, framerMotion } from '../../design/motion';
 import { visualRect } from '../../design/visual-rect';
 import { useObservedSize } from '../../primitives/use-observed-size';
+import { OrderTools, type RegionAction } from './region-chip';
 import { ExpandedField, type SeatRect } from './ExpandedField';
 import { useComposition } from './use-composition';
 import { FIELD_LINE, FIELD_MAX_LINES, FIELD_RADIUS, SEAT, SEAT_STYLE, WELL_LEAD_IN, WELL_PAD } from './metrics';
@@ -128,7 +129,6 @@ const THUMB_REMOVE_STYLE: CSSProperties = {
   position: 'absolute', top: 2, right: 2, width: 18, height: 18, padding: 0, border: 'none', borderRadius: 9,
   display: 'grid', placeItems: 'center', background: INK, color: PLATE, cursor: cursors.clickable,
 };
-const ATTACH_STYLE: CSSProperties = { ...SEAT_STYLE, background: 'transparent', color: INK, cursor: cursors.clickable };
 
 interface FieldProps {
   route: ComposerRoute;
@@ -146,10 +146,8 @@ interface FieldProps {
   notes?: ReactNode;
   /** The painted region as a row, standing above the text. */
   regionChip?: ReactNode;
-  /** The region seat, only where a new order can be typed. */
-  regionSeat?: ReactNode;
-  /** The model switch, standing under the well. */
-  modelSwitch?: ReactNode;
+  /** The region action shares its seat with picture attachments where both are available. */
+  region?: RegionAction;
   /** Whether the order-route placeholder should invite an answer to a settled question. */
   answering?: boolean;
   /** The open question is a plan, so typed words guide the next plan. */
@@ -182,8 +180,7 @@ export function Field({
   marking = false,
   notes,
   regionChip,
-  regionSeat,
-  modelSwitch,
+  region,
   answering = false,
   planning = false,
   onDraftChange,
@@ -198,7 +195,6 @@ export function Field({
   const t = useT();
   const sendName = useNameReveal(t('agent.action_send'));
   const expandName = useNameReveal(t('agent.composer_expand'));
-  const attachName = useNameReveal(t('agent.composer_attach'));
   /** Attached pictures as data URLs; they go with the next order. */
   const [images, setImages] = useState<Picture[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -377,13 +373,6 @@ export function Field({
           data-testid="field-well"
           className={FIELD_WRAP_CLASS}
           style={off ? OFF_WELL_STYLE : WELL_STYLE}
-          onDragOver={(e) => { if (canAttach && e.dataTransfer.types.includes('Files')) e.preventDefault(); }}
-          onDrop={(e) => {
-            const files = pictureFiles(e.dataTransfer.files);
-            if (!canAttach || files.length === 0) return;
-            e.preventDefault();
-            void addPictures(files);
-          }}
         >
           {/* What goes with the words stands inside the capsule; the foot's glide makes its room. */}
           {(notes || regionChip || (canAttach && images.length > 0)) && (
@@ -394,8 +383,7 @@ export function Field({
                   {images.map((pic, i) => (
                     <div key={`${i}-${pic.thumb.length}`} style={THUMB_STYLE}>
                       <img src={pic.thumb} alt="" style={THUMB_IMG_STYLE} />
-                      <button
-                        type="button"
+                      <ActionButton
                         data-testid="field-picture-remove"
                         aria-label={t('agent.composer_remove_picture')}
                         title={t('agent.composer_remove_picture')}
@@ -403,7 +391,7 @@ export function Field({
                         onClick={() => setImages((now) => now.filter((_, j) => j !== i))}
                       >
                         <Icon id="pw-cross" size={11} />
-                      </button>
+                      </ActionButton>
                     </div>
                   ))}
                 </div>
@@ -471,35 +459,25 @@ export function Field({
               )}
             </AnimatePresence>
             {canAttach && (
-              <>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  hidden
-                  data-testid="field-attach-input"
-                  onChange={(e) => {
-                    const files = pictureFiles(e.target.files);
-                    e.target.value = '';
-                    void addPictures(files);
-                  }}
-                />
-                <ActionButton
-                  data-testid="field-attach"
-                  aria-label={t('agent.composer_attach')}
-                  {...attachName.bind}
-                  unavailable={images.length >= MAX_PICTURES}
-                  dim="caller"
-                  onClick={() => fileRef.current?.click()}
-                  style={ATTACH_STYLE}
-                >
-                  <Icon id="pw-snapshot" size={17} />
-                  {attachName.bubble}
-                </ActionButton>
-              </>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                data-testid="field-attach-input"
+                onChange={(e) => {
+                  const files = pictureFiles(e.target.files);
+                  e.target.value = '';
+                  void addPictures(files);
+                }}
+              />
             )}
-            {regionSeat}
+            {(region || canAttach) && (
+              <OrderTools marking={marking} full={images.length >= MAX_PICTURES}
+                {...(region ? { region } : {})}
+                {...(canAttach ? { onAttach: () => fileRef.current?.click() } : {})} />
+            )}
             <ActionButton
               data-testid="field-send"
               aria-label={t('agent.action_send')}
@@ -517,7 +495,6 @@ export function Field({
           </div>
         </div>
       )}
-      {modelSwitch && <div style={{ display: 'flex', margin: '6px 2px 0', minWidth: 0 }}>{modelSwitch}</div>}
       {caveat !== undefined && <p data-testid="agent-caveat" style={CAVEAT_STYLE}>{caveat}</p>}
       <ExpandedField
         anchor={wellRef}

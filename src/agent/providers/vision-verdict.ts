@@ -7,7 +7,7 @@
  * or hashing credentials. A failed probe records nothing, leaving the prior in force.
  */
 import { endpointKey, QUIRKS, type ProviderId } from './defaults';
-import { catalogPriors, customModelFor, modelCapabilities } from './model-catalog';
+import { catalogPriors, modelCapabilities } from './model-catalog';
 import { probeVision } from './vision-probe';
 import { buildAdapter, type AdapterConfig } from './connect';
 import { createSignal } from '../../core/base/signal';
@@ -59,7 +59,6 @@ function listedVision(provider: ProviderId, customBaseUrl: string | undefined, m
 export function ensureVisionVerdict(conn: ProbeConnection): void {
   if (!QUIRKS[conn.providerId].vision.probe) return;
   if (conn.model === '' || (conn.apiKey === '' && !(conn.providerId === 'custom' && conn.customBaseUrl))) return;
-  if (customModelFor(conn.providerId, conn.model, conn.customBaseUrl)) return; // the user's row decides
   if (listedVision(conn.providerId, conn.customBaseUrl, conn.model) === false) return; // a listed text-only model is safe unprobed
   const key = visionKey(conn.providerId, conn.customBaseUrl, conn.model);
   if (VERDICTS.has(key) || IN_FLIGHT.has(key)) return;
@@ -81,9 +80,6 @@ export function ensureVisionVerdict(conn: ProbeConnection): void {
 
 /** Whether the connection's model reads images: a probe verdict, then the capability catalog, then the id. */
 export function readsImages(provider: ProviderId, customBaseUrl: string | undefined, model: string): boolean {
-  // The user's own row says it outright, over any probe.
-  const row = customModelFor(provider, model, customBaseUrl);
-  if (row) return row.image === true;
   return knownVision(visionKey(provider, customBaseUrl, model))
     ?? listedVision(provider, customBaseUrl, model)
     ?? QUIRKS[provider].vision.guess(model);

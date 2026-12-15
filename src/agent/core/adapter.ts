@@ -16,6 +16,8 @@ export interface ModelCapabilities {
   efforts?: string[];
   budget?: { min: number; max?: number };
   context?: number;
+  /** Optional input budget after reserving room for the reply. */
+  maxInput?: number;
   maxOutput?: number;
   /** The value a request sends for each named effort, where it differs from the name. */
   effortValues?: Record<string, string>;

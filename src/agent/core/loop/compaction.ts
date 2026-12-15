@@ -20,10 +20,15 @@ export const COMPACTION_RESERVE = 16000;
 /** Tail tokens kept verbatim behind the summary, rounded up to the nearest whole exchange group. */
 const KEEP_RECENT = 8000;
 
+/** A smaller input limit constrains history without reserving the reply twice. */
+export function inputBudget(contextWindow: number, maxInput?: number): number {
+  return Math.min(contextWindow - COMPACTION_RESERVE, maxInput ?? Infinity);
+}
+
 /** Whether a replay costing `total` tokens (`project-messages.ts:projectRequest`) leaves a window of
  *  `contextWindow` too little room for the reply. */
-export function needsCompaction(total: number, contextWindow: number): boolean {
-  return total > contextWindow - COMPACTION_RESERVE;
+export function needsCompaction(total: number, contextWindow: number, maxInput?: number): boolean {
+  return total > inputBudget(contextWindow, maxInput);
 }
 
 /** What an event costs the request, which is the only cost a retention decision may weigh. A

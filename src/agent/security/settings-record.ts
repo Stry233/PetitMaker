@@ -10,7 +10,7 @@ import { keysToStore, readObfuscatedKeys, storedSettings, upgradeToSealed, type 
 import { readCustomModels, type CustomModel } from '../providers/custom-models';
 
 /** A model's user-set token limits: the context window a job budgets against and the reply cap. */
-export interface TokenLimits { input?: number; output?: number }
+export interface TokenLimits { context?: number; input?: number; output?: number }
 
 /** The largest limit accepted, past any model's window. */
 export const MAX_TOKEN_LIMIT = 10_000_000;
@@ -23,8 +23,8 @@ function readLimits(rec: unknown): Record<string, TokenLimits> | undefined {
   const out: Record<string, TokenLimits> = {};
   for (const [key, value] of Object.entries(rec)) {
     if (key.length >= 500 || !value || typeof value !== 'object') continue;
-    const { input, output } = value as Record<string, unknown>;
-    const kept: TokenLimits = { ...(isLimit(input) ? { input } : {}), ...(isLimit(output) ? { output } : {}) };
+    const { context, input, output } = value as Record<string, unknown>;
+    const kept: TokenLimits = { ...(isLimit(context) ? { context } : {}), ...(isLimit(input) ? { input } : {}), ...(isLimit(output) ? { output } : {}) };
     if (Object.keys(kept).length > 0) out[key] = kept;
   }
   return Object.keys(out).length > 0 ? out : undefined;

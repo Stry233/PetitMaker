@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { __resetAgentConnection, runnerSettings, useAgentConnection } from '../../../agent/connection/connection-store';
+import { inputBudget, needsCompaction } from '../../../agent/core/loop/compaction';
 import { loadAgentSettings } from '../../../agent/security/settings-record';
 import { PREFS } from '../../../platform/storage/prefs';
 import { parseTokens } from '../../../ui/agent/connection/LimitsControl';
@@ -15,12 +16,20 @@ describe('token limits a user sets for a model', () => {
     const state = useAgentConnection.getState();
     state.setProvider('openai');
     state.setModel('gpt-5');
-    state.setLimits({ input: 400_000, output: 32_000 });
-    expect(runnerSettings(useAgentConnection.getState())).toMatchObject({ maxInput: 400_000, maxOutput: 32_000 });
+    state.setLimits({ context: 512_000, input: 400_000, output: 32_000 });
+    expect(runnerSettings(useAgentConnection.getState())).toMatchObject({ context: 512_000, maxInput: 400_000, maxOutput: 32_000 });
     useAgentConnection.getState().setModel('gpt-5-mini');
     const other = runnerSettings(useAgentConnection.getState());
+    expect(other.context).toBeUndefined();
     expect(other.maxInput).toBeUndefined();
     expect(other.maxOutput).toBeUndefined();
+  });
+
+  it('limits input independently without counting the reply reserve twice', () => {
+    expect(inputBudget(128_000, 8_000)).toBe(8_000);
+    expect(needsCompaction(8_000, 128_000, 8_000)).toBe(false);
+    expect(needsCompaction(8_001, 128_000, 8_000)).toBe(true);
+    expect(inputBudget(128_000, 256_000)).toBe(inputBudget(128_000));
   });
 
   it('are stored with the settings and read back, a cleared field dropped', async () => {

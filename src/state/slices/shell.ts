@@ -62,6 +62,8 @@ export const MODAL_IDS = [
   'planetImport',
   // How to move what a just-opened map held under the planet's landmarks.
   'landmarkRepair',
+  // Selection needs the current endpoint's live roster from the assistant settings.
+  'modelChooser',
   // The start question: how the map starts, asked once per browser (`editor/session/start-choice.ts`).
   'startChoice',
 ] as const;

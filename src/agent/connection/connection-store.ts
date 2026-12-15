@@ -97,7 +97,8 @@ export interface AgentConnectionState {
   setProviderRegion(provider: ProviderId, region: ProviderRegion): void;
   setModel(model: string): void;
   setOversight(oversight: Oversight): void;
-  setEffort(effort: string): void;
+  /** A settings row can edit its own effort without arming that model. */
+  setEffort(effort: string, model?: string): void;
   /** Sets the armed model's token limits; an absent field reverts to the model's own. */
   setLimits(limits: TokenLimits): void;
   /** Replaces the model list of the current custom endpoint with the user's own, an empty one included. */
@@ -160,8 +161,8 @@ export function providerForSavedKey(raw: string): ProviderId | 'ambiguous' | nul
 export interface ArmedConnection {
   providerId: ProviderId; apiKey: string; model: string; oversight: Oversight;
   customBaseUrl?: string; region?: ProviderRegion; effort?: string;
-  /** The armed model's user-set input (context window) and output limits, in tokens. */
-  maxInput?: number; maxOutput?: number;
+  /** The armed model's user-set context, input and output limits, in tokens. */
+  context?: number; maxInput?: number; maxOutput?: number;
   /** The armed provider's key stamp (`AgentConnectionState.keyStamp`); absent reads as 0. */
   keyStamp?: number;
   /** The custom endpoint's answer stamp (`AgentConnectionState.endpointAnswered`), where it is the one armed. */
@@ -200,6 +201,7 @@ export function runnerSettings(state: AgentConnectionState): ArmedConnection {
     effort: state.effort[effortKey(state)],
   };
   const limits = state.limits[effortKey(state)];
+  if (limits?.context !== undefined) out.context = limits.context;
   if (limits?.input !== undefined) out.maxInput = limits.input;
   if (limits?.output !== undefined) out.maxOutput = limits.output;
   const endpoint = endpointKey(providerId, state.customBaseUrl);
@@ -319,10 +321,11 @@ export const useAgentConnection: UseBoundStore<StoreApi<AgentConnectionState>> =
 
       setModel: (model) => commit({ model: { ...get().model, [get().provider]: model } }),
 
-      setEffort: (effort) => commit({ effort: { ...get().effort, [effortKey(get())]: effort } }),
+      setEffort: (effort, model) => commit({ effort: { ...get().effort, [effortKey(get(), model)]: effort } }),
       setLimits: (limits) => {
         const { [effortKey(get())]: _old, ...rest } = get().limits;
         const kept: TokenLimits = {
+          ...(limits.context !== undefined ? { context: limits.context } : {}),
           ...(limits.input !== undefined ? { input: limits.input } : {}),
           ...(limits.output !== undefined ? { output: limits.output } : {}),
         };
@@ -331,7 +334,23 @@ export const useAgentConnection: UseBoundStore<StoreApi<AgentConnectionState>> =
       setCustomModels: (models) => {
         const endpoint = get().customBaseUrl;
         if (endpoint === '') return;
-        commit({ customModels: { ...get().customModels, [endpoint]: models } });
+        // An id entered before discovery uses the active model's limits. Once it gets a
+        // custom row, move those overrides with it so a later edit has a single source.
+        const state = get();
+        const limits = { ...state.limits };
+        const rows = models.map((row) => {
+          const key = effortKey(state, row.id);
+          const saved = limits[key];
+          if (state.provider !== 'custom' || !saved) return row;
+          delete limits[key];
+          return {
+            ...(saved.context !== undefined ? { context: saved.context } : {}),
+            ...(saved.input !== undefined ? { maxInput: saved.input } : {}),
+            ...(saved.output !== undefined ? { maxOutput: saved.output } : {}),
+            ...row,
+          };
+        });
+        commit({ limits, customModels: { ...state.customModels, [endpoint]: rows } });
       },
       restoreCustomModels: () => {
         const { [get().customBaseUrl]: _old, ...rest } = get().customModels;
@@ -359,6 +378,6 @@ export function __resetAgentConnection(): void {
 }
 
 /** Effort belongs to one provider, endpoint and model selection. */
-export function effortKey(state: AgentConnectionState): string {
-  return `${state.provider}|${state.provider === 'custom' ? state.customBaseUrl : ''}|${state.model[state.provider]}`;
+export function effortKey(state: AgentConnectionState, model = state.model[state.provider]): string {
+  return `${state.provider}|${state.provider === 'custom' ? state.customBaseUrl : ''}|${model}`;
 }

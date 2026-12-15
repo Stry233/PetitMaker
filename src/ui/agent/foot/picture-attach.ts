@@ -1,5 +1,5 @@
 /*
- * Pictures the user attaches to an order: read from a file, paste or drop, scaled so the long side
+ * Pictures the user attaches to an order: read from the file picker or clipboard, scaled so the long side
  * is at most `MAX_SIDE`, and encoded as a data URL every provider dialect accepts.
  */
 

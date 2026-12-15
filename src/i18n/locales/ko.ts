@@ -1464,6 +1464,7 @@ export const ko = {
   'agent.setup_manage_on_device': '이 기기에 저장됨',
   'agent.setup_manage_no_key': '이 엔드포인트는 키 미사용',
   'agent.setup_manage_model': '모델',
+  'agent.models_config': '모델',
   'agent.setup_manage_model_needs_endpoint': '주소가 응답하면 모델을 선택할 수 있습니다.',
   'agent.setup_manage_next_job': '실행 중인 작업은 시작할 때의 연결과 사고 수준을 유지합니다. 변경 사항은 다음 요청부터 적용되며, 중지되었거나 오류로 멈춘 작업은 이어서 진행하는 순간 바로 적용됩니다.',
   'agent.setup_model_pick': '모델 선택',

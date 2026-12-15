@@ -1461,6 +1461,7 @@ export const id = {
   'agent.setup_manage_on_device': 'Tersimpan di perangkat ini',
   'agent.setup_manage_no_key': 'Endpoint ini tidak memakai kunci',
   'agent.setup_manage_model': 'Model',
+  'agent.models_config': 'Model',
   'agent.setup_manage_model_needs_endpoint': 'Model dapat dipilih di sini setelah alamat merespons.',
   'agent.setup_manage_next_job': 'Tugas yang sedang berjalan tetap menggunakan koneksi dan tingkat berpikir saat dimulai. Perubahan berlaku untuk perintah berikutnya, dan untuk tugas yang dihentikan atau berhenti karena kesalahan begitu dilanjutkan.',
   'agent.setup_model_pick': 'Pilih model',
