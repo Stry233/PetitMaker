@@ -3,7 +3,7 @@
  * turn has transient state. Gates, pending calls, counters, checkpoints and plans survive reloads.
  */
 import type { Adapter, AdapterRequest } from '../adapter';
-import { compact, needsCompaction, COMPACTION_RESERVE } from './compaction';
+import { compact, needsCompaction, inputBudget } from './compaction';
 import type { Oversight } from './gates';
 import { attemptedWrite, consecutiveLengthStops, hasDeliveredOffMap, hasLandedWrite, hasRecentVerification, landedWriteCount, planProgress, sketchedWithoutPlan, turnCount, REVIEW_MIN_TURNS_LEFT, REVIEW_MIN_WRITES } from './governor';
 import {
@@ -37,6 +37,8 @@ export interface LoopDeps {
   adapter: Adapter; model: string; system: string;
   capabilities?: AdapterRequest['capabilities'];
   thinking?: AdapterRequest['thinking'];
+  /** The reply cap each turn asks for; the adapter's own default where absent. */
+  maxOutputTokens?: number;
   tools: { name: string; description: string; parameters: Record<string, unknown> }[];
   executor: ToolExecutor;
   oversight: Oversight;
@@ -94,7 +96,8 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
   const maxTurns = turnCount(log, deps.maxTurns).allowance;
   const contextWindow = deps.contextWindow ?? DEFAULT_CONTEXT_TOKENS;
   const estimate = estimateTokens;
-  const budgetTokens = contextWindow - COMPACTION_RESERVE;
+  const maxInput = deps.capabilities?.maxInput;
+  const budgetTokens = inputBudget(contextWindow, maxInput);
   const sleep = deps.sleep ?? realSleep;
   const toolNames = new Set(deps.tools.map((t) => t.name));
   // Delivery and review nudges apply only when the advertised tool set can write.
@@ -126,12 +129,12 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
     // One projection serves the compaction check and the request, until the log changes under it.
     let window = projectRequest(log, { budgetTokens, estimate, maxTurns });
     let projectedAt = eventsOf(log).length;
-    if (needsCompaction(window.total, contextWindow)) {
+    if (needsCompaction(window.total, contextWindow, maxInput)) {
       const ok = await compact(log, { adapter: deps.adapter, model: deps.model, budgetTokens, signal: deps.signal, estimate });
       if (deps.signal.aborted) return abort();
       window = projectRequest(log, { budgetTokens, estimate, maxTurns });
       projectedAt = eventsOf(log).length;
-      if (!ok && needsCompaction(window.total, contextWindow)) {
+      if (!ok && needsCompaction(window.total, contextWindow, maxInput)) {
         fileIncident(log, deps, { cls: 'overflow', detail: contextOverflow() });
         endJob(log, deps, { outcome: 'incident' });
         return 'incident';
@@ -171,6 +174,7 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
         messages: appendSystemNote === undefined ? window.messages : [...window.messages, { role: 'user', text: appendSystemNote }],
         tools: deps.tools, model: deps.model, sameModel: deps.sameModel,
         capabilities: deps.capabilities, thinking: deps.thinking,
+        ...(deps.maxOutputTokens !== undefined ? { maxOutputTokens: deps.maxOutputTokens } : {}),
       };
     };
 

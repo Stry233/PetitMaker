@@ -3,15 +3,20 @@
  * dependency order, then what this device keeps, without changing the session phase. Connection
  * changes apply to the next job; oversight changes apply at the next tool call.
  */
+import { useEditorStore } from '../../../state/store';
+import { useEffectEvent } from '../../primitives/use-effect-event';
 import { Pill } from '../../primitives/Pill';
 import { providerName } from '../../../i18n/terms/providers';
 import { EffortControl } from './EffortControl';
+import { LimitsControl } from './LimitsControl';
+import { CustomModelList } from './CustomModelList';
+import { ModelChooser } from './ModelChooser';
 import { ModelPicker } from './ModelPicker';
 import {
-  OVERSIGHTS, QUIRKS, type LiveConnection, type Oversight, type ProviderId,
+  OVERSIGHTS, QUIRKS, catalogCapabilities, type CustomModel, type LiveConnection, type Oversight, type ProviderId,
   defaultListModels, forgetKeyAndRosters, type ListModels,
 } from '../../../agent/panel';
-import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { Disclosure } from '../../primitives/Disclosure';
 import { useT } from '../../../i18n/context';
@@ -44,6 +49,8 @@ const ENDPOINT_NOTES: Record<NonNullable<ReturnType<typeof useEndpointReading>['
   unavailable: 'agent.setup_list_unavailable',
   blocked: 'agent.error_cors',
 };
+
+const AUTO_LIST_LIMIT = 10;
 
 interface ManageScreenProps {
   /** How many settled records the clear verb would take. 0 disables it. */
@@ -90,7 +97,9 @@ export function ManageScreen({
   if (!provCard && addressed !== (provider === 'custom')) setAddressed(provider === 'custom');
 
   const endpoint = useEndpointReading({ listModels, onFiled: noteNextJob });
-  const { models, needsEndpoint: down, allowManual } = endpoint;
+  const { needsEndpoint: down, allowManual } = endpoint;
+  // The picker, chooser and cutoff must agree even if an endpoint repeats an id or returns blanks.
+  const models = useMemo(() => [...new Set(endpoint.models.map((id) => id.trim()).filter(Boolean))], [endpoint.models]);
   const listing = endpoint.status === 'loading';
 
   // The rosters go with the key: what an endpoint can run is an answer about the credential that
@@ -105,6 +114,56 @@ export function ManageScreen({
     id,
     label: index === 0 ? t('agent.setup_default_model_entry', { name: prettyModel(id) }) : prettyModel(id),
   }));
+  /** A custom endpoint's own model list, where the user wrote one; else the rows its listing gives. */
+  const ownRows = provider === 'custom' && customBaseUrl !== '' ? settings.customModels[customBaseUrl] : undefined;
+  const customized = ownRows !== undefined;
+  // Without a custom list, the picker still offers the endpoint's original roster.
+  const listRows: readonly CustomModel[] = ownRows ?? [];
+  const pickerItems: FloatMenuItem[] = customized
+    ? ownRows.map((m) => ({ id: m.id, label: m.name || prettyModel(m.id) }))
+    : modelItems;
+  const setModal = useEditorStore((s) => s.setModal);
+  const choosing = useEditorStore((s) => s.modals.modelChooser);
+  // A refresh belongs to this endpoint and credential only. Background discovery alone never
+  // overwrites a saved selection, and leaving settings dismisses its dependent window.
+  const [fetching, setFetching] = useState<{ url: string; stamp: number | undefined; inWindow: boolean } | null>(null);
+  const stamp = settings.keyStamp.custom;
+  useEffect(() => () => setModal('modelChooser', false), [setModal, provider, customBaseUrl, stamp]);
+  const fetchAvailable = () => {
+    setFetching({ url: customBaseUrl, stamp, inWindow: choosing });
+    if (!listing) endpoint.refresh();
+  };
+  /** The ticked ids become the list; a model it already held keeps its settings, and a new one takes
+   *  the name the endpoint's listing gives it. */
+  const saveChosen = (ids: string[]) => {
+    const held = new Map(listRows.map((m) => [m.id, m]));
+    settings.setCustomModels(ids.map((id) => {
+      const kept = held.get(id);
+      if (kept) return kept;
+      const name = catalogCapabilities('custom', id, customBaseUrl)?.name;
+      return name && name !== id ? { id, name } : { id };
+    }));
+    setModal('modelChooser', false);
+    noteNextJob();
+  };
+  const finishFetch = useEffectEvent(() => {
+    if (!fetching || listing) return;
+    setFetching(null);
+    if (provider !== 'custom' || fetching.url !== customBaseUrl || stamp !== fetching.stamp
+      || (fetching.inWindow && !choosing)) return;
+    if (endpoint.status !== 'ready' || models.length === 0) {
+      showToast(t('agent.setup_list_unavailable'), 'warning');
+      return;
+    }
+    if (models.length > AUTO_LIST_LIMIT) {
+      setModal('modelChooser', true);
+      return;
+    }
+    // No confirmation for short lists. Keep manually added ids and any per-model limits.
+    saveChosen([...new Set([...listRows.map((row) => row.id), ...models])]);
+  });
+  useEffect(() => { finishFetch(); }, [fetching, listing, models, endpoint.status, provider, customBaseUrl, stamp, choosing]);
+
   /** The verdict under the address field; empty where the address answered. */
   const endpointNote = endpoint.endpointNote === null ? '' : t(ENDPOINT_NOTES[endpoint.endpointNote]);
   /** The verdict last given, which a line that is folding away still reads. */
@@ -181,15 +240,18 @@ export function ManageScreen({
         </AnimatePresence>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div data-testid="manage-model-label" style={LABEL_STYLE}>{t('agent.setup_manage_model')}</div>
-          <Pill on="plate" variant="quiet" data-testid="manage-refresh-models" disabled={listing}
-            onClick={endpoint.refresh}>
-            {t('agent.setup_refresh_models')}
-          </Pill>
+          {/* A custom endpoint's list carries its own "get models" press. */}
+          {provider !== 'custom' && (
+            <Pill on="plate" variant="quiet" data-testid="manage-refresh-models" disabled={listing}
+              onClick={endpoint.refresh}>
+              {t('agent.setup_refresh_models')}
+            </Pill>
+          )}
         </div>
         <ModelPicker
           key={`${provider}|${customBaseUrl}`}
           model={model}
-          items={modelItems}
+          items={pickerItems}
           allowManual={allowManual}
           listing={listing}
           // A custom endpoint's address field carries the one listing spinner.
@@ -198,6 +260,28 @@ export function ManageScreen({
           onPick={(id) => { settings.setModel(id); noteNextJob(); }}
           onCard={setModelCard}
         />
+        {provider === 'custom' && !down && (
+          <CustomModelList
+            key={JSON.stringify([customBaseUrl, stamp])}
+            models={listRows}
+            renderEffort={(id) => <EffortControl model={id} held={provCard || modelCard} onChange={noteNextJob} />}
+            customized={customized}
+            onChange={(rows) => { settings.setCustomModels(rows); noteNextJob(); }}
+            fetching={!!fetching || endpoint.draft.trim() !== customBaseUrl}
+            onFetch={fetchAvailable}
+            onRestore={() => { settings.restoreCustomModels(); noteNextJob(); }}
+          />
+        )}
+        {provider === 'custom' && (
+          <ModelChooser
+            listed={models}
+            // Before the user picks any, nothing is ticked: the list is the endpoint's until then.
+            chosen={ownRows?.map((m) => m.id) ?? []}
+            listing={listing}
+            onRefresh={fetchAvailable}
+            onSave={saveChosen}
+          />
+        )}
         <AnimatePresence initial={false}>
           {down && (
             <Disclosure key="blocked" spaceBefore={CHAIN_GAP} style={{ marginTop: -CHAIN_GAP }}>
@@ -210,7 +294,12 @@ export function ManageScreen({
       </div>
 
       <div>
-        <EffortControl held={provCard || modelCard} onChange={noteNextJob} />
+        {/* Listed models own their controls. A manually typed id still needs a place to edit them. */}
+        {!down && !listRows.some((row) => row.id === model) && (
+          <LimitsControl onChange={noteNextJob}>
+            <EffortControl model={model} held={provCard || modelCard} onChange={noteNextJob} />
+          </LimitsControl>
+        )}
         <OversightRow value={settings.oversight} onChange={settings.setOversight} />
       </div>
 

@@ -16,6 +16,7 @@ export {
   connectionGaps, connectionReady, connectionStamp, effortKey, isConnected, runnerSettings,
   useAgentConnection, type ArmedConnection,
 } from './connection/connection-store';
+export { MAX_TOKEN_LIMIT, type TokenLimits } from './security/settings-record';
 
 /** Reads the saved provider, model, supervision and key status, as the page opens. */
 export function hydrateAssistantConnection(): Promise<void> {

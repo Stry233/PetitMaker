@@ -4,6 +4,7 @@
  * picker reads, and filing a custom endpoint. Each answer that arrives after its asker moved on is
  * dropped (`isCurrent`), so a late reply never touches the connection.
  */
+import type { ErrorClass } from '../core/types';
 import { classify } from '../core/errors';
 import { buildAdapter } from '../providers/connect';
 import { QUIRKS, type ProviderId, type ProviderRegion } from '../providers/defaults';
@@ -11,7 +12,7 @@ import { toRawFailure } from '../providers/http-failure';
 import { withDeadline } from '../../platform/async/abort';
 import { assistantModels, catalogProvider, ensureModelCatalog, suggestedModels } from '../providers/model-catalog';
 import { forgetRoster, forgetRosters, rememberedRoster, rememberRoster, rosterKey } from './model-roster';
-import { runnerSettings, useAgentConnection } from './connection-store';
+import { isConnected, runnerSettings, useAgentConnection } from './connection-store';
 
 /** Maximum duration of a model-list request to the selected endpoint. */
 const MODELS_DEADLINE_MS = 8000;
@@ -22,12 +23,12 @@ const catalogSoon = (): Promise<void> => Promise.race([ensureModelCatalog(), new
 /** Runs a model listing under the model-list deadline, linked to the asker's `signal`. It settles
  *  once either stops it, even where the request ignores its signal; the deadline's failure reads as
  *  the endpoint's silence, which is unreachable. */
-async function withModelsDeadline<T>(run: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
-  const deadline = withDeadline(MODELS_DEADLINE_MS, signal);
+async function withModelsDeadline<T>(run: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal, timeout = MODELS_DEADLINE_MS): Promise<T> {
+  const deadline = withDeadline(timeout, signal);
   const stopped = new Promise<never>((_resolve, reject) => {
     const stop = (): void => reject(signal?.aborted
       ? signal.reason
-      : new Error(`The endpoint answered nothing in ${Math.round(MODELS_DEADLINE_MS / 1000)}s; the request timed out.`));
+      : new Error(`The endpoint answered nothing in ${Math.round(timeout / 1000)}s; the request timed out.`));
     if (deadline.signal.aborted) stop();
     else deadline.signal.addEventListener('abort', stop, { once: true });
   });
@@ -36,6 +37,35 @@ async function withModelsDeadline<T>(run: (signal: AbortSignal) => Promise<T>, s
     return await Promise.race([run(deadline.signal), stopped]);
   } finally {
     deadline.dispose();
+  }
+}
+
+/** A typed id need not occur in /models. Verify one short turn without history, tools or
+ *  map data. Only the error class crosses into the UI, never the endpoint's response body. */
+export async function checkCustomModel(id: string, signal: AbortSignal): Promise<ErrorClass | null> {
+  const state = useAgentConnection.getState();
+  if (state.provider !== 'custom' || !state.customBaseUrl || !id.trim()) return 'config';
+  if (!isConnected(state)) return 'auth';
+  if (signal.aborted) return 'abort';
+  try {
+    const adapter = buildAdapter(runnerSettings(state));
+    return await withModelsDeadline<ErrorClass | null>(async (bounded) => {
+      const stream = adapter.stream({
+        model: id, system: 'Reply briefly.', messages: [{ role: 'user', text: 'Reply with OK.' }],
+        tools: [], sameModel: false, maxOutputTokens: 64,
+      }, bounded);
+      let answered = false;
+      for await (const event of stream) {
+        if (event.t === 'error') return event.error.cls;
+        if (event.t === 'text' && event.delta.trim()) answered = true;
+        if (event.t === 'done') {
+          return answered && (event.stop === 'stop' || event.stop === 'length') ? null : 'unknown';
+        }
+      }
+      return 'unknown';
+    }, signal, 20_000);
+  } catch {
+    return signal.aborted ? 'abort' : 'network';
   }
 }
 

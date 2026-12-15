@@ -41,6 +41,7 @@ export interface DelegateOpts {
   model: string;
   capabilities?: LoopDeps['capabilities'];
   thinking?: LoopDeps['thinking'];
+  maxOutputTokens?: number;
   system: string;
   oversight: Oversight;
   signal: AbortSignal;
@@ -299,6 +300,7 @@ async function delegateTask(
     adapter: delegate.adapter,
     model: delegate.model,
     capabilities: delegate.capabilities, thinking: delegate.thinking,
+    ...(delegate.maxOutputTokens !== undefined ? { maxOutputTokens: delegate.maxOutputTokens } : {}),
     system: (district ? districtSystemPrompt : helperSystemPrompt)(delegate.system, args.skills ?? []),
     tools: wireSchemas(district ? { district: true } : { subagent: true }),
     executor: helperExecutor,

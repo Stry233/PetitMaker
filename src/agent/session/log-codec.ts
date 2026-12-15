@@ -49,6 +49,8 @@ function stripForStorage(e: SessionEvent): SessionEvent {
   const copy: Record<string, unknown> = { ...e };
   delete copy.raw;
   delete copy.rawModel; // Meaningful only with the omitted raw blocks.
+  // Attached pictures would overrun the browser's storage quota.
+  if (copy.kind === 'order') delete copy.images;
   if (copy.kind === 'toolResult') {
     delete copy.image;
     delete copy.scene;

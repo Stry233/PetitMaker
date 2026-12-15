@@ -43,6 +43,9 @@ function refreshRunnerConfig(cfg: RunnerConfig, armed: ArmedConnection, live: Li
   cfg.apiKey = armed.apiKey;
   cfg.model = armed.model;
   cfg.effort = armed.effort;
+  cfg.context = armed.context;
+  cfg.maxInput = armed.maxInput;
+  cfg.maxOutput = armed.maxOutput;
   cfg.oversight = armed.oversight;
   cfg.customBaseUrl = armed.customBaseUrl;
   cfg.region = armed.region;

@@ -268,6 +268,9 @@ const STATE_GLYPHS = {
   // The sprite's spark, brought to the set's optical size; the sprite draws it 22 units wide as a badge.
   thinking: `<g transform="translate(12 12) scale(0.86) translate(-12.25 -11.45)">${carried('pw-badge-spark', { 0: 'big', 1: 'small' })}${GLINT}</g>`,
   rewound: carried('pw-rewind'),
+  // A framed landscape, distinct from the camera used for the assistant's map snapshots.
+  'attach-picture': line(roundRect(3, 4, 18, 16, 3.6), 3) + fill(circle(8.2, 9.2, 1.8))
+    + line('M 4 17 L 8 13.6 L 10.6 15.8 L 15.6 10.8 L 20.6 16', 2.8),
   'region-scope': CORNERS + fill(roundRect(8.5, 8.5, 7, 7, 2.1)),
 };
 

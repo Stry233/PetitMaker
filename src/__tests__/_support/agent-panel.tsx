@@ -35,7 +35,7 @@ export type FlatPanelProps = PanelViewProps & PanelConnectionProps & PanelRecord
 const GROUP_OF: { [K in keyof FlatPanelProps]-?: keyof PanelShellProps } = {
   view: 'panel', running: 'panel', open: 'panel', visit: 'panel', initialZone: 'panel', now: 'panel', liveAt: 'panel',
   maxHeight: 'panel', holds: 'panel', onHolds: 'panel', onNeeds: 'panel', mapName: 'panel', helpersWorking: 'panel', helperOf: 'panel', proposals: 'panel', fill: 'panel', onDraft: 'panel', returned: 'panel', hosted: 'panel', veiled: 'panel',
-  connected: 'connection', ready: 'connection', modelName: 'connection',
+  connected: 'connection', ready: 'connection', modelName: 'connection', readsPictures: 'connection',
   liveConnection: 'connection', signIn: 'connection', armed: 'connection',
   undoDepth: 'records', byHand: 'records', cleared: 'records', otherMap: 'records', unknownMap: 'records',
   restored: 'records', storageNotice: 'records', storageDown: 'records',

@@ -140,6 +140,8 @@ export interface JobView {
   mapId?: string;
   /** Region attached to the order; the live composer region may later differ. */
   region?: OrderRegion;
+  /** Thumbnails of the pictures attached to the order. */
+  pictures?: readonly string[];
   plan?: { stages: PlanStage[]; currentIndex: number; doneCount: number; revision: number };
   /** Every ask this job made, in the order it made them, each carrying its verdict once answered. */
   asks: AskRecord[];

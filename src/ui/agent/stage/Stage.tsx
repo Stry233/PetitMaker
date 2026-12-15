@@ -90,7 +90,7 @@ export function Stage({ job, phase, turn, now, picture, inRegion = false, asking
   const t = useT();
   const words = useStepWords();
   const { form, moving, unreached, stopNote, lapsed, partly, closing, hasProcess } = stageReading(job, phase);
-  const order = <OrderLine order={job.orderText} inRegion={inRegion} />;
+  const order = <OrderLine order={job.orderText} inRegion={inRegion} {...(job.pictures ? { pictures: job.pictures } : {})} />;
   const column = { display: 'flex', flexDirection: 'column', gap: PANEL_GAP } as const;
   const proposed = planAsked(job)?.stages;
   const door = hasProcess ? { onOpen: onOpenProcess } : {};

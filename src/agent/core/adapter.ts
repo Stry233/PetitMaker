@@ -16,11 +16,16 @@ export interface ModelCapabilities {
   efforts?: string[];
   budget?: { min: number; max?: number };
   context?: number;
+  /** Optional input budget after reserving room for the reply. */
+  maxInput?: number;
   maxOutput?: number;
+  /** The value a request sends for each named effort, where it differs from the name. */
+  effortValues?: Record<string, string>;
 }
 
-/** One thinking setting a model offers: a named effort or a token budget. */
-export interface ThinkingChoice { effort?: string; budget?: number }
+/** One thinking setting a model offers: a named effort or a token budget. `wire` is the value the
+ *  request sends for the effort, where it is not the effort's own name. */
+export interface ThinkingChoice { effort?: string; budget?: number; wire?: string }
 
 export interface AdapterRequest {
   system: string;

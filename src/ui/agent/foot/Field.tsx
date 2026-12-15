@@ -22,11 +22,14 @@ import { useNameReveal } from '../../primitives/use-name-reveal';
 import { cssMotion, framerMotion } from '../../design/motion';
 import { visualRect } from '../../design/visual-rect';
 import { useObservedSize } from '../../primitives/use-observed-size';
+import { OrderTools, type RegionAction } from './region-chip';
 import { ExpandedField, type SeatRect } from './ExpandedField';
 import { useComposition } from './use-composition';
 import { FIELD_LINE, FIELD_MAX_LINES, FIELD_RADIUS, SEAT, SEAT_STYLE, WELL_LEAD_IN, WELL_PAD } from './metrics';
 import type { I18nKey } from '../../../i18n/keys';
 import { useEffectEvent } from '../../primitives/use-effect-event';
+import { MAX_PICTURES, pictureFiles, readPicture, type Picture } from './picture-attach';
+import { showToast } from '../../../platform/channels/toast-bus';
 
 /** Placeholder key for each routing mode, kept as literals for the i18n drift check. */
 const PLACEHOLDER_KEY: Record<ComposerRoute, I18nKey> = {
@@ -118,11 +121,22 @@ const SEND_STYLE: CSSProperties = { ...SEAT_STYLE, position: 'relative', backgro
 /** A send with nothing to send says so in the track fill and muted ink, never with a fade of its own. */
 const SEND_IDLE_STYLE: CSSProperties = { ...SEAT_STYLE, position: 'relative', background: TRACK, color: MUTED, opacity: 1 };
 
+/** The attached pictures' row and each thumbnail with its remove seat. */
+const PICTURES_STYLE: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 6, paddingLeft: WELL_LEAD_IN - WELL_PAD };
+const THUMB_STYLE: CSSProperties = { position: 'relative', width: 48, height: 48, borderRadius: 8, overflow: 'hidden', background: TRACK, flex: 'none' };
+const THUMB_IMG_STYLE: CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', display: 'block' };
+const THUMB_REMOVE_STYLE: CSSProperties = {
+  position: 'absolute', top: 2, right: 2, width: 18, height: 18, padding: 0, border: 'none', borderRadius: 9,
+  display: 'grid', placeItems: 'center', background: INK, color: PLATE, cursor: cursors.clickable,
+};
+
 interface FieldProps {
   route: ComposerRoute;
   /** Current suggested reply projected from the session log. */
   suggestion?: string | null;
-  onSend(text: string): void;
+  onSend(text: string, images?: Picture[]): void;
+  /** Whether the armed model reads pictures, so a new order may carry some. */
+  attach?: boolean;
   onDropSuggestion(): void;
   /** Terminal-fault instruction and whether it disables text submission. */
   blocked?: { key: I18nKey; off: boolean };
@@ -132,8 +146,8 @@ interface FieldProps {
   notes?: ReactNode;
   /** The painted region as a row, standing above the text. */
   regionChip?: ReactNode;
-  /** The region seat, only where a new order can be typed. */
-  regionSeat?: ReactNode;
+  /** The region action shares its seat with picture attachments where both are available. */
+  region?: RegionAction;
   /** Whether the order-route placeholder should invite an answer to a settled question. */
   answering?: boolean;
   /** The open question is a plan, so typed words guide the next plan. */
@@ -166,7 +180,7 @@ export function Field({
   marking = false,
   notes,
   regionChip,
-  regionSeat,
+  region,
   answering = false,
   planning = false,
   onDraftChange,
@@ -176,10 +190,14 @@ export function Field({
   onTakeReturned,
   focusRef,
   away = false,
+  attach = false,
 }: FieldProps) {
   const t = useT();
   const sendName = useNameReveal(t('agent.action_send'));
   const expandName = useNameReveal(t('agent.composer_expand'));
+  /** Attached pictures as data URLs; they go with the next order. */
+  const [images, setImages] = useState<Picture[]>([]);
+  const fileRef = useRef<HTMLInputElement>(null);
   const reduced = useReducedMotionConfig() === true;
   const [value, setValue] = useState('');
   /** Whether the single shared field is rendered in the floating editor. */
@@ -205,6 +223,22 @@ export function Field({
           : PLACEHOLDER_KEY[route];
   /** Only the field and send button are disabled by this state. */
   const off = marking || blocked?.off === true;
+  /** Pictures go with a new order only; notes, answers and continuations carry words alone. */
+  const canAttach = attach && route === 'order' && !off;
+
+  /** Reads `files` into the attached pictures, up to the order's limit. */
+  async function addPictures(files: File[]): Promise<void> {
+    const room = MAX_PICTURES - images.length;
+    if (files.length > room) showToast(t('agent.composer_attach_limit', { max: MAX_PICTURES }), 'warning');
+    const taken = files.slice(0, Math.max(0, room));
+    if (taken.length === 0) return;
+    try {
+      const read = await Promise.all(taken.map(readPicture));
+      setImages((now) => [...now, ...read].slice(0, MAX_PICTURES));
+    } catch {
+      showToast(t('agent.composer_attach_failed'), 'warning');
+    }
+  }
 
   // Derive from state so submit, Escape and suggestion promotion all report consistently.
   const hasWords = value.trim() !== '';
@@ -281,8 +315,11 @@ export function Field({
     const words = showGhost && suggestion ? suggestion.trim() : value.trim();
     if (words === '') return;
     if (showGhost) onDropSuggestion();
-    onSend(words);
+    const attached = canAttach && images.length > 0 ? images : undefined;
+    if (attached) onSend(words, attached);
+    else onSend(words);
     setValue('');
+    if (attached) setImages([]);
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>): void {
@@ -338,7 +375,29 @@ export function Field({
           style={off ? OFF_WELL_STYLE : WELL_STYLE}
         >
           {/* What goes with the words stands inside the capsule; the foot's glide makes its room. */}
-          {(notes || regionChip) && <div style={ABOVE_STYLE}>{notes}{regionChip}</div>}
+          {(notes || regionChip || (canAttach && images.length > 0)) && (
+            <div style={ABOVE_STYLE}>
+              {notes}{regionChip}
+              {canAttach && images.length > 0 && (
+                <div data-testid="field-pictures" style={PICTURES_STYLE}>
+                  {images.map((pic, i) => (
+                    <div key={`${i}-${pic.thumb.length}`} style={THUMB_STYLE}>
+                      <img src={pic.thumb} alt="" style={THUMB_IMG_STYLE} />
+                      <ActionButton
+                        data-testid="field-picture-remove"
+                        aria-label={t('agent.composer_remove_picture')}
+                        title={t('agent.composer_remove_picture')}
+                        style={THUMB_REMOVE_STYLE}
+                        onClick={() => setImages((now) => now.filter((_, j) => j !== i))}
+                      >
+                        <Icon id="pw-cross" size={11} />
+                      </ActionButton>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <div style={ROW_STYLE}>
             {/* The wrapper title exposes an ellipsized suggestion while preserving textarea pointer input. */}
             <div
@@ -359,6 +418,12 @@ export function Field({
                 onChange={(e) => setValue(e.target.value)}
                 {...composition.bind}
                 onKeyDown={onKeyDown}
+                onPaste={(e) => {
+                  const files = pictureFiles(e.clipboardData.files);
+                  if (!canAttach || files.length === 0) return;
+                  e.preventDefault();
+                  void addPictures(files);
+                }}
                 style={{
                   ...INPUT_STYLE,
                   // Field growth shares the panel height transition.
@@ -393,7 +458,26 @@ export function Field({
                 </ActionButton>
               )}
             </AnimatePresence>
-            {regionSeat}
+            {canAttach && (
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                data-testid="field-attach-input"
+                onChange={(e) => {
+                  const files = pictureFiles(e.target.files);
+                  e.target.value = '';
+                  void addPictures(files);
+                }}
+              />
+            )}
+            {(region || canAttach) && (
+              <OrderTools marking={marking} full={images.length >= MAX_PICTURES}
+                {...(region ? { region } : {})}
+                {...(canAttach ? { onAttach: () => fileRef.current?.click() } : {})} />
+            )}
             <ActionButton
               data-testid="field-send"
               aria-label={t('agent.action_send')}

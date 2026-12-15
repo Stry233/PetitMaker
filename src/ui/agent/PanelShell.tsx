@@ -21,7 +21,7 @@ import { HEAD_SLOT, setHeadSeat, setPanelCarriage } from './character/seat';
 import { Field } from './foot/Field';
 import { Foot } from './foot/Foot';
 import { NoteChips } from './foot/NoteChips';
-import { RegionButton, RegionChip } from './foot/region-chip';
+import { RegionChip } from './foot/region-chip';
 import { Request } from './foot/Request';
 import { GlyphSprite } from './glyphs/Glyph';
 import { Head } from './head/Head';
@@ -330,13 +330,14 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
                 marking={marking}
                 {...(notes ? { notes } : {})}
                 {...(regionChip ? { regionChip } : {})}
-                {...(onMarkRegion && ordering ? { regionSeat: <RegionButton bounds={region} marking={marking} onPress={onMarkRegion} /> } : {})}
+                {...(onMarkRegion && ordering ? { region: { bounds: region, onPress: onMarkRegion } } : {})}
                 // A standing question takes its answer in the field.
                 answering={settled?.question === true}
                 planning={request?.kind === 'question' && request.ask.scope === 'plan'}
                 {...(guidance ? { blocked: { key: guidance, off: layout.refusesOrders } } : {})}
                 suggestion={droppedGhost?.orderSeq === owedJob?.orderSeq && droppedGhost?.text === view.suggestion ? null : view.suggestion}
                 onSend={verbs.onSend}
+                attach={connection.readsPictures === true}
                 onDropSuggestion={() => setDroppedGhost({ orderSeq: owedJob?.orderSeq, text: view.suggestion })}
                 onDraftChange={setDrafting}
                 {...pick(panel, 'fill', 'onDraft')}

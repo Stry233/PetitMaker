@@ -3,10 +3,11 @@
  * runner; and projects the result into PanelShell. Keeping the column mounted preserves the
  * runner's abort controller and in-flight job.
  */
-import { memo, useCallback, useMemo, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
+import { memo, useCallback, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import {
-  helperOf, PROVIDER_SIGN_INS, type AskRecord, type OpRow, type ProviderId, type RepairAct,
+  catalogVersion, helperOf, PROVIDER_SIGN_INS, readsImages, subscribeCatalog, subscribeVisionVerdicts, visionVerdictsVersion,
+  type AskRecord, type OpRow, type ProviderId, type RepairAct,
 } from '../../agent/panel';
 import {
   answerStandingGate, clearJobs, gateCellCount, jobsByMap, liveHandSteps, recallNote, runRepair, takeBackJob, takeBackTo,
@@ -84,7 +85,11 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
 
   const armed = runnerSettings(settings);
   const runner = usePanelRunner(armed, model, connected);
-  const send = useCallback((text: string) => { runner?.send(text); }, [runner]);
+  const send = useCallback((text: string, images?: { src: string; thumb: string }[]) => { runner?.send(text, images); }, [runner]);
+  // The catalog and a vision probe's verdict may land after the panel opens.
+  useSyncExternalStore(subscribeVisionVerdicts, visionVerdictsVersion);
+  useSyncExternalStore(subscribeCatalog, catalogVersion);
+  const readsPictures = model !== '' && readsImages(armed.providerId, armed.customBaseUrl, model);
   const stop = useCallback(() => { runner?.stop(); }, [runner]);
   const end = useCallback(() => { runner?.end(); }, [runner]);
   const resume = useCallback(() => { runner?.resume(); }, [runner]);
@@ -177,6 +182,7 @@ function PanelColumn({ open, hosted = false, veiled = false }: PanelColumnProps)
               connected, ready,
               ...(PROVIDER_SIGN_INS[armed.providerId] ? { signIn: signInOf(armed.providerId, settings.signedIn[armed.providerId]) } : {}),
               ...(model ? { modelName: prettyModel(model) } : {}),
+              readsPictures,
               ...(liveConnection ? { liveConnection } : {}),
               armed: connectionStamp(armed),
             }}

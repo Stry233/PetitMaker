@@ -18,14 +18,16 @@ export {
 export { describeToolSubject, describeWorkSubject } from './tools/describe';
 export { workTools } from './core/tool-result';
 export { isRegionSplit, PROVIDER_IDS, PROVIDER_META, providerBaseUrls, QUIRKS, type ProviderId } from './providers/defaults';
-export { defaultListModels, forgetKeyAndRosters, type ListModels } from './connection/model-discovery';
+export { checkCustomModel, defaultListModels, forgetKeyAndRosters, type ListModels } from './connection/model-discovery';
 export { createEndpointReading } from './connection/endpoint-reading';
 export { type KeyShape } from './connection/key-grammar';
 export { createKeyReading, type SetupEntry, type SetupRepair } from './connection/key-reading';
 export { signIn } from './connection/sign-in-round';
 export { PROVIDER_SIGN_INS } from './providers/sign-in';
-export { catalogVersion, modelCapabilities, subscribeCatalog } from './providers/model-catalog';
+export { catalogCapabilities, catalogVersion, modelCapabilities, subscribeCatalog } from './providers/model-catalog';
+export { REASONING_LEVELS, type CustomLevel, type CustomModel, type ReasoningLevel } from './providers/custom-models';
 export { thinkingChoiceKey, thinkingChoices } from './providers/reasoning';
+export { readsImages, subscribeVisionVerdicts, visionVerdictsVersion } from './providers/vision-verdict';
 export { composerRoute, type ComposerRoute } from './core/loop/composer-routing';
 export type { StorageNotice } from './session/session-store';
 export { sitePictures, type CellPicture, type PictureTaking, type SitePictures } from './panel/site-pictures';
