@@ -1,25 +1,27 @@
 import { DEFAULT_LIMITS } from '../share/errors';
-import { deviceCanvasLimits } from '../export/canvas-limits';
+import { layoutWithinDevice } from '../export/canvas-limits';
 import { pngSize } from '../share/raster/png-chunks';
 import { loadImage } from '../../platform/async/load-image';
 
-/** The scale that fits `width` by `height` under the pixel limit and this device's canvas ceiling; 1 when it already fits. */
-function fitScale(width: number, height: number): number {
-  const device = deviceCanvasLimits();
-  const area = Math.min(DEFAULT_LIMITS.maxRasterPixels ?? Infinity, device.maxArea);
-  return Math.min(1, Math.sqrt(area / (width * height)), device.maxDim / Math.max(width, height));
+/** Dimensions that fit the pixel limit and this device's canvas ceiling. */
+function fittedSize(width: number, height: number, maxSide: number): { width: number; height: number } {
+  return layoutWithinDevice((device) => {
+    const area = Math.min(DEFAULT_LIMITS.maxRasterPixels ?? Infinity, device.maxArea);
+    const scale = Math.min(1, Math.sqrt(area / (width * height)), Math.min(device.maxDim, maxSide) / Math.max(width, height));
+    return { width: Math.max(1, Math.floor(width * scale)), height: Math.max(1, Math.floor(height * scale)) };
+  });
 }
 
 /** Decodes at native resolution, or smaller when the image is larger than the browser can hold; the
  *  share code is built to survive the resize, and the returned pixel buffer belongs to the caller. */
-export async function readRasterImage(file: Blob): Promise<{ pixels: Uint8Array; width: number; height: number }> {
+export async function readRasterImage(file: Blob, maxSide = Infinity): Promise<{ pixels: Uint8Array; width: number; height: number }> {
   // A PNG names its size in the header, so an oversized one can be decoded straight to the smaller
   // bitmap without ever holding the full-size pixels; any other file leaves the size to the decoder.
   let resize: ImageBitmapOptions | undefined;
   const named = await pngSize(file);
   if (named) {
-    const scale = fitScale(named.width, named.height);
-    if (scale < 1) resize = { resizeWidth: Math.max(1, Math.floor(named.width * scale)), resizeHeight: Math.max(1, Math.floor(named.height * scale)), resizeQuality: 'high' };
+    const { width, height } = fittedSize(named.width, named.height, maxSide);
+    if (width !== named.width || height !== named.height) resize = { resizeWidth: width, resizeHeight: height, resizeQuality: 'high' };
   }
   let source: ImageBitmap | HTMLImageElement;
   let release: () => void;
@@ -36,8 +38,7 @@ export async function readRasterImage(file: Blob): Promise<{ pixels: Uint8Array;
   const sourceW = 'naturalWidth' in source ? source.naturalWidth : source.width;
   const sourceH = 'naturalHeight' in source ? source.naturalHeight : source.height;
   // A decoder that ignored the resize, or a format without a readable header, is scaled onto the canvas instead.
-  const scale = fitScale(sourceW, sourceH);
-  const width = Math.max(1, Math.floor(sourceW * scale)), height = Math.max(1, Math.floor(sourceH * scale));
+  const { width, height } = fittedSize(sourceW, sourceH, maxSide);
   let canvas: HTMLCanvasElement | undefined;
   try {
     canvas = document.createElement('canvas');

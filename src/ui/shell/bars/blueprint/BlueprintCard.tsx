@@ -3,7 +3,7 @@
  * and its name on the card's line. The card's box takes the shape whose picture slot is the
  * thumbnails' own shape (`io/blueprint/facts.ts:THUMB_ASPECT`), so a picture fills it uncropped.
  */
-import { useRef, useState, type RefObject, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { useState, type RefObject, type CSSProperties, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { seconds } from '../../../design/motion';
@@ -28,29 +28,7 @@ import { BLUEPRINT_ID_ATTR } from './use-explorer-selection';
 import { carriedAt, type CarriedCopy } from './use-blueprint-carry';
 import { useAskedPictures } from './use-asked-pictures';
 import { useTransition } from '../../../design/motion/use-motion';
-import { useListCarry, type CarryHold } from '../use-list-carry';
-import type { Carry } from '../../../../view/interaction/pointer/carry';
-
-/** How a card or row of the library is carried off it: what lifts it, and the axis its list scrolls
- *  by under a finger, which a press moving before the hold scrolls instead. */
-interface EntryCarry {
-  lift: (id: string, hold: CarryHold) => Carry | null;
-  pan: 'x' | 'y';
-}
-
-/** A library entry's carry: its handlers, the click it swallows after a carry or a scroll, and its
- *  touch action, none once lifted so every finger move is the carry's. */
-export function useEntryCarry(id: string, carry: EntryCarry) {
-  const ref = useRef<HTMLButtonElement>(null);
-  const list = useListCarry(ref, { enabled: true, lift: (hold) => carry.lift(id, hold) });
-  return {
-    ref,
-    handlers: list.handlers,
-    click: (press: (e: ReactMouseEvent) => void) => (e: ReactMouseEvent) => { if (!list.takesClick()) press(e); },
-    touchAction: list.lifted ? 'none' : carry.pan === 'x' ? 'pan-x' : 'pan-y',
-    lifted: list.lifted,
-  } as const;
-}
+import { useEntryCarry, type EntryCarry } from '../use-list-carry';
 
 /** The card's width over its height: the picture slot's shares of the Generate card at the thumbnails' shape. */
 export const BLUEPRINT_CARD_ASPECT = THUMB_ASPECT * (CARD.pic.h / CARD.h) / (CARD.pic.w / CARD.w);

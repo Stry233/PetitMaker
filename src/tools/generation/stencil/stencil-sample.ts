@@ -32,6 +32,8 @@ export interface SampleOptions {
   /** Whether the picture is fitted by what it builds rather than by its file's own frame.
    *  Default true; off is the untrimmed reading a comparison is scored against. */
   trim?: boolean;
+  /** An explicit crop in source pixels, including fractional edges, fitted without stretching. */
+  frame?: SourceRect;
   /**
    * Experiment, default off: build the most identifying part of the subject rather than the whole of it
    * shrunk past legibility (`salientCrop`). Below about twenty cells a character's head carries the
@@ -123,6 +125,7 @@ export function sampleStencil(src: SourcePixels, box: SampleBox, opts: SampleOpt
   if (box.width < 1 || box.height < 1 || src.width < 1 || src.height < 1) return null;
   const nature = opts.nature ?? readSourceNature(src).nature;
   let backdrop = opts.background === false ? null : backgroundMask(src);
+  if (opts.frame) return { stencil: samplePixels(src, box, nature, backdrop, opts.frame), trim: null };
   // The experiment (`SampleOptions.crop`), and it happens first because everything below is a reading of
   // whatever picture it is handed: the crop keys the backdrop into its own alpha, so the pipeline after
   // it sees a smaller picture and asks nothing new.
@@ -184,10 +187,12 @@ function buildingRect(stencil: Stencil, src: SourcePixels, box: SampleBox): Sour
 /** One reading of a picture into a cell box: the area integral itself, with the two decisions above
  *  it (what kind of picture this is, and which pixels are backdrop) already made. */
 function samplePixels(
-  src: SourcePixels, box: SampleBox, nature: StencilSourceNature, backdrop: Uint8Array | null,
+  src: SourcePixels, box: SampleBox, nature: StencilSourceNature, backdrop: Uint8Array | null, frame?: SourceRect,
 ): Stencil {
   const { width, height } = box;
-  const { scale, offX, offY } = containFit(src, box);
+  const { scale, offX, offY } = containFit(frame ?? src, box);
+  const sourceX = frame?.x ?? 0, sourceY = frame?.y ?? 0;
+  const sourceW = frame?.width ?? src.width, sourceH = frame?.height ?? src.height;
   const useMajority = nature === 'flat' && Math.min(width, height) >= COMPACT_IMAGE_LIMIT;
 
   const coverage = new Uint8Array(width * height);
@@ -204,8 +209,8 @@ function samplePixels(
   // One quadrant's integral over the source rectangle it covers: total alpha, and colour weighted by
   // it. Partial pixels at the edges count for the fraction they contribute.
   const integrate = (qx: number, qy: number): [number, number, number, number] => {
-    const x0 = Math.max(0, (qx - offX) / scale), x1 = Math.min(src.width, (qx + 1 - offX) / scale);
-    const y0 = Math.max(0, (qy - offY) / scale), y1 = Math.min(src.height, (qy + 1 - offY) / scale);
+    const x0 = sourceX + Math.max(0, (qx - offX) / scale), x1 = Math.min(src.width, sourceX + Math.min(sourceW, (qx + 1 - offX) / scale));
+    const y0 = sourceY + Math.max(0, (qy - offY) / scale), y1 = Math.min(src.height, sourceY + Math.min(sourceH, (qy + 1 - offY) / scale));
     if (x1 <= x0 || y1 <= y0) return [0, 0, 0, 0];
     let area = 0, a = 0, r = 0, g = 0, b = 0;
     for (let py = Math.floor(y0); py < Math.ceil(y1); py++) {

@@ -385,7 +385,8 @@ export const holdsSelection = (tool: ToolType): boolean => SELECTION_HOLDERS.has
 export const isBrushTool = (tool: ToolType): boolean => BRUSHES.has(tool);
 
 /** The tool the bar resolves to. */
-export const activeToolOf = (s: { editMode: EditModeInputs }): ToolType => resolvedOf(s).toolType;
+export const activeToolOf = (s: { editMode: EditModeInputs; beadPlacement?: unknown; selectingRegion?: boolean }): ToolType =>
+  s.editMode.mode === 'generate' && s.beadPlacement && !s.selectingRegion ? ToolType.Blueprint : resolvedOf(s).toolType;
 /** The drawing mode the bar resolves to: a figure, the eraser, the trim, or none. */
 export const designModeOf = (s: { editMode: EditModeInputs }): DesignMode => resolvedOf(s).designMode;
 /** The surface the build brushes lay; mountain while no surface is armed. */

@@ -33,8 +33,8 @@ const ROUTING: ImportRouting = { map: 'read', planet: 'hand', video: 'hand', unk
 const cardStyle: CSSProperties = { ...windowFrame, position: 'relative', overflow: 'hidden' };
 
 export function DropImportOverlay() {
-  // Import planet's window takes its own drops, a video's among them.
-  const importModalOpen = useEditorStore((s) => s.modals.import || s.modals.planetImport);
+  // These windows own their file drops, including images for the bead editor.
+  const importModalOpen = useEditorStore((s) => s.modals.import || s.modals.planetImport || s.modals.beadArt);
   const gridState = useEditorStore((s) => s.gridState);
   const [hover, setHover] = useState(false);
   const hoverRef = useRef(false);

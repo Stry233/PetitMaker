@@ -387,18 +387,28 @@ export function layStencilObjectColor(
   placement: StencilPlacement,
   palette: readonly { catalogId: string; rgb: number }[],
   executeCommand: (cmd: Command) => ValidationResult,
-  { contrast = 1, fitTones = true, matches }: { contrast?: number; fitTones?: boolean; matches?: (ColorEntry | null)[] } = {},
+  { contrast = 1, fitTones = true, matches }: { contrast?: number; fitTones?: boolean; matches?: readonly (ColorEntry | null)[] } = {},
 ): StencilResult {
   if (palette.length === 0) return { placed: 0, skipped: 0 };
-  const { origin, stencil, facing } = placement;
-  const sw = stencil.width;
   const chosen = matches ?? matchObjectColors(state, placement, palette, contrast, fitTones);
+  const { width, height } = placement.stencil;
+  return layMatchedStencilObjects(state, { ...placement, width, height }, chosen, executeCommand);
+}
+
+/** Lay pre-matched cells without resampling, including a player's hand-edited road design. */
+export function layMatchedStencilObjects(
+  state: GridState,
+  { origin, width, height, allow, facing }: Omit<StencilPlacement, 'stencil'> & { width: number; height: number },
+  chosen: readonly (ColorEntry | null)[],
+  executeCommand: (cmd: ReturnType<typeof placeObjectCommand>) => ValidationResult,
+): StencilResult {
   let placed = 0, skipped = 0;
-  for (let y = 0; y < stencil.height; y++) {
-    for (let x = 0; x < stencil.width; x++) {
-      const match = chosen[y * sw + x];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const match = chosen[y * width + x];
       if (!match) continue;
       const at = { x: origin.x + x, y: origin.y + y };
+      if (!writable(state, at.x, at.y, allow)) { skipped++; continue; }
       if (executeCommand(placeObjectCommand(piece(state, facing, match.catalogId, at))).success) placed++;
       else skipped++;
     }
