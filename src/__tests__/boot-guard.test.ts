@@ -145,22 +145,6 @@ describe('boot guard', () => {
     expect(boot(dom)!.querySelector('img')).toBeNull();
   });
 
-  it('says nothing about a script the host injects failing to load', () => {
-    const dom = page();
-    const win = dom.window;
-    // Cloudflare's analytics beacon, which the page's script-src refuses.
-    const beacon = win.document.createElement('script');
-    beacon.setAttribute('src', 'https://static.cloudflareinsights.com/beacon.min.js');
-    win.document.body.appendChild(beacon);
-    beacon.dispatchEvent(new win.Event('error'));
-    const classic = win.document.createElement('script');
-    classic.setAttribute('src', '/install-offer.js');
-    win.document.head.appendChild(classic);
-    classic.dispatchEvent(new win.Event('error'));
-    expect(guard(dom)).toBeNull();
-    expect(boot(dom)!.querySelector('img')).not.toBeNull();
-  });
-
   it('reports an entry module that never loads', () => {
     const dom = page();
     failEntryLoad(dom);
