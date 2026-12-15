@@ -217,12 +217,21 @@
     }
   }
 
-  /** A parse failure reports a SyntaxError at the window; a fetch failure hits the element. */
+  /** Whether `src` is served by this page's own origin. */
+  function ownOrigin(src) {
+    var here = location.protocol + '//' + location.host + '/';
+    return typeof src === 'string' && src.indexOf(here) === 0;
+  }
+
+  /** A parse failure reports a SyntaxError at the window; a fetch failure hits the element. Only the
+   *  page's own module entry counts: a script a host or proxy injects (an analytics beacon the
+   *  page's script-src refuses) fails at its own element and says nothing about the app. */
   function fromEntry(event) {
     var error = event && event.error;
     if (error && error.name === 'SyntaxError') return true;
     var target = event && event.target;
-    return !!(target && target !== window && target.nodeName === 'SCRIPT');
+    return !!(target && target !== window && target.nodeName === 'SCRIPT'
+      && target.type === 'module' && ownOrigin(target.src));
   }
 
   if (!modulesRun()) show(false);
