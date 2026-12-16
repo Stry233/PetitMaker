@@ -4,12 +4,13 @@
 import { CommandExecutor } from '../../../../core/commands/command-executor';
 import { ProvenanceRecorder } from '../../../../core/commands/provenance-recorder';
 import { EventBus } from '../../../../core/commands/event-bus';
-import { templateLandmarkObjects } from '../../../../core/model/landmarks';
-import { createGridState } from '../../../../core/model/template';
+import { templateLandmarkObjects } from '../../../../core/model/planet/landmarks';
+import { createGridState } from '../../../../core/model/planet/template';
 import type { Command, GridState, MapTemplate, ValidationError } from '../../../../core/model/types';
 import type { EditorEvents } from '../../../../state/editing/events';
 import { createDefaultRegistry } from '../../../../rules/index';
 import { generateDesigned, type DesignedOutcome } from '../../../../tools/generation/designer/pipeline';
+import { rulesWith } from '../../../_support/kernel';
 import { terrainStrokePolicy } from '../../../../core/domain/edge-cut/stroke-policy';
 import { applyTrim } from '../../../../core/domain/edge-cut/trim-apply';
 
@@ -40,8 +41,8 @@ export function buildDesigned(seed: number, template: MapTemplate, options: Desi
   const state = freshMap(template, options.ignoreChunkLoad);
   const exec = new CommandExecutor(
     state,
-    { bus: new EventBus<EditorEvents>(), rules: createDefaultRegistry(), policy: terrainStrokePolicy(() => null), provenance: new ProvenanceRecorder(state),
-      trims: applyTrim },
+    { bus: new EventBus<EditorEvents>(), rules: rulesWith(createDefaultRegistry(), state, terrainStrokePolicy(() => null)),
+      provenance: new ProvenanceRecorder(state), trims: applyTrim },
   );
   let outcome: DesignedOutcome | undefined;
   const start = exec.beginStroke();

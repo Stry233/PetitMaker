@@ -109,8 +109,9 @@ export const PROVIDER_META: Record<ProviderId, ProviderMeta> = {
 
 /** How a request asks for thinking: Anthropic's `thinking`/`output_config`, OpenRouter's normalized
  *  `reasoning`, Gemini's `extra_body.google`, Qwen's `enable_thinking`, a `thinking` on/off toggle
- *  beside `reasoning_effort`, or `reasoning_effort` alone. */
-export type ThinkingWire = 'anthropic' | 'openrouter' | 'gemini' | 'qwen' | 'toggle' | 'effort';
+ *  beside `reasoning_effort`, that toggle or `reasoning_effort` instead of it (`either`), or
+ *  `reasoning_effort` alone. The three switching wires send a level only to a model whose levels are listed. */
+export type ThinkingWire = 'anthropic' | 'openrouter' | 'gemini' | 'qwen' | 'toggle' | 'either' | 'effort';
 
 export interface Quirks {
   /** Which SDK dialect serves this provider. */
@@ -118,6 +119,9 @@ export interface Quirks {
   thinkingWire: ThinkingWire;
   /** Whether the request can carry a thinking token budget, offered where the model publishes one. */
   thinkingBudgets?: true;
+  /** The model ids this platform's maker publishes, by name; a custom endpoint serving one sends a
+   *  chosen thinking level in this platform's fields. */
+  ownModels?: RegExp;
   /** Models.dev provider keys whose entries describe this provider's models, earlier keys winning. */
   catalogSources?: readonly string[];
   /** Whether a model reads images where no catalog says: a conservative model-id `guess`, and
@@ -185,6 +189,7 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
   },
   deepseek: {
     ...HOSTED_OPENAI,
+    ownModels: /deepseek/i,
     thinkingWire: 'toggle',
     catalogSources: ['deepseek'],
     baseUrls: ['https://api.deepseek.com'],
@@ -212,6 +217,7 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
   },
   zhipu: {
     ...HOSTED_OPENAI,
+    ownModels: /glm/i,
     thinkingWire: 'toggle',
     catalogSources: ['zai', 'zhipuai'],
     baseUrls: ['https://api.z.ai/api/paas/v4', 'https://open.bigmodel.cn/api/paas/v4'],
@@ -221,6 +227,7 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
   },
   qwen: {
     ...HOSTED_OPENAI,
+    ownModels: /qwen|qwq|qvq/i,
     thinkingWire: 'qwen',
     thinkingBudgets: true,
     catalogSources: ['alibaba', 'alibaba-cn'],
@@ -233,7 +240,9 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
   },
   moonshot: {
     ...HOSTED_OPENAI,
-    thinkingWire: 'toggle',
+    ownModels: /kimi|moonshot/i,
+    // A Kimi model with levels takes `reasoning_effort` and refuses the `thinking` switch.
+    thinkingWire: 'either',
     catalogSources: ['moonshotai', 'moonshotai-cn'],
     baseUrls: ['https://api.moonshot.ai/v1', 'https://api.moonshot.cn/v1'],
     reasoningFields: ['reasoning_content', 'reasoning'],
@@ -241,6 +250,7 @@ export const QUIRKS: Record<ProviderId, Quirks> = {
   },
   doubao: {
     ...HOSTED_OPENAI,
+    ownModels: /doubao/i,
     thinkingWire: 'toggle',
     catalogSources: ['volcengine'],
     // Ark serves chat to browsers, but its model list answers without CORS headers.

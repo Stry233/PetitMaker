@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react';
 import type { HelpPageId } from '../../../editor/help/page-schema';
 import { useT } from '../../../i18n/context';
 import { cursors } from '../../design/styles';
-import { ActionButton } from '../../primitives/ActionButton';
-import { openHelp } from '../../session/help-targets';
+import { ActionButton } from '../../primitives/controls/ActionButton';
+import { openHelp } from '../../session/standings/help-targets';
 
 const HELP_LINK: CSSProperties = {
   border: 'none', background: 'none', padding: 0, font: 'inherit', color: 'inherit',

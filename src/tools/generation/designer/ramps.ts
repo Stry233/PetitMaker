@@ -1,5 +1,5 @@
 import type { CatalogItem } from '../../../core/model/types';
-import { rampDropLayers } from '../../../core/model/traits';
+import { rampDropLayers } from '../../../core/model/catalog/traits';
 import { crossingPool } from '../../placement/crossings';
 
 /** The ramp styles a street flight may use. A flight stands one ramp on each tier step, so only

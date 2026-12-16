@@ -1,9 +1,10 @@
 /**
  * Pure ghost and flash outlines over trimmed cells: the silhouette auto-trim will leave, road tiles
- * in their cut state, and which flashed cells need their real shape. Row spans come from
- * `core/grid/cell-spans.ts`.
+ * in their cut state, and which flashed cells need their real shape; and a placement ghost's body as
+ * the object both views draw. Row spans come from `core/grid/cell-spans.ts`.
  */
-import type { Corners, MacroCoord } from '../../../core/model/types';
+import type { Corners, MacroCoord, PlacedObject, Rotation } from '../../../core/model/types';
+import type { PlacementGhost } from '../../../tools/pointer/runtime';
 import type { RoadConnSide } from '../../../core/domain/edge-cut/road-cut-states';
 import { roadShapePoints } from '../road/shape';
 import { cellGrid, type GridCellRef, type GridId } from '../../../core/grid/grids';
@@ -23,6 +24,14 @@ import { cellKey } from '../../../core/grid/rect';
  * [TL, TR, BL, BR].
  */
 interface TrimmedGhostCell { x: number; y: number; corners: readonly string[]; patch: boolean }
+
+/** The id of a placement ghost's body, which no object on the map has. */
+export const GHOST_ID = '__ghost__';
+
+/** A placement ghost's body as the object it would place, under `id`. */
+export function ghostObject({ catalogId, x, y, rotation, elevation, spanLength }: PlacementGhost, id: string = GHOST_ID): PlacedObject {
+  return { id, catalogId, position: { x, y }, rotation: rotation as Rotation, elevation, ...(spanLength ? { spanLength } : null) };
+}
 
 /** A plain-tint ghost's wash and loss wash alpha in each view; a preview card brings its own. The
  *  views keep their own tuned values. */

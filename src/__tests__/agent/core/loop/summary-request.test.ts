@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createScriptedAdapter } from '../../../_support/agent/scripted-adapter';
-import { compact } from '../../../../agent/core/loop/compaction';
+import { compact } from '../../../../agent/core/loop/request/compaction';
 import { append, createLog, eventsOf } from '../../../../agent/core/log';
 
 /** One turn that looked at the map, with the picture its result carries. */

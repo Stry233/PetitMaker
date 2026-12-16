@@ -9,6 +9,7 @@
     "ru": "Росток кактуса",
     "th": "ต้นอ่อนกระบองเพชร",
     "id": "Cactus Sapling",
+    "vi": "Xương Rồng Non",
     "fr": "Pousse de cactus"
   },
   "icon": "tree-cactus-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {

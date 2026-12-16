@@ -10,13 +10,13 @@
  */
 import type { PlacedObject, Rotation } from '../../core/model/types';
 import { getCell } from '../../core/model/grid-model';
-import { narrowToCatalog, selectedObjectIds, withoutCatalog, type BlockRef } from '../../state/selection';
+import { narrowToCatalog, selectedObjectIds, withoutCatalog, type BlockRef } from '../../state/selection/selection';
 import { flipPress, quartersBetween, type FlipStep } from '../../core/base/coords';
 import type { Translate } from '../../i18n/keys';
 import { useEditorStore } from '../../state/store';
-import { layerNumbersDrawn } from '../../state/layer-utils';
+import { layerNumbersDrawn } from '../../state/map/layer-utils';
 import { getActiveView } from '../../view/active-view';
-import { paintGroupRotationArc } from '../../view/shared/overlay/selection-paint';
+import { groupTurnMarks } from '../../view/shared/overlay/turn-marks';
 import {
   flipGroup, peelTerrain, rotateObject,
   type DeleteGroupResult, type QuarterTurn, type RotateResult,
@@ -25,10 +25,11 @@ import { showToast } from '../../platform/channels/toast-bus';
 import { groupDeleteNotices } from '../../i18n/terms/copy-notices';
 import { reportRefusal } from '../../core/commands/refusal';
 import { host } from '../host/host';
-import { rotateSessionLandmark, turnsInSession, type SessionLandmarkResult } from '../operations/planet-session';
+import { rotateSessionLandmark, type SessionLandmarkResult } from '../operations/planet-session';
+import { turnsInSession } from '../../state/session/planet-canvas';
 import { GROUP_ROTATION_CAUSE, deleteInSelection, turnSelection, type SelectionWorld } from '../operations/selection-verbs';
-import { currentEditor, editorEventBus, editorPort } from '../session/context';
-import { selectedGroup } from '../../state/placed-groups';
+import { currentEditor, editorEventBus, editorPort } from '../live/context';
+import { selectedGroup } from '../../state/selection/placed-groups';
 import { flipSelectedGroup, takeBackSelectedGroup, turnSelectedGroup } from './blueprint';
 
 /**
@@ -110,7 +111,7 @@ export function rotateSelection(delta: 90 | -90): void {
       const view = getActiveView();
       view?.animateGroupRotation(turn, (eased) => {
         const liveGs = useEditorStore.getState().gridState;
-        if (view && liveGs) paintGroupRotationArc(view.overlay, liveGs, turn, eased, layerNumbersDrawn(useEditorStore.getState()));
+        if (view && liveGs) view.overlay.setSelectionMarks(groupTurnMarks(liveGs, turn, eased, layerNumbersDrawn(useEditorStore.getState())));
       });
     },
     spin: (id, from, to) => host.feedback.spin(id, from, to),

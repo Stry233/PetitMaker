@@ -2,16 +2,16 @@
  * spatial index, and the removals that make room for it in the caller's stroke. */
 import { removeObjectCommand } from '../../core/model/command-build';
 import type { CommandExecutor } from '../../core/commands/command-executor';
-import type { CommandSink } from '../../core/model/command-sink';
+import type { CommandSink } from '../../core/commands/command-sink';
 import type { CatalogItem, GridState, MacroCoord, PlacedObject, ValidationError } from '../../core/model/types';
-import { replacesCoating, isCoatingItem, coatingLayer } from '../../core/model/traits';
-import { getCatalogItem } from '../../state/catalog';
+import { replacesCoating, isCoatingItem, coatingLayer } from '../../core/model/catalog/traits';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import { cellKey } from '../../core/grid/rect';
 import { footprintCells } from '../../core/grid/footprint';
-import { getPlacedObjectSize, snapsOwnPlacement } from '../../state/object-geometry';
-import { entriesNear, getObjectIndex } from '../../state/object-index';
-import { tableUnder } from '../../state/table-top';
-import { placementBlockers, placementOverlapRule } from '../../rules/placement-overlap';
+import { getPlacedObjectSize, snapsOwnPlacement } from '../../state/objects/object-geometry';
+import { entriesNear, getObjectIndex } from '../../state/objects/object-index';
+import { tableUnder } from '../../state/objects/table-top';
+import { placementBlockers, placementOverlapRule } from '../../rules/placement/placement-overlap';
 
 /**
  * The coating (road/tile) objects covering any of `footprint`. Only objects near the footprint can

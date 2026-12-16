@@ -22,8 +22,10 @@ export interface HostScreenSpace {
   insets: { top: number; right: number; bottom: number; left: number };
 }
 
-/** Asks the container for its immersive mode, turning with the device, listening first, and reports the room it gives
- *  while a state shows that mode, null while none does; returns the stop function. Null where the host has no screen mode. */
+/** Follows the room the container gives the page, null while it gives none the page should take, and returns the stop
+ *  function: a container with a screen mode is asked, listening first, for immersive mode turning with the device and
+ *  reports its room while a state shows that mode; a container drawing its top buttons over the page reports the room
+ *  below them. Null where the host reports no room. */
 export const watchHostScreen: ((listener: (space: HostScreenSpace | null) => void) => () => void) | null = null;
 
 /** The container's sharing abilities: its album, its share panel and the QR codes it makes of its own pages. */

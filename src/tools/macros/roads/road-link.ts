@@ -7,9 +7,9 @@
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
 import { type AutoEdgeCut } from '../../../state/editing/vocabulary';
 import { clamp } from '../../../core/base/math';
-import { getCatalogItem, getPlaceableWhere, roleOf } from '../../../state/catalog';
-import { getObjectIndex, objectAt } from '../../../state/object-index';
-import { hasGate, objectRect } from '../../../state/object-geometry';
+import { getCatalogItem, getPlaceableWhere, roleOf } from '../../../state/catalog/catalog';
+import { getObjectIndex, objectAt } from '../../../state/objects/object-index';
+import { hasGate, objectRect } from '../../../state/objects/object-geometry';
 import { approachCells } from './network';
 import { openAt, tryPlace, type PlaceCtx } from '../../placement/object';
 import { crossingPool, mainCrossingId } from '../../placement/crossings';
@@ -20,8 +20,8 @@ import { objectsChanged } from '../runtime/measure';
 import { beautifyRoads, ensureGateTerminals, joinRoute, paveCells, widenRoads } from './road-paving';
 import { routeWorld } from './route-world';
 import type { MacroContext } from '../context';
-import type { MacroReport } from '../run';
-import { isCoating, isCoatingItem } from '../../../core/model/traits';
+import type { MacroReport } from '../report';
+import { isCoating, isCoatingItem } from '../../../core/model/catalog/traits';
 
 interface RoadLinkInput {
   seed: number;

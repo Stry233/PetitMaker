@@ -5,12 +5,11 @@
  * provider-specific. Errors and aborts become terminal stream events.
  */
 import Anthropic from '@anthropic-ai/sdk';
-import type { ProviderMessage } from '../core/loop/project-messages';
 import type { FinalToolCall, StopReason, StreamEvent, Usage } from '../core/types';
 import { parseDataUrl } from '../../platform/remote/data-url';
 import { streamFailureEvent } from './http-failure';
 import { reasoningBody } from './reasoning';
-import type { Adapter, AdapterRequest } from '../core/adapter';
+import type { Adapter, AdapterRequest, ProviderMessage } from '../core/adapter';
 
 /** Adaptive thinking and the answer share this budget. */
 const DEFAULT_MAX_TOKENS = 32000;

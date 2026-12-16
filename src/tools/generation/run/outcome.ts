@@ -4,6 +4,7 @@
  */
 import type { MacroCoord, ValidationError } from '../../../core/model/types';
 import type { ResolvedMazeGates, StencilBudgetOutcome } from '../recipe';
+import type { StandingMaze } from '../maze';
 
 export interface Outcome {
   /** The cells the operation touched, for the caller's flash. */
@@ -37,14 +38,11 @@ export type OutcomeDetail = MazeDetail | StencilDetail;
 
 interface MazeDetail {
   kind: 'maze';
-  /** Where the gates landed after snapping to the border ring. A caller that marks them cannot use
-   *  the coordinates it passed in, which need not sit on the border. */
+  /** Where the gates landed once resolved onto the maze. A caller that marks them cannot use the
+   *  coordinates it passed in, which need not stand on the maze. */
   gates: ResolvedMazeGates;
-  /** The one walk between the gates, over the run's own carved corridors and filling their whole
-   *  width. Computed by the generator because only it knows the carve: the finished map cannot tell a
-   *  carved connector from a wall the coast refused, and a route recomputed over all open ground can
-   *  slip through such gaps and skirt the maze along its rim. */
-  walk?: MacroCoord[];
+  /** The maze as the run laid it, which the editor reads the way over as the map changes after it. */
+  standing?: StandingMaze;
 }
 
 export interface StencilDetail {

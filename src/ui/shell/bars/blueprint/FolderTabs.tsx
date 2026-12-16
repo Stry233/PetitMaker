@@ -1,7 +1,7 @@
 /** The strip's folder names: All, then each folder in the order it was made; a folder's tab opens its
  *  own menu on a right press or a hold. */
 import { useT } from '../../../../i18n/context';
-import { ShelfTabs } from '../ShelfTabs';
+import { ShelfTabs } from '../shelf/ShelfTabs';
 import { folderPieces, type BlueprintShelfModel } from './use-blueprint-shelf';
 import { usePieces } from '../explorer/unfold-pieces';
 import { BLUEPRINT_FOLDER_ATTR } from './use-blueprint-carry';

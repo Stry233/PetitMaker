@@ -6,11 +6,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { listCommands, runCommand } from '../../../editor/commands/run';
 import { placeObjectCommand, paintTerrainCommand } from '../../../core/model/command-build';
-import type { ZoneNote } from '../../../core/model/annotations';
+import type { ZoneNote } from '../../../core/model/annotation/annotations';
 import { TerrainType, type PlacedObject } from '../../../core/model/types';
 import { createDefaultRegistry } from '../../../rules';
-import { getCatalogItem } from '../../../state/catalog';
-import { selectedObjectIds } from '../../../state/selection';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { selectedObjectIds } from '../../../state/selection/selection';
 import { useEditorStore } from '../../../state/store';
 import { candidateObject } from '../../../tools/objects';
 import { makeTemplate } from '../../_support/map-state';

@@ -2,9 +2,10 @@
  * The walks of a place, laid after its parts: the walk up the line with the stair or the way round water it needs,
  * a branch to each target and every arriving path joined to it, each walk searched over level, open ground.
  */
-import { isRamp } from '../../../../core/model/traits';
-import { getCatalogItem } from '../../../../state/catalog';
-import { getPlacedObjectSize } from '../../../../state/object-geometry';
+import { isRamp } from '../../../../core/model/catalog/traits';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
+import { getPlacedObjectSize } from '../../../../state/objects/object-geometry';
+import { cheapestWalk } from '../../../../tools/macros';
 import { Rect, boundsOf, type Cell } from '../kit';
 import { Outcome } from '../outcome';
 import { SIDES, STEPS4, keyOf, least, pt } from '../sides';
@@ -44,10 +45,8 @@ export function createWalks(base: KitBase, pieces: Pieces, furnishing: Furnishin
     }
     return [pointOf(target, 'paths target')];
   };
-  /**
-   * The cells of a walk `width` wide over level, open ground from any of `sources` to `goal`: the cheapest in steps,
-   * where a turn costs more than a step and paving already laid costs least, so walks run straight and share their way.
-   */
+  /** The cheapest walk `width` wide from any of `sources` to `goal` over what this place lets a walk cross: level,
+   *  open ground of the selection, paving already laid, and low planting at a price. */
   const trail = (sources: readonly Cell[], goal: Cell, width: number, must: readonly Cell[] = []): Cell[] | null => {
     const level = at(goal).level;
     const known = new Map<string, number>();
@@ -64,40 +63,7 @@ export function createWalks(base: KitBase, pieces: Pieces, furnishing: Furnishin
       }
       return v;
     };
-    const block = (c: Cell): Cell[] => (width > 1 ? [c, { x: c.x + 1, y: c.y }, { x: c.x, y: c.y + 1 }, { x: c.x + 1, y: c.y + 1 }] : [c]);
-    const stands = (c: Cell): boolean => block(c).every((k) => kind(k) > 0);
-    const anchors = (c: Cell): Cell[] => (width > 1 ? [c, { x: c.x - 1, y: c.y }, { x: c.x, y: c.y - 1 }, { x: c.x - 1, y: c.y - 1 }] : [c]).filter(stands);
-    // Where the walk must lie on given cells (the two before a door on a house's centre line), it ends covering them all.
-    const covers = (a: Cell): boolean => must.every((m) => block(a).some((c) => c.x === m.x && c.y === m.y));
-    const goals = new Set(anchors(goal).filter(covers).map(keyOf));
-    if (goals.size === 0) return null;
-    interface Step { c: Cell; d: number; k: string }
-    const best = new Map<string, number>(), back = new Map<string, Step | null>();
-    const buckets: Step[][] = [];
-    const push = (c: Cell, d: number, cost: number, from: Step | null): void => {
-      const k = `${c.x},${c.y},${d}`;
-      if ((best.get(k) ?? Infinity) <= cost) return;
-      best.set(k, cost); back.set(k, from);
-      (buckets[cost] ??= []).push({ c, d, k });
-    };
-    for (const s of sources) for (const a of anchors(s)) push(a, -1, 0, null);
-    for (let cost = 0; cost < buckets.length; cost++) {
-      for (const cur of buckets[cost] ?? []) {
-        if (best.get(cur.k) !== cost) continue;
-        if (goals.has(keyOf(cur.c))) {
-          const cells = new Map<string, Cell>();
-          for (let at0: Step | null = cur; at0; at0 = back.get(at0.k) ?? null) for (const c of block(at0.c)) cells.set(keyOf(c), c);
-          return [...cells.values()];
-        }
-        STEPS4.forEach((s, d) => {
-          const n = { x: cur.c.x + s.x, y: cur.c.y + s.y };
-          if (!stands(n)) return;
-          const step = block(n).every((k) => kind(k) === 2) ? 1 : block(n).some((k) => kind(k) === 3) ? 14 : 4;
-          push(n, d, cost + step + (cur.d !== -1 && cur.d !== d ? 6 : 0), cur);
-        });
-      }
-    }
-    return null;
+    return cheapestWalk(kind, sources, goal, width, must);
   };
   /** A path network: from where a visitor arrives, each target joined to the nearest part of what is joined already, so the paths branch. */
   async function paths(targets: unknown, opts: { from?: unknown; id?: string; width?: number; trunk?: unknown; bare?: string } = {}): Promise<Outcome> {

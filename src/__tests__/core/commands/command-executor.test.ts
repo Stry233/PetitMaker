@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { CommandExecutor } from '../../../core/commands/command-executor';
 import { EventBus } from '../../../core/commands/event-bus';
-import { RuleRegistry } from '../../../rules/registry';
 import { createDefaultRegistry } from '../../../rules/index';
 import { CommandType, TerrainType, type Corners, type EraseTerrainCommand, type PaintTerrainCommand, type PlaceObjectCommand, type PlacedObject, type RemoveObjectCommand, type TrimCornersCommand } from '../../../core/model/types';
 import { type EditorEvents } from '../../../state/editing/events';
@@ -11,11 +10,12 @@ import { createDefaultTerrainCell } from '../../../core/model/grid-model';
 import { makeState, setTerrain, makeExecutor } from '../../_support/map-state';
 import { evidenceOn } from '../../../core/grid/grids';
 import { createExecutor } from '../../../state/executor';
+import { repairsOnly } from '../../_support/kernel';
 
 function setup() {
   const state = makeState(10, 10);
   const eventBus = new EventBus<EditorEvents>();
-  const registry = new RuleRegistry();
+  const registry = repairsOnly();
   const executor = createExecutor(state, registry, eventBus);
   return { state, eventBus, registry, executor };
 }

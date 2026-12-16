@@ -1,6 +1,7 @@
-import { type ErrorClass, noticeOffer, type PanelView, type RepairAct, type TroubleClass } from '../../../agent/panel';
+import { CALLER_QUIET_MS, type ErrorClass, type JobView, noticeOffer, type PanelView, type RepairAct, type TroubleClass } from '../../../agent/panel';
 import { useT } from '../../../i18n/context';
 import type { I18nKey } from '../../../i18n/keys';
+import { outsideWaitTitle } from '../derive/outside';
 import { actLabel, noticeConsequence, troubleSentence } from '../derive/repair';
 import { ACTION_ICON, ActionCell, type CellAction } from '../parts/ActionCell';
 import { Icon } from '../parts/sprite';
@@ -46,6 +47,27 @@ export function NoticeRequest({ cls, onAction }: {
       {...(consequence ? { detail: t(consequence) } : {})}
       primary={action(first)}
       {...(other ? { secondary: action(other) } : {})}
+    />
+  );
+}
+
+/** The quiet a job by an agent outside the app ends itself after, in whole minutes. */
+const QUIET_MINUTES = Math.round(CALLER_QUIET_MS / 60_000);
+
+/** The wait for the next call of the agent outside the app that works the job: whose step is awaited, when the
+ *  job ends by itself, and the way to end it now, after which it can be taken back. */
+export function CallerWaitRequest({ job, onEnd }: {
+  job: JobView;
+  /** Ends the job where it stands. */
+  onEnd(): void;
+}) {
+  const t = useT();
+  return (
+    <ActionCell
+      testId="request-caller-wait"
+      title={outsideWaitTitle(t, job.outside ?? '')}
+      detail={t('agent.outside_wait_note', { n: QUIET_MINUTES })}
+      secondary={{ label: t('agent.request_end_job'), testId: 'request-end-job', act: onEnd }}
     />
   );
 }

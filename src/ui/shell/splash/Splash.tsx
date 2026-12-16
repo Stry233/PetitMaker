@@ -1,6 +1,6 @@
 /*
  * The boot splash: a small map builds tile by tile while the art downloads, then slides away as the app
- * slides in beneath it. Only on a first fetch (`editor/session/boot-assets.ts:splashOwedNow`); progress
+ * slides in beneath it. Only on a first fetch (`editor/session/boot/boot-assets.ts:splashOwedNow`); progress
  * is the asset run's, with a floor on the total time. The hand-off's transform on the app root lives only for the boot and ends at
  * `transform: none`. The brand is the deployment's readme masthead.
  */
@@ -14,10 +14,10 @@ import { roleWeight, roleFont } from '../../design/text-weight';
 import { useTransition, useMotionAllowed } from '../../design/motion/use-motion';
 import { amplitude, cssMotion } from '../../design/motion';
 import { activeTarget } from '../../../platform/build/deploy-targets';
-import { warmBootAssets } from '../../../editor/session/boot-assets';
+import { warmBootAssets } from '../../../editor/session/boot/boot-assets';
 import { startWarm } from '../warm/schedule';
 import { useViewportSize } from '../../design/scale';
-import { useEffectEvent } from '../../primitives/use-effect-event';
+import { useEffectEvent } from '../../primitives/render/use-effect-event';
 import {
   BANNER as MASTHEAD, COLUMN_GAP, DONE_BEAT_MS, HANDOFF_TRAVEL, ISLAND_SIZE, ISLAND_TILES, MIN_SHOW_MS, PILL, PILL_LABEL, PILL_WORDS, SPLASH_GROUND, TILE,
   splashFit, splashShown,

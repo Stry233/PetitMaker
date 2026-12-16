@@ -1,0 +1,38 @@
+{
+  "id": "crop-rice",
+  "category": "crop",
+  "name": {
+    "en": "Rice",
+    "zh": "水稻",
+    "ja": "イネ",
+    "ko": "벼",
+    "ru": "Рис",
+    "th": "ข้าว",
+    "id": "Beras",
+    "fr": "Riz",
+    "vi": "Lúa Nước"
+  },
+  "icon": "crop-rice",
+  "iconColor": "#e8c26a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

@@ -6,7 +6,7 @@ import { useEffect, type RefObject } from 'react';
 import type { GridState } from '../../core/model/types';
 import { viewportRect } from '../../platform/device/viewport-space';
 import { useEditorStore } from '../../state/store';
-import { shownMap } from '../../state/map-stand-in';
+import { shownMap } from '../../state/map/map-stand-in';
 import { annotationInkScale } from '../../core/model/annotation/text-metrics';
 import { editorAnnotationDraw } from '../shared/annotation/draw-options';
 import { useAnnotationRedraw } from '../shared/annotation/use-annotation-redraw';

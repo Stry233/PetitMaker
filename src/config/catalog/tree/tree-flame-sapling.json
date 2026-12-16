@@ -9,6 +9,7 @@
     "ru": "Росток цветущего дерева Тафиса",
     "th": "ต้นกล้าดอกทัฟเฟ่",
     "id": "Taffean Flower Tree Sapling",
+    "vi": "Cây Non Hoa Taffeh",
     "fr": "Pousse d'arbre floral de Taffeh"
   },
   "icon": "tree-flame-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {

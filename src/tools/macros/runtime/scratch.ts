@@ -14,7 +14,7 @@ import { cloneGridState } from '../../../core/model/grid-model';
 import type { Command, GridState } from '../../../core/model/types';
 import { mapFingerprint } from '../../../core/model/fingerprint';
 import { createExecutor } from '../../../state/executor';
-import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../../core/commands/rule-dispatcher';
 import type { EventBus } from '../../../core/commands/event-bus';
 import type { EditorEvents } from '../../../state/editing/events';
 import type { MacroContext } from '../context';

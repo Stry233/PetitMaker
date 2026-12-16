@@ -38,6 +38,8 @@ import print_field_junction from './print-field-junction.json';
 import print_field_cross from './print-field-cross.json';
 import print_field_corner from './print-field-corner.json';
 import print_field_arc from './print-field-arc.json';
+import path_farmland from './path-farmland.json';
+import path_farmland_crop from './path-farmland-crop.json';
 import print_flight_blue_airport from './print-flight-blue-airport.json';
 import print_flight_aqua_airport from './print-flight-aqua-airport.json';
 import print_flight_pink_airport from './print-flight-pink-airport.json';
@@ -120,4 +122,6 @@ export const road: CatalogItem[] = [
   print_flight_jump_4,
   print_flight_jump_5,
   print_flight_jump_6,
+  path_farmland,
+  path_farmland_crop,
 ] as CatalogItem[];

@@ -4,7 +4,7 @@
  * worker pool where there is one and on this thread otherwise.
  */
 import { cloneGridState, mapVersionKey } from '../../../core/model/grid-model';
-import { decodeGridState, encodeGridState } from '../../../core/model/grid-wire';
+import { decodeGridState, encodeGridState } from './grid-wire';
 import type { Command, GridState, MacroCoord } from '../../../core/model/types';
 import { recipeHash, type GenerateConfig } from '../recipe';
 import { poolAvailable, runCandidateInPool } from './candidate-pool';

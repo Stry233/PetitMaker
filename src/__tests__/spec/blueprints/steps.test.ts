@@ -10,12 +10,12 @@ import {
 import { registerCarryTarget, type CarrySample } from '../../../view/interaction/pointer/carry';
 import { COMMAND_BY_ID, RUN, type CommandContext } from '../../../editor/commands/commands';
 import { watchBackStack } from '../../../editor/back/back-out';
-import { shownMap } from '../../../state/map-stand-in';
+import { shownMap } from '../../../state/map/map-stand-in';
 import { explorerUnfolded } from '../../../state/slices/blueprint';
 import { regionOf, regionRequestOf } from '../../../state/editing/region';
-import { selectedGroup } from '../../../state/placed-groups';
+import { selectedGroup } from '../../../state/selection/placed-groups';
 import { ToolType } from '../../../state/editing/vocabulary';
-import { ToolManager } from '../../../tools/pointer/runtime/tool-manager';
+import { ToolManager } from '../../../tools/pointer/manager/tool-manager';
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { registerToolManager, setActiveView } from '../../../view/active-view';
@@ -24,7 +24,7 @@ import { __resetCursorController } from '../../../view/interaction/cursor-contro
 import type { MacroCoord } from '../../../core/model/types';
 import { makeStubView } from '../../_support/tool-manager';
 import { useEditorStore } from '../../../state/store';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { createDefaultRegistry } from '../../../rules';
 import type { BlueprintRecord } from '../../../io/blueprint';
 import { blueprintEditor, open, roads, scene, type Scene } from './_blueprints';

@@ -9,7 +9,8 @@
     "ru": "Стойка с едой",
     "fr": "Stand foire gourmande",
     "th": "ซุ้มขายอาหาร",
-    "id": "Food Stall"
+    "id": "Food Stall",
+    "vi": "Gian Hàng Ẩm Thực"
   },
   "icon": "furniture-food-stall",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.71
+      "height": 0.83
     }
   ],
   "furnishing": {

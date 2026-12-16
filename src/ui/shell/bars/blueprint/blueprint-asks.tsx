@@ -14,18 +14,18 @@ import { blueprintFolderVerbs, blueprintVerbs, folderNameProblem, SHARES_BLUEPRI
 import { pressCommand } from '../../../../editor/commands/run';
 import type { I18nKey } from '../../../../i18n/keys';
 import { BLUEPRINT_NAME_MAX } from '../../../../io/blueprint/facts';
-import { ControlConfirm } from '../../../primitives/ControlConfirm';
-import { FloatMenu, type FloatMenuItem } from '../../../primitives/FloatMenu';
-import { ExportFileIcon, MoreIcon, NewFolderIcon } from '../../../primitives/line-glyphs';
-import { useNameReveal } from '../../../primitives/use-name-reveal';
+import { ControlConfirm } from '../../../primitives/window/ControlConfirm';
+import { FloatMenu, type FloatMenuItem } from '../../../primitives/surface/FloatMenu';
+import { ExportFileIcon, MoreIcon, NewFolderIcon } from '../../../primitives/marks/line-glyphs';
+import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
 import { NameCard, type NameCardProps } from '../NameCard';
-import { RoundPlateButton } from '../RoundPlateButton';
-import { useGrowingPill } from '../use-growing-pill';
+import { RoundPlateButton } from '../shelf/RoundPlateButton';
+import { useGrowingPill } from '../shelf/use-growing-pill';
 import { TOUCH_TARGET } from '../../../design/scale';
 import { zCards } from '../../../design/styles';
-import { ICON_SHARE } from '../objects/ShelfSearchPill';
-import { useHoldMenu } from '../use-list-carry';
-import type { ExportScope } from '../../../../state/blueprint-library-view';
+import { ICON_SHARE } from '../shelf/ShelfSearchPill';
+import { useHoldMenu } from '../shelf/use-list-carry';
+import type { ExportScope } from '../../../../state/blueprint/blueprint-library-view';
 import type { BlueprintShelfModel } from './use-blueprint-shelf';
 import { tourTargetAttr } from '../../../chrome/tour/steps';
 

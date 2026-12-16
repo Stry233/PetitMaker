@@ -5,6 +5,10 @@ import { rect, TerrainType, world, type SpecWorld } from '../_world';
 import { brush, placeItem, plateau, Pointer, terrainCell } from './_editing';
 import { ToolType } from '../../../state/editing/vocabulary';
 import type { MacroCoord } from '../../../core/model/types';
+import { CORNER_POS, type CornerPos } from '../../../core/model/corners';
+import { roadCellShape } from '../../../core/domain/edge-cut/road-cut-states';
+import { roadLookup } from '../../../state/objects/object-index';
+import { roadBodyElements } from '../../../view/shared/road/shape';
 
 const shift = (c: MacroCoord, dx: number, dy: number): MacroCoord => ({ x: c.x + dx, y: c.y + dy });
 const SE = 3, SW = 2, NW = 0;
@@ -18,7 +22,69 @@ const cornerTool = (w: SpecWorld) => {
 const cornerOf = (w: SpecWorld, c: MacroCoord, i: number): string => terrainCell(w, c)?.corners?.[i] ?? 'square';
 const look = (trim: string): string => (trim.startsWith('tri') ? 'bevel' : trim === 'fan' ? 'round' : trim);
 
+const ROAD = 'path-overgrown-dirt';
+/** The side a road tile is joined on, by the cell its one neighbour stands in. */
+const JOINS = { W: [-1, 0], N: [0, -1], E: [1, 0], S: [0, 1] } as const;
+type Join = keyof typeof JOINS;
+/** The quarter turns clockwise that carry a road joined on its west onto one joined on each side. */
+const TURNS: Record<Join, number> = { W: 0, N: 1, E: 2, S: 3 };
+/** The corner a quarter turn clockwise carries each corner to. */
+const CLOCKWISE: Record<CornerPos, CornerPos> = { TL: 'TR', TR: 'BR', BR: 'BL', BL: 'TL' };
+/** The presses' shapes on a road joined on its west, in order: its far end is the east side. */
+const WEST_CYCLE = ['BR round', 'TR round', 'TR straight', 'BR straight', 'TR+BR wedge'];
+
+/** `shape` as it reads once the road has turned `quarters` clockwise, its corners in `CORNER_POS` order. */
+function turned(shape: string, quarters: number): string {
+  const [corners, kind] = shape.split(' ') as [string, string];
+  let at = corners.split('+') as CornerPos[];
+  for (let q = 0; q < quarters; q++) at = at.map((c) => CLOCKWISE[c]);
+  return `${CORNER_POS.filter((c) => at.includes(c)).join('+')} ${kind}`;
+}
+
+/** What the road surface draws of the tile at `c`: the corners of the cell its outline leaves out, and how the cut runs. */
+function roadShape(w: SpecWorld, c: MacroCoord): string {
+  const roads = roadLookup(w.state);
+  const els = roadBodyElements(roadCellShape(roads, roads(c.x, c.y)!), { x: 0, y: 0, w: 1, h: 1 });
+  const ends = new Set(els.flatMap((e) => [e.a, e.b]).map(([u, v]) => `${Math.round(u * 100) / 100},${Math.round(v * 100) / 100}`));
+  const point: Record<CornerPos, string> = { TL: '0,0', TR: '1,0', BL: '0,1', BR: '1,1' };
+  const cut = CORNER_POS.filter((p) => !ends.has(point[p]));
+  if (cut.length === 0) return 'whole';
+  return `${cut.join('+')} ${els.some((e) => e.kind === 'arc') ? 'round' : cut.length === 2 ? 'wedge' : 'straight'}`;
+}
+
+/** A road tile on open ground, joined on `join` to one more tile or standing alone, and the shapes
+ *  `presses` presses of the corner tool on it leave, in order. */
+function pressRoad(join: Join | null, presses: number): string[] {
+  const w = world();
+  const at = shift(w.openGround(3, 3), 1, 1);
+  const pave = brush(w, { contentType: 'road', tileMaterial: ROAD });
+  pave.click(at);
+  if (join) pave.click(shift(at, JOINS[join][0], JOINS[join][1]));
+  expect(roadShape(w, at), 'a road is laid whole').toBe('whole');
+  const tool = new Pointer(w, { tool: ToolType.EdgeCut });
+  return Array.from({ length: presses }, () => { tool.click(at); return roadShape(w, at); });
+}
+
 describe('corner cuts', () => {
+  for (const join of ['W', 'N', 'E', 'S'] as const) {
+    spec('EDIT-103', `a road joined on its ${join} cycles its far corners in one order, turned with the road, and comes back whole`, () => {
+      const cycle = WEST_CYCLE.map((shape) => turned(shape, TURNS[join]));
+      expect(pressRoad(join, 12)).toEqual([...cycle, 'whole', ...cycle, 'whole']);
+    });
+  }
+
+  spec('EDIT-103', 'a road standing alone reaches every corner, round and straight, and every wedge, a side at a time', () => {
+    const sides = (['W', 'N', 'E', 'S'] as const).map((join) => WEST_CYCLE.map((shape) => turned(shape, TURNS[join])));
+    const seen = pressRoad(null, 42);
+    expect(seen.slice(0, 21)).toEqual([...sides.flat(), 'whole']);
+    expect(seen.slice(21), 'the second round repeats the first').toEqual(seen.slice(0, 21));
+    const shapes = [
+      ...CORNER_POS.flatMap((c) => [`${c} round`, `${c} straight`]),
+      'TL+TR wedge', 'TR+BR wedge', 'BL+BR wedge', 'TL+BL wedge',
+    ];
+    expect([...new Set(seen)].sort()).toEqual([...shapes, 'whole'].sort());
+  });
+
   spec('EDIT-16', 'the corner tool cycles a free corner through square, bevel and round and back', () => {
     const w = world();
     const block = w.openGround(3, 3);

@@ -13,8 +13,8 @@ import { spec } from '../../_support/spec';
 import { I18nProvider } from '../../../i18n/context';
 import { translations } from '../../../i18n/translations';
 import { ScaleProvider } from '../../../ui/design/scale';
-import { ModeBar } from '../../../ui/shell/controls/ModeBar';
-import { SEARCH, searchFolds, twoNamesWide } from '../../../ui/shell/bars/objects/object-shelf';
+import { ModeBar } from '../../../ui/shell/controls/modes/ModeBar';
+import { SEARCH, searchFolds, twoNamesWide } from '../../../ui/shell/bars/shelf/object-shelf';
 import { useEditorStore } from '../../../state/store';
 import { resetStore } from '../../_support/store';
 

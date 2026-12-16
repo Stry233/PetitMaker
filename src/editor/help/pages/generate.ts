@@ -65,10 +65,8 @@ export const GENERATE_PAGES: readonly HelpPage[] = [
       { kind: 'prose', anchor: 'maze-ends', titleKey: 'help.maze.ends_t', bodyKeys: ['help.maze.ends_b1'] },
       { kind: 'prose', anchor: 'maze-marks', titleKey: 'help.maze.marks_t', bodyKeys: ['help.maze.marks_b1'] },
       { kind: 'prose', anchor: 'maze-drag', titleKey: 'help.maze.drag_t', bodyKeys: ['help.maze.drag_b1'] },
-      { kind: 'prose', anchor: 'maze-way', titleKey: 'help.maze.way_t', bodyKeys: ['help.maze.way_b1'] },
     ],
     qa: [
-      { qKey: 'help.maze.q1', aKey: 'help.maze.a1' },
       { qKey: 'help.maze.q2', aKey: 'help.maze.a2' },
       { qKey: 'help.maze.q4', aKey: 'help.maze.a4' },
     ],

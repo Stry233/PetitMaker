@@ -11,14 +11,14 @@ import { jobLoopDeps } from '../../../agent/exec/job-deps';
 import { wireSchemas } from '../../../agent/tools';
 import { createScriptedAdapter, type ScriptedTurn } from '../../_support/agent/scripted-adapter';
 import { append, createLog, eventsOf, type SessionLog } from '../../../agent/core/log';
-import { answerGate, pendingGate, type Oversight } from '../../../agent/core/loop/gates';
-import { ASK_LIMITS } from '../../../agent/core/loop/ask';
+import { answerGate, pendingGate } from '../../../agent/core/loop/input/gates';
+import { ASK_LIMITS } from '../../../agent/core/loop/input/ask';
 import { PROTOCOL } from '../../../agent/core/protocol';
 import { runJob } from '../../../agent/core/loop/loop';
 import { deriveView } from '../../../agent/core/view/project-view';
 import { loadLog, saveLog } from '../../../agent/session/persist';
-import { composerRoute, submitComposer } from '../../../agent/core/loop/composer-routing';
-import type { SessionEvent } from '../../../agent/core/types';
+import { composerRoute, submitComposer } from '../../../agent/core/loop/input/composer-routing';
+import type { SessionEvent, Oversight } from '../../../agent/core/types';
 
 const s = () => useEditorStore.getState();
 

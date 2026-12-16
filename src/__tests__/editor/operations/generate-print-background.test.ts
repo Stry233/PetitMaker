@@ -2,7 +2,7 @@ import { placeObjectCommand, removeObjectCommand } from '../../../core/model/com
 import { beforeEach, describe, expect, it } from 'vitest';
 import { TerrainType, type GridState } from '../../../core/model/types';
 import { defaultConfig, type StencilConfig } from '../../../tools/generation/recipe';
-import { decodeGridState, encodeGridState } from '../../../core/model/grid-wire';
+import { decodeGridState, encodeGridState } from '../../../tools/generation/run/grid-wire';
 import { makeExecutor, makeState, setTerrain } from '../../_support/map-state';
 import { mapFingerprint } from '../../../core/model/fingerprint';
 import { __resetCandidateCache, generateCandidate } from '../../../tools/generation/run/candidates';

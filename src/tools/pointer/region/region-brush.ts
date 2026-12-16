@@ -10,6 +10,7 @@ import type { GridState, MacroCoord } from '../../../core/model/types';
 import type { RegionRequest, RegionTool } from '../../../state/editing/vocabulary';
 import type { RegionBrushHandler } from './channel';
 import { regionShapeCells } from '../paint/region-shape';
+import { mapChunkAxes } from '../../../core/grid/map-chunks';
 import { AnchorChain } from '../paint/gestures';
 import { cellKey } from '../../../core/grid/rect';
 import { piece8 } from '../../../core/grid/cell-sets';
@@ -92,11 +93,14 @@ export function createRegionBrush(port: RegionBrushPort): RegionBrush {
 
   const footprint = (coord: MacroCoord, curve = curveThrough(coord)): MacroCoord[] => {
     const gs = port.grid();
-    return regionShapeCells(port.tool(), coord, port.size(), {
+    const cells = regionShapeCells(port.tool(), coord, port.size(), {
       anchor, curve, constrain: port.constrain(), minSide: port.request().minSide, maxSide: port.request().maxSide,
       map: gs ? { w: gs.template.width, h: gs.template.height } : null,
+      snap: gs && port.request().snapToRegions ? mapChunkAxes(gs.template) : null,
+    });
     // A cell may be scoped when its ground is buildable; a scoped generation replaces what stands there.
-    }).filter((c) => !gs || buildableAt(gs, c.x, c.y));
+    // A frame of whole load regions keeps every cell, so what it shows is the range it names.
+    return port.request().snapToRegions ? cells : cells.filter((c) => !gs || buildableAt(gs, c.x, c.y));
   };
 
   const preview = (coord: MacroCoord) => port.ghost(footprint(coord), port.tool() === 'erase');
@@ -104,7 +108,8 @@ export function createRegionBrush(port: RegionBrushPort): RegionBrush {
   const paint = (coord: MacroCoord) => {
     const tool = port.tool();
     // A shape press inside the region grabs the figure under it; judged before a single-figure reset.
-    if (!stroking && (tool === 'rect' || tool === 'circle') && seen.has(key(coord)) && coords.length > 0) {
+    // A frame of whole load regions is drawn anew instead, since a moved one would leave the regions.
+    if (!stroking && (tool === 'rect' || tool === 'circle') && !port.request().snapToRegions && seen.has(key(coord)) && coords.length > 0) {
       const piece = piece8(coord, seen);
       moving = {
         from: coord,

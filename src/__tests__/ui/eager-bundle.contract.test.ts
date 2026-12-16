@@ -14,7 +14,7 @@ import { SRC, posix, resolveModule, runtimeSpecifiers, sourceFiles, sourceText, 
 const MUST_STAY_LAZY: ReadonlyArray<readonly [string, string]> = [
   ['agent/providers/anthropic.ts', 'the Anthropic SDK'],
   ['agent/providers/openai.ts', 'the OpenAI SDK'],
-  ['ui/agent/PanelColumn.tsx', 'the tool layer and the provider adapters, behind the panel'],
+  ['ui/agent/column/PanelColumn.tsx', 'the tool layer and the provider adapters, behind the panel'],
   ['view/map3d/scene/map-renderer.ts', 'three.js'],
   ['config/catalog/models.ts', 'the 3D model table, a loader per sidecar, which travels with the scene and fetches each model on first draw'],
   ...LOCALES.filter((locale) => locale !== 'en').map((locale) =>
@@ -110,7 +110,7 @@ describe('the workers', () => {
 
 describe('the assistant panel chunk', () => {
   it('loads neither SDK: a request fetches the one its provider speaks', () => {
-    const graph = eagerGraph('ui/agent/PanelColumn.tsx');
+    const graph = eagerGraph('ui/agent/column/PanelColumn.tsx');
     expect(graph.has('agent/exec/runner.ts')).toBe(true);
     const found = ['agent/providers/anthropic.ts', 'agent/providers/openai.ts']
       .filter((path) => graph.has(path))

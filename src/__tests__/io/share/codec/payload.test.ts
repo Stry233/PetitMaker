@@ -1,16 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
 import { encodeMapPayload, decodeMapPayload } from '../../../../io/share/codec/payload';
 import { canonicalize, canonicalBytes } from '../../../../io/save/canonical';
-import { sha256 } from '../../../../core/base/sha256';
-import { CompressionMethod, deflate, inflate } from '../../../../io/share/raster/zlib';
-import { createGridState } from '../../../../core/model/template';
+import { sha256 } from '../../../../platform/device/sha256';
+import { CompressionMethod, deflate, inflate } from '../../../../io/share/codec/zlib';
+import { createGridState } from '../../../../core/model/planet/template';
 import { makeState } from '../../../_support/map-state';
 import { getMapTemplate, MAP_TEMPLATES } from '../../../../config/maps';
 import { TerrainType } from '../../../../core/model/types';
 import { CellZone } from '../../../../core/game/zones';
 import { MODEL_VARIANTS } from '../../../../io/share/codec/map-coder';
 import type { GridState } from '../../../../core/model/types';
-import type { AnnotationsState } from '../../../../core/model/annotations';
+import type { AnnotationsState } from '../../../../core/model/annotation/annotations';
 import { defaultConfig, type GenerateConfig } from '../../../../tools/generation/recipe';
 
 // A reader fault on demand: template resolution throws an ordinary TypeError while `fault.on` holds.

@@ -1,23 +1,23 @@
 /**
  * What an imported file is, decided once for every import surface: a map (a share image or a map
  * save, whatever `file.ts:inspectImportFile` reads), a planet file, a blueprint file, a recorded game video,
- * a zip of share pictures (`archive.ts`), or none of these. Videos and zips are told by their first bytes,
+ * a zip of share pictures (`archive.ts`), a terrain sheet (`terrain-sheet.ts`, a zip told by its name or type), or none of these. Videos and zips are told by their first bytes,
  * with the type and extension as a fallback; JSON is told apart by its `format` field, and a JSON file
  * naming none, as every map file written before maps named one, is a map by its name or type. A share image's
  * code may hold blueprints rather than a map, which only its decode tells. Kinds this edition cannot import read as
  * `unknown`, so the offline edition keeps refusing planet files and videos as it always has.
  */
 import { SUPPORTS_JSON_FILES, SUPPORTS_VIDEO_IMPORT } from '../../platform/build/edition';
-import { MAX_IMPORT_BYTES } from '../save/limits';
+import { MAX_IMPORT_BYTES } from '../save/admission/limits';
 import { PLANET_FILE_FORMAT } from '../save/planet-codec';
 import { MAP_FILE_FORMAT } from '../save/format';
 import { BLUEPRINT_FILE_FORMAT } from '../blueprint/format';
 import { ISO_FIRST_BOXES, opensEbml } from '../../pipelines/planet-scan/facts';
-import { readBlob } from './read-blob';
+import { readBlob } from '../save/admission/read-blob';
+import type { ImportKind } from '../../state/slices/shell';
 
-export type ImportKind = 'map' | 'planet' | 'blueprint' | 'video' | 'archive' | 'unknown';
 /** `classifyImportFile`'s decision with a map told apart as a JSON save or a share image. */
-type ImportSource = 'map-save' | 'map-image' | 'planet' | 'blueprint' | 'video' | 'archive' | 'unknown';
+type ImportSource = 'map-save' | 'map-image' | 'map-sheet' | 'planet' | 'blueprint' | 'video' | 'archive' | 'unknown';
 
 /** The recording containers the video picker offers by name as well as by type: macOS greys out
  *  files whose type it does not map to `video/*`, Matroska among them. */
@@ -29,12 +29,15 @@ const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp';
 export const JSON_ACCEPT = '.json,application/json';
 /** A zip of share pictures, by name as well as by type. */
 const ZIP_ACCEPT = '.zip,application/zip';
+const SHEET_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+/** A terrain sheet, by name as well as by type. */
+const SHEET_ACCEPT = `.xlsx,${SHEET_TYPE}`;
 /** What the map picker offers: map images and zips of share pictures, then map and planet files where
  *  JSON is read, then game videos where they are read, so a picked one reaches its own window. */
 export const IMPORT_ACCEPT = [
   IMAGE_ACCEPT,
   ZIP_ACCEPT,
-  ...(SUPPORTS_JSON_FILES ? [JSON_ACCEPT] : []),
+  ...(SUPPORTS_JSON_FILES ? [JSON_ACCEPT, SHEET_ACCEPT] : []),
   ...(SUPPORTS_VIDEO_IMPORT ? [VIDEO_ACCEPT] : []),
 ].join(',');
 /** What the blueprint explorer's Import offers: share pictures and zips of them, and blueprint files
@@ -79,6 +82,11 @@ function sniffVideo(head: Uint8Array): boolean {
 /** Whether `head` opens a zip archive: a local file header, or the end record an empty zip is alone. */
 function opensZip(head: Uint8Array): boolean {
   return head.length >= 4 && head[0] === 0x50 && head[1] === 0x4b && ((head[2] === 3 && head[3] === 4) || (head[2] === 5 && head[3] === 6));
+}
+
+/** A workbook is a zip too; only its name or type tells it from a zip of share pictures. */
+function namesSheet(file: Blob, name: string): boolean {
+  return /\.xlsx$/i.test(name) || file.type === SHEET_TYPE;
 }
 
 function namesZip(file: Blob, name: string): boolean {
@@ -126,14 +134,16 @@ export interface ClassifiedImport {
 }
 
 const classified = (source: ImportSource, text: string | null = null): ClassifiedImport => ({
-  kind: source === 'map-save' || source === 'map-image' ? 'map' : source, source, text,
+  kind: source === 'map-save' || source === 'map-image' || source === 'map-sheet' ? 'map' : source, source, text,
 });
 
 /** What `file` is with what was read of it; never throws. */
 export async function classifyImport(file: File | Blob, name = file instanceof File ? file.name : ''): Promise<ClassifiedImport> {
   const head = await readHead(file);
   if (SUPPORTS_VIDEO_IMPORT && head && sniffVideo(head)) return classified('video');
-  if (head ? opensZip(head) : namesZip(file, name)) return classified('archive');
+  if (head ? opensZip(head) : namesZip(file, name) || namesSheet(file, name)) {
+    return classified(namesSheet(file, name) ? (SUPPORTS_JSON_FILES ? 'map-sheet' : 'unknown') : 'archive');
+  }
   const json = isJsonFile(file, name) || (head !== null && opensJson(head));
   if (SUPPORTS_JSON_FILES && json) {
     let text: string | null = null;

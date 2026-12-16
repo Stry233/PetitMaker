@@ -4,17 +4,18 @@
  * (in English). A cell is pressed at its centre on the grid the active tool reads; the view is
  * headless and puts each screen point on the same map point unless a test hands in a view of its own.
  */
-import { ToolManager, type EditorView, type PlacementGhost, type ToolOverlay, type ViewProjection } from '../../../tools/pointer/runtime';
+import type { EditorView, PlacementGhost, ToolOverlay, ViewProjection } from '../../../tools/pointer/runtime';
+import { ToolManager } from '../../../tools/pointer/manager';
 import { CurveSessions } from '../../../tools/pointer/paint';
 import { ObjectDragSession } from '../../../tools/pointer/objects';
 import { ToolType } from '../../../state/editing/vocabulary';
 import type { ToolArming } from '../../../state/editing/arming';
-import type { BlockRef } from '../../../state/selection';
+import type { BlockRef } from '../../../state/selection/selection';
 import { GRIDS } from '../../../core/game/profile';
 import { gridCellCentre, mapPoint, type MapPoint } from '../../../core/grid/grids';
 import type { MacroCoord, PlacedObject, Refusal, Rotation, TerrainCell } from '../../../core/model/types';
-import { getCatalogItem } from '../../../state/catalog';
-import { hasHalfStep, snapsOwnPlacement } from '../../../state/object-geometry';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { hasHalfStep, snapsOwnPlacement } from '../../../state/objects/object-geometry';
 import { translateFor } from '../../../i18n/context';
 import type { TextKey } from '../../../i18n/keys';
 import { testArming } from '../../_support/tool-ctx';

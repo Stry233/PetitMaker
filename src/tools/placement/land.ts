@@ -1,11 +1,11 @@
 /* Placing one object the way a click does, for the placer, the assistant and the dev API alike. */
 import type { CommandExecutor, Stroke } from '../../core/commands/command-executor';
-import type { CommandSink } from '../../core/model/command-sink';
+import type { CommandSink } from '../../core/commands/command-sink';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 import type { CatalogItem, Command, GridState, PlacedObject, ValidationError } from '../../core/model/types';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
-import { isCoatingItem } from '../../core/model/traits';
-import { viewWithout } from '../../state/view-without';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
+import { isCoatingItem } from '../../core/model/catalog/traits';
+import { viewWithout } from '../../state/objects/view-without';
 import { bumpObjectsVersion, mapVersionKey } from '../../core/model/grid-model';
 import { coatingStripFor } from './coatings';
 

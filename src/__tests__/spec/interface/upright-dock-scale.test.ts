@@ -3,7 +3,7 @@ import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { NO_DOCK, uiScaleOf, type ScaleView } from '../../../ui/design/scale-model';
 import { planFrame } from '../../../ui/shell/frame-plan';
-import { ARRANGEMENT_ROOM, BOTTOM_DOCK, frameRoomAt, frameZoomAt } from '../../../ui/shell/panel-frame';
+import { ARRANGEMENT_ROOM, BOTTOM_DOCK, frameRoomAt, frameZoomAt } from '../../../ui/shell/dock/panel-frame';
 
 /** Upright windows in css px: a desktop browser pulled taller than wide, a tablet and two phones. */
 const UPRIGHT = [

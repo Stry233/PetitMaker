@@ -9,6 +9,7 @@
     "ru": "Росток бамбука",
     "th": "ต้นกล้าไม้ไผ่",
     "id": "Bamboo Sapling",
+    "vi": "Tre Non",
     "fr": "Germe de bambou"
   },
   "icon": "tree-bamboo-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {

@@ -8,7 +8,7 @@ import { spec } from '../../_support/spec';
 import { createDefaultRegistry } from '../../../rules';
 import { createExecutor } from '../../../state/executor';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
-import { roadLookup } from '../../../state/object-index';
+import { roadLookup } from '../../../state/objects/object-index';
 import { makeState } from '../../_support/map-state';
 
 const DIRT = 'path-overgrown-dirt';

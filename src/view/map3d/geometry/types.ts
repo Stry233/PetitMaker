@@ -25,11 +25,12 @@ export interface TerrainMeshes {
   solid: MeshData;
   /** Opaque land slabs + their underground shoreline skirt (vertex-coloured by zone). */
   ground: MeshData;
-  /** Translucent still water: surfaces, sea, short pond rims. */
+  /** Translucent still water: surfaces, sea, and the sides of water's own layer. */
   water: MeshData;
-  /** Translucent vertical water drops (pond cliffs + waterfalls); gets the
-   *  downward-flowing cascade animation so the falling side reads clearly. */
+  /** Waterfalls' sheets, lip to landing, each one flat face of water. */
   fall: MeshData;
+  /** The ground under raised water, its beds and the walls of its basins: unlit, and without the cell lines. */
+  under: MeshData;
 }
 
 /** Which low-poly proxy an object renders as: the 7 catalog categories plus a

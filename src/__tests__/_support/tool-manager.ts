@@ -1,5 +1,5 @@
 import type { EditorView } from '../../tools/pointer/runtime';
-import { ToolManager } from '../../tools/pointer/runtime/tool-manager';
+import { ToolManager } from '../../tools/pointer/manager/tool-manager';
 import { createDefaultRegistry } from '../../rules/index';
 import type { GridState } from '../../core/model/types';
 import { makeState } from './map-state';

@@ -6,7 +6,7 @@
  * crop lives here too: cropping is what a scoped run does at commit time and nowhere else.
  */
 import { flatIndex } from '../../../../core/grid/rect';
-import type { RuleDispatcher } from '../../../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../../../core/commands/rule-dispatcher';
 import type { Command, GridState, ValidationResult } from '../../../../core/model/types';
 import { planToCommands } from '../../terrain-plan/commit';
 import type { Scope } from '../../terrain-plan/scope';

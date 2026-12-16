@@ -7,17 +7,17 @@
  */
 import type { GridState } from '../../core/model/types';
 import { downloadJSON, exportFileName } from '../../io/export/download';
-import { answerGate } from '../core/loop/gates';
+import { answerGate } from '../core/loop/input/gates';
 import { append } from '../core/log';
 import type { GateAnswer } from '../core/types';
 import type { JobView, OpenGate, OpRow, PanelView } from '../core/view/project-view';
-import { recallSteer } from '../core/loop/steering';
+import { recallSteer } from '../core/loop/input/steering';
 import { resolveCells } from '../tools/cells';
 import { liveAnnotationsLayer, showAgain } from '../exec/annotations-layer';
 import { serializeLog } from '../session/log-codec';
 import { panelView, useAgentSession } from '../session/session-store';
 import { isRewound, rewindReaches, takeBackStanding, type TakeBackFacts } from '../core/view/job-readings';
-import { PHASE_TRAITS } from '../core/view/view-types';
+import { PHASE_TRAITS } from '../core/phase/session-phase';
 import { liveUndoDepth, liveUndoSources, rewindLiveMap } from '../../editor/editing/rewind';
 import { ownStep } from '../tools/stroke';
 import { useEditorStore } from '../../state/store';

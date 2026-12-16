@@ -7,7 +7,7 @@ import { expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { draws, reader, runs } from '../../_support/property';
 import { useEditorStore } from '../../../state/store';
-import { groupRefs } from '../../../state/placed-groups';
+import { groupRefs } from '../../../state/selection/placed-groups';
 import {
   armBlueprint, flipSelectedGroup, moveSelectedGroup, placeArmedAt, saveBlueprint, turnSelectedGroup, takeBackSelectedGroup,
 } from '../../../editor/editing/blueprint';

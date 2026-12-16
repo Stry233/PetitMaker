@@ -1,9 +1,9 @@
 /** A planning zone as the area of an edit: the area tools take a zone number and keep to its cells,
  *  so a build follows the annotation it implements. */
 import type { GridState, MacroCoord } from '../../../core/model/types';
-import type { ZoneNote } from '../../../core/model/annotations';
+import type { ZoneNote } from '../../../core/model/annotation/annotations';
 import { int } from '../schema';
-import { zoneWholeCells } from '../reading/annotation-survey';
+import { zoneWholeCells } from '../../../tools/reading';
 
 export const zoneArg = {
   zone: int({ min: 1, description: "A planning zone's number (get_annotations): the call keeps to that zone's cells, and to the given area as well when one is given." }),

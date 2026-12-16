@@ -6,7 +6,7 @@ import type { QuestionRound } from '../derive/request';
 import type { GateReply } from '../panel-shell-props';
 import { ActionCell } from '../parts/ActionCell';
 import { ANSWER_GAP } from './metrics';
-import { AnswerRow } from '../parts/AnswerRow';
+import { AnswerRow } from './AnswerRow';
 import { text } from '../parts/text';
 
 /** The gap between a question's option rows, in px. */
@@ -24,11 +24,11 @@ const DECIDE = -1;
 /**
  * The oldest open question as the cell that answers it: a plan to approve or send back, a change to
  * approve or decline, or answers to choose among. Typed words answer any of
- * them from the field. Among answers a press chooses and Submit answers with the choice; the last
+ * them from the field, except a change an agent outside the app asks about, which is approved or declined. Among answers a press chooses and Submit answers with the choice; the last
  * row is the panel's own and leaves the choice to the assistant; words begun in the field take the
  * choice back, since Send answers with them.
  */
-export function QuestionRequest({ ask, following, round, demoted, picture, onAnswer }: {
+export function QuestionRequest({ ask, following, round, demoted, outside = false, picture, onAnswer }: {
   ask: AskRecord;
   /** How many open questions wait behind this one. */
   following: number;
@@ -36,6 +36,8 @@ export function QuestionRequest({ ask, following, round, demoted, picture, onAns
   round?: QuestionRound;
   /** Words wait in the field, so Enter belongs to them. */
   demoted: boolean;
+  /** An agent outside the app asks: no field stands to answer in words, so the change is approved or declined. */
+  outside?: boolean;
   /** The place a change names, drawn by the renderer's owner. */
   picture?: ReactNode;
   onAnswer(reply: GateReply): void;
@@ -93,12 +95,12 @@ export function QuestionRequest({ ask, following, round, demoted, picture, onAns
         testId="request-question"
         tone="ask"
         title={ask.summary}
-        detail={t('agent.gate_refuse_note')}
+        detail={t(outside ? 'agent.gate_refuse_note_outside' : 'agent.gate_refuse_note')}
         {...(picture !== undefined && picture !== null ? { picture } : {})}
         demoted={demoted}
         primary={approve}
         secondary={{ label: t('agent.gate_skip'), testId: 'request-decline', act: () => onAnswer('skip') }}
-        {...(ask.offersRest ? { tertiary: { label: t('agent.gate_approve_rest'), testId: 'request-approve-rest', act: () => onAnswer('allow-rest') } } : {})}
+        {...(ask.offersRest && !outside ? { tertiary: { label: t('agent.gate_approve_rest'), testId: 'request-approve-rest', act: () => onAnswer('allow-rest') } } : {})}
       />
     );
   }

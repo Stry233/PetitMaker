@@ -1,7 +1,7 @@
 /** The street stage's measured batches, shared by the public street tests and their internal reference readings. */
 import { MAP_TEMPLATES } from '../../../../../config/maps';
-import { templateLandmarkObjects } from '../../../../../core/model/landmarks';
-import { createGridState } from '../../../../../core/model/template';
+import { templateLandmarkObjects } from '../../../../../core/model/planet/landmarks';
+import { createGridState } from '../../../../../core/model/planet/template';
 import {
   TerrainType, type GridState, type MapTemplate, type PlacedObject,
 } from '../../../../../core/model/types';

@@ -6,8 +6,8 @@
  */
 import { unzipSync, type UnzipFileInfo } from 'fflate';
 import { BLUEPRINT_FILE_MAX_RECORDS } from '../blueprint/format';
-import { MAX_ARCHIVE_BYTES, MAX_IMPORT_BYTES } from '../save/limits';
-import { readBlob } from './read-blob';
+import { MAX_ARCHIVE_BYTES, MAX_IMPORT_BYTES } from '../save/admission/limits';
+import { readBlob } from '../save/admission/read-blob';
 
 /** One picture of the zip, read out when `open` is called; never throws. */
 export interface ArchivePicture { name: string; open: () => File }

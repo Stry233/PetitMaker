@@ -6,21 +6,20 @@
  * and a back-out reach one state by one path.
  */
 import type { I18nKey } from '../../i18n/keys';
-import { getRoadMaterials } from '../../state/catalog';
-import { BRUSH_SIZE, BUILD_MODES, BUILD_SHAPES, TERRAIN_THICKNESS, type BuildMode, type BuildShape } from '../../state/editing/edit-mode';
+import { BRUSH_SIZE, BUILD_MODES, BUILD_SHAPES, TERRAIN_THICKNESS, buildShapeOf, buildToolOf, toggleBuildTool, type BuildMode, type BuildShape } from '../../state/editing/edit-mode';
 import { AUTO_EDGE_CUTS, OBJECT_SPACING, type AutoEdgeCut } from '../../state/editing/vocabulary';
-import { brushBarOpen, keyContext } from '../../state/keymap/toolbar';
-import { brushBarRefusal, type BrushBarRefusal } from '../../state/object-shelf-view';
+import { brushBarOpen } from '../../state/keymap/toolbar';
+import { brushBarRefusal, type BrushBarRefusal } from '../../state/catalog/object-shelf-view';
 import { ROAD_FAMILIES, roadFamilyOf, type RoadFamily } from '../../state/slices/edit';
-import { PLANET_MATERIALS } from '../../state/slices/planet-session';
-import { notesOpenable } from '../../state/tour-gates';
+import { notesOpenable } from '../../state/onboarding/tour-gates';
 import { useEditorStore } from '../../state/store';
 import { closeBrushBar, finishRegionPainting } from '../back/back-out';
 import { showNotesForEditing } from '../editing/annotation-edit';
-import { paintGenerateScope } from '../editing/generate-batch';
+import { paintGenerateScope } from '../editing/generate/batch';
 import { setMode } from './actions';
 import { toggle } from './app';
-import { setToolShape, shapeInHand, sizeInHand, takesAutoEdgeCut, thicknessInHand } from './commands';
+import { setToolShape } from './commands';
+import { materialInHand, paintingRegion, roadBarInFront, shapeInHand, sizeInHand, takesAutoEdgeCut, thicknessInHand } from '../../state/keymap/in-hand';
 import { type Command, refuse } from './types';
 
 const store = () => useEditorStore.getState();
@@ -44,17 +43,11 @@ const EDGE_CUT_LABELS: Readonly<Record<AutoEdgeCut, I18nKey>> = { off: 'edgecut.
 
 const ROAD_FAMILY_LABELS: Readonly<Record<RoadFamily, I18nKey>> = { roads: 'design.road_surface', prints: 'design.surface_prints' };
 
-/** Whether the road bar, whose swatches the family switch changes, is the toolbar in front. */
-const roadBarInFront = (): boolean => keyContext(store()) === 'terrain' && store().editMode.mode === 'road';
-
 /** An on/off command over the map's tools, as `toggle` is one over the app. */
 const mapToggle = (...facts: Parameters<typeof toggle>): Command => ({ ...toggle(...facts), target: 'map' });
 
 const ON_ARG = { name: 'on', kind: 'boolean', description: 'The state to set.' } as const;
 const onOff = (on: unknown): string => (on === true ? 'on' : 'off');
-
-/** Whether Generate's or the assistant's region is being painted; Blueprint's frame step is its own. */
-const paintingRegion = (): boolean => store().selectingRegion && store().regionSelectionOwner !== 'blueprint';
 
 /** Why the object brush bar does not open over what is armed, for a caller that sees no button. */
 const BRUSH_BAR_REFUSALS: Readonly<Record<BrushBarRefusal, string>> = {
@@ -62,21 +55,6 @@ const BRUSH_BAR_REFUSALS: Readonly<Record<BrushBarRefusal, string>> = {
   'one-at-a-time': 'The armed item is placed one at a time.',
   row: 'Nothing the shelf shows can be laid more than one at a time.',
 };
-
-/** What the brush of the surface in front lays, with the swatches its bar offers and its setter: a
- *  road surface or print, or the planet session's ground; null where the surface lays its own. */
-function materialInHand(): { value: string; offered: readonly string[]; set(id: string): void } | null {
-  const s = store();
-  if (keyContext(s) !== 'terrain') return null;
-  if (s.editMode.mode === 'road') {
-    return { value: s.tileMaterial, offered: [...getRoadMaterials(false), ...getRoadMaterials(true)].map((item) => item.id), set: s.setTileMaterial };
-  }
-  if (s.editMode.mode === 'mountain' && s.planetSession) {
-    const pick = (id: string): void => { const material = PLANET_MATERIALS.find((m) => m === id); if (material) s.setPlanetMaterial(material); };
-    return { value: s.planetMaterial, offered: PLANET_MATERIALS, set: pick };
-  }
-  return null;
-}
 
 export const TOOL_COMMANDS: readonly Command[] = [
   {
@@ -98,23 +76,23 @@ export const TOOL_COMMANDS: readonly Command[] = [
       min: Math.min(BRUSH_SIZE.min, OBJECT_SPACING.min), max: Math.max(BRUSH_SIZE.max, OBJECT_SPACING.max),
       description: `The size in cells: ${BRUSH_SIZE.min} to ${BRUSH_SIZE.max} for a brush or a line, ${OBJECT_SPACING.min} to ${OBJECT_SPACING.max} for the object brush's spacing.`,
     }],
-    current: () => sizeInHand().value,
+    current: () => sizeInHand(store()).value,
     invoke({ value }) {
-      const size = sizeInHand();
+      const size = sizeInHand(store());
       const wanted = Number(value);
       if (wanted < size.min || wanted > size.max) return refuse(`value must be from ${size.min} to ${size.max} for the brush in hand.`);
       size.set(wanted);
-      return sizeInHand().value === wanted ? `brush.size is now ${wanted}.` : refuse(NOT_TAKEN);
+      return sizeInHand(store()).value === wanted ? `brush.size is now ${wanted}.` : refuse(NOT_TAKEN);
     },
   },
   {
     id: 'tool.shape', effect: 'change', target: 'map', labelKey: 'terrain.shapes',
     description: 'The shape the tool in hand draws, as the shape keys set it: the build brush\'s or eraser\'s, the region brush\'s, the object brush\'s or a zone note\'s. With no toolbar in front it opens the build surface on that shape.',
     args: [{ name: 'value', kind: 'enum', values: BUILD_SHAPES, labels: SHAPE_LABELS, description: 'The shape to draw.' }],
-    current: () => shapeInHand() ?? NO_VALUE,
+    current: () => shapeInHand(store()) ?? NO_VALUE,
     invoke({ value }) {
       setToolShape(value as BuildShape);
-      return shapeInHand() === value ? `tool.shape is now ${String(value)}.` : refuse('The tool in hand does not take that shape.');
+      return shapeInHand(store()) === value ? `tool.shape is now ${String(value)}.` : refuse('The tool in hand does not take that shape.');
     },
   },
   {
@@ -123,7 +101,7 @@ export const TOOL_COMMANDS: readonly Command[] = [
     args: [{ name: 'value', kind: 'number', integer: true, min: TERRAIN_THICKNESS.min, max: TERRAIN_THICKNESS.max, description: 'The number of layers.' }],
     current: () => store().terrainThickness,
     invoke({ value }) {
-      if (!thicknessInHand()) return refuse('The tool in hand takes no thickness.');
+      if (!thicknessInHand(store())) return refuse('The tool in hand takes no thickness.');
       store().setTerrainThickness(Number(value));
       return `tool.thickness is now ${store().terrainThickness}.`;
     },
@@ -134,21 +112,24 @@ export const TOOL_COMMANDS: readonly Command[] = [
     args: [{ name: 'value', kind: 'enum', values: AUTO_EDGE_CUTS, labels: EDGE_CUT_LABELS, description: 'The cut a stroke makes.' }],
     current: () => store().autoEdgeCut,
     invoke({ value }) {
-      if (!takesAutoEdgeCut()) return refuse('The tool in hand takes no auto edge cut.');
+      if (!takesAutoEdgeCut(store())) return refuse('The tool in hand takes no auto edge cut.');
       store().setAutoEdgeCut(value as AutoEdgeCut);
       return `tool.auto_edge_cut is now ${String(value)}.`;
     },
   },
   {
     id: 'tool.material', effect: 'change', target: 'map', labelKey: 'design.road_surface',
-    description: 'What the brush of the surface in front lays: a road surface or a surface print on Roads, by its catalog id, or the ground material of a planet being edited.',
+    description: 'What the brush of the surface in front lays: a road surface or a surface print on Roads, by its catalog id, or the ground material of a planet being edited. A hand holding no laying tool takes up the brush.',
     args: [{ name: 'value', kind: 'string', description: 'The id of one of the swatches the surface\'s bar offers.' }],
-    current: () => materialInHand()?.value ?? NO_VALUE,
+    current: () => materialInHand(store())?.value ?? NO_VALUE,
     invoke({ value }) {
-      const material = materialInHand();
+      const material = materialInHand(store());
       if (!material) return refuse('The surface in front lays no chosen material.');
       if (!material.offered.includes(String(value))) return refuse(`value must be one of: ${material.offered.join(', ')}.`);
       material.set(String(value));
+      // The swatch shown as chosen is what the next stroke lays, so a hand holding no laying tool takes up the brush.
+      const tool = buildToolOf(store());
+      if (tool === 'none' || tool === 'erase' || tool === 'trim') store().setEditMode({ arm: toggleBuildTool({ tool, shape: buildShapeOf(store()) }, 'brush') });
       return `tool.material is now ${String(value)}.`;
     },
   },
@@ -156,9 +137,9 @@ export const TOOL_COMMANDS: readonly Command[] = [
     id: 'tool.road_family', effect: 'change', target: 'map', labelKey: 'mode.road',
     description: 'Which family the road brush lays, as the road bar\'s switch sets it: road surfaces, or the surface prints laid over them. It arms the material last laid in that family, or the family\'s first.',
     args: [{ name: 'family', kind: 'enum', values: ROAD_FAMILIES, labels: ROAD_FAMILY_LABELS, description: 'The family to lay.' }],
-    current: () => (roadBarInFront() ? roadFamilyOf(store()) : NO_VALUE),
+    current: () => (roadBarInFront(store()) ? roadFamilyOf(store()) : NO_VALUE),
     invoke({ family }) {
-      if (!roadBarInFront()) return refuse('The surface in front lays no road.');
+      if (!roadBarInFront(store())) return refuse('The surface in front lays no road.');
       store().switchRoadFamily(family as RoadFamily);
       return roadFamilyOf(store()) === family ? `tool.road_family is now ${String(family)}.` : refuse(NOT_TAKEN);
     },
@@ -171,12 +152,12 @@ export const TOOL_COMMANDS: readonly Command[] = [
     id: 'region.paint', effect: 'change', target: 'map', labelKey: 'generate.scope',
     description: 'Starts painting the region Generate fills, as its Area chip does, with the brush the kind in hand asks for, or ends the painting that stands, Generate\'s or the assistant\'s, as Done does, keeping the region.',
     args: [ON_ARG],
-    current: paintingRegion,
+    current: () => paintingRegion(store()),
     invoke({ on }) {
-      if (store().selectingRegion && !paintingRegion()) return refuse('Blueprint\'s frame step is painting; its own Done and Cancel end it.');
+      if (store().selectingRegion && !paintingRegion(store())) return refuse('Blueprint\'s frame step is painting; its own Done and Cancel end it.');
       if (on !== true) finishRegionPainting();
       else if (!paintGenerateScope()) return refuse('Generate is not open.');
-      return paintingRegion() === on ? `region.paint is now ${onOff(on)}.` : refuse(NOT_TAKEN);
+      return paintingRegion(store()) === on ? `region.paint is now ${onOff(on)}.` : refuse(NOT_TAKEN);
     },
   },
   {

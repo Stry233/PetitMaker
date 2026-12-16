@@ -1,11 +1,12 @@
 import { hexStringToNumber } from '../../../../core/base/color';
 import * as THREE from 'three';
 import { setHoverTarget } from '../../../hover-target';
-import type { HoverBody, SelectionOpts } from '../../../../tools/pointer/runtime';
+import type { HoverBody } from '../../../../tools/pointer/runtime';
+import type { SelectionMark, SelectionMarks } from '../../../../state/selection/selection-marks';
 import type { MacroRect } from '../../../interaction/marquee';
-import { rectDecals, DECAL_LIFT, type DecalMesh } from '../../geometry/overlay-decals';
-import { spanCellCentres } from '../../geometry/surface-pieces';
-import { surfaceHeightAt } from '../../geometry/pick';
+import { rectDecals, DECAL_LIFT, type DecalMesh } from '../../geometry/overlay/overlay-decals';
+import { spanCellCentres } from '../../geometry/terrain/surface-pieces';
+import { surfaceHeightAt } from '../../geometry/terrain/pick';
 import { cellCornerWorld } from '../../geometry/coords';
 import type { GridId } from '../../../../core/grid/grids';
 import { BAND_FILL, REGION_EDGE } from '../../../shared/overlay/region-edge';
@@ -15,7 +16,7 @@ import { MAP_TEXT, MAP_INK } from '../../../../assets/brand-palette';
 import { PLACEMENT_GRID } from '../../../../core/game/profile';
 import type { OverlayHost3D } from './host';
 import { toPlainGeometry } from '../../draw/mesh-upload';
-import { footprintMark } from '../../geometry/object-marks';
+import { footprintMark } from '../../geometry/objects/object-marks';
 
 /** A selected terrain cell's box: the map-label ink. */
 const SELECTION_CREAM = hexStringToNumber(MAP_TEXT);
@@ -29,6 +30,9 @@ const SHADOW_LIMIT = 200;
 /** The world length a css px spans at the band where no camera says: a cell drawn 32 px wide. */
 const BAND_WORLD_PER_PX = 1 / 32;
 
+/** A box or a ground shadow in the scene: its fill and its edge. */
+interface Box { mesh: THREE.Mesh; edge: THREE.LineSegments }
+
 /** Selection, hover and band boxes: flat footprint boxes and draped ground shadows. */
 export class Boxes3D {
   /** `lens` gives the camera and the canvas in css px, which set the band's edge at its screen widths. */
@@ -40,57 +44,35 @@ export class Boxes3D {
   /** The band's fill and its edge lines, under to over. */
   private band: THREE.Mesh[] = [];
 
-  /** Objects are marked by their body outlines (`selection-outline.ts`) and in screen space by the
-   *  interface, over their projected bodies. A regular body
-   *  (`exact`: a terrain cell, a lone road) is marked by its exact box draped on its surface. */
-  showSelection({ x, y, w, h }: Rect, grid: GridId, { exact = false }: SelectionOpts = {}): void {
-    this.clearTerrainSelection();
-    if (exact) this.terrainSelection = this.makeBox({ x, y, w, h }, grid, { color: SELECTION_CREAM, fillA: 0.18, edgeA: 1 });
+  /** What stands for the selection: each mark as it was set, with what the scene drew for it. An
+   *  exact box is drawn at once; an object's ground shadow at the next flush, since a repaint rides
+   *  `objects-changed`, whose handlers can run before the scene took the change; `found` says the
+   *  flush met the object on the map, which its body's outline follows (`selection-outline.ts`). */
+  private selection: { mark: SelectionMark; drawn: Box | null; found: boolean }[] = [];
+  private selectionPending = false;
+
+  /** The selection's marks, whole. An object is marked by its body's outline and its footprint's
+   *  shadow on the ground, and in screen space by the interface, over its projected body; a
+   *  regular body (`exact`: a terrain cell, a lone road, a picked cell) by its exact box draped on
+   *  its surface; any other box is the interface's alone. */
+  setSelection(set: SelectionMarks): void {
+    for (const { drawn } of this.selection) if (drawn) this.dropBox(drawn);
+    this.selection = set.marks.map((mark) => ({
+      mark, found: false,
+      drawn: mark.kind === 'box' && mark.exact ? this.makeBox(mark.rect, mark.grid, { color: SELECTION_CREAM, fillA: 0.18, edgeA: 1 }) : null,
+    }));
+    this.selectionPending = set.marks.some((mark) => mark.kind === 'object');
+    if (this.selectionPending) this.host.requestRender();
   }
-
-  private terrainSelection: { mesh: THREE.Mesh; edge: THREE.LineSegments } | null = null;
-  private selectionShadows: { mesh: THREE.Mesh; edge: THREE.LineSegments }[] = [];
-
-  private clearTerrainSelection(): void {
-    if (this.terrainSelection) this.dropBox(this.terrainSelection);
-    this.terrainSelection = null;
-  }
-
-  /** Recorded so a member the map no longer holds is reported (see `unresolvedSelections`). */
-  showObjectSelection(objectId: string, append = false): void {
-    // Deferred to flush(): selection repaints ride objects-changed, whose handlers can run before
-    // the scene updated the instance.
-    if (!append) this.clearSelection();
-    this.pendingSelectionIds.push(objectId);
-    this.host.requestRender();
-  }
-
-  private pendingSelectionIds: string[] = [];
 
   /** The selected objects the last flush found on the map, which the selection outline traces. */
-  private resolved: string[] = [];
-
   selectedObjects(): readonly string[] {
-    return this.resolved;
+    return this.selection.flatMap(({ mark, found }) => (mark.kind === 'object' && found ? [mark.id] : []));
   }
 
-  /** Ids the last flush could draw no selection for: the map no longer holds them. A representation
-   *  without an instanced body is not one of these — it falls back to its footprint box. */
-  private unresolved: string[] = [];
-
-  /** The misses from the last flush (see `unresolved`). A miss is a member the view showed nothing
-   *  for, so it is reported rather than swallowed. */
-  unresolvedSelections(): readonly string[] {
-    return this.unresolved;
-  }
-
-  clearSelection(): void {
-    this.pendingSelectionIds = [];
-    this.unresolved = [];
-    this.resolved = [];
-    this.clearTerrainSelection();
-    for (const shadow of this.selectionShadows) this.dropBox(shadow);
-    this.selectionShadows = [];
+  /** The marks the scene draws something for: the exact boxes and the objects found on the map. */
+  shownSelection(): readonly SelectionMark[] {
+    return this.selection.filter(({ drawn, found }) => drawn !== null || found).map(({ mark }) => mark);
   }
 
   /** What the hover shadow standing was draped for: the map the view shows by identity, the live
@@ -162,30 +144,27 @@ export class Boxes3D {
     return (2 * distance * Math.tan((camera.fov * Math.PI) / 360)) / height;
   }
 
-  /** Show or hide the selected members' ground shadows; a move preview hides them. */
+  /** Show or hide the selected objects' ground shadows; a move preview hides them. */
   setShadowsVisible(visible: boolean): void {
-    for (const shadow of this.selectionShadows) shadow.mesh.visible = shadow.edge.visible = visible;
+    for (const { mark, drawn } of this.selection) if (mark.kind === 'object' && drawn) drawn.mesh.visible = drawn.edge.visible = visible;
   }
 
-  /** Draw the selection shadows asked for since the last frame. */
+  /** Draw the ground shadows of the objects set since the last frame. */
   flush(): void {
-    if (this.pendingSelectionIds.length) {
-      const ids = this.pendingSelectionIds;
-      this.pendingSelectionIds = [];
-      this.unresolved = [];
-      const state = this.host.state();
-      for (const id of ids) {
-        const obj = state.objects.get(id);
-        if (!obj) { if (!this.host.objectBox(id)) this.unresolved.push(id); continue; }
-        this.resolved.push(id);
-        // A selected item keeps its footprint shadow on the ground, so its placement area stays in view.
-        if (this.selectionShadows.length < SHADOW_LIMIT) {
-          // On the object's own ground mark (`footprintMark`), which carries its height already.
-          const shadow = this.makeShadow(footprintMark(state, obj), GROUND_SHADOW, SHADOW_FILL, SHADOW_EDGE, 0);
-          shadow.mesh.visible = shadow.edge.visible = !this.host.moving();
-          this.selectionShadows.push(shadow);
-        }
-      }
+    if (!this.selectionPending) return;
+    this.selectionPending = false;
+    const state = this.host.state();
+    let shadows = 0;
+    for (const entry of this.selection) {
+      if (entry.mark.kind !== 'object') continue;
+      const obj = state.objects.get(entry.mark.id);
+      if (!obj) continue;
+      entry.found = true;
+      // A selected item keeps its footprint shadow on the ground, so its placement area stays in view.
+      if (shadows++ >= SHADOW_LIMIT) continue;
+      // On the object's own ground mark (`footprintMark`), which carries its height already.
+      entry.drawn = this.makeShadow(footprintMark(state, obj), GROUND_SHADOW, SHADOW_FILL, SHADOW_EDGE, 0);
+      entry.drawn.mesh.visible = entry.drawn.edge.visible = !this.host.moving();
     }
   }
 
@@ -265,7 +244,7 @@ function rectFrame(rect: { x: number; z: number; w: number; h: number }, y: numb
 }
 
 /** A footprint shadow over `drape` (a surface drape, `rectDecals`, or an object's ground mark,
- *  `geometry/object-marks.ts:footprintMark`), lifted by `lift` (a box's height over the cell washes
+ *  `geometry/objects/object-marks.ts:footprintMark`), lifted by `lift` (a box's height over the cell washes
  *  for a bare drape, none for a mark already seated), with its outline along the footprint's own
  *  edge at each piece's height: the ground mark of a hovered, selected or flagged object. */
 export function footprintShadow(drape: DecalMesh, lift = DECAL_LIFT): { fill: THREE.BufferGeometry; rim: THREE.BufferGeometry } {

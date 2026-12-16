@@ -7,11 +7,11 @@
  */
 import type { GridState, MapNotes } from '../../core/model/types';
 import type { Locale } from '../../core/model/locale';
-import { isCustomTemplate } from '../../core/model/planet';
+import { isCustomTemplate } from '../../core/model/planet/planet';
 import { needsTextReview, type TextPart } from '../../pipelines/moderation/facts';
-import { persistedCamera } from '../../io/save/camera';
+import { persistedCamera } from '../../io/save/sections/camera';
 import { carrying, sectionSizeFormats, writeSaveFile, type ExportJsonOptions, type SectionSizes } from '../../io/save/sections';
-import { MAX_IMPORT_BYTES } from '../../io/save/limits';
+import { MAX_IMPORT_BYTES } from '../../io/save/admission/limits';
 import { downloadBlob, downloadJSON, exportFileName, safeName } from '../../io/export/download';
 import { exportableState } from '../../io/export/exportable';
 import type { ExportableState } from '../../io/save/exportable-state';
@@ -26,7 +26,7 @@ import { host } from '../host/host';
 import { heldWords } from '../review/held-words';
 import type { MapReview } from '../review/map-review';
 import type { ReviewIssue, ReviewResult } from '../review/text-review';
-import { planetNaming, shownPlanetName } from '../session/planet-names';
+import { planetNaming, shownPlanetName } from '../planet/planet-names';
 
 export {
   estimatedTotal, initialSections, notesByteLength, sectionAvailability, sectionAvailable, sectionsReducer, RECENT_HISTORY_STEPS,

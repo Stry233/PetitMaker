@@ -3,7 +3,7 @@
 import { MAP_CHECK_DATA, mapCheckAssetBase, mapCheckRuntimeUrls } from './assets';
 
 /** The map check's and the text check's worker modules, as the build's worker manifest names them. */
-export const CONTENT_CHECK_WORKER_ENTRIES: readonly string[] = ['pipelines/moderation/map/review.worker.ts', 'pipelines/moderation/text/review.worker.ts'];
+export const CONTENT_CHECK_WORKER_ENTRIES: readonly string[] = ['pipelines/moderation/map/review.worker.ts', 'pipelines/moderation/text/run/review.worker.ts'];
 
 /** The one variant of each runtime binary this engine loads, then the check's data. The SIMD probe
  *  loads with the call, never with the page. */

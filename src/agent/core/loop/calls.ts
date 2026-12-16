@@ -3,13 +3,13 @@
  * the rest through the tool executor, paces consecutive writes, and resumes calls a reload left
  * pending.
  */
-import { parseQuestions } from './ask';
-import { askGate, awaitGate, mayAsk, offersRest, shouldGate, shouldGatePlan } from './gates';
-import { hasLandedWrite, planProgress, repeatedFailure, revertCount, verbatimFailures } from './governor';
+import { parseQuestions } from './input/ask';
+import { askGate, awaitGate, mayAsk, offersRest, shouldGate, shouldGatePlan } from './input/gates';
+import { hasLandedWrite, planProgress, repeatedFailure, revertCount, verbatimFailures } from './job/governor';
 import {
   askAnswered, askMalformed, askRefused, helperInterrupted, nestedCut, nestedDeclined, nestedStopped, planMalformed, planProgressRefusal, planProgressResult,
   planRequired, planRevisionLimit, planSet, reissueMessage, repeatRefusal, replyNoted, revertNudge, stepInterrupted, toolCrashed, verbatimRetryNudge,
-} from './nudges';
+} from './request/nudges';
 import { loopNoteResult } from '../tool-result';
 import { append, type SessionLog } from '../log';
 import { PROTOCOL } from '../protocol';
@@ -17,12 +17,12 @@ import {
   allows, MAP_LEFT, parseStages,
   type JobOutcome, type JobStopCause, type NestedAdmission, type NestedCallRef, type Part, type ToolPart, type ToolResultDetail, type TurnError,
 } from '../types';
-import { createSkippableSleeper } from './skippable-sleep';
+import { createSkippableSleeper } from './stream/skippable-sleep';
 import { gateLevelOf, holdsForPlan, writesMap } from '../tool-facts';
 import {
   type AssistantEvent, answerRefused, deriveBadCallIds, jobEvents, eventsAfter, heldMidTurn, standingJobEvents, existingGateId, hasAsked, hasJobCheckpoint,
   hasPlanEvent, isCallResolved, planOwed, putQuestions, restApproved,
-} from './job-reads';
+} from './job/job-reads';
 import type { ExecutedResult, LoopDeps } from './loop';
 
 /** `incident` when a call's result halted the job, its incident already filed. */
@@ -77,7 +77,7 @@ export function endJob(
 const STOP_CAUSES: ReadonlySet<unknown> = new Set<JobStopCause>([MAP_LEFT, 'reload', 'key-removed']);
 
 /** What stopped the job, read off the reason its signal was aborted with; undefined for the user. */
-function stopCause(signal: AbortSignal): JobStopCause | undefined {
+export function stopCause(signal: AbortSignal): JobStopCause | undefined {
   return STOP_CAUSES.has(signal.reason) ? signal.reason as JobStopCause : undefined;
 }
 
@@ -107,11 +107,12 @@ export const realSleep = createSkippableSleeper().sleep;
 async function askAndWait(
   log: SessionLog, deps: LoopDeps, scope: 'tool' | 'plan', part: ToolPart, assistantSeq: number,
 ): Promise<boolean | 'aborted'> {
+  const level = scope === 'tool' ? gateLevelOf(deps.executor.facts, part.name, part.input) : undefined;
   const gateId = existingGateId(log, scope, part.callId, assistantSeq)
     ?? askGate(log, {
       scope, callId: part.callId, turnSeq: assistantSeq,
       summary: deps.executor.describe({ name: part.name, args: part.input }),
-      ...(offersRest(scope, deps.oversight) ? { offersRest: true as const } : {}),
+      ...(offersRest(scope, deps.oversight, level) ? { offersRest: true as const } : {}),
     });
   try {
     const { answer } = await awaitGate(log, gateId, deps.signal);
@@ -124,10 +125,7 @@ async function askAndWait(
 /** Resolves a call's supervision gate. */
 async function resolveGate(log: SessionLog, deps: LoopDeps, part: ToolPart, assistantSeq: number): Promise<boolean | 'aborted'> {
   const level = gateLevelOf(deps.executor.facts, part.name, part.input);
-  const gate = shouldGate({
-    isWrite: level !== 'none', isWide: level === 'wide',
-    oversight: deps.oversight, restApproved: restApproved(log),
-  });
+  const gate = shouldGate({ level, oversight: deps.oversight, restApproved: restApproved(log) });
   return gate ? askAndWait(log, deps, 'tool', part, assistantSeq) : true;
 }
 
@@ -142,15 +140,12 @@ async function admitNested(
   if (deps.signal.aborted) return { go: false, why: 'stopped', note: nestedCut() };
   if (holdsForPlan(deps.executor.facts, call.name) && planOwed(log)) return { go: false, why: 'withheld', note: planRequired() };
   const level = gateLevelOf(deps.executor.facts, call.name, call.input);
-  const gate = shouldGate({
-    isWrite: level !== 'none', isWide: level === 'wide',
-    oversight: deps.oversight, restApproved: restApproved(log),
-  });
+  const gate = shouldGate({ level, oversight: deps.oversight, restApproved: restApproved(log) });
   if (!gate) return { go: true };
   const gateId = askGate(log, {
     scope: 'tool', callId: part.callId, turnSeq: assistantSeq, call,
     summary: deps.executor.describe({ name: call.name, args: call.input }),
-    ...(offersRest('tool', deps.oversight) ? { offersRest: true as const } : {}),
+    ...(offersRest('tool', deps.oversight, level) ? { offersRest: true as const } : {}),
   });
   try {
     const { answer } = await awaitGate(log, gateId, deps.signal);
@@ -265,7 +260,7 @@ async function handleAsk(
       if (answer !== undefined && !q.options.includes(answer)) {
         if (answerRefused(log, gateId)) answer = undefined;
         else if (deps.screen) {
-          const refusal = await deps.screen(answer);
+          const refusal = await deps.screen(answer, 'note');
           if (deps.signal.aborted) return 'aborted';
           if (refusal !== null) {
             append(log, { kind: 'noteRefused', gateId, reply: refusal });

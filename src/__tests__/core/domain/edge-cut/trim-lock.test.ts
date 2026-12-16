@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeLockedCorners } from '../../../../core/domain/edge-cut/trim-lock';
 import { TerrainType } from '../../../../core/model/types';
 import { makeState, setTerrain } from '../../../_support/map-state';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 
 describe('computeLockedCorners — terrain', () => {
   it('isolated mountain: all 4 corners free', () => {

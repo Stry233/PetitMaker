@@ -5,7 +5,7 @@
  * entered. Entries entering in one update take `BACKABLES` order, the outer state first.
  */
 import { batchStore, useEditorStore, type EditorStore } from '../../state/store';
-import { cancelEditsInFlight, editsInFlight, onEditsInFlightChange } from '../../state/edits-in-flight';
+import { cancelEditsInFlight, editsInFlight, onEditsInFlightChange } from '../../state/session/edits-in-flight';
 import { isAnnotating, isContentMode } from '../../state/editing/edit-mode';
 import { selectionKey } from '../../state/editing/intent';
 import { stepBack, stepDelete } from '../../state/slices/blueprint';
@@ -23,8 +23,9 @@ import { effectiveCombo } from '../../state/keymap/resolve';
 import { useKeybinds } from '../../state/keymap/store';
 import { translate } from '../../i18n/context';
 import { showToast } from '../../platform/channels/toast-bus';
-import { editorCurves } from '../session/tool-wiring';
+import { editorCurves } from '../live/curves';
 import { selectionDeleteMeaning } from '../editing/object-menu';
+import { leaveShareRange } from '../export/share-range';
 import { armBlueprint, deleteSelectedBlueprints, escapeBlueprintLibrary, leaveBlueprintFrame, leaveBlueprintSave } from '../editing/blueprint';
 
 const store = (): EditorStore => useEditorStore.getState();
@@ -102,9 +103,15 @@ const BACKABLES: readonly Backable[] = [
   // Context help stands over windows too, and takes every press while it stands.
   { id: 'whats-this', map: false, key: (s) => (s.whatsThis ? 'on' : null), back: (s) => s.setWhatsThis(false), deletes: () => null },
   {
-    // Generate's and the assistant's painting; Blueprint's is its frame step.
+    // Save and share's range step: back to the window with the range it had.
+    id: 'share-range',
+    key: (s) => (s.shareFolded ? 'framing' : null),
+    back: leaveShareRange,
+  },
+  {
+    // Generate's and the assistant's painting; Blueprint's is its frame step, Save and share's its range step.
     id: 'region',
-    key: (s) => (s.selectingRegion && s.regionSelectionOwner && s.regionSelectionOwner !== 'blueprint' ? s.regionSelectionOwner : null),
+    key: (s) => (s.selectingRegion && s.regionSelectionOwner && s.regionSelectionOwner !== 'blueprint' && s.regionSelectionOwner !== 'share' ? s.regionSelectionOwner : null),
     back: finishRegionPainting,
   },
   {

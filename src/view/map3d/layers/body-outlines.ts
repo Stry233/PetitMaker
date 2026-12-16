@@ -1,13 +1,13 @@
 import type { GlQuality } from '../../../platform/device/device-quality';
 import * as THREE from 'three';
 import type { GridState, PlacedObject } from '../../../core/model/types';
-import { objectElevation } from '../../../state/object-geometry';
-import { fencePoseOf } from '../../../state/fence-joins';
-import { objectInstance, type JoinsRead } from '../geometry/object-meshes';
+import { objectElevation } from '../../../state/objects/object-geometry';
+import { fencePoseOf } from '../../../state/objects/fence-joins';
+import { objectInstance, type JoinsRead } from '../geometry/objects/object-meshes';
 import { archetypeGeometry } from '../models/object-archetypes';
 import { groupModelGeometry } from '../models/build-model';
-import { DASHED_CONTOUR, clipTrianglesAbove, contourTriangles, silhouetteContours, type ContourDash } from '../geometry/move-silhouette';
-import { bodyFloorY, flatBodyTriangles } from '../geometry/object-marks';
+import { DASHED_CONTOUR, clipTrianglesAbove, contourTriangles, silhouetteContours, type ContourDash } from '../geometry/objects/move-silhouette';
+import { bodyFloorY, flatBodyTriangles } from '../geometry/objects/object-marks';
 import type { ArchetypeKey } from '../geometry/types';
 import { isMotionReduced } from '../../../platform/channels/motion-state';
 import { animConfig } from '../../shared/motion/anim-config';

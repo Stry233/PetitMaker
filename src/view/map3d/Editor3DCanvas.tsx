@@ -5,7 +5,7 @@
  * hidden means paused (no rAF, GL resources warm), visible means resumed. A
  * different GridState identity disposes the obsolete scene immediately; the
  * replacement is built on the next activation. A stand-in drawn over the live map
- * (`state/map-stand-in.ts`) is the exception: the live map's scene waits under it
+ * (`state/map/map-stand-in.ts`) is the exception: the live map's scene waits under it
  * and each swap keeps the camera.
  */
 import { useEffect, useRef, useState } from 'react';
@@ -22,7 +22,7 @@ import { useCursor } from '../interaction/use-cursor';
 import { mapHostAttr } from '../interaction/map-wheel';
 import { takeParkedCamera } from '../shared/viewport/parked-camera';
 import { setMapRenderer3D } from './scene/renderer-registry';
-import { shownMap } from '../../state/map-stand-in';
+import { shownMap } from '../../state/map/map-stand-in';
 import { loadSceneFor } from './scene/preload';
 import { showToast } from '../../platform/channels/toast-bus';
 import { translate, useT } from '../../i18n/context';
@@ -44,7 +44,7 @@ export function Editor3DCanvas({ fade }: { fade: (visible: boolean) => string })
   const builtOver = useRef<GridState | null>(null);
   const builtQuality = useRef<string | null>(null);
   // The live map's scene, paused and hidden while a stand-in of it is drawn, so that leaving the
-  // stand-in shows the live map again at once (`state/map-stand-in.ts`).
+  // stand-in shows the live map again at once (`state/map/map-stand-in.ts`).
   const held = useRef<{ scene: MapRenderer3D; for: GridState; quality: string } | null>(null);
   // The scene registered with the tools and its editing view; the scene builds the view on first request.
   const registered = useRef<{ scene: MapRenderer3D; view: ActiveView } | null>(null);
@@ -72,6 +72,10 @@ export function Editor3DCanvas({ fade }: { fade: (visible: boolean) => string })
     builtOver.current = mapOver;
     builtQuality.current = quality;
     setMapRenderer3D(scene, map);
+    const { sceneView, sceneLens, setSceneLens } = useEditorStore.getState();
+    scene.onSceneLens = setSceneLens;
+    scene.setSceneLens(sceneLens);
+    scene.setSceneView(sceneView);
   };
   const uninstall = (): void => {
     sceneRef.current = null;
@@ -195,6 +199,12 @@ export function Editor3DCanvas({ fade }: { fade: (visible: boolean) => string })
 
   // A scene built later takes the settings at build; this carries each change to a live one.
   useViewSettings(sceneRef);
+
+  // The view the 3D map is shown in and the photo view's lens; a scene built later takes both at install.
+  const sceneView = useEditorStore((s) => s.sceneView);
+  const sceneLens = useEditorStore((s) => s.sceneLens);
+  useEffect(() => { sceneRef.current?.setSceneLens(sceneLens); }, [sceneLens]);
+  useEffect(() => { sceneRef.current?.setSceneView(sceneView); }, [sceneView]);
 
   // The plan-notes layer redraws off the same store facts the 2D layer draws from; labels bake into
   // canvas textures, so a late font bakes them again.

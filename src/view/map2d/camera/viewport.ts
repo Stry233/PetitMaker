@@ -2,7 +2,7 @@ import { TILE_SIZE, ZOOM_MIN, ZOOM_MAX, PAN_KEEP_PX } from '../geometry/world';
 import { CULL_MARGIN_PX, type CullRect } from '../geometry/chunk-cull';
 import type { MacroCoord } from '../../../core/model/types';
 import { mapPoint, type MapPoint } from '../../../core/grid/grids';
-import type { View2dCamera } from '../../../state/view-camera';
+import type { View2dCamera } from '../../../state/display/view-camera';
 
 /** A 2D camera pose: zoom, the pan offset in the unturned frame, and the heading in radians. */
 export interface View2dPose { zoom: number; offsetX: number; offsetY: number; heading: number }

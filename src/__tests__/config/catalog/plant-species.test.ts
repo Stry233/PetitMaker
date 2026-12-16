@@ -3,7 +3,7 @@
 // their drawings depend on.
 import { describe, it, expect } from 'vitest';
 import { COLOR_FAMILIES } from '../../../core/model/types';
-import { getAllItems, getCatalogItem } from '../../../state/catalog';
+import { getAllItems, getCatalogItem } from '../../../state/catalog/catalog';
 import { PLANT_SET_PIECES, PLANT_SPECIES, plantSpecies } from '../../../config/catalog/plant-species';
 import { ItemCategory } from '../../../config/catalog/categories';
 

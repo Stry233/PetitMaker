@@ -1,13 +1,13 @@
 /** The `surfaces` trait at the rule level: an item stands wholly on one surface it allows, the flat
  *  trait lets water through only for an item that may stand on it, and absence means ground only. */
 import { describe, expect, it } from 'vitest';
-import { traitPlacementRule } from '../../rules/placement';
+import { traitPlacementRule } from '../../rules/placement/placement';
 import { TerrainType, type GridState, type StandingSurface } from '../../core/model/types';
 import { makeState, placeCmd, setTerrain } from '../_support/map-state';
-import { __setCatalogItem, getCatalogItem } from '../../state/catalog';
+import { __setCatalogItem, getCatalogItem } from '../../state/catalog/catalog';
 import { ItemCategory } from '../../config/catalog/categories';
-import { standsOnWater } from '../../state/object-geometry';
-import { surfacesOf } from '../../core/model/traits';
+import { standsOnWater } from '../../state/objects/object-geometry';
+import { surfacesOf } from '../../core/model/catalog/traits';
 
 const item = (id: string, on?: StandingSurface[]) => __setCatalogItem({
   id, category: ItemCategory.Facility, name: { en: id }, width: 1, height: 1, loadValue: 0, rotatable: false,

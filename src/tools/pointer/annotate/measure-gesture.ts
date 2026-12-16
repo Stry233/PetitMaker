@@ -5,7 +5,7 @@
  * away from the press, ends it as a note.
  */
 import type { MacroCoord } from '../../../core/model/types';
-import { generateAnnotationId, noteStepCell, type MeasureNote } from '../../../core/model/annotations';
+import { generateAnnotationId, noteStepCell, type MeasureNote } from '../../../core/model/annotation/annotations';
 import type { AnnotateContext } from './channel';
 import { layerEditable, measureEnd, NOTE_GHOST_ID } from './note-edits';
 

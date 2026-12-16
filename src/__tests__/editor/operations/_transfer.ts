@@ -1,6 +1,6 @@
 /** What a transfer carried, counted again from the two maps rather than from the transfer's own refusals. */
 import { getCell } from '../../../core/model/grid-model';
-import { landmarkObjects } from '../../../core/model/landmarks';
+import { landmarkObjects } from '../../../core/model/planet/landmarks';
 import { terrainCellsUnder } from '../../../core/grid/footprint';
 import type { GridState, MacroCoord } from '../../../core/model/types';
 

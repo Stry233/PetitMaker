@@ -7,7 +7,7 @@ import { useEditorStore } from '../../../state/store';
 import { resetStore } from '../../_support/store';
 import { makeState } from '../../_support/map-state';
 import { createDefaultRegistry } from '../../../rules';
-import { holdEditInFlight } from '../../../state/edits-in-flight';
+import { holdEditInFlight } from '../../../state/session/edits-in-flight';
 import { paintTerrainCommand } from '../../../core/model/command-build';
 import { TerrainType } from '../../../core/model/types';
 

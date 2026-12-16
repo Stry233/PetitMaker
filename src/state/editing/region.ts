@@ -5,12 +5,12 @@
  * one another, painting one never discards another, and a region left on another map reads as none.
  */
 import type { GridState, MacroCoord } from '../../core/model/types';
-import type { HistoryLane } from '../history-lane';
+import type { HistoryLane } from './history-lane';
 import type { ShellSlice } from '../slices/shell';
 import type { RegionRequest, RegionTool } from './vocabulary';
 
-/** The surfaces that paint a region: Generate's scope screen, the assistant panel, Blueprint's frame step. */
-export type RegionOwner = 'agent' | 'generator' | 'blueprint';
+/** The surfaces that paint a region: Generate's scope screen, the assistant panel, Blueprint's frame step, Save and share's range. */
+export type RegionOwner = 'agent' | 'generator' | 'blueprint' | 'share';
 
 /** One surface's region: its cells and the map they were painted on, with the brush's lane while a
  *  painting set aside by a mode click waits to be picked up again. */

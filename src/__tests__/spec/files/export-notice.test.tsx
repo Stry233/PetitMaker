@@ -9,7 +9,7 @@ import { MotionConfig } from 'framer-motion';
 import { useEffect } from 'react';
 import { spec } from '../../_support/spec';
 import { I18nProvider } from '../../../i18n/context';
-import { useExportNotice } from '../../../ui/chrome/modals/export/review/ExportNotice';
+import { useExportNotice } from '../../../ui/chrome/modals/review/ExportNotice';
 import { setStoreState } from '../../_support/store';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });

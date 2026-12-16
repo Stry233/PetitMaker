@@ -9,7 +9,7 @@ import type { MacroCoord } from '../../../core/model/types';
 import { bodyCells } from '../../../core/grid/footprint';
 import { gridCell, mixedCellSet, type GridCell, type GridCellRef, type MapPoint } from '../../../core/grid/grids';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../../../core/game/profile';
-import { objectRect } from '../../../state/object-geometry';
+import { objectRect } from '../../../state/objects/object-geometry';
 import { ToolType } from '../../../state/editing/vocabulary';
 import type { ToolArming } from '../../../state/editing/arming';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';

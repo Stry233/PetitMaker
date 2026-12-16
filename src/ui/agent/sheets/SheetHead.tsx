@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useT } from '../../../i18n/context';
 import { PLATE, rgbaOf } from '../../design/tokens';
-import { CONTROL_CLEARANCE } from '../../primitives/use-scroll-row';
-import { WindowBack } from '../../primitives/Window';
+import { CONTROL_CLEARANCE } from '../../primitives/scroll/use-scroll-row';
+import { WindowBack } from '../../primitives/window/Window';
 import { FIGURES, ONE_LINE, text } from '../parts/text';
 
 /** The fade under the head, over what scrolls beneath it, in px. */

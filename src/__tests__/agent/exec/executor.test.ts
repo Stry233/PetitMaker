@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { writesMap } from '../../../agent/core/tool-facts';
+import { gateLevelOf } from '../../../agent/core/tool-facts';
 import { EventBus } from '../../../core/commands/event-bus';
 import { createDefaultRegistry } from '../../../rules';
 import type { EditorEvents } from '../../../state/editing/events';
 import { makeState } from '../../_support/map-state';
 import { roleToolNames, type AgentToolDeps } from '../../../agent/tools';
 import { createExecutor } from '../../../agent/exec/executor';
-import { shouldGate } from '../../../agent/core/loop/gates';
+import { shouldGate } from '../../../agent/core/loop/input/gates';
 import { createExecutor as createCommandExecutor } from '../../../state/executor';
 import { translate } from '../../../i18n/context';
 
@@ -51,10 +51,7 @@ describe('exec/executor', () => {
   it('checkpoint oversight gates delegate_task: the helper burst gets the one approval there is', () => {
     const { deps } = setup();
     const executor = createExecutor(deps);
-    const ask = (tool: string): boolean => shouldGate({
-      isWrite: writesMap(executor.facts, tool), isWide: executor.facts.access(tool) === 'wide',
-      oversight: 'checkpoint', restApproved: false,
-    });
+    const ask = (tool: string): boolean => shouldGate({ level: gateLevelOf(executor.facts, tool, {}), oversight: 'checkpoint', restApproved: false });
     expect(ask('delegate_task')).toBe(true);
     expect(ask('place_object')).toBe(false); // an ordinary write still rides through checkpoint
   });

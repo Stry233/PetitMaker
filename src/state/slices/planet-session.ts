@@ -7,11 +7,11 @@
  */
 import type { StateCreator } from 'zustand';
 import type { GridState, MacroCoord } from '../../core/model/types';
-import type { BlockRef } from '../selection';
+import type { BlockRef } from '../selection/selection';
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import type { BuildMode, EditModeInputs } from '../editing/edit-mode';
-import type { ViewMode } from '../../platform/storage/prefs';
-import type { CameraAngle, View2dCamera } from '../view-camera';
+import type { ViewMode } from '../../platform/storage/setting-values';
+import type { CameraAngle, View2dCamera } from '../display/view-camera';
 import type { EditSlice } from './edit';
 import type { Regions } from '../editing/region';
 import type { AnnotationsSlice } from './annotations';

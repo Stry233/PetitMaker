@@ -1,13 +1,13 @@
 import * as PIXI from 'pixi.js-legacy';
 import type { PlacedObject } from '../../../core/model/types';
 import { TILE_SIZE } from '../geometry/world';
-import { getCatalogItem } from '../../../state/catalog';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { getPlacedObjectSize } from '../../../state/objects/object-geometry';
 import { iconArt } from '../../../assets/icon-urls';
 import { animConfig } from '../../shared/motion/anim-config';
 import { arcMotion, arcOffset, flipOffset, flipSquash, groupEase, spinOffset } from '../../shared/motion/group-arc';
 import { plopScale, spinEase } from '../../shared/motion/object-beats';
-import type { GroupRotation } from '../../../tools/objects';
+import type { GroupRotation } from '../../../tools/pointer/runtime';
 import { isMotionReduced } from '../../../platform/channels/motion-state';
 import { spawnPuff } from '../draw/particles';
 import { iconColor } from '../draw/icon-texture';

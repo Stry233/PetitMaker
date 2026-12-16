@@ -5,20 +5,20 @@
  */
 import { useT } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
-import { spacingApplies } from '../../../../state/object-shelf-view';
-import { useNameReveal } from '../../../primitives/use-name-reveal';
+import { spacingApplies } from '../../../../state/catalog/object-shelf-view';
+import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
 import { useUiPreviewPose } from '../../../design/preview';
 import { OBJECT_SPACING } from '../../../../state/editing/vocabulary';
 import { contextKeysDoing, toolbarLabel } from '../../../../state/keymap/toolbar';
-import { helpTargetAttr } from '../../../session/help-targets';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { QUAD } from '../../units';
 import { Action, BarText } from '../bar-atoms';
-import { BrushSizeControl } from '../BrushSizeControl';
-import { MapCaption } from '../MapCaption';
-import { ShapeOptions } from '../ShapeOptions';
-import { CAPTION_TOP, ToolPill, toolPillCentre } from '../ToolPill';
-import { ToolbarHost, type ToolbarSlot } from '../toolbar-morph';
-import { commandLabel } from '../terrain-cells';
+import { BrushSizeControl } from '../toolbar/BrushSizeControl';
+import { MapCaption } from '../toolbar/MapCaption';
+import { ShapeOptions } from '../toolbar/ShapeOptions';
+import { CAPTION_TOP, ToolPill, toolPillCentre } from '../toolbar/ToolPill';
+import { ToolbarHost, type ToolbarSlot } from '../toolbar/toolbar-morph';
+import { commandLabel } from '../toolbar/tool-cells';
 import { BRUSH_GLYPHS } from './brush-glyphs';
 import { useRunCommand } from '../../use-shell-commands';
 

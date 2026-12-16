@@ -9,7 +9,8 @@
     "ru": "Садовый стол «Полдень»",
     "fr": "Table de jardin d'après-midi",
     "th": "โต๊ะอาหารในสวนยามบ่าย",
-    "id": "Afternoon Garden Table"
+    "id": "Afternoon Garden Table",
+    "vi": "Bàn Ăn Hoa Viên Chiều Tà"
   },
   "icon": "furniture-afternoon-garden-table",
   "width": 1,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.77
+      "height": 0.9
     }
   ],
   "furnishing": {

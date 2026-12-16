@@ -1,12 +1,11 @@
-import { getCatalogItem } from '../../../../state/catalog';
-import { isRamp, isBridge } from '../../../../core/model/traits';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
+import { isRamp, isBridge } from '../../../../core/model/catalog/traits';
 import * as THREE from 'three';
-import type { GridState, MacroCoord, PlacedObject, Rotation } from '../../../../core/model/types';
-import type { GhostBlock, GhostCell, GhostPrior, GhostGround, GhostRequest, PlacementGhost, PlacementPaint } from '../../../../tools/pointer/runtime';
-import { edgeInsideSide, ghostOutline } from '../../../shared/overlay/ghost-geometry';
-import type { TrimmedCell } from '../../../../tools/trim';
-import { DECAL_LIFT, type DecalMesh } from '../../geometry/overlay-decals';
-import { surfaceHeightAt } from '../../geometry/pick';
+import type { GridState, MacroCoord, PlacedObject } from '../../../../core/model/types';
+import type { GhostBlock, GhostCell, GhostPrior, GhostGround, GhostRequest, PlacementGhost, PlacementPaint, TrimmedCell, FlipAxes } from '../../../../tools/pointer/runtime';
+import { edgeInsideSide, GHOST_ID, ghostObject, ghostOutline } from '../../../shared/overlay/ghost-geometry';
+import { DECAL_LIFT, type DecalMesh } from '../../geometry/overlay/overlay-decals';
+import { surfaceHeightAt } from '../../geometry/terrain/pick';
 import { GROUND_SLAB_Y, cellCornerWorld, surfaceY, waterSurfaceY } from '../../geometry/coords';
 import { PLACEMENT_GRID } from '../../../../core/game/profile';
 import { emptyMesh, quad } from '../../geometry/mesh-emit';
@@ -14,8 +13,8 @@ import { zoneColor } from '../../draw/palette';
 import type { MeshData, ArchetypeKey } from '../../geometry/types';
 import { boundaryEdges, spanMembership, type EdgeSegment } from '../../../../core/grid/cell-spans';
 import type { GridId } from '../../../../core/grid/grids';
-import { objectInstance } from '../../geometry/object-meshes';
-import { joinPreviewOf, type JoinPreview } from '../../../../state/fence-joins';
+import { objectInstance } from '../../geometry/objects/object-meshes';
+import { joinPreviewOf, type JoinPreview } from '../../../../state/objects/fence-joins';
 import { groupModelGeometry } from '../../models/build-model';
 import { loadModels, missingModels } from '../../models/registry';
 import { archetypeGeometry } from '../../models/object-archetypes';
@@ -23,17 +22,16 @@ import type { OverlayHost3D } from './host';
 import { toGeometry, toPlainGeometry } from '../../draw/mesh-upload';
 import { GHOST_LOOK, GHOST_LOSS, ghostTint } from '../../../shared/viewport/view-constants';
 import { scratchWithTerrain } from '../../../../core/model/grid-model';
-import { buildCellBlocks } from '../../geometry/terrain-geometry';
+import { buildCellBlocks } from '../../geometry/terrain/terrain-geometry';
 import { animConfig } from '../../../shared/motion/anim-config';
 import { flipScale, groupEase } from '../../../shared/motion/group-arc';
-import type { FlipAxes } from '../../../../tools/objects';
 import { isMotionReduced } from '../../../../platform/channels/motion-state';
-import { ribbonStrips } from '../../geometry/ink-path';
+import { ribbonStrips } from '../../geometry/overlay/ink-path';
 import { RoadSurfaces3D } from '../road-surfaces';
 import { RoadGhostFrame } from '../../../shared/road/region-cache';
-import { clipMeshToRects, type GroundRect } from '../../geometry/mesh-clip';
-import type { RoadLookup } from '../../../../core/model/road-lookup';
-import { roadLookup } from '../../../../state/object-index';
+import { clipMeshToRects, type GroundRect } from '../../geometry/overlay/mesh-clip';
+import type { RoadLookup } from '../../../../core/domain/edge-cut/road-lookup';
+import { roadLookup } from '../../../../state/objects/object-index';
 
 /** Ghost depth and colour occupy orders 1 and 2. Ordinary decals stay at 0 so the
  *  pre-pass cannot erase them. Move previews use the solid scene instances. */
@@ -62,13 +60,6 @@ const GROUND_SLOT = BLOCK_LAYERS.length;
 /** Holds the geometry of a lay mesh that is down; never drawn, so never uploaded or disposed. */
 const NO_GEOMETRY = new THREE.BufferGeometry();
 const NO_LAYERS: ReadonlySet<number> = new Set();
-/** The id a ghost body's object takes, which no object on the map has. */
-const GHOST_ID = '__ghost__';
-
-/** A placement ghost as the object it would place, under `id`, which no object on the map has. */
-function ghostObject({ catalogId, x, y, rotation, elevation, spanLength }: PlacementGhost, id: string): PlacedObject {
-  return { id, catalogId, position: { x, y }, rotation: rotation as Rotation, elevation, spanLength };
-}
 
 /**
  * Placement ghosts: what a placement lays drawn as the real thing at the ghost's opacity (terrain

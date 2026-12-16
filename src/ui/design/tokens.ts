@@ -10,7 +10,7 @@
  */
 import type { CSSProperties } from 'react';
 import type { CommandCategory } from '../../state/keymap/registry';
-import { ZONE_COLORS } from '../../core/model/palette';
+import { ZONE_COLORS } from '../../core/game/palette';
 import { CellZone } from '../../core/game/zones';
 import { BROWN_TEXT, ERROR_RED, FRAME_INK, MAP_EDGE_ALPHA, MAP_INK, MAP_TEXT, PLATE, SURFACE_SECONDARY, TEXT_PRIMARY, TEXT_SECONDARY } from '../../assets/brand-palette';
 import { rgbaOf } from '../../core/base/color';

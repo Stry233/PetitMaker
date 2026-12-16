@@ -1,10 +1,10 @@
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import type { EditorView, ToolOverlay, ViewProjection } from '../../tools/pointer/runtime';
-import { createToolHost, HEADLESS_OVERLAY, type HostedToolContext } from '../../tools/pointer/runtime/host';
+import { createToolHost, HEADLESS_OVERLAY, type HostedToolContext } from '../../tools/pointer/manager/host';
 import type { ToolArming } from '../../state/editing/arming';
 import { ToolType } from '../../state/editing/vocabulary';
 import { REST_BLUEPRINT_UI } from '../../state/slices/blueprint';
-import { editorCurves } from '../../editor/session/tool-wiring';
+import { editorCurves } from '../../editor/live/curves';
 import { headlessViewVerbs } from './tool-manager';
 import type { MacroCoord, Rotation } from '../../core/model/types';
 import { showPlacementHover, type PlacementGhostPlan } from '../../tools/pointer/objects';

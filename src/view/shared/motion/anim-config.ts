@@ -26,6 +26,11 @@ export function easeOutCubic(t: number): number {
 }
 
 /** Ease-out quadratic: a gentler settle than the cubic. */
+/** Ease-in-out cubic: slow away, slow home, for a move from rest to rest. */
+export function easeInOut(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 export function easeOutQuad(t: number): number {
   return 1 - (1 - t) * (1 - t);
 }
@@ -83,6 +88,21 @@ export const animConfig = {
   /** How long a camera glide the view controls start (zoom and tilt steppers, fit to map) runs in
    *  each view, eased out cubic. */
   cameraGlide: { map2dMs: 220, map3dMs: 260 },
+
+  /**
+   * The 3D map's photo, play and build views (`map3d/camera/scene-views.ts`). A change of view is
+   * one eased move of the camera, longer the farther it travels over the ground; within a view
+   * the camera, the wedge that says where the character faces and the camera's push-in round a
+   * wall follow what is asked on short time constants. A hop is a change of level, a jump a
+   * crossing of water (longer by `jumpPerCellMs` a cell), a teleport the move to an aimed place;
+   * in the play view a ring widens from the standing mark for `pulseMs` on arriving.
+   */
+  sceneView: {
+    travelMs: { least: 650, perCell: 12, most: 1500 },
+    followMs: 80, headingMs: 110, armInMs: 60, armOutMs: 600,
+    hopMs: 260, jumpMs: 380, jumpPerCellMs: 40, teleportMs: 450,
+    pulseMs: 600,
+  },
 
   /** The cell grid gliding between grids (a terrain brush armed or put down under the automatic
    *  grid), eased out cubic, so the lines slide half a cell rather than jump. */

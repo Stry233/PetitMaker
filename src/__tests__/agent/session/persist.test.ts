@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { append, createLog, eventsOf, type SessionLog } from '../../../agent/core/log';
 import { timeWorked } from '../../../agent/panel';
 import { deriveView } from '../../../agent/core/view/project-view';
-import { restApproved } from '../../../agent/core/loop/job-reads';
+import { restApproved } from '../../../agent/core/loop/job/job-reads';
 import { REASONING_EXCERPT_CHARS, type SessionEvent, type SessionEventInput } from '../../../agent/core/types';
 import { loadLog, saveLog } from '../../../agent/session/persist';
 import { deserializeLog, serializeLog } from '../../../agent/session/log-codec';

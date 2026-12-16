@@ -6,10 +6,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../../../../i18n/context';
 import { layerName } from '../../../../i18n/terms/layer-name';
-import { LoadingDots } from '../../../primitives/LoadingDots';
+import { LoadingDots } from '../../../primitives/marks/LoadingDots';
 import { PLATE_INK } from '../../../design/tokens';
 import { figureCaption } from '../caption';
-import { samplePool } from '../../../../editor/editing/generate-batch';
+import { samplePool } from '../../../../editor/editing/generate/samples';
 import { islandShot, stencilShot, type StencilShotAsk } from '../../../../editor/sandbox/shots';
 import { fillKindsFor, fillLabelKey, type StencilFillKind } from '../../../shell/bars/generate/generate-shelf';
 import { GenerateShelf } from '../../../shell/bars/generate/GenerateShelf';

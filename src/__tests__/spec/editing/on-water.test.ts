@@ -5,11 +5,11 @@ import { afterAll, beforeAll, describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { TerrainType, rect, world, type SpecWorld } from '../_world';
 import { placeItem, plateau } from './_editing';
-import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
+import { __setCatalogItem, getCatalogItem } from '../../../state/catalog/catalog';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
 import type { MacroCoord, StandingSurface } from '../../../core/model/types';
-import { objectElevation } from '../../../state/object-geometry';
-import { objectInstance } from '../../../view/map3d/geometry/object-meshes';
+import { objectElevation } from '../../../state/objects/object-geometry';
+import { objectInstance } from '../../../view/map3d/geometry/objects/object-meshes';
 import { surfaceY, waterSurfaceY } from '../../../view/map3d/geometry/coords';
 import { exportJson, importCode, installInto, preview, shareCode } from '../files/_files';
 

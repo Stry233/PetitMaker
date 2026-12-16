@@ -1,8 +1,15 @@
 import type { Translate, I18nKey } from '../../../i18n/keys';
 import { providerName } from '../../../i18n/terms/providers';
 import { isRegionSplit, type KeyShape, type ProviderId, type SetupRepair } from '../../../agent/panel';
-import type { FloatMenuItem } from '../../primitives/FloatMenu';
+import type { FloatMenuItem } from '../../primitives/surface/FloatMenu';
+import type { EndpointProblem } from '../../../platform/remote/endpoint-url';
 import { PROVIDER_ROSTER } from './setup-parts';
+
+/** The refusal under the address field, by why the typed address cannot be used. */
+export const ENDPOINT_PROBLEM_NOTES: Record<EndpointProblem, I18nKey> = {
+  invalid: 'agent.setup_endpoint_invalid',
+  http: 'agent.setup_endpoint_http',
+};
 
 export interface RowFace { id: ProviderId | null; name: string; sub: string; dim: boolean }
 
@@ -92,8 +99,33 @@ export const SIGN_IN_COPY = {
   failed: 'agent.setup_sign_in_failed',
 } as const satisfies Record<string, I18nKey>;
 
-/** Provider-menu items, with compatibility hints for ambiguous keys. */
-export function rosterItems(t: Translate, shape: KeyShape, pinned: boolean, regionProvider: ProviderId | null): FloatMenuItem[] {
+/** The provider list's item for an agent outside the app; no provider has this id. */
+export const OUTSIDE_ITEM = 'outside';
+/** The protocol such an agent connects by, written the same in every language. */
+const OUTSIDE_PROTOCOL = 'MCP';
+
+/** The item for an agent outside the app, which ends the list of providers, named by its protocol as a region names its row. */
+function outsideItem(t: Translate): FloatMenuItem {
+  return { id: OUTSIDE_ITEM, label: t('agent.outside_name'), sub: OUTSIDE_PROTOCOL };
+}
+
+/** The provider row's face while an agent outside the app is chosen. */
+export function outsideFace(t: Translate): RowFace {
+  return { id: null, name: t('agent.outside_name'), sub: OUTSIDE_PROTOCOL, dim: false };
+}
+
+/** The settings' provider list: every provider, the custom endpoint, and with `outside` the item for an agent
+ *  outside the app, which `busy` holds unavailable: one job has the map at a time, and the assistant's own runs. */
+export function providerItems(t: Translate, outside: boolean, busy = false): FloatMenuItem[] {
+  return [
+    ...PROVIDER_ROSTER.map((id) => ({ id, label: providerName(id, t) })),
+    { id: 'custom', label: providerName('custom', t), separated: true },
+    ...(outside ? [{ ...outsideItem(t), disabled: busy }] : []),
+  ];
+}
+
+/** Provider-menu items, with compatibility hints for ambiguous keys; with `outside`, the item for an agent outside the app follows the custom endpoint. */
+export function rosterItems(t: Translate, shape: KeyShape, pinned: boolean, regionProvider: ProviderId | null, outside = false): FloatMenuItem[] {
   const amb = shape === 'ambiguous';
   const roster = regionProvider ? [regionProvider, ...PROVIDER_ROSTER.filter(id => id !== regionProvider)] : PROVIDER_ROSTER;
   const items: FloatMenuItem[] = roster.flatMap<FloatMenuItem>((id, index) => {
@@ -113,6 +145,7 @@ export function rosterItems(t: Translate, shape: KeyShape, pinned: boolean, regi
     separated: true,
     ...(amb ? { sub: t('agent.setup_gateway_fits') } : {}),
   });
+  if (outside) items.push(outsideItem(t));
   if (pinned) items.push({ id: 'automatic', label: t('agent.setup_detect_automatically'), separated: true });
   return items;
 }

@@ -4,8 +4,10 @@
  */
 import type { EditContext } from '../../core/commands/edit-context';
 import type { GridState } from '../../core/model/types';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
-import type { MacroBuild, MacroId, MacroOpts } from './run';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
+import type { MacroBuild } from './run';
+import type { MacroOpts } from './options';
+import type { MacroId } from './registry';
 import type { MacroPreview } from './runtime/preview';
 
 /**

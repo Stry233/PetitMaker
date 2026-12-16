@@ -5,7 +5,7 @@ import {
   reviewText, ReviewTooLong, ReviewWorkerLease, type ReviewProgress, type ReviewResult, type TextPart,
 } from '../../pipelines/moderation/text-check';
 import type { TextField } from '../../pipelines/moderation/facts';
-import { recordTextVerdict } from '../../state/text-verdicts';
+import { recordTextVerdict } from '../../state/text-check/text-verdicts';
 import { automaticTextReview } from './edition-review';
 import { reviewedTextParts } from './text-parts';
 
@@ -31,7 +31,7 @@ const approvedKeys = new Set<string>();
 /**
  * Records that the check approved `parts` on this page, for a field's check and a name given without
  * one alike: their key, so the text is not checked again as it is given on, and the verdict on each
- * planet name among them (`state/text-verdicts.ts`), by which a planet no library entry carries
+ * planet name among them (`state/text-check/text-verdicts.ts`), by which a planet no library entry carries
  * shows its name wherever it goes.
  */
 function recordApproved(parts: readonly TextPart[], key: string): void {

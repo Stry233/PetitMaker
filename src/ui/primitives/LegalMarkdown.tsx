@@ -18,7 +18,7 @@ import { font, radii } from '../design/styles';
 import { HAIRLINE, SURFACE_SECONDARY, TEXT_PRIMARY, TEXT_SECONDARY } from '../design/tokens';
 import { useReadableWeight } from '../design/scale';
 import { roleFont, roleWeight, TEXT_ROLES } from '../design/text-weight';
-import { useScrollRow } from './use-scroll-row';
+import { useScrollRow } from './scroll/use-scroll-row';
 
 const PROSE = {
   body: {

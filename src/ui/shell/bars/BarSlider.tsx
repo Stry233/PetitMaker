@@ -12,10 +12,10 @@ import { usePx } from '../../design/scale';
 import { cursors, font, UNAVAILABLE, z, radii } from '../../design/styles';
 import { useUiPreview } from '../../design/preview';
 import { BarText, Plate } from './bar-atoms';
-import { TouchReach } from '../../primitives/TouchReach';
+import { TouchReach } from '../../primitives/controls/TouchReach';
 import { useFrameZoom } from '../use-frame-zoom';
 import { PANEL_EDGE, PLATE, PLATE_INK } from '../../design/tokens';
-import { useSliderInput } from '../../primitives/use-slider-input';
+import { useSliderInput } from '../../primitives/controls/use-slider-input';
 import { visualRect } from '../../design/visual-rect';
 
 /** How far the bubble rises into place, in css px: the registry's own amplitude, since a distance

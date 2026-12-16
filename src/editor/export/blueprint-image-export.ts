@@ -9,14 +9,15 @@
 import type { MapTemplate } from '../../core/model/types';
 import type { TextField, TextPart } from '../../pipelines/moderation/facts';
 import { needsTextReview } from '../../pipelines/moderation/facts';
-import { BLUEPRINT_FILE_MAX_RECORDS, blueprintTopView, stageBlueprint, type BlueprintRecord } from '../../io/blueprint';
-import { renderBlueprintImages, shownRecords, type BlueprintImage } from '../../io/export/blueprint-image';
-import { deviceCanvasLimits } from '../../io/export/canvas-limits';
+import { BLUEPRINT_FILE_MAX_RECORDS, type BlueprintRecord } from '../../io/blueprint';
+import { blueprintTopView, staged as stageBlueprint } from '../../io/export/run/blueprint-thumbs';
+import { renderBlueprintImages, shownRecords, type BlueprintImage } from '../../io/export/run/blueprint-image';
+import { deviceCanvasLimits } from '../../io/export/large/canvas-limits';
 import { downloadBlob, exportFileName } from '../../io/export/download';
-import { pictureFileName, pictureZipRefusal, zipPictures } from '../../io/export/picture-zip';
-import { MAX_ARCHIVE_BYTES } from '../../io/save/limits';
+import { pictureFileName, pictureZipRefusal, zipPictures } from '../../io/export/run/picture-zip';
+import { MAX_ARCHIVE_BYTES } from '../../io/save/admission/limits';
 import type { BlueprintImageOptions } from '../../io/export/types';
-import { buildChecklist, type BuildChecklist } from '../../state/build-checklist';
+import { buildChecklist, type BuildChecklist } from '../../state/map/build-checklist';
 import { translate } from '../../i18n/context';
 import { loadImage } from '../../platform/async/load-image';
 import { APP_VERSION } from '../../platform/build/build-info';
@@ -29,7 +30,7 @@ import { heldWords } from '../review/held-words';
 import { reviewRaster } from '../review/map-capture';
 import type { ReviewIssue, ReviewResult } from '../review/text-review';
 import type { MapReview } from '../review/map-review';
-import { brandInfo, loadBrandLockup } from './brand';
+import { brandInfo, loadBrandLockup } from '../../io/export/run/brand';
 
 export type { BlueprintScope };
 export { openingBlueprintImageOptions, rememberBlueprintImageOptions } from '../../io/export/options-store';
@@ -158,7 +159,7 @@ export async function composeBlueprintShare(request: BlueprintShareRequest, sign
 }
 
 /** What each blueprint `which` names holds, in image order, counted as the map's build checklist counts
- *  a map (`state/build-checklist.ts`), each on an empty map of the open map's planet, which holds no
+ *  a map (`state/map/build-checklist.ts`), each on an empty map of the open map's planet, which holds no
  *  terrain or landmark of its own; none where no map is open. */
 export function blueprintChecklists(which: BlueprintScope): { id: string; name: string; list: BuildChecklist }[] {
   const template = openTemplate();

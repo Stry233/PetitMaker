@@ -7,7 +7,7 @@ import { dragObject, objectsOf, picture, placeItem, plateau, pointAt } from './_
 import { clearAllObjects } from '../../../tools/generation';
 import { candidateObject, groupBounds } from '../../../tools/objects';
 import { placeObjectCommand } from '../../../core/model/command-build';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import type { Corners, MacroCoord, PlacedObject } from '../../../core/model/types';
 
 const TREE = 'tree-apple';

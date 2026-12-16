@@ -2,8 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const review = vi.hoisted(() => ({ reviewText: vi.fn() }));
-vi.mock('../../../pipelines/moderation/text/reviewer', async (load) => ({
-  ...await load<typeof import('../../../pipelines/moderation/text/reviewer')>(),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (load) => ({
+  ...await load<typeof import('../../../pipelines/moderation/text/run/reviewer')>(),
   reviewText: review.reviewText,
 }));
 
@@ -27,8 +27,9 @@ vi.mock('../../../view/map3d/capture/stills', async (load) => ({
 import { spec } from '../../_support/spec';
 import { translateFor } from '../../../i18n/context';
 import { classifyImportFile } from '../../../io/import/kind';
-import { BLUEPRINT_FILE_FORMAT, blueprintThumbs, encodeBlueprints, type BlueprintRecord, type ThumbView } from '../../../io/blueprint';
-import { routeImport } from '../../../editor/session/import-flow';
+import { BLUEPRINT_FILE_FORMAT, encodeBlueprints, type BlueprintRecord, type ThumbView } from '../../../io/blueprint';
+import { blueprintThumbs } from '../../../io/export/run/blueprint-thumbs';
+import { routeImport } from '../../../editor/opening/import-flow';
 import {
   __setBlueprintLibrary, askBlankThumbs, blueprintFolderName, deleteBlueprintFolder, deleteBlueprints, exportBlueprints, importBlueprintFile, redrawBlankThumbs,
   saveBlueprintTo, shownBlueprint, shownBlueprints, watchUnreviewedBlueprints,
@@ -36,12 +37,12 @@ import {
 import { installPictureRenderer, type PictureCall } from '../../_support/picture-renderer';
 import { THUMB_ASPECT } from '../../../io/blueprint/facts';
 import { reviewBlueprintText } from '../../../editor/review/edition-review';
-import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/background-review';
+import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/run/background-review';
 import { useEditorStore } from '../../../state/store';
 import { blueprintEditor, open, ROAD, scene } from '../blueprints/_blueprints';
 import { world } from '../_world';
-import { readImportText } from '../../../io/import/read-blob';
-import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
+import { readImportText } from '../../../io/save/admission/read-blob';
+import { MAX_IMPORT_BYTES } from '../../../io/save/admission/limits';
 import { captureBlueprint } from '../../../tools/blueprint';
 import { TerrainType } from '../../../core/model/types';
 

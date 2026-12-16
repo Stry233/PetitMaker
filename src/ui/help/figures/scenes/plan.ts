@@ -3,7 +3,7 @@
 import type { MacroCoord } from '../../../../core/model/types';
 import { ANNOTATION_COLORS } from '../../../../config/annotation-palette';
 import { DEFAULT_TAG } from '../../../../config/annotation-tags';
-import type { NoteTag } from '../../../../core/model/annotations';
+import type { NoteTag } from '../../../../core/model/annotation/annotations';
 import { ToolType } from '../../../../state/editing/vocabulary';
 import type { ToolArming } from '../../../../state/editing/arming';
 import type { SandboxWorld } from '../../../../editor/sandbox/demo-world';

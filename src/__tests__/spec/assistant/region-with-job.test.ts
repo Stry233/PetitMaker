@@ -23,7 +23,7 @@ import type { Scripted } from '../../_support/agent/scripted-connect';
 
 vi.mock('../../../agent/providers/connect', async (real) => (await import('../../_support/agent/scripted-connect')).scriptedConnect(await real()));
 // The order's words pass the export text check before any provider reads them; here it allows all.
-vi.mock('../../../pipelines/moderation/text/reviewer', async (importOriginal) => ({
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (importOriginal) => ({
   ...await importOriginal<object>(),
   ReviewWorkerLease: class { dispose() {} },
   reviewText: async () => ({ allowed: true }),

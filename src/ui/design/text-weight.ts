@@ -146,12 +146,6 @@ export function roleWeight(role: TextRole): string {
  *  below 16 css px, so a field the reader never sees the type of still takes this. */
 export const INPUT_NO_ZOOM = TYPE_SIZES.head;
 
-/** A mark standing on the map grows and shrinks with the map rather than with the interface, so its
- *  word is drawn at this share of the mark's height (`markPx`, css px) instead of at a role. */
-export function mapMarkSize(markPx: number): number {
-  return markPx * 0.42;
-}
-
 /** A role's size in css px, for a site that sets the size alone. */
 export function roleSize(role: TextRole): TypeSize {
   return TEXT_ROLES[role].px;

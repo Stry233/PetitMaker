@@ -8,7 +8,7 @@ import { runCommand } from '../../../editor/commands/run';
 import { terrainCellsUnder } from '../../../core/grid/footprint';
 import { explorerUnfolded } from '../../../state/slices/blueprint';
 import { useEditorStore } from '../../../state/store';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { getMapTemplate } from '../../../config/maps';
 import { createDefaultRegistry } from '../../../rules';
 import { writePref } from '../../../platform/storage/prefs';
@@ -18,8 +18,8 @@ import { BLUEPRINT_NAME_MAX, encodeBlueprints, type BlueprintRecord } from '../.
 import { BLUEPRINT_MAX_SIDE } from '../../../tools/blueprint';
 
 const review = vi.hoisted(() => ({ refused: new Set<string>() }));
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async (parts: readonly { text: string }[]) => ({ allowed: !parts.some((p) => review.refused.has(p.text)) })),
 }));
 

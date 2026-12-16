@@ -18,10 +18,12 @@
  */
 import { createWorkerClient, WorkerFailure, type WorkerClient } from '../../../platform/async/worker-client';
 import type { GridState, MacroCoord, MapTemplate } from '../../../core/model/types';
-import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../../core/commands/rule-dispatcher';
 import { ruleSetOf, type RuleSetName } from '../../../rules';
 import type { GenerateConfig } from '../recipe';
-import { MacroRunnerUnavailable, type MacroBuild, type MacroId, type MacroOpts } from '../../macros/run';
+import { MacroRunnerUnavailable, type MacroBuild } from '../../macros/run';
+import type { MacroOpts } from '../../macros/options';
+import type { MacroId } from '../../macros/registry';
 import type { MacroPreview } from '../../macros/runtime/preview';
 import type { TransferPreview } from './planet-preview';
 import type { CandidateAnswers, CandidateJob, CandidateJobs, CandidateReply } from './candidate.worker';

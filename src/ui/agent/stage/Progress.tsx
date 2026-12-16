@@ -1,7 +1,7 @@
 import type { JobView } from '../../../agent/panel';
 import { useT } from '../../../i18n/context';
 import { INK, PLATE_INK } from '../../design/tokens';
-import { TapeBar } from '../parts/TapeBar';
+import { TapeBar } from './TapeBar';
 import { FIGURES, ONE_LINE, text } from '../parts/text';
 
 /** A plan with nothing done still shows this much tape. */

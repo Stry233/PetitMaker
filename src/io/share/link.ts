@@ -5,7 +5,7 @@
  * planet, 2,300 to 4,400 for a generated one and up to 6,000 for a dense hand-built one.
  */
 import { base64ToBytes, bytesToBase64 } from '../../core/base/bytes';
-import { protectedImageNotes } from '../../state/notes-attribution';
+import { protectedImageNotes } from '../../state/map/notes-attribution';
 import type { MapProvenanceSummary } from '../../core/provenance/types';
 import type { ExportableState } from '../save/exportable-state';
 import { encodeMapPayload, type ShareCodeMeta } from './codec/payload';

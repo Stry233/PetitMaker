@@ -4,7 +4,7 @@
  * `stylize-connection.ts` drives. The studio keeps its drafts, timers and status slots. */
 import { packSampleUrl, packSwatchUrl } from '../../assets/style-sample-urls';
 import { useEditorStore } from '../../state/store';
-import { takeWait, versionSrc, versionStore } from '../../state/stylize-versions';
+import { takeWait, versionSrc, versionStore } from '../live/stylize-versions';
 import { isAbortError } from '../../platform/async/abort';
 import { loadImage } from '../../platform/async/load-image';
 import { sanitizeEndpointUrl } from '../../platform/remote/endpoint-url';

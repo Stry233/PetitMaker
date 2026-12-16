@@ -9,6 +9,7 @@
     "ru": "Росток драконового дерева",
     "th": "ต้นกล้าต้นเลือดมังกร",
     "id": "Dragon Blood Sapling",
+    "vi": "Cây Huyết Rồng Non",
     "fr": "Pousse de dragonnier"
   },
   "icon": "tree-dragonblood-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {
@@ -32,7 +41,6 @@
     "stage": "sapling"
   },
   "mainColors": [
-    "green",
-    "brown"
+    "green"
   ]
 }

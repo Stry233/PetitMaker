@@ -1,0 +1,39 @@
+{
+  "id": "crop-carrot",
+  "category": "crop",
+  "name": {
+    "en": "Carrot",
+    "zh": "胡萝卜",
+    "ja": "ニンジン",
+    "ko": "당근",
+    "ru": "Морковь",
+    "th": "แครอท",
+    "id": "Wortel",
+    "fr": "Carotte",
+    "vi": "Cà Rốt"
+  },
+  "icon": "crop-carrot",
+  "iconColor": "#ef8a2a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
+  },
+  "mainColors": [
+    "green",
+    "orange"
+  ]
+}

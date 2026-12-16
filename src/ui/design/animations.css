@@ -90,8 +90,8 @@ html[data-input-mode='touch'] *::-webkit-scrollbar-thumb {
   }
 }
 
-/* Shared circular spinner (ui/primitives/Spinner.tsx — the tight-space loader; roomy
-   contexts use ui/primitives/LoadingDots). Most UI motion is component-owned
+/* Shared circular spinner (ui/primitives/marks/Spinner.tsx — the tight-space loader; roomy
+   contexts use ui/primitives/marks/LoadingDots). Most UI motion is component-owned
    (Framer Motion / Web Animations API); the exceptions are this spinner and
    the Site Log keyframes below (indefinitely-looping decor that would waste
    React renders as JS animation). */
@@ -172,7 +172,7 @@ html[data-input-mode='touch'] *::-webkit-scrollbar-thumb {
    App), the canvas rAF loops (the `motion-state` singleton), and CSS (here).
    A media query only sees the OS, so on its own it cannot express Settings →
    Motion: neither "Reduced" while the OS says no-preference, nor "Full" while
-   the OS says reduce. `ui/session/use-motion-enabled` therefore mirrors the EFFECTIVE
+   the OS says reduce. `ui/session/root/use-motion-enabled` therefore mirrors the EFFECTIVE
    preference onto <html data-reduced-motion="1|0">, and that attribute is what
    the rules below key off; the media query serves as the pre-hydration default
    and is scoped so an explicit "Full" opts out of it. */

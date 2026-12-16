@@ -1,8 +1,8 @@
 import { append, createLog, deepFreeze, eventsOf, type SessionLog } from '../core/log';
-import { isCallResolved, isJobActive } from '../core/loop/job-reads';
-import { jobEvents } from '../core/loop/job-reads';
-import { clearedWhilePending } from '../core/loop/nudges';
-import { deriveHold } from '../core/view/view-phase';
+import { isCallResolved, isJobActive } from '../core/loop/job/job-reads';
+import { jobEvents } from '../core/loop/job/job-reads';
+import { clearedWhilePending } from '../core/loop/request/nudges';
+import { deriveHold } from '../core/phase/phase-fold';
 
 /** Resuming must re-plan interrupted operations rather than replay decisions made with erased context. */
 function retirePendingCalls(log: SessionLog): void {

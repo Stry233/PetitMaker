@@ -8,18 +8,19 @@
  * with an unbuilt cell counting as the ground it stayed.
  */
 import { createDefaultRegistry } from '../../../../rules';
-import { ELEVATION_COLORS, ZONE_COLORS, WATER_COLOR } from '../../../../core/model/palette';
+import { ELEVATION_COLORS, ZONE_COLORS, WATER_COLOR } from '../../../../core/game/palette';
 import { hexStringToNumber } from '../../../../core/base/color';
 import { TerrainType, type GridState, type MacroCoord } from '../../../../core/model/types';
 import { type Stencil, type StencilWaterRole } from '../../../../tools/generation/recipe';
 import { CellZone } from '../../../../core/game/zones';
-import { sampleStencil, stencilFromPixels, type SampleOptions, type SourcePixels } from '../../../../tools/generation/stencil/stencil-sample';
-import { cropPixels } from '../../../../tools/generation/stencil/stencil-crop';
-import { layStencilColor, layStencilDecor, layStencilObjectColor, type StencilResult } from '../../../../tools/generation/stencil/stencil-generator';
-import { COVERAGE_ON, paletteToneRange, sourceToneRange, terrainPalette, type ToneRange } from '../../../../tools/generation/stencil/stencil';
+import { sampleStencil, stencilFromPixels, type SampleOptions, type SourcePixels } from '../../../../tools/generation/stencil/picture/sample';
+import { cropPixels } from '../../../../tools/generation/stencil/picture/crop';
+import { layStencilColor, layStencilDecor, layStencilObjectColor, type StencilResult } from '../../../../tools/generation/stencil/lay/generator';
+import { COVERAGE_ON } from '../../../../tools/generation/stencil/stencil';
+import { paletteToneRange, sourceToneRange, terrainPalette, type ToneRange } from '../../../../tools/generation/stencil/picture/tone';
 import { luma } from '../../../../tools/generation/stencil/color';
-import { detectFeatures, featureBudget, planFeatureMarks, FEATURE_MAX } from '../../../../tools/generation/stencil/stencil-feature';
-import { getCatalogItem } from '../../../../state/catalog';
+import { detectFeatures, featureBudget, planFeatureMarks, FEATURE_MAX } from '../../../../tools/generation/stencil/picture/feature';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { makeState } from '../../../_support/map-state';
 import { createExecutor } from '../../../../state/executor';
 

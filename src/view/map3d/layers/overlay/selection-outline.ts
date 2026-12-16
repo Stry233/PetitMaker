@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { GridState, PlacedObject } from '../../../../core/model/types';
 import { BodyOutlines3D, MOVE_ORIGIN_LOOK, outlineEase, type BodyOutlineLook } from '../body-outlines';
-import type { ContourDash } from '../../geometry/move-silhouette';
+import type { ContourDash } from '../../geometry/objects/move-silhouette';
 import { animConfig } from '../../../shared/motion/anim-config';
 import { setRingShare } from '../../../shared/overlay/selection-marks';
 import type { OverlayHost3D } from './host';

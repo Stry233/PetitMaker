@@ -11,7 +11,7 @@
  *     "group"?: { "blueprint": <id>, "name", "origin": <name> | null, "base", "w", "h", "cells" },
  *     "footprints"?: { <catalog id>: [w, h] } }
  * `at` is where the outline's top-left stood on the map it was copied from; `footprints` are the
- * members' footprints as a map file records them (`save/footprints.ts`). `group`, from version 2,
+ * members' footprints as a map file records them (`save/admission/footprints.ts`). `group`, from version 2,
  * marks a placed blueprint copied whole: its frame is `w` by `h`, `cells` are its terrain cells as a
  * blueprint file writes a body's, `base` the layer its rises stood on, and members stand relative to
  * the frame's top-left with rises over that layer.
@@ -20,13 +20,13 @@ import type { CornerTrim, Corners, MacroCoord, Rotation } from '../../core/model
 import { clampText } from '../../core/base/text';
 import { ID_MAX_LENGTH, isRecord, isValidId } from '../../core/base/guards';
 import { currentCatalogId } from '../../config/catalog/retired-ids';
-import { getCatalogItem } from '../../state/catalog';
-import type { Arrangement, CopiedGroup, CopiedMember } from '../../state/clipboard';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import type { Arrangement, CopiedGroup, CopiedMember } from '../../state/selection/clipboard';
 import { arrangementOf } from '../../tools/objects';
 import { admitBlueprintBody } from '../blueprint/codec';
-import { isValidCorners, isValidRotation } from '../save/admission';
-import { recordFootprints, standAtWrittenFootprint, writtenFootprints, type WrittenFootprints } from '../save/footprints';
-import { SPAN_MAX_LENGTH } from '../save/limits';
+import { isValidCorners, isValidRotation } from '../save/admission/admission';
+import { recordFootprints, standAtWrittenFootprint, writtenFootprints, type WrittenFootprints } from '../save/admission/footprints';
+import { SPAN_MAX_LENGTH } from '../save/admission/limits';
 import { isValidElevation } from '../../core/model/terrain-text';
 import { BLUEPRINT_NAME_MAX } from '../blueprint/facts';
 

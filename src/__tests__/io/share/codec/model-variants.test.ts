@@ -6,7 +6,7 @@ import { tokenOf, type CellFields } from '../../../../io/share/codec/grid-io';
 import { SHARE_CATALOG_ORDER } from '../../../../io/share/codec/catalog-order';
 import { getMapTemplate } from '../../../../config/maps';
 import { CellZone } from '../../../../core/game/zones';
-import { templateAnchor } from '../../../../core/model/landmarks';
+import { templateAnchor } from '../../../../core/model/planet/landmarks';
 import { wholeCellsOf } from '../../../../core/grid/footprint';
 import { rectContains } from '../../../../core/grid/rect';
 import type { SaveObject } from '../../../../io/save/format';

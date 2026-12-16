@@ -9,7 +9,8 @@
     "ru": "Длинная тумба «Солнечный свет»",
     "fr": "Console soleil",
     "th": "ตู้ไซด์บอร์ดยาวแสงอาทิตย์",
-    "id": "Sunny Sideboard"
+    "id": "Sunny Sideboard",
+    "vi": "Tủ Phụ Dài Ánh Dương"
   },
   "icon": "furniture-dawning-dew-long-sideboard-cabinet",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.71
+      "height": 0.83
     }
   ],
   "furnishing": {

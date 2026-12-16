@@ -3,7 +3,7 @@
  * view a still reproduces. Pure, so the scene camera and the captures read the same math.
  */
 import { clamp as clampN } from '../../../core/base/math';
-import type { CameraAngle } from '../../../state/view-camera';
+import type { CameraAngle, WorldPoint } from '../../../state/display/view-camera';
 
 /** Inverse of the scene camera's applyCameraAngle position math: an offset vector (camera − target) plus
  *  the scene's base distance → a CameraAngle. tx/tz are the target's offset from the scene center.
@@ -15,20 +15,6 @@ function angleFromOffset(offset: WorldPoint, baseDist: number, tx = 0, tz = 0): 
   const el = (Math.asin(clampN(dy / r, -1, 1)) * 180) / Math.PI;
   const dist = baseDist > 0 ? r / baseDist : 1;
   return { az, el, dist, tx, tz };
-}
-
-/** A world-space point — the three-free shape of THREE.Vector3, so the scene passes its camera and
- *  orbit-target vectors straight into the helpers below. */
-export interface WorldPoint { x: number; y: number; z: number }
-
-/** What a live view of a map showed in part of its canvas, for a still of exactly that part from a
- *  scene of the same map: the camera's place and the point it looked at in world terms, the canvas's
- *  width over its height, and the part as shares of the canvas's width and height from its top left. */
-export interface SeenView {
-  eye: WorldPoint;
-  target: WorldPoint;
-  aspect: number;
-  part: { x: number; y: number; w: number; h: number };
 }
 
 /** Offset from the orbit target to the camera's fly-in start pose, given its resting offset: 2.2x

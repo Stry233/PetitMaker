@@ -28,8 +28,8 @@ vi.mock('../../../../../editor/operations', async (importOriginal) => {
  * A picture kind's plan is rasterized on a real canvas, which jsdom lacks; the plan itself is proved
  * in `__tests__/tools/generation/stencil/`, and a shelf test only needs one to exist.
  */
-vi.mock('../../../../../tools/generation/stencil/stencil-plan', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../../../tools/generation/stencil/stencil-plan')>();
+vi.mock('../../../../../tools/generation/stencil/plan/plan', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../../tools/generation/stencil/plan/plan')>();
   return {
     ...actual,
     buildStencilPlan: vi.fn(async () => ({
@@ -71,22 +71,28 @@ import { clearGenerated, generateMap } from '../../../../../editor/operations/ge
 import { generateCandidate, __resetCandidateCache } from '../../../../../tools/generation/run/candidates';
 import { generateCandidate as barrelCandidate, generateMap as barrelGenerateMap } from '../../../../../editor/operations';
 import type { Candidate, Outcome } from '../../../../../editor/operations';
-import { getCatalogByCategory } from '../../../../../state/catalog';
+import { getCatalogByCategory } from '../../../../../state/catalog/catalog';
 import { createDefaultRegistry } from '../../../../../rules';
 import { useEditorStore } from '../../../../../state/store';
+import { __resetLiveMazeEnds } from '../../../../../editor/editing/maze-ends';
+
+/** The one switch that chooses the maze's ends and shows the way between them. */
+const ENDS = translateFor('en', 'generate.ends');
 import { regionOf } from '../../../../../state/editing/region';
 import { ScaleProvider } from '../../../../../ui/design/scale';
 import { GenerateShelf } from '../../../../../ui/shell/bars/generate/GenerateShelf';
-import { ModeBar } from '../../../../../ui/shell/controls/ModeBar';
-import { MazeEndpoints } from '../../../../../ui/shell/bars/generate/MazeEndpoints';
+import { ModeBar } from '../../../../../ui/shell/controls/modes/ModeBar';
+import { MazeEndpoints } from '../../../../../ui/chrome/on-map/handles/MazeEndpoints';
 import {
   CANDIDATES, SEED_DIGITS, TABS, hasCustomCard, maxElevationFor,
 } from '../../../../../ui/shell/bars/generate/generate-shelf';
 import { batchSeeds, kindConfig } from '../../../../../tools/generation/kinds';
-import { samplePool } from '../../../../../editor/editing/generate-batch';
+import { samplePool } from '../../../../../editor/editing/generate/samples';
 import { sampleName } from '../../../../../ui/shell/bars/generate/stencil-samples';
 import { APP_NAME, brandName } from '../../../../../i18n/terms/brand';
-import { makeState, placeCmd } from '../../../../_support/map-state';
+import { makeState, placeCmd, setZone } from '../../../../_support/map-state';
+import { CellZone } from '../../../../../core/game/zones';
+import { latticeField, mazeFootprint, resolveEnd } from '../../../../../tools/generation/maze';
 import { ELEVATION_MAX } from '../../../../../core/game/profile';
 import { createExecutor } from '../../../../../state/executor';
 import { ItemCategory } from '../../../../../config/catalog/categories';
@@ -200,6 +206,7 @@ function shownSeeds(): number[] {
 }
 
 beforeEach(() => {
+  __resetLiveMazeEnds();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
   useEditorStore.setState({ locale: 'en', regions: {}, selectingRegion: false });
   vi.mocked(barrelCandidate).mockClear();
@@ -313,12 +320,13 @@ describe('the maze ends', () => {
     expect(kit.state.cells[landed!.y]![landed!.x]!.terrain ?? null).toBeNull();
   });
 
-  /** The ends are opt-in; "In and out" adopts the landed pair, and only then can the way be shown. */
+  /** The ends are opt-in; choosing them adopts the landed pair and shows the way with the marks. */
   it('keeps the map clear of marks by default, and adopts the landed pair when the ends are chosen', async () => {
     const kit = installKit();
+    let drawn = 0;
     setActiveView({
       projection: { screenToPoint: () => ({ x: 0, y: 0 }), cellToScreen: () => ({ x: 0, y: 0, scale: 1 }) },
-      overlay: { flashCommit: () => {}, showPath: () => {}, clearPath: () => {} },
+      overlay: { flashCommit: () => {}, showPath: () => { drawn += 1; }, clearPath: () => {} },
     } as unknown as ActiveView);
     mount();
     fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
@@ -327,21 +335,12 @@ describe('the maze ends', () => {
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!); });
     await waitFor(() => expect(kit.executor.historyDepth()).toBe(1));
     expect(screen.queryByTestId('shell-gate-entrance'), 'no marks uninvited').toBeNull();
-    expect(
-      screen.getByRole('switch', { name: 'Show the way' }).getAttribute('aria-disabled'),
-      'the way answers for a pair nobody chose',
-    ).toBe('true');
+    expect(drawn, 'and no way').toBe(0);
 
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'In and out' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
     await waitFor(() => expect(screen.queryByTestId('shell-gate-entrance')).not.toBeNull());
-    const kinds = ['shell-gate-entrance', 'shell-gate-exit']
-      .map((id) => screen.getByTestId(id).getAttribute('data-kind'));
-    for (const kind of kinds) expect(['hole', 'target']).toContain(kind);
-    expect(
-      within(screen.getByTestId('shell-gen-strip')).getByRole('switch', { name: 'Show the way' })
-        .getAttribute('aria-disabled'),
-      'and the way can be asked for once they are',
-    ).toBeNull();
+    expect(screen.getByTestId('shell-gate-exit').getAttribute('aria-label')).toBe('Out');
+    expect(drawn, 'the same switch shows the way').toBeGreaterThan(0);
   });
 
   /** A toggle may not move the controls beside it, its own included. */
@@ -354,29 +353,30 @@ describe('the maze ends', () => {
     const shape = (): string[] => [...screen.getByTestId('shell-gen-strip').children]
       .map((c) => c.getAttribute('data-testid') ?? c.querySelector('[role="slider"]')?.getAttribute('aria-label') ?? 'spacer');
     const before = shape();
-    expect(before).toContain('shell-gen-route');
+    expect(before).toContain('shell-gen-ends');
+    expect(before, 'one switch for the ends and the way').not.toContain('shell-gen-route');
 
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'In and out' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
     expect(shape()).toEqual(before);
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'In and out' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
     expect(shape()).toEqual(before);
   });
 
-  /** An end is a recipe input (the carve grows out from the entrance), so a drop re-runs the landed
-   *  recipe with the moved pair as gates. */
+  /** An end is a recipe input (where its door opens), so a drop re-runs the landed recipe with the
+   *  moved pair as gates. */
   it('re-runs the recipe with the dropped end as an input', async () => {
     const kit = installKit();
-    // A projection that is the map's own grid, so a cell can be aimed at by name.
+    // A projection whose screen points are the map's own, so a terrain cell is aimed at by its name: its middle.
     setActiveView({
       projection: {
-        screenToPoint: (x: number, y: number) => ({ x: Math.round(x) + 0.5, y: Math.round(y) + 0.5 }),
+        screenToPoint: (x: number, y: number) => ({ x, y }),
         cellToScreen: (x: number, y: number) => ({ x, y, scale: 1 }),
       },
       overlay: { flashCommit: () => {}, showPath: () => {}, clearPath: () => {} },
     } as unknown as ActiveView);
     mount();
     fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'In and out' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
     await settle();
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!); });
     // A drop while a run is landing is refused, so the maze must be standing first.
@@ -386,7 +386,7 @@ describe('the maze ends', () => {
     const mark = () => screen.getByTestId('shell-gate-entrance');
     const was = mark().getAttribute('data-cell')!;
     const [wx, wy] = was.split(',').map(Number) as [number, number];
-    // Along the wall it stands on, far enough that the nearest place to cut is a different one.
+    // Along the wall it stands on, far enough that the nearest door is a different one.
     const onTopOrBottom = wy === 0 || wy === SIZE - 1;
     const to = onTopOrBottom ? { x: wx + 6, y: wy } : { x: wx, y: wy + 6 };
     const undoBefore = kit.executor.historyDepth();
@@ -396,7 +396,7 @@ describe('the maze ends', () => {
     const at = (type: string, c: { x: number; y: number }): MouseEvent =>
       new MouseEvent(type, { clientX: c.x, clientY: c.y, bubbles: true });
     await act(async () => {
-      fireEvent.pointerDown(mark(), { clientX: wx, clientY: wy });
+      mark().dispatchEvent(at('pointerdown', { x: wx, y: wy }));
       window.dispatchEvent(at('pointermove', to));
       window.dispatchEvent(at('pointerup', to));
     });
@@ -404,7 +404,6 @@ describe('the maze ends', () => {
     await waitFor(() => expect(screen.queryByTestId('shell-gate-entrance')).not.toBeNull());
     const now = mark().getAttribute('data-cell')!;
     expect(now).not.toBe(was);
-    expect(mark().getAttribute('data-kind')).toBe('hole');
     // The drop was a generation: one more undo entry, and the new way in is open.
     await waitFor(() => expect(kit.executor.historyDepth()).toBe(undoBefore + 1));
     const [nx, ny] = now.split(',').map(Number) as [number, number];
@@ -425,7 +424,7 @@ describe('the maze ends', () => {
     } as unknown as ActiveView);
     mount();
     fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'In and out' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
     expect(screen.queryByTestId('shell-gate-entrance')).not.toBeNull();
     expect(screen.queryByTestId('shell-gate-exit')).not.toBeNull();
     expect(kit.executor.historyDepth(), 'no run was needed to get them').toBe(0);
@@ -435,7 +434,7 @@ describe('the maze ends', () => {
    * A road's flat sweep reaches the wall beside every corridor lane, so the way cannot be paved; it is
    * drawn on the terrain grid, where the walls render, and never crosses a wall.
    */
-  it('drapes the way over the corridors when switched on, and takes it down when off', async () => {
+  it('drapes the way over the corridors with the ends chosen, and takes it down when they are not', async () => {
     const kit = installKit();
     const shown: MacroCoord[][] = [];
     let cleared = 0;
@@ -449,14 +448,12 @@ describe('the maze ends', () => {
     } as unknown as ActiveView);
     mount();
     fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'In and out' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
     await settle();
     await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!); });
     // The marks stand before any run, so only the undo stack says the run landed.
     await waitFor(() => expect(kit.executor.historyDepth()).toBeGreaterThan(0));
     await waitFor(() => expect(screen.queryByTestId('shell-gate-entrance')).not.toBeNull());
-
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'Show the way' })); });
     expect(shown.length, 'the drape went up').toBeGreaterThan(0);
     const route = shown[shown.length - 1]!;
     expect(route.length).toBeGreaterThan(1);
@@ -468,7 +465,7 @@ describe('the maze ends', () => {
     }
 
     const before = cleared;
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'Show the way' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
     expect(cleared, 'the drape came down').toBeGreaterThan(before);
   });
 
@@ -489,12 +486,101 @@ describe('the maze ends', () => {
     await waitFor(() => expect(kit.executor.historyDepth()).toBeGreaterThan(0));
 
     // The ends are a recipe setting, so the batch's pictures drop.
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'In and out' })); });
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
     await settle();
-
-    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: 'Show the way' })); });
     expect(shown.length, 'the way of the maze that is standing').toBeGreaterThan(0);
     expect(shown[shown.length - 1]!.length).toBeGreaterThan(1);
+  });
+
+  /** A drop at `steps` cells along the wall the mark stands on. */
+  const at = (type: string, c: { x: number; y: number }): MouseEvent => new MouseEvent(type, { clientX: c.x, clientY: c.y, bubbles: true });
+  const gridView = (): void => setActiveView({
+    projection: {
+      screenToPoint: (x: number, y: number) => ({ x, y }),
+      cellToScreen: (x: number, y: number) => ({ x, y, scale: 1 }),
+    },
+    overlay: { flashCommit: () => {}, showPath: () => {}, clearPath: () => {} },
+  } as unknown as ActiveView);
+  const dropAlong = (id: string, steps: number): string => {
+    const mark = screen.getByTestId(id);
+    const [x, y] = mark.getAttribute('data-cell')!.split(',').map(Number) as [number, number];
+    const to = y === 0 || y === SIZE - 1 ? { x: x + steps, y } : { x, y: y + steps };
+    mark.dispatchEvent(at('pointerdown', { x, y }));
+    window.dispatchEvent(at('pointermove', to));
+    window.dispatchEvent(at('pointerup', to));
+    return `${to.x},${to.y}`;
+  };
+  const landedOnce = async (kit: EditContext, depth: number): Promise<void> => {
+    await waitFor(() => expect(kit.executor.historyDepth()).toBe(depth));
+    await waitFor(() => expect(screen.queryByTestId('shell-gate-entrance')).not.toBeNull());
+    await settle();
+  };
+
+  it('lays the standing maze again on every drop, one after another', async () => {
+    const kit = installKit();
+    gridView();
+    mount();
+    fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!); });
+    await landedOnce(kit, 1);
+    await act(async () => { dropAlong('shell-gate-entrance', 6); });
+    await landedOnce(kit, 2);
+    await act(async () => { dropAlong('shell-gate-exit', 6); });
+    await landedOnce(kit, 3);
+  });
+
+  it('lays the standing maze again on a drop after the ends were chosen over it', async () => {
+    const kit = installKit();
+    gridView();
+    mount();
+    fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!); });
+    await waitFor(() => expect(kit.executor.historyDepth()).toBe(1));
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
+    await landedOnce(kit, 1);
+    await act(async () => { dropAlong('shell-gate-entrance', 6); });
+    await landedOnce(kit, 2);
+  });
+
+  it('lays a drop made while the maze is landing once it is down, with the pair dropped last', async () => {
+    const kit = installKit();
+    gridView();
+    mount();
+    fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!); });
+    await landedOnce(kit, 1);
+    // The second drop comes while the first one's run is still on its way.
+    await act(async () => { dropAlong('shell-gate-entrance', 6); dropAlong('shell-gate-exit', 6); });
+    await landedOnce(kit, 3);
+    const exit = screen.getByTestId('shell-gate-exit').getAttribute('data-cell')!;
+    const [ex, ey] = exit.split(',').map(Number) as [number, number];
+    expect(kit.state.cells[ey]![ex]!.terrain ?? null, 'the maze opened where the exit was dropped').toBeNull();
+  });
+
+  it('keeps the switch and both marks when the shelf closes and opens again on the same map', async () => {
+    const kit = installKit();
+    gridView();
+    const first = mount();
+    fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!); });
+    await landedOnce(kit, 1);
+    await act(async () => { dropAlong('shell-gate-entrance', 6); });
+    await landedOnce(kit, 2);
+    const marks = (): string[] => ['shell-gate-entrance', 'shell-gate-exit'].map((id) => screen.getByTestId(id).getAttribute('data-cell')!);
+    const before = marks();
+    first.unmount();
+    mount();
+    fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
+    await waitFor(() => expect(screen.queryByTestId('shell-gate-entrance')).not.toBeNull());
+    expect(screen.getByRole('switch', { name: ENDS }).getAttribute('aria-checked')).toBe('true');
+    expect(marks()).toEqual(before);
   });
 });
 
@@ -1395,5 +1481,113 @@ describe('the shelf under reduced motion', () => {
     await waitFor(() => expect(pictured()).toBe(CANDIDATES));
     expect(screen.getByRole('tab', { name: 'Maze' }).getAttribute('aria-selected')).toBe('true');
     expect(failed.mock.calls.map((call) => String(call[0]))).toEqual([]);
+  });
+});
+
+describe('the maze marks keep their roles', () => {
+  /** A projection whose screen points are the map's own, so a terrain cell is aimed at by its name: its middle. */
+  const gridView = (): void => setActiveView({
+    projection: {
+      screenToPoint: (x: number, y: number) => ({ x, y }),
+      cellToScreen: (x: number, y: number) => ({ x, y, scale: 1 }),
+    },
+    overlay: { flashCommit: () => {}, showPath: () => {}, clearPath: () => {} },
+  } as unknown as ActiveView);
+  const at = (type: string, c: MacroCoord): MouseEvent => new MouseEvent(type, { clientX: c.x, clientY: c.y, bubbles: true });
+  const cellOf = (id: string): MacroCoord => {
+    const [x, y] = screen.getByTestId(id).getAttribute('data-cell')!.split(',').map(Number) as [number, number];
+    return { x, y };
+  };
+  const lattice = (state: GridState) => latticeField(state, mazeFootprint(state, null, 1)!, null);
+
+  async function standingMaze(prepare?: (state: GridState) => void): Promise<EditContext> {
+    const kit = installKit();
+    prepare?.(kit.state);
+    gridView();
+    mount();
+    fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
+    await settle();
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /^Recipe/ })[0]!); });
+    await waitFor(() => expect(kit.executor.historyDepth()).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.queryByTestId('shell-gate-entrance')).not.toBeNull());
+    return kit;
+  }
+
+  async function drop(id: string, to: MacroCoord, kit: EditContext): Promise<void> {
+    const from = cellOf(id);
+    const before = kit.executor.historyDepth();
+    await act(async () => {
+      screen.getByTestId(id).dispatchEvent(at('pointerdown', from));
+      window.dispatchEvent(at('pointermove', to));
+      window.dispatchEvent(at('pointerup', to));
+    });
+    await waitFor(() => expect(kit.executor.historyDepth()).toBe(before + 1));
+  }
+
+  it('labels the entrance In and the exit Out wherever they stand', async () => {
+    const kit = await standingMaze();
+    await drop('shell-gate-exit', { x: 20, y: 20 }, kit);
+    expect(screen.getByRole('button', { name: 'Out' })).toBe(screen.getByTestId('shell-gate-exit'));
+    expect(screen.getByRole('button', { name: 'In' })).toBe(screen.getByTestId('shell-gate-entrance'));
+  });
+
+  it('keeps a mark on the cell it was dropped on once the run lands', async () => {
+    const kit = await standingMaze();
+    const want = resolveEnd(lattice(kit.state), { x: SIZE + 4, y: 11 })!.cell;
+    await drop('shell-gate-entrance', { x: SIZE + 4, y: 11 }, kit);
+    expect(cellOf('shell-gate-entrance')).toEqual(want);
+  });
+
+  it('drops a mark grabbed by its card on the cell under its point, not under the hand', async () => {
+    const kit = await standingMaze();
+    const from = cellOf('shell-gate-entrance');
+    const to = { x: SIZE + 4, y: 11 };
+    const want = resolveEnd(lattice(kit.state), to)!.cell;
+    const lift = 30;
+    const before = kit.executor.historyDepth();
+    await act(async () => {
+      screen.getByTestId('shell-gate-entrance').dispatchEvent(at('pointerdown', { x: from.x, y: from.y - lift }));
+      window.dispatchEvent(at('pointermove', { x: to.x, y: to.y - lift }));
+      window.dispatchEvent(at('pointerup', { x: to.x, y: to.y - lift }));
+    });
+    await waitFor(() => expect(kit.executor.historyDepth()).toBe(before + 1));
+    expect(cellOf('shell-gate-entrance')).toEqual(want);
+  });
+
+  it('shows where a mark will land while it is dragged', async () => {
+    const kit = await standingMaze();
+    const was = cellOf('shell-gate-entrance');
+    const to = { x: 17, y: 4 };
+    await act(async () => {
+      screen.getByTestId('shell-gate-entrance').dispatchEvent(at('pointerdown', was));
+      window.dispatchEvent(at('pointermove', to));
+    });
+    expect(cellOf('shell-gate-ghost')).toEqual(resolveEnd(lattice(kit.state), to)!.cell);
+    expect(cellOf('shell-gate-entrance'), 'the mark itself stays until the drop').toEqual(was);
+    await act(async () => { window.dispatchEvent(at('pointerup', to)); });
+  });
+
+  it('says the entrance and exit are not connected when no corridor joins them', async () => {
+    const kit = await standingMaze((state) => { for (let x = 0; x < SIZE; x++) setZone(state, x, 20, CellZone.Beach); });
+    const heard: string[] = [];
+    const stop = setToastPresenter((text) => heard.push(text));
+    try {
+      await drop('shell-gate-entrance', { x: 11, y: -3 }, kit);
+      await drop('shell-gate-exit', { x: 11, y: SIZE + 3 }, kit);
+      await waitFor(() => expect(heard).toContain(translateFor('en', 'generate.way_none')));
+    } finally { stop(); }
+  });
+
+  it('shows the first marks on their doors before any run', async () => {
+    const kit = installKit();
+    for (let y = 10; y <= 30; y++) for (let x = 0; x < 8; x++) setZone(kit.state, x, y, CellZone.Beach);
+    gridView();
+    mount();
+    fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
+    await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
+    const shown = cellOf('shell-gate-entrance');
+    expect(resolveEnd(lattice(kit.state), shown)!.cell).toEqual(shown);
+    expect(kit.state.cells[shown.y]![shown.x]!.zone).toBe(CellZone.Grass);
   });
 });

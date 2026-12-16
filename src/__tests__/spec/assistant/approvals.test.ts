@@ -9,11 +9,11 @@ import { createExecutor } from '../../../agent/exec/executor';
 import { wireSchemas } from '../../../agent/tools';
 import { createScriptedAdapter, type ScriptedTurn } from '../../_support/agent/scripted-adapter';
 import { append, createLog, eventsOf, type SessionLog } from '../../../agent/core/log';
-import { answerGate, pendingGate, type Oversight } from '../../../agent/core/loop/gates';
+import { answerGate, pendingGate } from '../../../agent/core/loop/input/gates';
 import { runJob } from '../../../agent/core/loop/loop';
 import { deriveView } from '../../../agent/core/view/project-view';
-import { planDeclined, planRequired } from '../../../agent/core/loop/nudges';
-import type { SessionEvent } from '../../../agent/core/types';
+import { planDeclined, planRequired } from '../../../agent/core/loop/request/nudges';
+import type { SessionEvent, Oversight } from '../../../agent/core/types';
 
 const s = () => useEditorStore.getState();
 

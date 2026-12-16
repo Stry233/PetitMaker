@@ -4,20 +4,20 @@
  * the one under the pointer in yellow. A window, mounted by `Windows` outside the frame's zoom.
  */
 import { useWindow } from '../use-window';
-import { useMapRevision } from '../../../session/use-map-revision';
+import { useMapRevision } from '../../../session/readings/use-map-revision';
 import { isChunkLoadEnforced } from '../../../../core/model/load';
 import { formatLoad } from '../../../../i18n/load';
 import { localeTag } from '../../../../i18n/locale-info';
-import { Switch } from '../../../primitives/Switch';
+import { Switch } from '../../../primitives/controls/Switch';
 import { useRef } from 'react';
 import { useLocale, useT } from '../../../../i18n/context';
-import { allChunkLoads, getMapStats } from '../../../../state/map-stats';
+import { allChunkLoads, getMapStats } from '../../../../state/map/map-stats';
 import { useEditorStore } from '../../../../state/store';
 import { pressCommand } from '../../../../editor/commands/run';
-import { ModalShell } from '../../../primitives/ModalShell';
-import { helpTargetAttr } from '../../../session/help-targets';
-import { useScrollRow } from '../../../primitives/use-scroll-row';
-import { WindowBody, WindowHeader, windowColumn, windowFrame } from '../../../primitives/Window';
+import { ModalShell } from '../../../primitives/window/ModalShell';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
+import { useScrollRow } from '../../../primitives/scroll/use-scroll-row';
+import { WindowBody, WindowHeader, windowColumn, windowFrame } from '../../../primitives/window/Window';
 import { useSurfaceZoom } from '../../../design/scale';
 import { getPointerRegion } from '../../../../editor/session/pointer-region';
 import { CHUNK_LOAD_LIMIT } from '../../../../core/game/profile';

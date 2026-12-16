@@ -76,6 +76,25 @@ describe('what each item needs', () => {
     expect(w.place('tree-apple', at.x + 2, at.y + 2).ok).toBe(true);
   });
 
+  spec('V-PLACE-TRAIT', 'keeps a sapling a cell from a house as it keeps a tree, whichever is placed first, and takes it beside a sapling or a tree', () => {
+    const w = world();
+    const at = w.openGround(16, 12);
+    const cabin = placed(w, 'building-bamboo-cabin', at.x + 2, at.y + 2);
+    const side = cabin.position.x - 1;
+    const before = w.fingerprint();
+    expect(w.place('tree-apple-sapling', side, cabin.position.y).refusedBy).toEqual(['V-PLACE-TRAIT']);
+    expect(w.place('tree-apple-sapling', side, cabin.position.y - 1).refusedBy).toEqual(['V-PLACE-TRAIT']);
+    expect(w.place('tree-apple', side, cabin.position.y).refusedBy).toEqual(['V-PLACE-TRAIT']);
+    expect(w.fingerprint()).toBe(before);
+    const sapling = placed(w, 'tree-apple-sapling', side - 1, cabin.position.y);
+    expect(w.place('tree-fir-sapling', sapling.position.x - 1, sapling.position.y).ok).toBe(true);
+    expect(w.place('tree-apple', sapling.position.x, sapling.position.y + 1).ok).toBe(true);
+    const lone = placed(w, 'tree-ginkgo-sapling', at.x + 12, at.y + 2);
+    const held = w.fingerprint();
+    expect(w.place('building-forest-cabin', lone.position.x + 1, lone.position.y).refusedBy).toEqual(['V-PLACE-TRAIT']);
+    expect(w.fingerprint()).toBe(held);
+  });
+
   spec('V-PLACE-TRAIT', 'refuses a tree on a half cell and takes a ramp there', () => {
     const w = world();
     const at = w.openGround(6, 9);
@@ -167,7 +186,7 @@ describe('a house door', () => {
   spec('V-PLACE-DOOR', 'refuses turning a house to face higher ground', () => {
     const w = world();
     const at = w.openGround(5, 5, 4);
-    // A quarter turn faces the door to -x (`state/object-geometry.ts:doorOf`).
+    // A quarter turn faces the door to -x (`state/objects/object-geometry.ts:doorOf`).
     build(w, [[{ x: at.x - 2, y: at.y + 2 }], M, 1]);
     const house = placed(w, HOUSE, at.x, at.y);
     const before = w.fingerprint();

@@ -1,7 +1,7 @@
 /**
- * The edition profile: what this build can do and the copy it speaks with.
+ * The edition profile: what this build can do.
  *
- * Interface code asks a capability or reads a copy variant here, and a record that only some
+ * Interface code asks a capability here (its copy variants are `i18n/terms/edition-copy.ts`), and a record that only some
  * editions offer carries `lite` or `needs` (see `EditionVariant`), so no surface tests the edition,
  * the Lite host or the web host by id. `IS_LITE` itself is read by the version identity, the brand name and the
  * 3D scene's frame budget; the renderers' quality tuning reads `USES_LIGHT_PICTURE`.
@@ -25,6 +25,9 @@ export const SUPPORTS_CLIPBOARD = !IS_LITE;
 export const SUPPORTS_EXTERNAL_LINKS = !IS_LITE;
 export const SUPPORTS_WORKERS = !IS_LITE;
 export const SUPPORTS_FULLSCREEN = !IS_LITE;
+/** Taking the pointer so the mouse looks round without a button held (`input/pointer-lock.ts`); a
+ *  host's container is driven by touch and grants no pointer lock. */
+export const SUPPORTS_POINTER_LOCK = !IS_LITE;
 /** Whether the page is served from its deployment's own site; a web host's package is served from the
  *  host's origin. */
 export const ON_OWN_SITE = !WEB_HOST;
@@ -33,6 +36,9 @@ export const SUPPORTS_APP_INSTALL = !IS_LITE && ON_OWN_SITE;
 /** Signing in with an assistant provider in place of pasting a key: the provider returns to the site's
  *  own address, and the mainland exchange is the site's own function. */
 export const SUPPORTS_SIGN_IN = SUPPORTS_ASSISTANT && ON_OWN_SITE;
+/** An agent host on the user's machine working the open map through the local program: the program answers only the
+ *  site's own origins, which a host's package is not served from. */
+export const SUPPORTS_OUTSIDE_AGENT = SUPPORTS_ASSISTANT && ON_OWN_SITE;
 /** Advising a visitor in an app's built-in view or an older engine to open the site in another browser;
  *  a host's container is the browser its package is built for. */
 export const ADVISES_OTHER_BROWSER = ON_OWN_SITE;
@@ -69,31 +75,11 @@ export const SUPPORTS_CSS_MIN = !IS_LITE;
 /** The export window's segmented options wrap their labels, which run longer in the offline copy. */
 export const WRAPS_EXPORT_OPTION_LABELS = IS_LITE;
 
-/** The Lite hint about keeping a map: only a host that reads a picture back may promise that the
- *  picture reopens the map. Records name it in their Lite variant, so both editions carry it. */
-const LITE_SAVE_HINT = SUPPORTS_PICTURE_IMPORT ? 'lite.save_hint' : 'lite.save_hint_device';
-
-/** The copy that differs between editions, as i18n keys. Null where the edition shows none. */
-export const EDITION_COPY = IS_LITE ? {
-  badge: 'lite.badge',
-  exportResponsibility: 'lite.responsibility',
-  importPick: 'lite.import_pick',
-  importNote: 'lite.import_hint',
-  saveHint: LITE_SAVE_HINT,
-  teamOrder: null,
-} as const : {
-  badge: null,
-  exportResponsibility: 'export.notice.responsibility',
-  importPick: null,
-  importNote: 'import.note',
-  saveHint: LITE_SAVE_HINT,
-  teamOrder: 'about.team_order',
-} as const;
-
 /** What a record may need from the build: it is offered only where the capability holds. */
 const NEEDS = {
   appInstall: SUPPORTS_APP_INSTALL,
   signIn: SUPPORTS_SIGN_IN,
+  outsideAgent: SUPPORTS_OUTSIDE_AGENT,
   pictureImport: SUPPORTS_PICTURE_IMPORT,
   letterGeneration: SUPPORTS_LETTER_GENERATION,
   pictureGeneration: SUPPORTS_PICTURE_GENERATION,

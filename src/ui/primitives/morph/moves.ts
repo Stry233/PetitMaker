@@ -1,7 +1,7 @@
 /** The animations that draw one piece from where it stood into its box: its move, a card's content
  *  carried at an even scale, and a stretched plate's corners. */
 import { effectiveZoom, visualRect, type VisualRect } from '../../design/visual-rect';
-import { offsetWithin } from '../scroll-geometry';
+import { offsetWithin } from '../scroll/scroll-geometry';
 import { clips } from './clip';
 import { drawn, type Origin } from './geometry';
 import { isStandIn } from './vocabulary';

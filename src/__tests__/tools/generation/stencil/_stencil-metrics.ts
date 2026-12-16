@@ -8,9 +8,10 @@
  */
 import { createDefaultRegistry } from '../../../../rules';
 import { createGrid } from '../../../../core/model/grid-model';
-import { finishGlyph } from '../../../../tools/generation/stencil/stencil-stroke';
-import { glyphExtent, strokeShare } from '../../../../tools/generation/stencil/stencil-stem';
-import { bridgesDaylight, COVERAGE_ON, densityOf, GLYPH_LEGIBLE, separationOf, textMinBox, TOUCHED_INK } from '../../../../tools/generation/stencil/stencil';
+import { finishGlyph } from '../../../../tools/generation/stencil/glyph/stroke';
+import { glyphExtent, strokeShare } from '../../../../tools/generation/stencil/glyph/stem';
+import { COVERAGE_ON, TOUCHED_INK } from '../../../../tools/generation/stencil/stencil';
+import { bridgesDaylight, densityOf, GLYPH_LEGIBLE, separationOf, textMinBox } from '../../../../tools/generation/stencil/glyph/legibility';
 import { TerrainType, type Corners, type GridState, type MapTemplate } from '../../../../core/model/types';
 import { copyCorners } from '../../../../core/model/corners';
 import { defaultConfig, type GenerateConfig, type Stencil } from '../../../../tools/generation/recipe';
@@ -205,7 +206,7 @@ export function raggedness(m: Mask, touched?: Mask): { nubs: number; notches: nu
       if (m.on[i]) {
         if (ink === 0) isolated++;
         // A wire stroke's tip is drawing, not a bump; this reads bumps as
-        // `stencil-stroke.ts:smoothOutline` does.
+        // `glyph/stroke.ts:smoothOutline` does.
         if (ink === 1) {
           for (const [dx, dy] of EDGES) {
             const nx = x + dx, ny = y + dy;
@@ -356,7 +357,7 @@ const asStencil = (m: Mask): Stencil => ({
 
 /**
  * How much of the drawing's stroke separation the built letter keeps, and how much of its box is ink.
- * Both are the engine's own readings (`tools/generation/stencil/stencil.ts`), which the shelf refuses a
+ * Both are the engine's own readings (`tools/generation/stencil/glyph/legibility.ts`), which the shelf refuses a
  * card on; only the adaptation from a Mask lives here.
  */
 export function separation(
@@ -614,7 +615,7 @@ export interface GlyphScore {
   runsWanted: number[];
   /** The share of the letter's box that is ink. */
   density: number;
-  /** Whether the region is under the text's floor (`stencil.ts:textMinBox`); such cells are reported,
+  /** Whether the region is under the text's floor (`glyph/legibility.ts:textMinBox`); such cells are reported,
    *  not failed. */
   underFloor: boolean;
   violations: number;
@@ -669,7 +670,7 @@ export function scoreGlyph(fixture: RasterFixture, built: BuiltGlyph): GlyphScor
 export const STENCIL_THRESHOLDS = {
   raggedPerCell: 0.02,
   recall: 0.9,
-  /** The shelf's own legibility bars (`tools/generation/stencil/stencil.ts:GLYPH_LEGIBLE`). */
+  /** The shelf's own legibility bars (`tools/generation/stencil/glyph/legibility.ts:GLYPH_LEGIBLE`). */
   separation: GLYPH_LEGIBLE.separation,
   density: GLYPH_LEGIBLE.density,
   /** How far a built edge may stray from its line, in cells; above 0.5 a cell stepped out and back. */

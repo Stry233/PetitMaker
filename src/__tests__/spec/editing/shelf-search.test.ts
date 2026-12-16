@@ -6,12 +6,12 @@
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { foldedIncludes, fuzzyScore, writtenWithoutSpaces } from '../../../core/base/fuzzy';
-import { getAllItems } from '../../../state/catalog';
-import { shelfItems } from '../../../state/object-shelf-view';
+import { getAllItems } from '../../../state/catalog/catalog';
+import { shelfItems } from '../../../state/catalog/object-shelf-view';
 import { catalogSearchTerms } from '../../../i18n/terms/search-terms';
 import { translateFor } from '../../../i18n/context';
 import { LOCALES, type Locale } from '../../../core/model/locale';
-import type { FurnishingPart } from '../../../core/model/furnishing';
+import type { FurnishingPart } from '../../../core/model/catalog/furnishing';
 import type { CatalogEntry, MainColor } from '../../../config/catalog/catalog-entry';
 import { CATEGORY_BY_ID } from '../../../config/catalog/categories';
 

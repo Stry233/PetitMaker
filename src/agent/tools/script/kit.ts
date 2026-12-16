@@ -2,7 +2,7 @@
  * The script's geometry: rectangles of object cells and the arithmetic a design needs of them, so a
  * script derives every coordinate from a rectangle it named once. Pure: nothing here reads the map.
  */
-import { PLANET_MAX_CELLS } from '../../../core/model/planet';
+import { PLANET_MAX_CELLS } from '../../../core/model/planet/planet';
 
 export interface Cell { x: number; y: number }
 type Axis = 'x' | 'y';

@@ -7,11 +7,11 @@ import { world, rect, TerrainType, type SpecWorld } from '../spec/_world';
 import { BONFIRE, POST, RUG, RUNNER_RUG, lendRugTraits } from '../_support/rug';
 import { TABLE, TABLE_TOP, VASE, lendTableTraits } from '../_support/table-top';
 import { isLegalMap } from '../../rules/legality';
-import { objectElevation } from '../../state/object-geometry';
-import { tableUnder } from '../../state/table-top';
-import { objectInstance } from '../../view/map3d/geometry/object-meshes';
+import { objectElevation } from '../../state/objects/object-geometry';
+import { tableUnder } from '../../state/objects/table-top';
+import { objectInstance } from '../../view/map3d/geometry/objects/object-meshes';
 import { surfaceY } from '../../view/map3d/geometry/coords';
-import { landmarkObjects } from '../../core/model/landmarks';
+import { landmarkObjects } from '../../core/model/planet/landmarks';
 import { ToolType } from '../../state/editing/vocabulary';
 import type { MacroCoord } from '../../core/model/types';
 

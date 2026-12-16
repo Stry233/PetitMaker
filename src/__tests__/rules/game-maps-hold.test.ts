@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { GridState, ValidationError } from '../../core/model/types';
 import { placeObjectCommand } from '../../core/model/command-build';
-import { createGridState } from '../../core/model/template';
+import { createGridState } from '../../core/model/planet/template';
 import { bumpObjectsVersion } from '../../core/model/grid-model';
 import { getMapTemplate } from '../../config/maps/index';
 import { createDefaultRegistry } from '../../rules/index';

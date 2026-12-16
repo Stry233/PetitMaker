@@ -1,5 +1,5 @@
 import { useT } from '../../../../i18n/context';
-import { useTextReview } from '../../../chrome/modals/export/review/use-text-review';
+import { useTextReview } from '../../../chrome/modals/review/use-text-review';
 
 /** Only committed text enters review; editing retires the card's preview and landing authority. */
 export function useStencilReview(open: boolean, text: string | null, editing: boolean) {

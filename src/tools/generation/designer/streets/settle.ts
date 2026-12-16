@@ -5,7 +5,8 @@
 import { flatIndex, rectContains, cellKey } from '../../../../core/grid/rect';
 import { NEIGHBORS4 } from '../../../../core/grid/directions';
 import { type Board, erase, paint, restamp, skeletonLegal, stampOf } from './board';
-import { flightIsUsed, freeCorridor, streetOfFlight } from './flights';
+import { flightIsUsed, streetOfFlight } from './flight-use';
+import { freeCorridor } from './flight-build';
 import { PIECE_MIN, type RampFlight, type StreetRun } from './model';
 import { reachable, stranded } from './reach';
 

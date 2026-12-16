@@ -1,6 +1,6 @@
 import { distanceField } from '../../../core/base/fields';
 import type { CellEvidence } from './evidence';
-import { SCAN_PROFILE } from '../profile';
+import { SCAN_PROFILE } from '../model/profile';
 import { blur, sampleBilinear } from './raster';
 import weights from './shore-weights.json';
 

@@ -5,7 +5,7 @@ import { spec } from '../../_support/spec';
 import { world } from '../_world';
 import { useEditorStore } from '../../../state/store';
 import { regionOf } from '../../../state/editing/region';
-import { currentEditor } from '../../../editor/session/context';
+import { currentEditor } from '../../../editor/live/context';
 import { kindConfig } from '../../../tools/generation/kinds';
 import { getMapTemplate } from '../../../config/maps';
 import { createDefaultRegistry } from '../../../rules';

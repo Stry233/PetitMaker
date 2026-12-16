@@ -7,7 +7,7 @@ import { getIconTexture } from './icon-texture';
 import { poseSprite } from './sprite-fit';
 import { objectSpritePose } from './object-sprite';
 import { hexStringToNumber, lerpColor } from '../../../core/base/color';
-import { rampDropLayers } from '../../../core/model/traits';
+import { rampDropLayers } from '../../../core/model/catalog/traits';
 import { rampOrientation } from '../../../core/domain/terrain/ramp-span';
 import { numeralText } from './numeral-text';
 import { layerNumeral } from '../../../i18n/terms/layer-name';

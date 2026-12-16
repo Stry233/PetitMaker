@@ -9,7 +9,8 @@
     "ru": "Стопка книг «Читальный зал»",
     "fr": "Pile de livres de salle de lecture",
     "th": "กองหนังสือห้องอ่านหนังสือ",
-    "id": "Reading Room Book Stack"
+    "id": "Reading Room Book Stack",
+    "vi": "Chồng Sách Phòng Đọc"
   },
   "icon": "decoration-reading-room-book-stack",
   "width": 1,

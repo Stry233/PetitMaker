@@ -1,0 +1,35 @@
+{
+  "id": "crop-dragon-fruit",
+  "category": "crop",
+  "name": {
+    "en": "Dragon Fruit",
+    "zh": "火龙果",
+    "ja": "ドラゴンフルーツ",
+    "ko": "용과",
+    "ru": "Питахайя",
+    "th": "แก้วมังกร",
+    "id": "Buah Naga",
+    "fr": "Pitaya",
+    "vi": "Thanh Long"
+  },
+  "icon": "crop-dragon-fruit",
+  "iconColor": "#e0507a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "mainColors": [
+    "green",
+    "pink"
+  ]
+}

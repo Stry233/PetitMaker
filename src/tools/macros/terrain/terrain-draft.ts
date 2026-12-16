@@ -3,14 +3,14 @@ import { cellKey } from '../../../core/grid/rect';
 import { buildableAt } from '../../../core/model/grid-model';
 import { TerrainType, type GridState, type MacroCoord } from '../../../core/model/types';
 import { type AutoEdgeCut } from '../../../state/editing/vocabulary';
-import { getObjectIndex } from '../../../state/object-index';
-import { doorstepTerrain } from '../../../state/object-geometry';
+import { getObjectIndex } from '../../../state/objects/object-index';
+import { doorstepTerrain } from '../../../state/objects/object-geometry';
 import type { MacroContext } from '../context';
 import { isClean, isWaterAt, paint, surfaceAt, trimWithin } from './terrain';
-import { paintBleedsOffBuildable } from '../../../rules/zone-restriction';
+import { paintBleedsOffBuildable } from '../../../rules/ground/zone-restriction';
 import { BASE_SUPPORT, ELEVATION_MAX } from '../../../core/game/profile';
-import { terrainEditMeetsLock } from '../../../rules/layer-lock';
-import { objectBlocksTerrainCell } from '../../../rules/object-blocks-terrain';
+import { raiseMeetsLock } from '../../../rules/locks/layer-lock';
+import { objectBlocksTerrainCell } from '../../../rules/placement/object-blocks-terrain';
 
 interface Surface { type: TerrainType; elevation: number }
 
@@ -65,11 +65,9 @@ export class TerrainDraft {
     // Any object over the cell, a road included: a draft never carries a coating with it.
     if (objectBlocksTerrainCell(getObjectIndex(state), c.x, c.y, false)) return false;
     if (!buildableAt(state, c.x, c.y) || paintBleedsOffBuildable(state, c)) return false;
-    if (terrainEditMeetsLock(state, c, elevation)) return false;
-    // Stricter than V-LOCK-01: a raise through a locked layer between the cell's top and the target refuses too.
-    const existing = state.cells[c.y]![c.x]!.terrain?.elevation ?? 0;
-    for (let e = existing + 1; e < elevation; e++) if (state.lockedLayers.has(e)) return false;
-    return true;
+    // No stricter than the rules, which refuse the same raise at its locked layer: a draft drops
+    // the cell whole where the brush keeps the layers below the lock.
+    return !raiseMeetsLock(state, c, elevation);
   }
 
   refuse(c: MacroCoord): false { this.blocked.set(cellKey(c.x, c.y), c); return false; }

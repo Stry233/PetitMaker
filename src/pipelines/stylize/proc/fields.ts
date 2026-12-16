@@ -11,10 +11,10 @@ import { TerrainType } from '../../../core/model/types';
 import { CellZone, isOpenSeaZone, isSandZone } from '../../../core/game/zones';
 import type { GridState, PlacedObject, CatalogItem } from '../../../core/model/types';
 import { getCell } from '../../../core/model/grid-model';
-import { getCatalogItem, itemRole } from '../../../state/catalog';
-import { isCoatingItem, isCrossing, isPlantRole, isStructureRole, type CategoryRole } from '../../../core/model/traits';
+import { getCatalogItem, itemRole } from '../../../state/catalog/catalog';
+import { isCoatingItem, isCrossing, isPlantRole, isStructureRole, type CategoryRole } from '../../../core/model/catalog/traits';
 import { loadedModel } from '../../../config/catalog/models';
-import { objectElevation, objectRect } from '../../../state/object-geometry';
+import { objectElevation, objectRect } from '../../../state/objects/object-geometry';
 import { signedDistanceField } from '../../../core/base/fields';
 
 /** One placed object, resolved against its catalog entry and reduced to what a pack draws. */

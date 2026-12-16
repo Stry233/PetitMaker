@@ -12,23 +12,23 @@ import { describeToolSubject } from '../../../agent/tools/describe';
 import { ALL_COMMANDS, listCommands, runCommand } from '../../../editor/commands/run';
 import { blueprintFolderName, blueprintFolders, shownBlueprints } from '../../../editor/editing/blueprint';
 import { newMap } from '../../../editor/operations';
-import { __resetArrivals, subscribeArrival, type Arrival } from '../../../editor/session/arrival';
-import { editorPort } from '../../../editor/session/context';
-import { listPlanets } from '../../../editor/session/planet-library';
+import { __resetArrivals, subscribeArrival, type Arrival } from '../../../editor/opening/arrival';
+import { editorPort } from '../../../editor/live/context';
+import { listPlanets } from '../../../editor/planet/planet-library';
 import { translate } from '../../../i18n/context';
 import { BLUEPRINT_NAME_MAX, MY_FOLDER, type BlueprintRecord } from '../../../io/blueprint';
 import { PLANET_NAME_MAX } from '../../../io/save/planet-codec';
 import { savePlanet } from '../../../io/storage/planet-library';
 import { placeObjectCommand } from '../../../core/model/command-build';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { useEditorStore } from '../../../state/store';
 import { candidateObject } from '../../../tools/objects';
-import { holdsPlanetTerrain } from '../../../core/model/template';
+import { holdsPlanetTerrain } from '../../../core/model/planet/template';
 import { blueprintEditor } from '../blueprints/_blueprints';
 
 const review = vi.hoisted(() => ({ refused: new Set<string>(), checked: [] as string[] }));
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async (parts: readonly { text: string }[]) => {
     review.checked.push(...parts.map((p) => p.text));
     return { allowed: !parts.some((p) => review.refused.has(p.text)) };
@@ -202,6 +202,22 @@ describe('the blueprint library by command', () => {
   });
 });
 
+describe('deleting from the blueprint library by command', () => {
+  spec('BLUE-13', 'blueprints, and a folder with its blueprints, are deleted as the explorer\'s Delete deletes them; an unknown one and the player\'s own folder are not', async () => {
+    await refused('blueprints.remove', { ids: 'a, missing' });
+    await refused('blueprints.remove', { ids: '' });
+    await refused('blueprints.folder_remove', { folder: MY_FOLDER });
+    await refused('blueprints.folder_remove', { folder: 'Nowhere' });
+    expect(lib().records()).toHaveLength(4);
+    await ran('blueprints.remove', { ids: 'c' });
+    expect(order()).not.toContain('c');
+    await ran('blueprints.folder_remove', { folder: 'Docks' });
+    expect(order()).toEqual(['b']);
+    expect(blueprintFolders()).not.toContain('Docks');
+    expect(blueprintFolders()).toContain(MY_FOLDER);
+  });
+});
+
 describe('the planets and import by command', () => {
   const here = MAP_LIST[0]!;
   const other = MAP_LIST[1]!;
@@ -323,9 +339,9 @@ describe('what the assistant is offered of them', () => {
     const rows = JSON.parse(listed.content) as { id: string; effect: string }[];
     const library = rows.filter((row) => /^(blueprints|planets)\./.test(row.id));
     expect(Object.fromEntries(library.map((row) => [row.id, row.effect]))).toEqual(EFFECTS);
-    expect(ALL_COMMANDS.filter((command) => /^(blueprints|planets)\./.test(command.id) && command.effect === 'destroy').map((command) => command.id))
-      .toEqual(['planets.remove']);
-    expect(rows.map((row) => row.id)).not.toContain('planets.remove');
+    const deleting = ALL_COMMANDS.filter((command) => /^(blueprints|planets)\./.test(command.id) && command.effect === 'destroy').map((command) => command.id);
+    expect([...deleting].sort()).toEqual(['blueprints.folder_remove', 'blueprints.remove', 'planets.remove']);
+    for (const id of deleting) expect(rows.map((row) => row.id)).not.toContain(id);
     const result = await executor.execute({ callId: 'r', name: 'run_app_action', args: { id: 'blueprints.set_aside', args: { ids: 'a' } } });
     expect(result.isError).toBe(false);
     expect(blueprintFolderName(folderOf('a')!)).toBe(pendingName());

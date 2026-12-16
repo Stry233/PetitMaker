@@ -1,13 +1,12 @@
 import { blurField } from '../../../core/base/fields';
 import { median } from '../../../core/base/math';
-import { makeRng } from '../../../core/base/rng';
-import { GRASS, SAND, SEA, type PaletteSampler } from './color';
+import { GRASS, SAND, SEA } from './color';
 import { areaWeights, type CellEvidence } from './evidence';
-import { SCAN_PROFILE } from '../profile';
-import { blur, chessboardDistance, close, componentsTouching, dilate, erode, fillHoles, largestComponent } from './raster';
+import { SCAN_PROFILE } from '../model/profile';
+import { blur, chessboardDistance, close, componentsTouching, erode, fillHoles, largestComponent } from './raster';
 import { grassShift, shiftGrass, type GrassShift, type GrassShiftSettings } from './grass-shift';
 import { atCell, coastRasters, shoreLand, SHORE_MODEL, type CoastRasters, type ShoreModel } from './shore-model';
-import { mosaicRaster, nameSurfaces } from './surfaces';
+import { inlandWater, innerShare } from './inland-water';
 
 // Sea, sand and grass from the evidence. The palette is fitted per recording, since lighting and
 // exposure differ: k-means in L*a*b*, each cluster named by where it lies in the palette mosaic
@@ -27,93 +26,6 @@ import { mosaicRaster, nameSurfaces } from './surfaces';
 //   encloses, is grass. The shore rim is derived later by the planet model.
 
 const G = SCAN_PROFILE.ground;
-
-/** The recording's ground palette: cluster centres in L*a*b* and each centre's class. */
-interface Palette {
-  readonly centres: Float64Array;
-  readonly classes: Uint8Array;
-}
-
-function kmeans(samples: Float32Array, k: number, seed: number, iterations: number): { centres: Float64Array; inertia: number } {
-  const n = samples.length / 3;
-  const rng = makeRng(seed);
-  const centres = new Float64Array(k * 3);
-  const dist = new Float64Array(n).fill(Infinity);
-  const d2 = (i: number, c: number) => {
-    const dl = samples[i * 3]! - centres[c * 3]!;
-    const da = samples[i * 3 + 1]! - centres[c * 3 + 1]!;
-    const db = samples[i * 3 + 2]! - centres[c * 3 + 2]!;
-    return dl * dl + da * da + db * db;
-  };
-  // k-means++ seeding.
-  let pick = rng.int(n);
-  for (let c = 0; c < k; c++) {
-    centres.set(samples.subarray(pick * 3, pick * 3 + 3), c * 3);
-    let total = 0;
-    for (let i = 0; i < n; i++) total += dist[i] = Math.min(dist[i]!, d2(i, c));
-    if (c + 1 === k) break;
-    let t = rng.float() * total;
-    pick = n - 1;
-    for (let i = 0; i < n; i++) {
-      t -= dist[i]!;
-      if (t < 0) {
-        pick = i;
-        break;
-      }
-    }
-  }
-  const assign = new Int32Array(n).fill(-1);
-  const sums = new Float64Array(k * 3);
-  const counts = new Float64Array(k);
-  let inertia = 0;
-  for (let it = 0; it < iterations; it++) {
-    let changed = false;
-    inertia = 0;
-    sums.fill(0);
-    counts.fill(0);
-    for (let i = 0; i < n; i++) {
-      let best = 0;
-      let bd = Infinity;
-      for (let c = 0; c < k; c++) {
-        const v = d2(i, c);
-        if (v < bd) {
-          bd = v;
-          best = c;
-        }
-      }
-      inertia += bd;
-      if (assign[i] !== best) {
-        assign[i] = best;
-        changed = true;
-      }
-      counts[best]! += 1;
-      sums[best * 3]! += samples[i * 3]!;
-      sums[best * 3 + 1]! += samples[i * 3 + 1]!;
-      sums[best * 3 + 2]! += samples[i * 3 + 2]!;
-    }
-    if (!changed) break;
-    for (let c = 0; c < k; c++) {
-      if (counts[c]! > 0) for (let j = 0; j < 3; j++) centres[c * 3 + j] = sums[c * 3 + j]! / counts[c]!;
-    }
-  }
-  return { centres, inertia };
-}
-
-/** Fits the palette to a palette sampler's mosaic (`color.ts:PaletteSampler`): k-means over its
- *  samples, then each cluster named by the mosaic's structure (`surfaces.ts:nameSurfaces`);
- *  deterministic. */
-export function fitPalette(sampler: PaletteSampler): Palette {
-  const P = G.palette;
-  const samples = sampler.samples();
-  if (samples.length < P.clusters * 3) throw new Error('too few colour samples for the palette');
-  let best: { centres: Float64Array; inertia: number } | null = null;
-  for (let r = 0; r < P.restarts; r++) {
-    const run = kmeans(samples, P.clusters, P.seed + r, P.iterations);
-    if (!best || run.inertia < best.inertia) best = run;
-  }
-  const centres = best!.centres;
-  return { centres, classes: nameSurfaces(centres, mosaicRaster(centres, sampler)) };
-}
 
 /** Per-cell readings the ground decision and the landmark search share. */
 interface CellReadings {
@@ -407,75 +319,6 @@ export function readGround(evidence: CellEvidence, shore: ShoreModel = SHORE_MOD
     inferred[i] = (onGrass[i] && !(R.grass[i]! - fromWater[i]! > G.vote)) || filled[i] || (!known[i] && land[i]) ? 1 : 0;
   }
   return { cols, rows, ground, inferred, unseen, readings: R, grassShift: offset };
-}
-
-/** The water the open sea does not reach (`inlandWater`). */
-interface InlandWater {
-  /** The evidence with the water of every body at least `G.waterBody` cells across read as grass. */
-  readonly evidence: CellEvidence;
-  /** Per sample point, the sea vote `evidence` reads as grass. */
-  readonly moved: Float32Array;
-}
-
-/** Each cell's share of a sample-point plane over its inner area (`SCAN_PROFILE.evidence.inner`). */
-function innerShare(ev: CellEvidence, plane: Float32Array): Float32Array {
-  const { cols, rows } = ev.grid;
-  const s = ev.sub;
-  const width = ev.points.width;
-  const inner = areaWeights(s, SCAN_PROFILE.evidence.inner);
-  const out = new Float32Array(cols * rows);
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      let v = 0, cnt = 0;
-      for (let j = 0; j < s; j++) {
-        for (let i = 0; i < s; i++) {
-          const a = inner[i]! * inner[j]!;
-          v += a * plane[(r * s + j) * width + c * s + i]!;
-          cnt += a;
-        }
-      }
-      out[r * cols + c] = v / cnt;
-    }
-  }
-  return out;
-}
-
-/**
- * The water the open sea does not reach: seen sample points that vote sea, cut off from the
- * evidence's border by points that do not. The game draws a sand rim between grass and the sea all
- * round (`PLANET_PROFILE.shoreRadius`) and lays water only on grass, so such water is never the sea,
- * whatever its colour. A body with cells that are water over more than `waterVote` of their inner
- * area, at least `G.waterBody` cells across, is read as grass with the cells round them: a pond, or
- * grass whose lighting moves it into the sea's colours, which would otherwise take the coast inland.
- * A narrower one keeps its vote: it is as often a raised top's face drawn dark over the beach as
- * over its own grass, and the land rule reads it as before.
- */
-export function inlandWater(ev: CellEvidence): InlandWater {
-  const { width, height, sea, grass, weight } = ev.points;
-  const n = width * height;
-  const dry = new Uint8Array(n);
-  for (let p = 0; p < n; p++) dry[p] = sea[p]! > G.vote ? 0 : 1;
-  const closed = fillHoles(dry, width, height);
-  const cut = new Float32Array(n);
-  for (let p = 0; p < n; p++) if (closed[p] && !dry[p] && weight[p]! > 0) cut[p] = sea[p]!;
-  const { cols, rows } = ev.grid;
-  const s = ev.sub;
-  const share = innerShare(ev, cut);
-  const watery = new Uint8Array(cols * rows);
-  for (let i = 0; i < watery.length; i++) watery[i] = share[i]! > G.waterVote ? 1 : 0;
-  const core = erode(watery, cols, rows, (G.waterBody - 1) / 2);
-  const bodies = dilate(componentsTouching(watery, core, cols, rows, false), cols, rows, 1);
-  const moved = new Float32Array(n);
-  const openSea = sea.slice();
-  const onGrass = grass.slice();
-  for (let p = 0; p < n; p++) {
-    const x = p % width;
-    if (!cut[p] || !bodies[Math.floor((p - x) / width / s) * cols + Math.floor(x / s)]) continue;
-    moved[p] = sea[p]!;
-    onGrass[p] = grass[p]! + sea[p]!;
-    openSea[p] = 0;
-  }
-  return { evidence: { ...ev, points: { ...ev.points, sea: openSea, grass: onGrass } }, moved };
 }
 
 /** Each cell centre's signed distance in cells to the observed coast, positive on land. */

@@ -2,17 +2,17 @@
  * Canonical response-header and CSP policy for static hosts, the ESA rule set, and `index.html`.
  * Provider calls reach the network through the scheme sources below, which custom endpoints need.
  * The host renderers live in `scripts/generate-headers-core.mts`; run
- * `npx vite-node scripts/generate-headers.mts` after changing this policy or either provider registry.
+ * `npx vite-node scripts/generate-headers.mts` after changing this policy or the deployment targets.
  */
 import { DEPLOY_TARGETS } from '../src/platform/build/deploy-targets';
 
 /** Every HTTPS origin, which custom endpoints need and which covers every built-in provider host, and
- *  HTTP loopback gateways. Listing the built-in hosts beside `https:` would restrict nothing. */
+ *  every HTTP origin, since CSP cannot express the local network's address ranges. The browser blocks
+ *  a secure page's requests to http hosts as mixed content, except loopback and, where it grants local
+ *  network access, the local network. */
 export const NETWORK_SOURCES: readonly string[] = [
   'https:',
-  'http://localhost:*',
-  'http://127.0.0.1:*',
-  // CSP host sources cannot express an IPv6 literal; endpoint normalization maps ::1 to localhost.
+  'http:',
 ];
 
 export interface HeadersPolicy {

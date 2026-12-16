@@ -12,6 +12,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { MapTemplate } from '../../../core/model/types';
 import { isGrassZone } from '../../../core/game/zones';
 import { closestOrbitDistance } from './camera-pose';
+import { NEAR_AMONG } from './depth-range';
 
 export interface MapBounds {
   /** Half-extents of the map in world units (X, Z) and its max world height (Y). */
@@ -43,10 +44,9 @@ export function islandBounds(template: MapTemplate, maxY: number): MapBounds {
 
 export function makeCamera(aspect: number): THREE.PerspectiveCamera {
   // A wider FOV reads as "standing in the world" rather than a far telephoto god-view.
-  // near 0.5: depth precision scales with the near plane, and thin geometry (a flower
-  // above the ground slab) shimmers at map-viewing distances with a nearer plane; the
-  // proximity fade fully dissolves anything inside ~0.9 units, so nothing is lost.
-  const cam = new THREE.PerspectiveCamera(55, aspect, 0.5, 1500);
+  // The near plane starts where a camera among the scene keeps it; each frame moves it out as far
+  // as the view allows (`depth-range.ts`).
+  const cam = new THREE.PerspectiveCamera(55, aspect, NEAR_AMONG, 1500);
   cam.position.set(0, 6, 12);
   return cam;
 }

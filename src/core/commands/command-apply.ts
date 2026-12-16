@@ -6,14 +6,13 @@ import {
   CommandType,
   type CellSnapshot,
   type Command,
-  type GenerationMark,
   type GridState,
   type MacroCoord,
   type PlacedObject,
   type TrimCornersCommand,
 } from '../model/types';
 import type { TaintDelta } from '../provenance/tracker';
-import type { PlacedGroup } from '../model/placed-group';
+import { writeRiders, type HistoryRider, type RiderPairs } from './history-riders';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../game/profile';
 
 /**
@@ -41,32 +40,9 @@ export interface HistoryEntry {
    *  an object, and on a collapsed group as the net across it. Absent when the step touched none. */
   objectOps?: ObjectOps;
   taint?: TaintDelta;   // provenance delta for this entry; restored in lockstep with cells
-  /** The map's generation around this step, when the step changed it. Session-only: saved
-   *  histories leave it out. */
-  generation?: { before: GenerationMark; after: GenerationMark };
-  /** The map's placed groups around this step, when the step changed them (`Stroke.setGroups`).
-   *  Session-only, as `generation` is. */
-  groups?: { before: readonly PlacedGroup[]; after: readonly PlacedGroup[] };
-}
-
-/** Writes the map's placed groups, leaving the field out when there are none. */
-export function writeGroups(state: GridState, groups: readonly PlacedGroup[]): void {
-  if (groups.length > 0) state.groups = groups;
-  else delete state.groups;
-}
-
-export function readGenerationMark(state: GridState): GenerationMark {
-  return {
-    ...(state.generation ? { record: state.generation } : {}),
-    ...(state.generationScope ? { scope: state.generationScope } : {}),
-  };
-}
-
-export function writeGenerationMark(state: GridState, mark: GenerationMark): void {
-  if (mark.record) state.generation = mark.record;
-  else delete state.generation;
-  if (mark.scope) state.generationScope = mark.scope;
-  else delete state.generationScope;
+  /** Each rider's value around this step, for the riders the step changed (`history-riders.ts`).
+   *  Session-only: saved histories leave it out. */
+  riders?: RiderPairs;
 }
 
 /** The cells `cmd` names, on the grid it names them on (`commandGrid`), read before it applies: an
@@ -198,13 +174,14 @@ function replayObjects(take: PlacedObject[], put: PlacedObject[], state: GridSta
 }
 
 /**
- * Reverts a single history entry's state: restores its `before` cell snapshots and replays its
- * `objectOps` backwards. Returns the affected cell coords. The caller (executor) owns taint
- * threading and history bookkeeping around this.
+ * Reverts a single history entry's state: restores its `before` cell snapshots, replays its
+ * `objectOps` backwards and writes back what `riders` carried before it. Returns the affected cell
+ * coords. The caller (executor) owns taint threading and history bookkeeping around this.
  */
-export function revertEntryState(entry: HistoryEntry, state: GridState, eventBus: EventSink<KernelEvents>): MacroCoord[] {
-  if (entry.generation) writeGenerationMark(state, entry.generation.before);
-  if (entry.groups) writeGroups(state, entry.groups.before);
+export function revertEntryState(
+  entry: HistoryEntry, state: GridState, eventBus: EventSink<KernelEvents>, riders: readonly HistoryRider[],
+): MacroCoord[] {
+  writeRiders(entry.riders, 'before', state, riders);
   const coords: MacroCoord[] = [];
   for (const snap of entry.before) {
     setCell(state.cells, snap.coord.x, snap.coord.y, cloneCell(snap.cell));
@@ -215,11 +192,12 @@ export function revertEntryState(entry: HistoryEntry, state: GridState, eventBus
   return coords;
 }
 
-/** Re-applies a single history entry's state: restores its `after` cell snapshots and replays its
- *  `objectOps` forwards. Inverse of revertEntryState. */
-export function reapplyEntryState(entry: HistoryEntry, state: GridState, eventBus: EventSink<KernelEvents>): MacroCoord[] {
-  if (entry.generation) writeGenerationMark(state, entry.generation.after);
-  if (entry.groups) writeGroups(state, entry.groups.after);
+/** Re-applies a single history entry's state: restores its `after` cell snapshots, replays its
+ *  `objectOps` forwards and writes what `riders` carried after it. Inverse of revertEntryState. */
+export function reapplyEntryState(
+  entry: HistoryEntry, state: GridState, eventBus: EventSink<KernelEvents>, riders: readonly HistoryRider[],
+): MacroCoord[] {
+  writeRiders(entry.riders, 'after', state, riders);
   const coords: MacroCoord[] = [];
   for (const snap of entry.after) {
     setCell(state.cells, snap.coord.x, snap.coord.y, cloneCell(snap.cell));

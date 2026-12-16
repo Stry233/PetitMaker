@@ -1,5 +1,5 @@
 import { createContext, type ReactNode } from 'react';
-import { useSizeGlide } from '../../primitives/use-size-glide';
+import { useSizeGlide } from '../../primitives/motion/use-size-glide';
 
 /** How far the foot's box reaches past its content, so a control's hover and focus ring are not cut by its clip. */
 const REACH = 8;

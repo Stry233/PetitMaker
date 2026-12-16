@@ -1,8 +1,8 @@
 /** The 3D card's shots as the strip and the commands change them: the set every edit starts from is
  *  `shotsOf`, so no surface has to mount for the card to have shots. */
 import { useEditorStore } from '../../state/store';
-import type { CameraAngle } from '../../state/view-camera';
-import { MAX_SHOTS, MIN_SHOTS, addShot, deleteShot, replaceShot, shotsOf } from '../../state/shot-list';
+import type { CameraAngle } from '../../state/display/view-camera';
+import { MAX_SHOTS, MIN_SHOTS, addShot, deleteShot, replaceShot, shotsOf } from '../../view/map3d/capture/shot-list';
 
 const store = () => useEditorStore.getState();
 

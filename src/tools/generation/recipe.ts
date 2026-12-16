@@ -23,7 +23,7 @@ export type StencilSourceNature = 'flat' | 'photographic';
  *
  * It is data rather than a source, because turning a letter or a photograph into pixels needs a
  * canvas and the candidate pipeline runs in a browser-API-free worker. The shell rasterizes once and
- * passes this down; `tools/generation/stencil/stencil.ts` is everything that reads one.
+ * passes this down; `tools/generation/stencil/` is everything that reads one.
  */
 export interface Stencil {
   width: number;
@@ -79,7 +79,7 @@ export interface StencilPlan {
   /**
    * color only: how much of the picture's own tonal range is spread across the palette, 0..2 with 1
    * leaving it alone. Above 1 the window narrows and the extremes clip; below 1 it widens and the
-   * result is gentler (`tools/generation/stencil/stencil.ts:narrowRange`).
+   * result is gentler (`tools/generation/stencil/picture/tone.ts:narrowRange`).
    */
   contrast?: number;
   /** color only: what part water plays in the terrain reading. Absent is `none`. */
@@ -90,7 +90,7 @@ export interface StencilPlan {
    * real palette, since the catalogue carries dozens of hues where the terrain ramp is eight greens
    * and a blue. Sampled from the item icons on the main thread, because reading a picture's colours
    * needs a canvas and this plan crosses into a worker. The palette is the material — every flower,
-   * the flowers alone, the trees alone, or the road surfaces (`tools/generation/stencil/stencil-palette.ts`).
+   * the flowers alone, the trees alone, or the road surfaces (`tools/generation/stencil/plan/palette.ts`).
    */
   objectPalette?: readonly { catalogId: string; rgb: number }[];
   /**
@@ -267,7 +267,7 @@ function stencilPlanDigest(plan: StencilPlan): unknown {
 /** The version of what the generators lay for a recipe. One recipe on one template and catalog
  *  lays one map per version; a change that moves a generated map on purpose bumps it, together with
  *  the golden digests `generation-determinism.test.ts` holds. Not recorded in recipes or share codes. */
-export const GENERATOR_VERSION = 25;
+export const GENERATOR_VERSION = 29;
 
 /** A run's identity: every setting of `config`, with a stencil's picture folded in by content. A
  *  recipe without a picture hashes as `hashJSON(config)`. The candidate cache and the provenance a

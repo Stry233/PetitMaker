@@ -7,7 +7,7 @@ import { useReducedMotionConfig } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GridState, MapNotes } from '../../../../core/model/types';
 import type { Locale } from '../../../../core/model/locale';
-import { WATER_COLOR } from '../../../../core/model/palette';
+import { WATER_COLOR } from '../../../../core/game/palette';
 import { DEFAULT_MAP } from '../../../../config/maps';
 import { SandboxWorld } from '../../../../editor/sandbox/demo-world';
 import { finishedMap } from '../../../../editor/sandbox/shots';
@@ -16,22 +16,22 @@ import { useFigureReady } from '../figure-ready';
 import { FIGURE_LEAST, useFigureRoom } from '../figure-scale';
 import { figureCaption } from '../caption';
 import { DEFAULT_EXPORT_OPTIONS as DEFAULT_OPTIONS, DEFAULT_FOOTER, formatFooterDate, isImportable, type ExportOptions } from '../../../../io/export/facts';
-import { buildChecklist } from '../../../../state/build-checklist';
+import { buildChecklist } from '../../../../state/map/build-checklist';
 import { useEditorStore } from '../../../../state/store';
 import { useLocale, useT } from '../../../../i18n/context';
 import { searchExamples } from '../../../../editor/help/search-examples';
 import { ScaleProvider } from '../../../design/scale';
 import { SHELF_SCALE } from '../../../shell/units';
-import { StylizeEntry } from '../../../shell/edition-surfaces';
-import { RestoreShelf } from '../../../shell/bars/generate/RestoreShelf';
+import { editionSurfaces } from '../../../shell/handed-surfaces';
+import { RestoreShelf } from '../../../shell/bars/restore/RestoreShelf';
 import { GenerateCards } from '../../../shell/bars/generate/GenerateCards';
 import { CANDIDATES } from '../../../shell/bars/generate/generate-shelf';
-import { CARD, GAP } from '../../../shell/bars/shelf-card';
+import { CARD, GAP } from '../../../shell/bars/shelf/shelf-card';
 import { useGenerateRecipe } from '../../../shell/bars/generate/use-generate-recipe';
 import { useGenerateBatch } from '../../../shell/bars/generate/use-generate-batch';
-import type { StencilSample } from '../../../../editor/editing/generate-batch';
+import type { StencilSample } from '../../../../editor/editing/generate/samples';
 import { IMPORT_CARD_WIDTH } from '../../../chrome/modals/import/ImportDropZone';
-import { WINDOW_PADDING_X } from '../../../primitives/Window';
+import { WINDOW_PADDING_X } from '../../../primitives/window/Window';
 import { ImportModal } from '../../../chrome/modals/import/ImportModal';
 import { ShareWindow, type ShareSection } from '../../../chrome/modals/export/ShareWindow';
 import { ExportPreview } from '../../../chrome/modals/export/ExportPreview';
@@ -43,9 +43,9 @@ import { STUDIO_CARD, StylizeWindow } from '../../../chrome/modals/export/styliz
 import { useShareCode } from '../../../chrome/modals/export/use-share-code';
 import { ShelfOverMap } from './strips';
 import { PicturedWindow, PreviewFrame } from './PreviewFrame';
-import { bareGridState } from '../../../../core/model/template';
+import { bareGridState } from '../../../../core/model/planet/template';
 import type { TextKey } from '../../../../i18n/keys';
-import { useMapDerived } from '../../../session/use-map-derived';
+import { useMapDerived } from '../../../session/readings/use-map-derived';
 
 /** The map every figure below stands in for its subject: the visitor's own, or the default
  *  template's bare ground while it is not yet loaded. */
@@ -115,6 +115,7 @@ export function SharePreview() {
 /** The Save and share window itself, the live component posed open at one section, so a page's first
  *  picture is the whole window the button opens. */
 function ShareWindowFigure({ section, width, height, subject }: { section: ShareSection; width: number; height: number; subject?: GridState }) {
+  const { StylizeEntry } = editionSurfaces();
   return (
     <PicturedWindow width={width} height={height} below={28}>
       <ShareWindow open section={section} artStyle={<StylizeEntry />} {...(subject ? { subject } : {})} />
@@ -316,6 +317,7 @@ function useFooterSamples(options: ExportOptions): Record<string, string> {
 }
 
 export function ExportControlsPreview() {
+  const { StylizeEntry } = editionSurfaces();
   const [options, setOptions] = useState<ExportOptions>(DEFAULT_OPTIONS);
   const [notes, setNotes] = useState<MapNotes>({});
   const samples = useFooterSamples(options);
@@ -359,6 +361,7 @@ export function StylizeDirectionsPreview() {
 /* ── the appearance rows, posed open (one press past the column above) ───── */
 
 export function ExportControlsOpenPreview() {
+  const { StylizeEntry } = editionSurfaces();
   // Footer and 3D posed off so the disclosure shows its rows, not their unfolded editors: the
   // footer editor and the shot strip each have a figure of their own. The crop hangs from the
   // column's bottom, where the Appearance block lives, so the rows stay in frame whatever height

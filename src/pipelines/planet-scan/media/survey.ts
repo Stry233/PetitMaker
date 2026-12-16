@@ -1,7 +1,7 @@
 import { placeWindow, WindowSurvey, type Placement, type PictureSize, type ScanFraming } from '../frame/framing';
 import { InsetSurvey } from '../frame/hud';
-import { SCAN_PROFILE } from '../profile';
-import type { RgbaImage } from '../types';
+import { SCAN_PROFILE } from '../model/profile';
+import type { RgbaImage } from '../model/types';
 
 // The survey of a recording before its scan: a few of its pictures, drawn twice, give the game
 // window (`framing.ts:WindowSurvey`) and then, drawn where the scan reads them, the HUD's inset

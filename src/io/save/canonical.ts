@@ -1,12 +1,10 @@
-import type { CatalogItem, GridState, MapTemplate } from '../../core/model/types';
-import type { AnnotationsState } from '../../core/model/annotations';
+import type { GridState, MapTemplate } from '../../core/model/types';
+import type { AnnotationsState } from '../../core/model/annotation/annotations';
 import { saveCellsAndObjects } from './json-codec';
 import { CURRENT_VERSION, type SaveFile, type SaveObject } from './format';
-import type { RecordedFootprints } from './footprints';
-import { fnv1a32, hashJSON32 } from '../../core/base/hash';
-import { getKnownItems } from '../../state/catalog';
-import { ANCHOR_LANDMARK } from '../../core/game/profile';
-import { isCustomTemplate } from '../../core/model/planet';
+import type { RecordedFootprints } from './admission/footprints';
+import { hashJSON32 } from '../../core/base/hash';
+import { isCustomTemplate } from '../../core/model/planet/planet';
 
 // The canonical map is template + cells + objects only. Provenance and annotations use separate
 // payload fields, leaving one deterministic byte representation for map integrity checks.
@@ -64,7 +62,7 @@ function stable(c: CanonicalSave): string {
 export function canonicalBytes(c: CanonicalSave): Uint8Array { return new TextEncoder().encode(stable(c)); }
 
 /** The save file the shared save loader reads `c` and `annotations` from, recording `footprints`, the
- *  footprints `c`'s objects were written at (a decoded share code's, or `footprints.ts:recordFootprints`
+ *  footprints `c`'s objects were written at (a decoded share code's, or `admission/footprints.ts:recordFootprints`
  *  for a map made here); it shares their objects. */
 export function toSaveFile(c: CanonicalSave, annotations: AnnotationsState | undefined, footprints: RecordedFootprints | undefined): SaveFile {
   return {
@@ -84,19 +82,4 @@ export function toSaveFile(c: CanonicalSave, annotations: AnnotationsState | und
 export function templateHash(t: MapTemplate): number {
   if (!isCustomTemplate(t) && t.signature !== undefined) return t.signature;
   return hashJSON32({ id: t.id, w: t.width, h: t.height, zones: t.zones, landmarks: t.landmarks });
-}
-
-/** The items a share code may name and its catalog signature lists: every known item but the anchor
- *  landmark's, which no share code has ever carried (the template lays it). */
-export function signedCatalogItems(): CatalogItem[] {
-  return getKnownItems().filter((it) => it.id !== ANCHOR_LANDMARK?.id);
-}
-
-/** The catalog signature a share code records: each signed item's id, footprint and category. */
-export function catalogHash(): number {
-  const sig = signedCatalogItems()
-    .map((it) => `${it.id}:${it.width}x${it.height}:${it.category}`)
-    .sort()
-    .join(',');
-  return fnv1a32(sig);
 }

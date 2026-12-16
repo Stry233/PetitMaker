@@ -1,15 +1,13 @@
 import type { KernelEvents } from './events';
 import type { EventBus } from './event-bus';
 import { cloneCell, clonePlacedObject, getCell } from '../model/grid-model';
-import { cellKey } from '../grid/rect';
-import type { RuleDispatcher } from '../model/rule-dispatcher';
-import type { StrokeKernel, StrokePolicy } from '../model/stroke-policy';
-import type { Authorship, HistoryRecorder } from '../model/history-recorder';
+import type { RuleDispatcher } from './rule-dispatcher';
+import type { StrokeKernel, StrokePolicy } from './stroke-policy';
+import type { Authorship, HistoryRecorder } from './history-recorder';
 import {
   CommandType,
   type CellSnapshot,
   type Command,
-  type GenerationMark,
   type GridState,
   type MacroCoord,
   type PlacedObject,
@@ -19,7 +17,6 @@ import {
   type ValidationResult,
 } from '../model/types';
 import type { SourceContext, MapProvenanceSummary } from '../provenance/types';
-import { groupsAfterEdit, type PlacedGroup } from '../model/placed-group';
 import {
   applyCommand,
   entryCells,
@@ -27,12 +24,12 @@ import {
   reapplyEntryState,
   revertEntryState,
   touchedObjectId,
-  readGenerationMark,
-  writeGenerationMark,
-  writeGroups,
   type HistoryEntry,
   type TrimApplier,
 } from './command-apply';
+import { dropSpent, foldAsides, liveAside, settleAsides, topAside, type AsideSpan, type AsideStep, type HistoryAside } from './history-asides';
+import { inverseEntry, mergedEntry, sameAuthor } from './history-entry';
+import { withRider, type HistoryRider } from './history-riders';
 import { reportRefusal } from './refusal';
 import { holdObjectChanges, type ObjectChangeHold } from './held-object-changes';
 import { TERRAIN_GRID } from '../game/profile';
@@ -48,13 +45,14 @@ function restoredCells(coords: MacroCoord[]): CellSet[] {
 export interface ExecutorDeps {
   /** Where the kernel announces its events. */
   bus: EventBus<KernelEvents>;
+  /** The rules, and with them the repairs around each command and each commit (`RuleDispatcher.strokePolicy`). */
   rules: RuleDispatcher;
-  /** The game's repairs around each command and each commit; `NO_STROKE_POLICY` adds none. */
-  policy: StrokePolicy;
   /** Authorship of every history step, bound to the executor's map. */
   provenance: HistoryRecorder;
   /** What a corner trim does to the map; the game's is `domain/edge-cut/trim-apply.ts:applyTrim`. */
   trims: TrimApplier;
+  /** The values the history carries beside the map's cells and objects; none by default. */
+  riders?: readonly HistoryRider[];
 }
 
 /** How a stroke transaction runs its body. */
@@ -86,43 +84,10 @@ export interface Stroke {
   rollback(): void;
   /** Fold the entries above the start into one undo entry, with no validation of its own. */
   collapse(): void;
-  /** Write the map's generation, recorded on the stroke's top entry so undo and redo restore it
-   *  with the stroke. Called after `commit`; a stroke that left no entry writes it unrecorded. */
-  setGeneration(mark: GenerationMark): void;
-  /** Write the map's placed groups, recorded on the stroke's top entry as `setGeneration` records
-   *  the generation; a stroke that left no entry writes nothing. */
-  setGroups(groups: readonly PlacedGroup[]): void;
-}
-
-/**
- * Editor state the history carries beside the map (the editor's object selection): a step records
- * the value it found, and undo and redo write back the value each side of it showed. The executor
- * never looks inside a value; `undefined` is never one.
- */
-export interface HistoryAside<T = unknown> {
-  read(): T;
-  /** Show `value` again; the owner may narrow it to what the map still holds. */
-  write(value: T): void;
-  /** Whether two values show the same thing: a step whose undo or redo would show nothing new is
-   *  passed over and forgotten. */
-  same(a: T, b: T): boolean;
-}
-
-/** A change of the aside alone, standing above the first `at` map entries of its stack: `before`
- *  is what undo writes and `after` what redo writes, each refreshed as the step is crossed. */
-interface AsideStep {
-  readonly at: number;
-  readonly before: unknown;
-  readonly after: unknown;
-  /** The source the step was recorded under, kept as undo and redo carry it across. */
-  readonly source: SourceContext;
-}
-
-/** The aside around one map entry: `before` as the entry was recorded or last redone, `after` as it
- *  was last undone (`undefined` until then). */
-interface AsideSpan {
-  before: unknown;
-  after: unknown;
+  /** Write `value` through `rider`, one of the executor's own, recorded on the stroke's top entry
+   *  so undo and redo restore it with the stroke. Called after `commit`; a stroke that left no
+   *  entry writes it unrecorded. */
+  carry<T>(rider: HistoryRider<T>, value: T): void;
 }
 
 /** The history as it stood at one moment, for `CommandExecutor.returnTo`; only the executor that
@@ -142,11 +107,6 @@ export interface RefusalHold {
   discard(): void;
 }
 
-/** Whether two steps have one author: the same kind of source, the same tool and piece of work, and for a model's write the same call. */
-function sameAuthor(a: SourceContext | undefined, b: SourceContext | undefined): boolean {
-  return a === b || (a?.source === b?.source && a?.tool === b?.tool && a?.work === b?.work && a?.ai?.toolCallId === b?.ai?.toolCallId);
-}
-
 /**
  * Executes commands against GridState with two-phase validation, orchestrating validate, apply,
  * record, history and events. `command-apply.ts` holds the per-CommandType mutation and emits
@@ -155,7 +115,7 @@ function sameAuthor(a: SourceContext | undefined, b: SourceContext | undefined):
  * `execute()` runs the pre-command rules and rejects the command, state unchanged, on any error.
  * `commitStroke()` runs the post-stroke rules and undoes the stroke's commands one at a time until
  * the state satisfies them all, so undo and redo skip illegal intermediate states. The stroke policy
- * (`core/model/stroke-policy.ts`) adds the game's repairs around both. Rules are pure.
+ * (`core/commands/stroke-policy.ts`) adds the game's repairs around both. Rules are pure.
  */
 export class CommandExecutor {
   private state: GridState;
@@ -202,18 +162,21 @@ export class CommandExecutor {
   private provenance: HistoryRecorder;
   private policy: StrokePolicy;
   private trims: TrimApplier;
+  /** What the history carries beside the map's cells and objects, as `revertEntryState` on a copy needs them. */
+  readonly riders: readonly HistoryRider[];
   /** This executor as its policy sees it. */
   private kernel: StrokeKernel;
 
-  /** A policy that reads a map must answer for `state`. */
+  /** The stroke policy is the rules' own for `state` (`RuleDispatcher.strokePolicy`). */
   constructor(state: GridState, deps: ExecutorDeps) {
     this.state = state;
     this.eventBus = deps.bus;
     this.objectChanges = holdObjectChanges(deps.bus);
     this.registry = deps.rules;
-    this.policy = deps.policy;
+    this.policy = deps.rules.strokePolicy(state);
     this.provenance = deps.provenance;
     this.trims = deps.trims;
+    this.riders = deps.riders ?? [];
     this.kernel = {
       state,
       execute: (cmd) => this.execute(cmd),
@@ -361,22 +324,16 @@ export class CommandExecutor {
       },
       rollback: () => { if (!over()) this.rollbackTo(start); },
       collapse: () => { if (!over()) this.collapseHistory(start); },
-      setGeneration: (mark) => { if (!over()) this.recordGeneration(start, mark); },
-      setGroups: (groups) => { if (!over()) this.recordGroups(start, groups); },
+      carry: (rider, value) => { if (!over()) this.recordRider(start, rider as HistoryRider, value); },
     };
   }
 
-  private recordGroups(start: number, groups: readonly PlacedGroup[]): void {
+  private recordRider(start: number, rider: HistoryRider, value: unknown): void {
+    // An entry's pair is written back only through the executor's own riders.
+    if (!this.riders.includes(rider)) throw new Error(`[command-executor] history rider "${rider.key}" is not this executor's`);
     const top = this.undoStack.length > start ? this.undoStack[this.undoStack.length - 1]! : undefined;
-    if (!top) return;
-    top.groups = { before: top.groups?.before ?? this.state.groups ?? [], after: groups };
-    writeGroups(this.state, groups);
-  }
-
-  private recordGeneration(start: number, mark: GenerationMark): void {
-    const top = this.undoStack.length > start ? this.undoStack[this.undoStack.length - 1]! : undefined;
-    if (top) top.generation = { before: top.generation?.before ?? readGenerationMark(this.state), after: mark };
-    writeGenerationMark(this.state, mark);
+    if (top) top.riders = withRider(top.riders, rider.key, rider.read(this.state), value);
+    rider.write(this.state, value);
   }
 
   /** True while the policy's `afterCommand` is issuing its own commands through execute(). */
@@ -418,11 +375,12 @@ export class CommandExecutor {
     const taint = this.provenance.capture(cmd, before, after, objectOps);
 
     const entry: HistoryEntry = objectOps ? { cmd, before, after, objectOps, taint } : { cmd, before, after, taint };
-    // A member this command changed leaves its group in the same step, so undo brings it back.
-    const groups = groupsAfterEdit(this.state, touched === undefined ? [] : [touched], coords);
-    if (groups) {
-      entry.groups = { before: this.state.groups ?? [], after: groups };
-      writeGroups(this.state, groups);
+    // What a rider's value becomes by this command changes in the same step, so undo brings it back.
+    for (const rider of this.riders) {
+      const next = rider.afterEdit?.(this.state, touched === undefined ? [] : [touched], coords);
+      if (next === undefined) continue;
+      entry.riders = withRider(entry.riders, rider.key, rider.read(this.state), next);
+      rider.write(this.state, next);
     }
     this.undoStack.push(entry);
     this.sources.set(entry, this.provenance.currentSource());
@@ -496,7 +454,7 @@ export class CommandExecutor {
           if (remaining.length === 0) break;
         }
       });
-      this.settleAsides();
+      this.undoAsides = settleAsides(this.undoAsides, this.undoStack.length);
       if (affectedCoords.length > 0) {
         this.eventBus.emit('cells-changed', { cells: restoredCells(affectedCoords) });
         this.eventBus.emit('history-changed', { canUndo: this.canUndo(), canRedo: this.canRedo() });
@@ -544,7 +502,7 @@ export class CommandExecutor {
         coords.push(...this.revertEntry(this.undoStack.pop()!));
       }
     });
-    this.settleAsides();
+    this.undoAsides = settleAsides(this.undoAsides, this.undoStack.length);
     this.eventBus.emit('cells-changed', { cells: restoredCells(coords) });
     this.eventBus.emit('history-changed', { canUndo: this.canUndo(), canRedo: this.canRedo() });
   }
@@ -576,54 +534,15 @@ export class CommandExecutor {
       at += run.length;
       this.undoStack.push(run.length > 1 ? this.merged(run) : run[0]!);
     }
-    // A step beside the map stands above the folded step its place fell in.
-    if (this.undoAsides.some((step) => step.at > start)) {
-      this.undoAsides = this.undoAsides.map((step) => (step.at > start ? { ...step, at: start + begins.filter((begin) => begin < step.at).length } : step));
-    }
-    this.settleAsides();
+    this.undoAsides = foldAsides(this.undoAsides, start, begins);
+    this.undoAsides = settleAsides(this.undoAsides, this.undoStack.length);
     // The map is unchanged, so no cells-changed follows; whatever keeps the history (the autosave) hears this.
     this.emitHistoryChanged();
   }
 
   /** One entry for a run of entries recorded under one source, oldest first. */
   private merged(group: readonly HistoryEntry[]): HistoryEntry {
-    const firstBefore = new Map<string, CellSnapshot>();
-    const lastAfter = new Map<string, CellSnapshot>();
-    const added = new Map<string, PlacedObject>();
-    const removed = new Map<string, PlacedObject>();
-    const marked = group.filter((e) => e.generation);
-    const grouped = group.filter((e) => e.groups);
-    for (const entry of group) {
-      for (const s of entry.before) {
-        const k = cellKey(s.coord.x, s.coord.y);
-        if (!firstBefore.has(k)) firstBefore.set(k, s);
-      }
-      for (const s of entry.after) {
-        lastAfter.set(cellKey(s.coord.x, s.coord.y), s);
-      }
-      // Add-then-remove within the group nets out; a remove then re-add of one id (a move, a turn,
-      // an edit in place) keeps the removal, so the group is one modify of the original.
-      if (!entry.objectOps) continue;
-      for (const o of entry.objectOps.removed) {
-        if (added.has(o.id)) added.delete(o.id);
-        else removed.set(o.id, o);
-      }
-      for (const o of entry.objectOps.added) added.set(o.id, o);
-    }
-    const mergedTaint = this.provenance.mergeGroup(group.map((e) => e.taint));
-    const merged: HistoryEntry = {
-      cmd: group[group.length - 1]!.cmd,
-      before: [...firstBefore.values()],
-      after: [...lastAfter.values()],
-      objectOps: { removed: [...removed.values()], added: [...added.values()] },
-      taint: mergedTaint,
-      ...(marked.length > 0
-        ? { generation: { before: marked[0]!.generation!.before, after: marked[marked.length - 1]!.generation!.after } }
-        : {}),
-      ...(grouped.length > 0
-        ? { groups: { before: grouped[0]!.groups!.before, after: grouped[grouped.length - 1]!.groups!.after } }
-        : {}),
-    };
+    const merged = mergedEntry(group, this.provenance.mergeGroup(group.map((e) => e.taint)));
     const source = this.sources.get(group[0]!);
     if (source) this.sources.set(merged, source);
     const span = this.spans.get(group[0]!);
@@ -641,8 +560,8 @@ export class CommandExecutor {
     this.abandonStroke();
     const port = this.aside;
     let above = port?.read();
-    const dropped = this.dropSpent(this.undoAsides, this.undoStack.length, 'before', above);
-    const top = this.topAside(this.undoAsides, this.undoStack.length);
+    const dropped = dropSpent(this.aside, this.undoAsides, this.undoStack.length, 'before', above);
+    const top = topAside(this.aside, this.undoAsides, this.undoStack.length);
     if (top && port) {
       this.undoAsides.pop();
       this.redoAsides.push({ at: this.redoStack.length, before: top.before, after: above, source: top.source });
@@ -661,7 +580,8 @@ export class CommandExecutor {
     this.objectChanges.hold(() => {
       while (this.undoStack.length > 0) {
         // Aside steps between two entries one undo reverts go to redo with them, in order.
-        for (let step = this.topAside(this.undoAsides, this.undoStack.length); step; step = this.topAside(this.undoAsides, this.undoStack.length)) {
+        const next = (): AsideStep | null => topAside(this.aside, this.undoAsides, this.undoStack.length);
+        for (let step = next(); step; step = next()) {
           this.undoAsides.pop();
           this.redoAsides.push({ at: this.redoStack.length, before: step.before, after: above, source: step.source });
           above = step.before;
@@ -693,8 +613,8 @@ export class CommandExecutor {
     this.abandonStroke();
     const port = this.aside;
     let below = port?.read();
-    const dropped = this.dropSpent(this.redoAsides, this.redoStack.length, 'after', below);
-    const top = this.topAside(this.redoAsides, this.redoStack.length);
+    const dropped = dropSpent(this.aside, this.redoAsides, this.redoStack.length, 'after', below);
+    const top = topAside(this.aside, this.redoAsides, this.redoStack.length);
     if (top && port) {
       this.redoAsides.pop();
       this.undoAsides.push({ at: this.undoStack.length, before: below, after: top.after, source: top.source });
@@ -711,7 +631,8 @@ export class CommandExecutor {
     const reapplied: HistoryEntry[] = [];
     this.objectChanges.hold(() => {
       while (this.redoStack.length > 0) {
-        for (let step = this.topAside(this.redoAsides, this.redoStack.length); step; step = this.topAside(this.redoAsides, this.redoStack.length)) {
+        const next = (): AsideStep | null => topAside(this.aside, this.redoAsides, this.redoStack.length);
+        for (let step = next(); step; step = next()) {
           this.redoAsides.pop();
           this.undoAsides.push({ at: this.undoStack.length, before: below, after: step.after, source: step.source });
           below = step.after;
@@ -745,15 +666,7 @@ export class CommandExecutor {
     this.abandonStroke();
     const top = this.undoStack[this.undoStack.length - 1];
     if (!top) return false;
-    const swap = <T extends { before: unknown; after: unknown }>(d: T): T => ({ ...d, before: d.after, after: d.before });
-    const inverse: HistoryEntry = {
-      cmd: top.cmd, before: top.after, after: top.before,
-      ...(top.objectOps ? { objectOps: { added: top.objectOps.removed, removed: top.objectOps.added } } : {}),
-      // The inverse carries no ops of its own: the step's ops stay applied while the step stands.
-      ...(top.taint ? { taint: { cells: top.taint.cells.map(swap), objects: top.taint.objects.map(swap), opIds: [] } } : {}),
-      ...(top.generation ? { generation: swap(top.generation) } : {}),
-      ...(top.groups ? { groups: swap(top.groups) } : {}),
-    };
+    const inverse = inverseEntry(top);
     const coords: MacroCoord[] = [];
     this.objectChanges.hold(() => { coords.push(...this.reapplyEntry(inverse)); });
     this.undoStack.push(inverse);
@@ -817,39 +730,6 @@ export class CommandExecutor {
     this.emitHistoryChanged();
   }
 
-  /** The aside step on top of `asides` over a stack `depth` long, or null where a map entry is. */
-  private topAside(asides: AsideStep[], depth: number): AsideStep | null {
-    const top = asides[asides.length - 1];
-    return this.aside && top && top.at >= depth ? top : null;
-  }
-
-  /** Forgets the aside steps on top whose `side` already shows `now`; whether any went. */
-  private dropSpent(asides: AsideStep[], depth: number, side: 'before' | 'after', now: unknown): boolean {
-    const port = this.aside;
-    let dropped = false;
-    for (let top = this.topAside(asides, depth); port && top && port.same(top[side], now); top = this.topAside(asides, depth)) {
-      asides.pop();
-      dropped = true;
-    }
-    return dropped;
-  }
-
-  /** Whether some aside step on top of `asides` (over an empty map stack) would show something new. */
-  private liveAside(asides: AsideStep[], side: 'before' | 'after'): boolean {
-    const port = this.aside;
-    if (!port || asides.length === 0) return false;
-    const now = port.read();
-    return asides.some((step) => !port.same(step[side], now));
-  }
-
-  /** Keeps every aside step at or below the top of the map's undo stack after entries left it. */
-  private settleAsides(): void {
-    const depth = this.undoStack.length;
-    if (this.undoAsides.some((step) => step.at > depth)) {
-      this.undoAsides = this.undoAsides.map((step) => (step.at > depth ? { ...step, at: depth } : step));
-    }
-  }
-
   private clearRedo(): void {
     this.redoStack = [];
     this.redoAsides = [];
@@ -873,13 +753,13 @@ export class CommandExecutor {
   /** Reverts a history entry: taint first (lockstep), then its cell/object state via command-apply. */
   private revertEntry(entry: HistoryEntry): MacroCoord[] {
     if (entry.taint) this.provenance.revertTaint(entry.taint);
-    return revertEntryState(entry, this.state, this.objectChanges.sink);
+    return revertEntryState(entry, this.state, this.objectChanges.sink, this.riders);
   }
 
   /** Re-applies a history entry: taint first (lockstep), then its cell/object state via command-apply. */
   private reapplyEntry(entry: HistoryEntry): MacroCoord[] {
     if (entry.taint) this.provenance.reapplyTaint(entry.taint);
-    return reapplyEntryState(entry, this.state, this.objectChanges.sink);
+    return reapplyEntryState(entry, this.state, this.objectChanges.sink, this.riders);
   }
 
   /** The history as it stands now, for `returnTo`. Entries are never edited once recorded, so the
@@ -932,8 +812,8 @@ export class CommandExecutor {
   }
 
   /** Whether undo, and redo, has a step to take, an aside step that would show something new included. */
-  canUndo(): boolean { return this.undoStack.length > 0 || this.liveAside(this.undoAsides, 'before'); }
-  canRedo(): boolean { return this.redoStack.length > 0 || this.liveAside(this.redoAsides, 'after'); }
+  canUndo(): boolean { return this.undoStack.length > 0 || liveAside(this.aside, this.undoAsides, 'before'); }
+  canRedo(): boolean { return this.redoStack.length > 0 || liveAside(this.aside, this.redoAsides, 'after'); }
   /** How many map entries the undo history holds, aside steps apart: a depth to compare (whether
    *  the map was edited, a job's floor), never a stroke start. */
   historyDepth(): number { return this.undoStack.length; }

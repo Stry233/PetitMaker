@@ -11,8 +11,8 @@ import type { ScanFraming } from '../frame/framing';
 import { surveyFraming, type DrawSamples } from './survey';
 import { readVideoTrack } from './demux';
 import { FramePrep } from '../run';
-import { SCAN_PROFILE } from '../profile';
-import type { RgbaImage } from '../types';
+import { SCAN_PROFILE } from '../model/profile';
+import type { RgbaImage } from '../model/types';
 
 const { width: TW, height: TH } = SCAN_PROFILE.tile;
 

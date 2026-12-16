@@ -87,7 +87,7 @@ export const windowInset: CSSProperties = {
 /** A one-line field box's height in css px, border-box: a 26 px line, 8 px padding and a 1.5 px border on each side. */
 export const WINDOW_FIELD_BOX = 26 + 8 * 2 + 1.5 * 2;
 
-/** The text field's box on the plate (`primitives/TextField.tsx` draws it). It writes no `outline`,
+/** The text field's box on the plate (`primitives/controls/TextField.tsx` draws it). It writes no `outline`,
  *  which as an inline style would outrank the focus ring the box wears. */
 export const windowField: CSSProperties = {
   fontFamily: font.family, ...roleFont('field'), color: skin.ink, background: skin.inset,

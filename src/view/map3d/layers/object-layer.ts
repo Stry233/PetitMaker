@@ -15,16 +15,16 @@
 import * as THREE from 'three';
 import type { GridState, PlacedObject } from '../../../core/model/types';
 import type { GlQuality } from '../../../platform/device/device-quality';
-import { isCoatingItem, joinFamily } from '../../../core/model/traits';
-import { getCatalogItem } from '../../../state/catalog';
-import { getPlacedObjectSize, objectElevation } from '../../../state/object-geometry';
-import { joinNeighbourIds, type JoinPreview } from '../../../state/fence-joins';
+import { isCoatingItem, joinFamily } from '../../../core/model/catalog/traits';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { getPlacedObjectSize, objectElevation } from '../../../state/objects/object-geometry';
+import { joinNeighbourIds, type JoinPreview } from '../../../state/objects/fence-joins';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { iconArt, type IconArt } from '../../../assets/icon-urls';
 import { assertFinite } from '../geometry/finite';
 import { cellCornerWorld } from '../geometry/coords';
-import { InstanceSlots } from '../geometry/instance-slots';
-import { objectSlotIds, objectSlotInstances, slotOwner } from '../geometry/object-meshes';
+import { InstanceSlots } from '../geometry/objects/instance-slots';
+import { objectSlotIds, objectSlotInstances, slotOwner } from '../geometry/objects/object-meshes';
 import type { ArchetypeKey, ObjectInstance } from '../geometry/types';
 import { ensureFadeRadius } from '../draw/proximity-fade';
 import { iconDominantColor } from '../draw/icon-color';
@@ -147,6 +147,7 @@ export class ObjectLayer3D {
   private previewKey = '';
   private fetchQueued = false;
   private disposed = false;
+  private highest = 0;
 
   constructor(private readonly host: ObjectInstancesHost) {}
 
@@ -341,6 +342,7 @@ export class ObjectLayer3D {
       if (!ref || !group?.instances[ref.slot]) continue;
       if (this.host.hiddenLayers().has(objectElevation(this.host.state(), obj))) writeHiddenInstance(group, ref.slot);
       else writeInstance(group, ref.slot, resolved.inst);
+      this.noteTop(group, resolved.inst);
     }
   }
 
@@ -354,6 +356,18 @@ export class ObjectLayer3D {
       group.geo = geo;
       group.mesh.geometry = geo;
     }
+  }
+
+  /** The highest world height any object has stood to since the scene was built, a move preview's
+   *  place included and a tween's overshoot not: the camera's near plane stays clear of everything
+   *  under the scene's ceiling (`camera/depth-range.ts`). It never comes down. */
+  top(): number {
+    return this.highest;
+  }
+
+  private noteTop(group: InstanceGroup, inst: ObjectInstance): void {
+    if (!group.geo.boundingBox) group.geo.computeBoundingBox();
+    this.highest = Math.max(this.highest, inst.y + group.geo.boundingBox!.max.y * inst.scaleY);
   }
 
   /** Selection bounds use the occupied footprint in X/Z and the rendered body's vertical extent.
@@ -448,6 +462,7 @@ export class ObjectLayer3D {
     const slot = this.slots.add(slotId, resolved.groupKey);
     if (slot >= group.capacity) this.growGroup(resolved.groupKey, group);
     group.instances[slot] = resolved.inst;
+    this.noteTop(group, resolved.inst);
     this.elevations.set(slotId, elevation);
     if (this.host.hiddenLayers().has(elevation)) writeHiddenInstance(group, slot);
     else writeInstance(group, slot, resolved.inst);
@@ -464,6 +479,7 @@ export class ObjectLayer3D {
       return;
     }
     group.instances[ref.slot] = resolved.inst;
+    this.noteTop(group, resolved.inst);
     if (this.host.hiddenLayers().has(elevation)) writeHiddenInstance(group, ref.slot);
     else writeInstance(group, ref.slot, resolved.inst);
   }

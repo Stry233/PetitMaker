@@ -13,7 +13,7 @@ import { gunzipSync } from 'node:zlib';
 import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 import { shardOf } from './shard';
 import { inspectImportFile, type ImportWarning } from '../../io/import/file';
-import { getImportFileDeps } from '../../editor/session/import-deps';
+import { getImportFileDeps } from '../../editor/opening/import-deps';
 import { importFromRaster } from '../../io/share';
 import { importFromBytes } from './png-raster';
 import { encodeGlyph } from '../../io/share/glyph/encode';
@@ -22,15 +22,15 @@ import { serialize } from '../../io/save/json-codec';
 import { carrying, serializeWithSections } from '../../io/save/sections';
 import type { PersistedCamera } from '../../io/save/format';
 import { exportableState } from '../../io/export/exportable';
-import { planetNaming } from '../../editor/session/planet-names';
+import { planetNaming } from '../../editor/planet/planet-names';
 import { readRestorableAutosave } from '../../io/storage/autosave';
 import { PREFS } from '../../platform/storage/prefs';
 import { createDefaultRegistry } from '../../rules';
 import { useEditorStore } from '../../state/store';
 import type { GridState, MapTemplate } from '../../core/model/types';
-import { terrainArrays } from '../../core/model/template';
+import { terrainArrays } from '../../core/model/planet/template';
 import { readPlanetFile } from '../../io/save/planet-codec';
-import { isCustomTemplate } from '../../core/model/planet';
+import { isCustomTemplate } from '../../core/model/planet/planet';
 import { decodeBlueprints } from '../../io/blueprint';
 import { digestBlueprints, digestPlanet, digestSave, type MapDigest } from './compat-digest';
 
@@ -51,6 +51,8 @@ interface Reading {
   status: string;
   /** Blueprint files: the digest of each blueprint, in file order. */
   blueprints?: string[];
+  /** Blueprint files of a release that wrote the manifest: whether the file read as it was exported. */
+  integrity?: string;
   /** Planet files: the planet's name and the digest of its ground. */
   name?: string;
   planet?: string;
@@ -92,6 +94,7 @@ export interface Observed {
   name?: string;
   planet?: string;
   blueprints?: string[];
+  integrity?: string;
 }
 
 const warningText = (w: ImportWarning | string) => (typeof w === 'string' ? w : w.kind);
@@ -225,7 +228,7 @@ async function observe(dir: string, kind: string, entry: ExportEntry): Promise<O
   if (kind === 'blueprint') {
     const read = decodeBlueprints(text);
     if ('error' in read) return { status: 'failed', warnings: [read.error] };
-    return { status: 'imported', warnings: [], blueprints: await digestBlueprints(read.records) };
+    return { status: 'imported', warnings: [], blueprints: await digestBlueprints(read.records), integrity: read.integrity };
   }
   if (kind === 'autosave') return readAutosaveRecord(JSON.parse(text) as { map: string; history?: string | null });
   return readJson(text);
@@ -274,6 +277,7 @@ export function expectAsReleased(release: string, entry: Manifest['cases'][numbe
     }
     if (kind === 'blueprint') {
       expect(observed.blueprints, `${label}: blueprints`).toEqual(exp.current?.blueprints ?? exp.reference.blueprints);
+      if (exp.reference.integrity) expect(observed.integrity, `${label}: integrity`).toBe(exp.reference.integrity);
       continue;
     }
     // A custom planet reads with the name and ground its own planet file carries, on every path.

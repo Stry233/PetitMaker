@@ -3,8 +3,8 @@
  * macro that surface's Smart Build stands for, and over the object shelf the planting card the
  * shelf's row shows. The pill and the card press the same bodies, so no control need be on screen.
  */
-import { isSurfacePrint } from '../../core/model/traits';
-import { getCatalogItem } from '../../state/catalog';
+import { isSurfacePrint } from '../../core/model/catalog/traits';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import { buildToolOf, isContentMode, surfaceTools } from '../../state/editing/edit-mode';
 import { keyContext } from '../../state/keymap/toolbar';
 import { useEditorStore } from '../../state/store';

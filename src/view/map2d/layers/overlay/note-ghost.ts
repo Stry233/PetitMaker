@@ -1,5 +1,5 @@
 import * as PIXI from 'pixi.js-legacy';
-import type { MapAnnotation } from '../../../../core/model/annotations';
+import type { MapAnnotation } from '../../../../core/model/annotation/annotations';
 import { isMotionReduced } from '../../../../platform/channels/motion-state';
 import { animConfig, easeOutQuad } from '../../../shared/motion/anim-config';
 import { NOTE_GHOST_ALPHA } from '../../../shared/overlay/ghost-geometry';

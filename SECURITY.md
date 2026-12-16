@@ -6,7 +6,7 @@ This policy defines the good-faith security research the project can authorize, 
 
 ## Supported versions
 
-We maintain the latest deployment on the official sites. Please identify the site and app version in your report. For a problem found in an older build, include whether it also occurs in the current version. Fixes are delivered through site updates; we do not maintain long-term patch releases for older builds.
+We maintain the latest deployment on the official sites and the latest version of `petitmaker-mcp`, the npm package that connects your own agent program to the editor. Please identify the site and app version, or the package version, in your report. For a problem found in an older build, include whether it also occurs in the current version. Fixes are delivered through site updates and new package versions; we do not maintain long-term patch releases for older builds.
 
 ## Reporting a vulnerability
 
@@ -32,7 +32,7 @@ These are working targets for a volunteer team, rather than service-level commit
 
 ## Out of scope
 
-The game itself and systems run by hosting, CDN, email and AI providers are governed by their own research policies. Our permission covers only the systems we control.
+The game itself and systems run by hosting, CDN, package registry, email and AI providers are governed by their own research policies. Our permission covers only the systems we control.
 
 This policy does not authorize denial-of-service, load or stress testing, social engineering, physical attacks, unauthorized account or credential use, or intentional access to, modification of or extraction of other people's data.
 
@@ -62,4 +62,4 @@ PetitMaker (谷地工坊) is an independent, unofficial map-planning project for
 
 ## Further reading
 
-The developer reference [docs/THREAT_MODEL.md](https://github.com/Stry233/PetitMaker/blob/main/docs/THREAT_MODEL.md) explains the application boundaries, key protection and Agent tool restrictions. It describes implementation and limitations without granting additional testing permission.
+The developer reference [docs/THREAT_MODEL.md](https://github.com/Stry233/PetitMaker/blob/main/docs/THREAT_MODEL.md) explains the application boundaries, key protection, Agent tool restrictions and the connection to an agent program on your own computer. It describes implementation and limitations without granting additional testing permission.

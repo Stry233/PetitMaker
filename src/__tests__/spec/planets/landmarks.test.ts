@@ -2,14 +2,14 @@
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { MAP_LIST } from '../../../config/maps';
-import { baseTerrainAt, holdsPlanetTerrain } from '../../../core/model/template';
+import { baseTerrainAt, holdsPlanetTerrain } from '../../../core/model/planet/template';
 import { newMap } from '../../../editor/operations';
-import { editorPort } from '../../../editor/session/context';
+import { editorPort } from '../../../editor/live/context';
 import { useEditorStore } from '../../../state/store';
-import { templateAnchor } from '../../../core/model/landmarks';
+import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { mapPoint } from '../../../core/grid/grids';
 import { moveGroup } from '../../../tools/objects';
-import { pointerTarget } from '../../../view/interaction/selection-hover';
+import { pointerTarget } from '../../../view/interaction/press/pointer-target';
 import { TerrainType, rect, world } from '../_world';
 import { builtMap, exportJson, preview } from '../files/_files';
 import { landmarksOf } from './_planets';

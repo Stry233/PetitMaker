@@ -1,16 +1,16 @@
 import { afterEach, describe, it, expect } from 'vitest';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
-import { readParsedSaveCamera } from '../../../io/save/camera';
+import { readParsedSaveCamera } from '../../../io/save/sections/camera';
 import { CURRENT_VERSION, type PersistedCamera } from '../../../io/save/format';
 import { makeState, setTerrain, makeObject } from '../../_support/map-state';
-import { MAX_OBJECTS_PER_CELL } from '../../../io/save/limits';
+import { MAX_OBJECTS_PER_CELL } from '../../../io/save/admission/limits';
 import { getMapTemplate } from '../../../config/maps';
 import { createGrid } from '../../../core/model/grid-model';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { TerrainType, type GridState } from '../../../core/model/types';
-import { recordFootprints, writtenFootprints } from '../../../io/save/footprints';
-import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
+import { recordFootprints, writtenFootprints } from '../../../io/save/admission/footprints';
+import { __setCatalogItem, getCatalogItem } from '../../../state/catalog/catalog';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
 
 describe('json-codec', () => {

@@ -1,7 +1,7 @@
 /**
  * Window-level file import: a dropped file is decoded first, then the shared confirmation card asks
  * before the map is replaced, then the decoded map is installed; several dropped at once are taken
- * as blueprints (`editor/session/import-flow.ts:routeImports`). A planet file or a game video goes
+ * as blueprints (`editor/opening/import-flow.ts:routeImports`). A planet file or a game video goes
  * straight to Import planet with the file handed to it, since a drop on the page is not a map
  * import of its own. Nested drag targets are tracked with a depth counter. Blur or a hidden tab
  * clears only a hover overlay; a pending confirmation and a running import remain intact.
@@ -11,16 +11,16 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import type { CSSProperties } from 'react';
 import { useEditorStore } from '../../../../state/store';
-import { mapHeld } from '../../../../state/frame-pose';
+import { mapHeld } from '../../../../state/session/frame-pose';
 import { autosaveWorthy } from '../../../../io/storage/facts';
 import { ImportDropZone, IMPORT_CARD_WIDTH } from './ImportDropZone';
-import { windowColumn, windowFrame } from '../../../primitives/Window';
+import { windowColumn, windowFrame } from '../../../primitives/window/Window';
 import { ImportConfirm } from './ImportConfirm';
 import { useImportFlow, type ImportRouting } from './use-import-flow';
-import { ModalShell } from '../../../primitives/ModalShell';
-import { useSizeGlide } from '../../../primitives/use-size-glide';
+import { ModalShell } from '../../../primitives/window/ModalShell';
+import { useSizeGlide } from '../../../primitives/motion/use-size-glide';
 import { WindowStep } from '../WindowStep';
-import { carriesFiles } from '../../../primitives/use-file-pick';
+import { carriesFiles } from '../../../primitives/controls/use-file-pick';
 
 /** A held map is not one a file can replace; its drags are still claimed, so the browser never opens
  *  the file in place of the app. */

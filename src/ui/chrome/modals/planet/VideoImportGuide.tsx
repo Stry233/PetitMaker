@@ -6,7 +6,7 @@
  * The example loads when the guide mounts, plays muted and loops; under reduced motion it rests on
  * its poster with a play button and plays only when asked.
  */
-import { ActionButton } from '../../../primitives/ActionButton';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
 import type { CSSProperties } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useT } from '../../../../i18n/context';
@@ -15,13 +15,13 @@ import { cursors, radii } from '../../../design/styles';
 import { ERROR, FRAME_INK } from '../../../design/tokens';
 import { roleFont } from '../../../design/text-weight';
 import { skin } from '../../../design/window-skin';
-import { Disclosure } from '../../../primitives/Disclosure';
-import { LoopVideo } from '../../../primitives/LoopVideo';
+import { Disclosure } from '../../../primitives/controls/Disclosure';
+import { LoopVideo } from '../../../primitives/media/LoopVideo';
 import { ImportDropZone } from '../import/ImportDropZone';
-import { useFilePick } from '../../../primitives/use-file-pick';
+import { useFilePick } from '../../../primitives/controls/use-file-pick';
 import { acceptsVideo, VIDEO_ACCEPT } from '../../../../io/import/facts';
 import { SCAN_EXAMPLE, SCAN_EXAMPLE_SIZE } from './scan-example';
-import { openHelp } from '../../../session/help-targets';
+import { openHelp } from '../../../session/standings/help-targets';
 import { VIDEO_GUIDE_HELP, VIDEO_STEPS, videoFixAnchor } from '../../../../editor/help/video-guide';
 
 /** Each refusal's copy key; every locale defines each (`__tests__/i18n/parity.test.ts`). */

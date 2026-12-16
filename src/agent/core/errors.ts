@@ -23,6 +23,11 @@ export const PROVIDER_SILENCE = 'The provider sent no response body.';
  *  cross-origin permission. Carried with status 0, which classifies as `cors`. */
 export const CROSS_ORIGIN_REFUSAL = 'The endpoint answered, but does not allow requests from web pages.';
 
+/** Adapter message for a custom endpoint at a local-network http address that nothing answered, not
+ *  even a request the page may not read, where the page holds no local network permission: the
+ *  browser's own block reads exactly as a gateway that is down. */
+export const LOCAL_NETWORK_SILENCE = 'Nothing answered at the local network address; the browser may have blocked the connection.';
+
 /** A stream that closed before the provider said its turn was over: what arrived is no whole answer,
  *  so the turn is retried as a dropped connection is. */
 export const STREAM_CUT: TurnError = { cls: 'network', detail: 'The provider closed the stream before its answer was finished.' };
@@ -84,6 +89,7 @@ function classifyCls(status: number | undefined, message: string, aborted: boole
   }
   // Configuration failures precede provider-message matching because no request was made.
   if (CONFIG_MESSAGE.test(message)) return 'config';
+  if (message === LOCAL_NETWORK_SILENCE) return 'local-network';
   // SDK empty-response messages precede text parsed from provider bodies.
   if (SILENCE_MESSAGE.test(message)) return 'overloaded';
   if (QUOTA_WORDING.test(message)) return 'quota';

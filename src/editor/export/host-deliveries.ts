@@ -6,7 +6,7 @@
  */
 import { hostPictureReady, postHostNote, readyHostAlbum, type HostAlbumTap, type HostPictureAction } from '../../platform/host/host-bridge';
 import { blobToDataUrl } from '../../platform/remote/data-url';
-import type { HostMark } from './brand';
+import type { HostMark } from '../../io/export/run/brand';
 import type { I18nKey } from '../../i18n/keys';
 import type { ResolutionKey } from '../../io/export/facts';
 

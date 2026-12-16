@@ -8,7 +8,7 @@
  */
 import { createWorkerClient, WorkerFailure, type WorkerClient } from '../../platform/async/worker-client';
 import { openVideo, VideoBusyError, VideoReadError, type VideoFrameImage, type VideoFrames } from './media/decode-browser';
-import { isScanFailure, type ScanFailure } from './errors';
+import { isScanFailure, type ScanFailure } from './model/errors';
 import type { ScanPreview } from './ground/preview';
 import type { DecodeReply, DecodeRequest } from './media/decode.worker';
 import type { ScanReply, ScanRequest } from './scan.worker';

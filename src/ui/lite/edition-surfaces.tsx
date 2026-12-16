@@ -1,18 +1,28 @@
-import type { ComponentProps } from 'react';
-import type * as Web from '../shell/edition-surfaces';
-export { LiteWindows as Windows } from './LiteWindows';
-export function CharacterHost(_props: ComponentProps<typeof Web.CharacterHost>) { return null; }
-/** The edition loads no panel or illustration chunk; its loaders resolve to nothing. */
-export const loadPanelColumn: () => Promise<unknown> = () => Promise.resolve();
-export const loadStylizeWindow: () => Promise<unknown> = () => Promise.resolve();
-export function StylizeEntry() { return null; }
-export function PanelColumn(_props: ComponentProps<typeof Web.PanelColumn>) { return null; }
-export { GenerateShelf } from '../shell/bars/generate/GenerateShelf';
-export const editionWarmFiles: typeof Web.editionWarmFiles = () => [];
-export const useAssistantConnected: typeof Web.useAssistantConnected = () => false;
+import type * as Web from '../app/edition-surfaces';
+import type { EditionSurfaces } from '../shell/handed-surfaces';
+import { LiteWindows } from './LiteWindows';
+import { loadHelpFactsAbove, loadHelpModal, loadWhatsThisLayer } from '../help/loaders';
+import { useContextHelp } from '../help/use-context-help';
+
+/** The edition has no assistant and no illustration window: their surfaces draw nothing and their
+ *  loaders resolve to nothing. */
+export const surfaces: EditionSurfaces = {
+  Windows: LiteWindows,
+  CharacterHost: () => null,
+  PanelColumn: () => null,
+  StylizeEntry: () => null,
+  loadPanelColumn: () => Promise.resolve(),
+  loadStylizeWindow: () => Promise.resolve(),
+  editionWarmFiles: () => [],
+  useAssistantConnected: () => false,
+  useAssistantJobRunning: () => false,
+  loadHelpModal,
+  loadWhatsThisLayer,
+  loadHelpFactsAbove,
+  useContextHelp,
+};
+
 export const clearAssistantSession: typeof Web.clearAssistantSession = () => {};
 export const assistantJobRunning: typeof Web.assistantJobRunning = () => false;
 export const watchRestoredSession: typeof Web.watchRestoredSession = () => () => {};
-export const useAssistantJobRunning: typeof Web.useAssistantJobRunning = () => false;
-export { loadHelpFactsAbove, loadHelpModal, loadWhatsThisLayer } from '../help/loaders';
-export { useContextHelp } from '../help/use-context-help';
+export const watchPairAddress: typeof Web.watchPairAddress = () => () => {};

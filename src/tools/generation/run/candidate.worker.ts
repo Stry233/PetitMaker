@@ -6,13 +6,15 @@
  * carry the same code twice. The closure is browser-API-free by construction (it is the same code
  * the main-thread fallback runs); the worker scope is reached only through `workerScope`.
  */
-import { decodeGridState, encodeGridState } from '../../../core/model/grid-wire';
+import { decodeGridState, encodeGridState } from './grid-wire';
 import { isPlanetCanvasId } from './planet-canvas';
 import { createRuleRegistry, type RuleSetName } from '../../../rules';
 import type { GridState, MacroCoord, MapTemplate } from '../../../core/model/types';
-import type { AnnotationsState } from '../../../core/model/annotations';
+import type { AnnotationsState } from '../../../core/model/annotation/annotations';
 import type { GenerateConfig } from '../recipe';
-import { buildMacroRun, type MacroBuild, type MacroId, type MacroOpts } from '../../macros/run';
+import { buildMacroRun, type MacroBuild } from '../../macros/run';
+import type { MacroOpts } from '../../macros/options';
+import type { MacroId } from '../../macros/registry';
 import { detachedContext } from '../../macros/runtime/scratch';
 import { previewMacro, type MacroPreview } from '../../macros/runtime/preview';
 import { workerScope } from '../../../platform/async/worker-client';

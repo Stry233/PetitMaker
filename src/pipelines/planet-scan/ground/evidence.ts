@@ -1,10 +1,10 @@
 import { centresAt, nearestCentre, stepColours, stepIndex, positionWeights, saturation, toLab, GRASS, SEA, type LocalPalette } from './color';
 import { nameSurfaces, readRegions, surfaceVotes } from './surfaces';
-import { ScanError } from '../errors';
+import { ScanError } from '../model/errors';
 import { PREVIEW_GRASS, PREVIEW_SAND, PREVIEW_SEA, PreviewGrid, previewMerge, type ScanPreview } from './preview';
-import { SCAN_PROFILE } from '../profile';
+import { SCAN_PROFILE } from '../model/profile';
 import type { FramePosition, LatticeModel } from '../track/scan-solve';
-import type { GreyImage, RgbaImage } from '../types';
+import type { GreyImage, RgbaImage } from '../model/types';
 
 // Per-cell evidence of the ground, streamed from the kept distinct frames once the path and the lattice
 // are solved; cells are placed in a frame's tile only through the lattice model's `cellToTile` and

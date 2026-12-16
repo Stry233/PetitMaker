@@ -1,6 +1,6 @@
 import { DANGER_INK, INK, MUTED, PLATE_INK } from '../../design/tokens';
 import { roleFont } from '../../design/text-weight';
-import { Spinner } from '../../primitives/Spinner';
+import { Spinner } from '../../primitives/marks/Spinner';
 import { Icon } from '../parts/sprite';
 import type { Mark } from './SetupKeyField';
 import type { RowFace } from './setup-copy';

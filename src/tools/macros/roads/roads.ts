@@ -15,21 +15,21 @@
 import { removeObjectCommand } from '../../../core/model/command-build';
 import { TerrainType, type GridState, type MacroCoord, type PlacedObject } from '../../../core/model/types';
 import { type AutoEdgeCut } from '../../../state/editing/vocabulary';
-import { getCatalogItem, getPlaceableWhere } from '../../../state/catalog';
-import { getObjectIndex, objectAt } from '../../../state/object-index';
-import { hasGate, objectRect } from '../../../state/object-geometry';
+import { getCatalogItem, getPlaceableWhere } from '../../../state/catalog/catalog';
+import { getObjectIndex, objectAt } from '../../../state/objects/object-index';
+import { hasGate, objectRect } from '../../../state/objects/object-geometry';
 import { analyzeTerrain, type PlacementAnalysis } from '../../placement/analysis';
 import { connectRoadNetwork, type Node } from './network';
 import { buildingGate, makeCtx, type PlaceCtx } from '../../placement/object';
 import { readRoadStyle } from './road-style';
 import { scanPortals } from './portals';
 import type { MacroContext } from '../context';
-import type { MacroRefusal } from '../run';
+import type { MacroRefusal } from '../report';
 import { objectsChanged } from '../runtime/measure';
 import { networkCells } from './walkable';
 import { floodFrom } from '../../../core/grid/cell-sets';
 import { beautifyRoads, claimHubRegion, ensureGateTerminals, standingNodes, widenRoads } from './road-paving';
-import { isCoating, isCoatingItem } from '../../../core/model/traits';
+import { isCoating, isCoatingItem } from '../../../core/model/catalog/traits';
 import { cellKey, mapGrid, ringAround } from '../../../core/grid/rect';
 
 

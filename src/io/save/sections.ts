@@ -1,20 +1,20 @@
 /** Assembles additive JSON sections from explicit map, history and session inputs. Older readers ignore unknown sections. */
 
-import { attributedNotes } from '../../state/notes-attribution';
+import { attributedNotes } from '../../state/map/notes-attribution';
 import { TerrainType, type GridState, type MapNotes } from '../../core/model/types';
 import type { HistoryEntry } from '../../core/commands/command-apply';
 import { buildSaveFile } from './json-codec';
-import { encodeHistory } from './history-codec';
-import { getCatalogItem } from '../../state/catalog';
-import { getMapStats, placedLoad } from '../../state/map-stats';
-import { costSection, writtenShopPrice, type CostSection } from './cost-section';
-import { mapCost } from '../../state/map-cost';
+import { encodeHistory } from './sections/history-codec';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { getMapStats, placedLoad } from '../../state/map/map-stats';
+import { costSection, writtenShopPrice, type CostSection } from './records/cost-section';
+import { mapCost } from '../../state/map/map-cost';
 import { templateHash } from './canonical';
-import { exportManifest, sealFile, type FileManifest } from './manifest';
+import { exportManifest, sealFile, type FileManifest } from './records/manifest';
 import { CURRENT_VERSION, MAP_FILE_FORMAT, type PersistedCamera, type SaveFile } from './format';
 import { roundLoad } from '../../core/model/load';
 import type { ExportableState } from './exportable-state';
-import { MAX_IMPORT_BYTES } from './limits';
+import { MAX_IMPORT_BYTES } from './admission/limits';
 
 export type { MapNotes };
 
@@ -45,7 +45,7 @@ export const SECTIONS = [
   { key: 'generation', fields: ['generation'], needs: 'generation', write: (file, state, opts) => { if (opts.carry.generation && state.generation) file.generation = state.generation; } },
   { key: 'provenance', fields: ['provenance'], needs: 'provenance', write: (file, _state, opts) => { if (!opts.carry.provenance) delete file.provenance; } },
   { key: 'history', fields: ['history'], write: (file, _state, opts) => { const history = historySection(opts); if (history) file.history = history; } },
-  // The camera is begun with the file, where autosave writes it too (`save/camera.ts`).
+  // The camera is begun with the file, where autosave writes it too (`save/sections/camera.ts`).
   { key: 'session', fields: ['session', 'camera'], write: (file, _state, opts) => {
     if (opts.carry.session && opts.session) file.session = { v: 1, lockedLayers: [...opts.session.lockedLayers] } satisfies SessionSection;
   } },
@@ -84,7 +84,7 @@ interface CatalogInfoEntry {
   shopPrice?: ReturnType<typeof writtenShopPrice>;
 }
 
-/** A map file's manifest: what every exported file states (`manifest.ts`), with the save format's
+/** A map file's manifest: what every exported file states (`records/manifest.ts`), with the save format's
  *  version and the signature of the planet the map stands on. */
 interface ManifestSection extends FileManifest {
   saveVersion: number;
@@ -194,18 +194,38 @@ function assemble(state: GridState, opts: ExportJsonOptions): SaveFile & { manif
 
 const enc = new TextEncoder();
 
-export function serializeWithSections(state: ExportableState, opts: ExportJsonOptions): string {
+/** The sealed file `opts` make of `state`, as text. */
+function fileText(state: GridState, opts: ExportJsonOptions): string {
   const obj = assemble(state, opts);
   sealFile(obj);
   return JSON.stringify(obj, null, opts.pretty ? 2 : undefined);
+}
+
+/** `text` as a save file, or a refusal where it passes the size an import reads. */
+function withinImport(text: string): { text: string } | { refused: 'too-large' } {
+  return enc.encode(text).length > MAX_IMPORT_BYTES ? { refused: 'too-large' } : { text };
+}
+
+export function serializeWithSections(state: ExportableState, opts: ExportJsonOptions): string {
+  return fileText(state, opts);
 }
 
 /** The save file `opts` make of `state`, or a refusal where it would pass the size an import reads.
  *  Every save file the app hands out is written here, so none leaves that the file import refuses
  *  unread. */
 export function writeSaveFile(state: ExportableState, opts: ExportJsonOptions): { text: string } | { refused: 'too-large' } {
-  const text = serializeWithSections(state, opts);
-  return enc.encode(text).length > MAX_IMPORT_BYTES ? { refused: 'too-large' } : { text };
+  return withinImport(fileText(state, opts));
+}
+
+/**
+ * The save file of a map whose every text was read from a map file and none written since, with those
+ * texts as they were read: its custom tags, the notes that use them and its planet's name, whether a
+ * text check approved them or not. Such a file hands on no text its source did not hold, and an import
+ * of it checks each text again before a surface shows one. A map a surface of the app edited leaves
+ * through `writeSaveFile`, never here.
+ */
+export function writeSaveFileAsRead(state: GridState, opts: ExportJsonOptions): { text: string } | { refused: 'too-large' } {
+  return withinImport(fileText(state, opts));
 }
 
 /* ── Size estimation ─────────────────────────────────────── */

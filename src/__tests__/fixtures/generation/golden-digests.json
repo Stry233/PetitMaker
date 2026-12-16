@@ -1,15 +1,15 @@
 {
-  "generatorVersion": 25,
+  "generatorVersion": 29,
   "digests": {
-    "mixed seed 4": "6e170ca07775df891768444dc2e3997d63762747c80cbe3d8caac3779edab163",
-    "mixed seed 11": "7bf445c3e30b488b5cd42d0d5a2e0525f2ced9746afae4358d13ea07b8fda3b6",
-    "earth seed 42": "29430bd9161afc2e41ddb3ab3443d7a66736af9f84c07bec48dccc1f5e3900ac",
-    "garden town (richness 0) seed 4": "da755e4c224775bab931c070b46e1c480925bad30d5b6dc176dec6b48f235527",
-    "terraced planet (richness 1) seed 4": "678710943612e96ee0d0b869c00182764b828c642939fcdebc14ef62ba305cb0",
+    "mixed seed 4": "907ed8b4ca6cbea7f7fc3d0b19cf3c4822ec49f3bef37cd788685f7e5524e5e3",
+    "mixed seed 11": "131d74f6ee5b48511f18ca03e128f704931dbb8d658352ab489ec11c428b223e",
+    "earth seed 42": "aa2fc2b9ac703ef6e8ab75f8ac5112220f1a418499cfa56ec76f5f41e0216d4a",
+    "garden town (richness 0) seed 4": "d1a77ff5217c62b8d527183750d343000d64a213a1082106d1124c2901204fea",
+    "terraced planet (richness 1) seed 4": "4e2dac754c828c4dee265fa7e2d677d30222c2da1541f67b693111b4ffceb8dc",
     "maze seed 7": "234f9eb8953ac6616504ba88cde95eedfc226396915050c5d9c2ecaf3c46c676",
     "stencil colour read": "51b103f017c9f982ed4c385aaa5a089e6e393b12bc4c9f86c7530eaaa0f69a8d",
     "stencil shape read": "8879e36debbd625bd71b4e302327d6a8c52c77af4d0d220ffc5950df269f9a92",
-    "hexia water seed 12": "bb36c3ceff019ffbc91342e71e902591a4fe44534697ddbae51a53ec6d7f79bc",
-    "tafa mixed (richness 1) seed 3": "4e1c2e5bead222826b6884dedcd7296f07697c2480b8957ae089b2043a9119d0"
+    "hexia water seed 12": "0e054017040831da578a612fd1a6c192259b055b60315ff1fa6df3bd721a3f93",
+    "tafa mixed (richness 1) seed 3": "a99bd0ee13132ba4a6804b9b98d3837cdcf81dcd417680b0a9b40d489fce779f"
   }
 }

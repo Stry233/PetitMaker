@@ -4,6 +4,60 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.860] - 2026-12-16
+
+### Added
+
+- Added three cameras to the 3D view: Photo camera views from eye height, Play camera follows a character, and Build camera looks down from high above. A new button in the view controls on the right cycles through them. In Photo camera and Play camera, you can walk across the map and teleport to a spot you point at.
+- Added a Crops tab to the object shelf containing the game's 17 crops. Placing a crop automatically lays farmland beneath it, and the road brush can also lay farmland.
+- Added the Luca Arbor level to Settings. The number of farm plots on a map cannot exceed what a Luca Arbor of that level allows in the game, and choosing ∞ next to the level removes the limit.
+- Added the Excel Terrain preset to the For a friend tab of Save and share. It draws the whole map, or a range of load regions, as a grid marked with each cell's layer number, and downloads as an Excel workbook or a picture to follow while building in the game. You can enter the range as load region labels or frame it on the map with Choose on map.
+- Added sharing part of a map as a picture in the For a friend tab of Save and share. Share Image and Plain Image let you set a range of load regions, by typing the labels or framing it on the map with Choose on map, so the exported picture shows only that range. When a friend imports a Share Image of a range, it opens as a new map containing only that range.
+- Added opening an Excel Terrain workbook in Import map. After you edit heights in a spreadsheet app, you can open the workbook as a new map with its terrain and water restored. It contains no objects, and trimmed mountain corners become square.
+- Added connecting your own agent program to your maps via Use an external agent in the assistant panel. Copy the provided prompt to an agent that supports MCP, then open the link the agent gives or enter its pairing code so it can edit the map open in your browser. Its edits appear in the panel as a job, wait for approval at the level chosen under Oversight, and can be rewound as a whole. When run from PetitMaker's source code, the same program can also edit map files directly. The Connecting the assistant page in Help explains the setup.
+- Added Vietnamese as an interface language. The interface, Help and item names can be displayed in Vietnamese.
+
+### Changed
+
+- In the 3D view, items now appear at their in-game size, and each terrain level is as high as a cell is wide. Before, items were about 15% smaller than in the game, and each terrain level was nine tenths as high as a cell is wide.
+- In the 3D view, trees now have plain trunks. Before, each trunk had a ring of small bumps at its base.
+- The assistant can now assign more helpers to a large job. They work in small groups, and as each group finishes, the assistant can assign the next. Before, each run of a job included only one small group.
+- The assistant now uses a wider variety of trees and flowers on larger build areas, and plants wide flower beds with several kinds of flowers. Before, it used the same few varieties regardless of area size, often filling a large area with a single flower.
+- The assistant now places fencing around a home only along the sides that open onto level ground. Before, it fenced the entire plot on all sides.
+- The assistant now always asks for approval before moving the map to another planet, and its question says that the undo history will be discarded. It asks at every Oversight level and after Approve the rest of the job. Before, it changed planets without asking under Autopilot or once the rest of a job was approved.
+- Maze now provides a single Set ends switch instead of In and out and Show the way. Turning it on shows both markers along with the route between them.
+- In Maze, the two Set ends markers now always represent the entrance and the exit no matter where you place them, shown as a door icon and a flag. Before, a marker placed inside the maze or on an inward-curving coastal edge became a destination.
+- In Maze, moving a marker now changes only the openings and the route between them, without altering the walls. Before, moving the entrance rebuilt the entire maze in a different shape.
+- In Maze, dragging a marker now shows a faint preview at its landing spot, and the marker rests where you drop it. Before, the marker jumped between spots during dragging and could shift again after the maze was rebuilt.
+- When an instruction to the assistant contains inappropriate words, the reply now quotes the sentences that cannot be sent and returns the instruction to the input box for editing. Before, the reply only stated that the text could not be sent, and the instruction was not kept.
+- In the assistant's Custom endpoint, you can now enter the http address of a gateway on your local network. Your browser may ask whether the site can access devices on your local network, and the connection works once you allow it. Before, only http addresses on this computer were accepted.
+- In the assistant's settings, Thinking effort is now available for Custom endpoint models, from Off to High or using the levels known for that model. Until you select a level, the endpoint uses its own default. Before, Thinking effort did not appear for most custom endpoints, so the model often answered without thinking.
+- In the assistant's model list, models listed in the public model catalogue now appear under their maker's own name, with dates shown for dated versions of the same model. Before, names were guessed from the model's code, multiple dated versions shared a single name, and quantization tags came apart.
+
+### Fixed
+
+- Fixed regional load counting the full load of an object placed across a region boundary in each region it touches. Its load is now divided by how much of it sits in each region, as in the game, and regional loads show two decimal places.
+- Fixed six items on the map taking up less space than in the game: the Moonlit Crane & Plum Pavilion, Sprouting Star Gazebo, Meadow Rest Tent, Pinecone Rug, Florium Secret Bench and Plumerest Hanging Chair.
+- Fixed saplings being allowed right next to a house, Glenn's Goods or the Omni-Gallery. A sapling now needs a one-cell gap from these buildings, as a grown tree does.
+- Fixed undoing the deletion of a house, Omni-Gallery or ramp after reloading the page or importing a map file with its step history placing it one cell off instead of back in its spot.
+- Fixed the 3D view showing water on raised ground without a bed and waterfalls running through water below them all the way to the ground. Raised water is now one layer deep, and waterfalls stop at the water or ground beneath them.
+- Fixed the 3D view showing some trees, bushes, arch bridges and houses taller or shorter against one another than they appear in the game.
+- Fixed the Maze route sometimes going around the outside of the maze or cutting through walls and items added to its corridors later. The route now follows where a person can walk on the current map, crossing paving, rugs, flowers, bridges, ramps and the open ground of the Neighbor Center. When no walkable path joins the two ends, a notice says the entrance and the exit are not connected.
+- Fixed dropping a Maze marker sometimes leaving the maze on the map unchanged, mostly from the second drop onward or while the maze was being built.
+- Fixed Set ends in Maze turning off and its markers returning to their starting positions when Generate was closed and reopened.
+- Fixed the two Maze markers standing half a cell below and to the right of the cell they mark. A marker dropped on the upper or left half of a cell landed on the cell beside it.
+- Fixed a Share Image or Plain Image saved right after opening a map sometimes showing the map with some items missing.
+- Fixed water on a mountain top appearing on every lower layer after the top layer was hidden in the Layers panel. The water now hides along with its own layer.
+- Fixed trimmed mountain corners in the 3D view displaying a single colour from top to bottom.
+- Fixed the area behind a trimmed corner in the 2D view sometimes keeping its previous colour after the adjacent terrain was changed.
+- Fixed the Edge Cut tool never cycling to two shapes on a standalone road tile: a rounded lower-left corner and both left corners rounded.
+- Fixed choosing a road surface in Roads after pressing Esc leaving the Brush put down, so a stroke on the map laid nothing. Choosing a surface now also takes up the Brush.
+- Fixed a standalone road tile often displaying a different shape from the one set with the Edge Cut tool, along with a thin outline beside it, in the 2D view, the 3D view and saved pictures.
+- Fixed road corners trimmed by the assistant often showing no change on the map.
+- Fixed water along banks, overlapping parts of buildings and bridges, and small distant details flickering in the 3D view while the camera moved.
+- Fixed selected objects in the 3D view keeping their white outline and ground shadow after a mountain, water or a road was selected.
+- Fixed planning annotation tag chips and zone numbers in the 3D view having thinner white borders and tighter spacing than in the 2D view.
+
 ## [2.4.1060] - 2026-12-12
 
 ### Added

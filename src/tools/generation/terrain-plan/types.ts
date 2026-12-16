@@ -1,6 +1,6 @@
 // The contracts the generation layer shares.
 import type { Command, GridState, ValidationResult } from '../../../core/model/types';
-import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../../core/commands/rule-dispatcher';
 
 /** What a run builds through: the map, the executor that applies (and may refuse) each command,
  *  and the caller's live rule set, so a run is judged by exactly the rules the map is otherwise

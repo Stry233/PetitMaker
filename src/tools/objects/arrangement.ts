@@ -12,10 +12,10 @@
  * ground merges nothing, since ground a same object covers is not open, so merging never makes a
  * place a search chooses fit.
  */
-import { TOOL_REFUSALS, type ToolRefusalId } from '../../rules/messages';
+import { TOOL_REFUSALS, type ToolRefusalId } from './refusals';
 import type { Stroke } from '../../core/commands/command-executor';
-import type { CommandSink } from '../../core/model/command-sink';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
+import type { CommandSink } from '../../core/commands/command-sink';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
 import { type Command, type GridState, type MacroCoord, type PlacedObject, type Refusal, type ValidationError } from '../../core/model/types';
 import { generateObjectId } from '../../core/model/object-id';
 import { getFootprint } from '../../core/grid/footprint';
@@ -23,13 +23,14 @@ import { sameCorners } from '../../core/model/corners';
 import { cellKey } from '../../core/grid/rect';
 import { evidenceOn } from '../../core/grid/grids';
 import { PLACEMENT_GRID } from '../../core/game/profile';
-import { isCoatingItem } from '../../core/model/traits';
-import { getCatalogItem } from '../../state/catalog';
-import { getObjectIndex, entriesNear } from '../../state/object-index';
-import { isSelfSized, laidElevation, objectElevation, objectRect, snapsOwnPlacement, surfaceElevationAt } from '../../state/object-geometry';
-import { groupBounds, groupMembers } from '../../state/selection';
-import { ridersAmong, withRiders } from '../../state/table-top';
-import type { Arrangement, CopiedMember } from '../../state/clipboard';
+import { isCoatingItem } from '../../core/model/catalog/traits';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { getObjectIndex, entriesNear } from '../../state/objects/object-index';
+import { isSelfSized, laidElevation, objectElevation, objectRect, snapsOwnPlacement, surfaceElevationAt } from '../../state/objects/object-geometry';
+import { groupBounds, groupMembers } from '../../state/selection/selection';
+import { ridersAmong, withRiders } from '../../state/objects/table-top';
+import type { Arrangement, CopiedMember } from '../../state/selection/clipboard';
+import { maxCountRoom } from '../../rules/placement/placement-max-count';
 import { coatingStripFor, strippableRefusal } from '../placement/coatings';
 import { viewWith } from '../placement/probe';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
@@ -166,8 +167,7 @@ interface PlanOptions {
 export function planPaste(
   rules: RuleDispatcher, state: GridState, a: Arrangement, at: MacroCoord, opts: PlanOptions = {},
 ): PastePlan {
-  const room = new Map<string, number>();
-  const counts = getObjectIndex(state).countByCatalog;
+  const room = maxCountRoom(state);
   let capped = 0;
   let n = 0;
   const nextId = opts.ids ?? (() => `paste-ghost-${n++}`);
@@ -180,11 +180,7 @@ export function planPaste(
     const laid = { ...ghost, elevation: laidElevation(state, ghost) };
     const same = opts.openGround ? null : sameStanding(state, laid);
     if (same) { merged.push({ member, obj: same }); continue; }
-    if (item.maxCount !== undefined) {
-      const left = room.get(item.id) ?? Math.max(0, item.maxCount - (counts.get(item.id) ?? 0));
-      if (left === 0) { capped++; continue; }
-      room.set(item.id, left - 1);
-    }
+    if (!room.take(item)) { capped++; continue; }
     placing.push({ member, obj: { ...laid, id: nextId() } });
   }
   const plan = (objects: PlacedObject[], refusal: Refusal | null, level: number | null): PastePlan => ({

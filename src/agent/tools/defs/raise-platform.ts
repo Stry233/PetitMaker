@@ -1,33 +1,18 @@
 /** raise_platform: a rectangle of raised ground with its way up, in one step. */
 import { cellSet } from '../../../core/grid/grids';
 import { TERRAIN_GRID } from '../../../core/game/profile';
-import { mountainLadder } from '../../../core/model/command-build';
-import type { MacroCoord, PlacedObject } from '../../../core/model/types';
-import { findTrait } from '../../../core/model/traits';
-import { getAllItems, getCatalogItem } from '../../../state/catalog';
-import { type Corners, clearBorderNote, clipOccupied, clipPaintable, restingWholly, terrainRectUnder, terrainUnder } from '../cells';
+import type { MacroCoord } from '../../../core/model/types';
+import { PLATFORM_SIDES, landingDepth, raiseSteppedPlatform, topRect } from '../../../tools/macros';
+import { clearBorderNote, clipOccupied, clipPaintable, restingWholly, terrainRectUnder, terrainUnder } from '../cells';
 import { argError, formatErrors } from '../feedback';
 import { corners } from '../geometry';
 import { buildPlaceCmd } from './objects';
 import { int, obj, oneOf, req } from '../schema';
-import { scanRampSites } from './search';
 import { defineTool } from '../spec';
 import { runStrokeBody } from '../stroke';
 
-const SIDES = ['north', 'south', 'east', 'west'] as const;
-
 /** The highest platform one call raises: a ramp climbs one layer, so each further layer needs its own step. */
 const PLATFORM_MAX = 3;
-
-/** Terrain cells deep of each landing a stepped platform keeps on its access side: the longest
- *  one-layer ramp, which climbs from it, and a cell to step off the ramp below. */
-function landingDepth(): number {
-  let run = 0;
-  for (const item of getAllItems()) {
-    if (findTrait(item, 'heightDrop')?.layers === 1) run = Math.max(run, item.width, item.height);
-  }
-  return run + 2;
-}
 
 /**
  * Raises a rectangle of ground and puts a ramp on the side asked for, so the raised ground is
@@ -42,7 +27,7 @@ export const raisePlatformTool = defineTool({
   input: obj({
     ...corners,
     elevation: req(int({ min: 1, max: PLATFORM_MAX, description: 'The elevation of the top; the ground is 0.' })),
-    access: req(oneOf([...SIDES], { description: 'The side the ramp goes on.' })),
+    access: req(oneOf([...PLATFORM_SIDES], { description: 'The side the ramp goes on.' })),
   }),
   access: 'write',
   example: 'x1: 20, y1: 30, x2: 31, y2: 37, elevation: 1, access: "south"',
@@ -66,11 +51,7 @@ export const raisePlatformTool = defineTool({
     }
     const { elevation, access } = input;
     const alongX = access === 'north' || access === 'south';
-    const g = terrainRectUnder({ x1, y1, x2, y2 });
-    // Each terrain cell's distance in from the access side, and the layer it stands at.
-    const inward = (c: MacroCoord): number => (access === 'north' ? c.y - g.y1 : access === 'south' ? g.y2 - c.y : access === 'west' ? c.x - g.x1 : g.x2 - c.x);
     const landing = landingDepth();
-    const topOf = (c: MacroCoord): number => Math.min(elevation, 1 + Math.floor(inward(c) / landing));
     // Object cells across, from the access side: the landings, then at least three on top.
     const depth = alongX ? y2 - y1 + 1 : x2 - x1 + 1;
     const need = (elevation - 1) * landing + 3;
@@ -79,42 +60,14 @@ export const raisePlatformTool = defineTool({
         + ` for its ${elevation - 1} landing${elevation > 2 ? 's' : ''} and its top; make the rectangle deeper or the platform lower.`);
     }
     const exec = deps.getExecutor();
-    const landed: { ramps: PlacedObject[] } = { ramps: [] };
-    // The layers that landed, and why the next one did not.
-    let reached = 0, refused = '';
-    const stroke = await runStrokeBody(deps, 'the platform', () => {
-      for (const layer of mountainLadder(cells, (c) => c, () => 0, topOf)) {
-        const painted = exec.execute(layer);
-        if (!painted.success) { refused = formatErrors(painted.errors); return; }
-        reached = layer.elevation;
-      }
-      const middle = alongX ? (g.x1 + g.x2) / 2 : (g.y1 + g.y2) / 2;
-      const outer = access === 'north' ? g.y1 : access === 'south' ? g.y2 : access === 'west' ? g.x1 : g.x2;
-      const inwardSign = access === 'north' || access === 'west' ? 1 : -1;
-      // One ramp up each layer, centred on the cliff that layer's ground begins at.
-      for (let layer = 1; layer <= elevation; layer++) {
-        const edge = outer + inwardSign * (layer - 1) * landing;
-        const onSide = (c: MacroCoord): boolean => (alongX
-          ? Math.abs(c.y - edge) <= 1 && c.x >= g.x1 && c.x <= g.x2
-          : Math.abs(c.x - edge) <= 1 && c.y >= g.y1 && c.y <= g.y2);
-        // A ramp runs from its anchor across its width, so one centred on the side is anchored half its width before the middle.
-        const offCentre = (s: { anchor: MacroCoord; rampId: string }): number => {
-          const centred = Math.floor(middle - (getCatalogItem(s.rampId)?.width ?? 1) / 2);
-          return alongX ? Math.abs(s.anchor.x - centred) + Math.abs(s.anchor.y - edge) : Math.abs(s.anchor.y - centred) + Math.abs(s.anchor.x - edge);
-        };
-        const near = alongX ? { x: Math.floor(middle), y: edge } : { x: edge, y: Math.floor(middle) };
-        const site = scanRampSites(deps, near, 10)
-          .filter((s) => s.highElev === layer && onSide(s.anchor))
-          .sort((p, q) => offCentre(p) - offCentre(q))[0];
-        if (!site) return;
-        const place = buildPlaceCmd(deps, site.rampId, site.anchor, 0);
-        if (typeof place === 'string' || !exec.execute(place).success) return;
-        // A ramp snaps to its cliff as it lands, so where it stands is read off the map.
-        const ramp = deps.getState().objects.get(place.object.id);
-        if (ramp) landed.ramps.push(ramp);
-      }
-    });
+    const ground = terrainRectUnder({ x1, y1, x2, y2 });
+    const stroke = await runStrokeBody(deps, 'the platform', () => raiseSteppedPlatform(
+      deps, exec, { cells, ground, elevation, access, landing }, (rampId, anchor) => buildPlaceCmd(deps, rampId, anchor, 0),
+    ));
     if ('refusal' in stroke) return stroke.refusal;
+    const { reached, ramps } = stroke.result;
+    // Why the layer after the last that landed did not.
+    const refused = stroke.result.refused === null ? '' : formatErrors(stroke.result.refused);
     if (reached > 0) deps.onFlash?.([cellSet(TERRAIN_GRID, cells)]);
     if (reached < elevation) {
       return {
@@ -124,11 +77,11 @@ export const raisePlatformTool = defineTool({
         ...(stroke.detail ? { detail: stroke.detail } : {}),
       };
     }
-    const [first] = landed.ramps;
-    const way = landed.ramps.length === elevation && first
+    const [first] = ramps;
+    const way = ramps.length === elevation && first
       ? ` A ${first.catalogId} stands at (${first.position.x},${first.position.y}) on the ${access} side; bring the path to its foot.`
-        + (elevation > 1 ? ` The ramps up the landings stand at ${landed.ramps.slice(1).map((r) => `(${r.position.x},${r.position.y})`).join(', ')}.` : '')
-      : ` ${landed.ramps.length === 0 ? 'No ramp fits' : `Ramps reach elevation ${landed.ramps.length} only`} on the ${access} side as the ground stands (a ramp needs level ground at its foot, one layer below); use find_ramp_sites near the platform.`;
+        + (elevation > 1 ? ` The ramps up the landings stand at ${ramps.slice(1).map((r) => `(${r.position.x},${r.position.y})`).join(', ')}.` : '')
+      : ` ${ramps.length === 0 ? 'No ramp fits' : `Ramps reach elevation ${ramps.length} only`} on the ${access} side as the ground stands (a ramp needs level ground at its foot, one layer below); use find_ramp_sites near the platform.`;
     // The top's object cells: those resting wholly on terrain past the landings.
     const top = topRect({ x1, y1, x2, y2 }, access, (elevation - 1) * landing);
     const stepped = elevation > 1 ? ` Its top at elevation ${elevation} is (${top.x1},${top.y1})-(${top.x2},${top.y2}); the landings between stand lower.` : '';
@@ -139,13 +92,3 @@ export const raisePlatformTool = defineTool({
     };
   },
 });
-
-/** The object cells of `r` resting wholly on terrain `skip` cells or more in from its `access` side:
- *  object cell d in rests on terrain cells d and d + 1 in. */
-function topRect(r: Corners, access: typeof SIDES[number], skip: number): Corners {
-  if (skip === 0) return r;
-  if (access === 'west') return { ...r, x1: r.x1 + skip };
-  if (access === 'east') return { ...r, x2: r.x2 - skip };
-  if (access === 'north') return { ...r, y1: r.y1 + skip };
-  return { ...r, y2: r.y2 - skip };
-}

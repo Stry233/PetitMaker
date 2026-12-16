@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { captureImageAttribution } from '../../../../../io/save/image-attribution';
-vi.mock('../../../../../ui/chrome/modals/export/review/use-map-review', () => ({ useMapReview: () => ({ result: { status: 'clear' }, pending: false, previewReady: true, revision: '0', check: async () => ({ status: 'clear' }), retry: vi.fn(), cancel: vi.fn() }) }));
+import { captureImageAttribution } from '../../../../../io/save/sections/image-attribution';
+vi.mock('../../../../../ui/chrome/modals/review/use-map-review', () => ({ useMapReview: () => ({ result: { status: 'clear' }, pending: false, previewReady: true, revision: '0', check: async () => ({ status: 'clear' }), retry: vi.fn(), cancel: vi.fn() }) }));
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { runCommand } from '../../../../../editor/commands/run';
@@ -8,20 +8,22 @@ import { SECTION_LABELS } from '../../../../../io/save/facts';
 import { ShareWindow } from '../../../../../ui/chrome/modals/export/ShareWindow';
 import { useEditorStore } from '../../../../../state/store';
 import { makeState } from '../../../../_support/map-state';
+import { stubCanvasContext } from '../../../../_support/canvas-context';
+import { TerrainType } from '../../../../../core/model/types';
 import { createDefaultRegistry } from '../../../../../rules';
 import { I18nProvider, translateFor } from '../../../../../i18n/context';
 
-vi.mock('../../../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...await original<typeof import('../../../../../pipelines/moderation/text/reviewer')>(),
+vi.mock('../../../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...await original<typeof import('../../../../../pipelines/moderation/text/run/reviewer')>(),
   reviewText: vi.fn(async () => ({ allowed: true })),
 }));
 
-vi.mock('../../../../../ui/chrome/modals/export/review/ExportNotice', () => ({
+vi.mock('../../../../../ui/chrome/modals/review/ExportNotice', () => ({
   useExportNotice: () => ({ request: async () => true, notice: null }),
 }));
 
-vi.mock('../../../../../io/export/download', async (orig) => ({ ...(await orig<typeof import('../../../../../io/export/download')>()), downloadJSON: vi.fn() }));
-import { downloadJSON } from '../../../../../io/export/download';
+vi.mock('../../../../../io/export/download', async (orig) => ({ ...(await orig<typeof import('../../../../../io/export/download')>()), downloadJSON: vi.fn(), downloadBlob: vi.fn() }));
+import { downloadBlob, downloadJSON } from '../../../../../io/export/download';
 import { setStoreState, resetStore } from '../../../../_support/store';
 import { createExecutor } from '../../../../../state/executor';
 
@@ -37,6 +39,31 @@ function mount() {
 const W = ({ children }: { children: React.ReactNode }) => <I18nProvider>{children}</I18nProvider>;
 
 describe('ExportJsonModal', () => {
+  it('[FILE-43] offers Excel Terrain as a preset and downloads the workbook for a valid range', async () => {
+    const en = (key: Parameters<typeof translateFor>[1]) => translateFor('en', key);
+    const context = stubCanvasContext({ fillRect: vi.fn(), strokeRect: vi.fn(), fillText: vi.fn(), setLineDash: vi.fn(),
+      save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn() });
+    try {
+      const state = mount();
+      state.cells[0]![0]!.terrain = { type: TerrainType.Water, elevation: 0 };
+      render(<ShareWindow />, { wrapper: W });
+      fireEvent.click(screen.getByRole('button', { name: en('share.tab_friend') }));
+      fireEvent.click(screen.getByRole('button', { name: en('export.excel_title') }));
+      expect(screen.getByRole('img', { name: en('export.excel_title') })).toBeTruthy();
+      const button = screen.getByRole('button', { name: en('export.excel_button') }) as HTMLButtonElement;
+      fireEvent.change(screen.getByLabelText(en('export.excel_from')), { target: { value: 'Z9' } });
+      expect(button.disabled).toBe(true);
+      expect(screen.getByRole('alert').textContent).toBe(en('export.excel_invalid'));
+      fireEvent.change(screen.getByLabelText(en('export.excel_from')), { target: { value: 'a1' } });
+      fireEvent.click(button);
+      await waitFor(() => expect(downloadBlob).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'petitmaker-Test-map.xlsx',
+      ));
+    } finally {
+      context.mockRestore();
+    }
+  });
+
   it('preserves original image notes and explains each locked field', async () => {
     const state = mount();
     state.notes = { title: 'Garden', description: 'A riverside walk' };
@@ -69,7 +96,7 @@ describe('ExportJsonModal', () => {
     const toggle = screen.getByRole('switch', { name: 'Planning annotations' });
     expect(toggle.getAttribute('aria-checked')).toBe('true');
     if (!include) fireEvent.click(toggle);
-    fireEvent.click(screen.getByRole('button', { name: /export/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(downloadJSON).toHaveBeenCalledOnce());
     const saved = JSON.parse(vi.mocked(downloadJSON).mock.calls[0]![0]);
     expect(saved.annotations).toEqual(include ? state.annotations : undefined);
@@ -89,7 +116,7 @@ describe('ExportJsonModal', () => {
     expect((screen.getByLabelText('Description') as HTMLTextAreaElement).maxLength).toBe(200);
     fireEvent.change(title, { target: { value: 'River garden, revised' } });
     expect(s.notes).toEqual({ title: 'River garden, revised' });
-    const button = screen.getByRole('button', { name: /export/i });
+    const button = screen.getByRole('button', { name: 'Export' });
     await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(button);
     await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalled());
@@ -102,7 +129,7 @@ describe('ExportJsonModal', () => {
     mount();
     render(<ShareWindow />, { wrapper: W });
     fireEvent.click(screen.getByRole('switch', { name: /statistics/i }));
-    fireEvent.click(screen.getByRole('button', { name: /export/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(vi.mocked(downloadJSON)).toHaveBeenCalled());
     const json = JSON.parse(vi.mocked(downloadJSON).mock.calls[0]![0]!);
     expect(json.stats).toBeTruthy();

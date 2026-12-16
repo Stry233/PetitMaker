@@ -1,6 +1,6 @@
 /*
  * Where a card goes beside the box it describes, on any of four sides: the tour's bubble beside
- * the lit target. `placeFloating` (`floating-position.ts`) is the above-or-below placement.
+ * the lit target. `placeFloating` (`primitives/surface/floating-position.ts`) is the above-or-below placement.
  *
  * A step names a preferred side, and that side is honoured only where the bubble actually fits
  * beside the spotlight; a side that does not fit is passed over for one that does. The chosen
@@ -8,7 +8,7 @@
  * the bubble covers part of its target rather than leaving the screen with its controls.
  *
  * Everything here is in visual px (what occupies screen), the units `getBoundingClientRect` reports
- * and the units `floating-position.ts:placeFloating` reasons in. The caller divides the chrome zoom back out.
+ * and the units `primitives/surface/floating-position.ts:placeFloating` reasons in. The caller divides the chrome zoom back out.
  *
  * Pure, so the properties that must hold — the bubble never overlaps a spotlight it can fit
  * beside, and never leaves the viewport — are properties a test can state directly.

@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { pressCommand } from '../../editor/commands/run';
-import { registerUiZoomReach } from '../../state/ui-zoom-reach';
+import { registerUiZoomReach } from '../../state/display/ui-zoom-reach';
 import { useScaleReach } from '../design/scale';
 import { effectiveCombo, matchesUiZoomCombo, type Overrides } from '../../state/keymap/resolve';
 import { useKeybinds } from '../../state/keymap/store';
@@ -29,7 +29,7 @@ function useUiZoomShortcut() {
   const combos = useRef(uiZoomCombos(overrides));
   useEffect(() => { combos.current = uiZoomCombos(overrides); }, [overrides]);
   // The Settings slider's reach (`design/scale-model.ts:reachOf`), published for every caller that
-  // sets or steps the scale (`state/ui-zoom-reach.ts`): a step past it would change nothing.
+  // sets or steps the scale (`state/display/ui-zoom-reach.ts`): a step past it would change nothing.
   const reachNow = useScaleReach();
   const reach = useRef(reachNow);
   useEffect(() => { reach.current = reachNow; }, [reachNow]);

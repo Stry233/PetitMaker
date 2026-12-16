@@ -1,4 +1,5 @@
-/* The declaration every rule file makes: its id, phase and commands, with errors that carry the id. */
+/* The declarations a rule file makes: a rule, which refuses, with its id, phase and commands and
+ * errors that carry the id; and a repair, which keeps an invariant by issuing commands. */
 import type {
   Command,
   CommandType,
@@ -9,6 +10,7 @@ import type {
   StrokeScope,
   ValidationError,
 } from '../core/model/types';
+import type { StrokePolicy } from '../core/commands/stroke-policy';
 import type { RuleMessageKey } from './messages';
 import type { ParamsFor } from '../i18n/keys';
 
@@ -78,4 +80,20 @@ export function definePostRule<Id extends string>(spec: PostRuleSpec<Id>): PostS
     validate: (state, opts) => spec.validate(state, opts, fail),
     ...(spec.follow ? { follow: (state: GridState) => spec.follow!(state, fail) } : {}),
   };
+}
+
+/** A repair: what keeps an invariant of the map by issuing commands inside the stroke, where a rule
+ *  would refuse. Registered in running order beside the rules (`index.ts`). */
+export interface Repair<Id extends string = string> {
+  readonly id: Id;
+  /** What the repair keeps, stated as a rule's `description` is. */
+  readonly description: string;
+  /** The policy for one executor over `state`, a new one each call: a policy may hold a stroke's
+   *  own state (`core/commands/stroke-policy.ts`). */
+  policy(state: GridState): StrokePolicy;
+}
+
+/** A repair, declared as a rule is. */
+export function defineRepair<Id extends string>(spec: Repair<Id>): Repair<Id> {
+  return spec;
 }

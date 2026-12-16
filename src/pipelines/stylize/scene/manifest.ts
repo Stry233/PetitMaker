@@ -5,8 +5,8 @@
  */
 import { TerrainType, type CatalogItem, type GridState } from '../../../core/model/types';
 import { OFF_MAP_ZONE, isOpenSeaZone } from '../../../core/game/zones';
-import { isBridge, isCoatingItem } from '../../../core/model/traits';
-import { getCatalogItem } from '../../../state/catalog';
+import { isBridge, isCoatingItem } from '../../../core/model/catalog/traits';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { stylizeElementOf } from './element';
 import { componentCells, labelComponents } from '../../../core/grid/cell-sets';
 

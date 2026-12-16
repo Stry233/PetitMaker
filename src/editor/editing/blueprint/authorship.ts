@@ -14,7 +14,7 @@ import { SUPPORTS_TYPED_AUTHOR } from '../../../platform/build/edition';
 import { readHostProfileName } from '../../../platform/host/host-bridge';
 import { readPref } from '../../../platform/storage/prefs';
 import { useEditorStore } from '../../../state/store';
-import { recordTextVerdict, textApproved } from '../../../state/text-verdicts';
+import { recordTextVerdict, textApproved } from '../../../state/text-check/text-verdicts';
 
 /** The original author a save by `author` names as adapted from: `origin`, or null when that is `author` themselves. */
 export function adaptedFrom(origin: string | null, author: string | null): string | null {

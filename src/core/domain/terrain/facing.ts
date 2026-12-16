@@ -2,7 +2,7 @@
  * downhill side, a bridge's span axis and a print's exits each turn by their own convention. */
 import { normQuarters, turnRotation, type Orientation } from '../../base/coords';
 import { mirrorExits, rotateExits } from '../../grid/directions';
-import { hasTrait, isBridge, isRamp } from '../../model/traits';
+import { hasTrait, isBridge, isRamp } from '../../model/catalog/traits';
 import type { CatalogItem, Rotation } from '../../model/types';
 import { turnBridgeRotation } from './bridge-span';
 import { turnRampRotation } from './ramp-span';

@@ -1,11 +1,10 @@
 import type { GlQuality } from '../../../platform/device/device-quality';
 import * as THREE from 'three';
 import type { GridState, ValidationError } from '../../../core/model/types';
-import type { FlipAxes } from '../../../tools/objects';
-import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, HoverBody, PlacementGhost, RegionGuides, ToolOverlay, SelectionOpts, WorkZone } from '../../../tools/pointer/runtime';
+import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, HoverBody, PlacementGhost, RegionGuides, ToolOverlay, WorkZone, FlipAxes, TrimmedCell } from '../../../tools/pointer/runtime';
+import { NO_SELECTION_MARKS, type SelectionMark, type SelectionMarks } from '../../../state/selection/selection-marks';
 import type { MacroRect } from '../../interaction/marquee';
 import type { RowSpan } from '../../../core/grid/cell-spans';
-import type { TrimmedCell } from '../../../tools/trim';
 import { type CellSet, type GridId, type MixedCellSet } from '../../../core/grid/grids';
 import type { PlacedObject } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
@@ -19,8 +18,8 @@ import { OverlayNoteGhost3D } from './overlay/note-ghost';
 import { OverlayWorkZones3D } from './overlay/work-zones';
 import { OverlayFlagged3D } from './overlay/flagged';
 import { SelectionOutline3D } from './overlay/selection-outline';
-import type { MapAnnotation } from '../../../core/model/annotations';
-import type { JoinPreview } from '../../../state/fence-joins';
+import type { MapAnnotation } from '../../../core/model/annotation/annotations';
+import type { JoinPreview } from '../../../state/objects/fence-joins';
 
 /** What the 3D overlay reads from the scene that holds it. */
 interface Overlay3DDeps {
@@ -31,8 +30,6 @@ interface Overlay3DDeps {
   requestRender(): void;
   /** See `OverlayHost3D.previewJoins`. */
   previewJoins?(preview: JoinPreview | null): void;
-  /** The rendered body box of a placed object, which selection marks fit. */
-  objectBox?(id: string): THREE.Box3 | null;
   nowMs?(): number;
   /** See `OverlayHost3D.holdTerrain`. */
   holdTerrain?(prior: readonly GhostPrior[]): () => void;
@@ -73,7 +70,6 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
   readonly previewJoins = (preview: JoinPreview | null): void => this.deps.previewJoins?.(preview);
   readonly requestRender = (): void => this.deps.requestRender();
   readonly holdTerrain = (prior: readonly GhostPrior[]): (() => void) => this.deps.holdTerrain?.(prior) ?? (() => {});
-  readonly objectBox = (id: string): THREE.Box3 | null => this.deps.objectBox?.(id) ?? null;
   readonly nowMs = (): number => this.deps.nowMs?.() ?? performance.now();
   readonly modelQuality = (): GlQuality => this.deps.modelQuality?.() ?? 'full';
   private moveObjects(destinations: readonly PlacedObject[], valid = true): void { this.deps.moveObjects?.(destinations, valid); }
@@ -150,11 +146,10 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
     this.outline.render(renderer, size);
   }
 
-  showSelection(rect: Rect, grid: GridId, opts: SelectionOpts = {}): void { this.boxes.showSelection(rect, grid, opts); }
-  showObjectSelection(objectId: string, append = false): void { this.boxes.showObjectSelection(objectId, append); }
-  /** The members the last flush could draw no selection for: the map no longer holds them. */
-  unresolvedSelections(): readonly string[] { return this.boxes.unresolvedSelections(); }
-  clearSelection(): void { this.boxes.clearSelection(); }
+  setSelectionMarks(marks: SelectionMarks): void { this.boxes.setSelection(marks); }
+  /** The marks the scene draws something for as of the last flush: the exact boxes and the objects
+   *  it found on the map; the footprints it leaves to the interface are not among them. */
+  shownSelection(): readonly SelectionMark[] { return this.boxes.shownSelection(); }
   turnBlocks(blocks: readonly GhostBlock[], prior: readonly GhostPrior[], pivot: { x: number; y: number }, sweepDeg: number, flip?: FlipAxes): void {
     this.ghosts.turnBlocks(blocks, prior, pivot, sweepDeg, flip);
   }
@@ -202,7 +197,7 @@ export class OverlayLayer3D implements ToolOverlay, OverlayHost3D {
     this.clearGhost();
     this.flush();
     this.outline.dispose();
-    this.clearSelection();
+    this.setSelectionMarks(NO_SELECTION_MARKS);
     this.clearHover();
     this.clearBand();
     this.clearBuildableRegion();

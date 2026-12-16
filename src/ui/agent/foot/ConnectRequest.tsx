@@ -18,11 +18,14 @@ const LOGO = 17;
 
 /**
  * The ways to connect a provider, wherever the panel asks for one: signing in first where the build
- * offers it, with the round's standing as the cell's sentence, and an API key second.
+ * offers it, with the round's standing as the cell's sentence, and an API key second. Where the edition
+ * connects an agent outside the app, that is the third way, beside the key's.
  */
-export function ConnectRequest({ onUseKey, title }: {
+export function ConnectRequest({ onUseKey, onOutside, title }: {
   /** Opens key entry. */
   onUseKey(): void;
+  /** Opens the pairing step of an agent outside the app. */
+  onOutside?(): void;
   /** What happened for want of a provider, said in place of the plain invitation. */
   title?: string;
 }) {
@@ -46,6 +49,17 @@ export function ConnectRequest({ onUseKey, title }: {
       onUseKey();
     },
   };
+  const useOutside: CellAction | undefined = onOutside && {
+    label: t('agent.connect_outside'),
+    testId: 'connect-outside',
+    // A sign-in under way is answered or cancelled first.
+    ...(round?.standing === 'waiting' ? { refused: t(SIGN_IN_COPY.waiting, { name: providerName(round.provider, t) }) } : {}),
+    act: () => {
+      character.cue({ kind: 'acknowledge' });
+      character.cue({ kind: 'wake' });
+      onOutside();
+    },
+  };
   if (!SUPPORTS_SIGN_IN) {
     return (
       <ActionCell
@@ -53,6 +67,7 @@ export function ConnectRequest({ onUseKey, title }: {
         title={title ?? t('agent.connect_title')}
         detail={<>{t('agent.connect_key_note')} <HelpLink page="agent-setup" anchor="agsetup-providers" /></>}
         primary={{ ...useKey, icon: <Icon id="pw-plug" size={ACTION_ICON} /> }}
+        {...(useOutside ? { secondary: useOutside } : {})}
       />
     );
   }
@@ -75,6 +90,7 @@ export function ConnectRequest({ onUseKey, title }: {
         act: () => signIn.start(provider),
       }}
       secondary={waiting ? { label: t('agent.action_cancel'), testId: 'connect-cancel', act: signIn.cancel } : useKey}
+      {...(useOutside ? { tertiary: useOutside } : {})}
     />
   );
 }

@@ -6,9 +6,9 @@
  */
 import { createDefaultRegistry } from '../../rules/index';
 import type { GridState, MapTemplate } from '../../core/model/types';
-import { createGridState, type PlanetStart } from '../../core/model/template';
+import { createGridState, type PlanetStart } from '../../core/model/planet/template';
 import { templateOf } from '../../config/maps/resolve';
-import type { MapPort } from '../session/context';
+import type { MapPort } from './ports';
 import { forgetGenerationScope } from './generate';
 
 /** `template` names a built-in map, or is the map: a template the built-in registry does not hold.

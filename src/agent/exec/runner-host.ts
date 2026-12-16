@@ -5,7 +5,7 @@
  * oversight stays live for each gate. The host also warms what the connection will need: the model
  * catalog, the provider's SDK adapter and the vision probe.
  */
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
 import { connectionStamp, isConnected, runnerSettings, setLiveJobStop, useAgentConnection, type ArmedConnection } from '../connection/connection-store';
 import type { KeyStanding } from '../core/view/repair-policy';
 import { preloadAdapter } from '../providers/connect';
@@ -19,6 +19,7 @@ import type { AgentToolDeps } from '../tools/deps';
 import { TOOL_FACTS } from '../tools';
 import { useEditorStore } from '../../state/store';
 import { watchHeldRegion } from './held-region';
+import { lendSeat } from './live-link';
 import { createRunner, type RunnerConfig } from './runner';
 import { agentSessionPort } from './session-port';
 import { makeToolDeps } from './tool-deps';
@@ -32,6 +33,7 @@ export type PanelRunner = ReturnType<typeof createRunner>;
 interface Live {
   registry: RuleDispatcher;
   makeToolDeps: () => AgentToolDeps;
+  makeOutsideDeps: (caller: string) => AgentToolDeps;
   /** The editor's display language, the system prompt's `{uiLanguage}` fallback: which language to
    *  open in when the user has not typed anything readable yet. */
   uiLocale: string;
@@ -50,6 +52,7 @@ function refreshRunnerConfig(cfg: RunnerConfig, armed: ArmedConnection, live: Li
   cfg.endpointAnswered = armed.endpointAnswered;
   cfg.registry = live.registry;
   cfg.makeToolDeps = live.makeToolDeps;
+  cfg.makeOutsideDeps = live.makeOutsideDeps;
   cfg.uiLocale = live.uiLocale;
 }
 
@@ -66,7 +69,7 @@ function keyStanding(): KeyStanding {
  *  page's session through its port. */
 function newRunnerConfig(armed: ArmedConnection, live: Live): RunnerConfig {
   const cfg = {
-    ...armed, registry: live.registry, makeToolDeps: live.makeToolDeps, session: agentSessionPort,
+    ...armed, registry: live.registry, makeToolDeps: live.makeToolDeps, makeOutsideDeps: live.makeOutsideDeps, session: agentSessionPort,
     keyStanding,
   };
   refreshRunnerConfig(cfg, armed, live);
@@ -90,13 +93,17 @@ interface RunnerHost {
   /** Refreshes the config in place and starts the warm-ups a changed connection owes. */
   sync(inputs: RunnerHostInputs): void;
   /** Lets key revocation stop live work, held, before the credential clears, settles a held job
-   *  when another map opens, and puts a stored held job's region back on the page; returns the detach. */
+   *  when another map opens, puts a stored held job's region back on the page and lends the live
+   *  connection the runner to seat its agent at; returns the detach. */
   attach(): () => void;
   /** Fires when a capability answer (catalog or vision probe) may change what the runner reads. */
   subscribe(listener: () => void): () => void;
   /** Changes whenever `subscribe` fires. */
   version(): string;
 }
+
+/** A caller outside the app is sent the map's pictures whatever the armed model reads: its own host decides what its model takes. */
+const outsideDeps = (caller: string): AgentToolDeps => makeToolDeps({ vision: true, session: agentSessionPort, outside: caller });
 
 /** `build` makes the runner from the config the host keeps current. */
 export function createRunnerHost(build: (cfg: RunnerConfig) => PanelRunner = createRunner): RunnerHost {
@@ -111,7 +118,7 @@ export function createRunnerHost(build: (cfg: RunnerConfig) => PanelRunner = cre
     const { armed, model } = inputs;
     const vision = readsImages(armed.providerId, armed.customBaseUrl, model);
     if (deps?.vision !== vision) deps = { vision, make: () => makeToolDeps({ vision, session: agentSessionPort }) };
-    return { registry, makeToolDeps: deps.make, uiLocale: inputs.uiLocale };
+    return { registry, makeToolDeps: deps.make, makeOutsideDeps: outsideDeps, uiLocale: inputs.uiLocale };
   }
 
   function runner(inputs: RunnerHostInputs): PanelRunner | null {
@@ -153,7 +160,9 @@ export function createRunnerHost(build: (cfg: RunnerConfig) => PanelRunner = cre
       });
       // After the map watch, so a job held on another map is settled before its region is read.
       const offRegion = watchHeldRegion();
-      return () => { setLiveJobStop(undefined); offMap(); offRegion(); };
+      // The live connection seats its agent at this runner, the page's one, for as long as the panel holds it.
+      lendSeat(stopping ? (name) => stopping.outside(name) : null);
+      return () => { setLiveJobStop(undefined); offMap(); offRegion(); lendSeat(null); };
     },
     subscribe(listener) {
       const offCatalog = subscribeCatalog(listener);

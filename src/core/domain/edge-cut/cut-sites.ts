@@ -5,7 +5,7 @@
  */
 import { TerrainType, type GridState } from '../../model/types';
 import { getCell } from '../../model/grid-model';
-import type { RoadLookup } from '../../model/road-lookup';
+import type { RoadLookup } from './road-lookup';
 import { computeLockedCorners } from './trim-lock';
 import { groundConvexCornerInWater } from './silhouette';
 import { isInnerCorner } from './cut-validator';

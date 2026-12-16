@@ -1,5 +1,5 @@
 import { buildRoadRegions, type RoadRegion } from './region';
-import type { RoadLookup } from '../../../core/model/road-lookup';
+import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
 import type { PlacedObject } from '../../../core/model/types';
 
 /**

@@ -4,7 +4,7 @@
  * its place until a retry or `resetKey` mounts it again.
  */
 import { useCallback, type ErrorInfo, type ReactNode } from 'react';
-import { RenderBoundary } from '../../primitives/RenderBoundary';
+import { RenderBoundary } from '../../primitives/render/RenderBoundary';
 import { SurfaceNotice } from './FailureNotice';
 
 /** The default stand-in: a notice over the window's foot with a retry. */

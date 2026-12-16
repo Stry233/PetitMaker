@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { CommandType, type Corners, type PlacedObject, type TrimCornersCommand } from '../../../core/model/types';
 import { CommandExecutor } from '../../../core/commands/command-executor';
-import { RuleRegistry } from '../../../rules/registry';
 import { makeState, makeExecutor } from '../../_support/map-state';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 import { createExecutor } from '../../../state/executor';
+import { repairsOnly } from '../../_support/kernel';
 
 const ROAD = 'path-overgrown-dirt';
 const EMPTY: Corners = ['empty', 'empty', 'empty', 'empty'];
@@ -62,7 +62,7 @@ describe('road corner trim to all-empty', () => {
 
   it('a trim that runs after the road was already emptied away does not bring it back on redo', () => {
     const state = makeState(10, 10);
-    const ex = createExecutor(state, new RuleRegistry());
+    const ex = createExecutor(state, repairsOnly());
     const road = placeRoad(ex, 4, 4);
     const start = ex.beginStroke();
     ex.execute(trim(road, EMPTY));

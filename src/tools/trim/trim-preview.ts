@@ -18,7 +18,7 @@ import { CommandType, TerrainType } from '../../core/model/types';
 import type { Command, Corners, GridState, MacroCoord, TerrainCell } from '../../core/model/types';
 import type { AutoEdgeCut } from '../../state/editing/vocabulary';
 import type { EditorEvents } from '../../state/editing/events';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
 import type { RoadConnSide } from '../../core/domain/edge-cut/road-cut-states';
 import { getCell, scratchGrid } from '../../core/model/grid-model';
 import { applyCommand } from '../../core/commands/command-apply';

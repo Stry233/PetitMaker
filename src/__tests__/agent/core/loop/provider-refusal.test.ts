@@ -4,7 +4,7 @@ import { stubFacts } from '../../../_support/tool-facts';
 import { createScriptedAdapter } from '../../../_support/agent/scripted-adapter';
 import { append, createLog, eventsOf } from '../../../../agent/core/log';
 import { runJob } from '../../../../agent/core/loop/loop';
-import { deriveMessages } from '../../../../agent/core/loop/project-messages';
+import { deriveMessages } from '../../../../agent/core/loop/request/project-messages';
 import { deriveView } from '../../../../agent/core/view/project-view';
 
 describe('a turn the provider declined to answer', () => {

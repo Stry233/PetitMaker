@@ -8,7 +8,7 @@ import { ShortcutManager } from '../../platform/input/shortcut-manager';
 import { keyBindings, type CommandContext } from '../../editor/commands/commands';
 import { watchBackKey } from '../../editor/back/back-out';
 import { useKeybinds } from '../../state/keymap/store';
-import { useToolbarContext } from '../session/use-toolbar-context';
+import { useToolbarContext } from '../session/readings/use-toolbar-context';
 
 /** The keyboard surface for the shell's command context (`editor/commands/commands.ts:keyBindings`),
  *  with the back key the back stack hears itself (`editor/back/back-out.ts:watchBackKey`). */

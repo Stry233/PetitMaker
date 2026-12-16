@@ -1,6 +1,6 @@
 import { useEditorStore } from '../../../../state/store';
-import { noteAttribution } from '../../../../state/notes-attribution';
-import { useMapDerived } from '../../../session/use-map-derived';
+import { noteAttribution } from '../../../../state/map/notes-attribution';
+import { useMapDerived } from '../../../session/readings/use-map-derived';
 import { pressCommand } from '../../../../editor/commands/run';
 import type { MapNotes } from '../../../../core/model/types';
 

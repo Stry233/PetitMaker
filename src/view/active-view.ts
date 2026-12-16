@@ -14,7 +14,8 @@
  */
 import type { EventBus } from '../core/commands/event-bus';
 import type { EditorEvents } from '../state/editing/events';
-import type { ActiveView, ToolManager } from '../tools/pointer/runtime';
+import type { ActiveView } from '../tools/pointer/runtime';
+import type { ToolManager } from '../tools/pointer/manager';
 import { createSignal } from '../core/base/signal';
 import { anyOverlayOpen } from '../platform/channels/overlay-state';
 import { subscribeViewportSize } from '../platform/device/viewport-space';

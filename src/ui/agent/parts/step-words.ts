@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { describeToolSubject, describeWorkSubject, toolVerbKey, workTools, type OpRow } from '../../../agent/panel';
 import { localizedName, useLocale, useT } from '../../../i18n/context';
 import { joinList } from '../../../i18n/locale-info';
-import { getRecordedItem } from '../../../state/catalog';
+import { getRecordedItem } from '../../../state/catalog/catalog';
 import { figureParts, outcomeKey, type StepRun } from '../derive/steps';
 
 export interface StepWords {

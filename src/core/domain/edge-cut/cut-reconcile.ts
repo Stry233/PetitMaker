@@ -3,12 +3,12 @@ import { TerrainType, type Rotation, ROTATIONS } from '../../model/types';
 import type { Command, Corners, GridState, MacroCoord, PlacedObject } from '../../model/types';
 import { getCell } from '../../model/grid-model';
 import { cellKey } from '../../grid/rect';
-import { computeLockedCorners } from './trim-lock';
+import { cutWithinLocks } from './trim-lock';
 import { cornerWrappedAt, groundConvexCornerInWater } from './silhouette';
 import { patchSupport } from '../terrain/terrain-surface';
 import { validateCut, isInnerCorner } from './cut-validator';
-import type { RoadLookup } from '../../model/road-lookup';
-import type { StrokeKernel } from '../../model/stroke-policy';
+import type { RoadLookup } from './road-lookup';
+import type { StrokeKernel } from '../../commands/stroke-policy';
 import {
   CANONICAL_ROAD_STATES, ROTATION_TO_CONN,
   canonicalToActual, classifyRoadKind, countRoadNeighbors, detectRoadConn, type RoadConnSide,
@@ -52,14 +52,8 @@ function reconcileTerrainCell(state: GridState, target: CutReconcileTarget, x: n
   const corners = cell.terrain.corners;
   if (!corners || isSquareCorners(corners)) return false;
 
-  const locked = computeLockedCorners(state, target.roadAt, x, y, 'terrain');
-  const next = copyCorners(corners);
-  let changed = false;
-  for (let i = 0; i < 4; i++) {
-    if (locked[i] && next[i] !== 'square') { next[i] = 'square'; changed = true; }
-  }
-  if (!changed) return false;
-  return repair(target, trimTerrainCommand(x, y, next));
+  const next = cutWithinLocks(state, target.roadAt, { x, y }, 'terrain', corners);
+  return next !== corners && repair(target, trimTerrainCommand(x, y, next));
 }
 
 /** Revert any corner of a ground islet-cut cell (type None + corners) that no longer pokes into water —

@@ -7,7 +7,7 @@ import { interleaveBlocks } from '../../../../io/share/glyph/interleave';
 import { bytesToSymbols } from '../../../../io/share/glyph/bitpack';
 import { whiten } from '../../../../io/share/glyph/encode';
 import { crc32 } from '../../../../core/base/crc32';
-import { bytesToHex, sha256 } from '../../../../core/base/sha256';
+import { bytesToHex, sha256 } from '../../../../platform/device/sha256';
 import { decodePng } from '../../../_support/png-raster';
 import { readGlyph } from '../../../../io/share/glyph/decode';
 import PAYLOADS from '../../../fixtures/glyph/payloads.json';

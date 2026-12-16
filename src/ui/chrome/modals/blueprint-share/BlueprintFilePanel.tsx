@@ -10,11 +10,11 @@ import { runCommand } from '../../../../editor/commands/run';
 import {
   blueprintFileSizes, blueprintLibraryVersion, watchBlueprintLibrary, type BlueprintFilePart, type BlueprintScope,
 } from '../../../../editor/editing/blueprint';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { WindowBody, WindowFooter } from '../../../primitives/Window';
-import { useVersioned } from '../../../primitives/use-versioned';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { WindowBody, WindowFooter } from '../../../primitives/window/Window';
+import { useVersioned } from '../../../primitives/render/use-versioned';
 import { skin } from '../../../design/window-skin';
-import { useExportNotice } from '../export/review/ExportNotice';
+import { useExportNotice } from '../review/ExportNotice';
 import { PrettyAndTotal, SectionRow } from '../export/json/JsonParts';
 
 /** The command arguments that name `which`: blueprints given whole by the ids the library holds them under. */

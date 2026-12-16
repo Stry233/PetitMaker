@@ -2,11 +2,12 @@
  *  the save step's live pictures of its frame, laid alone on one stage the step's map shows too. */
 import type { Rect } from '../../../core/grid/rect';
 import type { GridState, MapTemplate } from '../../../core/model/types';
-import { blueprintThumbPreview, blueprintThumbs, framingOn, stageBlueprint, type BlueprintRecord, type Staged, type ThumbKind, type ThumbView } from '../../../io/blueprint';
+import type { BlueprintRecord, ThumbView } from '../../../io/blueprint';
+import { blueprintThumbPreview, blueprintThumbs, framingOn, staged as stageBlueprint, type Staged, type ThumbKind } from '../../../io/export/run/blueprint-thumbs';
 import { THUMB_ASPECT } from '../../../io/blueprint/facts';
 import type { BlueprintLibrary } from '../../../io/storage/blueprint-library';
 import { nextIdle } from '../../../platform/async/idle';
-import type { ViewMode } from '../../../platform/storage/prefs';
+import type { ViewMode } from '../../../platform/storage/setting-values';
 import { useEditorStore } from '../../../state/store';
 import { captureBlueprint } from '../../../tools/blueprint';
 import type { ActiveView, ScreenBox } from '../../../tools/pointer/runtime';

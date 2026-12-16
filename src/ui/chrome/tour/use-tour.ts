@@ -4,12 +4,12 @@
  * (`state/slices/tour.ts:tourPhase`), which does not persist, because a tour resumed halfway through
  * reads worse than one started again.
  *
- * The offer is recorded as a run starts (`state/tour-offer.ts`), so a reload part-way through does not
+ * The offer is recorded as a run starts (`state/onboarding/tour-offer.ts`), so a reload part-way through does not
  * replay it; Settings and Help are the way back, through the command `tour.start`.
  */
 import { useCallback, useMemo } from 'react';
 import { useEditorStore } from '../../../state/store';
-import { firstLaunchTour, tourVisitStanding } from '../../../state/tour-offer';
+import { firstLaunchTour, tourVisitStanding } from '../../../state/onboarding/tour-offer';
 import { FIRST_TOUR_PHASE, type TourPhase } from '../../../state/slices/tour';
 import { hasAutosave } from '../../../io/storage/facts';
 import { TOUR_KINDS, type TourCard } from './deck';

@@ -4,9 +4,9 @@
  * violation found only under those objects does not refuse the stroke: it is what the repair is there
  * to clear, and each object stops counting once it stands legally (`legality.ts:unresolved`).
  */
-import { followWhole, type RuleDispatcher } from '../core/model/rule-dispatcher';
+import { followWhole, type RuleDispatcher } from '../core/commands/rule-dispatcher';
 import type { GridState } from '../core/model/types';
-import { objectRect } from '../state/object-geometry';
+import { objectRect } from '../state/objects/object-geometry';
 import { evidenceBoxes, unresolved } from './legality';
 import { rectsOverlap, type Rect } from '../core/grid/rect';
 
@@ -16,6 +16,7 @@ export function repairRules(base: RuleDispatcher, problems: () => ReadonlySet<st
     resolve: (cmd, state) => base.resolve(cmd, state),
     validatePreCommand: (cmd, state, scope) => base.validatePreCommand(cmd, state, scope),
     getRules: () => base.getRules(),
+    strokePolicy: (state) => base.strokePolicy(state),
     validatePostStroke(state: GridState, opts) {
       const ids = problems();
       if (ids.size === 0) return base.validatePostStroke(state, opts);

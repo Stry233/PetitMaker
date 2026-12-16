@@ -3,18 +3,13 @@
  * stroke lands and when it commits.
  */
 import { CommandType, type PlacedObject } from '../../model/types';
-import type { RoadLookup } from '../../model/road-lookup';
-import type { StrokePolicy } from '../../model/stroke-policy';
+import type { RoadLookup } from './road-lookup';
+import type { StrokePolicy } from '../../commands/stroke-policy';
 import { reconcileCuts } from './cut-reconcile';
 import { reconcileRoads } from './road-reconcile';
 import { cellsCovering } from '../../grid/grid-convert';
 import { uniqueCells } from '../../grid/rect';
 import { TERRAIN_GRID } from '../../game/profile';
-
-/** The terrain policy, with the road lookup it answers paved cells by. */
-export interface TerrainStrokePolicy extends StrokePolicy {
-  readonly roadAt: RoadLookup;
-}
 
 /**
  * A policy over the map `roadAt` answers for. The reconcile passes read terrain from the kernel's
@@ -24,10 +19,9 @@ export interface TerrainStrokePolicy extends StrokePolicy {
  * re-seated the moment its footprint stands uniform again. The pool empties when the stroke ends,
  * which is when a still-parked road's removal becomes final.
  */
-export function terrainStrokePolicy(roadAt: RoadLookup): TerrainStrokePolicy {
+export function terrainStrokePolicy(roadAt: RoadLookup): StrokePolicy {
   const parked = new Map<string, PlacedObject>();
   return {
-    roadAt,
     // A road rides the terrain change under it as it happens: the settle-only pass carries a road
     // whose footprint stands uniform at a new level and leaves a mixed one for the commit's full
     // pass (mid-stroke, mixed usually means the stroke has not finished covering the footprint).

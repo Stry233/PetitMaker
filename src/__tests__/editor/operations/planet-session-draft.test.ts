@@ -2,17 +2,17 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { useEditorStore } from '../../../state/store';
 import { newMap } from '../../../editor/operations/map';
-import { editorPort } from '../../../editor/session/context';
+import { editorPort } from '../../../editor/live/context';
 import { sessionCut } from '../../_support/planet-session';
 import { enterPlanetSession, finishPlanetSession, leavePlanetSession } from '../../../editor/operations/planet-session';
 import { host } from '../../../editor/host/host';
 import { isGrassZone, CellZone } from '../../../core/game/zones';
-import { objectRect } from '../../../state/object-geometry';
+import { objectRect } from '../../../state/objects/object-geometry';
 import { CHUNK_SIZE } from '../../../core/game/profile';
 import { planPaint } from '../../../tools/pointer/paint/paint-plan';
 import { makeToolCtx } from '../../_support/tool-ctx';
 import { planetFixture } from '../../_support/planet';
-import { planetTerrain } from '../../../core/model/template';
+import { planetTerrain } from '../../../core/model/planet/template';
 import { TerrainType } from '../../../core/model/types';
 
 const store = () => useEditorStore.getState();

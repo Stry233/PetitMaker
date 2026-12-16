@@ -13,7 +13,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { LAYER_HEIGHT, PLATFORM_UNIT_H } from '../geometry/coords';
 import type { ArchetypeKey } from '../geometry/types';
 import { CATEGORIES, CATEGORY_BY_ID, type StandInShape } from '../../../config/catalog/categories';
-import { isCoating } from '../../../core/model/traits';
+import { isCoating } from '../../../core/model/catalog/traits';
 import { markPersistentGround } from '../draw/proximity-fade';
 
 /** X/Z use cells; object heights use terrain levels, except surface slabs. */

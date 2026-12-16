@@ -1,13 +1,13 @@
-/** Rugs for the length of a test file: the catalog holds no rug yet, so two shipped items take a rug's
- *  traits while the file runs and give them back after. Their footprints and share indices stay their
+/** Rugs for the length of a test file: two shipped items take a rug's traits while the file runs and
+ *  give them back after. Their footprints and share indices stay their
  *  own, so files and share codes carry them as they are. */
 import { afterAll, beforeAll } from 'vitest';
-import { __setCatalogItem, getCatalogItem } from '../../state/catalog';
+import { __setCatalogItem, getCatalogItem } from '../../state/catalog/catalog';
 import type { CatalogEntry } from '../../config/catalog/catalog-entry';
 import type { PlacementTrait } from '../../core/model/types';
 
 /** A 3 by 3 rug. */
-export const RUG = 'decoration-moonlit-crane-plum-pavilion';
+export const RUG = 'decoration-daisy-rug';
 /** A 2 by 1 rug. */
 export const RUNNER_RUG = 'decoration-emerald-garden-arch';
 /** A 1 by 1 item for the ground only, as shipped. */

@@ -5,10 +5,10 @@ import { resetStore } from '../../_support/store';
 import { makeState, setTerrain } from '../../_support/map-state';
 import { createDefaultRegistry } from '../../../rules';
 import { RUN } from '../../../editor/commands/commands';
-import { pointerTarget } from '../../../view/interaction/selection-hover';
+import { pointerTarget } from '../../../view/interaction/press/pointer-target';
 import { mapPoint } from '../../../core/grid/grids';
-import { shownOn } from '../../../state/selection';
-import type { MapAnnotation } from '../../../core/model/annotations';
+import { shownOn } from '../../../state/selection/selection';
+import type { MapAnnotation } from '../../../core/model/annotation/annotations';
 import { DEFAULT_TAG } from '../../../config/annotation-tags';
 import { TerrainType } from '../../../core/model/types';
 

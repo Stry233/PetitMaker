@@ -9,7 +9,8 @@
     "ru": "Стол инспектора «Гавань света»",
     "fr": "Bureau de surveillance lumidock",
     "th": "โต๊ะลาดตระเวนจรัสแสง",
-    "id": "Harborlight Patrol Desk"
+    "id": "Harborlight Patrol Desk",
+    "vi": "Bàn Tuần Tra Ánh Bạc"
   },
   "icon": "furniture-harborlight-patrol-desk",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.7
+      "height": 0.83
     }
   ],
   "furnishing": {

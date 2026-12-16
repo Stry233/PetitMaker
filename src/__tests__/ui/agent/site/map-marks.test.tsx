@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { getMapTemplate } from '../../../../config/maps/index';
-import { createGridState } from '../../../../core/model/template';
+import { createGridState } from '../../../../core/model/planet/template';
 import type { ActiveView, WorkZone } from '../../../../tools/pointer/runtime';
 import { useEditorStore } from '../../../../state/store';
 import { setActiveView } from '../../../../view/active-view';

@@ -6,7 +6,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import type { CellBox } from '../../../agent/panel';
 import { host } from '../../../editor/host/host';
 import { visualRect } from '../../design/visual-rect';
-import { useSettledValue } from '../../primitives/use-settled-value';
+import { useSettledValue } from '../../primitives/motion/use-settled-value';
 import { boxKey, rectOf } from './site';
 
 /** Whether `box` is drawn off the window or under `cover` (the panel itself); false with no box. */

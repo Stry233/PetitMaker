@@ -3,6 +3,7 @@
  * and what a key's command also takes from a caller that can give it (`KEY_FORMS`). Each calls the
  * setter or verb the interface calls and adds no state of its own.
  */
+import { SCENE_VIEW_ORDER, type SceneView } from '../../state/display/scene-view';
 import { ELEVATION_MAX, PLACEMENT_GRID, TERRAIN_GRID, layerNumber } from '../../core/game/profile';
 import type { I18nKey } from '../../i18n/keys';
 import type { JsonSections } from '../../io/export/json-sections';
@@ -10,18 +11,17 @@ import { FOOTER_FILL, FOOTER_TEMPLATE_MAX, FOOTER_TOKENS, unknownFooterTokens } 
 import { openingExportOptions } from '../../io/export/options-store';
 import { EXPORT_PRESETS, RESOLUTION_KEYS, type ExportOptions } from '../../io/export/types';
 import { SECTIONS } from '../../io/save/sections';
-import {
-  GRID_MODES, MOTION_PREFS, UI_ZOOM_MAX, UI_ZOOM_MIN, VIEW_MODES, type GridMode, type MotionPref, type ViewMode,
-} from '../../platform/storage/prefs';
-import { framePose } from '../../state/frame-pose';
-import { sessionOpens } from '../../state/session-offer';
+import { GRID_MODES, MOTION_PREFS, UI_ZOOM_MAX, UI_ZOOM_MIN, VIEW_MODES, type GridMode, type MotionPref, type ViewMode } from '../../platform/storage/setting-values';
+import { framePose } from '../../state/session/frame-pose';
+import { sessionOpens } from '../../state/session/session-offer';
 import { MODAL_IDS, SHARE_SECTIONS, interfaceHidden, type ModalId, type ShareSection } from '../../state/slices/shell';
 import { useEditorStore } from '../../state/store';
-import { MAX_SHOTS, MIN_SHOTS } from '../../state/shot-list';
+import { MAX_SHOTS, MIN_SHOTS } from '../../view/map3d/capture/shot-list';
 import { prepareFileExport, prepareImageExport } from '../export/prepared';
 import { exportShots, setExportShotCount } from '../export/shots';
+import { closeWhatsNew } from '../greetings/whats-new';
 import { applyExportPreset } from '../review/edition-review';
-import { switchLocale } from '../session/locale';
+import { switchLocale } from '../settings/locale';
 import { EDITION_LOCALES, SUPPORTS_PICTURE_IMPORT, offersLocale } from '../../platform/build/edition';
 import { hasWebGL2 } from '../../platform/device/device-quality';
 import { viewportSize } from '../../platform/device/viewport-space';
@@ -104,6 +104,8 @@ const layerList = (elevations: readonly number[]): string => [...elevations].sor
 /** Windows that stand only inside another window's flow or a visit's start, so none is opened on its own. */
 const FLOW_WINDOWS: ReadonlySet<ModalId> = new Set<ModalId>(['landmarkRepair', 'planetImport', 'startChoice']);
 const OPENABLE_WINDOWS: readonly ModalId[] = MODAL_IDS.filter((id) => !FLOW_WINDOWS.has(id));
+/** The windows whose close does more than put the window away, each with the body its close button runs. */
+const OWN_CLOSE: Readonly<Partial<Record<ModalId, () => void>>> = { whatsNew: closeWhatsNew };
 const WINDOW_LABELS: Readonly<Partial<Record<ModalId, I18nKey>>> = {
   help: 'modal.help_title', keyboard: 'modal.keyboard_title', settings: 'modal.settings_title', about: 'modal.about_title',
   newProject: 'modal.new_title', preview3d: 'view3d.preview_title', import: 'import.title', share: 'share.title',
@@ -178,6 +180,16 @@ export const KEY_FORMS: Readonly<Partial<Record<RunCommandId, KeyForm>>> = {
       else if (value === '3d' && !hasWebGL2()) return refuse('This device cannot show the 3D view.');
       else store().setViewMode(value as ViewMode);
       return `view.toggle is now ${store().viewMode}.`;
+    },
+  },
+  'view.scene_next': {
+    args: [{ name: 'view', kind: 'enum', values: SCENE_VIEW_ORDER, optional: true, description: 'The view to show; left out, the command goes to the next one in order.' }],
+    current: () => store().sceneView,
+    run({ view }, key) {
+      if (store().viewMode !== '3d') return refuse('Only the 3D view has these views; switch to it with view.toggle first.');
+      if (view === undefined) key();
+      else store().setSceneView(view as SceneView);
+      return `view.scene_next is now ${store().sceneView}.`;
     },
   },
   'app.export_image': {
@@ -336,7 +348,8 @@ export const UNBOUND_COMMANDS: readonly Command[] = [
     description: 'Closes one of the app\'s windows, as its close button does; a window that is not open stays closed.',
     args: [{ name: 'window', kind: 'enum', values: OPENABLE_WINDOWS, labels: WINDOW_LABELS, description: 'The window to close.' }],
     invoke({ window: id }) {
-      store().setModal(id as ModalId, false);
+      const closed = id as ModalId;
+      if (store().modals[closed]) (OWN_CLOSE[closed] ?? (() => store().setModal(closed, false)))();
       return `The ${String(id)} window is closed.`;
     },
   },

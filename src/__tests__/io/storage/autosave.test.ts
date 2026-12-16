@@ -7,17 +7,17 @@ vi.mock('../../../editor/host/host', () => ({
 
 import { createAutosave, readRestorableAutosave } from '../../../io/storage/autosave';
 import { AUTOSAVE_DEBOUNCE_MS, hasAutosave, autosaveWorthy } from '../../../io/storage/facts';
-import { autosave } from '../../../editor/session/autosave';
+import { autosave } from '../../../editor/live/autosave';
 import { gzipSync } from 'fflate';
 import { serialize } from '../../../io/save/json-codec';
-import { openSave } from '../../../io/import/open-save';
+import { openSave } from '../../../io/save/open-save';
 import { COMPRESS_RECORD_AT, encodeRecord } from '../../../io/storage/record-codec';
-import { encodeHistory } from '../../../io/save/history-codec';
+import { encodeHistory } from '../../../io/save/sections/history-codec';
 import { CURRENT_VERSION } from '../../../io/save/format';
 import { firstInland, halfAnchored, inlandSquare, latticeMap } from '../../_support/legal-maps';
 import { DEFAULT_MAP } from '../../../config/maps';
 import { createGrid } from '../../../core/model/grid-model';
-import { baseTerrain, createGridState } from '../../../core/model/template';
+import { baseTerrain, createGridState } from '../../../core/model/planet/template';
 import { CommandType, TerrainType, type GridState } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import { host } from '../../../editor/host/host';
@@ -542,7 +542,7 @@ describe('autosave', () => {
 describe('autosave restore faults', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => {
-    vi.doUnmock('../../../io/import/open-save');
+    vi.doUnmock('../../../io/save/open-save');
     vi.resetModules();
     vi.restoreAllMocks();
   });
@@ -550,7 +550,7 @@ describe('autosave restore faults', () => {
   it('logs a fault in the restore path and offers nothing', async () => {
     vi.resetModules();
     const bug = new TypeError('decoder bug');
-    vi.doMock('../../../io/import/open-save', () => ({ loadParsedSave: () => { throw bug; } }));
+    vi.doMock('../../../io/save/open-save', () => ({ loadParsedSave: () => { throw bug; } }));
     const fresh = await import('../../../io/storage/autosave');
     localStorage.setItem(STORAGE_KEY, serialize(makeWorkingMap()));
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});

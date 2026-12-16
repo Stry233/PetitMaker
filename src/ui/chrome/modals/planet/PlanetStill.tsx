@@ -6,9 +6,9 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GridState, MapTemplate } from '../../../../core/model/types';
 import { paintPlanet, planetPictureSide } from '../../../../view/map2d/capture/planet-painter';
-import { useGridRevision } from '../../../session/use-map-derived';
-import { useEffectEvent } from '../../../primitives/use-effect-event';
-import { useObservedSize } from '../../../primitives/use-observed-size';
+import { useGridRevision } from '../../../session/readings/use-map-derived';
+import { useEffectEvent } from '../../../primitives/render/use-effect-event';
+import { useObservedSize } from '../../../primitives/render/use-observed-size';
 import { usePlanetPicture } from './use-planet-picture';
 
 const REST = { tx: 0, ty: 0, scale: 1 } as const;

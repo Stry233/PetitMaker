@@ -3,9 +3,9 @@
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { world } from '../_world';
-import { getAllItems } from '../../../state/catalog';
-import { hasTrait, isTable } from '../../../core/model/traits';
-import { objectElevation } from '../../../state/object-geometry';
+import { getAllItems } from '../../../state/catalog/catalog';
+import { hasTrait, isTable } from '../../../core/model/catalog/traits';
+import { objectElevation } from '../../../state/objects/object-geometry';
 import { isLegalMap } from '../../../rules/legality';
 
 const rugs = getAllItems().filter((i) => hasTrait(i, 'rug'));

@@ -2,7 +2,7 @@
  *  the failure in one sentence and the one action that recovers it. */
 import type { CSSProperties } from 'react';
 import { useT } from '../../../i18n/context';
-import { NoticeAction, NoticeBar } from '../../primitives/NoticeBar';
+import { NoticeAction, NoticeBar } from '../notices/NoticeBar';
 
 /** The notice spans most of a narrow window and caps on a wide one. */
 const WIDTH: CSSProperties = { width: '92vw', maxWidth: 520 };

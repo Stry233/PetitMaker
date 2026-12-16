@@ -3,7 +3,7 @@
  * dependency order, then what this device keeps, without changing the session phase. Connection
  * changes apply to the next job; oversight changes apply at the next tool call.
  */
-import { Pill } from '../../primitives/Pill';
+import { Pill } from '../../primitives/controls/Pill';
 import { providerName } from '../../../i18n/terms/providers';
 import { EffortControl } from './EffortControl';
 import { ModelPicker } from './ModelPicker';
@@ -11,38 +11,42 @@ import {
   OVERSIGHTS, QUIRKS, type LiveConnection, type Oversight, type ProviderId,
   defaultListModels, forgetKeyAndRosters, type ListModels,
 } from '../../../agent/panel';
-import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { Disclosure } from '../../primitives/Disclosure';
+import { Disclosure } from '../../primitives/controls/Disclosure';
 import { useT } from '../../../i18n/context';
 import type { I18nKey } from '../../../i18n/keys';
-import { FloatMenu, type FloatMenuItem } from '../../primitives/FloatMenu';
-import { InfoLine } from '../../primitives/InfoLine';
-import { ConfirmPill } from '../parts/ConfirmPill';
-import { SegmentedControl } from '../../primitives/SegmentedControl';
-import { Spinner } from '../../primitives/Spinner';
-import { DANGER_INK, INK, MUTED, TRACK } from '../../design/tokens';
-import { CELL_PAD } from '../panel-skin';
+import { FloatMenu, type FloatMenuItem } from '../../primitives/surface/FloatMenu';
+import { InfoLine } from '../../primitives/marks/InfoLine';
+import { ConfirmPill } from './ConfirmPill';
+import { SegmentedControl } from '../../primitives/controls/SegmentedControl';
+import { Spinner } from '../../primitives/marks/Spinner';
+import { DANGER_INK, INK } from '../../design/tokens';
 import { ACTION_ROW, PrimaryAction } from '../parts/actions';
 import { Cell } from '../parts/Cell';
-import { Icon, type IconId } from '../parts/sprite';
-import { ONE_LINE, text } from '../parts/text';
-import { connectionGaps, useAgentConnection } from '../../../agent/boot';
+import { KEPT_CELL_PAD, KeptRow } from '../parts/KeptRow';
+import { Icon } from '../parts/sprite';
+import { connectionGaps, isConnected, useAgentConnection } from '../../../agent/boot';
+import { connectedAgent } from '../derive/outside';
+import type { PanelOutsideProps } from '../panel-shell-props';
+import { SetupProviderFace } from './SetupProviderFace';
+import { ENDPOINT_PROBLEM_NOTES, OUTSIDE_ITEM, outsideFace, providerItems } from './setup-copy';
 import { useEndpointReading } from './use-endpoint-reading';
-import { EndpointField } from '../parts/EndpointField';
-import { prettyModel } from './pretty-model';
+import { EndpointField } from './EndpointField';
+import { modelLabels, modelName } from './pretty-model';
+import { catalogModelName, catalogVersion, subscribeCatalog } from '../../../agent/panel';
 import {
-  CHAIN_GAP, CHAIN_STYLE, FOOT_STYLE, GROUP_STYLE, LABEL_STYLE, NOTE_STYLE, OVERSIGHT_COPY,
-  PROVIDER_ROSTER, WRAP_STYLE,
+  CHAIN_GAP, CHAIN_STYLE, FOOT_STYLE, GROUP_STYLE, LABEL_STYLE, NOTE_STYLE, OVERSIGHT_COPY, WRAP_STYLE,
 } from './setup-parts';
 import { showToast } from '../../../platform/channels/toast-bus';
+import { isLocalNetworkHttp } from '../../../platform/remote/endpoint-url';
 
 /** The verdict line under the address field, by what the endpoint reading found. */
 const ENDPOINT_NOTES: Record<NonNullable<ReturnType<typeof useEndpointReading>['endpointNote']>, I18nKey> = {
-  invalid: 'agent.setup_endpoint_invalid',
-  http: 'agent.setup_endpoint_http',
+  ...ENDPOINT_PROBLEM_NOTES,
   unavailable: 'agent.setup_list_unavailable',
   blocked: 'agent.error_cors',
+  'local-blocked': 'agent.error_local_network',
 };
 
 interface ManageScreenProps {
@@ -59,11 +63,14 @@ interface ManageScreenProps {
   listModels?: ListModels;
   /** The immutable connection captured by the running job, if any. */
   liveConnection?: LiveConnection;
+  /** The connection to an agent outside the app, where the edition has one: the provider list ends on its item,
+   *  and while it stands the settings show oversight and what the device keeps, since that agent runs on a model of its own. */
+  outside?: PanelOutsideProps;
 }
 
 export function ManageScreen({
   jobCount, jobInFlight = false,
-  onDone, onNeedKey, onClearJobs, listModels = defaultListModels, liveConnection,
+  onDone, onNeedKey, onClearJobs, listModels = defaultListModels, liveConnection, outside,
 }: ManageScreenProps) {
   const t = useT();
   const settings = useAgentConnection();
@@ -83,11 +90,14 @@ export function ManageScreen({
   }, [liveConnection, t]);
 
   const provider = settings.provider;
+  /** An agent outside the app is connected, in a provider's place. */
+  const lent = connectedAgent(outside?.link) !== undefined;
   const model = settings.model[provider] ?? '';
   const customBaseUrl = settings.customBaseUrl;
   /** Whether the address rows stand: they follow the provider once its card no longer hangs over their place. */
-  const [addressed, setAddressed] = useState(provider === 'custom');
-  if (!provCard && addressed !== (provider === 'custom')) setAddressed(provider === 'custom');
+  const custom = provider === 'custom' && !lent;
+  const [addressed, setAddressed] = useState(custom);
+  if (!provCard && addressed !== custom) setAddressed(custom);
 
   const endpoint = useEndpointReading({ listModels, onFiled: noteNextJob });
   const { models, needsEndpoint: down, allowManual } = endpoint;
@@ -101,10 +111,16 @@ export function ManageScreen({
    *  that failed outright), and Done reads the whole answer: the screen is the door to idle, and idle
    *  says it can carry an order. */
   const gaps = connectionGaps(settings);
-  const modelItems: FloatMenuItem[] = models.map((id, index) => ({
-    id,
-    label: index === 0 ? t('agent.setup_default_model_entry', { name: prettyModel(id) }) : prettyModel(id),
-  }));
+  /** Something is still missing of the connection the next job runs on; an outside agent's needs nothing of it. */
+  const owed = !lent && gaps.length > 0;
+  /** A provider's connection is held on this device, under an outside agent's too. */
+  const keyed = !lent || isConnected(settings);
+  useSyncExternalStore(subscribeCatalog, catalogVersion);
+  const labels = modelLabels(models, (id) => catalogModelName(provider, id, customBaseUrl));
+  const modelItems: FloatMenuItem[] = models.map((id, index) => {
+    const name = labels.get(id) ?? id;
+    return { id, text: name, label: index === 0 ? t('agent.setup_default_model_entry', { name }) : name };
+  });
   /** The verdict under the address field; empty where the address answered. */
   const endpointNote = endpoint.endpointNote === null ? '' : t(ENDPOINT_NOTES[endpoint.endpointNote]);
   /** The verdict last given, which a line that is folding away still reads. */
@@ -130,15 +146,17 @@ export function ManageScreen({
           onClose={() => setProvOpen(false)}
           onExitComplete={() => setProvCard(false)}
           onPick={(id) => {
+            if (id === OUTSIDE_ITEM) { if (!lent) outside?.onPair(); return; }
+            // A provider chosen in the outside agent's place ends that agent's connection.
+            if (lent) outside?.onEnd();
             if (settings.chooseProvider(id as ProviderId) === 'needs-key') onNeedKey?.();
             noteNextJob();
           }}
-          activeId={provider}
-          items={[
-            ...PROVIDER_ROSTER.map((id) => ({ id, label: providerName(id, t) })),
-            { id: 'custom', label: providerName('custom', t), separated: true },
-          ]}
-          row={(
+          activeId={lent ? OUTSIDE_ITEM : provider}
+          items={providerItems(t, outside !== undefined, jobInFlight && !lent)}
+          // Ending the outside agent's connection stops its job, which only its own row does, after asking.
+          {...(lent && jobInFlight ? { unavailable: t('agent.outside_busy') } : {})}
+          row={lent ? <SetupProviderFace row={outsideFace(t)} mark={null} /> : (
             <span data-testid="manage-prov-face" data-provider={provider} style={ROW_INNER}>
               <span style={{ color: INK, display: 'inline-flex', flex: '0 0 auto' }}>
                 <Icon id="pw-check" size={15} />
@@ -174,11 +192,17 @@ export function ManageScreen({
                   {endpointNote === '' ? verdict : endpointNote}
                 </div>
               </Disclosure>
+              {/* A local-network http address carries the key and the conversation unencrypted. */}
+              <Disclosure open={endpointNote === '' && isLocalNetworkHttp(endpoint.draft)} spaceBefore={2}>
+                <div data-testid="manage-endpoint-plain" style={NOTE_STYLE}>{t('agent.setup_note_local_http')}</div>
+              </Disclosure>
             </div>
             </div>
           </Disclosure>
           )}
         </AnimatePresence>
+        {lent ? null : (
+        <>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div data-testid="manage-model-label" style={LABEL_STYLE}>{t('agent.setup_manage_model')}</div>
           <Pill on="plate" variant="quiet" data-testid="manage-refresh-models" disabled={listing}
@@ -189,6 +213,7 @@ export function ManageScreen({
         <ModelPicker
           key={`${provider}|${customBaseUrl}`}
           model={model}
+          face={labels.get(model) ?? modelName(provider, model, customBaseUrl)}
           items={modelItems}
           allowManual={allowManual}
           listing={listing}
@@ -207,22 +232,26 @@ export function ManageScreen({
             </Disclosure>
           )}
         </AnimatePresence>
+        </>
+        )}
       </div>
 
       <div>
-        <EffortControl held={provCard || modelCard} onChange={noteNextJob} />
+        {lent ? null : <EffortControl held={provCard || modelCard} onChange={noteNextJob} />}
         <OversightRow value={settings.oversight} onChange={settings.setOversight} />
       </div>
 
       {/* What this device keeps, one row each: its name, how much there is, and the action that clears it. */}
-      <Cell testId="manage-verbs" style={{ padding: `0 ${KEPT_END}px 0 ${CELL_PAD}px` }}>
+      <Cell testId="manage-verbs" style={{ padding: KEPT_CELL_PAD }}>
+        {keyed && (
         <KeptRow icon="pw-key" name={t('agent.setup_manage_key')} fact={t(anonymous ? 'agent.setup_manage_no_key' : 'agent.setup_manage_on_device')}>
           <ConfirmPill testId="manage-forget-key" on="inset" title={t(forgetQuestion)} actLabel={t(forgetLabel)} help="agent-setup" onConfirm={forget}>
             {t(anonymous ? 'agent.setup_manage_disconnect' : 'agent.setup_manage_key_clear')}
           </ConfirmPill>
         </KeptRow>
+        )}
         <KeptRow
-          divided
+          divided={keyed}
           icon="pw-history"
           name={t('agent.history_past_jobs')}
           fact={jobCount === 0 ? t('agent.setup_manage_jobs_none') : t('agent.setup_manage_jobs_count', { n: jobCount })}
@@ -247,35 +276,15 @@ export function ManageScreen({
           {/* Done is the door to idle: it waits while anything is missing and names the first gap. */}
           <PrimaryAction
             data-testid="manage-done"
-            data-gated={gaps.length > 0 || undefined}
-            {...(gaps.length > 0 ? { 'data-gap': gaps[0] } : {})}
-            disabled={gaps.length > 0}
+            data-gated={owed || undefined}
+            {...(owed ? { 'data-gap': gaps[0] } : {})}
+            disabled={owed}
             onClick={onDone}
           >
             {t('agent.setup_done')}
           </PrimaryAction>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** One thing the device keeps: its glyph and name, a fact about it on one line, and the control that clears it. */
-function KeptRow({ icon, name, fact, factTestId, divided = false, children }: {
-  icon: IconId;
-  name: string;
-  fact: string;
-  factTestId?: string;
-  /** A hairline separates it from the row above. */
-  divided?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div style={{ ...KEPT_ROW, ...(divided ? { borderTop: `1px solid ${TRACK}` } : null) }}>
-      <span style={{ color: MUTED, display: 'grid', flex: 'none' }}><Icon id={icon} size={15} /></span>
-      <span style={{ ...text.label, flex: 'none' }}>{name}</span>
-      <span data-testid={factTestId} title={fact} style={{ ...text.note, ...ONE_LINE, flex: 1, minWidth: 0 }}>{fact}</span>
-      {children}
     </div>
   );
 }
@@ -303,6 +312,3 @@ export function OversightRow({ value, onChange }: { value: Oversight; onChange: 
 }
 
 const ROW_INNER: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 };
-/** A kept row is a fingertip tall; its clearing pill stands this far from the cell's end. */
-const KEPT_ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 10, height: 48 };
-const KEPT_END = 8;

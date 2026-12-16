@@ -7,7 +7,7 @@ import { world, type SpecWorld } from '../../spec/_world';
 import { CUP, RUNNER, TABLE, VASE, lendTableTraits } from '../../_support/table-top';
 import { flipGroup } from '../../../tools/objects';
 import { isLegalMap } from '../../../rules/legality';
-import { tableUnder } from '../../../state/table-top';
+import { tableUnder } from '../../../state/objects/table-top';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
 import { runs, steps } from '../../_support/property';
 

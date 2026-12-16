@@ -13,6 +13,7 @@ import { ProvSource } from '../../core/provenance/types';
 import type { GridState, MacroCoord } from '../../core/model/types';
 import type { GenerateConfig } from '../../tools/generation/recipe';
 import type { EditorEvents } from '../../state/editing/events';
+import { GENERATION_RIDER } from '../../state/map/map-riders';
 import { clearAllObjects, clearAllTerrain, clearForRun } from '../../tools/generation';
 import { readRegionBase, repairRegionSeam } from '../../tools/generation/terrain-plan';
 import { commandSink, type EditContext } from '../../core/commands/edit-context';
@@ -129,7 +130,7 @@ export async function generateMap(
     if (signal?.aborted) { tx.rollback(); return CANCELLED; }
     const violations = tx.commit();
     const record = recipeOf(config, region);
-    tx.setGeneration({ ...(record ? { record } : {}), scope: region ? [...region] : 'map' });
+    tx.carry(GENERATION_RIDER, { ...(record ? { record } : {}), scope: region ? [...region] : 'map' });
     return { ...landing.outcome, cells: [...landing.outcome.cells], violations };
   });
 }
@@ -165,7 +166,7 @@ export function clearGenerated(ctx: EditContext, opts: { region: MacroCoord[] | 
       ));
     }
     const violations = tx.commit();
-    tx.setGeneration(state.generationScope ? { scope: state.generationScope } : {});
+    tx.carry(GENERATION_RIDER, state.generationScope ? { scope: state.generationScope } : {});
     return { cells: region ? [...region] : [], placed: 0, removedCells, removedObjects, violations, cancelled: false };
   });
 }

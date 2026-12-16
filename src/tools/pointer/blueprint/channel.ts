@@ -2,7 +2,7 @@
  *  editor offers for a placement it holds selected. */
 import type { MacroCoord } from '../../../core/model/types';
 import type { BlueprintLaid, BlueprintPlacement, BlueprintPreview } from '../../blueprint/place';
-import type { BlockRef } from '../../../state/selection';
+import type { BlockRef } from '../../../state/selection/selection';
 
 export type { BlueprintLaid };
 

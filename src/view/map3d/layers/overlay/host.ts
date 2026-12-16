@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { GridState } from '../../../../core/model/types';
 import type { GlQuality } from '../../../../platform/device/device-quality';
 import type { GhostPrior } from '../../../../tools/pointer/runtime';
-import type { JoinPreview } from '../../../../state/fence-joins';
+import type { JoinPreview } from '../../../../state/objects/fence-joins';
 import type { BoxMaterials } from './paint';
 
 /** What every 3D overlay part reads from the overlay that holds it. */
@@ -17,7 +17,6 @@ export interface OverlayHost3D {
   requestRender(): void;
   nowMs(): number;
   modelQuality(): GlQuality;
-  objectBox(id: string): THREE.Box3 | null;
   /** Holds `prior` cells as they stood before a placement in the terrain mesh, remeshing them; the
    *  returned release puts the map's own cells back. */
   holdTerrain(prior: readonly GhostPrior[]): () => void;

@@ -9,7 +9,7 @@ import { RUN } from '../../../editor/commands/commands';
 import { deleteMenuObject, pressSelectionDelete, turnObjectQuarter } from '../../../editor/editing/object-menu';
 import { paintTerrainCommand, placeObjectCommand } from '../../../core/model/command-build';
 import { TerrainType } from '../../../core/model/types';
-import type { BlockRef } from '../../../state/selection';
+import type { BlockRef } from '../../../state/selection/selection';
 import { carryItem } from '../../../editor/editing/object-shelf';
 
 const s = () => useEditorStore.getState();

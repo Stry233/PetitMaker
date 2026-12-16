@@ -9,7 +9,7 @@ export {
 } from './kinds';
 export { MAZE_MAX_ELEVATION, RECIPE_RANGES } from './recipe';
 export { STENCIL_MIN_SIDE, tilesAShape } from './stencil/stencil';
-export { limitTextGraphemes } from './stencil/stencil-text-segments';
-export { LETTER_SAMPLES } from './stencil/letter-samples';
+export { limitTextGraphemes } from './stencil/glyph/text-segments';
+export { LETTER_SAMPLES } from './stencil/plan/letter-samples';
 export {  scopeFallsShort, scopeRequestFor } from './scope';
-export type { StencilFillKind } from './stencil/fill-recipes';
+export type { StencilFillKind } from './stencil/plan/fill-recipes';

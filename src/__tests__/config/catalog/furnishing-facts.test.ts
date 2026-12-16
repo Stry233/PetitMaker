@@ -1,7 +1,7 @@
 /** Every build-menu item says what it is for in a furniture set, and every series it names is one the
  *  registry lists, so a set can ask a part or a series and never an item. */
 import { describe, expect, it } from 'vitest';
-import { getKnownItems, itemRole } from '../../../state/catalog';
+import { getKnownItems, itemRole } from '../../../state/catalog/catalog';
 import { FURNISHING_FRONTS, FURNITURE_SERIES } from '../../../config/catalog/furnishing';
 
 const items = getKnownItems();

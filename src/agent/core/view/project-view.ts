@@ -1,21 +1,21 @@
 import type { SessionLog } from '../log';
-import { turnCount } from '../loop/governor';
+import { turnCount } from '../loop/job/governor';
 import { providerSaid } from '../errors';
 import { eventsOf } from '../log';
 import { PROTOCOL } from '../protocol';
-import { sanitizeSuggestion } from '../loop/reply-suggestion';
-import { undeliveredSteers } from '../loop/steering';
+import { sanitizeSuggestion } from '../loop/request/reply-suggestion';
+import { undeliveredSteers } from '../loop/input/steering';
 import { DROPPED_STOPS } from '../types';
 import type { Part, SessionEvent } from '../types';
 import { endedBelow, newJob, rewoundJob, settle, stamp, type JobBuilder } from './view-job';
 import { commitTurn, fileAnswer, fileCheckpoint, fileContinuation, filePlan, fileQuestion, fileRefusal, fileResult, reachStage, rewindTo, type EventOf } from './view-job-fold';
-import { callsRunning, foldedPhase, newPhaseFold, phaseStep, type PhaseFold } from './view-phase';
+import { callsRunning, foldedPhase, newPhaseFold, phaseStep, type PhaseFold } from '../phase/phase-fold';
+import { PHASE_TRAITS } from '../phase/session-phase';
 import { clockRuns, type JobView, type PanelView, type ProjectionFacts } from './view-types';
 
-export type {
-  AskRecord, JobView, OpenGate, OpRow, PanelView, ProjectionFacts, SessionPhase, ThoughtTurn,
-} from './view-types';
-export { derivePhase } from './view-phase';
+export type { AskRecord, JobView, OpRow, PanelView, ProjectionFacts, ThoughtTurn } from './view-types';
+export type { OpenGate, SessionPhase } from '../phase/session-phase';
+export { derivePhase } from '../phase/phase-fold';
 
 /**
  * Projects the append-only log into the panel view. The forward fold builds job spans and tracks
@@ -27,7 +27,8 @@ export function deriveView(
 ): PanelView {
   const folded = foldOf(log, opts?.facts);
   const view = viewOf(folded, opts?.live, opts?.facts);
-  if (view.current) {
+  // A caller outside the app works in calls: its job has no turn allowance to stand on.
+  if (view.current && view.current.outside === undefined) {
     const { used, allowance } = turnCount(log, opts?.turns);
     // A turn lasts until its calls have returned; the next begins with the request after them.
     const n = used + (callsRunning(folded.fold) ? 0 : 1);
@@ -142,6 +143,13 @@ function foldLog(log: SessionLog, facts: ProjectionFacts | undefined): LogFold {
   return { jobs, endedAt, currentJob, fold, suggestion, steers, lastEventAt, queuedSteers: undeliveredSteers(log) };
 }
 
+/** Whether `e` closes a stretch a caller outside the app left its job waiting through: the job's end, or the turn
+ *  with no call that ends it. Such a caller works while it calls, so the quiet its job closes on is not worked. */
+function quietClose(job: { outside?: string }, e: SessionEvent): boolean {
+  if (job.outside === undefined) return false;
+  return e.kind === 'jobEnd' || (e.kind === 'assistant' && !e.parts.some((part) => part.kind === 'tool'));
+}
+
 /** Applies one event to the fold: the phase first, then the time worked, then what the event says of its job. */
 function foldEvent(s: FoldState, e: SessionEvent): void {
   // Turn spans begin at the preceding log event because stream deltas carry no timestamps.
@@ -154,7 +162,7 @@ function foldEvent(s: FoldState, e: SessionEvent): void {
   const job = s.currentJob;
   // The stretch an event closes was worked where the job's clock ran through it. One closed by a
   // hold is left out: a hold written on a later visit may follow the work by any length of time.
-  if (job && e.kind !== 'order' && clockRuns(phaseBefore) && foldedPhase(s.fold) !== 'stopped') {
+  if (job && e.kind !== 'order' && clockRuns(phaseBefore) && foldedPhase(s.fold) !== 'stopped' && !quietClose(job, e)) {
     job.workedMs += Math.max(0, e.at - sinceAt);
   }
   switch (e.kind) {
@@ -252,7 +260,7 @@ function suggestedIn(e: EventOf<'assistant'>): string | null | undefined {
 
 /** An order seats a new job, over any span that never ended; it carries no suggestion of its own yet. */
 function seatOrder(s: FoldState, e: EventOf<'order'>): void {
-  s.currentJob = newJob(e.seq, e.text, e.at, e.region, e.mapId);
+  s.currentJob = newJob(e);
   s.resting = undefined;
   s.suggestion = null;
 }
@@ -344,7 +352,9 @@ function viewOf(folded: LogFold, live: readonly Part[] | undefined, facts: Proje
   if (currentJob) {
     const current = settle(currentJob, undefined, steers, { live, facts, ...owedBy(fold) });
     current.ops = keepCommittedRows(folded, currentJob, current.ops, live);
-    if (clockRuns(foldedPhase(fold))) current.worked = { ...current.worked, since: lastEventAt };
+    // A caller outside the app has no step in hand while its next call is awaited, so its clock rests there.
+    const awaitsCaller = currentJob.outside !== undefined && PHASE_TRAITS[foldedPhase(fold)].awaitingStream;
+    if (clockRuns(foldedPhase(fold)) && !awaitsCaller) current.worked = { ...current.worked, since: lastEventAt };
     view.current = current;
   }
   // Publish the open questions only while the running loop can receive their answers.

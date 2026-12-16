@@ -1,7 +1,7 @@
 /* How a part of the panel asks for a mark on the map; `SiteMarks.tsx` is the layer that draws them. */
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { CellBox } from '../../../agent/panel';
-import { useReveal, type RevealBind } from '../../primitives/use-reveal';
+import { useReveal, type RevealBind } from '../../primitives/callout/use-reveal';
 import { showPlace } from './show-place';
 
 export interface Marks {

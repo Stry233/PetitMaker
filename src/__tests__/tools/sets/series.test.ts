@@ -5,15 +5,20 @@
 import { describe, expect, it } from 'vitest';
 import { composeSet, SET_KINDS } from '../../../tools/sets';
 import { FURNISHING_THEMES } from '../../../config/catalog/furnishing';
-import type { FurnishingPart } from '../../../core/model/furnishing';
-import { getCatalogItem, getPlaceableWhere } from '../../../state/catalog';
+import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
+import { getCatalogItem, getPlaceableWhere } from '../../../state/catalog/catalog';
 
 const seriesOf = (id: string): string | undefined => getCatalogItem(id)!.furnishing!.series;
-const partOf = (id: string): FurnishingPart => getCatalogItem(id)!.furnishing!.part;
 
-/** Whether the catalog offers a set a piece of `part` from `series` or of no series. */
-const offered = (part: FurnishingPart, series: string | null): boolean =>
-  getPlaceableWhere((i) => i.furnishing?.part === part && (i.furnishing.series === undefined || i.furnishing.series === series)).length > 0;
+/** Which of an item's sides end on a half cell, in either order: a set lays its pieces mirrored on a
+ *  half-cell grid, so only a piece whose sides end alike can stand where another stood. */
+const halves = (i: CatalogEntry): string => [i.width, i.height].map((s) => Number.isInteger(s)).sort().join();
+
+/** Whether the catalog offers a set a piece of `drawn`'s part from `series` or of no series, able to
+ *  stand where `drawn` stands. */
+const offered = (drawn: CatalogEntry, series: string | null): boolean =>
+  getPlaceableWhere((i) => i.furnishing?.part === drawn.furnishing!.part && (i.furnishing.series === undefined || i.furnishing.series === series)
+    && halves(i) === halves(drawn)).length > 0;
 
 describe('a set holds to one series', () => {
   it('lays a cafe dining set with no piece of a series but its own', () => {
@@ -34,14 +39,14 @@ describe('a set holds to one series', () => {
     }
   });
 
-  it('draws a piece of another series only for a part neither its series nor the plain pieces have, in every kind and theme', () => {
+  it('draws a piece of another series only for a part neither its series nor the plain pieces have in a size that stands there, in every kind and theme', () => {
     for (const theme of FURNISHING_THEMES) {
       for (const kind of SET_KINDS) {
         for (const plan of composeSet({ kind, opens: 'south', themes: [theme], seed: 7 }).slice(0, 1)) {
           for (const p of plan.pieces) {
             const from = seriesOf(p.catalogId);
             if (from === undefined || from === plan.series) continue;
-            expect(offered(partOf(p.catalogId), plan.series), `${kind} of ${theme}: ${p.catalogId} beside ${plan.series ?? 'no series'}`).toBe(false);
+            expect(offered(getCatalogItem(p.catalogId)!, plan.series), `${kind} of ${theme}: ${p.catalogId} beside ${plan.series ?? 'no series'}`).toBe(false);
           }
         }
       }

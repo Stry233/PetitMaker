@@ -194,7 +194,7 @@ export function createWater(base: KitBase, pieces: Pieces, grounds: Grounds) {
     parts.push(await pave(bays.flatMap((b) => b.cells()).filter((c) => open(c, level)), palette.trim));
     says.push(`${bays.length} seat bays, half on each side, at ${bays.map((b) => b.toString()).join(', ')}`);
     // A fence line down both long sides, which the groups stand in front of.
-    parts.push(...await edgeLine([...box(headDepth, 0, L - 1, 0).cells(), ...box(headDepth, W - 1, L - 1, W - 1).cells()], level));
+    parts.push(...await edgeLine([...box(headDepth, 0, L - 1, 0).cells(), ...box(headDepth, W - 1, L - 1, W - 1).cells()], level, { id: palette.rail }));
 
     // Planting in groups along the outer ground of both bellies, each with its mirror image.
     let n = 0;
@@ -253,7 +253,7 @@ export function createWater(base: KitBase, pieces: Pieces, grounds: Grounds) {
     parts.push(await pave(box(L - 4, bandFrom, L - 2, bandFrom + band - 1).cells().filter((c) => open(c, level)), palette.main));
     parts.push(await pave(gate.cells().filter((c) => open(c, level)), palette.trim));
     // A fence line down both sides of the low ground, and planting in groups in front of it.
-    parts.push(...await edgeLine([...box(back + 3, 0, L - 1, 0).cells(), ...box(back + 3, W - 1, L - 1, W - 1).cells()], level));
+    parts.push(...await edgeLine([...box(back + 3, 0, L - 1, 0).cells(), ...box(back + 3, W - 1, L - 1, W - 1).cells()], level, { id: palette.rail }));
     let n = 0;
     for (let u = back + 4; u <= L - 5; u += 5) {
       for (const v of [1, W - 2]) parts.push(...await clump(cell(u, v), [cell(u + 1, v), cell(u, v + (v === 1 ? 1 : -1))], level, n));

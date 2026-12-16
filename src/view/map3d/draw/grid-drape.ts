@@ -9,6 +9,7 @@ import { mapChunkOrigin, mapFrame } from '../../../core/grid/map-chunks';
 import { CHUNK_SIZE } from '../../../core/game/profile';
 import { CELL_GRID_STYLE, CHUNK_GRID_STYLE } from '../../shared/grid/reference-grid';
 import { SEA_Y, mapCenterOffset } from '../geometry/coords';
+import { applyFacingRank } from './depth-rank';
 
 /** Shared uniforms for the draped reference grid (one set, referenced by the terrain material's
  *  injected shader so toggling is a single `.value` write). */
@@ -25,9 +26,11 @@ export interface GridUniforms {
 
 /** World-space grid lines follow upward terrain faces and remain occluded by placed objects.
  *  Derivatives enforce a CSS-pixel minimum width; chunk strokes also grow with the cell size.
- *  Both views use white cell lines and black dashed chunk boundaries. */
-export function addGridOverlay(mat: THREE.Material, u: GridUniforms): void {
+ *  Both views use white cell lines and black dashed chunk boundaries. The same shader gives the
+ *  material's faces `rank` among faces in one plane (`depth-rank.ts`). */
+export function addGridOverlay(mat: THREE.Material, u: GridUniforms, rank = 0): void {
   mat.onBeforeCompile = (shader) => {
+    applyFacingRank(shader, rank);
     shader.uniforms.uGrid = u.uGrid;
     shader.uniforms.uChunks = u.uChunks;
     shader.uniforms.uGridOff = u.uGridOff;
@@ -79,7 +82,17 @@ export function addGridOverlay(mat: THREE.Material, u: GridUniforms): void {
         '\t\t\tfloat cellLine = 1.0 - smoothstep( cellHalf - 0.5, cellHalf + 0.5, min( dc.x, dc.y ) );',
         '\t\t\tfloat subLine = 1.0 - smoothstep( subHalf - 0.5, subHalf + 0.5, min( ds.x, ds.y ) );',
         `\t\t\tfloat whiteInk = max( cellLine * cellFade * ${CELL_GRID_STYLE.map3d.opacity}, subLine * subFade * ${CELL_GRID_STYLE.map3d.subOpacity} );`,
-        '\t\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 1.0 ), whiteInk * whiteClearance );',
+        '\t\t\tfloat line = whiteInk * whiteClearance;',
+        // A face clearer than its material (the surface of raised water) keeps the lines at the strength
+        // they have on land: they are composited over it, as the reference ink is below.
+        '\t\t\t#ifdef USE_COLOR_ALPHA',
+        '\t\t\tif ( vColor.a < 0.99 ) {',
+        '\t\t\t\tfloat lineAlpha = gl_FragColor.a + line * ( 1.0 - gl_FragColor.a );',
+        '\t\t\t\tgl_FragColor.rgb = ( gl_FragColor.rgb * gl_FragColor.a * ( 1.0 - line ) + vec3( line ) ) / max( lineAlpha, 1e-5 );',
+        '\t\t\t\tgl_FragColor.a = lineAlpha;',
+        '\t\t\t} else',
+        '\t\t\t#endif',
+        '\t\t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, vec3( 1.0 ), line );',
         '\t\t}',
         '\t\tif ( uChunks > 0.5 ) {',
         // Composite the reference ink independently so its opacity survives the sea's edge fade.

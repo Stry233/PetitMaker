@@ -6,11 +6,11 @@ vi.mock('../../../editor/host/host', () => ({
 
 import { readRestorableAutosave } from '../../../io/storage/autosave';
 import { autosaveWorthy } from '../../../io/storage/facts';
-import { autosave } from '../../../editor/session/autosave';
+import { autosave } from '../../../editor/live/autosave';
 import { listPlanets } from '../../../io/storage/planet-library';
 import { serializeTemplate } from '../../../io/save/planet-codec';
 import { decodeRecord } from '../../../io/storage/record-codec';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { planetFixture } from '../../_support/planet';
 import { DEFAULT_MAP } from '../../../config/maps';
 import { TerrainType } from '../../../core/model/types';

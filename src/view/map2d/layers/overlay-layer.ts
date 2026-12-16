@@ -1,18 +1,18 @@
 import * as PIXI from 'pixi.js-legacy';
 import type { Corners, GridState, PlacedObject, ValidationError } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
-import type { TrimmedCell } from '../../../tools/trim';
 import type { MacroRect } from '../../interaction/marquee';
-import type { FlipAxes } from '../../../tools/objects';
-import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, PlacementGhost, RegionGuides, SelectionOpts, WorkZone } from '../../../tools/pointer/runtime';
+import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, PlacementGhost, RegionGuides, WorkZone, TrimmedCell, FlipAxes } from '../../../tools/pointer/runtime';
+import type { SelectionMark, SelectionMarks } from '../../../state/selection/selection-marks';
 import type { CellSet, GridId, MixedCellSet } from '../../../core/grid/grids';
 import type { RowSpan } from '../../../core/grid/cell-spans';
-import type { PlanetFrame } from '../../../core/model/planet';
-import type { MapAnnotation } from '../../../core/model/annotations';
+import type { PlanetFrame } from '../../../core/model/planet/planet';
+import type { MapAnnotation } from '../../../core/model/annotation/annotations';
 import { OverlayNoteGhost, type NoteGhostHost } from './overlay/note-ghost';
 import { OverlayWorkZones } from './overlay/work-zones';
 import { OverlayFlashes } from './overlay/flash';
-import { OverlayGhosts, ghostObject } from './overlay/ghost';
+import { OverlayGhosts } from './overlay/ghost';
+import { ghostObject } from '../../shared/overlay/ghost-geometry';
 import { OverlayMarks } from './overlay/marks';
 import { OverlayRegions } from './overlay/region';
 import { OverlayPlanetFrame } from './overlay/planet-frame';
@@ -57,7 +57,7 @@ export class OverlayLayer implements NoteGhostHost {
     state: () => GridState | null = () => null,
     readonly play: PlayBeat = settleAtOnce,
   ) {
-    this.ghosts = new OverlayGhosts(this, state).init();
+    this.ghosts = new OverlayGhosts(this, state);
     this.planet.planetFrameFlash.alpha = 0;
     this.container.addChild(
       this.workZones.zoneSlot,
@@ -137,7 +137,9 @@ export class OverlayLayer implements NoteGhostHost {
   }
   showPlacementGhost(ghost: PlacementGhost, valid: boolean): void { this.ghosts.showPlacementGhost(ghostObject(ghost), valid); }
   /** 2D draws a body the same wherever it stands, so `onBuilt` changes nothing here. */
-  showGroupPlacementGhost(members: readonly PlacementGhost[], valid: boolean): void { this.ghosts.showGroupPlacementGhost(members.map(ghostObject), valid); }
+  showGroupPlacementGhost(members: readonly PlacementGhost[], valid: boolean): void {
+    this.ghosts.showGroupPlacementGhost(members.map((member) => ghostObject(member)), valid);
+  }
   /** A drag's drop preview as placement ghosts: the lone sprite for one object, the group's pool
    *  for several, each the moved object itself at its destination. */
   showObjectMove(destinations: readonly PlacedObject[], valid: boolean): void {
@@ -154,8 +156,9 @@ export class OverlayLayer implements NoteGhostHost {
   }
   showHover(rect: Rect, grid: GridId): void { this.marks.showHover(rect, grid); }
   clearHover(): void { this.marks.clearHover(); }
-  showSelection(rect: Rect, grid: GridId, opts: SelectionOpts = {}): void { this.marks.showSelection(rect, grid, opts); }
-  clearSelection(): void { this.marks.clearSelection(); }
+  setSelectionMarks(marks: SelectionMarks): void { this.marks.setSelection(marks); }
+  /** The marks the selection's drawing was last made from. */
+  shownSelection(): readonly SelectionMark[] { return this.marks.shownSelection(); }
 
   showBuildableRegion(set: CellSet, guides?: RegionGuides): void { this.regions.showBuildableRegion(set, guides); }
   clearBuildableRegion(): void { this.regions.clearBuildableRegion(); }

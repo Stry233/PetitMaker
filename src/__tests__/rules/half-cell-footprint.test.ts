@@ -1,10 +1,10 @@
 /** A footprint with a half-cell side at the rule level: the flat trait reads the terrain cells it rests
  *  on, the coatings under it are the cells it covers, and its drawn cells tile it exactly. */
 import { describe, expect, it } from 'vitest';
-import { traitPlacementRule } from '../../rules/placement';
+import { traitPlacementRule } from '../../rules/placement/placement';
 import { TerrainType } from '../../core/model/types';
 import { makeState, placeCmd, setTerrain } from '../_support/map-state';
-import { __setCatalogItem } from '../../state/catalog';
+import { __setCatalogItem } from '../../state/catalog/catalog';
 import { ItemCategory } from '../../config/catalog/categories';
 import { coatingStripFor } from '../../tools/placement/coatings';
 

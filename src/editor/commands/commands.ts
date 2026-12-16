@@ -9,19 +9,18 @@
  * `run(ctx)` receives the menu toggle the mounted shell answers; everything else is read from the
  * global store / active view.
  */
+import { mapLookOnly, nextSceneView } from '../../state/display/scene-view';
 import { useEditorStore, type EditorStore } from '../../state/store';
-import { shownOn } from '../../state/selection';
-import { cancelEditsInFlight, editsInFlight } from '../../state/edits-in-flight';
-import { getCatalogItem } from '../../state/catalog';
-import { activeToolOf, armedItemOf, brushSizeOf, buildShapeOf, buildToolOf, contentTypeOf, designModeOf, isAnnotating, BRUSH_SIZE, BUILD_SHAPES, toggleBuildTool, type BuildMode, type BuildShape, holdsSelection, takesThickness, TERRAIN_THICKNESSES } from '../../state/editing/edit-mode';
+import { shownOn } from '../../state/selection/selection';
+import { cancelEditsInFlight, editsInFlight } from '../../state/session/edits-in-flight';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { activeToolOf, armedItemOf, buildShapeOf, buildToolOf, designModeOf, isAnnotating, BUILD_SHAPES, toggleBuildTool, type BuildMode, type BuildShape, holdsSelection, TERRAIN_THICKNESSES } from '../../state/editing/edit-mode';
 import { toggleSmartBuild } from './smart-build';
 import { putArmedDown } from '../../state/editing/intent';
-import { editorCurves } from '../session/tool-wiring';
+import { editorCurves } from '../live/curves';
 import { host } from '../host/host';
 import { ALIASES, BACK_COMMAND, COMMAND_META, MAP_EDIT_COMMANDS, type CommandMeta, type RunCommandId } from '../../state/keymap/registry';
-import { framePose } from '../../state/frame-pose';
-import { sessionKeyAnswers, sessionOffers } from '../../state/session-offer';
-import { standInShown } from '../../state/map-stand-in';
+import { offerPose, sessionKeyAnswers, sessionOffers } from '../../state/session/session-offer';
 import { effectiveCombo, reverseCombos, type Overrides } from '../../state/keymap/resolve';
 import { stepIn, type CycleStep } from '../../core/base/cycle';
 import { flipSelection, rotateSelection } from '../editing/group-edit';
@@ -33,13 +32,14 @@ import { translate } from '../../i18n/context';
 import { showToast } from '../../platform/channels/toast-bus';
 import { openBuildSurface, setMode } from './actions';
 import { turnRotation } from '../../core/model/types';
-import { AUTO_EDGE_CUTS, OBJECT_SPACING, type DesignMode } from '../../state/editing/vocabulary';
+import { AUTO_EDGE_CUTS, type DesignMode } from '../../state/editing/vocabulary';
+import { shapeInHand, sizeInHand, takesAutoEdgeCut, thicknessInHand } from '../../state/keymap/in-hand';
 import { CONTEXT_KEYS, isNotesContext, keyContext, type ContextualCommandId, type KeyAction, type KeyContext, type ToolbarContext } from '../../state/keymap/toolbar';
-import { chipTextSize, type ZoneTextSize } from '../../core/model/annotations';
+import { chipTextSize, type ZoneTextSize } from '../../core/model/annotation/annotations';
 import { CHIP_TEXT_SIZES, ZONE_TEXT_SIZES } from '../../tools/pointer/annotate/index';
 import { hasWebGL2 } from '../../platform/device/device-quality';
-import { uiZoomStep } from '../../state/ui-scale';
-import { uiZoomReach } from '../../state/ui-zoom-reach';
+import { uiZoomStep } from '../../state/display/ui-scale';
+import { uiZoomReach } from '../../state/display/ui-zoom-reach';
 import type { CommandContext, CommandEffect, CommandTarget, CommandValue } from './types';
 
 export type { CommandContext } from './types';
@@ -102,7 +102,7 @@ function runAction(action: KeyAction, step: CycleStep): void {
     case 'note-tool': s.toggleAnnotationTool(action.tool); return;
     case 'smart-build': toggleSmartBuild(); return;
     case 'auto-edge-cut':
-      if (takesAutoEdgeCut()) s.setAutoEdgeCut(stepIn(AUTO_EDGE_CUTS, s.autoEdgeCut, step));
+      if (takesAutoEdgeCut(store())) s.setAutoEdgeCut(stepIn(AUTO_EDGE_CUTS, s.autoEdgeCut, step));
       return;
     case 'region-dimensions': s.setRegionDimensions(!s.regionDimensions); return;
     case 'note-size': stepNoteSize(step); return;
@@ -115,25 +115,6 @@ const contextual = (id: ContextualCommandId) => (_ctx: CommandContext, step: Cyc
   const action = CONTEXT_KEYS[contextNow()][id]?.action;
   if (action) runAction(action, step);
 };
-
-/** Whether the tool in hand takes an auto edge cut: a terrain surface's brush, figure or eraser. */
-export function takesAutoEdgeCut(): boolean {
-  const s = store();
-  const tool = buildToolOf(s);
-  return keyContext(s) === 'terrain' && (tool === 'brush' || tool === 'shape' || tool === 'erase');
-}
-
-/** The shape of the tool in hand, or null where the toolbar in front has no shape to set. */
-export function shapeInHand(): BuildShape | null {
-  const s = store();
-  const context = keyContext(s);
-  if (context === 'region') return s.regionTool === 'erase' ? null : s.regionTool;
-  if (isNotesContext(context)) return s.annotationTool === 'zone' ? s.annotationZoneShape : s.annotationTool === 'erase' ? s.eraserShape : null;
-  if (context === 'objects') return s.objectPaintShape;
-  if (context !== 'terrain') return null;
-  const tool = buildToolOf(s);
-  return tool === 'erase' ? s.eraserShape : tool === 'brush' || tool === 'shape' ? buildShapeOf(s) : null;
-}
 
 /** Sets the shape of the tool in hand where it takes `shape`; on the map, with no toolbar in front,
  *  it opens the build bar on that shape. */
@@ -156,31 +137,14 @@ export function setToolShape(shape: BuildShape): void {
   }
 }
 
-/** The size the toolbar in front sets, with its range and its setter: the region brush's, the object
- *  brush's spacing, a route's line width, else the build brush's or eraser's. */
-export function sizeInHand(): { value: number; min: number; max: number; set(size: number): void } {
-  const s = store();
-  const context = keyContext(s);
-  if (context === 'region') return { value: s.regionBrushSize, ...BRUSH_SIZE, set: s.setRegionBrushSize };
-  if (context === 'objects') return { value: s.objectPaintSpacing, ...OBJECT_SPACING, set: s.setObjectPaintSpacing };
-  if (context === 'notes-route') return { value: s.annotationRouteWidth, ...BRUSH_SIZE, set: s.setAnnotationRouteWidth };
-  return { value: brushSizeOf(s), ...BRUSH_SIZE, set: s.setBrushSize };
-}
-
 function resizeBrush(delta: number): void {
-  const size = sizeInHand();
+  const size = sizeInHand(store());
   size.set(Math.max(size.min, Math.min(size.max, size.value + delta)));
-}
-
-/** Whether the thickness group shows: a setting, as the shape is, which records no undo step. */
-export function thicknessInHand(): boolean {
-  const s = store();
-  return keyContext(s) === 'terrain' && takesThickness(contentTypeOf(s), buildToolOf(s), s.planetSession !== null);
 }
 
 function stepThickness(step: CycleStep): void {
   const s = store();
-  if (thicknessInHand()) s.setTerrainThickness(stepIn(TERRAIN_THICKNESSES, s.terrainThickness, step));
+  if (thicknessInHand(store())) s.setTerrainThickness(stepIn(TERRAIN_THICKNESSES, s.terrainThickness, step));
 }
 
 /** One stop of the interface's scale, on the stops of the scale in force and within the window's reach. */
@@ -268,6 +232,12 @@ export function historySteps(s: EditorStore = store()): { lane: HistoryLane; und
   return { lane, undo: landing || (s.commandExecutor?.canUndo() ?? false), redo: landing || (s.commandExecutor?.canRedo() ?? false) };
 }
 
+/** One zoom step. The play view's camera keeps its distance, so a step there says so instead. */
+function zoomStep(dir: 1 | -1): void {
+  if (store().sceneView === 'play') { showToast(translate('scene.zoom_fixed')); return; }
+  if (dir > 0) host.camera.zoomIn(); else host.camera.zoomOut();
+}
+
 /** One step of the lane `historySteps` names. A build still landing is cancelled and nothing else steps. */
 function stepHistory(way: 'undo' | 'redo'): void {
   const s = store();
@@ -308,7 +278,7 @@ const BODIES: Record<RunCommandId, (ctx: CommandContext, step: CycleStep) => voi
       if (s.regionTool !== 'erase' && shapes.length) s.setRegionTool(stepIn(shapes, s.regionTool, step));
       return;
     }
-    const shape = shapeInHand();
+    const shape = shapeInHand(store());
     if (shape) setToolShape(stepIn(BUILD_SHAPES, shape, step));
   },
   'tool.free':   () => setToolShape('free'),
@@ -330,8 +300,9 @@ const BODIES: Record<RunCommandId, (ctx: CommandContext, step: CycleStep) => voi
   'selection.cut':        () => cutKey(),
   'selection.paste':      () => pasteKey(),
 
-  'camera.zoom_in':  () => host.camera.zoomIn(),
-  'camera.zoom_out': () => host.camera.zoomOut(),
+  'camera.zoom_in':  () => zoomStep(1),
+  'camera.zoom_out': () => zoomStep(-1),
+  // Sets the camera of the view that is on straight; it never changes the view.
   'camera.fit':      () => host.camera.fit(),
 
   'view.toggle': () => {
@@ -339,6 +310,11 @@ const BODIES: Record<RunCommandId, (ctx: CommandContext, step: CycleStep) => voi
     // Without WebGL2 the scene cannot build, so the press says so instead of making the round trip.
     if (s.viewMode === '2d' && !hasWebGL2()) { showToast(translate('view3d.unavailable'), 'error'); return; }
     s.setViewMode(s.viewMode === '2d' ? '3d' : '2d');
+  },
+
+  'view.scene_next': () => {
+    const s = store();
+    if (s.viewMode === '3d') s.setSceneView(nextSceneView(s.sceneView));
   },
 
   'history.undo': () => stepHistory('undo'),
@@ -413,11 +389,12 @@ export const FACTS: Record<RunCommandId, CommandFacts> = {
   'selection.cut':        onMap('Cuts the selection to the clipboard.', 'outward'),
   'selection.paste':      onMap('Pastes the clipboard onto the map.', 'outward'),
 
-  'camera.zoom_in':  onApp('Zooms the map view in one step.'),
-  'camera.zoom_out': onApp('Zooms the map view out one step.'),
-  'camera.fit':      onApp('Fits the whole map in the view.'),
+  'camera.zoom_in':  onApp('Zooms the map view in one step; in the photo view of the 3D map it is the next longer lens, and the play view has no zoom.'),
+  'camera.zoom_out': onApp('Zooms the map view out one step; in the photo view of the 3D map it is the next wider lens, and the play view has no zoom.'),
+  'camera.fit':      onApp('Sets the camera straight without changing the view: fits the whole map in the 2D view and the free view of the 3D map; in the build view returns to the opening distance, tilt and bearing over the same place; in the photo view levels the look and sets the lens to one time; in the play view brings the camera back behind the character.'),
 
   'view.toggle': onApp('Which view shows the map: 2D or 3D.'),
+  'view.scene_next': onApp('Which view of the 3D map is on: free (the editor\'s own camera), photo (a camera at eye height that walks the map), play (from behind a character that walks the map) or build (from far above the land). The photo and play views edit nothing.'),
 
   'history.undo': { ...onMap('Takes back the last step; its value is whether there is one to take back.'), current: () => historySteps().undo },
   'history.redo': { ...onMap('Brings back the step last taken back; its value is whether there is one to bring back.'), current: () => historySteps().redo },
@@ -438,17 +415,18 @@ export const FACTS: Record<RunCommandId, CommandFacts> = {
   'overlay.chunks':  onApp('Whether the map draws the chunk bounds.'),
 };
 
-/** Whether a session that holds the map withholds `id` now (`state/session-offer.ts`). */
+/** Whether a session that holds the map, or a walking view of the 3D map, withholds `id` now
+ *  (`state/session/session-offer.ts`). */
 export function sessionWithholds(id: string): boolean {
-  return !sessionOffers(framePose(store()), id);
+  return !sessionOffers(offerPose(store()), id);
 }
 
 /** Whether `id` does anything now, however it is run (a key, a control, a gesture, a caller by id):
- *  a session that holds the map runs only what it offers, and while a stand-in shows in the open
- *  map's place (the blueprint save step), no command edits the map, its history or its selection
- *  (`MAP_EDIT_COMMANDS`). */
+ *  a session that holds the map runs only what it offers, and while the map is only looked at (a
+ *  stand-in in its place at the blueprint save step, a walking view of the 3D map), no command
+ *  edits the map, its history or its selection (`MAP_EDIT_COMMANDS`). */
 export function commandApplies(id: string): boolean {
-  return !sessionWithholds(id) && (!MAP_EDIT_COMMANDS.has(id) || !standInShown(store()));
+  return !sessionWithholds(id) && (!MAP_EDIT_COMMANDS.has(id) || !mapLookOnly(store()));
 }
 
 /** The keyboard command bodies, each run only where it applies (`commandApplies`). */
@@ -479,8 +457,8 @@ interface KeyBinding {
 }
 
 /** Whether the key of `id` answers now: among what a session offers, its keys are a part
- *  (`state/session-offer.ts:sessionKeyAnswers`). */
-const answers = (id: string): boolean => sessionKeyAnswers(framePose(store()), id);
+ *  (`state/session/session-offer.ts:sessionKeyAnswers`). */
+const answers = (id: string): boolean => sessionKeyAnswers(offerPose(store()), id);
 
 /**
  * The discrete engine's bindings under `overrides` in `toolbar`: every command with a run body on

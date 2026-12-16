@@ -4,13 +4,29 @@ import { ON_OWN_SITE } from '../platform/build/edition';
 
 /** Shared facts for legal documents, About, filing rows and generated site metadata. */
 /** A person the About surfaces credit. `sort` is the lowercase romanization they are ordered by;
- *  `profileId` is their Bilibili mid, which names both their space and their bundled avatar. Field names
- *  ship in every Lite package, and the Xiaohongshu one names no other platform. */
-interface CreditedMember { name: string; sort: string; profileId: string }
+ *  `profileId` names their bundled avatar and, without a `home`, is their Bilibili mid and names their
+ *  space too. `home` holds only the handle of the page they chose, and `memberUrl` spells each site, because
+ *  this data ships in every Lite package and a host refuses a package that names another platform. */
+interface CreditedMember { name: string; sort: string; profileId: string; home?: MemberHome }
+/** `github` is an account or a repository path; `notes` a Xiaohongshu profile id; `web` a host with an optional path. */
+type MemberHome = { github: string } | { notes: string } | { web: string };
 
-/** A credited member's Bilibili space. */
-export function memberUrl(member: Pick<CreditedMember, 'profileId'>): string {
-  return `https://space.bilibili.com/${member.profileId}`;
+/** A credited member's own page: the one they chose, else their Bilibili space. */
+export function memberUrl(member: Pick<CreditedMember, 'profileId' | 'home'>): string {
+  const home = member.home;
+  if (home === undefined) return `https://space.bilibili.com/${member.profileId}`;
+  if ('github' in home) return `https://github.com/${home.github}`;
+  if ('notes' in home) return `https://www.xiaohongshu.com/user/profile/${home.notes}`;
+  return `https://${home.web}`;
+}
+
+/** The site a credited member's page is on, as a document link names it. */
+export function memberSite(member: Pick<CreditedMember, 'home'>, lang: 'en' | 'zh'): string {
+  const home = member.home;
+  if (home === undefined) return 'Bilibili';
+  if ('github' in home) return 'GitHub';
+  if ('notes' in home) return lang === 'zh' ? '小红书' : 'Xiaohongshu';
+  return home.web;
 }
 
 export type LegalConfig = {
@@ -118,11 +134,11 @@ export const LEGAL: LegalConfig = {
   ...(ON_OWN_SITE ? PRIVACY_HOSTING[TARGET.id] : PLATFORM_HOSTING),
 
   effectiveDates: {
-    privacy: '2026-12-07',
+    privacy: '2026-12-16',
     terms: '2026-11-26',
   },
   policyVersions: {
-    privacy: '1.10',
+    privacy: '1.11',
     terms: '1.4',
   },
 
@@ -138,6 +154,12 @@ export const LEGAL: LegalConfig = {
     { name: '龙龙YTBL', sort: 'longlongytbl', profileId: '22741111' },
     { name: '奕言君', sort: 'yiyanjun', profileId: '397542864' },
     { name: '星灭散落', sort: 'xingmiesanluo', profileId: '671142687' },
+    { name: '天不语', sort: 'tianbuyu', profileId: 'tianbuyu', home: { github: 'Tianbuyu-wwx' } },
+    { name: 'Ngô Phú Thịnh', sort: 'ngophuthinh', profileId: 'ngophuthinh', home: { github: 'Th1nhNg0' } },
+    { name: 'ystkc', sort: 'ystkc', profileId: 'ystkc', home: { github: 'ystkc' } },
+    { name: 'HuXiaotao', sort: 'huxiaotao', profileId: 'huxiaotao', home: { web: 'furinafans.com' } },
+    { name: '是瑞茜！', sort: 'shiruixi', profileId: 'shiruixi', home: { notes: '62dc2383000000001f0067f2' } },
+    { name: 'hi1049', sort: 'hi1049', profileId: 'hi1049', home: { github: 'hi1049/PetitMapOverlay' } },
   ],
   repoUrl: 'https://github.com/Stry233/PetitMaker',
   sponsorship: {

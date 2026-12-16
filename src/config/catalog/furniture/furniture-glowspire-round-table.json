@@ -9,7 +9,8 @@
     "ru": "Круглый стол «Центр сияния»",
     "fr": "Table ronde halo d'espoir",
     "th": "โต๊ะกลมสะท้อนที่ใจกลาง",
-    "id": "Glowspire Round Table"
+    "id": "Glowspire Round Table",
+    "vi": "Bàn Tròn Lớn Chói Lóa"
   },
   "icon": "furniture-glowspire-round-table",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.77
+      "height": 0.9
     }
   ],
   "furnishing": {

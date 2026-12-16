@@ -1,10 +1,10 @@
 // The files the editor hands out and takes back that are not maps: a 3D still and the keymap.
-import { CARD_3D_CELL_ASPECT } from '../../io/export/compose';
+import { CARD_3D_CELL_ASPECT } from '../../io/export/layout/compose';
 import { downloadBlob, downloadJSON, exportFileName } from '../../io/export/download';
-import { readImportText } from '../../io/import/read-blob';
+import { readImportText } from '../../io/save/admission/read-blob';
 import { SUPPORTS_DOWNLOADS } from '../../platform/build/edition';
 import { dataUrlToBlob } from '../../platform/remote/data-url';
-import { serializeKeybinds } from '../../state/keymap/file';
+import { serializeKeybinds } from '../../io/save/keymap-codec';
 import type { Overrides } from '../../state/keymap/resolve';
 import { useEditorStore } from '../../state/store';
 

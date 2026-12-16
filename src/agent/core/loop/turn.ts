@@ -3,16 +3,16 @@
  * retryable faults with their logged delays, and the assembled turn appended to the log.
  */
 import type { AdapterRequest } from '../adapter';
-import { createAssembler, type AssembledTurn } from './assembler';
-import { compact } from './compaction';
+import { createAssembler, type AssembledTurn } from './stream/assembler';
+import { compact } from './request/compaction';
 import { isRetryable, isSizeFault } from '../errors';
 import { fileIncident } from './calls';
 import { append, type SessionLog } from '../log';
-import { retryDelayMs, MAX_TURN_ATTEMPTS } from './retry';
-import { withIdleTimeout, IDLE_ATTEMPTS } from './stream-idle';
+import { retryDelayMs, MAX_TURN_ATTEMPTS } from './stream/retry';
+import { withIdleTimeout, IDLE_ATTEMPTS } from './stream/stream-idle';
 import { linkedController } from '../../../platform/async/abort';
-import { type AssistantEvent, retryAttemptsLogged } from './job-reads';
-import { capPictures, picturesIn } from './project-messages';
+import { type AssistantEvent, retryAttemptsLogged } from './job/job-reads';
+import { capPictures, picturesIn } from './request/project-messages';
 import type { LoopDeps } from './loop';
 
 /** Streams one attempt with a child abort controller so an idle timeout does not abort the job; `onIdle` hears of one. */
@@ -21,7 +21,9 @@ async function streamOnce(deps: LoopDeps, req: AdapterRequest, onIdle: () => voi
   const turn = linkedController(deps.signal);
   try {
     const source = deps.adapter.stream(req, turn.signal);
-    for await (const ev of withIdleTimeout(source, { onIdle: () => { onIdle(); turn.abort(); }, signal: deps.signal })) {
+    // A seat with no model waits for its caller's next call, which no idle bound may cut; it ends on the job's signal itself.
+    const bounded = deps.addressed === false ? source : withIdleTimeout(source, { onIdle: () => { onIdle(); turn.abort(); }, signal: deps.signal });
+    for await (const ev of bounded) {
       assembler.push(ev);
       deps.onLive?.(assembler.snapshot());
     }

@@ -13,23 +13,23 @@ import { Shell } from '../../../ui/shell/Shell';
 import { setStoreState } from '../../_support/store';
 import { spec } from '../../_support/spec';
 import { InputModeProvider } from '../../../ui/design/input-mode';
+import { handWebSurfaces } from '../../_support/frame-surfaces';
 
 const broken = vi.hoisted(() => ({ toolbar: null as string | null, windows: false }));
 
-vi.mock('../../../ui/shell/bars/EditToolbar', () => ({
+vi.mock('../../../ui/shell/bars/toolbar/EditToolbar', () => ({
   EditToolbar: ({ bar }: { bar: string }) => {
     if (broken.toolbar === bar) throw new Error(`the ${bar} toolbar broke`);
     return <div data-testid={`toolbar-${bar}`} />;
   },
 }));
 
-vi.mock('../../../ui/shell/edition-surfaces', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../ui/shell/edition-surfaces')>()),
+handWebSurfaces({
   Windows: () => {
     if (broken.windows) throw new Error('the windows broke');
     return <div data-testid="windows" />;
   },
-}));
+});
 
 const SURFACE_FAILED = translateFor('en', 'guard.surface_failed');
 const RETRY = translateFor('en', 'guard.retry');

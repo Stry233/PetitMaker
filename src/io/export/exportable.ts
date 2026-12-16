@@ -5,12 +5,12 @@
  * the sectioned JSON, accept only an `ExportableState`. Autosave keeps the map's own name and every
  * tag, so a later approval restores them.
  */
-import { keepCustomTags } from '../../core/model/annotations';
-import { isCustomTemplate } from '../../core/model/planet';
+import { keepCustomTags } from '../../core/model/annotation/annotations';
+import { isCustomTemplate } from '../../core/model/planet/planet';
 import type { GridState, MapTemplate } from '../../core/model/types';
-import { textApproved } from '../../state/text-verdicts';
+import { textApproved } from '../../state/text-check/text-verdicts';
 import { listPlanets, namedTemplate } from '../storage/planet-library';
-import { planetNameVerdict } from '../../state/planet-name-verdict';
+import { planetNameVerdict } from '../../state/text-check/planet-name-verdict';
 import type { ExportableState } from '../save/exportable-state';
 
 /** io keeps no localized text: the caller supplies the default name of a library entry. */

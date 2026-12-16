@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { templateLandmarkObjects } from '../../../core/model/landmarks';
-import { createGridState } from '../../../core/model/template';
+import { templateLandmarkObjects } from '../../../core/model/planet/landmarks';
+import { createGridState } from '../../../core/model/planet/template';
 import { clearAllObjects, clearAllTerrain } from '../../../tools/generation';
-import { objectRect, getPlacedObjectSize } from '../../../state/object-geometry';
+import { objectRect, getPlacedObjectSize } from '../../../state/objects/object-geometry';
 import { TerrainType, type GridState, type MapTemplate, type Command } from '../../../core/model/types';
 import { defaultConfig, type GenerateConfig, type PlanetKind } from '../../../tools/generation/recipe';
 import { CellZone } from '../../../core/game/zones';
-import { getMapStats } from '../../../state/map-stats';
+import { getMapStats } from '../../../state/map/map-stats';
 import { CHUNK_LOAD_LIMIT } from '../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../_support/anchor';
 import { makeExecutor } from '../../_support/map-state';

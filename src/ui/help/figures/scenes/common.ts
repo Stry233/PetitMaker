@@ -8,8 +8,9 @@ import { CONTENT_GRID } from '../../../../state/editing/edit-mode';
 import type { CursorId } from '../../../../assets/cursors/cursor-spec';
 import type { GroupRotation } from '../../../../tools/objects';
 import type { TokenSpec } from '../../../../editor/help/key-tokens';
-import { SandboxWorld, type SandboxNotice } from '../../../../editor/sandbox/demo-world';
-import type { MazeEnds } from '../../../shell/bars/generate/MazeEndpoints';
+import { SandboxWorld } from '../../../../editor/sandbox/demo-world';
+import type { SandboxNotice } from '../../../../editor/sandbox/world-session';
+import type { MazeMarks } from '../../../../editor/editing/maze-ends';
 import { GRIDS } from '../../../../core/game/profile';
 import type { Translate, TextKey } from '../../../../i18n/keys';
 import { progressAt } from '../../../design/motion';
@@ -34,7 +35,7 @@ export interface DemoView {
   /** The real maze-walk gold, or null to clear. */
   route(cells: MacroCoord[] | null): void;
   /** The maze's end marks, as the shelf stands them over a landed run (`MazeEndpoints`); null clears. */
-  marks(ends: MazeEnds | null): void;
+  marks(ends: MazeMarks | null): void;
   /** Stand the top-right load meter over the figure's map, reading the region under the pictured
    *  pointer as the live meter reads the one under the mouse; false puts it away. */
   loadMeter(on: boolean): void;

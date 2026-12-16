@@ -1,4 +1,4 @@
-import type { AnnotationsState, MapAnnotation, NoteTag } from '../../../core/model/annotations';
+import type { AnnotationsState, MapAnnotation, NoteTag } from '../../../core/model/annotation/annotations';
 import type { ToolContext } from '../runtime/types';
 import type { CurveChannel } from '../paint/curve-session';
 

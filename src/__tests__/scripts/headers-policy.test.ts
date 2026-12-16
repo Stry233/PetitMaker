@@ -33,19 +33,18 @@ describe('HEADERS_POLICY — shape', () => {
     const connect = HEADERS_POLICY.cspDirectives['connect-src'];
     expect(connect).toBeDefined();
     expect(connect).toContain("'self'");
-    // the Custom BYO endpoint works on the deployed site: any https origin
-    // plus loopback http for local gateways (see docs/THREAT_MODEL.md
+    // the Custom BYO endpoint works on the deployed site: any https origin, plus http, which the
+    // browser lets through only to loopback and the local network (see docs/THREAT_MODEL.md
     // "Custom (BYO-endpoint) provider")
     expect(connect).toContain('https:');
-    expect(connect).toContain('http://localhost:*');
-    expect(connect).toContain('http://127.0.0.1:*');
+    expect(connect).toContain('http:');
     // CSP's host grammar cannot express an IPv6 literal; sanitizeEndpointUrl writes such an
     // endpoint as localhost.
     expect((connect ?? []).join(' ')).not.toContain('[::1]');
-    // 'self' + data: + the three network sources, and nothing else: a new source has to be a
+    // 'self' + data: + the two network sources, and nothing else: a new source has to be a
     // deliberate edit here, not an accident of the policy file.
     expect(connect).toEqual(["'self'", 'data:', ...NETWORK_SOURCES]);
-    expect(NETWORK_SOURCES).toHaveLength(3);
+    expect(NETWORK_SOURCES).toHaveLength(2);
   });
 
   it('reaches every host the provider adapters call through the https: source', () => {

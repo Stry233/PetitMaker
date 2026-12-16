@@ -4,8 +4,8 @@
  * assistant's tools and a test's by-hand triple all take this one shape.
  */
 import type { GridState } from '../model/types';
-import type { CommandSink } from '../model/command-sink';
-import type { RuleDispatcher } from '../model/rule-dispatcher';
+import type { CommandSink } from './command-sink';
+import type { RuleDispatcher } from './rule-dispatcher';
 import type { CommandExecutor } from './command-executor';
 
 export interface EditContext {

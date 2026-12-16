@@ -18,7 +18,7 @@
 
 /** Tier floors, one `TIER_STEP` apart. A tier's own bonus never reaches the next tier's floor (see
  *  `MAX_BONUS` below), so the bands never overlap — exported so a caller that weighs different
- *  kinds of field against each other (`state/catalog-search.ts`: an item's own name vs. an
+ *  kinds of field against each other (`state/catalog/catalog-search.ts`: an item's own name vs. an
  *  authored alias) can pull a raw score apart into "which tier" and "how far into it" without duplicating
  *  these constants, and re-portion that second part, while the tier itself keeps dominating. */
 export const TIER_STEP = 1_000_000;

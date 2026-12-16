@@ -4,12 +4,12 @@
  * does not offer it (`editing/object-menu.ts`, `editing/annotation-edit.ts:noteSelectionTarget`), so
  * a notice the button raises is raised here too.
  */
-import { PLANET_MAX_CELLS } from '../../core/model/planet';
+import { PLANET_MAX_CELLS } from '../../core/model/planet/planet';
 import { ROTATIONS, type Rotation } from '../../core/model/types';
 import { localizedName } from '../../i18n/context';
 import type { I18nKey } from '../../i18n/keys';
-import { getCatalogItem } from '../../state/catalog';
-import { pasteOffered } from '../../state/clipboard';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { pasteOffered } from '../../state/selection/clipboard';
 import { useEditorStore } from '../../state/store';
 import { flipMeasures, mergeZones, noteSelectionTarget } from '../editing/annotation-edit';
 import { saveSelectionAsBlueprint } from '../editing/blueprint';

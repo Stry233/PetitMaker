@@ -14,10 +14,10 @@
  * sampled canonical arc transforms to a uniformly sampled one wherever the road points.
  */
 import type { Corners, CornerTrim, PlacedObject } from '../../../core/model/types';
-import type { RoadLookup } from '../../../core/model/road-lookup';
+import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
 import {
-  detectRoadConn, fromCanonicalSide, matchCanonicalRoadState, roadSideKept,
-  type RoadConnSide,
+  fromCanonicalSide, roadCellShape, roadSideKept,
+  type RoadCellShape, type RoadConnSide,
 } from '../../../core/domain/edge-cut/road-cut-states';
 import type { Side } from '../../../core/grid/directions';
 import type { Rect } from '../../../core/grid/rect';
@@ -43,9 +43,9 @@ export const ROAD_FEATHER = 0.25;
 
 /** Whether `road`'s own drawn shape reaches its full edge on grid side `side`. */
 function keepsOwnSide(roads: RoadLookup, road: PlacedObject, side: Side): boolean {
-  const state = matchCanonicalRoadState(road.corners);
+  const { state, conn } = roadCellShape(roads, road);
   if (state === null) return true; // foreign corner sets draw as the whole cell
-  return roadSideKept(state, detectRoadConn(roads, road), side);
+  return roadSideKept(state, conn, side);
 }
 
 /** One primitive of a road outline in exact form: a straight segment, or a circular arc from `a`
@@ -166,11 +166,10 @@ function txEl(el: RoadEl, frame: RoadFrame): RoadEl {
     : { kind: 'arc', c: tx(el.c), a: tx(el.a), b: tx(el.b), dr: el.dr };
 }
 
-/** A road tile's drawn outline as exact elements — the `t = 0` shape. */
-export function roadBodyElements(roads: RoadLookup, road: PlacedObject, box: Rect): RoadEl[] {
-  const state = matchCanonicalRoadState(road.corners);
-  const frame = roadFrame(detectRoadConn(roads, road), box);
-  return keptElements(state).map((el) => txEl(el, frame));
+/** The drawn outline of a road tile holding `shape` (`roadCellShape`) as exact elements, the `t = 0` shape. */
+export function roadBodyElements(shape: RoadCellShape, box: Rect): RoadEl[] {
+  const frame = roadFrame(shape.conn, box);
+  return keptElements(shape.state).map((el) => txEl(el, frame));
 }
 
 /**
@@ -179,12 +178,12 @@ export function roadBodyElements(roads: RoadLookup, road: PlacedObject, box: Rec
  * its own side(s): same material across the part's sides, standing at the tile's level, each
  * presenting a full (kept) edge to continue from; a part whose wrap is missing shows ground.
  * A fan wrapped by one material draws as one whole. Derived, never stored: like the terrain cut
- * backing, a feed exists exactly while its context holds, so the pair cannot desync.
+ * backing, a feed exists exactly while its context holds, so the pair cannot desync. `shape` is
+ * the shape `road` holds (`roadCellShape`).
  */
-export function roadCutFeeds(roads: RoadLookup, road: PlacedObject): RoadFeed[] {
-  const state = matchCanonicalRoadState(road.corners);
+export function roadCutFeeds(roads: RoadLookup, road: PlacedObject, shape: RoadCellShape): RoadFeed[] {
+  const { state, conn } = shape;
   if (!state) return [];
-  const conn = detectRoadConn(roads, road);
 
   const feederOn = (cSide: Side): PlacedObject | null => {
     const side = fromCanonicalSide(conn, cSide);

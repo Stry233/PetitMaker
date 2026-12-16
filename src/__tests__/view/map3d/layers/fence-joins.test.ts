@@ -6,19 +6,19 @@ import { rect, world, type SpecWorld } from '../../../spec/_world';
 import type { Rotation } from '../../../../core/base/coords';
 import { CommandType, TerrainType, type GridState, type PlaceObjectCommand, type PlacedObject } from '../../../../core/model/types';
 import { createDefaultRegistry } from '../../../../rules';
-import { objectInstance, objectSlotInstances } from '../../../../view/map3d/geometry/object-meshes';
+import { objectInstance, objectSlotInstances } from '../../../../view/map3d/geometry/objects/object-meshes';
 import { objectBody } from '../../../../view/map3d/layers/body-outlines';
 import { OverlayLayer3D } from '../../../../view/map3d/layers/overlay-layer';
-import { visibilityView } from '../../../../view/map3d/geometry/visibility-view';
-import { joinPreviewOf } from '../../../../state/fence-joins';
-import { objectElevation } from '../../../../state/object-geometry';
+import { visibilityView } from '../../../../view/map3d/geometry/terrain/visibility-view';
+import { joinPreviewOf } from '../../../../state/objects/fence-joins';
+import { objectElevation } from '../../../../state/objects/object-geometry';
 import { makeState, setTerrain } from '../../../_support/map-state';
 import { moveGroup } from '../../../../tools/objects';
 import { showBlueprintGhost } from '../../../../tools/pointer/blueprint/blueprint-tool';
 import { ObjectLayer3D, composeInstance } from '../../../../view/map3d/layers/object-layer';
 import { loadModels, modelGroupKey } from '../../../../view/map3d/models/registry';
 import { groupModelGeometry } from '../../../../view/map3d/models/build-model';
-import { FENCE_SHAPES } from '../../../../core/model/fence-joins';
+import { FENCE_SHAPES } from '../../../../core/model/catalog/fence-joins';
 
 const FENCE = 'decoration-darkwood-fence';
 /** A model coloured by the terrain it stands on, so its group differs from layer to layer. */
@@ -145,10 +145,11 @@ describe('fences joined in the 3D view', () => {
     const at = w.openGround(10, 4);
     const layer = layerOver(w);
 
-    // An end reaches its neighbour, east of the first fence and west of the second.
+    // An end reaches its neighbour, east of the first fence and west of the second, and keeps to its line:
+    // a piece is a cell long, so only the ways across it stay open.
     const [west, east] = [put(w, at.x, at.y), put(w, at.x + 1, at.y)];
-    expectReaches(layer, west, [[1, 0]], [[-1, 0]]);
-    expectReaches(layer, east, [[-1, 0]], [[1, 0]]);
+    expectReaches(layer, west, [[1, 0]], [[0, -1], [0, 1]]);
+    expectReaches(layer, east, [[-1, 0]], [[0, -1], [0, 1]]);
 
     // A fence turned across a neighbour to its east keeps its turn and grows an arm east.
     const across = put(w, at.x + 3, at.y, 90);

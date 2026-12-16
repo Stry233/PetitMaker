@@ -5,7 +5,7 @@ import { world } from '../spec/_world';
 import { exportJson, importCode, installInto, preview, shareCode } from '../spec/files/_files';
 import { BONFIRE, POST, RUG, lendRugTraits } from '../_support/rug';
 import { TABLE, VASE, lendTableTraits } from '../_support/table-top';
-import { tableUnder } from '../../state/table-top';
+import { tableUnder } from '../../state/objects/table-top';
 import { isLegalMap } from '../../rules/legality';
 import { createDefaultRegistry } from '../../rules';
 import type { GridState } from '../../core/model/types';

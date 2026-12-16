@@ -16,7 +16,7 @@ import type { Rect } from '../../core/grid/rect';
 import type { MacroCoord } from '../../core/model/types';
 import { flipPress, normQuarters, thenOrient, type FlipStep } from '../../core/base/coords';
 import { terrainCellsUnder } from '../../core/grid/footprint';
-import type { BlockRef } from '../selection';
+import type { BlockRef } from '../selection/selection';
 import { DEFAULT_REGION_REQUEST, type RegionRequest } from '../editing/vocabulary';
 import type { Regions } from '../editing/region';
 import { leftBehindFields, movesOn, purposeOf } from '../editing/intent';

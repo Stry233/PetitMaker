@@ -1,0 +1,6 @@
+# Text is LF in every checkout, whatever `core.autocrlf` says: the license, header and reference guards compare committed bytes.
+* text=auto eol=lf
+# Third-party licence texts are copied verbatim from the packages, some of them CRLF.
+licenses/** -text
+# Where the build-info merge driver is configured, the higher build number and the newer release record win.
+scripts/build-info.json merge=build-info

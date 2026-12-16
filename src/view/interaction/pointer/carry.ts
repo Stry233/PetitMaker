@@ -12,7 +12,7 @@
  */
 import { clearCursorFacts } from './hover-probe';
 import { pushCursorSurface, setCursorDrag } from '../cursor-controller';
-import { holdEditInFlight } from '../../../state/edits-in-flight';
+import { holdEditInFlight } from '../../../state/session/edits-in-flight';
 
 /** One pointer position of the carry: a real `PointerEvent` satisfies it. `clientX`/`clientY` are
  *  the event's native coordinates. */
@@ -56,7 +56,7 @@ interface LiveCarry {
   reached: boolean;
   end: (dropped: boolean, stayed: boolean) => void;
   releaseCursor: () => void;
-  /** Lets go of the carry's hold on the live map (`state/edits-in-flight.ts`), whose cancel puts the entry back. */
+  /** Lets go of the carry's hold on the live map (`state/session/edits-in-flight.ts`), whose cancel puts the entry back. */
   releaseMap: () => void;
 }
 

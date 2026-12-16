@@ -12,7 +12,8 @@ async function liteEdition(lite = true) {
   const { DOCS, docBody } = await import('../../legal/registry');
   const { LEGAL } = await import('../../legal/config');
   const { opensDoc } = await import('../../ui/chrome/modals/about/AboutView');
-  return { DOCS, body: (id: (typeof DOC_IDS)[number], lang?: 'en' | 'zh') => (lang ? docBody(id, lang, LEGAL) : docBody(id, 'en', LEGAL) + docBody(id, 'zh', LEGAL)), opensDoc };
+  const { DISCLOSED_PROVIDERS: rosters } = await import('../../ui/lite/providers-list');
+  return { DOCS, body: (id: (typeof DOC_IDS)[number], lang?: 'en' | 'zh') => (lang ? docBody(id, lang, LEGAL, rosters) : docBody(id, 'en', LEGAL, rosters) + docBody(id, 'zh', LEGAL, rosters)), opensDoc };
 }
 
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); });
@@ -29,8 +30,8 @@ describe('[UI-25] the documents of the offline edition', () => {
     expect(lite.body('asset-licenses', 'en')).toContain('The members\' social media profile pictures, displayed on the About screen.');
     expect(lite.body('asset-licenses', 'zh')).toContain('「关于」页面展示的成员的社交媒体头像。');
     const web = await liteEdition(false);
-    expect(web.body('asset-licenses', 'en')).toContain('Bilibili profile images displayed on the About screen.');
-    expect(web.body('asset-licenses', 'zh')).toContain('「关于」页面展示的哔哩哔哩头像。');
+    expect(web.body('asset-licenses', 'en')).toContain("The members' profile images from Bilibili, GitHub and their other pages, or supplied by them, displayed on the About screen.");
+    expect(web.body('asset-licenses', 'zh')).toContain('「关于」页面展示的成员头像，取自哔哩哔哩、GitHub 等主页或由本人提供。');
     for (const edition of [lite, web]) {
       const body = edition.body('asset-licenses');
       expect(body).not.toContain('<!--');

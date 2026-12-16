@@ -80,7 +80,7 @@ describe('operations stay silent', () => {
   });
 
   it('takes the editor as a port, never the live context itself (editor/operations)', () => {
-    const offenders = filesUnder(join(SRC, 'editor/operations')).filter((file) => runtimeModules(file).includes('editor/session/context'));
+    const offenders = filesUnder(join(SRC, 'editor/operations')).filter((file) => runtimeModules(file).includes('editor/live/context'));
     expect(offenders.map(srcRelative)).toEqual([]);
   });
 

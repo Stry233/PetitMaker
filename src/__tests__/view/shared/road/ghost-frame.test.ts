@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { GridState, PlacedObject } from '../../../../core/model/types';
 import { makeExecutor, makeState, placeCmd } from '../../../_support/map-state';
 import { CANONICAL_ROAD_STATES } from '../../../../core/domain/edge-cut/road-cut-states';
-import { getCatalogItem } from '../../../../state/catalog';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { buildRoadRegions, type RoadRegion } from '../../../../view/shared/road/region';
 import { RoadGhostFrame, RoadRegionCache, roadSurfaceTiles } from '../../../../view/shared/road/region-cache';
 import { roadBandLayout, roadMaterialSettled } from '../../../../view/shared/road/material';

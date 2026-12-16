@@ -1,12 +1,14 @@
 /** The commands over the save-and-share window's choices that are not a switch of `app.export_image`
  *  or `app.export_json`. Each runs the verb its control runs; none starts a download. */
 import { NOTE_LIMITS } from '../../core/model/notes';
-import { noteAttribution } from '../../state/notes-attribution';
+import { noteAttribution } from '../../state/map/notes-attribution';
 import { translate } from '../../i18n/context';
 import { useEditorStore } from '../../state/store';
-import { selectedVersion, versionStore } from '../../state/stylize-versions';
-import { MAX_SHOTS } from '../../state/shot-list';
+import { selectedVersion, versionStore } from '../live/stylize-versions';
+import { MAX_SHOTS } from '../../view/map3d/capture/shot-list';
 import { addExportShot, exportShots, removeExportShot } from '../export/shots';
+import { beginShareRange, confirmShareRange } from '../export/share-range';
+import { paintsRegion } from '../../state/editing/region';
 import { type Command, refuse, NO_MAP } from './types';
 
 const store = () => useEditorStore.getState();
@@ -25,6 +27,41 @@ const shownTake = (id: string): string | undefined => {
 const takeIds = (): string => versionStore.getState().versions.map((version) => version.id).join(', ') || 'none';
 
 export const EXPORT_COMMANDS: readonly Command[] = [
+  {
+    id: 'share.range_set', effect: 'change', target: 'app', labelKey: 'export.excel_from',
+    description: 'Sets the range of load regions the save-and-share window exports, by its first and last region\'s labels as the map shows them (a row letter, then a column number); both empty is the whole map.',
+    args: [
+      { name: 'from', kind: 'string', description: 'The first region\'s label, or empty.' },
+      { name: 'to', kind: 'string', description: 'The last region\'s label, or empty.' },
+    ],
+    current() {
+      const { from, to } = store().shareRange;
+      return from || to ? `from ${from || 'A1'} to ${to || 'the last region'}` : 'the whole map';
+    },
+    invoke({ from, to }) {
+      store().setShareRange({ from: String(from), to: String(to) });
+      return 'The share range is set.';
+    },
+  },
+  {
+    id: 'share.range_pick', effect: 'change', target: 'map', labelKey: 'export.range_pick',
+    description: 'Folds the save-and-share window away and starts framing its range on the map with a rectangle that covers whole load regions; share.range_done takes the frame back to the window.',
+    args: [],
+    current: () => (paintsRegion(store(), 'share') ? 'framing' : 'not framing'),
+    invoke() {
+      if (!store().gridState) return refuse(NO_MAP);
+      if (!store().modals.share) return refuse('The save-and-share window is not open.');
+      return beginShareRange() ? 'The range is being framed on the map.' : refuse('The range cannot be framed now.');
+    },
+  },
+  {
+    id: 'share.range_done', effect: 'change', target: 'map', labelKey: 'generate.scope_done',
+    description: 'Ends framing the save-and-share range: the framed load regions become the range, nothing framed the whole map, and the window comes back.',
+    args: [],
+    invoke() {
+      return confirmShareRange() ? `The range is ${store().shareRange.from || 'the whole map'}${store().shareRange.to ? ` to ${store().shareRange.to}` : ''}.` : refuse('No range is being framed.');
+    },
+  },
   {
     id: 'map.notes', effect: 'change', target: 'map', labelKey: 'export.json_notes',
     description: 'Sets the map\'s title and description, the words its share picture, save file and share code carry. A field left out stays as it is and an empty one is cleared; the words are checked when the map is exported.',

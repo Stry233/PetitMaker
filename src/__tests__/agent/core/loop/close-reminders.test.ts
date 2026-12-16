@@ -4,7 +4,7 @@ import { stubFacts } from '../../../_support/tool-facts';
 import { createScriptedAdapter, type ScriptedTurn } from '../../../_support/agent/scripted-adapter';
 import { append, createLog, eventsOf } from '../../../../agent/core/log';
 import { runJob, type ExecutedResult } from '../../../../agent/core/loop/loop';
-import { unfiledSketchNudge } from '../../../../agent/core/loop/nudges';
+import { unfiledSketchNudge } from '../../../../agent/core/loop/request/nudges';
 import { PROTOCOL } from '../../../../agent/core/protocol';
 
 const call = (callId: string, name: string): ScriptedTurn =>

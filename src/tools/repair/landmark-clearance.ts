@@ -1,21 +1,23 @@
 /*
- * The repair every load path runs on a decoded map before it is installed (`io/import/open-save.ts`):
+ * The repair every load path runs on a decoded map before it is installed (`io/save/open-save.ts`):
  * what a landmark now stands over, and whatever else the current rules refuse, comes off the map
  * without being deleted, and the load reports it. `decodeSave` returns the map as saved; this works
  * on that detached `GridState`.
  */
-import type { AffectedObject, CompatibilityIssue, CompatibilityReport, LandmarkFootprint, TerrainChange } from '../../core/model/compatibility';
-import { baseTerrainAt, holdsBase } from '../../core/model/template';
-import { isLaidLandmark } from '../../core/model/landmarks';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
+import type { AffectedObject, CompatibilityIssue, CompatibilityReport, LandmarkFootprint, TerrainChange } from '../../state/session/compatibility';
+import { baseTerrainAt, holdsBase } from '../../core/model/planet/template';
+import { isLaidLandmark } from '../../core/model/planet/landmarks';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
 import { TerrainType, type GridState, type MacroCell, type MacroCoord, type PlacedObject } from '../../core/model/types';
 import { bumpCellsVersion, bumpObjectsVersion, clonePlacedObject, createDefaultTerrainCell } from '../../core/model/grid-model';
 import { cellKey, rectsOverlap } from '../../core/grid/rect';
 import { GRIDS, TERRAIN_GRID } from '../../core/game/profile';
 import { footprintTerrain } from '../../core/grid/footprint';
 import { illegalTerrain, OVERLAP_RULES, standingViolations, UNDER_LANDMARK } from '../../rules/legality';
-import { objectRect } from '../../state/object-geometry';
-import { entriesCovering, getObjectIndex } from '../../state/object-index';
+import { yieldsSpacing } from '../../rules/placement/spacing';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { objectRect } from '../../state/objects/object-geometry';
+import { entriesCovering, getObjectIndex } from '../../state/objects/object-index';
 import { backOffAt, type SettleActions } from './settle';
 import { idsNear, planRelocation } from './relocation-plan';
 
@@ -36,7 +38,9 @@ const issueOf = (rule: string): CompatibilityIssue => (OVERLAP_RULES.has(rule) ?
  * refused (one that stood on it). Each round takes at least one or ends. An object in `resized` keeps
  * its place over what it now reaches: while anything else is refused, only that comes off, then of the
  * resized only those refused for something other than an overlap, then of those that overlap each
- * other the later in map order, and the rest are judged again once they have.
+ * other the later in map order, and the rest are judged again once they have. Before any of that, an
+ * object that gives way in a spaced pair (`rules/placement/spacing.ts:yieldsSpacing`) comes off alone, so
+ * the one it stood too close to keeps its place whichever the save wrote first.
  */
 function takeRefused(
   state: GridState, rules: RuleDispatcher, laid: readonly PlacedObject[], resized: ReadonlySet<string>,
@@ -47,17 +51,25 @@ function takeRefused(
     const refused = standingViolations(state, rules, ids);
     if (refused.size === 0) return;
     const others = [...refused].filter(([id]) => !resized.has(id));
+    const yielding = others.filter(([id]) => givesWay(state, state.objects.get(id)!));
     const unfit = [...refused].filter(([, rule]) => !OVERLAP_RULES.has(rule));
-    const round = others.length > 0 ? others : unfit.length > 0 ? unfit : laterOfOverlapping(state, [...refused]);
+    const round = yielding.length > 0 ? yielding : others.length > 0 ? others : unfit.length > 0 ? unfit : laterOfOverlapping(state, [...refused]);
     const rects = round.map(([id]) => objectRect(state.objects.get(id)!));
     for (const [id, rule] of round) {
       const o = state.objects.get(id)!;
       const under = rule === UNDER_LANDMARK ? laid.find((l) => rectsOverlap(objectRect(l), objectRect(o)))?.id : undefined;
       take(o, rule, under);
     }
-    const deferred = round.length < refused.size ? [...refused.keys()].filter((id) => resized.has(id)) : [];
+    const off = new Set(round.map(([id]) => id));
+    const deferred = [...refused.keys()].filter((id) => !off.has(id));
     ids = [...new Set([...idsNear(state, rects), ...deferred])];
   }
+}
+
+/** Whether `o` is the one that gives way to something it stands too close to on `state`. */
+function givesWay(state: GridState, o: PlacedObject): boolean {
+  const item = getCatalogItem(o.catalogId);
+  return !!item && yieldsSpacing(state, item, objectRect(o, item), o.id);
 }
 
 /** Of `refused`, in map order, each that overlaps one before it that is kept; the first is always kept,

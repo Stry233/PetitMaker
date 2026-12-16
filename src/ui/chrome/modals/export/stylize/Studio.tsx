@@ -10,7 +10,7 @@ import {
   StylizeStudioJobs, loadProcRenderer, originalCaptureEdge, retainNeuralRuntime, runEngine, storedStylizeInputs,
   type DialectConfig, type RunStylize, type StylizeDialect, type TakeOutcome,
 } from '../../../../../editor/export/stylize';
-import { versionSrc } from '../../../../../state/stylize-versions';
+import { versionSrc } from '../../../../../editor/live/stylize-versions';
 import { pressCommand } from '../../../../../editor/commands/run';
 import { useEditorStore } from '../../../../../state/store';
 import { FALLBACK_MAP_ASPECT, mapPictureAspect } from '../../../../../io/export/facts';
@@ -20,8 +20,8 @@ import { DirectionBooklet } from './DirectionBooklet';
 import { DirectionPane } from './DirectionPane';
 import { StudioCanvas, type Picture } from './StudioCanvas';
 import { VersionShelf } from './VersionShelf';
-import { scrollBleed } from '../../../../primitives/use-scroll-row';
-import { WindowBody } from '../../../../primitives/Window';
+import { scrollBleed } from '../../../../primitives/scroll/use-scroll-row';
+import { WindowBody } from '../../../../primitives/window/Window';
 import { STACKED_PREVIEW_HEIGHT, TWO_COLUMNS_FROM, useWindowColumns } from '../../use-window-columns';
 
 /** The room, in css px, the body holds at each side for the bleed its rows reach outside their boxes

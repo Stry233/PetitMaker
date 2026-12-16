@@ -182,11 +182,13 @@ export function loadRoster(
 }
 
 /** What a failed model listing says of its endpoint: `unreachable` when nothing answered or no
- *  request could be built, `blocked` when a server answered but lets no web page read it, `no-list`
- *  when a server answered without a model catalog, which proves nothing about generation. */
-export function endpointCheckVerdict(err: unknown): 'unreachable' | 'blocked' | 'no-list' {
+ *  request could be built, `blocked` when a server answered but lets no web page read it,
+ *  `local-blocked` when nothing answered at a local-network http address the page may not reach,
+ *  `no-list` when a server answered without a model catalog, which proves nothing about generation. */
+export function endpointCheckVerdict(err: unknown): 'unreachable' | 'blocked' | 'local-blocked' | 'no-list' {
   const cls = classify(toRawFailure(err, false)).cls;
   if (cls === 'cors') return 'blocked';
+  if (cls === 'local-network') return 'local-blocked';
   return cls === 'network' || cls === 'config' ? 'unreachable' : 'no-list';
 }
 

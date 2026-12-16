@@ -13,7 +13,7 @@ import { ToolType, type BuildShape } from '../../../state/editing/vocabulary';
 import { createDefaultRegistry } from '../../../rules';
 import { illegalTerrain, isLegalMap, standingViolations } from '../../../rules/legality';
 import { serialize } from '../../../io/save/json-codec';
-import { openSave } from '../../../io/import/open-save';
+import { openSave } from '../../../io/save/open-save';
 import { canonicalize } from '../../../io/save/canonical';
 import { spec } from '../../_support/spec';
 import { runs, steps as stepLists } from '../../_support/property';

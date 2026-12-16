@@ -15,9 +15,9 @@ Draw it as one draw_area with layers in map coordinates: each terrace one rect o
 
 5. DISTRICTS AND STORIES. Read the ground you drew. With set_annotation draw the main route as zones tagged entrance (a band through its points, size none), then divide all the rest in one call with split 4 to 6 and axis the way the main route runs: it returns each district's rectangle, at most {districtSide} cells on a side, and its levels. Choose the count so that each holds a terrace or pool whole where it can; do not compute rectangles yourself. Then load region-kinds and give each district a kind of place its ground suits, no two alike, and a story: what it is and why a visitor goes there, in one sentence. Give each also:
 - its buildings by catalogId. Each building of the catalogue stands once on the island, so share them out by name and give none to two districts;
-- its species and colours, so that neighbours differ and one species ties the route from the arrival to the sight.
+- a species only where its story needs that one: each lead draws trees and flowers of its own, so neighbours differ without your choosing, and the species you plant along the main route ties the whole.
 Every district is designed to its edges in one style: a town of straight streets and plots; a natural landscape whose water and levels are set first, its nodes around the water and its shores shaped in bays and points, never straight; or a formal garden of courts on an axis, raised or sunk a level. Natural is composed, never scattered.
-Decide for each district whether it is a field or a set piece. A field is one rule over the whole of it inside a frame: an orchard, a grove, farmland, a meadow of beds, a moat ring of trees; you build it yourself, in one draw_area of layers (its ground, its frame, its lattice or rows), so the island's large calm parts cost one call each. A set piece carries a design of its own: the main sight, a court, a market, a garden with buildings; only these go to leads of their own, at most four: a job briefs no more. Fields frame the set pieces and give the island its focus.
+Decide for each district whether it is a field or a set piece. A field is one rule over the whole of it inside a frame, planted in several kinds, one kind a row or bed, never one kind to its edges: an orchard, a grove, farmland, a meadow of beds, a moat ring of trees; you build it yourself, in one draw_area of layers (its ground, its frame, its lattice or rows), so the island's large calm parts cost one call each. A set piece carries a design of its own: the main sight, a court, a market, a garden with buildings; each of these goes to a lead of its own, {helpersAtOnce} at a time (step 9). A second round waits as long again as the first, so where the island allows keep the set pieces to {helpersAtOnce} and make the calm parts fields. Fields frame the set pieces and give the island its focus.
 
 6. NAME the districts with set_annotation in one turn: each district by its id, with a customTag naming its story in the user's language (at most 24 characters).
 
@@ -25,13 +25,13 @@ Decide for each district whether it is a field or a set piece. A field is one ru
 
 8. LAY THE MAIN ROUTE with lay_route from junction to junction, which sets a stair at each level and a bridge at each water.
 
-9. BUILD THE FIELDS yourself, one draw_area each, and HAND OVER THE SET PIECES: one delegate_task per set piece, all in the same turn so they are built at the same time. Its lead knows nothing but the brief, which gives:
+9. BUILD THE FIELDS yourself, one draw_area each, and HAND OVER THE SET PIECES: one delegate_task per set piece, up to {helpersAtOnce} in the same turn so they are built at the same time; when their results are back, hand over the set pieces that remain the same way in your next turn, or build a single one that is left yourself. A lead knows nothing but its brief, which gives:
 - bounds: the district's rectangle, overlapping no other and leaving the main route outside it;
 - goal: the idea of the whole island in a sentence, then this district's story;
-- include: the levels and pools it holds, in a phrase, the buildings by catalogId, the species and colours;
+- include: the levels and pools it holds, in a phrase, the buildings by catalogId, a species only where the story needs it;
 - preserve: the levels at its edges and the water you brought through it, which it keeps while it shapes its own ground on those levels with figures of its own; the main route beside it;
-- interfaces: where the route touches it, the levels at its edges, what lies on each side;
-- done: planted to its edges, joined to the main route, sides matched.
+- interfaces: where the route touches it, the levels at its edges, what lies on each side.
+Leave done out: every district is finished the same way.
 Say what the district is and leave its design to its lead: list no rows, beds or paths, name no tools, ration no plants.
 
 10. JOIN AND FINISH. Read the results. Re-brief a set piece that built nothing in fewer words, one partly built only for what is missing. lay_route from a district's way in to the main route wherever they do not meet. check_build along the main route, view_map once for the whole island, add the signing touch, then close with what was built.

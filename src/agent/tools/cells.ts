@@ -1,10 +1,11 @@
 /** Where a write may land: the cells a call's geometry names, clipped to buildable, unoccupied ground. */
 import type { GridState, MacroCoord, PlacedObject } from '../../core/model/types';
-import { entriesNear, getObjectIndex } from '../../state/object-index';
+import { getObjectIndex } from '../../state/objects/object-index';
 import { circleCells, lineCells } from '../../core/grid/shapes';
-import { rectsOverlap, cellKey, regionBounds } from '../../core/grid/rect';
+import { cellKey, regionBounds } from '../../core/grid/rect';
 import { isBuildableZone } from '../../core/game/zones';
-import { paintBleedsOffBuildable } from '../../rules/zone-restriction';
+import { paintBleedsOffBuildable } from '../../rules/ground/zone-restriction';
+import { objectBlocksTerrainCell } from '../../rules/placement/object-blocks-terrain';
 import { clamp } from '../../core/base/math';
 import { terrainCellRect } from '../../core/grid/grid-convert';
 import { footprintCells, footprintTerrain, terrainCellsUnder } from '../../core/grid/footprint';
@@ -96,6 +97,14 @@ export function clipBuildable(cells: MacroCoord[], state: GridState): { cells: M
   return { cells: kept, offZone: cells.length - kept.length };
 }
 
+/** How much ground a job covers, in cells: the buildable cells of its region, or of the whole map where it names none. */
+export function jobCells(state: GridState, region: readonly MacroCoord[]): number {
+  if (region.length > 0) return clipBuildable([...region], state).cells.length;
+  let cells = 0;
+  for (const row of state.cells) for (const cell of row) if (isBuildableZone(cell.zone)) cells++;
+  return cells;
+}
+
 /** The terrain cells a paint may actually raise or flood: buildable, and not beside the shore, where a
  *  block bleeds half a cell up and left onto ground V-ZONE-01 refuses. An erase does not bleed, so
  *  only a paint clips by this. */
@@ -119,14 +128,7 @@ export function offZoneError(): ToolOutcome {
  *  and other coatings ride surface changes and do not block. */
 export function clipOccupied(cells: MacroCoord[], state: GridState): { cells: MacroCoord[]; occupied: number } {
   const index = getObjectIndex(state);
-  const kept = cells.filter((c) => {
-    const fp = terrainCellRect(c);
-    for (const e of entriesNear(index, fp)) {
-      if (e.coating) continue;
-      if (rectsOverlap(e.rect, fp)) return false;
-    }
-    return true;
-  });
+  const kept = cells.filter((c) => !objectBlocksTerrainCell(index, c.x, c.y, true));
   return { cells: kept, occupied: cells.length - kept.length };
 }
 

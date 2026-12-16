@@ -9,6 +9,7 @@
     "ru": "Росток яблони",
     "th": "ต้นกล้าแอปเปิล",
     "id": "Apple Seedling",
+    "vi": "Cây Táo Non",
     "fr": "Pousse de pommier"
   },
   "icon": "tree-apple-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {
@@ -32,7 +41,6 @@
     "stage": "sapling"
   },
   "mainColors": [
-    "green",
-    "brown"
+    "green"
   ]
 }

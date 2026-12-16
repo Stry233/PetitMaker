@@ -7,9 +7,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { getCell } from '../../../core/model/grid-model';
-import { templateLandmarkObjects } from '../../../core/model/landmarks';
+import { templateLandmarkObjects } from '../../../core/model/planet/landmarks';
 import { isBuildableZone } from '../../../core/game/zones';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import type { GridState, MacroCoord, MapTemplate, PlacedObject } from '../../../core/model/types';
 import { defaultConfig, type GenerateConfig, type Stencil } from '../../../tools/generation/recipe';
 import { __resetCandidateCache, generateCandidate } from '../../../tools/generation/run/candidates';

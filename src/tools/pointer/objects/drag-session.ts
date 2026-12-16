@@ -14,17 +14,17 @@ import { mixedCellSet } from '../../../core/grid/grids';
 import { bodyCells } from '../../../core/grid/footprint';
 import { cellAtPoint, halfPoint } from '../../../core/grid/pointer';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
-import { groupMembers, selectedObjectIds, type BlockRef } from '../../../state/selection';
-import { getPlacedObjectSize, hasHalfStep, resolveAnchor, snapsOwnPlacement } from '../../../state/object-geometry';
-import { getCatalogItem } from '../../../state/catalog';
+import { groupMembers, selectedObjectIds, type BlockRef } from '../../../state/selection/selection';
+import { getPlacedObjectSize, hasHalfStep, resolveAnchor, snapsOwnPlacement } from '../../../state/objects/object-geometry';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { planObjectMove } from '../../placement/probe';
 import { moveObject } from '../../objects/actions';
 import { moveGroup, planGroupMove } from '../../objects/group-actions';
-import { holdsRiders, withRiders } from '../../../state/table-top';
+import { holdsRiders, withRiders } from '../../../state/objects/table-top';
 import type { ToolOverlay } from '../runtime/view-seam';
 import type { NoticeTone } from '../runtime/types';
 import type { Translate } from '../../../i18n/keys';
-import type { Arrangement } from '../../../state/clipboard';
+import type { Arrangement } from '../../../state/selection/clipboard';
 import { copyArrangement, pasteArrangement, planPaste, type PasteDoor } from '../../objects/arrangement';
 import { reportPaste, showCopyGhost } from './paste';
 import type { PlacementDrag } from '../blueprint/channel';
@@ -71,7 +71,7 @@ function bodyDragIds(gs: GridState, sel: readonly BlockRef[], anchor: PlacedObje
 /**
  * `obj`'s anchor at map point `point` plus `offset`: the one seam the press (offset {0,0}, to
  * capture the grab), the live preview and the drop all resolve through
- * (`state/object-geometry:resolveAnchor`), so none of the three can land on a different cell for
+ * (`state/objects/object-geometry:resolveAnchor`), so none of the three can land on a different cell for
  * the same pointer read. Reads the point at `obj`'s own item's granularity: the half-cell point for
  * a halfStep item, the placement cell otherwise. Falls back to the plain whole-cell
  * reading when `obj`'s catalog item is unknown (a corrupt catalogId).

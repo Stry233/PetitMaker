@@ -8,10 +8,13 @@ import type {
   StrokeScope,
   ValidationError,
 } from '../core/model/types';
-import { followWhole, type RuleDispatcher } from '../core/model/rule-dispatcher';
+import { followWhole, type RuleDispatcher } from '../core/commands/rule-dispatcher';
+import { combinePolicies, type StrokePolicy } from '../core/commands/stroke-policy';
+import type { Repair } from './define';
 
 /**
- * Central rule dispatcher for two-phase validation.
+ * Central rule dispatcher for two-phase validation, and the holder of the repairs registered
+ * beside the rules.
  *
  * Pre-command rules are filtered by `appliesTo` before invocation.
  * Post-stroke rules always run against the full state.
@@ -27,6 +30,7 @@ import { followWhole, type RuleDispatcher } from '../core/model/rule-dispatcher'
 export class RuleRegistry implements RuleDispatcher {
   private preCommandRules: PreCommandRule[] = [];
   private postStrokeRules: PostStrokeRule[] = [];
+  private repairs: Repair[] = [];
 
   /** The named set this registry was built as (`index.ts:createRuleRegistry`), so another thread can
    *  build the same one; null for a registry assembled by hand. */
@@ -38,6 +42,20 @@ export class RuleRegistry implements RuleDispatcher {
     } else {
       this.postStrokeRules.push(rule);
     }
+  }
+
+  /** Adds `repair` after those already registered: repairs run in registration order at every hook. */
+  registerRepair(repair: Repair): void {
+    this.repairs.push(repair);
+  }
+
+  /** Each registered repair's id and own statement of what it keeps, in running order. */
+  getRepairs(): { id: string; description: string }[] {
+    return this.repairs.map((r) => ({ id: r.id, description: r.description }));
+  }
+
+  strokePolicy(state: GridState): StrokePolicy {
+    return combinePolicies(...this.repairs.map((repair) => repair.policy(state)));
   }
 
   getRules(): { id: string; phase: 'pre-command' | 'post-stroke'; description: string }[] {

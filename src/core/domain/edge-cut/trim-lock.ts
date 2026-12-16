@@ -1,9 +1,9 @@
-import { TerrainType, type GridState } from '../../model/types';
+import { TerrainType, type Corners, type GridState, type MacroCoord } from '../../model/types';
 import { getCell } from '../../model/grid-model';
 import { DIRECTION_SIDE, SIDES, SIDE_DELTA, type Side } from '../../grid/directions';
-import { CORNERS, cornersOnSide } from '../../model/corners';
+import { CORNERS, cornersOnSide, mapCorners } from '../../model/corners';
 import { terrainSolidAt, solidTopOf, structuralTop } from '../terrain/terrain-surface';
-import type { RoadLookup } from '../../model/road-lookup';
+import type { RoadLookup } from './road-lookup';
 import { waterfallFacesAt } from '../terrain/waterfall-geometry';
 
 type LockedCorners = [boolean, boolean, boolean, boolean];
@@ -87,4 +87,16 @@ export function computeLockedCorners(
     for (let i = 0; i < 4; i++) locked[i] = CORNERS[i]!.sides.some((side) => joined.has(side));
   }
   return locked;
+}
+
+/**
+ * `corners` as the locks at `at` leave them: every locked corner square, and `corners` itself
+ * when no locked corner is cut. A cut made for another place (a blueprint's, a carried build's)
+ * lands through this, as the cut repair squares a cut its neighbours have since pinned.
+ */
+export function cutWithinLocks(
+  state: GridState, roads: RoadLookup, at: MacroCoord, target: 'terrain' | 'road', corners: Corners,
+): Corners {
+  const locked = computeLockedCorners(state, roads, at.x, at.y, target);
+  return corners.some((c, i) => locked[i] && c !== 'square') ? mapCorners(corners, (c, i) => (locked[i] ? 'square' : c)) : corners;
 }

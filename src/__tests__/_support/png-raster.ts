@@ -1,14 +1,14 @@
 /**
  * A dependency-free PNG codec for tests and internal scripts: the app reads pictures through the
- * browser's decoder (`io/import/raster.ts`) and writes them through `io/export/png-stream.ts`, so this
+ * browser's decoder (`io/import/raster.ts`) and writes them through `io/export/large/png-stream.ts`, so this
  * reads and writes 8-bit RGB or RGBA without interlace, enough for fixtures and the pixels a canvas
  * emits, and opens a share image's bytes through the same raster entry the import takes.
  */
 import { crc32 } from '../../core/base/crc32';
 import { concatBytes } from '../../core/base/bytes';
 import { DEFAULT_LIMITS, type ShareLimits } from '../../io/share/errors';
-import { ImportError } from '../../io/save/import-error';
-import { CompressionMethod, deflate, inflate } from '../../io/share/raster/zlib';
+import { ImportError } from '../../io/save/admission/import-error';
+import { CompressionMethod, deflate, inflate } from '../../io/share/codec/zlib';
 import { buildChunk, ihdrBytes, PNG_SIGNATURE } from '../../io/share/raster/png-chunks';
 import { importFromRaster, type ImportResult } from '../../io/share';
 

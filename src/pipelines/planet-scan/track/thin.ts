@@ -1,11 +1,11 @@
 import { dashPlane, type PaletteSampler } from '../ground/color';
-import { ScanError } from '../errors';
+import { ScanError } from '../model/errors';
 import { median } from '../../../core/base/math';
-import { SCAN_PROFILE } from '../profile';
+import { SCAN_PROFILE } from '../model/profile';
 import type { FrameVerdict, StillRun } from './still-runs';
 import { frameLines, lineScratch, type LineScratch } from './lattice';
 import { halveTile, type Tracker, type TrackProbe } from './track';
-import type { GreyImage } from '../types';
+import type { GreyImage } from '../model/types';
 
 // Motion thinning of the distinct frames. A camera panning steadily makes nearly every frame
 // distinct, each a few pixels from the last, and tracking, the palette and pass 2 need far fewer

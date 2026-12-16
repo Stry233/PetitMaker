@@ -1,6 +1,6 @@
 import { CURRENT_VERSION, type Migration, type RawSave } from './types';
 import { MIGRATIONS } from './migrations';
-import { ImportError } from '../import-error';
+import { ImportError } from '../admission/import-error';
 
 /**
  * Lift a raw save of any past version up to `target` (default CURRENT_VERSION) by

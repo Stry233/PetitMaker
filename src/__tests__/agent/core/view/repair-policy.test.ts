@@ -33,7 +33,7 @@ describe('the repair policy', () => {
 
   it('[ASST-86] refuses words only under an error the connection has to change for', () => {
     const refusing = CLASSES.filter((cls) => REPAIR_POLICY[cls].refusesOrders).sort();
-    expect(refusing).toEqual(['auth', 'config', 'cors', 'model']);
+    expect(refusing).toEqual(['auth', 'config', 'cors', 'local-network', 'model']);
   });
 
   it('[ASST-86] reads a transient failure as retries run out, and offers Continue', () => {

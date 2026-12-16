@@ -5,8 +5,8 @@ import { useReducedMotionConfig } from 'framer-motion';
 import { useT } from '../../../../i18n/context';
 import { cssMotion } from '../../../design/motion';
 import { ERROR, ON_DARK, PLATE, plateShapeEdge, rgbaOf } from '../../../design/tokens';
-import { Away } from '../../../primitives/away';
-import { TrashIcon } from '../../../primitives/line-glyphs';
+import { Away } from '../../../primitives/surface/away';
+import { TrashIcon } from '../../../primitives/marks/line-glyphs';
 import { ACTION_GROWS } from './BlueprintCard';
 import { BLUEPRINT_BIN_ATTR } from './use-blueprint-carry';
 

@@ -13,12 +13,12 @@ import { I18nProvider, translateFor } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import NewTagCard from '../../../ui/shell/bars/annotation/NewTagCard';
 import { useStencilReview } from '../../../ui/shell/bars/generate/use-stencil-review';
-import { useTextReview } from '../../../ui/chrome/modals/export/review/use-text-review';
+import { useTextReview } from '../../../ui/chrome/modals/review/use-text-review';
 import { checkHostText } from '../../../platform/host/host-bridge';
 import { SETTLE_MS } from '../../../editor/review/text-session';
 import { passTime } from '../../_support/test-clock';
 
-vi.mock('../../../pipelines/moderation/text/reviewer', () => import('../../../pipelines/moderation/text/reviewer-lite'));
+vi.mock('../../../pipelines/moderation/text/run/reviewer', () => import('../../../pipelines/moderation/text/run/reviewer-lite'));
 vi.mock('../../../platform/host/host-bridge', () => import('../../../platform/host/host-bridge-bilibili'));
 vi.mock('../../../editor/review/edition-review', () => import('../../../editor/review/edition-review-bilibili'));
 const edit = vi.hoisted(() => ({ addOrArmTag: vi.fn() }));

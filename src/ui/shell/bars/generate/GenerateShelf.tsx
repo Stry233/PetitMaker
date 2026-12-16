@@ -8,33 +8,34 @@ import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties } f
 import { motion } from 'framer-motion';
 import { setCursorBusy } from '../../../../view/interaction/cursor-controller';
 import { useT } from '../../../../i18n/context';
-import { pressCommand } from '../../../../editor/commands/run';
+import { pressCommand, runCommand } from '../../../../editor/commands/run';
 import { useEditorStore } from '../../../../state/store';
 import { regionOf } from '../../../../state/editing/region';
 import { graphemes } from '../../../../core/base/text';
-import { helpTargetAttr } from '../../../session/help-targets';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { ScaleProvider, usePx } from '../../../design/scale';
 import { PLATE_INK } from '../../../design/tokens';
-import { mapEdgeAttr } from '../../../primitives/map-edge';
-import { useSwapReel } from '../../../primitives/use-swap-clip';
-import { TrashIcon } from '../../../primitives/line-glyphs';
-import { useScrollRow, scrollBleed } from '../../../primitives/use-scroll-row';
+import { mapEdgeAttr } from '../../../chrome/on-map/map-edge';
+import { useSwapReel } from '../../../primitives/motion/use-swap-clip';
+import { TrashIcon } from '../../../primitives/marks/line-glyphs';
+import { useScrollRow, scrollBleed } from '../../../primitives/scroll/use-scroll-row';
 import { GLYPHS } from '../../frame';
 import { useFrameLayout, usePlanGlide, useRailClearance } from '../../frame-layout';
 import { GlyphIcon } from '../../GlyphIcon';
 import { roleSize } from '../../../design/text-weight';
 import { RAIL, SHELF_SCALE, UPRIGHT_SPACE } from '../../units';
-import { ShelfAction } from './generate-controls';
+import { ShelfAction } from '../shelf/strip-controls';
 import { GenerateCards } from './GenerateCards';
 import { GenerateStrip } from './GenerateStrip';
 import { STENCIL_MIN_SIDE, TABS, GENERATE_KIND, type GenerateKind } from './generate-shelf';
-import { BATCH, CARD, CHOSEN, bodyHeight, cardHeight, GAP, PAD, PAIR_GAP, STRIP } from '../shelf-card';
+import { BATCH, CARD, CHOSEN, bodyHeight, cardHeight, GAP, PAD, PAIR_GAP, STRIP } from '../shelf/shelf-card';
 import { ItemPickScreen } from './ItemPickScreen';
-import { MazeEndpoints } from './MazeEndpoints';
+import { MazeEndpoints } from '../../../chrome/on-map/handles/MazeEndpoints';
 import { useFrameZoom } from '../../use-frame-zoom';
-import { PanelTone, UPRIGHT_FOOT, useBarSurface } from '../bar-panel';
-import { ShelfTabs, TAB_ROW, namesIndent } from '../ShelfTabs';
-import type { StencilSample } from '../../../../editor/editing/generate-batch';
+import { PanelTone, UPRIGHT_FOOT, useBarSurface } from '../upright/bar-panel';
+import { ShelfTabs, TAB_ROW, namesIndent } from '../shelf/ShelfTabs';
+import type { StencilSample } from '../../../../editor/editing/generate/samples';
+import { MAZE_END_CELLS } from '../../../../editor/editing/generate/batch';
 import { useGenerateBatch } from './use-generate-batch';
 import { useGenerateRecipe } from './use-generate-recipe';
 import { useMazeEnds } from './use-maze-ends';
@@ -43,6 +44,10 @@ import { useStencilReview } from './use-stencil-review';
 /** The room the settings strip's controls draw past its box (hover growth, a shortcut badge). Wide,
  *  the rail's clearance replaces its right margin, so the bleed still reaches past it. */
 const STRIP_BLEED = { top: 20, right: 12, bottom: 12, left: 12 } as const;
+
+/** A dropped end's coordinate held to the cells the command takes: a drop farther off the map than
+ *  that takes the same door. */
+const endCell = (v: number): number => Math.min(MAZE_END_CELLS.max, Math.max(MAZE_END_CELLS.min, v));
 
 /** The cards and the tile at their end; it never wraps, so every card stays one of the row to compare. */
 const ROW: CSSProperties = { display: 'flex', alignItems: 'stretch', justifyContent: 'center', flexWrap: 'nowrap' };
@@ -135,7 +140,15 @@ function GenerateShelfBody({ initialKind }: { initialKind?: GenerateKind }) {
   return (
     <>
       {/* While a run stands, a dropped end re-runs it at its own seed: one drop, one generation, one undo entry. */}
-      <MazeEndpoints ends={maze.shown} onMove={(which, cell, dropped) => maze.moveEnd(which, cell, dropped, previews.relandStanding)} />
+      <MazeEndpoints
+        ends={maze.shown} ghost={maze.ghost}
+        onMove={(which, cell, dropped) => {
+          if (!dropped) { maze.dragEnd(which, cell); return; }
+          // A drop the command did not take leaves no faint copy behind.
+          void runCommand('generate.maze_end', { end: which, x: endCell(cell.x), y: endCell(cell.y) })
+            .then((outcome) => { if (!outcome.ok) maze.session.cancelDrag(); });
+        }}
+      />
       <motion.div {...helpTargetAttr(traits.helpPage)} {...mapEdgeAttr('bottom')} {...reveal} {...root}>
         <PanelTone tone={tone}>
           <div style={{ position: 'relative', display: 'flex', justifyContent: 'center' }}>

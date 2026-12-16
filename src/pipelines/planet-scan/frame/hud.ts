@@ -1,7 +1,7 @@
 import { median } from '../../../core/base/math';
 import { CALIBRATED_FRAMING, CALIBRATED_WINDOW, type ScanFraming } from './framing';
-import { SCAN_PROFILE, type HudAnchor } from '../profile';
-import type { PixelRect, RgbaImage } from '../types';
+import { SCAN_PROFILE, type HudAnchor } from '../model/profile';
+import type { PixelRect, RgbaImage } from '../model/types';
 
 // The map view's HUD read off a decoded frame: whether the frame shows the map view, and
 // where the zoom slider's knob stands. Only plain colours of the HUD's structure are read (the

@@ -2,14 +2,10 @@
  * Single-colour provider marks in a 24px view box. Brand silhouettes come from Lobe Icons and the
  * custom endpoint uses a neutral gear. Generated documentation reuses this component.
  */
-import type { ProviderId } from '../../agent/panel';
 
-/** Per-mark optical scale so provider silhouettes read at a consistent visual size. */
-const OPTICAL: Partial<Record<ProviderId, number>> = {
-  gemini: 1.18, zhipu: 1.06, claude: 0.94, qwen: 0.98, moonshot: 1.06,
-};
+type Mark = string | { d: string; opacity: number };
 
-const MARKS: Record<ProviderId, (string | { d: string; opacity: number })[]> = {
+const MARKS = {
   claude: [
       'M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z',
   ],
@@ -51,14 +47,24 @@ const MARKS: Record<ProviderId, (string | { d: string; opacity: number })[]> = {
   custom: [
       'M19.14 12.94c.04-.31.06-.62.06-.94 0-.32-.02-.63-.07-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.61-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54A.49.49 0 0 0 13.9 2h-3.8a.49.49 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.61.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.05.31-.07.62-.07.94 0 .32.02.63.07.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.42.34.61.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.19.12.47.02.61-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z',
   ],
+} satisfies Record<string, Mark[]>;
+
+/** A mark's name. The assistant names its providers by the same words, so a caller passes a
+ *  provider's id, and one without a mark here fails the type check where it is drawn. */
+type ProviderMark = keyof typeof MARKS;
+
+/** Per-mark optical scale so provider silhouettes read at a consistent visual size. */
+const OPTICAL: Partial<Record<ProviderMark, number>> = {
+  gemini: 1.18, zhipu: 1.06, claude: 0.94, qwen: 0.98, moonshot: 1.06,
 };
 
-export function ProviderLogo({ provider, size, fill }: { provider: ProviderId; size: number; fill: string }) {
+export function ProviderLogo({ provider, size, fill }: { provider: ProviderMark; size: number; fill: string }) {
   const scale = OPTICAL[provider] ?? 1;
+  const marks: readonly Mark[] = MARKS[provider];
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden
       style={{ display: 'block', transform: scale !== 1 ? `scale(${scale})` : undefined, transformOrigin: 'center' }}>
-      {MARKS[provider].map((mark, i) => (
+      {marks.map((mark, i) => (
         <path key={i} d={typeof mark === 'string' ? mark : mark.d} fill={fill}
           fillOpacity={typeof mark === 'string' ? 1 : mark.opacity} fillRule="evenodd" />
       ))}

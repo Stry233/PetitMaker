@@ -2,7 +2,7 @@
 // while half-cell maps must round-trip exact coordinates through both the codec and image path.
 import { describe, it, expect } from 'vitest';
 import { encodeMapPayload, decodeMapPayload } from '../../../../io/share/codec/payload';
-import { createGridState, holdsBase } from '../../../../core/model/template';
+import { createGridState, holdsBase } from '../../../../core/model/planet/template';
 import { canonicalize, canonicalBytes } from '../../../../io/save/canonical';
 import { encodeMap, decodeMap, MODEL_VARIANTS, modelCanRepresent } from '../../../../io/share/codec/map-coder';
 import { RangeEncoder, RangeDecoder } from '../../../../io/share/codec/bitio';

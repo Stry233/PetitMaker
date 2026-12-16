@@ -19,8 +19,8 @@ import { bumpObjectsVersion, getCell } from '../../../core/model/grid-model';
 import { useEditorStore } from '../../../state/store';
 import { CommandExecutor } from '../../../core/commands/command-executor';
 import { createDefaultRegistry } from '../../../rules/index';
-import { ToolManager } from '../../../tools/pointer/runtime/tool-manager';
-import { selectedObjectIds } from '../../../state/selection';
+import { ToolManager } from '../../../tools/pointer/manager/tool-manager';
+import { selectedObjectIds } from '../../../state/selection/selection';
 import { makeStubView } from '../../_support/tool-manager';
 import { makeState, setTerrain } from '../../_support/map-state';
 import { setStoreState, armedEditMode } from '../../_support/store';
@@ -31,7 +31,7 @@ import { editorToolWiring } from '../../../editor/session/tool-wiring';
 function makeView() {
   const overlay = {
     showGhost: vi.fn(), showGhostSpans: vi.fn(), clearGhost: vi.fn(),
-    showSelection: vi.fn(), clearSelection: vi.fn(),
+    setSelectionMarks: vi.fn(),
     showHover: vi.fn(), clearHover: vi.fn(), flashCommit: vi.fn(),
     showBuildableRegion: vi.fn(), clearBuildableRegion: vi.fn(),
     showBand: vi.fn(), clearBand: vi.fn(), showPlacementGhost: vi.fn(),

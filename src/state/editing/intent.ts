@@ -10,7 +10,7 @@
  */
 import { activeToolOf, armedItemOf, armedMacroOf, armedPicksOf, holdsSelection, isBrushTool, type EditModeInputs } from './edit-mode';
 import type { ToolType } from './vocabulary';
-import { shownOn, type BlockRef } from '../selection';
+import { shownOn, type BlockRef } from '../selection/selection';
 import { explorerUnfolded, type BlueprintStep } from '../slices/blueprint';
 import type { GridState, MacroCoord } from '../../core/model/types';
 import { mapRevisionOf } from '../../core/model/grid-model';

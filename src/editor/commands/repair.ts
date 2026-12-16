@@ -6,7 +6,7 @@
  */
 import type { RelocationResult } from '../../tools/repair';
 import { useEditorStore } from '../../state/store';
-import { cancelRepair, finishRepair, repairAutomatically, repairByHand, repairTheRest } from '../session/landmark-repair';
+import { cancelRepair, finishRepair, repairAutomatically, repairByHand, repairTheRest } from '../opening/landmark-repair';
 import { type Command, refuse } from './types';
 
 const store = () => useEditorStore.getState();

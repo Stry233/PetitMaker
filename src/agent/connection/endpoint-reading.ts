@@ -6,7 +6,7 @@
  */
 import { createSignal } from '../../core/base/signal';
 import { createModelDiscovery, type DiscoveryState, type ProbeAnswer } from '../../platform/async/model-discovery';
-import { endpointUrlProblem } from '../../platform/remote/endpoint-url';
+import { endpointUrlProblem, type EndpointProblem } from '../../platform/remote/endpoint-url';
 import { QUIRKS, type ProviderId, type ProviderRegion } from '../providers/defaults';
 import { ensureModelCatalog } from '../providers/model-catalog';
 import { IDLE_MS } from './key-reading';
@@ -29,8 +29,9 @@ interface EndpointReadingState {
   /** The models the connection lists; none while the custom provider has no address. */
   models: readonly string[];
   /** The verdict under the address field: the address is unusable or a plain-HTTP one a page may not
-   *  reach, nothing answered at it, or a server answered that lets no web page call it. */
-  endpointNote: 'invalid' | 'http' | 'unavailable' | 'blocked' | null;
+   *  reach, nothing answered at it, a server answered that lets no web page call it, or nothing
+   *  answered at a local-network http address the browser may have blocked. */
+  endpointNote: EndpointProblem | 'unavailable' | 'blocked' | 'local-blocked' | null;
   /** The custom provider has no address yet, so no model can be chosen. */
   needsEndpoint: boolean;
   /** A model may be named by hand: nothing was listed, or the provider's list is never the whole answer. */
@@ -82,9 +83,9 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
   /** The typed address, or null while the field follows the stored one. */
   let draft: string | null = null;
   /** Why the typed address was refused, or null. */
-  let refusal: 'invalid' | 'http' | null = null;
-  /** The current listing failed on a server that answered but lets no web page call it. */
-  let blocked = false;
+  let refusal: EndpointProblem | null = null;
+  /** Why the current listing failed where something stood between the page and the server. */
+  let blocked: 'blocked' | 'local-blocked' | null = null;
   /** The connection the listing answers for; null until asked and once stopped. */
   let asked: Asked | null = null;
   // A newer listing outdates and aborts the one in flight, so a late answer never lands.
@@ -93,7 +94,7 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
       return { models: await ask(signal, isCurrent) };
     } catch (err: unknown) {
       const verdict = endpointCheckVerdict(err);
-      if (isCurrent()) blocked = verdict === 'blocked';
+      if (isCurrent()) blocked = verdict === 'blocked' || verdict === 'local-blocked' ? verdict : null;
       return verdict === 'no-list' ? 'unlisted' : 'unreachable';
     }
   });
@@ -114,7 +115,7 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
     return {
       draft: text(), bad: refusal !== null, status,
       models: needsEndpoint ? [] : listing.models,
-      endpointNote: refusal ?? (status === 'failed' ? (blocked ? 'blocked' : 'unavailable') : null),
+      endpointNote: refusal ?? (status === 'failed' ? blocked ?? 'unavailable' : null),
       needsEndpoint,
       allowManual: !needsEndpoint
         && (listing.models.length === 0 || state.provider === 'custom' || QUIRKS[state.provider].listsModels === false),
@@ -126,7 +127,7 @@ export function createEndpointReading(initial: EndpointReadingOptions): Endpoint
   function load(fresh: boolean): void {
     const cfg = connectionAsked();
     asked = cfg;
-    blocked = false;
+    blocked = null;
     if (!cfg.connected) { discovery.reset(); return; }
     const { region, connected: _connected, ...rest } = cfg;
     const answer = loadRoster({ ...rest, ...(region === undefined ? {} : { region }) }, options.listModels, fresh);

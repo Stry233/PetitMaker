@@ -10,12 +10,12 @@ import { wireSchemas, type AgentToolDeps } from '../../../agent/tools';
 import { createScriptedAdapter, type ScriptedTurn } from '../../_support/agent/scripted-adapter';
 import { loadScriptEngine } from '../../_support/agent/script-engine';
 import { append, createLog, eventsOf, type SessionLog } from '../../../agent/core/log';
-import { answerGate, pendingGate, type Oversight } from '../../../agent/core/loop/gates';
+import { answerGate, pendingGate } from '../../../agent/core/loop/input/gates';
 import { runJob } from '../../../agent/core/loop/loop';
 import { deriveView } from '../../../agent/core/view/project-view';
-import { planRequired } from '../../../agent/core/loop/nudges';
+import { planRequired } from '../../../agent/core/loop/request/nudges';
 import { listCommands, runCommand, type Command } from '../../../editor/commands/run';
-import type { SessionEvent } from '../../../agent/core/types';
+import type { SessionEvent, Oversight } from '../../../agent/core/types';
 
 const s = () => useEditorStore.getState();
 
@@ -24,6 +24,20 @@ type Asked = Extract<SessionEvent, { kind: 'gateAsked' }>;
 
 async function flush(): Promise<void> {
   for (let i = 0; i < 200; i++) await Promise.resolve();
+}
+
+/** Yields whole turns of the event loop until the job stands at a question other than `answered` or has ended:
+ *  a module's first load and the script engine answer on later turns, however many a busy machine takes. A job
+ *  that reaches neither is a hang, which the test's own limit catches. */
+async function reachWait(log: SessionLog, done: Promise<unknown>, answered?: string): Promise<void> {
+  let ended = false;
+  void done.then(() => { ended = true; }, () => { ended = true; });
+  for (;;) {
+    await flush();
+    const gate = pendingGate(log);
+    if (ended || (gate !== undefined && gate.gateId !== answered)) return;
+    await new Promise<void>((turn) => { setImmediate(turn); });
+  }
 }
 
 const toolTurn = (calls: { callId: string; name: string; args: Record<string, unknown> }[]): ScriptedTurn =>
@@ -60,14 +74,15 @@ async function start(turns: ScriptedTurn[], oversight: Oversight, deps: AgentToo
     adapter, model: 'scripted-model', system: 'system', tools: wireSchemas(), executor: createExecutor(deps),
     oversight, sameModel: true, signal: stop.signal, undoStackSize: () => s().commandExecutor!.historyDepth(), sleep: async () => {},
   });
-  await flush();
+  await reachWait(log, done);
   return {
     log, adapter, done,
     raised: (x = 5) => s().gridState!.cells[5]![x]!.terrain !== null,
     asked: () => eventsOf(log).filter((e): e is Asked => e.kind === 'gateAsked'),
     answer: async (answer: Parameters<typeof answerGate>[2], words?: string) => {
-      answerGate(log, pendingGate(log)!.gateId, answer, words);
-      await flush();
+      const gateId = pendingGate(log)!.gateId;
+      answerGate(log, gateId, answer, words);
+      await reachWait(log, done, gateId);
     },
   };
 }

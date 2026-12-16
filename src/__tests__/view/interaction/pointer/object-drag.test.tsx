@@ -16,8 +16,8 @@ import type { CommandExecutor } from '../../../../core/commands/command-executor
 import { bumpObjectsVersion } from '../../../../core/model/grid-model';
 import { ToolType } from '../../../../state/editing/vocabulary';
 import { useEditorStore } from '../../../../state/store';
-import { editsInFlight } from '../../../../state/edits-in-flight';
-import { ToolManager } from '../../../../tools/pointer/runtime/tool-manager';
+import { editsInFlight } from '../../../../state/session/edits-in-flight';
+import { ToolManager } from '../../../../tools/pointer/manager/tool-manager';
 import { makeStubView } from '../../../_support/tool-manager';
 import { makeExecutor, makeState } from '../../../_support/map-state';
 import { setStoreState, armedEditMode } from '../../../_support/store';
@@ -31,7 +31,7 @@ function makeView(): ActiveView {
       cellToScreen: (x: number, y: number) => ({ x: x * 10, y: y * 10, scale: 1 }),
     },
     overlay: {
-      showGhost: vi.fn(), showGhostSpans: vi.fn(), clearGhost: vi.fn(), showSelection: vi.fn(), clearSelection: vi.fn(),
+      showGhost: vi.fn(), showGhostSpans: vi.fn(), clearGhost: vi.fn(), setSelectionMarks: vi.fn(),
       showHover: vi.fn(), clearHover: vi.fn(), flashCommit: vi.fn(), showPlacementGhost: vi.fn(), showObjectMove: vi.fn(),
     },
     camera: { pan: vi.fn(), zoomStep: vi.fn(), zoomBy: vi.fn() },

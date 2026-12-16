@@ -12,20 +12,22 @@ import { solidTopOf } from '../../../core/domain/terrain/terrain-surface';
 import { ELEVATION_MAX } from '../../../core/game/profile';
 import { mapFrame } from '../../../core/grid/map-chunks';
 import { clamp } from '../../../core/base/math';
-import type { CameraAngle } from '../../../state/view-camera';
+import type { CameraAngle, SeenView, WorldPoint } from '../../../state/display/view-camera';
 import { isMotionReduced } from '../../../platform/channels/motion-state';
 import type { ScreenBox, ViewCamera } from '../../../tools/pointer/runtime';
 import type { Rect } from '../../../core/grid/rect';
 import { viewportRect } from '../../../platform/device/viewport-space';
 import { animConfig, easeOutCubic } from '../../shared/motion/anim-config';
 import { ZOOM_STEP, TURN_RAD_PER_PX, TURN_STEP_PX } from '../../shared/viewport/view-constants';
-import { introStartOffset, reportedCameraAngle, type SeenView, type WorldPoint } from './camera-pose';
+import { introStartOffset, reportedCameraAngle } from './camera-pose';
 import { mapCenterOffset } from '../geometry/coords';
 import { makeCamera, makeControls, frameBounds, closestDistance, type MapBounds } from './controls';
 import { CameraInertia } from './inertia';
 import { CameraRestDetector } from './rest';
 import { liftOrbit } from './ground-lift';
+import { nearPlaneOver, steepestDrop } from './depth-range';
 import { screenRay, worldToScreen } from './screen-ray';
+import type { SceneViews } from './scene-views';
 
 /** Scratch for the per-pointer-move camera verbs; none outlives its call. */
 const scratchOffset = new THREE.Vector3();
@@ -60,6 +62,24 @@ interface SceneCameraHost {
   groundAt(x: number, z: number): number;
 }
 
+/** Camera verbs that each go to whichever camera `owner` names at the moment of the call. */
+function routedCamera(owner: () => ViewCamera): ViewCamera {
+  return {
+    pan: (dx, dy) => owner().pan(dx, dy),
+    zoomStep: (dir, x, y) => owner().zoomStep(dir, x, y),
+    zoomBy: (factor, x, y) => owner().zoomBy(factor, x, y),
+    zoomStepAnimated: (dir) => owner().zoomStepAnimated(dir),
+    orbit: (dx, dy) => owner().orbit?.(dx, dy),
+    turnStep: (dir) => owner().turnStep?.(dir),
+    orbitTwist: (rad) => owner().orbitTwist?.(rad),
+    tilt: (value) => owner().tilt?.(value),
+    fitToMap: () => owner().fitToMap(),
+    fitBox: (box, into) => owner().fitBox?.(box, into),
+    endGesture: () => owner().endGesture?.(),
+    get walk() { return owner().walk; },
+  };
+}
+
 export class SceneCamera {
   readonly camera: THREE.PerspectiveCamera;
   readonly controls: OrbitControls;
@@ -84,6 +104,11 @@ export class SceneCamera {
    *  both zero away from high ground, so the user's own tilt comes back as the camera leaves it. */
   private lift = { phi: 0, radius: 0 };
   private verbs: ViewCamera | null = null;
+  /** Whether the camera stands as the map was framed when it opened or as the last Fit view left
+   *  it: no drag, zoom, turn or tilt has moved it since, and no pose was given it. */
+  private framed = false;
+  /** The photo, play and build views; while one owns the camera, the verbs below go to it. */
+  sceneViews: SceneViews | null = null;
   private readonly inertia = new CameraInertia();
   private inertiaMode: 'orbit' | 'pan' = 'pan';
   /**
@@ -101,9 +126,37 @@ export class SceneCamera {
     this.controls.addEventListener('change', host.requestRender);
   }
 
+  /** Whether nothing has moved the camera since the map was framed or Fit view was last asked. */
+  restsFramed(): boolean {
+    return this.framed;
+  }
+
+  /** The camera was set down somewhere other than its framing by something besides its own verbs. */
+  leftFraming(): void {
+    this.framed = false;
+  }
+
+  /** The bearing of the camera from the point it looks at as the map is framed, an angle about the
+   *  vertical from +Z: the bearing Fit view returns to. */
+  framedBearing(): number {
+    return Math.atan2(this.introTo.x - this.introTarget.x, this.introTo.z - this.introTarget.z);
+  }
+
   /** Frames `bounds` as the resting view, which also sets the controls' dolly range. */
   frame(bounds: MapBounds): void {
     frameBounds(this.camera, this.controls, bounds);
+  }
+
+  /** Moves the near plane out as far as this frame's view allows, `ceiling` being the world height
+   *  nothing drawn stands above (`depth-range.ts`). A camera at rest keeps its plane. */
+  fitNear(ceiling: number): void {
+    const camera = this.camera;
+    camera.updateMatrixWorld();
+    const tanY = Math.tan((camera.fov * Math.PI) / 360) / camera.zoom;
+    const near = nearPlaneOver(camera.position.y - ceiling, steepestDrop(camera.matrixWorld.elements, tanY * camera.aspect, tanY), camera.far);
+    if (near === camera.near) return;
+    camera.near = near;
+    camera.updateProjectionMatrix();
   }
 
   /** Follows the view's shape: the closest zoom spans the same cells across the view's shorter side
@@ -151,6 +204,7 @@ export class SceneCamera {
       this.introTo.z - this.introTarget.z,
     );
     this.introFrom.set(this.introTarget.x + start.x, this.introTarget.y + start.y, this.introTarget.z + start.z);
+    this.framed = true;
     // Reduced motion: no fly-in at all. The camera simply stays at the resting frame captured
     // above (introTo), controls stay live, and nothing glides.
     if (animate) {
@@ -172,6 +226,7 @@ export class SceneCamera {
    *  and restoring one verbatim lands the user out in the fog. */
   applyCameraAngle(angle: CameraAngle): void {
     this.introActive = false;
+    this.framed = false;
     this.lift = { phi: 0, radius: 0 };
     const baseDist = this.introTo.distanceTo(this.introTarget);
     const tgt = this.introTarget.clone();
@@ -190,6 +245,7 @@ export class SceneCamera {
    *  position and orbit target in the world, with no fly-in or glide left running. */
   adopt(other: SceneCamera): void {
     this.introActive = false;
+    this.framed = other.framed;
     this.lift = { ...other.lift };
     this.camTween = null;
     this.cancelGlides();
@@ -221,6 +277,7 @@ export class SceneCamera {
    *  undo of the part, which leaves the pose. */
   showSeen(seen: SeenView): () => void {
     this.introActive = false;
+    this.framed = false;
     const { eye, target, aspect, part } = seen;
     this.camera.position.set(eye.x, eye.y, eye.z);
     this.controls.target.set(target.x, target.y, target.z);
@@ -287,23 +344,25 @@ export class SceneCamera {
    *  camera through the same gestures and never needs ghosts or rings. */
   cameraVerbs(): ViewCamera {
     if (!this.verbs) {
-      this.verbs = {
-        pan: (dx, dy) => this.dragCamera('pan', dx, dy),
+      /** A verb that moves the camera off its framing. */
+      const moving = <A extends unknown[]>(verb: (...args: A) => void) => (...args: A): void => { this.framed = false; verb(...args); };
+      const free: ViewCamera = {
+        pan: moving((dx, dy) => this.dragCamera('pan', dx, dy)),
         // Both eased through the zoom accumulator, so a notch reads as a short glide rather than a
         // jump and a run of them adds up into one continuous move — the same treatment the orbit
         // verb gets.
-        zoomStep: (dir) => this.dollyEased(ZOOM_STEP.notch.map3d ** -dir),
-        zoomBy: (factor) => this.dollyEased(1 / factor),
-        zoomStepAnimated: (dir) => this.animateDolly(ZOOM_STEP.button ** -dir), // toolkit button: glide
-        orbit: (dx, dy) => this.dragCamera('orbit', dx, dy),
-        turnStep: (dir) => this.dragCamera('orbit', dir * TURN_STEP_PX, 0), // toolkit turn: the orbit's own glide
+        zoomStep: moving((dir) => this.dollyEased(ZOOM_STEP.notch.map3d ** -dir)),
+        zoomBy: moving((factor) => this.dollyEased(1 / factor)),
+        zoomStepAnimated: moving((dir) => this.animateDolly(ZOOM_STEP.button ** -dir)), // toolkit button: glide
+        orbit: moving((dx, dy) => this.dragCamera('orbit', dx, dy)),
+        turnStep: moving((dir) => this.dragCamera('orbit', dir * TURN_STEP_PX, 0)), // toolkit turn: the orbit's own glide
         // Twist arrives in radians, not screen px, so it is applied raw: feeding it to the inertia
         // would mix units into one velocity. A positive yaw turns the ground counter-clockwise on
         // screen, the way a positive twist turned the fingers.
-        orbitTwist: (dRad) => this.orbitBy(dRad, 0),
-        tilt: (v) => this.animateTilt(v),      // toolkit tilt steppers: glide
-        fitToMap: () => this.animateFit(),     // toolkit fit: glide
-        fitBox: (box, into) => this.animateFitBox(box, into),
+        orbitTwist: moving((dRad) => this.orbitBy(dRad, 0)),
+        tilt: moving((v) => this.animateTilt(v)),      // toolkit tilt steppers: glide
+        fitToMap: () => { this.animateFit(); this.framed = true; },     // toolkit fit: glide
+        fitBox: moving((box, into) => this.animateFitBox(box, into)),
         endGesture: () => {
           // Decorative continuation the user did not ask for: under reduced motion the camera
           // stops where the hand left it.
@@ -311,6 +370,8 @@ export class SceneCamera {
           else this.inertia.release(performance.now());
         },
       };
+      // Whichever owns the camera answers: the free camera, or the view that has taken it over.
+      this.verbs = routedCamera(() => (this.sceneViews?.owns() ? this.sceneViews.verbs : free));
     }
     return this.verbs;
   }

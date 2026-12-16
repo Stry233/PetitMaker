@@ -10,7 +10,7 @@ import type { CellBox } from '../../../agent/panel';
 import { host } from '../../../editor/host/host';
 import { useSurfaceZoom } from '../../design/scale';
 import { z } from '../../design/styles';
-import type { DockEdge } from '../../shell/panel-frame';
+import type { DockEdge } from '../../shell/dock/panel-frame';
 import { visualRect } from '../../design/visual-rect';
 import { HelperTags, useHelperZones } from './HelperTags';
 import { mapPart } from './map-part';

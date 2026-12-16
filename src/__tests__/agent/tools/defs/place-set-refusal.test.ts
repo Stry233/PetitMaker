@@ -6,13 +6,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDefaultRegistry } from '../../../../rules';
 import { createExecutor } from '../../../../state/executor';
-import { getCatalogItem } from '../../../../state/catalog';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { executeToolCall, type AgentToolDeps } from '../../../../agent/tools';
 import { makeState } from '../../../_support/map-state';
 
 const withheld = vi.hoisted(() => ({ id: '' }));
-vi.mock('../../../../state/catalog', async (original) => {
-  const catalog = await original<typeof import('../../../../state/catalog')>();
+vi.mock('../../../../state/catalog/catalog', async (original) => {
+  const catalog = await original<typeof import('../../../../state/catalog/catalog')>();
   return { ...catalog, getOfferedItem: (id: string) => (id === withheld.id ? undefined : catalog.getOfferedItem(id)) };
 });
 

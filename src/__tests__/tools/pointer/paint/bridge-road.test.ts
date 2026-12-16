@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TerrainType, type GridState } from '../../../../core/model/types';
-import { objectRect } from '../../../../state/object-geometry';
-import { placementOverlapRule } from '../../../../rules/placement-overlap';
+import { objectRect } from '../../../../state/objects/object-geometry';
+import { placementOverlapRule } from '../../../../rules/placement/placement-overlap';
 import { DrawingTool } from '../../../../tools/pointer/paint/drawing-tool';
 import { placeTileCell } from '../../../../tools/pointer/paint/tile-coating';
 import { ObjectPlacerTool } from '../../../../tools/pointer/objects/object-placer';

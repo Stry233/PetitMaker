@@ -1,6 +1,6 @@
 /* Save-and-share help descriptors. Copy comes from i18n. */
 import type { HelpPage } from '../page-schema';
-import { EDITION_COPY } from '../../../platform/build/edition';
+import { EDITION_COPY } from '../../../i18n/terms/edition-copy';
 import { VIDEO_ADDS, VIDEO_FIXES, VIDEO_GETS, VIDEO_GUIDE_HELP, VIDEO_STEPS } from '../video-guide';
 
 export const SHARE_PAGES: readonly HelpPage[] = [
@@ -33,7 +33,8 @@ export const SHARE_PAGES: readonly HelpPage[] = [
     entryKey: 'help.share.entry',
     sections: [
       { kind: 'prose', anchor: 'share-tabs', titleKey: 'help.share.tabs_t', bodyKeys: ['help.share.tabs_b1'], lite: false },
-      { kind: 'prose', anchor: 'share-preset', titleKey: 'help.share.preset_t', bodyKeys: ['help.share.preset_b1'], lite: { bodyKeys: ['lite.preset_share_desc', 'lite.preset_plain_desc'] } },
+      { kind: 'prose', anchor: 'share-preset', titleKey: 'help.share.preset_t', bodyKeys: ['help.share.preset_b1', 'help.share.range_b1'], lite: { bodyKeys: ['lite.preset_share_desc', 'lite.preset_plain_desc'] } },
+      { kind: 'prose', anchor: 'share-terrain', titleKey: 'help.share.terrain_t', bodyKeys: ['help.share.terrain_b1'], lite: false },
       { kind: 'prose', anchor: 'share-size', titleKey: 'help.share.size_t', bodyKeys: ['help.share.size_b1'], lite: { bodyKeys: ['lite.help_export_size'] } },
       { kind: 'prose', anchor: 'share-header', titleKey: 'help.sharelook.header_t', bodyKeys: ['help.sharelook.header_b1', 'help.sharelook.attribution_b1'], lite: { bodyKeys: ['lite.help_export_header'] } },
       { kind: 'prose', anchor: 'share-layers', titleKey: 'help.sharelook.layers_t', bodyKeys: ['help.sharelook.layers_b1'] },

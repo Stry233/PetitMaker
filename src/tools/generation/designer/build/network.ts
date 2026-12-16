@@ -7,7 +7,7 @@ import { flatIndex, type Rect } from '../../../../core/grid/rect';
 import { makeRng } from '../../../../core/base/rng';
 import { lerpClamped } from '../../../../core/base/math';
 import type { MacroCoord, PlacedObject, Rotation } from '../../../../core/model/types';
-import { getCatalogItem } from '../../../../state/catalog';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { getRotatedSize } from '../../../../core/grid/footprint';
 import { tryPlace, type PlaceCtx } from '../../../placement/object';
 import type { AnchorPlan } from '../places/anchors';

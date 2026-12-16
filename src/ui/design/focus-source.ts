@@ -22,7 +22,7 @@ const FOCUS_SOURCE_ATTR = 'data-focus-source';
 /**
  * The ring belongs to the box that has the shape: an outline follows its own element's radius, so in
  * a wrapped field `FIELD_INPUT_CLASS` takes the ring off the bare input and `FIELD_WRAP_CLASS` puts it
- * on the rounded wrapper (`animations.css` holds both rules; `primitives/TextField.tsx` wears them). One
+ * on the rounded wrapper (`animations.css` holds both rules; `primitives/controls/TextField.tsx` wears them). One
  * pair: a wrapper without its input rings twice, an input without its wrapper not at all. A field
  * carrying its own radius needs neither (the candidate card's ghost field), hence a marker rather
  * than a global rule.

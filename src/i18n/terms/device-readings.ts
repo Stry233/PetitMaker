@@ -40,6 +40,7 @@ const TOUCH: Partial<Record<TextKey, TextKey>> = {
   'help.settings.figcap': 'help.settings.figcap_touch',
   'help.settings.scale_b1': 'help.settings.scale_b1_touch',
   'help.camera.view3d_b1': 'help.camera.view3d_b1_touch',
+  'help.camera.views_b2': 'help.camera.views_b2_touch',
   'help.objects.place_b1': 'help.objects.place_b1_touch',
   'help.objects.lede': 'help.objects.lede_touch',
   'help.copy.entry': 'help.copy.entry_touch',

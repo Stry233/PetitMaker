@@ -2,11 +2,11 @@
  *  changes to settle, and what a failed build says. */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { spec } from '../../_support/spec';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { getMapTemplate } from '../../../config/maps';
 import type { GridState } from '../../../core/model/types';
 import { createShareCodeBand, type ShareCodeRequest } from '../../../editor/export/share-code';
-import { recordTextVerdict } from '../../../state/text-verdicts';
+import { recordTextVerdict } from '../../../state/text-check/text-verdicts';
 
 vi.mock('../../../io/share', async (orig) => ({ ...(await orig<typeof import('../../../io/share')>()), buildShareCode: vi.fn(async () => null) }));
 import { buildShareCode } from '../../../io/share';

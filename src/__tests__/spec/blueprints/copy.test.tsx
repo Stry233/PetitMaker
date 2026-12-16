@@ -6,29 +6,30 @@ import { act, cleanup, render } from '@testing-library/react';
 import { useRef } from 'react';
 import { spec } from '../../_support/spec';
 import { useEditorStore } from '../../../state/store';
-import { selectedObjectIds, type BlockRef } from '../../../state/selection';
-import { groupRefs } from '../../../state/placed-groups';
+import { selectedObjectIds, type BlockRef } from '../../../state/selection/selection';
+import { groupRefs } from '../../../state/selection/placed-groups';
 import { liveMembers, mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
-import { __resetTextVerdicts, textApproved } from '../../../state/text-verdicts';
+import { __resetTextVerdicts, textApproved } from '../../../state/text-check/text-verdicts';
 import { __resetTriedGroupText } from '../../../editor/review/background';
-import { reviewText } from '../../../pipelines/moderation/text/reviewer';
+import { reviewText } from '../../../pipelines/moderation/text/run/reviewer';
 import { armBlueprint, placeArmedAt, saveBlueprint, selectedGroupName } from '../../../editor/editing/blueprint';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
 import { installEditorSession } from '../../../editor/session/install';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { encodeArrangement } from '../../../io/clipboard/payload';
-import { ToolManager, type ActiveView, type ToolOverlay } from '../../../tools/pointer/runtime';
+import type { ActiveView, ToolOverlay } from '../../../tools/pointer/runtime';
+import { ToolManager } from '../../../tools/pointer/manager';
 import { usePointerInteraction } from '../../../view/interaction/use-pointer-interaction';
 import { registerToolManager, setActiveView } from '../../../view/active-view';
 import { __resetCursorController } from '../../../view/interaction/cursor-controller';
-import type { Arrangement } from '../../../state/clipboard';
+import type { Arrangement } from '../../../state/selection/clipboard';
 import type { MacroCoord } from '../../../core/model/types';
 import { headlessViewVerbs } from '../../_support/tool-manager';
 import { rect, TerrainType } from '../_world';
 import { blueprintEditor, open, roads, scene, shift, type Scene } from './_blueprints';
 
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async () => ({ allowed: true })),
 }));
 

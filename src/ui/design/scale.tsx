@@ -29,7 +29,7 @@ export function useDockRef(): DockRef {
   return useContext(DockRefContext);
 }
 
-/** The frame's arrangement room (`shell/panel-frame.ts:ARRANGEMENT_ROOM`), provided by the app root; a
+/** The frame's arrangement room (`shell/dock/panel-frame.ts:ARRANGEMENT_ROOM`), provided by the app root; a
  *  subtree mounted without the frame (its own React root, a test) has none and sizes by the fit alone. */
 const ArrangementRoomContext = createContext<ArrangementRoom | null>(null);
 
@@ -53,7 +53,7 @@ export function useViewportSize(): { w: number; h: number } {
  *  a dock slides or its seam is held, the strip it takes on this frame. */
 export interface ScaleInputs { touch: boolean; uiZoom: number; dock?: DockRef }
 
-/** The dock's strip on this frame, published by the shell's dock driver (`shell/use-dock.ts`): one
+/** The dock's strip on this frame, published by the shell's dock driver (`shell/dock/use-dock.ts`): one
  *  page-wide registration, so a writer or a gliding surface here hears the slide the frame hears. */
 interface LiveDock {
   /** The strip as it stands on this frame. */

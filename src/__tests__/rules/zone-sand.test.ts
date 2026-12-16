@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ROTATIONS, type GridState, type PlacedObject, type Rotation } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
 import { getRotatedSize } from '../../core/grid/footprint';
-import { groundZonesOf, standsOn } from '../../core/model/traits';
+import { groundZonesOf, standsOn } from '../../core/model/catalog/traits';
 import { ItemCategory } from '../../config/catalog/categories';
-import { __setCatalogItem, getCatalogItem, getKnownItems, itemRole } from '../../state/catalog';
-import { hasGate } from '../../state/object-geometry';
-import { zoneRestrictionRule } from '../../rules/zone-restriction';
+import { __setCatalogItem, getCatalogItem, getKnownItems, itemRole } from '../../state/catalog/catalog';
+import { hasGate } from '../../state/objects/object-geometry';
+import { zoneRestrictionRule } from '../../rules/ground/zone-restriction';
 import { createPlanetRegistry } from '../../rules/index';
 import { makeState, placeCmd, setZone } from '../_support/map-state';
 

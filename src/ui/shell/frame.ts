@@ -5,8 +5,8 @@
 import { modesInSession, type BuildMode } from '../../state/editing/edit-mode';
 import type { PlanetSession } from '../../state/slices/planet-session';
 import type { ModalId } from '../../state/slices/shell';
-import type { FramePose } from '../../state/frame-pose';
-import { sessionOffers, sessionOpens } from '../../state/session-offer';
+import type { FramePose } from '../../state/session/frame-pose';
+import { sessionOffers, sessionOpens } from '../../state/session/session-offer';
 import type { TourTargetId } from '../chrome/tour/steps';
 import { MODE_HELP_PAGE } from '../../editor/help/mode-pages';
 import type { HelpPageId } from '../../editor/help/page-schema';
@@ -142,7 +142,7 @@ export const MODE_PLATE = { src: modePlate, w: MODE_PLATE_W, h: 196, drop: 32 } 
 export const MODE_PLATE_ID = 'shell-mode-plate';
 
 /** On the root of the deck of mode tiles, which a surface that a press elsewhere puts away lets a
- *  press reach (`primitives/surface-scope.tsx:useSurfaceScope`'s `passOn`). */
+ *  press reach (`primitives/surface/surface-scope.tsx:useSurfaceScope`'s `passOn`). */
 export const MODE_DECK_ATTR = 'data-mode-deck';
 
 /** The character, at the size the design draws it: smaller than a mode block, and the same picture
@@ -177,7 +177,7 @@ export const MODE_ROW_BASE = MODE_ROW_TOP + MODE.height;
 const MODE_ROW_DEPTH = MODE.label.gap + LABEL_INK_DEPTH * MODE.label.size;
 
 /** How far down the mode row's own ink reaches, in css px: the baseline plus the name under it.
- *  What anything standing below the row has to clear (`panel-frame.ts:PANEL_TOP`). */
+ *  What anything standing below the row has to clear (`dock/panel-frame.ts:PANEL_TOP`). */
 const MODE_ROW_INK_BOTTOM = MODE_ROW_BASE + MODE_ROW_DEPTH;
 
 /**
@@ -231,7 +231,7 @@ export function topRightSlack(art: FrameArt): number {
 }
 
 /** The top-right controls `pose` keeps: those whose window, or the menu's command, a session offers
- *  (`state/session-offer.ts`); the menu's rows follow it too (`MenuSheet.tsx:menuRows`). */
+ *  (`state/session/session-offer.ts`); the menu's rows follow it too (`controls/corner/MenuSheet.tsx:menuRows`). */
 export function cornerArt(pose: FramePose): readonly FrameArt[] {
   return CORNERS[pose];
 }
@@ -294,12 +294,14 @@ export function readoutPressLane(
 /** A file of `n` round rail buttons, in css px, and equally the width of `n` files of them. */
 export const railStack = (n: number) => n * RAIL.button + (n - 1) * RAIL.gap;
 
-/** The view kit's buttons in their cells' order: the five both views carry, then the yaw pair only
- *  the 3D view shows. `stepper` marks those a touch reader's pinch and twist replace. */
+/** The view kit's buttons in their cells' order: the three view actions, the scene view button
+ *  only the 3D view shows, then the zoom pair and the yaw pair, so a kit two files wide stands
+ *  each pair in a row of its own. `stepper` marks those a touch reader's pinch and twist replace. */
 const VIEW_KIT = [
   { id: 'view-toggle', stepper: false },
   { id: 'hide', stepper: false },
   { id: 'fit', stepper: false },
+  { id: 'scene-view', stepper: false },
   { id: 'zoom-in', stepper: true },
   { id: 'zoom-out', stepper: true },
   { id: 'turn-left', stepper: true },
@@ -310,9 +312,20 @@ export type ViewKitButton = (typeof VIEW_KIT)[number]['id'];
 export const KIT_BUTTONS = VIEW_KIT.length;
 /** The view kit without its steppers. */
 export const KIT_BUTTONS_UNSTEPPED = VIEW_KIT.filter((b) => !b.stepper).length;
-/** Where a button stands in the full kit's order. */
-export function kitIndex(id: ViewKitButton): number {
-  return VIEW_KIT.findIndex((b) => b.id === id);
+/** Where a button stands in the kit, with its steppers or without them (`RailPlan.steppers`, touch
+ *  mode), among the `shown` cells of a kit `files` wide. Where the scene view button stands (`scene`)
+ *  the kit stands in the order above. Where it does not (the 2D view, a session that offers no scene
+ *  view) the others close up and its cell is the first of the kit's last row, which a rail's short
+ *  row leaves empty on its left, so no button stands apart from its pair; a kit without steppers, or
+ *  in one row, leaves its last cell. */
+export function kitIndex(id: ViewKitButton, kit: { steppers: boolean; scene: boolean; files: number; shown: number }): number {
+  const order = VIEW_KIT.filter((b) => kit.steppers || !b.stepper).map((b) => b.id);
+  if (kit.scene) return order.indexOf(id);
+  const lastRow = kit.shown % kit.files || kit.files;
+  const empty = order.length - (kit.steppers && kit.files < kit.shown ? lastRow : 1);
+  if (id === 'scene-view') return empty;
+  const at = order.filter((b) => b !== 'scene-view').indexOf(id);
+  return at >= empty ? at + 1 : at;
 }
 /** Undo and redo. */
 export const HISTORY_BUTTONS = 2;
@@ -336,11 +349,13 @@ export function railCell(i: number, count: number, files: number): RailCell {
 }
 
 /** Wider folds give the three view actions their own row, keeping zoom and yaw pairs together; a fold
- *  as wide as the kit runs it in one row. */
+ *  as wide as the kit runs it in one row, and so does a kit that a row of its own for the view
+ *  actions would make a row taller than its plain order. */
 export function viewKitCell(i: number, count: number, files: number): RailCell {
   if (files < 3 || files >= count) return railCell(i, count, files);
-  if (i < 3) return railCell(i, 3, files);
   const pairFiles = files === 3 ? 2 : files;
+  if (1 + Math.ceil((count - 3) / pairFiles) > Math.ceil(count / files)) return railCell(i, count, files);
+  if (i < 3) return railCell(i, 3, files);
   const cell = railCell(i - 3, count - 3, pairFiles);
   return { column: cell.column + files - pairFiles, row: cell.row + 1 };
 }

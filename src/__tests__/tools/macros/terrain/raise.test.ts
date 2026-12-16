@@ -12,7 +12,7 @@ import { createDefaultTerrainCell } from '../../../../core/model/grid-model';
 import { TerrainType, type GridState, type MacroCoord, type PlacedObject } from '../../../../core/model/types';
 import { CellZone } from '../../../../core/game/zones';
 import type { EditContext } from '../../../../core/commands/edit-context';
-import { objectRect } from '../../../../state/object-geometry';
+import { objectRect } from '../../../../state/objects/object-geometry';
 import { applyMacro, type MacroOpts } from '../../../../tools/macros';
 import { FLAT_TOP } from '../../../../tools/macros/terrain/terrace';
 import { LADDER_TOP, raiseFooting } from '../../../../tools/macros/terrain/raise';

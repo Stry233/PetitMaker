@@ -8,12 +8,12 @@ import { CommandType, TerrainType, type MacroCoord, type PlaceObjectCommand } fr
 import { ToolType } from '../../../../state/editing/vocabulary';
 import { ItemCategory } from '../../../../config/catalog/categories';
 import { CellZone } from '../../../../core/game/zones';
-import { hasHalfStep, snapsOwnPlacement } from '../../../../state/object-geometry';
-import { placementOverlapRule } from '../../../../rules/placement-overlap';
-import { HEADLESS_OVERLAY } from '../../../../tools/pointer/runtime/host';
+import { hasHalfStep, snapsOwnPlacement } from '../../../../state/objects/object-geometry';
+import { placementOverlapRule } from '../../../../rules/placement/placement-overlap';
+import { HEADLESS_OVERLAY } from '../../../../tools/pointer/manager/host';
 import { makeState, setTerrain, setZone, makeExecutor } from '../../../_support/map-state';
 import { makeToolCtx, objectsByCatalog, placementHover } from '../../../_support/tool-ctx';
-import { __setCatalogItem, getCatalogItem } from '../../../../state/catalog';
+import { __setCatalogItem, getCatalogItem } from '../../../../state/catalog/catalog';
 import { useEditorStore } from '../../../../state/store';
 import { COMMAND_BY_ID } from '../../../../editor/commands/commands';
 import { cell, point } from '../../../_support/grid';

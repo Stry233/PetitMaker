@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { hasModelBody, loadedModel, loadModels, missingModels, modelSidecarIds } from '../../../config/catalog/models';
 import { CATEGORIES } from '../../../config/catalog/categories';
-import { getCatalogItem, getKnownItems, landmarkItem } from '../../../state/catalog';
+import { getCatalogItem, getKnownItems, landmarkItem } from '../../../state/catalog/catalog';
 import { walkFiles } from '../../_support/source-graph';
 
 const CATALOG_DIR = resolve(__dirname, '../../../config/catalog');

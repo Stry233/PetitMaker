@@ -3,10 +3,10 @@
  * placement traits; the main one of each kind; and the cells where a road meets one.
  */
 import type { CatalogItem, MacroCoord, PlacedObject } from '../../core/model/types';
-import { findTrait, isBridge, isRamp } from '../../core/model/traits';
+import { findTrait, isBridge, isRamp } from '../../core/model/catalog/traits';
 import { bySizeDesc } from '../../core/grid/cell-sets';
-import { getPlaceableWhere } from '../../state/catalog';
-import { crossingRunsAlongX, objectRect } from '../../state/object-geometry';
+import { getPlaceableWhere } from '../../state/catalog/catalog';
+import { crossingRunsAlongX, objectRect } from '../../state/objects/object-geometry';
 import { CLEARANCE } from '../../core/game/profile';
 
 export type CrossingKind = 'bridge' | 'ramp';

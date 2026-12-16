@@ -13,12 +13,12 @@ vi.hoisted(() => { Object.assign(globalThis, { __PETIT_LITE__: true, __PETIT_LIT
 vi.mock('../../../editor/export/host-deliveries', () => import('../../../editor/export/host-deliveries-bilibili'));
 vi.mock('../../../platform/host/host-bridge', () => import('../../../platform/host/host-bridge-bilibili'));
 vi.mock('../../../editor/review/edition-review', () => import('../../../editor/review/edition-review-bilibili'));
-vi.mock('../../../pipelines/moderation/text/reviewer', () => import('../../../pipelines/moderation/text/reviewer-lite'));
+vi.mock('../../../pipelines/moderation/text/run/reviewer', () => import('../../../pipelines/moderation/text/run/reviewer-lite'));
 // The acknowledgement's few seconds and the composition's canvas work are another requirement's.
-vi.mock('../../../ui/chrome/modals/export/review/ExportNotice', () => ({
+vi.mock('../../../ui/chrome/modals/review/ExportNotice', () => ({
   useExportNotice: () => ({ request: async () => true, notice: null }),
 }));
-vi.mock('../../../io/export/run-image-export', () => ({ runImageExport: vi.fn() }));
+vi.mock('../../../io/export/run/run-image-export', () => ({ runImageExport: vi.fn() }));
 vi.mock('../../../io/export/download', async (original) => ({
   ...await original<typeof import('../../../io/export/download')>(), downloadBlob: vi.fn(),
 }));
@@ -30,15 +30,18 @@ import { useEditorStore } from '../../../state/store';
 import { setStoreState } from '../../_support/store';
 import { createDefaultRegistry } from '../../../rules';
 import { createExecutor } from '../../../state/executor';
-import { openSave } from '../../../io/import/open-save';
+import { openSave } from '../../../io/save/open-save';
 import { getMapTemplate } from '../../../config/maps';
 import { TerrainType, type GridState } from '../../../core/model/types';
-import { runImageExport } from '../../../io/export/run-image-export';
+import { runImageExport } from '../../../io/export/run/run-image-export';
 import { downloadBlob } from '../../../io/export/download';
 import { LiteShareWindow } from '../../../ui/lite/LiteShareWindow';
 import { LiteWindows } from '../../../ui/lite/LiteWindows';
 import { inspectMapLink } from '../../../io/import/file';
 import { canonicalize } from '../../../io/save/canonical';
+import { handWebSurfaces } from '../../_support/frame-surfaces';
+
+handWebSurfaces();
 
 const QR = 'data:image/png;base64,iVBORw0KGgo=';
 const TOY_ROOT = 'https://www.bilibili.com/toy/petitmaker/';

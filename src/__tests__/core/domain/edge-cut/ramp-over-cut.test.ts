@@ -1,14 +1,14 @@
 /**
  * A ramp landing on a cliff lip that already carries a legal edge cut leaves the cut in place and the
- * map legal, through the whole commit path (`rules/placement.test.ts` asks only the rule). A cut adds
+ * map legal, through the whole commit path (`rules/placement/placement.test.ts` asks only the rule). A cut adds
  * or removes no block, so a cell's support is the same either way; the generator relies on this, as it
  * trims the whole map and then places ramps onto the trimmed lips. A fillet (`patchOnly`) has no
- * support under it and is refused; that case lives in `rules/placement.test.ts`.
+ * support under it and is refused; that case lives in `rules/placement/placement.test.ts`.
  */
 import { describe, it, expect } from 'vitest';
 import { CommandType, TerrainType, type Corners, type GridState, type PlaceObjectCommand } from '../../../../core/model/types';
 import { createDefaultRegistry } from '../../../../rules';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 import { computeLockedCorners } from '../../../../core/domain/edge-cut/trim-lock';
 import { makeState, setTerrain, makeExecutor } from '../../../_support/map-state';
 

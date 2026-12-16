@@ -9,7 +9,7 @@ import { cellKey, rectsOverlap } from '../../core/grid/rect';
 import { mapGroups } from '../../core/model/placed-group';
 import type { MacroCoord } from '../../core/model/types';
 import type { BlueprintBody } from '../../core/model/blueprint';
-import { copiedBody, type Arrangement } from '../../state/clipboard';
+import { copiedBody, type Arrangement } from '../../state/selection/clipboard';
 import { nearestRoom, pasteReach, readingOrder, roomAround, type PasteAim, type PasteDoor } from '../objects/arrangement';
 import { openLanding, placeBlueprint, previewBlueprint, type BlueprintLaid } from './place';
 

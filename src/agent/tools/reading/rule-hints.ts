@@ -1,7 +1,7 @@
 /**
  * The assistant's advice for each rule and trait: what to do about it with the assistant's tools. What
  * a rule requires and what a trait means are stated where each is defined (`rules/define.ts`,
- * `rules/placement.ts:TRAIT_VALIDATORS`) and read from there, so this file states neither.
+ * `rules/placement/placement.ts:TRAIT_VALIDATORS`) and read from there, so this file states neither.
  */
 import type { PlacementTrait } from '../../../core/model/types';
 import { ruleDescription, type RuleId } from '../../../rules/index';
@@ -23,10 +23,13 @@ const RULE_ADVICE: Readonly<Record<RuleId, string>> = {
   'V-LOCK-02': `${ANCHOR ? ` The ${ANCHOR} is locked.` : ''} Retrying an edit on a locked footprint always fails: on a lock rejection, immediately design around that footprint instead.`,
   'V-MTN-02': ' The paint_terrain tool auto-builds tiers for you.',
   'V-PLACE-BLOCK': ' clear_area removes the objects AND the terrain there in one step.',
+  'V-CUT-01': '',
   'V-PLACE-COATED': '',
+  'V-FARM-01': '',
+  'V-FARM-02': '',
   'V-PLACE-MAX': ' CATALOG lists the cap as max=N. A village of capped buildings uses DIFFERENT building ids (CATALOG shows which carry max) and adds extras only from buildings without max. Never place a capped id past its max; never batch identical capped houses.',
   'V-PLACE-OVERLAP': '',
-  'V-PLACE-TRAIT': ' TRAITS in the system prompt says what each trait asks. For flat-trait buildings do NOT guess coordinates near water or slopes — the flat check rejects ANY water or elevation change touching the footprint+1-cell margin, so a house beside a river/lake/cliff you just made will fail; call find_flat_areas (object- and margin-aware) and place at a returned anchor. Items carrying exclusionRadius N (houses and trees, see CATALOG) keep N open cells between their footprint and every other exclusionRadius item, diagonals included, the larger N of the pair winning: leave a cell between two houses and between a house and a tree. bridges/ramps auto-snap position/rotation.',
+  'V-PLACE-TRAIT': ' TRAITS in the system prompt says what each trait asks. For flat-trait buildings do NOT guess coordinates near water or slopes — the flat check rejects ANY water or elevation change touching the footprint+1-cell margin, so a house beside a river/lake/cliff you just made will fail; call find_flat_areas (object- and margin-aware) and place at a returned anchor. Items carrying exclusionRadius N (houses and trees, see CATALOG) keep N open cells between their footprint and every other exclusionRadius item, diagonals included, the larger N of the pair winning: leave a cell between two houses and between a house and a tree. An item listed as exclusionRadius N from <roles> (a sapling) keeps that cell only from items of those roles, so a sapling needs the cell a tree needs from a house or a facility and may stand right beside a tree or another sapling. bridges/ramps auto-snap position/rotation.',
   'V-PLACE-DOOR': ` find_flat_areas given the house's catalogId and rotation returns only anchors whose door side holds. Turn the house so the door faces open level ground or a street, or move it; once a house stands, terrain edits that would break its doorstep are refused.`,
   'V-WTR-02': ' This is checked after the call on the ENTIRE map, so a pre-existing illegal water cell reverts ANY edit, even one far away. If the cited cell is NOT one you just touched, that water was already broken: you canNOT fix it by editing elsewhere — clear_area that water (or cap its faces with mountains at its elevation) FIRST, then RE-APPLY the edit that just reverted — it did NOT land — and continue. Otherwise enclose new water in the SAME call or keep it surrounded by same-level ground.',
   'V-WTR-01': ' Elevated water sits ON mountains; build the mountain first.',

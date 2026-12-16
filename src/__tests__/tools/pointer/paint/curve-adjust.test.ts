@@ -14,7 +14,7 @@ import { type AutoEdgeCut } from '../../../../state/editing/vocabulary';
 import { CellZone } from '../../../../core/game/zones';
 import { makeState, makeExecutor } from '../../../_support/map-state';
 import { makeToolCtx, arm } from '../../../_support/tool-ctx';
-import { categoryOf, getRoadMaterials } from '../../../../state/catalog';
+import { categoryOf, getRoadMaterials } from '../../../../state/catalog/catalog';
 import { setToastPresenter } from '../../../../platform/channels/toast-bus';
 import { cell, point } from '../../../_support/grid';
 import { ItemCategory } from '../../../../config/catalog/categories';

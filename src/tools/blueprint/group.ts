@@ -9,12 +9,14 @@ import { TerrainType, type Command, type GridState, type MacroCoord } from '../.
 import { copyCorners } from '../../core/model/corners';
 import type { BlueprintBody } from '../../core/model/blueprint';
 import { flipPress, normQuarters, type FlipStep, type FlipTurn } from '../../core/base/coords';
-import type { Arrangement } from '../../state/clipboard';
+import type { Arrangement } from '../../state/selection/clipboard';
 import type { PasteDoor } from '../objects/arrangement';
 import type { GroupRotation } from '../objects/group-rotation';
-import { getCatalogItem } from '../../state/catalog';
-import { getPlacedObjectSize, objectElevation } from '../../state/object-geometry';
-import { heldBy, placeBlueprint, previewBlueprint, quietSink, type BlueprintLaid, type BlueprintPlacement, type BlueprintPreview } from './place';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { GROUPS_RIDER } from '../../state/map/map-riders';
+import { getPlacedObjectSize, objectElevation } from '../../state/objects/object-geometry';
+import { heldBy, placeBlueprint, previewBlueprint, type BlueprintLaid, type BlueprintPlacement, type BlueprintPreview } from './place';
+import { quietSink } from './object-offers';
 
 /** The command that sets a laid cell back to what it held before the group: bare ground, or the
  *  plain block a placement only ever builds on. */
@@ -75,7 +77,7 @@ function takeBackNow(door: PasteDoor, group: PlacedGroup): boolean {
   stroke.commit();
   if (stroke.size === 0) return false;
   const kept = prunedGroup(door.state, group);
-  stroke.setGroups(mapGroups(door.state).flatMap((g) => (g.id !== group.id ? [g] : kept ? [kept] : [])));
+  stroke.carry(GROUPS_RIDER, mapGroups(door.state).flatMap((g) => (g.id !== group.id ? [g] : kept ? [kept] : [])));
   return true;
 }
 

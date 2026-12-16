@@ -5,7 +5,7 @@ import { type Side, OPPOSITE_SIDE, SIDES, SIDE_DELTA } from '../../grid/directio
 import { cornerWrappedAt, enclosedGap } from './silhouette';
 import { surfaceElevation } from '../terrain/terrain-surface';
 import { CORNERS, cornerTri, cornersOnSide, isSquareCorners } from '../../model/corners';
-import type { RoadLookup } from '../../model/road-lookup';
+import type { RoadLookup } from './road-lookup';
 import {
   detectRoadConn, isRoadNeighbor, matchActualRoadState, matchCanonicalRoadState, roadSideKept,
 } from './road-cut-states';

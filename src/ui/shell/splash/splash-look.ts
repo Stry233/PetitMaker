@@ -10,7 +10,7 @@ import { FOCUS_RING, FRAME_INK, HAIRLINE, MUTED, PLATE, SLIDER_YELLOW, inkTint }
 import { cursors, interactionProfilesFor, radii, z } from '../../design/styles';
 import { LINE_HEIGHT, TEXT_ROLES } from '../../design/text-weight';
 import { amplitude, cssAnimation, cssMotion, cssMotionUnscripted } from '../../design/motion';
-import { ZONE_COLORS, ELEVATION_COLORS, WATER_COLOR } from '../../../core/model/palette';
+import { ZONE_COLORS, ELEVATION_COLORS, WATER_COLOR } from '../../../core/game/palette';
 import { CellZone } from '../../../core/game/zones';
 import type { TextKey } from '../../../i18n/keys';
 import { BOOT_GROUND, bootFileList, type BootFile, type BootSetup } from '../../../platform/build/boot-ground';

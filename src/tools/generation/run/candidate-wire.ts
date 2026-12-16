@@ -1,18 +1,18 @@
 /**
  * The pool's end of the generation worker's wire: the grid a job crosses with, and each answer
- * revived as the main thread reads it. Grids cross as `core/model/grid-wire` buffers, never as
+ * revived as the main thread reads it. Grids cross as `tools/generation/run/grid-wire` buffers, never as
  * structured-cloned grid objects; `candidate.worker.ts` is the other end.
  */
-import { decodeGridState, encodeGridState, type WireGridState } from '../../../core/model/grid-wire';
+import { decodeGridState, encodeGridState, type WireGridState } from './grid-wire';
 import type { GridState, MapTemplate } from '../../../core/model/types';
 import type { GridCellRef } from '../../../core/grid/grids';
-import type { AnnotationsState } from '../../../core/model/annotations';
+import type { AnnotationsState } from '../../../core/model/annotation/annotations';
 import type { TransferPreview } from './planet-preview';
 import type { TransferCounts } from '../transfer';
 import type { Run } from './generation-run';
 
 /**
- * A grid on its way to a worker (`core/model/grid-wire`), naming its template and carrying it only
+ * A grid on its way to a worker (`tools/generation/run/grid-wire`), naming its template and carrying it only
  * the first time each worker sees it — a template is immutable per map and its `zones` array is as
  * big as the cells.
  */

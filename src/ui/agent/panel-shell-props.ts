@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import type { AskRecord, FailedOn, JobView, LiveConnection, PanelView, PanelZone, ProviderId, RepairAct, StorageNotice } from '../../agent/panel';
+import type { AskRecord, FailedOn, JobView, LinkState, LiveConnection, PanelView, PanelZone, ProviderId, RepairAct, StorageNotice } from '../../agent/panel';
 import type { RegionBounds } from '../../core/grid/rect';
-import type { DockEdge } from '../shell/panel-frame';
+import type { DockEdge } from '../shell/dock/panel-frame';
 import type { HelperOf } from './derive/helpers';
 import type { HeldView } from './hooks/use-held-view';
 
@@ -63,6 +63,25 @@ export interface PanelConnectionProps {
   signIn?: { provider: ProviderId; at?: number };
   /** The armed connection as an incident records it; a standing error's repair is measured against it. */
   armed?: FailedOn;
+}
+
+/** The live connection an agent outside the app works through (`agent/panel-runtime.ts:outsideLink`), where the
+ *  edition has one: its state and its verbs. A mount handed none shows nothing of it. */
+export interface PanelOutsideProps {
+  link: LinkState;
+  /** What the prompt for the user's own agent names: the server's name in the agent host's configuration, its
+   *  configuration entry as one line of JSON, the same start as a plain command, and the tool that gives the code. */
+  setup: { server: string; config: string; command: string; tool: string };
+  /** `typed` as the code field shows it, in the code's groups. */
+  grouped(typed: string): string;
+  /** Whether `typed` reads as a whole pairing code. */
+  whole(typed: string): boolean;
+  /** Opens the pairing step. */
+  onPair(): void;
+  /** Begins a connection with the code the user typed. */
+  onBegin(code: string): void;
+  /** Ends the connection, gives up one being made, or leaves the pairing step. */
+  onEnd(): void;
 }
 
 /** The records: which are cleared or belong to another map, and how storage holds them. */
@@ -154,11 +173,12 @@ export interface PanelPictureProps {
   pastSite?(job: JobView, rewound: boolean): ReactNode;
 }
 
-/** What the panel is handed, by group: the projection, its connection, records, region, dock,
+/** What the panel is handed, by group: the projection, its connection, an outside agent's, records, region, dock,
  *  verbs and pictures. */
 export interface PanelShellProps {
   panel: PanelViewProps;
   connection: PanelConnectionProps;
+  outside?: PanelOutsideProps;
   records?: PanelRecordProps;
   region?: PanelRegionProps;
   dock?: PanelDockProps;

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { stubFacts } from '../../../_support/tool-facts';
 import { createScriptedAdapter, type ScriptedTurn } from '../../../_support/agent/scripted-adapter';
-import { planProgress } from '../../../../agent/core/loop/governor';
+import { planProgress } from '../../../../agent/core/loop/job/governor';
 import { append, createLog, eventsOf, type SessionLog } from '../../../../agent/core/log';
 import { runJob } from '../../../../agent/core/loop/loop';
 import { PROTOCOL } from '../../../../agent/core/protocol';

@@ -3,7 +3,7 @@ import { buildSystemPrompt } from '../../../../agent/prompts';
 import { getCatalogItemTool } from '../../../../agent/tools/defs/inspect';
 import type { AgentToolDeps } from '../../../../agent/tools';
 import { createDefaultRegistry } from '../../../../rules';
-import { getAllItems } from '../../../../state/catalog';
+import { getAllItems } from '../../../../state/catalog/catalog';
 
 const lookup = async (args: Record<string, unknown>): Promise<string> => {
   const outcome = await getCatalogItemTool.run!({} as AgentToolDeps, args as never);

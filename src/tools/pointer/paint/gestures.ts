@@ -6,9 +6,8 @@
 import type { MacroCoord } from '../../../core/model/types';
 import type { RowSpan } from '../../../core/grid/cell-spans';
 import type { CurveAnchor } from '../../../core/base/spline';
-import {
-  brushCells, dragShapeCells, dragShapeSpans, expandLine, line4, snapShapeEnd, splineCells, type CellLink, type DragShapeKind,
-} from '../../../core/grid/shapes';
+import { brushCells, expandLine, line4, splineCells, type CellLink } from '../../../core/grid/shapes';
+import { dragShapeCells, dragShapeSpans, snapShapeEnd, type DragShapeKind } from '../../../core/grid/drag-shapes';
 import type { BuildShape } from '../../../state/editing/vocabulary';
 import { GESTURE_TIMING } from '../../../platform/input/gesture-timing';
 

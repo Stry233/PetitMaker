@@ -5,7 +5,7 @@
 import { PROVIDER_META, PROVIDER_IDS, providerBaseUrls, type ProviderId } from '../providers/defaults';
 import { sanitizeEndpointUrl } from '../../platform/remote/endpoint-url';
 import { writePref } from '../../platform/storage/prefs';
-import { isOversight, type Oversight } from '../core/loop/gates';
+import { isOversight, type Oversight } from '../core/types';
 import { keysToStore, readObfuscatedKeys, storedSettings, upgradeToSealed, type SealState, type StoredKeys } from './key-storage';
 
 export interface AgentSettings {

@@ -8,9 +8,9 @@
  * on.
  */
 import { TerrainType, type GridState } from '../../core/model/types';
-import { getCatalogItem, itemRole } from '../../state/catalog';
-import { objectRect } from '../../state/object-geometry';
-import { isCoatingItem, isSurfacePrint, isCrossing, isPlantRole, isStructureRole } from '../../core/model/traits';
+import { getCatalogItem, itemRole } from '../../state/catalog/catalog';
+import { objectRect } from '../../state/objects/object-geometry';
+import { isCoatingItem, isSurfacePrint, isCrossing, isPlantRole, isStructureRole } from '../../core/model/catalog/traits';
 import { buildableAt } from '../../core/model/grid-model';
 import { landmarkSpec } from '../../core/game/profile';
 

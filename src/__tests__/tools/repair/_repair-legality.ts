@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { parseSave } from '../../../io/save/parse';
-import { loadParsedSave } from '../../../io/import/open-save';
+import { loadParsedSave } from '../../../io/save/open-save';
 import { createDefaultRegistry } from '../../../rules';
 import { applyRelocation } from '../../../tools/repair/relocation-plan';
 import { isLegalMap } from '../../../rules/legality';

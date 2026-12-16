@@ -1,16 +1,16 @@
 /*
  * A working helper's tag on the map, in the look of the card a map selection wears
- * (`chrome/floating/card-plate.tsx`): its mark on the thumb, its name and what it is doing. It takes
+ * (`chrome/on-map/card-plate.tsx`): its mark on the thumb, its name and what it is doing. It takes
  * no pointer input, so a long name wraps onto a second line before it is cut.
  */
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import {
   CARD_NAME, CARD_NAME_MAX, CARD_NAME_WRAPPED, CARD_ROW, CARD_THUMB_GLYPH, CardPlate, Thumb,
-} from '../../chrome/floating/card-plate';
+} from '../../chrome/on-map/card-plate';
 import { amplitude, framerMotion } from '../../design/motion';
 import { font } from '../../design/styles';
 import { INK } from '../../design/tokens';
-import type { CalloutAimer } from '../../primitives/CalloutOutline';
+import type { CalloutAimer } from '../../primitives/callout/CalloutOutline';
 import { HelperMark } from '../glyphs/HelperMark';
 import { text } from '../parts/text';
 import type { SiteHelper } from './site';

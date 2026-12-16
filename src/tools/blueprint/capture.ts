@@ -4,11 +4,11 @@ import { footprintTerrain } from '../../core/grid/footprint';
 import { rectsOverlap, type Rect } from '../../core/grid/rect';
 import { copyCorners } from '../../core/model/corners';
 import { getCell } from '../../core/model/grid-model';
-import { isLandmarkItem } from '../../core/model/landmarks';
+import { isLandmarkItem } from '../../core/model/planet/landmarks';
 import { TerrainType, type GridState, type TerrainCell } from '../../core/model/types';
 import type { BlueprintBody, BlueprintCell, BlueprintObject } from '../../core/model/blueprint';
 import { surfaceElevation } from '../../core/domain/terrain/terrain-surface';
-import { objectElevation, objectRect } from '../../state/object-geometry';
+import { objectElevation, objectRect } from '../../state/objects/object-geometry';
 
 /** The longest side a frame may have, in object-grid cells; a share code's frame carries none taller
  *  (`io/share/codec/blueprint-payload.ts`). */

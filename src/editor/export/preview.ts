@@ -4,29 +4,31 @@
 // every keystroke. paintPreview draws the real Share-Image layout (map dominant + the real
 // share-code band) so the preview matches the final export; while the code is still encoding the
 // preview stays in its loading state — there is no placeholder band.
+import type { MapFrame } from '../../core/grid/map-chunks';
+import type { PictureRange } from './picture-range';
 import { host } from '../host/host';
-import { computeComposition } from '../../io/export/compose';
-import { layoutWithinDevice } from '../../io/export/canvas-limits';
-import { CANVAS_LIMITS, mapNativePx } from '../../io/export/sizing';
-import { layersFor } from '../../io/export/layer-preview';
-import { getMapStats } from '../../state/map-stats';
-import { paintComposition } from '../../io/export/paint';
-import { aspectOf, capture3dStills, captureMapBase, compositionAssets, type BaseMapSource, type StylizedCompose } from '../../io/export/composition-assets';
-import { exportComposition } from '../../io/export/render';
-import { composeStylizedBaseMap } from '../../io/export/stylized-band';
-import type { CameraAngle } from '../../state/view-camera';
+import { computeComposition } from '../../io/export/layout/compose';
+import { layoutWithinDevice } from '../../io/export/large/canvas-limits';
+import { CANVAS_LIMITS, mapNativePx } from '../../io/export/layout/sizing';
+import { layersFor } from '../../io/export/layout/layer-preview';
+import { getMapStats } from '../../state/map/map-stats';
+import { paintComposition } from '../../io/export/paint/paint';
+import { aspectOf, capture3dStills, captureMapBase, compositionAssets, type BaseMapSource, type StylizedCompose } from '../../io/export/run/composition-assets';
+import { exportComposition } from '../../io/export/layout/render';
+import { composeStylizedBaseMap } from '../../io/export/paint/stylized-band';
+import type { CameraAngle } from '../../state/display/view-camera';
 import { translateFor } from '../../i18n/context';
-import { shownPlanetName } from '../session/planet-names';
+import { shownPlanetName } from '../planet/planet-names';
 import type { ExportOptions, PictureChoices } from '../../io/export/types';
 import type { GridState, MapNotes } from '../../core/model/types';
 import type { Locale } from '../../core/model/locale';
 import type { MapProvenanceSummary } from '../../core/provenance/types';
-import { selectedVersion } from '../../state/stylize-versions';
-import { brandInfo, type HostMark } from './brand';
-import { pictureOptions } from './picture-words';
+import { selectedVersion } from '../live/stylize-versions';
+import { brandInfo, type HostMark } from '../../io/export/run/brand';
+import { pictureOptions } from '../../io/export/picture-words';
 import { layerNumeral } from '../../i18n/terms/layer-name';
 
-export { loadBrandLockup } from './brand';
+export { loadBrandLockup } from '../../io/export/run/brand';
 
 const PREVIEW_W = 1440; // cap the preview canvas width; the chosen Size affects only the final export.
 
@@ -65,13 +67,13 @@ const EMPTY_SUMMARY: MapProvenanceSummary = {
  *  or remotely. */
 export function selectedStylizedBase(aiTag: string): StylizedCompose | null {
   const version = selectedVersion();
-  return version ? (ink, grid) => composeStylizedBaseMap(version.image, ink, version.kind === 'model' ? aiTag : '', grid) : null;
+  return version ? (ink, grid, crop) => composeStylizedBaseMap(version.image, ink, version.kind === 'model' ? aiTag : '', grid, crop) : null;
 }
 
 /** Expensive: the map band's picture at preview resolution, the stylized picture when a version
  *  is selected (cache by resolution in the caller). */
-export function captureBaseMap(px = 720, includeGrid = false, annotations?: boolean, aiTag = ''): Promise<BaseMapSource | null> {
-  return captureMapBase(host, { px, grid: includeGrid, annotations, stylized: selectedStylizedBase(aiTag) });
+export function captureBaseMap(px = 720, includeGrid = false, annotations?: boolean, aiTag = '', range: PictureRange | null = null): Promise<BaseMapSource | null> {
+  return captureMapBase(host, { px, grid: includeGrid, annotations, stylized: selectedStylizedBase(aiTag), range });
 }
 
 /** Expensive: the 3D card's stills for the chosen shots, or smart angles; empty where 3D is unavailable. */
@@ -99,6 +101,8 @@ interface PaintPreviewArgs {
   site: string | HostMark;
   /** Resolved values approved by the text check; do not substitute fresh map metadata afterward. */
   footerTokens?: Record<string, string>;
+  /** The cells the picture shows (`picture-range.ts`), `state` being the map holding only them; the whole map when omitted. */
+  range?: MapFrame | null;
 }
 
 /** What a painted preview is made of: the picture, and the layout it was painted at, so a reader
@@ -133,7 +137,7 @@ function paintCanvasLayout(args: PaintPreviewArgs): { canvas: HTMLCanvasElement;
   // native composition size and show that instead.
   let footerDims: { w: number; h: number } | undefined;
   if (options.resolution === 'original') {
-    const nativePx = mapNativePx(state.template);
+    const nativePx = mapNativePx(state.template, args.range);
     // The export composes the Original in tiles where one canvas cannot hold it, so its size does
     // not depend on this device's ceiling.
     const nativeComp = exportComposition(options, state, sum, { aspect: mapAspect, px: nativePx }, { limits: CANVAS_LIMITS, dropped });
@@ -147,7 +151,7 @@ function paintCanvasLayout(args: PaintPreviewArgs): { canvas: HTMLCanvasElement;
   const ctx = canvas.getContext('2d', { willReadFrequently: true }); if (!ctx) return null;
   ctx.scale(scale, scale);
   paintComposition(ctx, comp, compositionAssets({
-    options, state, summary: sum, baseMap, card3dAngles, codeImg: codeImg ?? null, footerDims,
+    options, state, summary: sum, baseMap, card3dAngles, codeImg: codeImg ?? null, footerDims, range: args.range ?? null,
     footerTokens: args.footerTokens ?? footerTokenValues(state, options, locale, sum),
     translate: (k, v) => translateFor(locale, k, v),
     brand: brandInfo(locale, options, args.brandLockup ?? null, args.site),

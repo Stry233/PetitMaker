@@ -1,4 +1,4 @@
-import type { AnnotationsState, NoteTag, NoteTextSize, ZoneNote, ZoneTextSize } from '../../../core/model/annotations';
+import type { AnnotationsState, NoteTag, NoteTextSize, ZoneNote, ZoneTextSize } from '../../../core/model/annotation/annotations';
 import { zoneLabelApproxHeightCells, zoneLabelApproxWidthCells } from '../../../core/model/annotation/text-metrics';
 import type { WorkZone } from '../../../tools/pointer/runtime';
 

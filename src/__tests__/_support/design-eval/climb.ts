@@ -7,9 +7,9 @@
  * of mass at level 5 or above from 70.8% of it.
  */
 import type { GridState } from '../../../core/model/types';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { FIGURE_MIN } from '../../../tools/generation/designer/water/water-forms';
-import { isCrossing } from '../../../core/model/traits';
+import { isCrossing } from '../../../core/model/catalog/traits';
 import { readMap, waterBodies, type MapMasks } from '../../../tools/reading';
 import { ItemCategory } from '../../../config/catalog/categories';
 

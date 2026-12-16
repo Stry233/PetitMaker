@@ -5,7 +5,7 @@
  */
 import type { CSSProperties } from 'react';
 import { getCharacterHandle } from './Character';
-import { CHARACTER_SEAT } from '../../shell/panel-frame';
+import { CHARACTER_SEAT } from '../../shell/dock/panel-frame';
 import { visualRect } from '../../design/visual-rect';
 import { restingRect } from '../../primitives/morph';
 import { createSignal } from '../../../core/base/signal';

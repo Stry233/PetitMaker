@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { readPlanetFile, serializeTemplate, writePlanetFile } from '../../../io/save/planet-codec';
-import { ImportError } from '../../../io/save/import-error';
-import { rleDecode } from '../../../io/save/rle';
+import { ImportError } from '../../../io/save/admission/import-error';
+import { rleDecode } from '../../../io/save/admission/rle';
 import { classifyImportFile } from '../../../io/import/kind';
 import { inspectImportFile } from '../../../io/import/file';
-import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
-import { PLANET_MAX_CELLS } from '../../../core/model/planet';
+import { MAX_IMPORT_BYTES } from '../../../io/save/admission/limits';
+import { PLANET_MAX_CELLS } from '../../../core/model/planet/planet';
 import { planetFixture } from '../../_support/planet';
 
 const file = () => writePlanetFile('Bay', planetFixture());

@@ -17,15 +17,13 @@
 // tidied, and an app's own name carries `appName`; the page shows both in the interface language, and
 // a rename or an import gives a plain text instead.
 import {
-  admitBlueprintRecord, sameBlueprintBody, storedBlueprintRecord, BLUEPRINT_NAME_MAX, builtInFolderOf, blueprintPartText, folderReviewText,
-  type BlueprintRecord, type BlueprintTextPart,
+  sameBlueprintBody, BLUEPRINT_NAME_MAX, builtInFolderOf, blueprintPartText, folderReviewText, type BlueprintRecord, type BlueprintTextPart,
 } from '../blueprint';
-import { deleteBlueprintDb, readBlueprintDb, removeBlueprintDb, writeBlueprintDb, writeBlueprintsDb } from '../../platform/storage/blueprint-db';
-import { readPref, writePref } from '../../platform/storage/prefs';
 import { movedBeside, type ListPlace } from '../../core/base/list-move';
 import { createSignal } from '../../core/base/signal';
 import { clampText } from '../../core/base/text';
 import { generateRecordId } from '../../core/model/object-id';
+import { PREF_LISTS, idbBackend } from './blueprint-backend';
 
 /** What a backend holds: the records this build reads, and the ids of the stored values it cannot read. */
 export interface StoredBlueprints {
@@ -51,12 +49,7 @@ interface BlueprintListStore {
 }
 
 /** Where the library keeps its folder list and its order. */
-interface BlueprintLists { folders: BlueprintListStore; order: BlueprintListStore }
-
-const PREF_LISTS: BlueprintLists = {
-  folders: { read: () => [...readPref('blueprintFolders')], write: (names) => writePref('blueprintFolders', names) },
-  order: { read: () => [...readPref('blueprintOrder')], write: (ids) => writePref('blueprintOrder', ids) },
-};
+export interface BlueprintLists { folders: BlueprintListStore; order: BlueprintListStore }
 
 /** A list held in memory only. */
 function memoryList(): BlueprintListStore {
@@ -465,29 +458,6 @@ export function memoryBlueprintBackend(): BlueprintBackend {
     clear: async () => { held.clear(); },
   };
 }
-
-/** Stored values as a backend reads them: each admitted by the file codec's record rules under the
- *  key it is stored at, and the keys of those the rules refuse. */
-export function readStoredBlueprints(stored: Iterable<readonly [id: string, value: unknown]>): StoredBlueprints {
-  const records: BlueprintRecord[] = [];
-  const refused: string[] = [];
-  for (const [id, value] of stored) {
-    const r = admitBlueprintRecord(value);
-    if (r && r.id === id) records.push(r); else refused.push(id);
-  }
-  return { records, refused };
-}
-
-const idbBackend: BlueprintBackend = {
-  all: async () => readStoredBlueprints(await readBlueprintDb()),
-  put: (r) => writeBlueprintDb(r.id, storedBlueprintRecord(r)),
-  putAll: (records) => writeBlueprintsDb(records.map((r) => [r.id, storedBlueprintRecord(r)])),
-  remove: (ids) => removeBlueprintDb(ids),
-  clear: async () => {
-    const how = await deleteBlueprintDb();
-    if (how !== 'deleted') throw new Error(`blueprint database deletion ${how}`);
-  },
-};
 
 /** The page-wide library on IndexedDB; call `load` once at start and after a local data wipe. */
 export const blueprintLibrary: BlueprintLibrary = createBlueprintLibrary(idbBackend);

@@ -5,24 +5,31 @@
  * as log events.
  */
 import { localizedName } from '../../i18n/context';
-import { getCatalogItem } from '../../state/catalog';
-import { singleSelection } from '../../state/selection';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { singleSelection } from '../../state/selection/selection';
 import { useEditorStore } from '../../state/store';
-import { shownMap } from '../../state/map-stand-in';
+import { shownMap } from '../../state/map/map-stand-in';
 import { regionOf } from '../../state/editing/region';
 import { host } from '../../editor/host/host';
 import { listCommands, runCommand } from '../../editor/commands/run';
 import { editAnnotationsOn } from '../../editor/editing/annotation-edit';
 import { useAgentConnection } from '../connection/connection-store';
-import { callApproved } from '../core/loop/gates';
-import { jobUndoFloor } from '../core/loop/job-reads';
+import { callApproved } from '../core/loop/input/gates';
+import { jobUndoFloor } from '../core/loop/job/job-reads';
 import { layerOrdered, liveAnnotationsLayer, ownAnnotations } from './annotations-layer';
 import { terrainRectUnder } from '../tools/cells';
 import type { AgentToolDeps } from '../tools/deps';
 import type { SessionPort } from './session-port';
 import { takeGroundSnapshot, takeMapRegionSnapshot, takeMapSnapshot } from './snapshot';
 
-export function makeToolDeps(opts: { vision: boolean; session: SessionPort }): AgentToolDeps {
+/** The provider an edit's record names where a caller outside the app made it, through the local connection. */
+const OUTSIDE_AUTHOR = 'outside';
+
+export function makeToolDeps(opts: {
+  vision: boolean; session: SessionPort;
+  /** A caller outside the app, named as the author of the job's edits in place of the armed connection's model. */
+  outside?: string;
+}): AgentToolDeps {
   const { session } = opts;
   const live = useEditorStore.getState();
   const { gridState, commandExecutor } = live;
@@ -31,8 +38,9 @@ export function makeToolDeps(opts: { vision: boolean; session: SessionPort }): A
   const region = regionOf(live, 'agent');
   // The author of every edit this job makes, read once at launch, so the pair is the connection the
   // requests go out on even if the user changes the model mid-run.
-  const { provider, model } = useAgentConnection.getState();
-  const authorModel = model[provider] ?? '';
+  const armed = useAgentConnection.getState();
+  const provider = opts.outside === undefined ? armed.provider : OUTSIDE_AUTHOR;
+  const authorModel = opts.outside ?? armed.model[armed.provider] ?? '';
   if (!gridState || !commandExecutor) {
     // The shell only ever stands over a live map; a half-built dependency set would fail mid-job.
     throw new Error('the assistant has no map to work on');
@@ -64,7 +72,7 @@ export function makeToolDeps(opts: { vision: boolean; session: SessionPort }): A
     },
     // The approval is a fact about this call, read off the log's own gate pair. An edit run under an
     // approval of the rest of its job still reads as an AI write: no press was about this edit
-    // (`core/loop/gates.ts:callApproved`).
+    // (`core/loop/input/gates.ts:callApproved`).
     getProvenanceSource: (toolCallId) => ({
       provider,
       model: authorModel,

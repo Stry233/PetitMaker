@@ -10,17 +10,17 @@
  * bleed), while a half-anchored one lands exactly on the cells it covers.
  */
 import { describe, it, expect } from 'vitest';
-import { traitPlacementRule } from '../../rules/placement';
-import { placementOverlapRule } from '../../rules/placement-overlap';
-import { objectBlocksTerrainRule } from '../../rules/object-blocks-terrain';
+import { traitPlacementRule } from '../../rules/placement/placement';
+import { placementOverlapRule } from '../../rules/placement/placement-overlap';
+import { objectBlocksTerrainRule } from '../../rules/placement/object-blocks-terrain';
 import { createDefaultRegistry } from '../../rules/index';
 import { detectBridgeSpan } from '../../core/domain/terrain/bridge-span';
 import { CommandType, TerrainType } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
 import type { GridState, PaintTerrainCommand, PlaceObjectCommand } from '../../core/model/types';
 import { makeState, placeCmd, setTerrain, setZone } from '../_support/map-state';
-import { getCatalogItem, __setCatalogItem } from '../../state/catalog';
-import { hasHalfStep } from '../../state/object-geometry';
+import { getCatalogItem, __setCatalogItem } from '../../state/catalog/catalog';
+import { hasHalfStep } from '../../state/objects/object-geometry';
 import { ANCHOR_LANDMARK } from '../_support/anchor';
 import { ItemCategory } from '../../config/catalog/categories';
 

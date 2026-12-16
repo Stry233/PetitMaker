@@ -3,10 +3,12 @@
  * Only `writeAll` writes to the filesystem; imports and render helpers have no side effects.
  */
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { DOCS, docNodes, type DocId } from '../src/legal/registry';
+import { DOCS, docNodes } from '../src/legal/registry';
+import type { DocId } from '../src/state/slices/shell';
+import { DISCLOSED_PROVIDERS } from '../src/agent/providers/disclosed';
 import type { LegalConfig } from '../src/legal/config';
 import { validateLegalConfig } from '../src/legal/validate-config';
 import { escapeHtml, renderHtml } from '../src/legal/markdown-html';
@@ -144,7 +146,7 @@ export function pageHtml(id: DocId, lang: Lang, cfg: LegalConfig): string {
   const title = docTitle(id, effLang);
   // The registry reads a document language's words from the loaded tables; the app loads zh lazily.
   registerLocaleTable('zh', zh);
-  const nodes = docNodes(id, effLang, cfg, title);
+  const nodes = docNodes(id, effLang, cfg, title, DISCLOSED_PROVIDERS);
   // `docNodes` supplies a synthetic h1 when needed, so one node means the body is empty.
   if (nodes.length <= 1) {
     throw new Error(`legal-pages: "${id}"/"${effLang}" resolved to an empty document body`);
@@ -269,6 +271,19 @@ function assertNoUnresolvedTokens(html: string, context: string): void {
   }
 }
 
+/** Copies the tree under `from` into `to`, a file at a time: Node's native recursive copy aborts the
+ *  process on Windows when either path is not ASCII. Anything but a file or a directory throws, so a
+ *  link can never copy a file from outside the tree into the build. */
+function copyTree(from: string, to: string): void {
+  mkdirSync(to, { recursive: true });
+  for (const entry of readdirSync(from, { withFileTypes: true })) {
+    const source = join(from, entry.name);
+    if (entry.isDirectory()) copyTree(source, join(to, entry.name));
+    else if (entry.isFile()) copyFileSync(source, join(to, entry.name));
+    else throw new Error(`[legal-pages] ${source} is neither a file nor a directory`);
+  }
+}
+
 function writeTextFile(distDir: string, relPath: string, contents: string): void {
   const full = join(distDir, ...relPath.split('/').filter(Boolean));
   mkdirSync(join(full, '..'), { recursive: true });
@@ -308,8 +323,7 @@ export function writeAll(distDir: string, cfg: LegalConfig, mode: 'release' | 'd
   const licensesSrc = join(process.cwd(), 'licenses');
   const licensesDest = join(distDir, 'licenses');
   if (existsSync(licensesSrc)) {
-    mkdirSync(licensesDest, { recursive: true });
-    cpSync(licensesSrc, licensesDest, { recursive: true });
+    copyTree(licensesSrc, licensesDest);
   } else {
     console.warn(`[legal-pages] licenses/ not found at ${licensesSrc} — run "npm run legal:licenses" first.`);
   }

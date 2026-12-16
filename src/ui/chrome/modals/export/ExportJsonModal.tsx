@@ -20,19 +20,19 @@ import {
 import { preparedExportRevision, subscribePreparedExport, takePreparedFileChoices } from '../../../../editor/export/prepared';
 import { exportUnavailable, exportWords } from '../../../../editor/export/availability';
 import { skin } from '../../../design/window-skin';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { Expand } from '../../../primitives/Expand';
-import { SegmentedControl } from '../../../primitives/SegmentedControl';
-import { WindowBody, WindowFooter } from '../../../primitives/Window';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { Expand } from '../../../primitives/controls/Expand';
+import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
+import { WindowBody, WindowFooter } from '../../../primitives/window/Window';
 import { setMapNotes, useAttribution } from './use-attribution';
-import { MapReviewStatus } from './review/MapReviewStatus';
-import { useExportNotice } from './review/ExportNotice';
-import { useMapReview } from './review/use-map-review';
-import { useTextReview } from './review/use-text-review';
-import { REVIEW_FIELD_LABEL } from './review/review-fields';
+import { MapReviewStatus } from '../review/MapReviewStatus';
+import { useExportNotice } from '../review/ExportNotice';
+import { useMapReview } from '../review/use-map-review';
+import { useTextReview } from '../review/use-text-review';
+import { REVIEW_FIELD_LABEL } from '../review/review-fields';
 import { NotesFields, PrettyAndTotal, rowDesc, SectionRow } from './json/JsonParts';
 import type { I18nKey } from '../../../../i18n/keys';
-import { useSettledValue } from '../../../primitives/use-settled-value';
+import { useSettledValue } from '../../../primitives/motion/use-settled-value';
 
 /** The gap between the save options, and the room between the scroller and the rule over the footer, in css px. */
 const ROW_GAP = 14;

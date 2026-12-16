@@ -2,12 +2,12 @@
  * Monochrome SVG sprite for the assistant panel, generated from the project's design source. Do not
  * hand-edit path data. Every visible fill and stroke uses `currentColor`; internal masks and even-odd
  * paths create knockouts without introducing a second paint color. The marks the interface's one set
- * already draws (`SET_MARKS`) come from `primitives/line-glyphs.tsx` instead.
+ * already draws (`SET_MARKS`) come from `primitives/marks/line-glyphs.tsx` instead.
  */
 
 import type { ComponentType } from 'react';
 import { MASK_CUT, MASK_KEEP } from '../../design/drawing-palette';
-import { CheckIcon, CloseIcon, ExternalLinkIcon, GearIcon } from '../../primitives/line-glyphs';
+import { CheckIcon, CloseIcon, ExternalLinkIcon, GearIcon } from '../../primitives/marks/line-glyphs';
 
 const SYMBOLS = `
   <symbol id="pw-terrain-raise" viewBox="0 0 24 24"><g transform="translate(1.162 1.093) scale(0.907)"><path d="M 4 19.6 L 9.4 10.6 L 14.8 19.6 Z" fill="currentColor" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round"/><path d="M 15.2 9 L 22 9 L 18.6 2.9 Z" fill="currentColor" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M 18.6 8.4 L 18.6 8.4 Q 20.4 8.4 20.4 10.2 L 20.4 13.4 Q 20.4 15.2 18.6 15.2 L 18.6 15.2 Q 16.8 15.2 16.8 13.4 L 16.8 10.2 Q 16.8 8.4 18.6 8.4 Z" fill="currentColor"/></g></symbol>
@@ -100,7 +100,7 @@ export type IconId = SpriteId | SetMarkId;
 
 const isSetMark = (id: IconId): id is SetMarkId => id in SET_MARKS;
 
-/** One glyph: a set mark drawn by `primitives/line-glyphs.tsx`, else the mounted sprite's symbol by id.
+/** One glyph: a set mark drawn by `primitives/marks/line-glyphs.tsx`, else the mounted sprite's symbol by id.
  *  Colour comes from the caller's `color`, never a prop here. */
 export function Icon({ id, size = 15 }: { id: IconId; size?: number }) {
   if (isSetMark(id)) {

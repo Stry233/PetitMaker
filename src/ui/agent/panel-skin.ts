@@ -5,7 +5,7 @@
  */
 import { DANGER_SURFACE, INK, PANEL_EDGE, WAIT_TAUPE, STOPPED_TAUPE, SURFACE_SECONDARY, THINKING_PAPER, TILE_GREEN, TILE_PALE_YELLOW, rgbaOf } from '../design/tokens';
 import { radii } from '../design/styles';
-import { PANEL_COLUMN_W, PANEL_PLATE_PAD } from '../shell/panel-frame';
+import { PANEL_COLUMN_W, PANEL_PLATE_PAD } from '../shell/dock/panel-frame';
 
 /**
  * The paper the status card and a request cell paint their background: the session's state said as a
@@ -35,7 +35,7 @@ export const statePaper: Record<PaperState, string> = {
 export const edge = PANEL_EDGE;
 
 /** The panel's width. Derived, not authored: the column stands under the mode row and lines up with
- *  it at both edges, so the row's own width (`ui/shell/panel-frame.ts`) is the one number. */
+ *  it at both edges, so the row's own width (`ui/shell/dock/panel-frame.ts`) is the one number. */
 export const PANEL_WIDTH = PANEL_COLUMN_W;
 
 /** The height the window keeps while a job, the welcome or a past job is in it, yielding to the room

@@ -4,8 +4,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { ToolType } from '../../../../state/editing/vocabulary';
-import type { BlockRef } from '../../../../state/selection';
-import { toolDeclares } from '../../../../tools/pointer/runtime';
+import type { BlockRef } from '../../../../state/selection/selection';
+import { toolDeclares } from '../../../../tools/pointer/manager';
 import type { ToolArming } from '../../../../state/editing/arming';
 import {
   resolvePress, resolveNavTap, cursorFactsFor, type PressFacts, type PressIntent, type PressPlan,
@@ -32,7 +32,7 @@ const facts = ({ tool = ToolType.Hand, ...over }: Partial<PressFacts> & { tool?:
     toolSelectHit: null,
     clickOnlyStroke: false,
     armedStrokes: false,
-    lookOnly: false,
+    lookOnly: false, walks: false, takesPointer: false,
     panDragHeld: false,
     multiSelectHeld: false,
     moveLatched: false,
@@ -498,9 +498,9 @@ describe('a mouse press held still arms the band', () => {
     expect(dragAfter(selected, timing.holdMs)).toEqual([{ kind: 'move-selection', anchorId: 'tree' }]);
   });
 
-  it('[EDIT-96] a placed blueprint, a placement just laid and a stand-in keep their drags', () => {
+  it('[EDIT-96] a placed blueprint and a stand-in keep their drags', () => {
     const group = { refs: [{ kind: 'object', id: 'tree' }] as BlockRef[], selected: false };
-    for (const over of [{ group }, { group: { ...group, selected: true }, selection: group.refs }, { inPlacement: true }, { lookOnly: true }]) {
+    for (const over of [{ group }, { group: { ...group, selected: true }, selection: group.refs }, { lookOnly: true }]) {
       expect(resolvePress(facts(over)).onHold ?? []).toEqual([]);
     }
   });
@@ -659,16 +659,5 @@ describe('a press on a placed blueprint in Blueprint mode', () => {
   it('with the multi-select key a press on a member still toggles that member alone', () => {
     const plan = resolvePress(facts({ hit: tree, multiSelectHeld: true, group: { refs: members, selected: false } }));
     expect(plan.down).toEqual([{ kind: 'toggle-select', block: { kind: 'object', id: 'tree' } }]);
-  });
-
-  it('drags the whole placement from any cell of its footprint, and a click there still selects the cell', () => {
-    const terrain: BlockRef = { kind: 'terrain', x: 7, y: 8 };
-    const mouse = resolvePress(facts({ inPlacement: true, selection: [terrain, { kind: 'terrain', x: 8, y: 8 }] }));
-    expect(mouse.down).toEqual([]);
-    expect(mouse.onDrag).toEqual([{ kind: 'move-placement' }]);
-    expect(mouse.onTap).toEqual([{ kind: 'select-on-release', select: { kind: 'select', block: terrain, pick: { x: 4, y: 5 } } }]);
-    const finger = resolvePress(facts({ inputMode: 'touch', inPlacement: true, selection: [terrain, { kind: 'terrain', x: 8, y: 8 }] }));
-    expect(finger.onDrag).toEqual([{ kind: 'move-placement' }]);
-    expect(finger.onTap).toEqual([{ kind: 'select', block: terrain, pick: { x: 4, y: 5 } }]);
   });
 });

@@ -15,7 +15,7 @@ import { createDefaultRegistry } from '../../rules/index';
 import { deleteGroup } from '../../tools/objects/group-actions';
 import { ObjectPlacerTool } from '../../tools/pointer/objects/object-placer';
 import { MacroTool } from '../../tools/pointer/macros/macro-tool';
-import { HEADLESS_OVERLAY, type HostedToolContext } from '../../tools/pointer/runtime/host';
+import { HEADLESS_OVERLAY, type HostedToolContext } from '../../tools/pointer/manager/host';
 import { makeState, makeExecutor } from '../_support/map-state';
 import { makeToolCtx, objectsByCatalog } from '../_support/tool-ctx';
 import { cell, point } from '../_support/grid';

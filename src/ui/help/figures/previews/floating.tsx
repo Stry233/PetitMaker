@@ -5,9 +5,9 @@
 import { PreviewFrame } from './PreviewFrame';
 import {
   ContextMenuFace, MenuHeader, objectMenuRows, terrainMenuRows,
-} from '../../../chrome/floating/ContextMenu';
+} from '../../../chrome/on-map/selection/ContextMenu';
 import { useTouchMode } from '../../../design/input-mode';
-import { getCatalogItem } from '../../../../state/catalog';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
 
 const noop = () => {};

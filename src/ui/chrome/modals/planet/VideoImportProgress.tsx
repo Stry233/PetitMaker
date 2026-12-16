@@ -5,23 +5,23 @@
  * is read it takes the picture's place, its landmark with it. The picture stands on the stage the
  * other planet pictures use.
  */
-import { useObservedSize } from '../../../primitives/use-observed-size';
+import { useObservedSize } from '../../../primitives/render/use-observed-size';
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { type MapTemplate } from '../../../../core/model/types';
 import { useT } from '../../../../i18n/context';
 import {
   SCAN_STAGES, scanPicturePainter, type ScanPictureLook, type ScanPreview, type ScanPreviewPainter, type ScanProgress, type ScanStage,
-} from '../../../../editor/session/planet-scan';
+} from '../../../../editor/planet/planet-scan';
 import { cssMotion, framerMotion, seconds } from '../../../design/motion';
 import { radii } from '../../../design/styles';
 import { roleFont } from '../../../design/text-weight';
 import { skin } from '../../../design/window-skin';
 import { ON_DARK } from '../../../design/tokens';
-import { CheckIcon } from '../../../primitives/line-glyphs';
+import { CheckIcon } from '../../../primitives/marks/line-glyphs';
 import { PlanetStill } from './PlanetStill';
-import { Spinner } from '../../../primitives/Spinner';
-import { stageOutline } from '../../../primitives/pan-zoom-stage';
+import { Spinner } from '../../../primitives/marks/Spinner';
+import { stageOutline } from '../../../primitives/media/pan-zoom-stage';
 import { SEA } from '../../../design/tokens';
 
 /** Each stage's copy key. */

@@ -6,7 +6,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { CommandExecutor } from '../../../core/commands/command-executor';
-import { __setCatalogItem } from '../../../state/catalog';
+import { __setCatalogItem } from '../../../state/catalog/catalog';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import type { GridState, PlacedObject } from '../../../core/model/types';
 import { makeState, setTerrain, makeExecutor } from '../../_support/map-state';

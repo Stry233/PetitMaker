@@ -5,9 +5,9 @@ import { RangeEncoder, RangeDecoder, TreeModel, encodeTree, decodeTree } from '.
 import { ByteWriter, ByteReader } from '../../../../io/share/codec/bytes';
 import { encodeMapPayload, decodeMapPayload } from '../../../../io/share/codec/payload';
 import { canonicalize, canonicalBytes } from '../../../../io/save/canonical';
-import { recordFootprints } from '../../../../io/save/footprints';
-import { __setCatalogItem, getCatalogItem } from '../../../../state/catalog';
-import { sha256 } from '../../../../core/base/sha256';
+import { recordFootprints } from '../../../../io/save/admission/footprints';
+import { __setCatalogItem, getCatalogItem } from '../../../../state/catalog/catalog';
+import { sha256 } from '../../../../platform/device/sha256';
 import { MAP_TEMPLATES } from '../../../../config/maps';
 import { makeState } from '../../../_support/map-state';
 import type { GridState } from '../../../../core/model/types';

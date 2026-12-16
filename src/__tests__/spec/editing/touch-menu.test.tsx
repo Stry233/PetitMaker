@@ -13,25 +13,29 @@ import { placeItem } from './_editing';
 import { I18nProvider, translate } from '../../../i18n/context';
 import { InputModeProvider } from '../../../ui/design/input-mode';
 import { Shell } from '../../../ui/shell/Shell';
-import { ContextMenu } from '../../../ui/chrome/floating/ContextMenu';
-import { HoldRing } from '../../../ui/chrome/floating/HoldRing';
+import { ContextMenu } from '../../../ui/chrome/on-map/selection/ContextMenu';
+import { HoldRing } from '../../../ui/chrome/on-map/pointer/HoldRing';
 import { TOUR_OFFERED, TOUR_SEEN_KEY } from '../../_support/tour';
 import { usePointerInteraction } from '../../../view/interaction/use-pointer-interaction';
 import { registerToolManager, setActiveView } from '../../../view/active-view';
 import { __resetCursorController } from '../../../view/interaction/cursor-controller';
 import { GESTURE_TIMING } from '../../../platform/input/gesture-timing';
-import { ToolManager, type ActiveView, type ToolOverlay } from '../../../tools/pointer/runtime';
+import type { ActiveView, ToolOverlay } from '../../../tools/pointer/runtime';
+import { ToolManager } from '../../../tools/pointer/manager';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
 import { installDeviceWiring } from '../../../editor/session/device-wiring';
 import { useEditorStore } from '../../../state/store';
-import { selectedObjectIds } from '../../../state/selection';
+import { selectedObjectIds } from '../../../state/selection/selection';
 import { armedItemOf } from '../../../state/editing/edit-mode';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { armedEditMode, resetStore, setStoreState } from '../../_support/store';
 import { headlessViewVerbs } from '../../_support/tool-manager';
 import type { InputMode } from '../../../platform/device/input-mode';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
+import { handWebSurfaces } from '../../_support/frame-surfaces';
+
+handWebSurfaces();
 
 vi.mock('../../../view/map2d/capture/thumbnail', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../view/map2d/capture/thumbnail')>()),

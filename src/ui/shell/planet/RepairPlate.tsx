@@ -6,8 +6,8 @@
 import { quantityParams, useLocale, useT } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import { skin } from '../../design/window-skin';
-import { ActionButton } from '../../primitives/ActionButton';
-import { CheckIcon } from '../../primitives/line-glyphs';
+import { ActionButton } from '../../primitives/controls/ActionButton';
+import { CheckIcon } from '../../primitives/marks/line-glyphs';
 import { MapPlate, plateButton, plateLabel } from './MapPlate';
 import { useRunCommand } from '../use-shell-commands';
 

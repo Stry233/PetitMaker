@@ -1,38 +1,39 @@
 /**
  * The share picture's export from the live map: the map check, the text check of the picture's own
  * words, the composition and its PNG, the responsibility notice, and the download or delivery. The
- * export window keeps its busy flags and the paint before heavy work, and passes the checks and the
- * notice in, since their state belongs to the window.
+ * window's run (`image-run.ts`) keeps the busy state and the paint before heavy work, and the window
+ * passes the checks and the notice in, since their state is shared with its preview.
  */
-import { runImageExport } from '../../io/export/run-image-export';
-import { prepareOwnImageReceipt } from '../../io/export/own-image-receipts';
+import { runImageExport } from '../../io/export/run/run-image-export';
+import { prepareOwnImageReceipt } from '../../io/storage/own-image-receipts';
 import { formatFooterDate } from '../../io/export/footer-template';
-import { deviceCanvasLimits } from '../../io/export/canvas-limits';
+import { deviceCanvasLimits } from '../../io/export/large/canvas-limits';
 import { downloadBlob, exportFileName } from '../../io/export/download';
 import { exportText } from '../../io/export/review-text';
 import { RESOLUTION_KEYS, type ExportOptions, type PictureChoices, type ResolutionKey } from '../../io/export/types';
-import { RESOLUTION_WIDTHS } from '../../io/export/compose';
+import { RESOLUTION_WIDTHS } from '../../io/export/layout/compose';
 import { pngSize } from '../../io/share';
 import { SUPPORTS_PICTURE_DOWNLOAD } from '../../platform/build/edition';
 import { DeliveryLimitError } from '../../platform/host/delivery-limit';
 import { showToast } from '../../platform/channels/toast-bus';
 import { translate } from '../../i18n/context';
-import { protectedImageNotes } from '../../state/notes-attribution';
+import { protectedImageNotes } from '../../state/map/notes-attribution';
 import { useEditorStore } from '../../state/store';
 import { host } from '../host/host';
 import { automaticExportReview, automaticTextReview } from '../review/edition-review';
 import { heldWords } from '../review/held-words';
 import type { MapReview } from '../review/map-review';
 import type { ReviewIssue, ReviewResult, TextPart } from '../review/text-review';
-import { shownPlanetName } from '../session/planet-names';
+import { shownPlanetName } from '../planet/planet-names';
 import type { MapNotes } from '../../core/model/types';
-import { brandInfo, loadBrandLockup, type HostMark } from './brand';
-import { pictureOptions } from './picture-words';
+import { brandInfo, loadBrandLockup, type HostMark } from '../../io/export/run/brand';
+import { pictureOptions } from '../../io/export/picture-words';
 import { footerTokenValues, selectedStylizedBase } from './preview';
 import { renderShareCodeAsset, shareCodeIssueKey, shareCodeKey, type ShareCodeAsset } from './share-code';
+import { pictureRange } from './picture-range';
 
 export { openingExportOptions, rememberExportOptions } from '../../io/export/options-store';
-export { withWords } from './picture-words';
+export { withWords } from '../../io/export/picture-words';
 
 /** The texts the check must approve before `options` reach a preview or an export: the title, the
  *  description and the footer as resolved from `footer`. */
@@ -67,6 +68,8 @@ interface ImageExportRequest {
   previewCode: ShareCodeAsset | null;
   /** The deployment's canonical origin for the maker's band. */
   site: string;
+  /** Whether the window offers the share range, so the picture is of the range it names. */
+  ranged?: boolean;
   /** The QR the deployment's host makes for the band at a size, in place of the site's. */
   mark?: (resolution: ResolutionKey) => Promise<HostMark | null>;
 }
@@ -110,7 +113,8 @@ function sizeThatFits(current: ResolutionKey, width: number, length: number, lim
   return smaller.reverse().find((key) => length * (RESOLUTION_WIDTHS[key] / width) ** 2 <= limit * FIT_HEADROOM) ?? null;
 }
 
-/** Exports the share picture of the live map, raising the result's notices. */
+/** Exports the share picture of the live map, or of the range Save and share names (`picture-range.ts`),
+ *  raising the result's notices. */
 export async function exportImage(request: ImageExportRequest, hooks: ImageExportHooks): Promise<ImageExportOutcome> {
   const { signal } = hooks;
   if (automaticExportReview) {
@@ -122,16 +126,20 @@ export async function exportImage(request: ImageExportRequest, hooks: ImageExpor
     if (signal.aborted) return { status: 'stopped' };
     const store = useEditorStore.getState();
     const executor = store.commandExecutor;
-    const state = store.gridState;
-    if (request.withoutText && state && protectedImageNotes(state)) return { status: 'stopped' };
-    if (!executor || !state) return { status: 'stopped' };
+    const live = store.gridState;
+    if (!executor || !live) return { status: 'stopped' };
+    const ranged = request.ranged ? pictureRange(live, store.shareRange) : { kind: 'whole' as const };
+    if (ranged.kind === 'invalid') return { status: 'stopped' };
+    // A range's picture, its words and its share code are all of the map holding only the range.
+    const state = ranged.kind === 'range' ? ranged.range.map : live;
+    if (request.withoutText && protectedImageNotes(state)) return { status: 'stopped' };
     const options = pictureOptions(state, request.options, request.withoutText ? null : undefined);
 
     const now = Date.now();
     // What this device's canvas can actually allocate: a composition past it is a blank image,
     // not a large one. Desktop's own ceiling is what the probe confirms there.
     const limits = deviceCanvasLimits();
-    const summary = executor.getProvenanceSummary();
+    const summary = (ranged.kind === 'range' ? ranged.range.summary : null) ?? executor.getProvenanceSummary();
     const footerTokens = footerTokenValues(state, options, store.locale, summary);
     const issue = await heldWords(exportReviewParts(options, footerTokens), hooks.checkText, hooks.reviewing);
     if (signal.aborted) return { status: 'stopped' };
@@ -143,7 +151,7 @@ export async function exportImage(request: ImageExportRequest, hooks: ImageExpor
     const { previewCode } = request;
     const createdAt = previewCode?.createdAt ?? new Date().toISOString();
     const result = await runImageExport(host, {
-      state, summary, options, limits,
+      state, summary, options, limits, range: ranged.kind === 'range' ? ranged.range.cells : null,
       stylized: selectedStylizedBase(translate('export.ai_tag')),
       shots: useEditorStore.getState().export3dShots,
       footerTokens,
@@ -179,7 +187,7 @@ export async function exportImage(request: ImageExportRequest, hooks: ImageExpor
     }
     if (signal.aborted) return { status: 'stopped' };
     rememberOwnImage();
-    useEditorStore.getState().markExported();   // this map has now left the browser
+    if (ranged.kind === 'whole') useEditorStore.getState().markExported();   // this map has now left the browser; a range is not all of it
     if (result.codeTooSmall) showToast(translate('export.code_too_small'), 'info');
     if (result.codeFailed) showToast(translate(shareCodeIssueKey(state)), 'info');
     showToast(translate(result.codeNotice ?? (result.carriesCode ? 'toast.exported_embedded' : 'toast.exported_image')), 'info');

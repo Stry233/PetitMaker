@@ -21,7 +21,7 @@ import { makeRng } from '../../../core/base/rng';
 import type { Rect } from '../../../core/grid/rect';
 import type { PlacementAnalysis } from '../../placement/analysis';
 import type { SpeciesPicker } from './nature';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { plantSpecies, type HabitatResponse, type HabitatWants } from '../../../config/catalog/plant-species';
 
 /** How far from water a cell is still damp ground, in cells. Past it the shoreline is not a

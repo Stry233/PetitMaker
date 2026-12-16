@@ -4,7 +4,7 @@ import { ToolType } from '../../../state/editing/vocabulary';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';
 import type { Tool } from '../runtime/types';
 import { onBuildableGround, type MacroToolContext } from './tool-context';
-import { MACROS, macroIdOf, type MacroId } from '../../macros/run';
+import { MACROS, macroIdOf, type MacroId } from '../../macros/registry';
 import { SmartDrag } from './drag-tool';
 import { MountainSpray } from './spray-tool';
 import { PlantingSpray } from './planting-spray';

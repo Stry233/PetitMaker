@@ -1,21 +1,18 @@
 /*
- * A way in and a destination, and the walk between them. A way in is a hole in the maze's outer
- * wall; a destination is a place inside the maze must lead to (the plaza, or any cell pointed at).
- * The kind is read from where an end is dropped and never selected: on or outside the border ring it
- * is a hole, anywhere else it snaps to the nearest walkable cell as a destination. There is no
- * control for this and there must not be one.
+ * The maze's two ends. The entrance and the exit keep their roles wherever
+ * they stand; where an end stands is read from the drop. A drop on a corridor stays there. A drop on
+ * ground the maze did not lay, or on its outer wall, takes the nearest door on the maze's real edge,
+ * which is where its laid cells meet ground it did not lay (a coast curves inside the maze's
+ * rectangle, so the rectangle's ring is not that edge). A door is a corridor already open onto that
+ * ground, or a wall cell with a corridor behind it, which a run cuts. Any other drop snaps to the
+ * nearest corridor.
  *
- * The generator asks these questions of the lattice it carved and the interface of the map the run
- * left, both through a `MazeField` (a rectangle and a "can a walker stand here" predicate), so the
- * answers cannot differ.
- *
- * Two holes in a simply-connected shape open onto the same outside, so no wall separates two outside
- * ends (`maze-generator.test.ts`). With an end inside, the carve's spanning tree makes the route
- * unique for free.
+ * The generator asks these questions of the lattice it carved and the editor of the room lattice
+ * every carve opens (`maze-generator.ts:latticeField`), both through a `MazeField`, so one
+ * implementation answers both.
  */
 import type { MacroCoord } from '../../../core/model/types';
 import { NEIGHBORS4 } from '../../../core/grid/directions';
-import { labelComponents } from '../../../core/grid/cell-sets';
 
 /** What an end turned out to be. */
 type EndKind = 'hole' | 'target';
@@ -25,11 +22,14 @@ export interface MazeEnd {
   kind: EndKind;
 }
 
-/** The rectangle a maze fills, and what a walker can stand on inside it. */
+/** The rectangle a maze fills, the cells it lays and what a walker can stand on among them. */
 export interface MazeField {
   origin: MacroCoord;
   dims: { mazeW: number; mazeH: number };
-  /** Map coordinates, so a caller with a lattice converts and a caller with a map does not. */
+  /** The cell belongs to the maze: in its rectangle, on ground it builds on. Map coordinates. */
+  laid(x: number, y: number): boolean;
+  /** A corridor cell; every walkable cell is laid. Map coordinates, so a caller with a lattice
+   *  converts and a caller with a map does not. */
   walkable(x: number, y: number): boolean;
 }
 
@@ -39,59 +39,44 @@ function inField(field: MazeField, x: number, y: number): boolean {
   return x >= o.x && x < o.x + d.mazeW && y >= o.y && y < o.y + d.mazeH;
 }
 
-/** On the rectangle's outer ring, which is the wall a hole is cut in — or outside it altogether,
- *  which is somebody reaching in from the shore and means the same thing. */
-export function onRing(field: MazeField, x: number, y: number): boolean {
-  const { origin: o, dims: d } = field;
-  if (!inField(field, x, y)) return true;
-  return x === o.x || y === o.y || x === o.x + d.mazeW - 1 || y === o.y + d.mazeH - 1;
+/** A laid cell beside ground the maze did not lay, or a cell off the maze altogether. */
+function onEdge(field: MazeField, x: number, y: number): boolean {
+  if (!field.laid(x, y)) return true;
+  return NEIGHBORS4.some(([dx, dy]) => !field.laid(x + dx!, y + dy!));
 }
 
-/**
- * The corridor a hole in this ring cell would open onto, or null where the wall behind it is solid.
- *
- * By the edge the cell stands on, never "the first walkable neighbour": once a hole has been cut,
- * the cell beside it on the ring is walkable, so a naive scan can step sideways along the wall and
- * measure a walk from the wrong place. That is worth a cell or two, which is the whole margin
- * between the longest walk and the second longest.
- */
-function insideOf(field: MazeField, gate: MacroCoord): MacroCoord | null {
-  const { origin: o, dims: d } = field;
-  const inward: MacroCoord[] = [];
-  if (gate.x === o.x) inward.push({ x: gate.x + 1, y: gate.y });
-  if (gate.x === o.x + d.mazeW - 1) inward.push({ x: gate.x - 1, y: gate.y });
-  if (gate.y === o.y) inward.push({ x: gate.x, y: gate.y + 1 });
-  if (gate.y === o.y + d.mazeH - 1) inward.push({ x: gate.x, y: gate.y - 1 });
-  return inward.find((c) => inField(field, c.x, c.y) && field.walkable(c.x, c.y)) ?? null;
+/** The corridor a wall cell would open onto if cut: the one opposite ground the maze did not lay,
+ *  never a corridor along the wall, which would measure the walk from beside the door. */
+function behindWall(field: MazeField, gate: MacroCoord): MacroCoord | null {
+  for (const [dx, dy] of NEIGHBORS4) {
+    if (field.laid(gate.x + dx!, gate.y + dy!)) continue;
+    const inside = { x: gate.x - dx!, y: gate.y - dy! };
+    if (field.walkable(inside.x, inside.y)) return inside;
+  }
+  return null;
 }
 
-/** Every ring cell that has a corridor immediately inside it: the places a hole can be cut. */
-function gateSites(field: MazeField): { gate: MacroCoord; inside: MacroCoord }[] {
+/** Every door on the maze's edge, in raster order: a corridor touching ground the maze did not lay,
+ *  or a wall cell with such ground on one side and a corridor opposite. */
+function edgeSites(field: MazeField): { gate: MacroCoord; inside: MacroCoord }[] {
   const { origin: o, dims: d } = field;
   const out: { gate: MacroCoord; inside: MacroCoord }[] = [];
-  const consider = (gate: MacroCoord): void => {
-    const inside = insideOf(field, gate);
-    if (inside) out.push({ gate, inside });
-  };
-  for (let x = o.x + 1; x < o.x + d.mazeW - 1; x++) {
-    consider({ x, y: o.y });
-    consider({ x, y: o.y + d.mazeH - 1 });
-  }
-  for (let y = o.y + 1; y < o.y + d.mazeH - 1; y++) {
-    consider({ x: o.x, y });
-    consider({ x: o.x + d.mazeW - 1, y });
+  for (let y = o.y; y < o.y + d.mazeH; y++) {
+    for (let x = o.x; x < o.x + d.mazeW; x++) {
+      if (!field.laid(x, y) || !onEdge(field, x, y)) continue;
+      const gate = { x, y };
+      const inside = field.walkable(x, y) ? gate : behindWall(field, gate);
+      if (inside) out.push({ gate, inside });
+    }
   }
   return out;
 }
 
 /**
  * Distances in cells from `from` over the field's own walkable cells, `from` counted as 1, as a flat
- * array over the field's rectangle: -1 for a cell no walk reaches.
- *
- * Flat rather than a map of string keys, because the default runs one of these per way in and a
- * whole-planet maze offers a few hundred of them over ten thousand cells. Keyed by string that is
- * seconds; indexed by row it is milliseconds, and it is what lets the default be the true longest
- * walk rather than a heuristic that lands a cell short.
+ * array over the field's rectangle: -1 for a cell no walk reaches. The default pair runs one sweep
+ * per way in, a few hundred over ten thousand cells on a whole planet, so the array is indexed by
+ * row and never keyed by string.
  */
 function sweep(field: MazeField, from: MacroCoord): Int32Array {
   const { origin: o, dims: d } = field;
@@ -118,59 +103,15 @@ function slot(field: MazeField, c: MacroCoord): number {
   return (c.y - field.origin.y) * field.dims.mazeW + (c.x - field.origin.x);
 }
 
-/**
- * The one route between two ends, cell by cell, or null where there is none.
- *
- * A recursive backtracker carves a spanning tree, so between any two corridors there is exactly one
- * path and it does not have to be searched for: sweep from one end and walk down the distance
- * field from the other. Every step has exactly one neighbour one closer, which is the tree saying
- * so.
- *
- * A hole is not walkable until it is cut, so an end that is one contributes the corridor it opens
- * onto plus itself, so the route's length is the walk's cell count, both ends included.
- */
-export function routeBetween(field: MazeField, a: MazeEnd, b: MazeEnd): MacroCoord[] | null {
-  const step = (end: MazeEnd): MacroCoord | null => (
-    end.kind === 'target' ? end.cell : insideOf(field, end.cell)
-  );
-  const from = step(a);
-  const to = step(b);
-  if (!from || !to) return null;
-
-  const dist = sweep(field, from);
-  const at = (c: MacroCoord): number => slot(field, c);
-  if (dist[at(to)]! < 0) return null;
-
-  const out: MacroCoord[] = [];
-  if (b.kind === 'hole') out.push(b.cell);
-  let here = to;
-  out.push(here);
-  while (dist[at(here)]! > 1) {
-    const want = dist[at(here)]! - 1;
-    let next: MacroCoord | null = null;
-    for (const [dx, dy] of NEIGHBORS4) {
-      const x = here.x + dx!;
-      const y = here.y + dy!;
-      if (!inField(field, x, y) || !field.walkable(x, y)) continue;
-      if (dist[slot(field, { x, y })] === want) { next = { x, y }; break; }
-    }
-    if (!next) return null;
-    out.push(next);
-    here = next;
-  }
-  if (a.kind === 'hole') out.push(a.cell);
-  return out;
-}
-
-/** The walkable cell nearest a coordinate (optionally only cells `within` allows), by distance out
- *  from it over the whole field. Null where the maze holds no such cell at all. */
-function nearestWalkable(field: MazeField, to: MacroCoord, within?: (cell: MacroCoord) => boolean): MacroCoord | null {
+/** The walkable cell nearest a coordinate, by distance out from it over the whole field, the first
+ *  in raster order on a tie. Null where the maze holds no corridor at all. */
+function nearestWalkable(field: MazeField, to: MacroCoord): MacroCoord | null {
   let best: MacroCoord | null = null;
   let bestD = Infinity;
   const { origin: o, dims: d } = field;
   for (let y = o.y; y < o.y + d.mazeH; y++) {
     for (let x = o.x; x < o.x + d.mazeW; x++) {
-      if (!field.walkable(x, y) || (within && !within({ x, y }))) continue;
+      if (!field.walkable(x, y)) continue;
       const dist = Math.abs(x - to.x) + Math.abs(y - to.y);
       if (dist < bestD) { bestD = dist; best = { x, y }; }
     }
@@ -178,49 +119,28 @@ function nearestWalkable(field: MazeField, to: MacroCoord, within?: (cell: Macro
   return best;
 }
 
-/**
- * The maze's mainland: the largest connected patch of walkable cells, as a membership test.
- *
- * A maze's rectangle is the bounding box of the free grass, and on a real map that box also
- * covers sea, sand and the square — so the walkable cells are not one graph but several, and two
- * ends snapped blindly to their nearest cells could land in pockets no corridor joins. Snapping
- * Both ends into the mainland is what makes the walk between them exist by construction: the carve
- * is a spanning tree, so within one component every pair of cells is joined.
- */
-export function mainland(field: MazeField): (cell: MacroCoord) => boolean {
-  const { origin: o, dims: d } = field;
-  const walk = new Uint8Array(d.mazeW * d.mazeH);
-  for (let y = 0; y < d.mazeH; y++) {
-    for (let x = 0; x < d.mazeW; x++) if (field.walkable(o.x + x, o.y + y)) walk[y * d.mazeW + x] = 1;
-  }
-  const { labels, sizes } = labelComponents(walk, d.mazeW, d.mazeH);
-  // The first largest in raster order, so a tie goes to the component met first.
-  let best = -1;
-  for (let k = 1; k < sizes.length; k++) if (best < 0 || sizes[k]! > sizes[best]!) best = k;
-  return (cell) => inField(field, cell.x, cell.y) && labels[slot(field, cell)] === best;
+/** A door as an end: a hole where it is a wall cell to cut, a target where it is open already. */
+function door(field: MazeField, gate: MacroCoord): MazeEnd {
+  return { cell: gate, kind: field.walkable(gate.x, gate.y) ? 'target' : 'hole' };
 }
 
 /**
- * What a coordinate becomes when it is dropped: the kind is the drop's, and the cell is snapped to
- * something the kind can actually be.
- *
- * A ring drop snaps to the nearest place a hole can be cut, since not every ring cell has a corridor
- * behind it; anything else snaps to the nearest walkable cell. `within` confines the snap — the
- * generator passes the mainland, so a pair of asked-for ends always shares one component and the
- * walk between them always exists. Null where the maze offers nothing the kind can be.
+ * Where an end dropped at a coordinate stands. A corridor keeps it; ground the maze did not lay and
+ * the outer wall send it to the nearest door, a hole where that door is a wall cell; anywhere else it
+ * snaps to the nearest corridor. A cell this returns returns itself. Null where the maze has nowhere.
  */
-export function resolveEnd(field: MazeField, dropped: MacroCoord, within?: (cell: MacroCoord) => boolean): MazeEnd | null {
-  if (onRing(field, dropped.x, dropped.y)) {
+export function resolveEnd(field: MazeField, dropped: MacroCoord): MazeEnd | null {
+  if (field.walkable(dropped.x, dropped.y)) return { cell: dropped, kind: 'target' };
+  if (onEdge(field, dropped.x, dropped.y)) {
     let best: MacroCoord | null = null;
     let bestD = Infinity;
-    for (const site of gateSites(field)) {
-      if (within && !within(site.inside)) continue;
-      const dist = Math.abs(site.gate.x - dropped.x) + Math.abs(site.gate.y - dropped.y);
-      if (dist < bestD) { bestD = dist; best = site.gate; }
+    for (const { gate } of edgeSites(field)) {
+      const dist = Math.abs(gate.x - dropped.x) + Math.abs(gate.y - dropped.y);
+      if (dist < bestD) { bestD = dist; best = gate; }
     }
-    return best ? { cell: best, kind: 'hole' } : null;
+    return best ? door(field, best) : null;
   }
-  const inside = nearestWalkable(field, dropped, within);
+  const inside = nearestWalkable(field, dropped);
   return inside ? { cell: inside, kind: 'target' } : null;
 }
 
@@ -228,14 +148,13 @@ export function resolveEnd(field: MazeField, dropped: MacroCoord, within?: (cell
  * Where the two ends start: in from the edge, out at the destination. The plaza is the default
  * destination; the caller says which walkable cells count as it (for the plaza, a corridor touching
  * its edge, since the square is unbuildable), and the entrance is the way in with the longest walk to
- * it. With no destination it falls back to the true longest edge-to-edge walk: a sweep from every
- * way in costs milliseconds, and the two-sweep approximation lands a cell short.
+ * it. With no destination it is the longest edge-to-edge walk, by a sweep from every way in.
  */
 export function defaultEnds(field: MazeField, isDestination?: (cell: MacroCoord) => boolean): {
   entrance: MazeEnd | null;
   exit: MazeEnd | null;
 } {
-  const sites = gateSites(field);
+  const sites = edgeSites(field);
   if (sites.length === 0) return { entrance: null, exit: null };
 
   const targets = isDestination ? walkableCells(field).filter(isDestination) : [];
@@ -264,7 +183,7 @@ export function defaultEnds(field: MazeField, isDestination?: (cell: MacroCoord)
     }
     if (bestD >= 0) {
       const { cell } = reachFrom(entrance, targets, 'near');
-      if (cell) return { entrance: { cell: entrance.gate, kind: 'hole' }, exit: { cell, kind: 'target' } };
+      if (cell) return { entrance: door(field, entrance.gate), exit: { cell, kind: 'target' } };
     }
   }
 
@@ -277,8 +196,8 @@ export function defaultEnds(field: MazeField, isDestination?: (cell: MacroCoord)
     pair = { entrance: site, exit: far, walk: dist };
   }
   return {
-    entrance: { cell: pair.entrance.gate, kind: 'hole' },
-    exit: { cell: pair.exit.gate, kind: 'hole' },
+    entrance: door(field, pair.entrance.gate),
+    exit: door(field, pair.exit.gate),
   };
 }
 

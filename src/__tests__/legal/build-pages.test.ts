@@ -167,6 +167,10 @@ describe('securityTxt', () => {
   });
 });
 
+/** Every file under `dir`, relative to it with forward slashes, sorted. */
+const listFiles = (dir: string, at = ''): string[] => readdirSync(join(dir, at), { withFileTypes: true })
+  .flatMap((entry) => (entry.isDirectory() ? listFiles(dir, `${at}${entry.name}/`) : [`${at}${entry.name}`])).sort();
+
 describe('writeAll', () => {
   let dir: string;
 
@@ -206,12 +210,19 @@ describe('writeAll', () => {
     }
   });
 
-  it('copies licenses/ through', () => {
-    const cfg = fixtureCfg();
-    writeAll(dir, cfg, 'dev', new Date('2026-07-15T00:00:00.000Z'));
-    expect(existsSync(join(dir, 'licenses'))).toBe(true);
-    const copied = readdirSync(join(dir, 'licenses'));
-    expect(copied.length).toBeGreaterThan(0);
+  it('copies licenses/ through in full, under a path that is not ASCII', () => {
+    // Node's native recursive copy aborts the process on Windows under such a path.
+    const named = mkdtempSync(join(tmpdir(), '星布谷地-'));
+    try {
+      writeAll(named, fixtureCfg(), 'dev', new Date('2026-07-15T00:00:00.000Z'));
+      const source = join(process.cwd(), 'licenses');
+      const files = listFiles(source);
+      expect(files.length).toBeGreaterThan(0);
+      expect(listFiles(join(named, 'licenses'))).toEqual(files);
+      for (const file of files) expect(readFileSync(join(named, 'licenses', file)).equals(readFileSync(join(source, file))), file).toBe(true);
+    } finally {
+      rmSync(named, { recursive: true, force: true });
+    }
   });
 
   it('release mode throws when cfg is invalid (validateLegalConfig problems)', () => {

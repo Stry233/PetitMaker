@@ -1,11 +1,10 @@
 /** Stateless Responses transport for OpenAI models whose tools require this protocol. */
 import type OpenAI from 'openai';
-import type { ProviderMessage } from '../core/loop/project-messages';
 import type { FinalToolCall, StreamEvent } from '../core/types';
 import { parseArgs } from '../core/json';
 import { PROVIDER_SILENCE } from '../core/errors';
 import { streamFailureEvent } from './http-failure';
-import type { AdapterRequest } from '../core/adapter';
+import type { AdapterRequest, ProviderMessage } from '../core/adapter';
 import { fnv1a } from '../../core/base/hash';
 
 type Input = OpenAI.Responses.ResponseInput;

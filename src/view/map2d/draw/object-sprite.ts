@@ -9,8 +9,8 @@
 import type { PlacedObject } from '../../../core/model/types';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
 import { iconArt, type IconArt } from '../../../assets/icon-urls';
-import { isBridge, isRamp, isSurfacePrint, isYoungPlant } from '../../../core/model/traits';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
+import { isBridge, isRamp, isSurfacePrint, isYoungPlant } from '../../../core/model/catalog/traits';
+import { getPlacedObjectSize } from '../../../state/objects/object-geometry';
 import { isQuarterTurn } from '../../../core/grid/footprint';
 import { TILE_SIZE } from '../geometry/world';
 

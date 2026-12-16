@@ -2,7 +2,7 @@
  * Garden grammar: what a smart-planting press is beside decides what it lays. Open ground gets the
  * wild stand (`patch.ts` over `habitat.ts`); ground with something built on it gets a designed
  * composition, a bed round a house or a border along a path. The press reads its disc through
- * `state/object-index`, and one grammar wins per press: building, then road, then wild.
+ * `state/objects/object-index`, and one grammar wins per press: building, then road, then wild.
  *
  * A composition does not grow: a hold lays it again and the placement rules refuse it cell by cell,
  * so every burst after the first is a no-op. Species are the site's own (`dominantSpecies`, asked
@@ -15,10 +15,10 @@
 import { cellKey, cellsBounds, type Rect, mapGrid } from '../../../core/grid/rect';
 import { fnv1a32 } from '../../../core/base/hash';
 import type { GridState, MacroCoord, PlacedObject } from '../../../core/model/types';
-import type { CategoryRole } from '../../../core/model/traits';
-import { getPlaceableByRole, itemRole } from '../../../state/catalog';
-import { hasGate, objectRect } from '../../../state/object-geometry';
-import { entriesNear, getObjectIndex } from '../../../state/object-index';
+import type { CategoryRole } from '../../../core/model/catalog/traits';
+import { getPlaceableByRole, itemRole } from '../../../state/catalog/catalog';
+import { hasGate, objectRect } from '../../../state/objects/object-geometry';
+import { entriesNear, getObjectIndex } from '../../../state/objects/object-index';
 import { analyzeTerrain } from '../../placement/analysis';
 import { buildingGate, forEachFootprintCell, makeCtx, tryDecorate, type PlaceCtx } from '../../placement/object';
 import type { MacroContext } from '../context';

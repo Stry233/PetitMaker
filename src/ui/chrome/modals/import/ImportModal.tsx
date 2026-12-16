@@ -9,10 +9,10 @@ import { ImportRedirect } from './ImportRedirect';
 import { useImportFlow, type ImportRouting } from './use-import-flow';
 import { useHandedImport } from './use-handed-import';
 import { useWindow, type WindowProps } from '../use-window';
-import { ModalShell } from '../../../primitives/ModalShell';
+import { ModalShell } from '../../../primitives/window/ModalShell';
 import { ImportDropZone, IMPORT_CARD_WIDTH, type ImportDropZoneProps } from './ImportDropZone';
-import { WindowBody, WindowHeader, windowFrame } from '../../../primitives/Window';
-import { useFilePick } from '../../../primitives/use-file-pick';
+import { WindowBody, WindowHeader, windowFrame } from '../../../primitives/window/Window';
+import { useFilePick } from '../../../primitives/controls/use-file-pick';
 
 /** The Import window's body: its title over the shared drop zone. Exported for the Help Center's
  *  import figure, which poses the same body inside the modal's own card. */

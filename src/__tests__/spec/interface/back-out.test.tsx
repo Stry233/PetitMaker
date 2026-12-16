@@ -17,11 +17,11 @@ import { useKeybinds } from '../../../state/keymap/store';
 import { I18nProvider } from '../../../i18n/context';
 import { PanelShell } from '../../../ui/agent/PanelShell';
 import { ExpandedField } from '../../../ui/agent/foot/ExpandedField';
-import { ModalShell } from '../../../ui/primitives/ModalShell';
-import { AnchoredConfirm } from '../../../ui/primitives/AnchoredConfirm';
+import { ModalShell } from '../../../ui/primitives/window/ModalShell';
+import { AnchoredConfirm } from '../../../ui/primitives/window/AnchoredConfirm';
 import { useEditorShortcuts } from '../../../ui/shell/use-editor-shortcuts';
-import { ShelfSearchField } from '../../../ui/shell/bars/objects/ShelfSearchField';
-import { AwayOwner } from '../../../ui/primitives/away';
+import { ShelfSearchField } from '../../../ui/shell/bars/shelf/ShelfSearchField';
+import { AwayOwner } from '../../../ui/primitives/surface/away';
 import { useContextHelp } from '../../../ui/help/use-context-help';
 import { Shell } from '../../../ui/shell/Shell';
 import { enterBack, leaveBack, type BackEntry } from '../../../platform/input/back-stack';
@@ -39,8 +39,11 @@ import { toggleAgentRegion } from '../../../editor/editing/region-brush';
 import { __setBlueprintLibrary, beginBlueprintFrame, unfoldBlueprintLibrary } from '../../../editor/editing/blueprint';
 import { createBlueprintLibrary, memoryBlueprintBackend } from '../../../io/storage/blueprint-library';
 import { runs } from '../../_support/property';
-import type { BlockRef } from '../../../state/selection';
+import type { BlockRef } from '../../../state/selection/selection';
 import type { PlacedObject } from '../../../core/model/types';
+import { handWebSurfaces } from '../../_support/frame-surfaces';
+
+handWebSurfaces();
 
 const TREE = 'tree-apple';
 const STALL = 'other-medium-trading-rack';

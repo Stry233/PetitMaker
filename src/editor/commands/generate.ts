@@ -1,11 +1,12 @@
 /**
- * The commands over the generate shelf's batch: landing one of its cards on the map and clearing
- * what the last run generated. Each calls the verb the shelf's control calls, so a card lands as the
- * one undo step a press makes and says on the shelf what a press says.
+ * The commands over the generate shelf's batch: landing one of its cards on the map, moving an end
+ * of its maze and clearing what the last run generated. Each calls the verb the shelf's control
+ * calls, so a card lands as the one undo step a press makes and says on the shelf what a press says.
  */
 import { CANDIDATES } from '../../tools/generation/facts';
-import { clearLastRun, landCard, type CardLanding, type RunClearing } from '../editing/generate-batch';
-import { type Command, refuse, NO_MAP } from './types';
+import { MAZE_END_CELLS, clearLastRun, dropMazeEnd, landCard, type CardLanding, type EndDrop, type RunClearing } from '../editing/generate/batch';
+import type { MazeEndId } from '../editing/maze-ends';
+import { type Command, type CommandArg, refuse, NO_MAP } from './types';
 
 
 /** Why a card's run did not land, for each way it does not. */
@@ -23,6 +24,18 @@ const NOT_CLEARED: Readonly<Record<Exclude<RunClearing, 'cleared'>, string>> = {
   'no-map': NO_MAP,
 };
 
+/** The maze's ends, as the command names them. */
+const MAZE_ENDS: readonly MazeEndId[] = ['entrance', 'exit'];
+
+/** Why a dropped end stayed where it was, for each way it does. */
+const NOT_MOVED: Readonly<Record<Exclude<EndDrop['drop'], 'relaid' | 'moved'>, string>> = {
+  closed: 'Generate is not open, so no maze ends are on show.',
+  unset: 'Set ends is off or the shelf is not at Maze, so the maze has no ends to move.',
+  nowhere: 'Nothing there can take an end; the ends are as they were.',
+};
+
+const endCell = (name: 'x' | 'y', description: string): CommandArg => ({ name, kind: 'number', integer: true, ...MAZE_END_CELLS, description });
+
 export const GENERATE_COMMANDS: readonly Command[] = [
   {
     id: 'generate.land', effect: 'change', target: 'map', labelKey: 'menu.generate',
@@ -34,6 +47,22 @@ export const GENERATE_COMMANDS: readonly Command[] = [
     async invoke({ card }) {
       const landing = await landCard(Number(card));
       return landing === 'landed' ? `Card ${Number(card)} was generated onto the map as one undo step.` : refuse(NOT_LANDED[landing]);
+    },
+  },
+  {
+    id: 'generate.maze_end', effect: 'change', target: 'map', labelKey: 'generate.ends',
+    description: 'Moves the entrance or the exit of Generate\'s maze to a terrain cell while Set ends is on, as dropping its mark there does: on a corridor the end stays, elsewhere it takes the nearest corridor a person can stand on or the nearest door on the maze\'s edge, and a maze run standing on the map is laid again with the new pair as one undo step, its walls kept.',
+    args: [
+      { name: 'end', kind: 'enum', values: MAZE_ENDS, labels: { entrance: 'generate.gate_in', exit: 'generate.gate_out' }, description: 'Which end to move.' },
+      endCell('x', 'The terrain cell\'s column; it may lie off the map.'), endCell('y', 'The terrain cell\'s row; it may lie off the map.'),
+    ],
+    invoke({ end, x, y }) {
+      const dropped = dropMazeEnd(end as MazeEndId, { x: Number(x), y: Number(y) });
+      if (dropped.drop !== 'relaid' && dropped.drop !== 'moved') return refuse(NOT_MOVED[dropped.drop]);
+      const at = `The ${String(end)} stands on (${dropped.cell.x}, ${dropped.cell.y})`;
+      return dropped.drop === 'relaid'
+        ? `${at}; the maze on the map is being laid again with it as one undo step.`
+        : `${at}; no maze run stands on the map to lay again, so the next card generated opens there.`;
     },
   },
   {

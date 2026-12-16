@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
 import { spec } from '../../_support/spec';
-import { IconImage } from '../../../ui/primitives/IconImage';
+import { IconImage } from '../../../ui/primitives/media/IconImage';
 import type { IconArt } from '../../../assets/icon-urls';
 import { retryHeldImages } from '../../../platform/async/art-retry';
 

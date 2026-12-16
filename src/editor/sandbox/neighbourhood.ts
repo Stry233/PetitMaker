@@ -10,18 +10,18 @@
  */
 import { DOOR } from '../../core/game/profile';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
-import { findTrait } from '../../core/model/traits';
-import { getCatalogItem } from '../../state/catalog';
-import { hasGate, objectRect } from '../../state/object-geometry';
+import { findTrait } from '../../core/model/catalog/traits';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { hasGate, objectRect } from '../../state/objects/object-geometry';
 import { footprintCells } from '../../core/grid/footprint';
 import { rectGap, type Rect } from '../../core/grid/rect';
-import { baseTerrainAt, createGridState } from '../../core/model/template';
+import { baseTerrainAt, createGridState } from '../../core/model/planet/template';
 import { cloneGridState } from '../../core/model/grid-model';
 import type { EditContext } from '../../core/commands/edit-context';
 import type { GridState, MacroCoord, TerrainType } from '../../core/model/types';
 import { getMapTemplate } from '../../config/maps';
 import { createDefaultRegistry } from '../../rules/index';
-import { widestExclusion } from '../../rules/placement';
+import { widestExclusion } from '../../rules/placement/spacing';
 import { detachedContext, paint } from '../../tools/macros';
 import { generateDesigned } from '../../tools/generation/designer';
 import { clearGenerated } from '../operations/generate';

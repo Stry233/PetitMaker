@@ -7,67 +7,16 @@
  * the terrain cell holding its centre (the selection ring then marks that whole cell). The overlay draws the returned rect; null means
  * no preview (wrong mode, off the map, or region selection active). A selected target
  * previews too, so the pointer always shows what it is over.
- *
- * Also home to `pointerTarget` (what a press lands on: the one answer the hover preview, the press,
- * the right-tap and the cursor share) and `isDraggableObject` (whether that object can be picked up).
+ * The target is `press/pointer-target.ts:pointerTarget`'s, the answer the press reads too.
  */
-import type { GridState, MacroCoord, PlacedObject } from '../../core/model/types';
-import { getCatalogItem } from '../../state/catalog';
-import { isRug } from '../../core/model/traits';
-import { getPlacedObjectSize } from '../../state/object-geometry';
-import { getObjectIndex, objectAtPoint } from '../../state/object-index';
-import type { BlockRef } from '../../state/selection';
-import { GRIDS, PLACEMENT_GRID, TERRAIN_GRID } from '../../core/game/profile';
-import { gridCell, mapPoint, type GridCell, type GridId, type MapPoint } from '../../core/grid/grids';
-import { anchorCell } from './press/press-plan';
-import { cellAtPoint, halfPoint } from '../../core/grid/pointer';
-import { getCell } from '../../core/model/grid-model';
+import type { GridState, MacroCoord } from '../../core/model/types';
+import { getPlacedObjectSize } from '../../state/objects/object-geometry';
+import { GRIDS, PLACEMENT_GRID } from '../../core/game/profile';
+import type { GridId } from '../../core/grid/grids';
+import type { PointerTarget } from './press/pointer-target';
 import type { Rect } from '../../core/grid/rect';
-import { groupUnder, type GroupProbe } from '../../state/placed-groups';
+import { groupUnder, type GroupProbe } from '../../state/selection/placed-groups';
 import type { HoverBody } from '../../tools/pointer/runtime';
-
-/** What a press with nothing armed lands on at a map point. */
-export interface PointerTarget {
-  /** The object under the pointer: the view's mesh-precise pick when it landed on one (a tree's
-   *  canopy picks the tree) other than a rug, else the object whose footprint holds the point, which
-   *  answers a rug only where nothing stands on it there. */
-  hit: PlacedObject | null;
-  /** The half-cell lattice point nearest the pointer: the centre of the 1×1 box that slides under
-   *  the pointer in half-cell steps over ground. */
-  centre: MacroCoord;
-  /** The terrain cell holding `centre`, the one the box overlaps most: what a press selects where it
-   *  hits no object. Terrain selections name terrain cells, so this is read on the terrain grid. */
-  terrain: GridCell<typeof TERRAIN_GRID>;
-  /** The placement cell under the pointer when the press hits no object and `terrain` is open
-   *  ground on the map, no mountain or water: a press there picks this cell instead of selecting
-   *  terrain. Null elsewhere, and on a map that limits presses (`GridState.unsettled`). */
-  pick: GridCell<typeof PLACEMENT_GRID> | null;
-}
-
-const onMap = (gs: GridState, c: MacroCoord): boolean => c.x >= 0 && c.y >= 0 && c.x < gs.template.width && c.y < gs.template.height;
-
-/** The placement cell a press with nothing hit picks at `point`, or null where the terrain cell it
- *  would select is off the map or holds mountain or water. */
-function pickAt(gs: GridState, point: MapPoint, terrain: MacroCoord): GridCell<typeof PLACEMENT_GRID> | null {
-  if (gs.unsettled || !onMap(gs, terrain) || getCell(gs.cells, terrain.x, terrain.y)?.terrain) return null;
-  return gridCell(PLACEMENT_GRID, anchorCell(cellAtPoint(point, PLACEMENT_GRID)));
-}
-
-/** What a press with nothing armed lands on at `point`; `shown` passes what stands on a shown floor
- *  (`state/selection.ts:shownOn`), so an object on a hidden one is never hit. */
-export function pointerTarget(gs: GridState, point: MapPoint, meshHitId?: string, shown?: (ref: BlockRef) => boolean): PointerTarget {
-  const admits = shown && ((obj: PlacedObject) => shown({ kind: 'object', id: obj.id }));
-  const mesh = meshHitId && (!gs.unsettled || gs.unsettled.has(meshHitId)) ? gs.objects.get(meshHitId) : undefined;
-  const meshHit = mesh && (!admits || admits(mesh)) ? mesh : undefined;
-  // A ray reaching a rug passed beside what stands on it there, whose footprint may still hold the point.
-  const hit = meshHit && !isRug(getCatalogItem(meshHit.catalogId))
-    ? meshHit
-    : objectAtPoint(getObjectIndex(gs), point, gs.unsettled, admits) ?? meshHit ?? null;
-  const centre = halfPoint(point);
-  const terrain = cellAtPoint(mapPoint(centre), TERRAIN_GRID);
-  const pick = hit ? null : pickAt(gs, point, terrain);
-  return { hit, centre, terrain, pick };
-}
 
 /** A placed blueprint as the hover reads it: its id and its frame. */
 type HoveredGroup = { readonly id: string; readonly frame: Rect };
@@ -128,21 +77,4 @@ export function selectionHoverBox(
   if (!group) return targetBox(gs, target);
   const { x, y, w, h } = group.frame;
   return { x, y, w, h, grid: PLACEMENT_GRID, body: { kind: 'group', id: group.id } };
-}
-
-/**
- * Can this object be picked up and dropped on an arbitrary cell? Locked objects (landmarks) must
- * be refused here: a move is a self-overlap-excluded PlaceObject, which the locked-object rule does not gate,
- * so waiting for a rejection would silently relocate it.
- *
- * Bridges (waterSpan) and ramps (heightDrop) can move: their drop goes through the same
- * trait-validated plan as a fresh placement, which snaps the command onto the nearest legal span
- * at the drop point — a drop with no span to snap to is refused and the object stays put. What
- * they cannot do is rotate (the span decides the facing), which is the rotate path's own gate.
- *
- * One owner of the fact: the press that arms a drag and the cursor that promises one must agree.
- */
-export function isDraggableObject(obj: PlacedObject): boolean {
-  if (obj.locked) return false;
-  return !!getCatalogItem(obj.catalogId);
 }

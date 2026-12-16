@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { helpTranslations, loadHelpTables, loadLocale, localeTablesVersion, onLocaleTables, translations } from './translations';
 import { useEditorStore } from '../state/store';
-import { landmarkItem } from '../state/catalog';
+import { landmarkItem } from '../state/catalog/catalog';
 import { ANCHOR_LANDMARK } from '../core/game/profile';
 import { brandName, GLYPH_NAME } from './terms/brand';
 import type { Locale, LocalizedName } from '../core/model/locale';

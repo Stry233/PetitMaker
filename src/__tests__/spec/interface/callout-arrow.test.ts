@@ -1,8 +1,8 @@
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
-import { placeFloating, FLOATING_MARGIN } from '../../../ui/primitives/floating-position';
-import { arrowFoot, arrowInset, calloutArrow, maxLean } from '../../../ui/primitives/callout-shape';
-import { placeFittedCard } from '../../../ui/chrome/floating/selection-card-layout';
+import { placeFloating, FLOATING_MARGIN } from '../../../ui/primitives/surface/floating-position';
+import { arrowFoot, arrowInset, calloutArrow, maxLean } from '../../../ui/primitives/callout/callout-shape';
+import { placeFittedCard } from '../../../ui/chrome/on-map/selection-card-layout';
 
 /** A repeatable stream of numbers in [0, 1). */
 function stream(seed: number): () => number {

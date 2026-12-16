@@ -9,6 +9,7 @@
     "ru": "Росток ёлки",
     "th": "ต้นกล้าเฟอร์",
     "id": "Fir Sapling",
+    "vi": "Cây Lãnh Sam Non",
     "fr": "Pousse de cèdre"
   },
   "icon": "tree-fir-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {
@@ -32,7 +41,6 @@
     "stage": "sapling"
   },
   "mainColors": [
-    "green",
-    "brown"
+    "green"
   ]
 }

@@ -5,8 +5,7 @@
  * mirrors which providers are connected.
  */
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
-import type { Oversight } from '../core/loop/gates';
-import type { FailedOn } from '../core/types';
+import type { FailedOn, Oversight } from '../core/types';
 import { endpointKey, isRegionSplit, PROVIDER_IDS, QUIRKS, type ProviderId, type ProviderRegion } from '../providers/defaults';
 import { createCredentialStore, type CredentialStore } from '../security/credential-store';
 import { sanitizeEndpointUrl } from '../../platform/remote/endpoint-url';

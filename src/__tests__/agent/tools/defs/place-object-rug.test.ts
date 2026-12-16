@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultRegistry } from '../../../../rules';
 import { createExecutor } from '../../../../state/executor';
-import { getAllItems } from '../../../../state/catalog';
-import { isRug } from '../../../../core/model/traits';
+import { getAllItems } from '../../../../state/catalog/catalog';
+import { isRug } from '../../../../core/model/catalog/traits';
 import { executeToolCall, type AgentToolDeps } from '../../../../agent/tools';
 import { makeState } from '../../../_support/map-state';
 

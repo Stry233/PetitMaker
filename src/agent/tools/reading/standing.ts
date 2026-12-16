@@ -2,11 +2,11 @@
  * lays, each by the name the user sees with its cells, its level and how the ground meets its
  * sides, and the buildings, paving and other things already in and beside an area. */
 import type { GridState, PlacedObject } from '../../../core/model/types';
-import { isLaidLandmark } from '../../../core/model/landmarks';
-import { isCoatingItem, isCrossing, isRamp, rampDropLayers } from '../../../core/model/traits';
+import { isLaidLandmark } from '../../../core/model/planet/landmarks';
+import { isCoatingItem, isCrossing, isRamp, rampDropLayers } from '../../../core/model/catalog/traits';
 import { isBuildableZone } from '../../../core/game/zones';
-import { getAllItems, getCatalogItem } from '../../../state/catalog';
-import { doorOf, hasGate, objectElevation, objectRect } from '../../../state/object-geometry';
+import { getAllItems, getCatalogItem } from '../../../state/catalog/catalog';
+import { doorOf, hasGate, objectElevation, objectRect } from '../../../state/objects/object-geometry';
 import type { Locale } from '../../../core/model/locale';
 import { localizedName } from '../../../i18n/context';
 import { ruleDescription } from '../../../rules/index';

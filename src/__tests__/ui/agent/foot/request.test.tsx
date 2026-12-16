@@ -2,7 +2,7 @@
 /** What the panel asks of the user under its job, one request at a time, and what each answer does. */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { askGate, answerGate } from '../../../../agent/core/loop/gates';
+import { askGate, answerGate } from '../../../../agent/core/loop/input/gates';
 import { append, createLog } from '../../../../agent/core/log';
 import { deriveView } from '../../../../agent/core/view/project-view';
 import { emptyView, type PanelView } from '../../../../agent/panel';
@@ -11,7 +11,7 @@ import { translateFor } from '../../../../i18n/context';
 import type { TextKey } from '../../../../i18n/keys';
 import { useEditorStore } from '../../../../state/store';
 import { PanelShell } from '../../../../ui/agent/PanelShell';
-import { helpTargetAttr } from '../../../../ui/session/help-targets';
+import { helpTargetAttr } from '../../../../ui/session/standings/help-targets';
 import { makeJob, panelProps, renderWithI18n, type FlatPanelProps } from '../../../_support/agent-panel';
 
 const label = (key: TextKey, params?: Record<string, number>): string => translateFor('en', key, params);

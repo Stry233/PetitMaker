@@ -6,7 +6,7 @@ import type { PlacedObject } from '../../../core/model/types';
 import { mixedCellSet } from '../../../core/grid/grids';
 import { bodyCells } from '../../../core/grid/footprint';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
-import { objectRect } from '../../../state/object-geometry';
+import { objectRect } from '../../../state/objects/object-geometry';
 import type { Translate } from '../../../i18n/keys';
 import { pasteNotices } from '../../../i18n/terms/copy-notices';
 import type { PasteOutcome } from '../../objects/arrangement';

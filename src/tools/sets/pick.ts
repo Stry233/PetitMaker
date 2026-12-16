@@ -6,10 +6,10 @@
  * move a generated map: it may let another series qualify for a set, or join the tier a set draws from.
  */
 import type { Rng } from '../../core/base/rng';
-import type { FurnishingPart } from '../../core/model/furnishing';
+import type { FurnishingPart } from '../../core/model/catalog/furnishing';
 import { FURNITURE_SERIES, type FurnishingTheme } from '../../config/catalog/furnishing';
 import type { CatalogEntry } from '../../config/catalog/catalog-entry';
-import { getAllItems, getPlaceableWhere } from '../../state/catalog';
+import { getAllItems, getPlaceableWhere } from '../../state/catalog/catalog';
 
 /** The series a set draws from, and the themes its other pieces come from. */
 export interface SeriesChoice {

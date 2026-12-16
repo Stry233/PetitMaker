@@ -1,29 +1,30 @@
 /** PetitGlyph payload framing: canonical map data, annotations, format identities, provenance, and
  *  a SHA-256 integrity check around the range-coded map residual. */
-import { attributedNotes } from '../../../state/notes-attribution';
+import { attributedNotes } from '../../../state/map/notes-attribution';
 import type { CanonicalSave } from '../../save/canonical';
-import { canonicalize, canonicalBytes, templateHash, catalogHash, sortCanonicalObjects } from '../../save/canonical';
+import { canonicalize, canonicalBytes, templateHash, sortCanonicalObjects } from '../../save/canonical';
+import { catalogHash } from '../../save/records/catalog-signature';
 import { getMapTemplate } from '../../../config/maps';
 import { resolveTemplate, UnknownTemplateError } from '../../../config/maps/resolve';
-import { isCustomTemplate, PLANET_MAX_CELLS } from '../../../core/model/planet';
+import { isCustomTemplate, PLANET_MAX_CELLS } from '../../../core/model/planet/planet';
 import { ByteWriter, ByteReader } from './bytes';
 import { encodeTemplateRecord, decodeTemplateRecord, planetTrimsText, withPlanetTrims } from './template-record';
-import { sha256 } from '../../../core/base/sha256';
+import { sha256 } from '../../../platform/device/sha256';
 import { ShareTooLargeError } from '../errors';
-import { ImportError } from '../../save/import-error';
+import { ImportError } from '../../save/admission/import-error';
 import type { MapProvenanceSummary } from '../../../core/provenance/types';
-import type { AnnotationsState } from '../../../core/model/annotations';
+import type { AnnotationsState } from '../../../core/model/annotation/annotations';
 import { tokensOf, tokensToCells, tokenOf, parseToken, type CellFields } from './grid-io';
 import { encodeMap, decodeMap, MODEL_VARIANTS, hasHalfPosition, modelCanRepresent, type MapModelOpts } from './map-coder';
 import { RangeEncoder, RangeDecoder } from './bitio';
 import type { GridState, MapNotes, MapTemplate } from '../../../core/model/types';
 import type { RecordedRecipe } from '../../../tools/generation/recipe';
 import { clampNotes } from '../../../core/model/notes';
-import { decodeAnnotations } from '../../save/annotations-codec';
-import { isGenerationConfig } from '../../save/generation-record';
-import { CompressionMethod, deflate, inflate } from '../raster/zlib';
+import { decodeAnnotations } from '../../save/sections/annotations-codec';
+import { isGenerationConfig } from '../../save/sections/generation-record';
+import { CompressionMethod, deflate, inflate } from './zlib';
 import { SHARE_CATALOG_ORDER, writeCatalogIndex, readCatalogIndex, shareCatalogIndex } from './catalog-order';
-import { recordFootprints, type RecordedFootprints } from '../../save/footprints';
+import { recordFootprints, type RecordedFootprints } from '../../save/admission/footprints';
 
 export interface ShareCodeMeta {
   appVersion: string;
@@ -47,7 +48,7 @@ const MAGIC1 = 0x32; // '2'
  * after the annotations; frame 6 adds the custom planet after the notes, whose record it always
  * writes; frame 7 adds, after that record, the planet's cells its elevations and water cannot carry
  * (corners and fillets, `template-record.ts:planetTrimsText`), compressed; frame 8 adds, after those
- * cells, the footprints of the items whose footprint differs from the baseline (`save/footprints.ts`),
+ * cells, the footprints of the items whose footprint differs from the baseline (`save/admission/footprints.ts`),
  * always some, with the planet record and its cells written empty for a map without them. A map
  * without notes is still written as frame 4, a built-in map never as frame 6, a planet without such
  * cells never as frame 7 and a map without such items never as frame 8, so older readers keep

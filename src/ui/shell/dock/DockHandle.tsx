@@ -11,9 +11,9 @@ import { useRef } from 'react';
 import { useT } from '../../../i18n/context';
 import { viewportSizeSnapshot } from '../../../platform/device/viewport-space';
 import { z } from '../../design/styles';
-import { BOTTOM_DOCK, bottomDockHeight } from '../panel-frame';
-import { SEAM_HANDLE, SeamHandle } from '../../primitives/SeamHandle';
-import { dockDrag, setDockDepth, useDockAsked, useDockDepth, useDockDepthMost } from '../use-dock';
+import { BOTTOM_DOCK, bottomDockHeight } from './panel-frame';
+import { SEAM_HANDLE, SeamHandle } from '../../primitives/controls/SeamHandle';
+import { dockDrag, setDockDepth, useDockAsked, useDockDepth, useDockDepthMost } from './use-dock';
 
 /** How far one arrow key moves the seam, as a share of the window's height. */
 const KEY_STEP = 0.05;

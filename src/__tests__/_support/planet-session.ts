@@ -1,7 +1,7 @@
 /** The planet the open planet session's canvas holds, as its Finish cuts it. */
-import { editorPort } from '../../editor/session/context';
+import { editorPort } from '../../editor/live/context';
 import { finishPlanetSession } from '../../editor/operations/planet-session';
-import type { PlanetCrop } from '../../core/model/planet';
+import type { PlanetCrop } from '../../core/model/planet/planet';
 import { useEditorStore } from '../../state/store';
 
 /** The session's planet under the canvas's own name, so a cut keeps the name the canvas carries;

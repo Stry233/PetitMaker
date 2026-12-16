@@ -16,6 +16,9 @@ import { setStoreState } from '../../_support/store';
 import { makeState } from '../../_support/map-state';
 import { mapCheckWarmUrls } from '../../../pipelines/moderation/map-facts';
 import type { ShareSection } from '../../../state/store';
+import { handWebSurfaces } from '../../_support/frame-surfaces';
+
+handWebSurfaces();
 
 const Wrapper = ({ children }: { children: React.ReactNode }) => <I18nProvider>{children}</I18nProvider>;
 

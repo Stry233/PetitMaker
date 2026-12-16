@@ -9,7 +9,7 @@ type TraitType = PlacementTrait['type'];
 export const TRAIT_FIELDS: { [K in TraitType]?: { form: string; of(t: Extract<PlacementTrait, { type: K }>): string } } = {
   waterSpan: { form: 'min-max', of: (t) => `${t.min}-${t.max}` },
   heightDrop: { form: 'layers', of: (t) => `${t.layers}` },
-  exclusionRadius: { form: 'radius', of: (t) => `${t.radius}` },
+  exclusionRadius: { form: 'radius [from roles]', of: (t) => (t.from ? `${t.radius} from ${t.from.join('/')}` : `${t.radius}`) },
   groundZones: {
     form: 'grass/sand/across',
     of: (t) => [t.onGrass && 'grass', t.onSand && 'sand', t.acrossBoundary && 'across'].filter(Boolean).join('/'),

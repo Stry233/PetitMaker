@@ -11,7 +11,8 @@ import { FACTS, RUN, commandApplies, hasRunBody, sessionWithholds } from './comm
 import { EXPORT_COMMANDS } from './export';
 import { GENERATE_COMMANDS } from './generate';
 import { HELP_COMMANDS } from './help';
-import { LIBRARY_COMMANDS } from './library';
+import { BLUEPRINT_COMMANDS } from './blueprints';
+import { PLANET_COMMANDS, PLANET_SESSION_COMMANDS } from './planets';
 import { SHELF_COMMANDS } from './shelves';
 import { REPAIR_COMMANDS } from './repair';
 import { TOOL_COMMANDS } from './tools';
@@ -45,7 +46,7 @@ function keyCommand(id: RunCommandId): Command {
 /** Every command: the keymap's, in its order, then those no key runs. */
 export const ALL_COMMANDS: readonly Command[] = [
   ...[...META_BY_ID.keys()].filter(hasRunBody).map(keyCommand),
-  ...UNBOUND_COMMANDS, ...LIBRARY_COMMANDS, ...HELP_COMMANDS,
+  ...UNBOUND_COMMANDS, ...BLUEPRINT_COMMANDS, ...PLANET_COMMANDS, ...PLANET_SESSION_COMMANDS, ...HELP_COMMANDS,
   ...GENERATE_COMMANDS,
   ...TOOL_COMMANDS,
   ...SETTINGS_COMMANDS,
@@ -146,7 +147,7 @@ export async function runCommand(
   if (!command) return refuse(`No command is called ${id}.`);
   const checked = checkedArgs(command, input);
   if ('problem' in checked) return refuse(checked.problem);
-  if (sessionWithholds(id)) return refuse(`${id} is not offered while a planet is being edited or the map is under repair; finish that first.`);
+  if (sessionWithholds(id)) return refuse(`${id} is not offered while a planet is being edited, the map is under repair or a walking view of the 3D map is on; finish or leave that first.`);
   if (!commandApplies(id)) return refuse(`${id} does not apply in the app's present state.`);
   const result = await command.invoke(checked.args, ctx ?? mounted[mounted.length - 1] ?? NO_SHELL);
   return typeof result === 'string' ? { ok: true, result } : result;

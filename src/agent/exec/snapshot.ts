@@ -8,7 +8,7 @@ import type { GridState } from '../../core/model/types';
 import { mapRevisionOf } from '../../core/model/grid-model';
 import { renderThumbnail } from '../../view/map2d/capture/thumbnail';
 import { groundPicture, type GroundRect } from '../../view/map2d/capture/ground-levels';
-import { PngStream } from '../../io/export/png-stream';
+import { PngStream } from '../../io/export/large/png-stream';
 import { bytesToDataUrl } from '../../platform/remote/data-url';
 
 const SNAPSHOT_PX = 1024;

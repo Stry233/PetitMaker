@@ -10,11 +10,11 @@ import { gammaTier, outerCutSites } from '../../../core/domain/edge-cut/cut-site
 import { patchSupport } from '../../../core/domain/terrain/terrain-surface';
 import { validateCut, isInnerCorner, OUTER_TRI, INNER_TRI } from '../../../core/domain/edge-cut/cut-validator';
 import {
-  CANONICAL_ROAD_STATES, CONN_SIDES, ROTATION_TO_CONN,
-  canonicalToActual, cornersMatch, detectRoadConn, countRoadNeighbors,
+  CANONICAL_ROAD_STATES, ROTATION_TO_CONN,
+  canonicalToActual, cornersMatch, detectRoadConn, countRoadNeighbors, matchCanonicalRoadState, roadCycleStates,
 } from '../../../core/domain/edge-cut/road-cut-states';
-import type { RoadLookup } from '../../../core/model/road-lookup';
-import { roadLookup } from '../../../state/object-index';
+import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
+import { roadLookup } from '../../../state/objects/object-index';
 import { SQUARE_CORNERS, EMPTY_CORNERS, mapCorners } from '../../../core/model/corners';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import type { GridCell, MapPoint } from '../../../core/grid/grids';
@@ -59,43 +59,31 @@ interface RoadCutResult {
   rotation?: Rotation;
 }
 
+/** The shape a press moves `road` to: its next state in `roadCycleStates` order and whole again after
+ *  the last, a lone road running through each side in turn as its rotation says which side that is. */
 function nextValidRoadState(state: GridState, roads: RoadLookup, road: PlacedObject): RoadCutResult | null {
-  const isIsolated = countRoadNeighbors(roads, road) === 0;
-  const conn = detectRoadConn(roads, road);
+  const current = matchCanonicalRoadState(road.corners) ?? 0;
 
-  if (isIsolated) {
-    // Isolated: cycle raw, then every cut state × every direction — as an explicit
-    // slot table derived from the state list, so the cycle order is readable and
-    // cannot drift from CANONICAL_ROAD_STATES. An isolated road has zero road
-    // neighbours, so the seam-contact validation is vacuous here: every slot is
-    // legal by construction, which is why validateCut is not consulted.
+  if (countRoadNeighbors(roads, road) === 0) {
+    // A lone road meets no road, so no seam can refuse a shape and validateCut is not consulted.
     const slots: RoadCutResult[] = [{ corners: [...SQUARE_CORNERS], rotation: 0 }];
-    for (const rot of ROTATIONS) {
-      for (let sIdx = 1; sIdx < CANONICAL_ROAD_STATES.length; sIdx++) {
-        slots.push({ corners: [...CANONICAL_ROAD_STATES[sIdx]!], rotation: rot });
+    for (const rotation of ROTATIONS) {
+      for (const cut of roadCycleStates(ROTATION_TO_CONN[rotation])) {
+        slots.push({ corners: [...CANONICAL_ROAD_STATES[cut]!], rotation });
       }
     }
-    const currentConn = ROTATION_TO_CONN[road.rotation] ?? 'W';
-    const connIdx = CONN_SIDES.indexOf(currentConn);
-    let stateIdx = 0;
-    for (let i = 0; i < CANONICAL_ROAD_STATES.length; i++) {
-      if (cornersMatch(road.corners, CANONICAL_ROAD_STATES[i])) { stateIdx = i; break; }
-    }
-    const currentSlot = stateIdx === 0 ? 0 : 1 + connIdx * (CANONICAL_ROAD_STATES.length - 1) + (stateIdx - 1);
-    return slots[(currentSlot + 1) % slots.length] ?? null;
+    const at = current === 0 ? 0 : slots.findIndex((slot) => slot.rotation === road.rotation && cornersMatch(slot.corners, road.corners));
+    return slots[(at + 1) % slots.length] ?? null;
   }
 
-  // Connected roads: cycle through canonical states for the detected direction
-  let currentIdx = 0;
-  for (let i = 0; i < CANONICAL_ROAD_STATES.length; i++) {
-    if (cornersMatch(road.corners, CANONICAL_ROAD_STATES[i])) { currentIdx = i; break; }
-  }
-  for (let i = 1; i < CANONICAL_ROAD_STATES.length; i++) {
-    const nextIdx = (currentIdx + i) % CANONICAL_ROAD_STATES.length;
-    const canonical = CANONICAL_ROAD_STATES[nextIdx];
+  // A joined road: the next state its seams accept, whole included.
+  const conn = detectRoadConn(roads, road);
+  const cycle = [...roadCycleStates(conn), 0];
+  const from = cycle.indexOf(current);
+  for (let i = 1; i < cycle.length; i++) {
+    const canonical = CANONICAL_ROAD_STATES[cycle[(from + i) % cycle.length]!];
     const corners: Corners = canonical ? [...canonical] : [...SQUARE_CORNERS];
-    const actual = canonicalToActual(corners, conn);
-    if (validateCut(state, roads, { x: road.position.x, y: road.position.y }, 'road', actual)) {
+    if (validateCut(state, roads, { x: road.position.x, y: road.position.y }, 'road', canonicalToActual(corners, conn))) {
       return { corners };
     }
   }

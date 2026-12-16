@@ -9,6 +9,7 @@
     "ru": "Росток мангового дерева",
     "th": "ต้นกล้ามะม่วง",
     "id": "Mango Sapling",
+    "vi": "Cây Xoài Non",
     "fr": "Pousse de manguier"
   },
   "icon": "tree-mango-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {

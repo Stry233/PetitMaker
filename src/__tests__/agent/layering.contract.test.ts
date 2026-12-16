@@ -11,7 +11,6 @@
 import { describe, it, expect } from 'vitest';
 import { join, relative } from 'node:path';
 import { SRC, importEdges, resolveModule, sourceFiles as sources } from '../_support/source-graph';
-import ALLOWLIST from './layering-allowlist.json';
 
 const HARNESS = join(SRC, 'agent');
 
@@ -20,10 +19,7 @@ const ORDER = ['core', 'providers', 'security', 'skills', 'tools', 'prompts', 's
 const FACADES = new Set(['boot', 'limits', 'panel', 'panel-runtime']);
 
 /** The lazy boundary, the one place that runs the harness rather than reading it. */
-const BOUNDARY = new Set(['ui/agent/PanelColumn.tsx', 'ui/agent/hooks/use-panel-runner.ts']);
-
-/** Edges that break the rules, each with its reason (`layering-allowlist.json`). */
-const ALLOWED: ReadonlySet<string> = new Set(Object.keys(ALLOWLIST));
+const BOUNDARY = new Set(['ui/agent/column/PanelColumn.tsx', 'ui/agent/column/use-panel-runner.ts']);
 
 /** The source files a file imports statically, types included; a Markdown `?raw` asset resolves
  *  to no source file. */
@@ -46,8 +42,7 @@ describe('the harness layering', () => {
         const unit = unitOf(target);
         const ok = FACADES.has(unit) && relative(HARNESS, target).split('/').length === 1
           && (unit !== 'panel-runtime' || BOUNDARY.has(from));
-        const edge = `${from} -> ${relative(SRC, target)}`;
-        if (!ok && !ALLOWED.has(edge)) offenders.push(edge);
+        if (!ok) offenders.push(`${from} -> ${relative(SRC, target)}`);
       }
     }
     expect(offenders).toEqual([]);
@@ -62,16 +57,9 @@ describe('the harness layering', () => {
         if (!target.startsWith(HARNESS + '/')) continue;
         const to = unitOf(target);
         if (to === from || rank(to) < rank(from)) continue;
-        const edge = `${relative(SRC, file)} -> ${relative(SRC, target)}`;
-        if (!ALLOWED.has(edge)) offenders.push(edge);
+        offenders.push(`${relative(SRC, file)} -> ${relative(SRC, target)}`);
       }
     }
     expect(offenders).toEqual([]);
-  });
-
-  it('names only edges that still exist', () => {
-    const live = new Set<string>();
-    for (const file of sources(SRC)) for (const target of staticImports(file)) live.add(`${relative(SRC, file)} -> ${relative(SRC, target)}`);
-    expect([...ALLOWED].filter((edge) => !live.has(edge))).toEqual([]);
   });
 });

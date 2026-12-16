@@ -5,27 +5,27 @@
  * time armed, or a row showing only such items, it is unavailable and its name says why. On the wide shelf a resting mouse or the
  * keyboard's focus grows it along the row into a pill naming that way.
  */
-import { OPTION_GLYPH } from '../OptionPill';
+import { OPTION_GLYPH } from '../toolbar/OptionPill';
 import type { CSSProperties } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { useT } from '../../../../i18n/context';
 import type { I18nKey } from '../../../../i18n/keys';
-import { brushBarRefusal, type BrushBarRefusal } from '../../../../state/object-shelf-view';
+import { brushBarRefusal, type BrushBarRefusal } from '../../../../state/catalog/object-shelf-view';
 import { useEditorStore } from '../../../../state/store';
 import { presence } from '../../../design/motion';
 import { useTransition } from '../../../design/motion/use-motion';
 import { UNAVAILABLE } from '../../../design/styles';
 import { ACTIVE, PLATE } from '../../../design/tokens';
-import { useNameReveal } from '../../../primitives/use-name-reveal';
-import { helpTargetAttr } from '../../../session/help-targets';
-import { useShelfBrushSource } from '../../../session/shelf-brush-standing';
+import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
+import { useShelfBrushSource } from '../../../session/standings/shelf-brush-standing';
 import { useUiPreview } from '../../../design/preview';
 import { tourTargetAttr } from '../../../chrome/tour/steps';
 import { GlyphIcon } from '../../GlyphIcon';
-import { ShapeGlyph } from '../ShapeOptions';
+import { ShapeGlyph } from '../toolbar/ShapeOptions';
 import { BRUSH_GLYPHS } from './brush-glyphs';
-import { RoundPlateButton } from '../RoundPlateButton';
-import { useGrowingPill } from '../use-growing-pill';
+import { RoundPlateButton } from '../shelf/RoundPlateButton';
+import { useGrowingPill } from '../shelf/use-growing-pill';
 import { pressCommand } from '../../../../editor/commands/run';
 
 /** What the button's name says for each reason the bar is refused. */

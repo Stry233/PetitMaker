@@ -13,14 +13,14 @@ import type { MotionId } from '../../../design/motion/registry';
 import { clientPoint } from '../../../../platform/device/viewport-space';
 import { useTouchMode } from '../../../design/input-mode';
 import { useUiPreview } from '../../../design/preview';
-import { mapEdgeAttr } from '../../../primitives/map-edge';
-import { useAway } from '../../../primitives/away';
+import { mapEdgeAttr } from '../../../chrome/on-map/map-edge';
+import { useAway } from '../../../primitives/surface/away';
 import { morphScope, type MorphFirst } from '../../../primitives/morph';
-import { MorphOnChange } from '../../../primitives/MorphOnChange';
-import { SEAM_HANDLE } from '../../../primitives/SeamHandle';
+import { MorphOnChange } from '../../../primitives/motion/MorphOnChange';
+import { SEAM_HANDLE } from '../../../primitives/controls/SeamHandle';
 import { useFrameLayout } from '../../frame-layout';
-import { PanelTone, type BarSurface } from '../bar-panel';
-import { ShelfBand } from '../ShelfBand';
+import { PanelTone, type BarSurface } from '../upright/bar-panel';
+import { ShelfBand } from '../shelf/ShelfBand';
 import { PiecesKept, useBandGuide } from './unfold-pieces';
 
 /** How far a finger pulls the wide band up to unfold it, in visual px: a handle's depth, well past any

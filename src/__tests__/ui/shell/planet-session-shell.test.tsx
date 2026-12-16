@@ -10,7 +10,7 @@ import { I18nProvider, translate } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import { Shell } from '../../../ui/shell/Shell';
 import { newMap } from '../../../editor/operations/map';
-import { editorPort } from '../../../editor/session/context';
+import { editorPort } from '../../../editor/live/context';
 import { host } from '../../../editor/host/host';
 import { useKeybinds } from '../../../state/keymap/store';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
@@ -19,19 +19,22 @@ import { CommandType, TerrainType, type MacroCoord } from '../../../core/model/t
 import { CellZone } from '../../../core/game/zones';
 import { finishPlanetSession, type PlanetDraft } from '../../../editor/operations/planet-session';
 import { placeSessionLandmark } from '../../_support/session-landmarks';
-import { canStartPlanetEditing, startPlanetEditing, stopPlanetEditing } from '../../../editor/session/planet-editing';
+import { canStartPlanetEditing, startPlanetEditing, stopPlanetEditing } from '../../../editor/planet/planet-editing';
 import { sessionModes } from '../../../ui/shell/frame';
-import { layerNumbersDrawn } from '../../../state/layer-utils';
+import { layerNumbersDrawn } from '../../../state/map/layer-utils';
 import { DropImportOverlay } from '../../../ui/chrome/modals/import/DropImportOverlay';
-import { ContextMenu } from '../../../ui/chrome/floating/ContextMenu';
+import { ContextMenu } from '../../../ui/chrome/on-map/selection/ContextMenu';
 import { planetFixture } from '../../_support/planet';
 import { setStoreState } from '../../_support/store';
 import { ANCHOR_LANDMARK } from '../../_support/anchor';
 import type { TextKey } from '../../../i18n/keys';
+import { handWebSurfaces } from '../../_support/frame-surfaces';
+
+handWebSurfaces();
 
 // Names are checked by the export text review; these tests stub its verdict as approved.
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...await original<typeof import('../../../pipelines/moderation/text/reviewer')>(),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>(),
   reviewText: vi.fn(async () => ({ allowed: true })),
 }));
 

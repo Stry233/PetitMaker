@@ -17,7 +17,7 @@ vi.mock('../../../../../io/export/download', async (actual) => ({
 }));
 // The notice's own reading time is its test's; here it is accepted at once, and each ask is counted.
 const asked = vi.hoisted(() => ({ formats: [] as string[] }));
-vi.mock('../../../../../ui/chrome/modals/export/review/ExportNotice', () => ({
+vi.mock('../../../../../ui/chrome/modals/review/ExportNotice', () => ({
   useExportNotice: (_open: boolean, _revision: unknown, _map: unknown, format: string) => ({
     request: () => { asked.formats.push(format); return Promise.resolve(true); },
     notice: null,
@@ -27,10 +27,10 @@ vi.mock('../../../../../ui/chrome/modals/export/review/ExportNotice', () => ({
 import { I18nProvider } from '../../../../../i18n/context';
 import { useEditorStore } from '../../../../../state/store';
 import { inspectImportFile } from '../../../../../io/import/file';
-import { commitImport } from '../../../../../editor/session/import-flow';
-import { cancelRepair, installRepairWatch } from '../../../../../editor/session/landmark-repair';
+import { commitImport } from '../../../../../editor/opening/import-flow';
+import { cancelRepair, installRepairWatch } from '../../../../../editor/opening/landmark-repair';
 import { newMap } from '../../../../../editor/operations';
-import { editorPort } from '../../../../../editor/session/context';
+import { editorPort } from '../../../../../editor/live/context';
 import { LandmarkRepairWindow } from '../../../../../ui/chrome/modals/repair/LandmarkRepairWindow';
 import { installPictureRenderer } from '../../../../_support/picture-renderer';
 

@@ -6,6 +6,10 @@ import { brush, eraser, plateau, Pointer, setLayerLocked, terrainCell } from './
 import { ToolType } from '../../../state/editing/vocabulary';
 import { ELEVATION_MAX, layerNumber } from '../../../core/game/profile';
 import type { MacroCoord } from '../../../core/model/types';
+import { cellKey } from '../../../core/grid/rect';
+import { waterfallFaceMap } from '../../../core/domain/terrain/waterfall-geometry';
+import { visibilityView } from '../../../view/map3d/geometry/terrain/visibility-view';
+import { cellRenderSpec } from '../../../view/shared/terrain/layer-visibility';
 
 const shift = (c: MacroCoord, dx: number, dy: number): MacroCoord => ({ x: c.x + dx, y: c.y + dy });
 /** The 3x3 block at `at` as drawn, corners included, as one comparable string. */
@@ -104,5 +108,51 @@ describe('layers', () => {
     };
     expect(trimmedBeside(false)).toBe(true);
     expect(trimmedBeside(true)).toBe(false);
+  });
+
+  /** What each view shows at `c` with `hidden` layers hidden: the block the 2D view draws and the cell
+   *  the 3D view meshes, as type and layer; null for bare ground. */
+  const shownAt = (w: SpecWorld, c: MacroCoord, hidden: number[]) => {
+    const flat = cellRenderSpec(w.state, c.x, c.y, new Set(hidden))?.base;
+    const solid = visibilityView(w.state, new Set(hidden)).cells[c.y]![c.x]!.terrain;
+    return {
+      flat: flat ? { type: flat.type, elevation: flat.tier } : null,
+      solid: solid ? { type: solid.type, elevation: solid.elevation } : null,
+    };
+  };
+  const both = (type: TerrainType, elevation: number) => ({ flat: { type, elevation }, solid: { type, elevation } });
+
+  spec('EDIT-101', 'a pond on a mountain top hides with its layer and shows the ground under it', () => {
+    const w = world();
+    const at = w.openGround(5, 5);
+    plateau(w, at, 5, 5, 3);
+    brush(w, { contentType: 'water', shape: 'rect' }).drag(shift(at, 1, 1), shift(at, 3, 3));
+    const pond = shift(at, 2, 2);
+    expect(w.terrainAt(pond)).toEqual({ type: TerrainType.Water, elevation: 3 });
+
+    expect(shownAt(w, pond, [])).toEqual(both(TerrainType.Water, 3));
+    expect(shownAt(w, pond, [3]), 'the top layer hidden').toEqual(both(TerrainType.Mountain, 2));
+    expect(shownAt(w, pond, [3, 2])).toEqual(both(TerrainType.Mountain, 1));
+    expect(shownAt(w, pond, [3, 2, 1]), 'every raised layer hidden').toEqual({ flat: null, solid: null });
+    expect(w.terrainAt(pond), 'the map itself keeps its water').toEqual({ type: TerrainType.Water, elevation: 3 });
+  });
+
+  spec('EDIT-101', 'a waterfall hides with the layer its water lies on, and the pool below stays on its own', () => {
+    const w = world();
+    const at = w.openGround(5, 6);
+    plateau(w, at, 5, 6, 1);
+    plateau(w, at, 5, 3, 3);
+    const lip = shift(at, 2, 2), pool = shift(at, 2, 3);
+    brush(w, { contentType: 'water' }).click(lip);
+    brush(w, { contentType: 'water' }).click(pool);
+    expect(w.terrainAt(lip)).toEqual({ type: TerrainType.Water, elevation: 3 });
+    expect(w.terrainAt(pool)).toEqual({ type: TerrainType.Water, elevation: 1 });
+    const fallsWith = (hidden: number[]) => [...waterfallFaceMap(visibilityView(w.state, new Set(hidden))).keys()];
+
+    expect(fallsWith([])).toEqual([cellKey(lip.x, lip.y)]);
+    expect(fallsWith([3]), 'no fall is left where the water is hidden').toEqual([]);
+    expect(shownAt(w, lip, [3])).toEqual(both(TerrainType.Mountain, 2));
+    expect(shownAt(w, lip, [3, 2]), 'the hidden water never joins the pool').toEqual(both(TerrainType.Mountain, 1));
+    expect(shownAt(w, pool, [3, 2])).toEqual(both(TerrainType.Water, 1));
   });
 });

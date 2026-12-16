@@ -40,6 +40,8 @@ PetitMaker is an independent, **unofficial** fan project. It is **not affiliated
 
 The 2D and 3D editors use the same grid and support the same brushes, shapes, eraser, item placement, edge cutting, region selection, and undo history. Switching views does not change the map or current selection. The 3D view also displays animated water, shadows, and models for placed items; terrain corners edited in 2D appear with the same shape in 3D.
 
+In 3D, a button in the view controls on the right steps through four cameras. **Free camera** is the editing camera. **Photo camera** looks from eye height on the map, **Play camera** follows behind and above a character, and **Build camera** looks down from high above. In Photo camera and Play camera you walk across the map with the keyboard or an on-screen stick and teleport to a spot you point at. These two cameras are for looking around and do not edit the map, while Build camera edits as Free camera does.
+
 ## Draw terrain with building-rule checks
 
 Terrain tools work like those in a pixel editor: free brush, line, curve, rectangle, circle, and brush-size control. After each stroke, the editor checks the result. Invalid changes, such as uncontained water or high terrain without enough support, are reverted with an explanation. Item placement is checked before the item is added, and invalid locations show the applicable reason.
@@ -50,7 +52,7 @@ Terrain tools work like those in a pixel editor: free brush, line, curve, rectan
 <sub>A tree cannot be placed at the edge of a step. Both views reject the placement, while the 3D view makes the elevation change easier to see.</sub>
 </div>
 
-Other tools provide more detailed control. The edge-cut tool changes individual terrain corners, while auto-trim applies bevelled or rounded corners as terrain is drawn. The eraser lowers terrain one layer per pass. Items snap to the grid and can be selected, rotated when supported, or moved. Bridges align automatically when both ends are flat and at the same height. The app includes browser-local autosave and a multilingual interface, requires no account, and does not store maps on a project-operated server.
+Other tools provide more detailed control. The edge-cut tool changes individual terrain corners, while auto-trim applies bevelled or rounded corners as terrain is drawn. The eraser lowers terrain one layer per pass. Items snap to the grid and can be selected, rotated when supported, or moved. Bridges align automatically when both ends are flat and at the same height. The app includes browser-local autosave and an interface in nine languages (Simplified Chinese, English, Japanese, Korean, Russian, Thai, Indonesian, French, and Vietnamese), requires no account, and does not store maps on a project-operated server.
 
 The layer readout opens a panel with three display sizes, including a grid of all layers. Each layer shows its cell count and has separate visibility and lock controls, allowing upper layers to be hidden or completed terrain to be protected from further editing.
 
@@ -72,6 +74,8 @@ The layer readout opens a panel with three display sizes, including a grid of al
 <sub>The object shelf contains cabins, facilities, bridges, ramps, trees, flowers, and other plants. In-game path surfaces are drawn with a brush.</sub>
 </div>
 
+The shelf's **Crops** tab holds 17 crops. Placing a crop lays farmland under it, and the road brush can also lay farmland on grass. Each cell of farmland is one farm plot, and the **Luca Arbor level** in Settings limits the number of plots to what a Luca Arbor of that level allows in the game. Choosing ∞ beside the level removes the limit.
+
 ## Draw your own planet
 
 Besides the built-in planets, you can draw planets of your own. Open **Change a planet** from the menu and choose **New planet** to shape a planet on an empty sea: **Ground** turns sea or sand into grass, **Sand** lays beach, the water brush adds ponds, and the shore forms around the grass automatically. Place the Neighbor Center on flat grass, or leave it out. **Done** names the planet and saves it to **My planets**, where you can edit its shape later, rename or duplicate it, and start a map on it.
@@ -89,6 +93,10 @@ This share image contains the complete map data. **[Download the original image]
 The band at the bottom is a **PetitGlyph** code, which stores the map and its planning annotations in the image. Error correction tolerates some resizing and JPEG or WebP compression. Preserve the original file for reliable sharing; platform processing may make a code unreadable. Import verifies the data before restoring the map. Processing takes place in the browser, and the image is not uploaded.
 
 For a separate backup, export a JSON save. Planning annotations are included by default and can be omitted with their own switch; Title and description separately adds the map's title and description. Plain images cannot restore an editable map. Browser storage is separate for the mainland China and international sites, so use exported files to move a map between them.
+
+A picture can also show part of a map. In **Save and share**, the **For a friend** tab lets Share Image and Plain Image take a range of load regions, the lettered and numbered blocks the map is divided into. Type the first and last labels or frame the range on the map with **Choose on map**, and the exported picture shows only that range. A Share Image of a range imports as a new map containing only that range.
+
+**Excel Terrain**, in the same tab, draws the whole map or a range of load regions as a grid with each cell's layer number, with water and waterfall directions marked. It downloads as an Excel workbook or a picture to follow while building in the game. After changing heights in a spreadsheet app, you can open the workbook in **Import map** as a new map with its terrain and water. The workbook carries no objects, and trimmed mountain corners come back square.
 
 ## Turn the plan into an illustration
 
@@ -124,7 +132,7 @@ The generator provides four modes: **Planet**, **Maze**, **Letter**, and **Pictu
 <sub>The same recipe at <b>Scenery richness</b> 0, 50, and 100. Higher values add more elevation changes, water, and vegetation.</sub>
 </div>
 
-**Maze** uses recursive backtracking to create a connected maze on buildable ground. Its walls are ordinary terrain, so they can be edited, trimmed, and decorated after generation. A generation region can restrict the maze to part of the map. Its entrance and exit can be moved, and **Show the way** displays the solution route.
+**Maze** uses recursive backtracking to create a connected maze on buildable ground. Its walls are ordinary terrain, so they can be edited, trimmed, and decorated after generation. A generation region can restrict the maze to part of the map. Turning on **Set ends** shows two draggable markers, a door for the entrance and a flag for the exit, and the route between them. Moving a marker changes only that opening and the route, not the walls, and the route follows where a person can walk on the map as it stands.
 
 <div align="center">
 <img src="./docs/media/corridor-strip.png" alt="Three panels of the same patch of map, labelled Corridor 1, Corridor 2 and Corridor 3: the maze walls thin out and the passages widen from left to right, with the Neighbor Center in each panel for scale" width="620">
@@ -134,22 +142,22 @@ The generator provides four modes: **Planet**, **Maze**, **Letter**, and **Pictu
 
 ## Use the agent to edit a map
 
-The agent requires your own API key. Where supported, the browser key vault encrypts it on the device; otherwise, the app stores an obfuscated copy in the current browser. The key authenticates provider requests; automatic identification may also validate it with candidate providers whose key formats match. The agent's tools can read and modify the current map, but cannot access browser storage, other page content, or the general network. Provider requests use the selected integration.
+The agent uses your own account with a model provider: an API key you paste, or a sign-in with the one provider each site offers. Where supported, the browser key vault encrypts the key on the device; otherwise, the app stores an obfuscated copy in the current browser. The key authenticates provider requests; automatic identification may also validate it with candidate providers whose key formats match. The agent's tools can read and modify the current map, but cannot access browser storage, other page content, or the general network. Provider requests use the selected integration.
 
 <div align="center">
 <img src="./docs/media/providers.png" alt="A band of provider tiles, each carrying the platform's brand mark and name, followed by a Custom tile for OpenAI-compatible endpoints" width="900">
 
-<sub>Choose a supported provider, or use the Custom option for an OpenAI-compatible service, including a model running on your own machine.</sub>
+<sub>Choose a supported provider, or use the Custom option for an OpenAI-compatible service, including a model running on your own machine or a gateway on your local network.</sub>
 </div>
 
 The agent can follow natural-language instructions to create or modify areas such as villages, hill parks, bridges, waterfalls, dry gardens, and terraces.
 
 You can first select a region to restrict the agent's edits to that part of the map.
 
-The agent presents a plan for approval before execution when the selected oversight level requires it. While a task is running, you can add instructions, pause after the current step, or return to an earlier stage and continue with revised requirements. Each stage is a rollback point, and task rollback uses the available undo history. Returning to an earlier stage also undoes later edits.
+The agent presents a plan for approval before execution when the selected oversight level requires it. While a task is running, you can add a note, which the agent reads at the start of its next turn, or stop the task and continue it later from where it stopped. A task can be rewound to an earlier point or to its start. Rewinding uses the available undo history, so it also undoes edits made after that point.
 
 <div align="center">
-<img src="./docs/media/agent-run.png" alt="The agent panel at three points in one task: a four-stage plan awaiting approval, plan execution with two placements in progress, and a completed receipt with a map image, change counts, and a How it was built button" width="900">
+<img src="./docs/media/agent-run.png" alt="The agent panel at three points in a task: a proposed plan in four stages awaiting approval, the third of four stages under way with an object being placed, and the finished task with a picture of the map, counts of edits, steps and time worked, and View record and Rewind to the start buttons" width="900">
 
 <sub>An agent task in three stages: awaiting plan approval, executing the plan, and displaying a receipt that summarizes the changes.</sub>
 </div>
@@ -164,18 +172,40 @@ Agent edits use the same rule checks as manual edits. If an operation is invalid
 >
 > **Agent:** "The waterfall is missing mountain caps on both sides. I will add them before placing the water again."
 
+### Connect your own agent
+
+An agent program you already use, such as a desktop assistant or a coding agent that supports MCP servers, can edit the map open in your browser in place of the built-in agent. You enter no API key in PetitMaker: the model and the account stay in your own agent.
+
+Your agent starts a small local program, published on npm as `petitmaker-mcp`, as an MCP server. It needs Node.js 20 or newer and no copy of the source code:
+
+```bash
+npx -y petitmaker-mcp@latest
+```
+
+In the assistant panel, choose **Use an external agent** and copy the prompt offered there into your agent's chat. The prompt asks the agent to add the program if it does not have it yet, connect, and give you a link and a pairing code. Open the link in the same browser or type the code in the panel, then choose **Connect**. The code is new each time the program starts and is not saved, so every connection begins with your own press.
+
+While connected, your agent works with the built-in agent's map tools, and its edits pass the same rule checks. Its work appears in the panel as a job: the oversight level decides which edits wait for your approval, and the whole job can be taken back. The local program listens only on your own computer and answers only pages of PetitMaker's own sites, so the map travels between the browser tab, the program, and your agent without passing through a project-operated server. Chrome asks whether the site may access your local network, and the connection needs that permission. Safari does not let a page on a website connect to a program on the same computer, so use another browser for this.
+
+Run from this repository's source code, after `npm install`, the same program can also edit map files in a folder without a browser:
+
+```bash
+node scripts/mcp/server.mts --dir /path/to/maps
+```
+
+In this mode it reads and writes only inside the folders named with `--dir`, opens no network connection, and saves beside the file a map was opened from unless started with `--in-place`.
+
 ## Under the hood
 
 <div align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/media/underhood-dark.svg">
-  <img src="./docs/media/underhood-light.svg" alt="Layered source-tree diagram. Editors appear at the top, followed by UI, legal, agent with IO and API, editor, pipelines, view, tools, i18n, rules, state, configuration with assets, platform, and core. A highlighted path leads from the editors through rules to core commands, and a side label states that imports point downward." width="900">
+  <img src="./docs/media/underhood-light.svg" alt="Layered source-tree diagram. Editors appear at the top, followed by UI, agent, editor, IO, view, pipelines, tools, legal, i18n, rules, state, configuration with assets, platform, and core. A highlighted path leads from the editors through rules to core commands, and a side label states that imports point downward." width="900">
 </picture>
 </div>
 
 Four design constraints keep map data and editing results consistent:
 
-- **Every editor uses the same command path.** Manual tools, the generator, and the agent all produce commands handled by the same executor (`core/commands/command-executor`). Rules may reject a command before it runs and validate the completed stroke afterward, reverting invalid changes.
+- **Every editor uses the same command path.** Manual tools, the generator, the agent, and a connected agent of your own all produce commands handled by the same executor (`core/commands/command-executor`). Rules may reject a command before it runs and validate the completed stroke afterward, reverting invalid changes.
 - **A share image imports completely or fails.** The PetitGlyph band carries the map through Reed-Solomon error correction, and its SHA-256 covers the canonical map and planning notes. Import decodes, rebuilds, and compares the data. It either returns the complete exported map or reports that the image is too damaged to read. Validation runs locally.
 - **Generation is reproducible from its complete inputs.** Within the same app version, the recipe, generation kind, and settings drive one seeded generator (mulberry32), with ties broken by index. A share image does not rely on replaying that algorithm: its payload contains the complete canonical map, while an optional recipe note records how the map was generated.
 - **Automated tests verify these constraints.** `npm run test:run` covers the rules, codec, and generator. One test imports the share image on this page and fails if it can no longer restore its map.
@@ -238,10 +268,18 @@ Thanks to these community members for their support. In alphabetical order, not 
 
 <table align="center">
 <tr>
+<td align="center"><a href="https://github.com/hi1049/PetitMapOverlay"><img src="./src/assets/team/hi1049.jpg" width="72" alt="hi1049's avatar"><br><sub><b>hi1049</b></sub></a></td>
+<td align="center"><a href="https://furinafans.com"><img src="./src/assets/team/huxiaotao.jpg" width="72" alt="HuXiaotao's avatar"><br><sub><b>HuXiaotao</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/215541807"><img src="./src/assets/team/215541807.jpg" width="72" alt="晶焰EXFire's avatar"><br><sub><b>晶焰EXFire</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/22741111"><img src="./src/assets/team/22741111.jpg" width="72" alt="龙龙YTBL's avatar"><br><sub><b>龙龙YTBL</b></sub></a></td>
+<td align="center"><a href="https://github.com/Th1nhNg0"><img src="./src/assets/team/ngophuthinh.jpg" width="72" alt="Ngô Phú Thịnh's avatar"><br><sub><b>Ngô Phú Thịnh</b></sub></a></td>
+</tr>
+<tr>
+<td align="center"><a href="https://www.xiaohongshu.com/user/profile/62dc2383000000001f0067f2"><img src="./src/assets/team/shiruixi.jpg" width="72" alt="是瑞茜！'s avatar"><br><sub><b>是瑞茜！</b></sub></a></td>
+<td align="center"><a href="https://github.com/Tianbuyu-wwx"><img src="./src/assets/team/tianbuyu.jpg" width="72" alt="天不语's avatar"><br><sub><b>天不语</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/671142687"><img src="./src/assets/team/671142687.jpg" width="72" alt="星灭散落's avatar"><br><sub><b>星灭散落</b></sub></a></td>
 <td align="center"><a href="https://space.bilibili.com/397542864"><img src="./src/assets/team/397542864.jpg" width="72" alt="奕言君's avatar"><br><sub><b>奕言君</b></sub></a></td>
+<td align="center"><a href="https://github.com/ystkc"><img src="./src/assets/team/ystkc.jpg" width="72" alt="ystkc's avatar"><br><sub><b>ystkc</b></sub></a></td>
 </tr>
 </table>
 

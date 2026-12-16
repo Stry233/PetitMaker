@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CommandExecutor } from '../../../../core/commands/command-executor';
 import { append, createLog } from '../../../../agent/core/log';
-import { jobUndoFloor } from '../../../../agent/core/loop/job-reads';
+import { jobUndoFloor } from '../../../../agent/core/loop/job/job-reads';
 import { TOOL_FACTS } from '../../../../agent/tools';
 import { executeToolCall, type AgentToolDeps } from '../../../../agent/tools';
 

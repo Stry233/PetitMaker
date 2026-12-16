@@ -13,14 +13,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import { makeRng } from '../../../core/base/rng';
-import { useReadingT } from '../../session/use-reading';
+import { useReadingT } from '../../session/readings/use-reading';
 import { cursors, interactionProfilesFor, radii, type InteractionProfile } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
 import { skin, windowTitle } from '../../design/window-skin';
 import { ACTIVE, TILE_GREEN, TILE_PALE_YELLOW, TILE_DEEP_GREEN } from '../../design/tokens';
-import { ActionButton } from '../../primitives/ActionButton';
-import { useScrollFade } from '../../primitives/scroll-fade';
-import { CONTROL_CLEARANCE, scrollBleed, useScrollRow } from '../../primitives/use-scroll-row';
+import { ActionButton } from '../../primitives/controls/ActionButton';
+import { useScrollFade } from '../../primitives/scroll/scroll-fade';
+import { CONTROL_CLEARANCE, scrollBleed, useScrollRow } from '../../primitives/scroll/use-scroll-row';
 import { useSurfaceZoom } from '../../design/scale';
 import { reelFiles } from './reels';
 import type { useDeckLayout } from './TourDeck';

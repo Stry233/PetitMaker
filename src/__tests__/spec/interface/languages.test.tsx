@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The editor's eight languages: complete tables, the language a visit opens in, and the languages each
+/** The editor's nine languages: complete tables, the language a visit opens in, and the languages each
  *  Lite host's package offers. */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -21,9 +21,9 @@ afterEach(() => {
 });
 
 describe('the languages', () => {
-  spec('UI-01', 'are the eight the editor promises, and Help leaves no value blank in any of them', () => {
+  spec('UI-01', 'are the nine the editor promises, and Help leaves no value blank in any of them', () => {
     expect(LOCALES.map((l) => LOCALE_INFO[l].englishName).sort())
-      .toEqual(['English', 'French', 'Indonesian', 'Japanese', 'Korean', 'Russian', 'Simplified Chinese', 'Thai']);
+      .toEqual(['English', 'French', 'Indonesian', 'Japanese', 'Korean', 'Russian', 'Simplified Chinese', 'Thai', 'Vietnamese']);
     for (const locale of LOCALES) {
       const blank = Object.entries(HELP_TABLES[locale]).filter(([, text]) => text.trim() === '').map(([key]) => key);
       expect({ locale, blank }).toEqual({ locale, blank: [] });
@@ -32,8 +32,8 @@ describe('the languages', () => {
 });
 
 describe('the language a visit opens in', () => {
-  spec('UI-02', 'follows the browser language on a first visit when it is one of the eight, and is English otherwise', () => {
-    for (const [language, opens] of [['ja-JP', 'ja'], ['ko-KR', 'ko'], ['zh-Hant-TW', 'zh'], ['fr-CA', 'fr'], ['th', 'th'], ['de-DE', 'en'], ['pt-BR', 'en']] as const) {
+  spec('UI-02', 'follows the browser language on a first visit when it is one of the nine, and is English otherwise', () => {
+    for (const [language, opens] of [['ja-JP', 'ja'], ['ko-KR', 'ko'], ['zh-Hant-TW', 'zh'], ['fr-CA', 'fr'], ['th', 'th'], ['vi-VN', 'vi'], ['de-DE', 'en'], ['pt-BR', 'en']] as const) {
       visit(language);
       expect(readPref('locale'), language).toBe(opens);
     }
@@ -58,6 +58,47 @@ describe('the language a visit opens in', () => {
     mountApp(root, <I18nProvider><FirstWords /></I18nProvider>);
     await waitFor(() => expect(frames.length).toBeGreaterThan(0));
     expect(frames[0]).toBe(translateFor('ja', 'generate.budget_adapted'));
+  });
+
+  spec('UI-02', 'opens in English rather than not at all when the remembered language\'s strings never arrive', async () => {
+    visit('en-US');
+    (await import('../../../state/store')).useEditorStore.getState().setLocale('ja');
+    vi.resetModules();
+    vi.doMock('../../../i18n/translations', async () => ({
+      ...await vi.importActual<object>('../../../i18n/translations'), loadLocale: () => new Promise<void>(() => {}),
+    }));
+    try {
+      const { mountApp, LOCALE_WAIT_MS } = await import('../../../ui/app/boot');
+      const { I18nProvider, useT } = await import('../../../i18n/context');
+      const frames: string[] = [];
+      function FirstWords() {
+        frames.push(useT()('generate.budget_adapted'));
+        return null;
+      }
+      vi.useFakeTimers();
+      mountApp(document.body.appendChild(document.createElement('div')), <I18nProvider><FirstWords /></I18nProvider>);
+      await act(async () => { await vi.advanceTimersByTimeAsync(LOCALE_WAIT_MS); });
+      vi.useRealTimers();
+      await waitFor(() => expect(frames.length).toBeGreaterThan(0));
+      expect(frames[0]).toBe(translateFor('en', 'generate.budget_adapted'));
+    } finally {
+      vi.useRealTimers();
+      vi.doUnmock('../../../i18n/translations');
+    }
+  });
+
+  spec('UI-03', 'keeps the language chosen last when an earlier choice\'s strings arrive after it', async () => {
+    vi.resetModules();
+    const { useEditorStore } = await import('../../../state/store');
+    const { localeLoaded } = await import('../../../i18n/translations');
+    const { switchLocale } = await import('../../../editor/settings/locale');
+    useEditorStore.getState().setLocale('en');
+    expect(localeLoaded('ru')).toBe(false);
+    switchLocale('ru');
+    switchLocale('en');
+    await waitFor(() => expect(localeLoaded('ru')).toBe(true));
+    await new Promise((settled) => setTimeout(settled, 0));
+    expect(useEditorStore.getState().locale).toBe('en');
   });
 
   // A page declared in another language than it shows is machine-translated by the browser, whose
@@ -121,7 +162,7 @@ describe('the languages of each Lite package', () => {
     expect(await tablesAfterAsking('xhs')).toEqual({ offered: ['zh', 'en'], ui: ['en', 'zh'], help: ['en', 'zh'] });
   });
 
-  spec('UI-25', 'offer all eight in the Bilibili package', async () => {
+  spec('UI-25', 'offer all nine in the Bilibili package', async () => {
     const all = [...LOCALES].sort();
     expect(await tablesAfterAsking('bilibili')).toEqual({ offered: LOCALES, ui: all, help: all });
   });

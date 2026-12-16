@@ -10,7 +10,7 @@ import { MotionConfig } from 'framer-motion';
 import { spec } from '../../_support/spec';
 import { I18nProvider } from '../../../i18n/context';
 import { ScaleProvider } from '../../../ui/design/scale';
-import { ModeBar } from '../../../ui/shell/controls/ModeBar';
+import { ModeBar } from '../../../ui/shell/controls/modes/ModeBar';
 import { useEditorStore } from '../../../state/store';
 import { resetStore } from '../../_support/store';
 

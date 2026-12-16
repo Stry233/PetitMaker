@@ -9,6 +9,7 @@
     "ru": "Росток гинкго",
     "th": "ต้นกล้าแปะก๊วย",
     "id": "Ginkgo Sapling",
+    "vi": "Cây Ngân Hạnh Non",
     "fr": "Pousse de ginkgo"
   },
   "icon": "tree-ginkgo-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {

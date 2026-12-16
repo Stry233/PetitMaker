@@ -4,6 +4,9 @@
  * renders at the highest visible layer at or below its elevation, so toggling
  * layer L can only re-tier cells whose elevation is at or above L — redrawing
  * exactly those keeps a panel click proportional to the affected cells.
+ *
+ * Water lies on one layer, its own, over the ground it was dug from: hidden with
+ * that layer it leaves that ground showing, and is never drawn on another layer.
  */
 import { TerrainType } from '../../../core/model/types';
 import type { Corners, GridState, MacroCoord, TerrainCell } from '../../../core/model/types';
@@ -23,8 +26,9 @@ function renderTier(elevation: number, hidden: ReadonlySet<number>): number | nu
   return null;
 }
 
-/** One draw pass of a cell: the kept shape at `tier` with per-corner backing. */
+/** One draw pass of a cell: the kept shape of `type` at `tier` with per-corner backing. */
 interface BlockPass {
+  type: TerrainType;
   corners: Corners | undefined;
   tier: number;
   backing: readonly (CutBacking | null)[];
@@ -39,6 +43,14 @@ interface CellRenderSpec {
 
 const NO_BACKING: readonly (CutBacking | null)[] = [null, null, null, null];
 
+/** Water standing at `level` as the hidden layers leave it: itself while its layer shows, else the
+ *  ground under it at the highest layer still shown, and nothing where only the ground is left. */
+function shownWater(level: number, hidden: ReadonlySet<number>): { type: TerrainType; elevation: number } | null {
+  if (!hidden.has(level)) return { type: TerrainType.Water, elevation: level };
+  const tier = renderTier(level, hidden);
+  return tier !== null && tier >= 1 ? { type: TerrainType.Mountain, elevation: tier } : null;
+}
+
 /** A neighbour as the backing derivation should see it under layer visibility: a
  *  truncated stack renders as a full block at its visible tier, and a fully
  *  hidden one isn't there at all — backing must match what the neighbour draws. */
@@ -47,12 +59,13 @@ export function clampNeighbor(n: TerrainCell | null | undefined, hidden: Readonl
   const tier = renderTier(n.elevation, hidden);
   if (tier === null) return null;
   if (tier === n.elevation) return n;
+  const water = n.type === TerrainType.Water;
   if (n.patchOnly) {
+    if (water) return shownWater(patchSupport(n), hidden);
     const base = Math.min(patchSupport(n), tier);
-    const floor = n.type === TerrainType.Water ? 0 : 1;
-    return base >= floor ? { type: n.type, elevation: base } : null;
+    return base >= 1 ? { type: n.type, elevation: base } : null;
   }
-  return { type: n.type, elevation: tier };
+  return water ? shownWater(n.elevation, hidden) : { type: n.type, elevation: tier };
 }
 
 /**
@@ -76,15 +89,18 @@ export function cellRenderSpec(state: GridState, x: number, y: number, hidden: R
   const neighborFn = (dx: number, dy: number): TerrainCell | null | undefined =>
     clampNeighbor(getCell(state.cells, x + dx, y + dy)?.terrain, hidden);
 
+  const { type } = terrain;
   if (tier < terrain.elevation) {
+    const water = type === TerrainType.Water;
     if (terrain.patchOnly) {
       const base = patchSupport(terrain);
       if (base < 1) return null; // cosmetic-only fillet: nothing real remains visible
-      if (base <= tier) {
+      if (base <= tier && !(water && hidden.has(base))) {
         // The base's own silhouette is the visible top — keep its outer bevels.
         const { baseCorners } = patchCornerSplit(state, x, y, terrain);
         return {
           base: {
+            type,
             corners: baseCorners,
             tier: base,
             backing: cutBackingByCorner({ ...terrain, corners: baseCorners, elevation: base, patchOnly: false }, base, neighborFn),
@@ -92,9 +108,9 @@ export function cellRenderSpec(state: GridState, x: number, y: number, hidden: R
           fillet: null,
         };
       }
-      return { base: { corners: undefined, tier, backing: NO_BACKING }, fillet: null };
     }
-    return { base: { corners: undefined, tier, backing: NO_BACKING }, fillet: null };
+    const left = water ? clampNeighbor(terrain, hidden) : { type, elevation: tier };
+    return left ? { base: { type: left.type, corners: undefined, tier: left.elevation, backing: NO_BACKING }, fillet: null } : null;
   }
 
   if (terrain.patchOnly && corners) {
@@ -102,6 +118,7 @@ export function cellRenderSpec(state: GridState, x: number, y: number, hidden: R
     return {
       base: baseTier >= 1
         ? {
+          type,
           corners: baseCorners,
           tier: baseTier,
           backing: cutBackingByCorner({ ...terrain, corners: baseCorners, elevation: baseTier, patchOnly: false }, baseTier, neighborFn),
@@ -112,7 +129,7 @@ export function cellRenderSpec(state: GridState, x: number, y: number, hidden: R
   }
 
   return {
-    base: { corners, tier, backing: cutBackingByCorner(terrain, tier, neighborFn) },
+    base: { type, corners, tier, backing: cutBackingByCorner(terrain, tier, neighborFn) },
     fillet: null,
   };
 }
@@ -124,6 +141,14 @@ export function hiddenSetFrom(visibility: Record<number, boolean>): Set<number> 
     if (visible === false) hidden.add(Number(layer));
   }
   return hidden;
+}
+
+/** The layers two hidden sets disagree on: those `next` newly hides, then those it shows again. */
+export function changedLayers(was: ReadonlySet<number>, next: ReadonlySet<number>): number[] {
+  const changed: number[] = [];
+  for (const l of next) if (!was.has(l)) changed.push(l);
+  for (const l of was) if (!next.has(l)) changed.push(l);
+  return changed;
 }
 
 export function cellsAffectedByLayerToggle(state: GridState, changedLayers: number[]): MacroCoord[] {

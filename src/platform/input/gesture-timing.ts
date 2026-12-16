@@ -31,6 +31,10 @@ export const GESTURE_TIMING: Readonly<Record<InputMode, GestureTiming>> = {
   touch: { dragThreshold: 10, holdMs: HOLD_MS, holdRingAfterMs: 0, doubleTapMs: 300, doubleTapSlop: 24, twoFingerTapMs: 250, twoFingerTapSlop: 10 },
 };
 
+/** How often a held stepper button (the planet level's − and +) steps again once its press has held for
+ *  `holdMs`, in ms. */
+export const STEP_REPEAT_MS = 100;
+
 /** A finger and a pen tip are touch; a mouse, and an empty or unknown pointer type, are pc. */
 export function modalityOf(e: { pointerType: string }): InputMode {
   return e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'pc';

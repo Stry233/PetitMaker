@@ -17,8 +17,9 @@ import { zoneSpec, type CellZone } from '../../../core/game/zones';
 import { gridOffset, gridSize } from '../../../core/grid/grid-convert';
 import type { GridId } from '../../../core/grid/grids';
 
-/** Shared visual height of one terrain level, in ground-plane cell units. */
-export const LAYER_HEIGHT = 0.9;
+/** The height of one terrain level in world units: one cell, as high as it is wide, which is the game's level.
+ *  A model's `heightInLayers` counts these, so a model stands at its game size. */
+export const LAYER_HEIGHT = 1;
 
 /** The grid-space point that maps to the world origin: half the map size. */
 export function mapCenterOffset(width: number, height: number): { x: number; z: number } {
@@ -40,7 +41,7 @@ export const ROAD_DECAL_LIFT = 0.02;
 export const SPAN_DECK_CLEARANCE = ROAD_DECAL_LIFT + 0.01;
 
 /** Water sits a quarter of a ground-plane cell below its same-tier bank. */
-const WATER_RECESS = 0.25;
+export const WATER_RECESS = 0.25;
 
 /** The ocean meets ground-level rivers at the same waterline. */
 export const SEA_Y = GROUND_SLAB_Y - WATER_RECESS;

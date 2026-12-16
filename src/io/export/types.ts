@@ -35,7 +35,7 @@ export function applyPreset(o: ExportOptions, preset: ExportPreset): ExportOptio
 /** Rows the export asked for but could not fill: a share code that failed to build or a 3D card
  *  with no still. The layout closes them as though they were never chosen. */
 export interface DroppedRows { codeBand?: boolean; card3d?: boolean }
-export interface Badge { label: I18nKey; color: string }
+export interface Badge { kind: 'ai' | 'procedural'; label: I18nKey; color: string }
 export interface ExportComposition {
   width: number; height: number;
   /** Scale factor: BASE_WIDTH → actual width. Multiply font sizes by this. */

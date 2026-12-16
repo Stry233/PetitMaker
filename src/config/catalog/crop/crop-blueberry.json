@@ -1,0 +1,35 @@
+{
+  "id": "crop-blueberry",
+  "category": "crop",
+  "name": {
+    "en": "Blueberry",
+    "zh": "蓝莓",
+    "ja": "ブルーベリー",
+    "ko": "블루베리",
+    "ru": "Черника",
+    "th": "บลูเบอร์รี",
+    "id": "Blueberry",
+    "fr": "Myrtille",
+    "vi": "Việt Quất"
+  },
+  "icon": "crop-blueberry",
+  "iconColor": "#4a6ad8",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "mainColors": [
+    "green",
+    "blue"
+  ]
+}

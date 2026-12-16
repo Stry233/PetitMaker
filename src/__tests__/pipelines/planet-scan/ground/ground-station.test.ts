@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CHUNK_SIZE, LANDMARKS, PLANET_PROFILE } from '../../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
-import { isTrustedPlanet } from '../../../../core/model/planet-validate';
+import { isTrustedPlanet } from '../../../../core/model/planet/planet-validate';
 import { GRASS, SAND, SEA } from '../../../../pipelines/planet-scan/ground/color';
 import { detectLandmarks } from '../../../../pipelines/planet-scan/ground/landmark';
 import { scannedPlanet } from '../../../../pipelines/planet-scan/to-template';

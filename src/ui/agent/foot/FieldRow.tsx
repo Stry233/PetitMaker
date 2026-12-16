@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { framerMotion } from '../../design/motion';
 import { MUTED, PLATE, PLATE_INK } from '../../design/tokens';
-import { Pill } from '../../primitives/Pill';
+import { Pill } from '../../primitives/controls/Pill';
 import { nest } from '../panel-skin';
 import { FIGURES, text } from '../parts/text';
 import { FIELD_RADIUS, WELL_PAD } from './metrics';

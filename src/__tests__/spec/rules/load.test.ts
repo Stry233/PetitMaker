@@ -7,14 +7,15 @@ import { CHUNK_LOAD_LIMIT, CHUNK_SIZE } from '../../../core/game/profile';
 import { GRASS_ZONE } from '../../../core/game/zones';
 import { mapChunkOrigin } from '../../../core/grid/map-chunks';
 import { cellKey } from '../../../core/grid/rect';
-import { buildObjectOccupancy } from '../../../state/object-geometry';
-import { getCatalogItem } from '../../../state/catalog';
+import { buildObjectOccupancy } from '../../../state/objects/object-geometry';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import type { MacroCoord } from '../../../core/model/types';
 
 const TREE = 'tree-apple';
 const LIGHT_TREE = 'tree-fir';
 const FLOWER = 'flower-protea';
 const PAVILION = 'facility-pavilion';
+const FENCE = 'decoration-hedge-fence';
 const load = (item: string): number => getCatalogItem(item)!.loadValue;
 
 /** The top-left cell of a chunk of open grass with another open chunk to its right. */
@@ -56,17 +57,18 @@ describe('chunk load', () => {
     expect(w.place(LIGHT_TREE, next.x, next.y).ok).toBe(true);
   });
 
-  spec('V-CHUNK-01', 'charges an object in full to every chunk it touches', () => {
+  spec('V-CHUNK-01', 'charges an object to each chunk it touches by the share of its footprint there, as the game does', () => {
     const w = world();
     const a = openChunkPair(w);
     const total = fill(w, a);
-    expect(total + load(PAVILION)).toBeGreaterThan(CHUNK_LOAD_LIMIT);
-    // One column in the full chunk, five in the empty one beside it.
-    const edge = { x: a.x + CHUNK_SIZE - 1, y: a.y + 8 };
+    // Half of each fence stands in the full chunk: half its load fills it exactly to the limit.
+    expect(total + load(FENCE) / 2).toBe(CHUNK_LOAD_LIMIT);
+    const x = a.x + CHUNK_SIZE - 0.5;
+    expect(w.place(FENCE, x, a.y + 12).refusedBy ?? []).toEqual([]);
     const before = w.fingerprint();
-    expect(w.place(PAVILION, edge.x, edge.y).refusedBy).toContain('V-CHUNK-01');
+    expect(w.place(FENCE, x, a.y + 14).refusedBy).toContain('V-CHUNK-01');
     expect(w.fingerprint()).toBe(before);
-    expect(w.place(PAVILION, edge.x + 1, edge.y).ok).toBe(true);
+    expect(w.place(FENCE, x + 1, a.y + 14).ok).toBe(true);
   });
 
   spec('V-CHUNK-01', 'lets the check be switched off, and charges a move or turn only its net change in a chunk over the limit', () => {

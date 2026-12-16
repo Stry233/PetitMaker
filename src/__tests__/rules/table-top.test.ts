@@ -6,7 +6,7 @@ import { world, type SpecWorld } from '../spec/_world';
 import { CUP, POST, RUNNER, TABLE, VASE, lendTableTraits } from '../_support/table-top';
 import { placeObjectCommand } from '../../core/model/command-build';
 import { candidateObject } from '../../tools/objects';
-import { getCatalogItem } from '../../state/catalog';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import type { MacroCoord } from '../../core/model/types';
 import { isLegalMap } from '../../rules/legality';
 

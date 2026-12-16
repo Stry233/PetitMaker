@@ -53,7 +53,7 @@
 | PW Rounded Sans，基于 Quicksand，文件 `Quicksand-*.woff2` | SIL 开放字体许可 1.1（SIL Open Font License 1.1） | The Quicksand Project Authors | 已修改，并按保留字体名称要求改名；详见 `THIRD_PARTY_NOTICES.md`。 |
 | PW Legend，基于 MgOpen Helvetiker Bold，文件 `legend-bold.typeface.json`（3D 图例轮廓） | MgOpen 字体许可 | MAGENTA Ltd. | 取自 three.js r169 所附版本中图例用到的字母、数字和 `?`，字形轮廓未作改动，并按许可对修改版本的要求改名；不得单独出售；详见 `THIRD_PARTY_NOTICES.md`。 |
 | 智能体推荐任务的画面（`src/assets/agent/dreams/`） | 在法律允许保护的范围内保留所有权利；未另行授权再利用 | 谷地工坊贡献者 | 编辑器 2D 和 3D 地图视图的截图，每张展示一处在编辑器中建成的地点，用作智能体某项推荐任务的配图。画面中的物品图像适用上文为该类素材列出的条款。 |
-| 团队成员头像（`src/assets/team/`） | 已取得项目展示授权；未授予独立再利用许可 | 各位成员本人 | <!-- web -->「关于」页面展示的哔哩哔哩头像。<!-- /web --><!-- lite: 「关于」页面展示的成员的社交媒体头像。 -->各成员已同意在本项目中公开展示。 |
+| 团队成员头像（`src/assets/team/`） | 已取得项目展示授权；未授予独立再利用许可 | 各位成员本人 | <!-- web -->「关于」页面展示的成员头像，取自哔哩哔哩、GitHub 等主页或由本人提供。<!-- /web --><!-- lite: 「关于」页面展示的成员的社交媒体头像。 -->各成员已同意在本项目中公开展示。 |
 | AI 服务商品牌标识（`src/assets/agent/provider-logos.tsx`） | 图标集：MIT（Lobe Icons）。标识本身：归各自权利人所有；项目不主张已获商标许可 | LobeHub（图标集）；各服务商（各自的标识） | 显示在 API 密钥输入框旁，仅用于辨认服务平台。见下方说明与 `THIRD_PARTY_NOTICES.md` 的「Vendored assets」一节。 |
 
 **AI 服务商品牌标识。**连接界面会显示平台标识，便于用户辨认 API 密钥对应的服务。界面中出现的服务商名称与 Logo 均为各自权利人的商标，仅用于识别。本项目与这些服务商无隶属关系，未获其认可或赞助；显示标识不表示存在合作关系，也不表示对方支持本软件。

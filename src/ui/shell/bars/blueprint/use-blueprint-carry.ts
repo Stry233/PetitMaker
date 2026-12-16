@@ -1,6 +1,6 @@
 /*
  * Carrying blueprint cards out of the strip or the explorer. Each card or row is a list entry
- * (`bars/use-list-carry.ts`) whose lift starts the carry this shelf-wide hook builds, since a carry
+ * (`bars/shelf/use-list-carry.ts`) whose lift starts the carry this shelf-wide hook builds, since a carry
  * reaches past its card: one card is armed for the carry (`editor/editing/blueprint/placing.ts:carryBlueprint`),
  * so over the map it is the blueprint tool's own ghost and a release there places it once; carried
  * above the unfolded explorer's top it folds the explorer until the release, which unfolds it again
@@ -22,13 +22,13 @@ import { listMove } from '../../../../core/base/list-move';
 import {
   blueprintOrderShifts, carryBlueprint, dropBlueprints, watchBlueprintLibrary, type BlueprintDrop,
 } from '../../../../editor/editing/blueprint';
-import { carriedWith } from '../../../../state/blueprint-explorer-selection';
+import { carriedWith } from '../../../../state/blueprint/blueprint-explorer-selection';
 import { morphFrom, morphScope, type MorphFirst } from '../../../primitives/morph';
 import { useUiPreview } from '../../../design/preview';
 import type { Carry, CarrySample } from '../../../../view/interaction/pointer/carry';
 import { visualRect, type VisualRect } from '../../../design/visual-rect';
-import type { CarryHold } from '../use-list-carry';
-import { CARD } from '../shelf-card';
+import type { CarryHold } from '../shelf/use-list-carry';
+import { CARD } from '../shelf/shelf-card';
 import { BLUEPRINT_ID_ATTR } from './use-explorer-selection';
 
 /** The attribute naming the folder a tab or a folder-list entry stands for, which takes dropped cards. */
@@ -331,7 +331,7 @@ export function useBlueprintCarry({ unfolded, selectedNow, foldAside, unfoldAgai
   return { carrying, dropFolder, overBin, keepsExplorer, lift, copy, copyRef, slot, landing: () => landing.current };
 }
 
-/** What a scroller of cards laid out as `layout` hands `MorphOnChange` (`primitives/MorphOnChange.tsx`)
+/** What a scroller of cards laid out as `layout` hands `MorphOnChange` (`primitives/motion/MorphOnChange.tsx`)
  *  around its cards, so they travel aside as a slot opens for a carried card and close it again, and to
  *  their new places once it lands there; `sort` is the list's sort, whose change mid-carry they travel
  *  through too. */

@@ -20,8 +20,9 @@ describe('[UI-92] the TapTap package', () => {
     const { edition: taptap } = await build('taptap');
     const differing = (Object.keys(site) as (keyof Edition)[])
       .filter((name) => /^(?:SUPPORTS|ADVISES|ON)_/.test(name) && site[name] !== taptap[name]);
-    expect(differing.sort()).toEqual(['ADVISES_OTHER_BROWSER', 'ON_OWN_SITE', 'SUPPORTS_APP_INSTALL', 'SUPPORTS_SIGN_IN']);
+    expect(differing.sort()).toEqual(['ADVISES_OTHER_BROWSER', 'ON_OWN_SITE', 'SUPPORTS_APP_INSTALL', 'SUPPORTS_OUTSIDE_AGENT', 'SUPPORTS_SIGN_IN']);
     expect([taptap.SUPPORTS_SIGN_IN, taptap.SUPPORTS_APP_INSTALL, taptap.ADVISES_OTHER_BROWSER]).toEqual([false, false, false]);
+    expect(taptap.SUPPORTS_OUTSIDE_AGENT).toBe(false);
     expect(taptap.SUPPORTS_ASSISTANT).toBe(true);
     expect(taptap.EDITION_LOCALES).toEqual(site.EDITION_LOCALES);
   });
@@ -35,7 +36,7 @@ describe('[UI-92] the TapTap package', () => {
     expect(taptap.LEGAL.canonicalOrigin).toBe(site.LEGAL.canonicalOrigin);
   });
 
-  it('leaves sign-in and installing as an app out of Help, and the site\'s Help unchanged', async () => {
+  it('leaves sign-in, the outside agent and installing as an app out of Help, and the site\'s Help unchanged', async () => {
     const help = async (host: string) => {
       await build(host);
       const { HELP_PAGES } = await import('../../../editor/help/catalog');
@@ -44,8 +45,9 @@ describe('[UI-92] the TapTap package', () => {
       return { setup: anchors('agent-setup'), immersive: immersive && 'bodyKeys' in immersive ? immersive.bodyKeys : null };
     };
     const [site, taptap] = [await help(''), await help('taptap')];
-    expect(site.setup).toContain('agsetup-signin');
-    expect(taptap.setup).toEqual(site.setup.filter((anchor) => anchor !== 'agsetup-signin'));
+    const siteOnly = ['agsetup-signin', 'agsetup-outside'];
+    expect(site.setup).toEqual(expect.arrayContaining(siteOnly));
+    expect(taptap.setup).toEqual(site.setup.filter((anchor) => !siteOnly.includes(anchor ?? '')));
     expect(site.immersive).toEqual(['help.settings.immersive_b1', 'help.settings.install_b1', 'help.settings.install_b2', 'help.settings.install_b3']);
     expect(taptap.immersive).toEqual(['help.settings.immersive_hosted_b1']);
   });

@@ -3,12 +3,12 @@
  * including folded layouts and room for the layer panel. Hover labels open toward the map without
  * moving their button targets; zoom and rotation controls repeat while held.
  */
-import { ViewKit } from './controls/RailViewKit';
-import { HistoryGroup } from './controls/RailHistory';
-import { LayerControl } from './controls/RailLayerControl';
-import { sessionOffers } from '../../state/session-offer';
-import { useFramePose } from '../session/use-frame-pose';
-import { LayerPanel } from './controls/LayerPanel';
+import { ViewKit } from './controls/rail/RailViewKit';
+import { HistoryGroup } from './controls/rail/RailHistory';
+import { LayerControl } from './controls/rail/RailLayerControl';
+import { sessionOffers } from '../../state/session/session-offer';
+import { useFramePose } from '../session/readings/use-frame-pose';
+import { LayerPanel } from './controls/layers/LayerPanel';
 import { useRef } from 'react';
 import { FrameLayoutProvider, useFrameLayout, useLiveRail, useLiveRailWriter, type LayoutState } from './frame-layout';
 

@@ -3,7 +3,7 @@
  * into plates, small fragments folded into their neighbours, and the plate graph's adjacency.
  */
 import { floodFrom } from '../../../../core/grid/cell-sets';
-import { rectSum, summedArea } from '../summed-area';
+import { rectSum, summedArea } from '../../../../core/grid/summed-area';
 import { flatIndex, indexBounds, type Rect } from '../../../../core/grid/rect';
 import { NEIGHBORS4, NEIGHBORS8 } from '../../../../core/grid/directions';
 import { type Rng, mix, hash01 } from '../../../../core/base/rng';

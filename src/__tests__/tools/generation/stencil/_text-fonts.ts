@@ -1,5 +1,5 @@
 import fixtures from '../../../fixtures/stencil/stencil-text-fonts.json';
-import { analyzeTextGrid, type TextGridModel } from '../../../../tools/generation/stencil/stencil-text-grid';
+import { analyzeTextGrid, type TextGridModel } from '../../../../tools/generation/stencil/glyph/text-grid';
 
 const models = new Map<string, TextGridModel>();
 

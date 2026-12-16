@@ -9,7 +9,8 @@
     "ru": "Столик «Зимняя слива»",
     "fr": "Table basse prunier d'hiver",
     "th": "โต๊ะเตี้ยดอกเหมยท้าลมหนาว",
-    "id": "Winter Plum Desk"
+    "id": "Winter Plum Desk",
+    "vi": "Bàn Nhỏ Mai Lạnh Chẳng Hay"
   },
   "icon": "furniture-winter-plum-desk",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.57
+      "height": 0.67
     }
   ],
   "furnishing": {

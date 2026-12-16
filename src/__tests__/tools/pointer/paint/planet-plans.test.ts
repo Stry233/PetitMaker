@@ -9,10 +9,10 @@ import { EraserTool } from '../../../../tools/pointer/paint/eraser';
 import { makeState, makeExecutor, setTerrain, setZone } from '../../../_support/map-state';
 import { createPlanetRegistry } from '../../../../rules/index';
 import { makeToolCtx, arm } from '../../../_support/tool-ctx';
-import type { HostedToolContext } from '../../../../tools/pointer/runtime/host';
+import type { HostedToolContext } from '../../../../tools/pointer/manager/host';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
-import { planetLandmarkObject } from '../../../../core/model/landmarks';
-import { refreshBoundary } from '../../../../core/model/shore';
+import { planetLandmarkObject } from '../../../../core/model/planet/landmarks';
+import { refreshBoundary } from '../../../../core/model/planet/shore';
 import { cell, point } from '../../../_support/grid';
 
 function session(w = 12, h = 12) {

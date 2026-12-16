@@ -10,7 +10,7 @@ import { createExecutor } from '../../../../state/executor';
 import { executeToolCall, type AgentToolDeps } from '../../../../agent/tools';
 import { TerrainType } from '../../../../core/model/types';
 import { terrainCellRect } from '../../../../core/grid/grid-convert';
-import { objectRect } from '../../../../state/object-geometry';
+import { objectRect } from '../../../../state/objects/object-geometry';
 import { makeState } from '../../../_support/map-state';
 
 const call = (name: string, input: Record<string, unknown>) => ({ id: 't1', name, input });

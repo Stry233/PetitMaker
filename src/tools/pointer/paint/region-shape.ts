@@ -1,6 +1,8 @@
 import type { MacroCoord } from '../../../core/model/types';
 import type { RegionTool } from '../../../state/editing/vocabulary';
-import { brushCells, circleCells, lineCells, rectCells, snapShapeEnd, splineCells } from '../../../core/grid/shapes';
+import { brushCells, circleCells, lineCells, rectCells, splineCells } from '../../../core/grid/shapes';
+import { snapShapeEnd } from '../../../core/grid/drag-shapes';
+import type { ChunkSpan } from '../../../core/grid/map-chunks';
 
 /** How big the map is, for the two helpers below. */
 interface MapExtent { w: number; h: number }
@@ -38,6 +40,17 @@ function clampCentre(centre: number, radius: number, size: number): number {
   return Math.min(hi, Math.max(lo, centre));
 }
 
+/** The load regions along each axis a rectangle snaps to (`core/grid/map-chunks.ts:mapChunkAxes`). */
+interface RegionSpans { columns: readonly ChunkSpan[]; rows: readonly ChunkSpan[] }
+
+/** `a`..`b` grown outward to the edges of the spans holding them; a value outside every span takes
+ *  the nearest end span. */
+function snapToSpans(a: number, b: number, spans: readonly ChunkSpan[]): [number, number] {
+  const first = spans[0]!, last = spans[spans.length - 1]!;
+  const holding = (v: number) => (v < first.start ? first : v >= last.end ? last : spans.find((s) => v >= s.start && v < s.end)!);
+  return [holding(Math.min(a, b)).start, holding(Math.max(a, b)).end - 1];
+}
+
 /** Region stamps use cell indices, independently of the terrain brush's half-cell pointer offset. */
 export function regionShapeCells(tool: RegionTool, pointer: MacroCoord, size: number, options: {
   anchor?: MacroCoord | null;
@@ -48,6 +61,8 @@ export function regionShapeCells(tool: RegionTool, pointer: MacroCoord, size: nu
   /** The longest side a rect or circle may come out at (`RegionRequest.maxSide`). */
   maxSide?: number | null;
   map: MapExtent | null;
+  /** The load regions a rect grows outward to cover whole (`RegionRequest.snapToRegions`). */
+  snap?: RegionSpans | null;
 }): MacroCoord[] {
   let anchor = options.anchor ?? pointer;
   if (tool === 'free' || tool === 'erase') return brushCells(pointer.x, pointer.y, size);
@@ -73,6 +88,10 @@ export function regionShapeCells(tool: RegionTool, pointer: MacroCoord, size: nu
         end = { x: anchor.x + rx, y: anchor.y + ry };
       }
     }
+  }
+  if (tool === 'rect' && options.snap && options.snap.columns.length > 0 && options.snap.rows.length > 0) {
+    const [x0, x1] = snapToSpans(anchor.x, end.x, options.snap.columns), [y0, y1] = snapToSpans(anchor.y, end.y, options.snap.rows);
+    return rectCells({ x: x0, y: y0 }, { x: x1, y: y1 });
   }
   if (tool === 'rect') return rectCells(anchor, end);
   if (tool === 'circle') return circleCells(anchor, Math.abs(end.x - anchor.x), Math.abs(end.y - anchor.y));

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { rectCells, circleCells, lineCells, brushCells, expandLine, line4, polygonCells, ellipseCells, snapShapeEnd } from '../../../core/grid/shapes';
+import { rectCells, circleCells, lineCells, brushCells, expandLine, line4, polygonCells, ellipseCells } from '../../../core/grid/shapes';
+import { snapShapeEnd } from '../../../core/grid/drag-shapes';
 
 /** Every cell reachable from the first via edge-adjacent steps (a width-1
  *  spine must form one 4-connected trail, no diagonal-only links). */

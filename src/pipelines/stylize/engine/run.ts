@@ -8,7 +8,7 @@
 import { loadImage } from '../../../platform/async/load-image';
 import { assertRasterDataUrl } from '../dialects/image-response';
 import { TerrainType, type GridState } from '../../../core/model/types';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { stylizeElementOf } from '../scene/element';
 import { cropBackRect, letterboxToCanvas, planNormalize } from '../normalize';
 import { CUSTOM_DIRECTION_PAPER, WATER_FEATURE, type DirectionId, type StylePack, type StylizeElement } from '../presets';

@@ -5,7 +5,7 @@
  * record at every launch (`runner.ts:launch`), whatever stands here.
  */
 import type { SessionLog } from '../core/log';
-import { jobRegion } from '../core/loop/job-reads';
+import { jobRegion } from '../core/loop/job/job-reads';
 import { panelView, useAgentSession } from '../session/session-store';
 import { regionOf } from '../../state/editing/region';
 import { useEditorStore } from '../../state/store';

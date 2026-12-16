@@ -5,11 +5,11 @@
  * tool with the cells it has painted. Everything the build brushes and the placer read while a
  * stroke is being planned, as opposed to `engine`'s grid/command handles or `shell`'s chrome.
  */
-import { laneRecord, laneStep, type HistoryLane } from '../history-lane';
+import { laneRecord, laneStep, type HistoryLane } from '../editing/history-lane';
 import type { StateCreator } from 'zustand';
 import { type GridState, type MacroCoord, type Rotation } from '../../core/model/types';
-import type { Arrangement } from '../clipboard';
-import { shownOn } from '../selection';
+import type { Arrangement } from '../selection/clipboard';
+import { shownOn } from '../selection/selection';
 import { DEFAULT_REGION_REQUEST, OBJECT_SPACING, type AutoEdgeCut, type BuildShape, type EraserShape, type ObjectBrush, type RegionRequest, type RegionTool } from '../editing/vocabulary';
 import {
   armedItemOf, armedMacroOf, buildToolOf, modeOpenIn, nextEditMode, withSurfaceTools, REST_INPUTS, TERRAIN_THICKNESS,
@@ -17,10 +17,10 @@ import {
 } from '../editing/edit-mode';
 import { armedFactsOf, leftBehindFields, movesOn, purposeMovesOn, purposeOf, rearmFields, type Left, type LeftBehind, type Purpose } from '../editing/intent';
 import { paintedRegion, regionToolFields, type RegionOwner, type Regions } from '../editing/region';
-import { getRoadMaterials, getCatalogItem } from '../catalog';
-import { brushBarRefusal } from '../object-shelf-view';
-import { selectedGroup } from '../placed-groups';
-import { isSurfacePrint } from '../../core/model/traits';
+import { getRoadMaterials, getCatalogItem } from '../catalog/catalog';
+import { brushBarRefusal } from '../catalog/object-shelf-view';
+import { selectedGroup } from '../selection/placed-groups';
+import { isSurfacePrint } from '../../core/model/catalog/traits';
 import type { AnnotationsSlice } from './annotations';
 import { stepEndFields, type BlueprintSlice, type BlueprintUi } from './blueprint';
 import type { EngineSlice } from './engine';
@@ -28,8 +28,8 @@ import type { PlanetSessionSlice } from './planet-session';
 import type { RepairSessionSlice } from './repair-session';
 import type { ShellSlice } from './shell';
 import type { TourSlice } from './tour';
-import { notesOpenable } from '../tour-gates';
-import { markBrushHintSeen } from '../greetings';
+import { notesOpenable } from '../onboarding/tour-gates';
+import { markBrushHintSeen } from '../onboarding/greetings';
 
 /** The two families the road brush lays: road surfaces, and the surface prints laid over them. */
 export const ROAD_FAMILIES = ['roads', 'prints'] as const;
@@ -114,7 +114,7 @@ export interface EditSlice {
   /** Sets `owner`'s region on the live map; the other surfaces' stay as they are. */
   setRegion: (cells: MacroCoord[], owner: RegionOwner) => void;
   /** The painting brush's own history, apart from the map's: earlier regions to undo to and later
-   *  ones to redo to (`state/history-lane.ts`, capped). Emptied whenever region selection starts
+   *  ones to redo to (`state/editing/history-lane.ts`, capped). Emptied whenever region selection starts
    *  or stops, except that the assistant's lane waits with its region when a mode click ends its
    *  painting and comes back when its brush is picked up again. */
   regionUndoLane: MacroCoord[][];
@@ -163,7 +163,7 @@ export interface EditSlice {
   /** The empty cells a Paint stroke keeps between items (`OBJECT_SPACING`). */
   objectPaintSpacing: number;
   /** The brush bar stands in the object shelf's place (EDIT-64), opened with or without a card armed
-   *  but never over what `object-shelf-view.ts:brushBarRefusal` names; it closes when the shelf's mode
+   *  but never over what `catalog/object-shelf-view.ts:brushBarRefusal` names; it closes when the shelf's mode
    *  or its armed card goes. */
   objectBrushBar: boolean;
   /** The wide object shelf stands unfolded into its explorer, opened only in the shelf's mode; it
@@ -200,7 +200,7 @@ type ModeOwnedWrites = Partial<Pick<EditModeWrites, 'annotationSelection' | 'blu
 /** The transients each mode owns, as the update that leaves the mode writes them; null where
  *  nothing it owns stands. Notes owns its selection, which no other mode draws or edits; Blueprint
  *  its step, which returns to the strip, and a placement selected whole, which only it turns, moves
- *  and deletes as one (`placed-groups.ts`), so another mode never takes it apart. */
+ *  and deletes as one (`selection/placed-groups.ts`), so another mode never takes it apart. */
 const MODE_OWNED: Partial<Record<Exclude<BuildMode, null>, (s: EditModeReads) => ModeOwnedWrites | null>> = {
   annotate: (s) => (s.annotationSelection.length > 0 ? { annotationSelection: [] } : null),
   blueprint: (s) => ({ ...stepEndFields(s), ...(selectedGroup(s) ? leftBehindFields(s) : null) }),

@@ -3,7 +3,7 @@
 import { gzipSync, Gunzip } from 'fflate';
 import { base64ToBytes, bytesToBase64 } from '../../core/base/bytes';
 import { crc32 } from '../../core/base/crc32';
-import { ImportError } from '../save/import-error';
+import { ImportError } from '../save/admission/import-error';
 
 const PREFIX = 'petit-autosave:1:';
 export const COMPRESS_RECORD_AT = 256 * 1024;

@@ -8,12 +8,12 @@
  * `placement/`'s; the placer tool and the drag session are `pointer/objects/`'s. The chrome offers
  * the edits, `editor` plays their feedback and the Help figures run them on their own world.
  */
-export { moveObject, rotateObject, peelTerrain, type RotateResult } from './actions';
+export { isDraggableObject, moveObject, rotateObject, peelTerrain, type RotateResult } from './actions';
 export {
   groupBounds, moveGroup, rotateGroup, flipGroup, deleteGroup,
   type DeleteGroupResult, type QuarterTurn,
 } from './group-actions';
-export type { FlipAxes, GroupRotation } from './group-rotation';
+export type { GroupRotation } from './group-rotation';
 export { candidateObject } from './candidate';
 export {
   copyArrangement, arrangementOf, pasteArrangement, pasteAt, pasteKeyAim,

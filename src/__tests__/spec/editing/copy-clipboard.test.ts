@@ -11,7 +11,7 @@ import { installClipboardBridge } from '../../../editor/editing/clipboard';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
 import { useEditorStore } from '../../../state/store';
 import { resetStore } from '../../_support/store';
-import type { Arrangement } from '../../../state/clipboard';
+import type { Arrangement } from '../../../state/selection/clipboard';
 import { TerrainType, type Corners } from '../../../core/model/types';
 
 const ROW: Arrangement = {

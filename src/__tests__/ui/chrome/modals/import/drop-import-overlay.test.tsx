@@ -7,7 +7,7 @@ import { MotionConfig } from 'framer-motion';
 import { I18nProvider, translateFor } from '../../../../../i18n/context';
 import { makeState, setTerrain } from '../../../../_support/map-state';
 import { TerrainType } from '../../../../../core/model/types';
-import { ModalShell } from '../../../../../ui/primitives/ModalShell';
+import { ModalShell } from '../../../../../ui/primitives/window/ModalShell';
 
 const inspectMock = vi.fn();
 const commitMock = vi.fn();

@@ -14,10 +14,10 @@
  */
 import { type GridState, type MacroCoord, type PlacedObject } from '../../../core/model/types';
 import { clamp01 } from '../../../core/base/math';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { TUNING } from './tuning';
 import { forEachFootprintCell } from '../../placement/object';
-import { isCoatingItem, isSurfacePrint } from '../../../core/model/traits';
+import { isCoatingItem, isSurfacePrint } from '../../../core/model/catalog/traits';
 
 /** A* cost added per direction change, from the 0..1 naturalness the map reads at: 0 (rectilinear)
  *  buys the full penalty, so a route holds its line; 1 (organic) adds none and the route winds
@@ -98,7 +98,7 @@ function nearestMaterial(roadObjs: readonly PlacedObject[], near: MacroCoord | u
 }
 
 /** Reads the map's own road character off its paved cells, falling back to the organic default a
- *  bare map routes at. Walks `state.objects` once through `state/catalog` for the road
+ *  bare map routes at. Walks `state.objects` once through `state/catalog/catalog` for the road
  *  category (the same read `roads.ts` makes). */
 export function readRoadStyle(state: GridState, near?: MacroCoord): RoadStyle {
   const W = state.template.width, H = state.template.height;

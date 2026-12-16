@@ -6,7 +6,7 @@ import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { world } from '../_world';
 import { CHUNK_LOAD_LIMIT } from '../../../core/game/profile';
-import { chunksOf, placedLoad } from '../../../state/map-stats';
+import { chunkShares, placedLoad } from '../../../state/map/map-stats';
 import { defaultConfig } from '../../../tools/generation/recipe';
 import { MAP_LIST } from '../../../config/maps/index';
 import { benchesFacingStreet, doorsCutOff, freshPage, furnitureOnCrossingEnds, furnitureSets, generate, housesWithYards, isFurniture, lampsOffKerb, mapValue, ruleFindings, unmirrored } from './_generation';
@@ -60,7 +60,7 @@ describe('a furnished planet', () => {
     const load = new Map<string, number>();
     for (const o of w.state.objects.values()) {
       if (!isFurniture(o)) continue;
-      for (const key of chunksOf(o, w.state.template)) load.set(key, (load.get(key) ?? 0) + placedLoad(o));
+      for (const { key, share } of chunkShares(o, w.state.template)) load.set(key, (load.get(key) ?? 0) + placedLoad(o) * share);
     }
     expect(load.size).toBeGreaterThan(0);
     for (const [key, value] of load) expect(value, key).toBeLessThanOrEqual(0.3 * CHUNK_LOAD_LIMIT + 1e-6);

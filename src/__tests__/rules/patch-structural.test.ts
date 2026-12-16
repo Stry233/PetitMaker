@@ -4,7 +4,7 @@
  * structural height: a mass-less fillet neither supports a paint one tier up nor caps a waterfall.
  */
 import { describe, it, expect } from 'vitest';
-import { mountainFloatingRule } from '../../rules/floating-block';
+import { mountainFloatingRule } from '../../rules/terrain/floating-block';
 import { waterfallFacesAt } from '../../core/domain/terrain/waterfall-geometry';
 import { CommandType, TerrainType } from '../../core/model/types';
 import type { Corners, PaintTerrainCommand } from '../../core/model/types';

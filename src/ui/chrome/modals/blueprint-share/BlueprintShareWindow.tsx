@@ -10,10 +10,10 @@ import { BLUEPRINT_SHARE_SECTIONS, type BlueprintShareSection, type ShareSection
 import type { BlueprintScope } from '../../../../editor/export/blueprint-image-export';
 import type { BlueprintImageOptions } from '../../../../io/export/types';
 import { SUPPORTS_DOWNLOADS, SUPPORTS_JSON_FILES } from '../../../../platform/build/edition';
-import { ModalShell, useModalEntered } from '../../../primitives/ModalShell';
-import { SegmentedControl } from '../../../primitives/SegmentedControl';
+import { ModalShell, useModalEntered } from '../../../primitives/window/ModalShell';
+import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
 import { useTouchMode } from '../../../design/input-mode';
-import { WindowHeader, useShortWindow, windowFrame } from '../../../primitives/Window';
+import { WindowHeader, useShortWindow, windowFrame } from '../../../primitives/window/Window';
 import { useWindow } from '../use-window';
 import { SHARE_TAB_LABEL } from '../export/ShareWindow';
 import { BlueprintFilePanel } from './BlueprintFilePanel';

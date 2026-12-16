@@ -3,13 +3,14 @@ import { useEditorStore } from '../../state/store';
 import { onAfterPaint } from '../../platform/async/after-paint';
 import { startWarm } from '../shell/warm/schedule';
 
-import { useDockRefValue } from '../shell/use-dock';
+import { useDockRefValue } from '../shell/dock/use-dock';
 import { Splash } from '../shell/splash/Splash';
-import { cacheWarmAtBoot, splashOwedNow } from '../../editor/session/boot-assets';
-import { ArrivalToast } from '../chrome/floating/ArrivalToast';
+import { cacheWarmAtBoot, splashOwedNow } from '../../editor/session/boot/boot-assets';
+import { ArrivalToast } from '../chrome/notices/ArrivalToast';
 import { UnsupportedBrowserNotice } from '../chrome/guards/UnsupportedBrowserNotice';
-import { MenuBubbles } from '../chrome/floating/MenuBubbles';
-import { WhatsNewGate } from '../chrome/modals/whats-new/WhatsNewGate';
+import { MenuBubbles } from '../chrome/notices/MenuBubbles';
+import { changelogText } from '../chrome/modals/whats-new/current';
+import { attendGreetings, setGreetingsSplash } from '../../editor/greetings/sequence';
 import { DevBuildNotice } from '../chrome/guards/DevBuildNotice';
 import { InstallCheck } from '../chrome/guards/InstallCheck';
 import { installCheckAsked } from '../../platform/device/install-check';
@@ -23,7 +24,7 @@ import { MapViews } from './MapViews';
 // The panel's settings store pulls provider metadata (defaults.ts) and the key vault only, never
 // the SDKs, so it costs the main bundle nothing.
 import { hydrateAssistantConnection } from '../../agent/boot';
-import { whenRestoreBegins } from '../../editor/session/restore';
+import { whenRestoreBegins } from '../../editor/opening/restore';
 import { isTextEntry } from '../../platform/input/text-entry';
 
 export default function App() {
@@ -35,7 +36,7 @@ export default function App() {
   usePlanetSessionFade(restoreFade.begin);
 
   // The boot splash: shown until this build's assets have been fetched once
-  // (`editor/session/boot-assets.ts`). The flag can lie warm (a hard reload or cache eviction empties
+  // (`editor/session/boot/boot-assets.ts`). The flag can lie warm (a hard reload or cache eviction empties
   // the cache and keeps the flag), so the boot's cache answer decides; the web entry renders once it is known.
   const [splashActive, setSplashActive] = useState(splashOwedNow);
   const [splashLeaving, setSplashLeaving] = useState(false);
@@ -47,12 +48,17 @@ export default function App() {
     return () => { cancelled = true; };
   }, []);
   const gridState = useEditorStore((s) => s.gridState);
-  // A restore, whoever asks for it (`editor/session/restore.ts:acceptRestoreOffer`), lands between
+  // A restore, whoever asks for it (`editor/opening/restore.ts:acceptRestoreOffer`), lands between
   // the fade's hide and its release; what follows the map in is the editor's and the assistant's.
   const { begin: beginFade, settle: settleFade } = restoreFade;
   useEffect(() => whenRestoreBegins(beginFade), [beginFade]);
   // Parent effects run after the views have drawn the new map and taken its parked camera.
   useEffect(() => { if (gridState) settleFade(gridState); }, [gridState, settleFade]);
+
+  // This page presents the visit's greetings: their order is `editor/greetings/sequence.ts`, which
+  // attends after the session has made the visit's offer of the tips (a child's effect runs first).
+  useEffect(() => attendGreetings({ changelog: changelogText }), []);
+  useEffect(() => { setGreetingsSplash(splashActive); }, [splashActive]);
 
   // A visit without the splash warms every lazy chunk and first-use file after its first paint; the
   // cold splash runs the same schedule itself. Sessions that open in 3D start the scene at the entry.
@@ -96,14 +102,13 @@ export default function App() {
       // The arrival greeting shares the toast rung, so it paints first: a refusal answers something
       // the visitor just tried and must never be lost under the greeting, which also stands one toast
       // lower, so the two only meet under a stack of them.
-      beforeToasts={<ArrivalToast splashActive={splashActive} />}
+      beforeToasts={<ArrivalToast />}
       notices={(
         <>
           <DevBuildNotice />
           {IS_DEV_BUILD && installCheckAsked() && <InstallCheck />}
           <UnsupportedBrowserNotice />
-          <MenuBubbles splashActive={splashActive} />
-          <WhatsNewGate splashActive={splashActive} />
+          <MenuBubbles />
           <LegalBar />
         </>
       )}

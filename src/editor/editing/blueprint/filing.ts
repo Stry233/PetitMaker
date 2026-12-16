@@ -6,14 +6,14 @@ import {
   BLUEPRINT_FILE_MAX_RECORDS, builtInFolderId, builtInFolderOf, measureBlueprintFile, WHOLE_BLUEPRINT_FILE, writeBlueprintFile,
   type BlueprintFileChoices, type BlueprintFilePart, type BlueprintFileRefusal, type BlueprintRecord, type OutgoingBlueprint,
 } from '../../../io/blueprint';
-import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
+import { MAX_IMPORT_BYTES } from '../../../io/save/admission/limits';
 import type { BlueprintPlace } from '../../../io/storage/blueprint-library';
 import { downloadJSON, exportFileName, safeName } from '../../../io/export/download';
 import { translate } from '../../../i18n/context';
 import { FOLDER_NAMES } from '../../../config/blueprints/names';
 import { SUPPORTS_JSON_FILES } from '../../../platform/build/edition';
 import { showToast } from '../../../platform/channels/toast-bus';
-import { newestSaved } from '../../../state/blueprint-library-view';
+import { newestSaved } from '../../../state/blueprint/blueprint-library-view';
 import { stepDelete } from '../../../state/slices/blueprint';
 import { useEditorStore } from '../../../state/store';
 import { blueprintFolderVerbs } from './folders';

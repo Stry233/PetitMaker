@@ -9,7 +9,8 @@
     "ru": "Квадратный мраморный стол",
     "fr": "Table carrée en marbre",
     "th": "โต๊ะหินอ่อนทรงสี่เหลี่ยม",
-    "id": "Marble Square Table"
+    "id": "Marble Square Table",
+    "vi": "Bàn Vuông Cẩm Thạch"
   },
   "icon": "furniture-marble-square-table",
   "width": 1,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.77
+      "height": 0.9
     }
   ],
   "furnishing": {

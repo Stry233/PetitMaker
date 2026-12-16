@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeLockedCorners } from '../../../../core/domain/edge-cut/trim-lock';
 import { TerrainType } from '../../../../core/model/types';
 import { makeState, setTerrain } from '../../../_support/map-state';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 
 /** Waterfall-frame: a cap mountain flanking a waterfall face keeps its corner at the fall's lip
  *  square, and its flow-side corner away from the water stays free. */

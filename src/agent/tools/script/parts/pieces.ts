@@ -2,6 +2,9 @@
  * What the pieces of a place share: their openings, the one result a piece hands back, the draws fixed by the job's
  * materials, planting in groups and the stair a way needs across a step.
  */
+import type { Rotation } from '../../../../core/model/types';
+import { findTrait } from '../../../../core/model/catalog/traits';
+import { getPlaceableWhere } from '../../../../state/catalog/catalog';
 import { Rect, boundsOf, type Cell } from '../kit';
 import { Outcome, skippedText } from '../outcome';
 import { SIDE_WORDS, type Side } from '../sides';
@@ -24,7 +27,7 @@ export interface Gate { side: Side; rect: Rect; wide: number }
 export function createPieces(base: KitBase) {
   const { framed, region } = base.ctx;
   const { palette, fits } = base.items;
-  const { open, at, sites } = base.reading;
+  const { open, firm, at, sites } = base.reading;
   const { plant, put } = base.writes;
 
   /** A piece's openings as a list a script can loop over, each also reached by its side's name. */
@@ -92,6 +95,11 @@ export function createPieces(base: KitBase) {
     for (const ch of key) n = (n * 31 + ch.charCodeAt(0)) % 9973;
     return streamFrom(n);
   };
+  /** The accent one floor is marked in: the job's accents in turn by the floor's size, so floors of two sizes differ and a matched pair takes one. */
+  const accentOf = (r: Rect): string => {
+    const kinds = palette.accents.length > 0 ? palette.accents : [palette.accent];
+    return kinds[(r.w * 7 + r.h * 13 + turnOf) % kinds.length]!;
+  };
   /** A rectangle whose middle line is the line of the place, for acrossLine. */
   const lineBox = (line: { upright: boolean; mid2: number }): Rect => (line.upright ? new Rect(0, 0, line.mid2 - 1, 0) : new Rect(0, 0, 0, line.mid2 - 1));
   /** A tree with a flower at each of the two cells beside it, where the ground is free: planting as a group. */
@@ -105,11 +113,60 @@ export function createPieces(base: KitBase) {
     return parts;
   }
 
-  /** A fence line on the free cells of `cells`: the edge a place is held by. */
-  async function edgeLine(cells: readonly Cell[], level: unknown): Promise<Outcome[]> {
-    const id = palette.fence;
-    const line = id ? cells.filter((c) => open(c, level)) : [];
-    return id && line.length > 0 ? [await plant(line, id)] : [];
+  /** Whether open level ground lies beyond `c`, a cell on the rim of `r`: dry, whole and on its own level, so only a fence closes the place there. */
+  const openBeyond = (c: Cell, r: Rect): boolean => {
+    const level = at(c).level;
+    const beyond: Cell[] = [];
+    if (c.x === r.x1) beyond.push({ x: c.x - 1, y: c.y });
+    if (c.x === r.x2) beyond.push({ x: c.x + 1, y: c.y });
+    if (c.y === r.y1) beyond.push({ x: c.x, y: c.y - 1 });
+    if (c.y === r.y2) beyond.push({ x: c.x, y: c.y + 1 });
+    return beyond.some((o) => firm(o, level));
+  };
+  /** The rim cells of `r` on the sides named, or its whole rim. */
+  const rimOf = (r: Rect, sides?: readonly Side[]): Cell[] => (!sides ? r.ring(1) : r.ring(1).filter((c) => sides.some((side) =>
+    (side === 'north' ? c.y === r.y1 : side === 'south' ? c.y === r.y2 : side === 'west' ? c.x === r.x1 : c.x === r.x2))));
+  /**
+   * The gate of the fence `id` on each opening in the rim of `r` that paving crosses and that is as wide as the gate, where the
+   * catalogue has a gate that joins that fence: the way in through a fence then reads as a gate.
+   */
+  async function gatesIn(r: Rect, id: string, sides?: readonly Side[]): Promise<Outcome[]> {
+    const gate = getPlaceableWhere((i) => findTrait(i, 'joinsAtEnds')?.item === id)[0];
+    if (!gate) return [];
+    const long = Math.max(gate.width, gate.height);
+    const made: Outcome[] = [];
+    for (const side of sides ?? (['north', 'south', 'west', 'east'] as const)) {
+      const along = side === 'north' || side === 'south';
+      const line = rimOf(r, [side]).sort((a, b) => (along ? a.x - b.x : a.y - b.y));
+      const crossed = (c: Cell): boolean => { const a = at(c); return a.paving !== null && a.object === null; };
+      for (let i = 0; i < line.length; i++) {
+        if (!crossed(line[i]!)) continue;
+        let j = i;
+        while (j + 1 < line.length && crossed(line[j + 1]!)) j++;
+        const first = line[i]!, fenced = (c: Cell | undefined): boolean => c !== undefined && at(c).object === id;
+        // Only an opening of the gate's own width with the fence at both ends takes one.
+        if (j - i + 1 === long && fenced(line[i - 1]) && fenced(line[j + 1])) {
+          const rot: Rotation = (gate.width >= gate.height) === along ? 0 : 90;
+          const span = along ? new Rect(first.x, first.y, first.x + long - 1, first.y) : new Rect(first.x, first.y, first.x, first.y + long - 1);
+          if (fits(gate.id, span, { rot }).some((p0) => p0.x === first.x && p0.y === first.y)) made.push(await put(gate.id, first, { rot }));
+        }
+        i = j;
+      }
+    }
+    return made.filter((g) => g.ok);
+  }
+
+  /**
+   * A fence line on the free cells of `cells`: the edge a place is held by. With `within`, the rim of that rectangle is fenced only
+   * where open level ground lies beyond it, since a step or water closes a side already, and its paved openings take the fence's gate.
+   */
+  async function edgeLine(cells: readonly Cell[], level: unknown, opts: { id?: string | null; within?: Rect } = {}): Promise<Outcome[]> {
+    const id = opts.id === undefined ? palette.fence : opts.id;
+    const within = opts.within;
+    const line = id ? cells.filter((c) => open(c, level) && (!within || openBeyond(c, within))) : [];
+    if (!id || line.length === 0) return [];
+    const laid = await plant(line, id);
+    return [laid, ...(within ? await gatesIn(within, id) : [])];
   }
   /** A stair where a step in the ground lies across an opening: the stair the ground offers there, on the opening's own cells. */
   async function stairAcross(cells: readonly Cell[]): Promise<Outcome | null> {
@@ -127,7 +184,9 @@ export function createPieces(base: KitBase) {
     return null;
   }
 
-  return { gateList, aim, sidesOf, gateOf, piece, sideToward, turnOf, rand, streamOf, lineBox, clump, edgeLine, stairAcross };
+  return {
+    gateList, aim, sidesOf, gateOf, piece, sideToward, turnOf, rand, streamOf, lineBox, accentOf, clump, edgeLine, openBeyond, rimOf, gatesIn, stairAcross,
+  };
 }
 
 export type Pieces = ReturnType<typeof createPieces>;

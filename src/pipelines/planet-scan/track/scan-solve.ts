@@ -1,6 +1,7 @@
 import { type FrameLines, type LatticePeriod, type RunProfiles, fitScanLattice, latticePins } from './lattice';
-import { type EdgeList, type PathSolution, type PathSolveOptions, solvePath } from './path-solve';
-import { SCAN_PROFILE } from '../profile';
+import { type PathSolution, type PathSolveOptions, solvePath } from './path-solve';
+import type { EdgeList } from './edge-list';
+import { SCAN_PROFILE } from '../model/profile';
 
 // The scan's geometry in one solve: the camera path and the chunk lattice the ground's cells lie
 // on. Later stages map cells into frames only through the model's `cellToTile` and `tileToCell`,

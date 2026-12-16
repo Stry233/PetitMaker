@@ -18,7 +18,7 @@ import {
   type CellSnapshot, type Command, type Corners, type GridState, type MacroCoord, type PlacedObject, type TerrainCell,
 } from '../../../core/model/types';
 import type { HistoryEntry } from '../../../core/commands/command-apply';
-import type { CommandSink } from '../../../core/model/command-sink';
+import type { CommandSink } from '../../../core/commands/command-sink';
 
 /** What a restore must reach. */
 interface RestoreTarget {

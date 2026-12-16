@@ -4,7 +4,7 @@ import { median } from '../../../core/base/math';
 import { GRASS, labDistance, SEA } from './color';
 import type { CellEvidence } from './evidence';
 import { chessboardDistance } from './raster';
-import { SCAN_PROFILE } from '../profile';
+import { SCAN_PROFILE } from '../model/profile';
 
 // The landmarks of a scan, read from its evidence alone in two steps. First the footprint is found
 // by contrast: the vote is the colour's share at the evidence's sample points that is neither the

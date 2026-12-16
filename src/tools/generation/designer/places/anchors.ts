@@ -21,7 +21,7 @@ import { inflateRect, rectsOverlap, type Rect, cellKey } from '../../../../core/
 import { fnv1a32 } from '../../../../core/base/hash';
 import { getRotatedSize } from '../../../../core/grid/footprint';
 import { buildingGate } from '../../../placement/object';
-import { doorGroundRect, hasGate } from '../../../../state/object-geometry';
+import { doorGroundRect, hasGate } from '../../../../state/objects/object-geometry';
 import { DOOR } from '../../../../core/game/profile';
 import { anchorCatalogItems } from './region-list';
 import { BRANCH_W, type DesignInput, type DesignPlan, type Direction, type RegionPlan } from '../types';

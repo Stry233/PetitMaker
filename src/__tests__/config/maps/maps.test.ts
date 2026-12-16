@@ -3,8 +3,8 @@ import { getMapTemplate, DEFAULT_MAP } from '../../../config/maps';
 import { mapChunkAxes } from '../../../core/grid/map-chunks';
 import { LANDMARKS } from '../../../core/game/profile';
 import { CellZone } from '../../../core/game/zones';
-import { deriveBoundary, groundUnderRim } from '../../../core/model/shore';
-import { hasOriginalTerrain, planetTerrain } from '../../../core/model/template';
+import { deriveBoundary, groundUnderRim } from '../../../core/model/planet/shore';
+import { hasOriginalTerrain, planetTerrain } from '../../../core/model/planet/template';
 import { TerrainType } from '../../../core/model/types';
 
 describe('getMapTemplate', () => {

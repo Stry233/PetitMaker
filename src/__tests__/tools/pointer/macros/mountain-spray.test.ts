@@ -76,7 +76,7 @@ describe('mountain spray', () => {
       const stroke = begin();
       return { get size() { return stroke.size; }, commands: () => stroke.commands(), entries: () => stroke.entries(),
         commit: (opts) => stroke.commit(opts), rollback: () => stroke.rollback(), collapse: () => { stroke.collapse(); s.move(36); },
-        setGeneration: (mark) => stroke.setGeneration(mark), setGroups: (groups) => stroke.setGroups(groups) };
+        carry: (rider, value) => stroke.carry(rider, value) };
     };
     s.down(); s.up(36);
     expect(s.state.cells[24]![36]!.terrain?.elevation).toBeGreaterThan(0);

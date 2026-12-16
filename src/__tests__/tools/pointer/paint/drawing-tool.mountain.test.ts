@@ -4,7 +4,7 @@ import { finishPaintStroke, type TrimCtx } from '../../../../tools/pointer/paint
 import { CommandType, TerrainType, type Command, type GridState, type MacroCoord } from '../../../../core/model/types';
 import type { CommandExecutor } from '../../../../core/commands/command-executor';
 import { line4 } from '../../../../core/grid/shapes';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 import { makeState, makeExecutor, setTerrain } from '../../../_support/map-state';
 import { makeToolCtx, arm } from '../../../_support/tool-ctx';
 import { cell, point } from '../../../_support/grid';

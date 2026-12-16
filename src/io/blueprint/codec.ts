@@ -4,19 +4,19 @@
  *  file's version, so a file written in the earlier shapes opens as it did. */
 import { TerrainType, type Corners, type TerrainCell } from '../../core/model/types';
 import { BLUEPRINT_MAX_SIDE, standingRises, type BlueprintBody, type BlueprintCell, type BlueprintObject } from '../../tools/blueprint';
-import { MAX_IMPORT_BYTES, MAX_OBJECTS_PER_CELL, SPAN_MAX_LENGTH } from '../save/limits';
-import { PLANET_MAX_CELLS } from '../../core/model/planet';
+import { MAX_IMPORT_BYTES, MAX_OBJECTS_PER_CELL, SPAN_MAX_LENGTH } from '../save/admission/limits';
+import { PLANET_MAX_CELLS } from '../../core/model/planet/planet';
 import { clampText } from '../../core/base/text';
 import { ID_MAX_LENGTH, isRecord, isValidId } from '../../core/base/guards';
-import { isValidCorners, isValidRotation } from '../save/admission';
+import { isValidCorners, isValidRotation } from '../save/admission/admission';
 import { decodeCorners, decodePlanetTerrain, encodePlanetTerrain, isValidElevation } from '../../core/model/terrain-text';
 import { RunLengthError } from '../../core/base/rle';
-import { objectRecord } from '../save/object-record';
+import { objectRecord } from '../save/records/object-record';
 import { currentCatalogId } from '../../config/catalog/retired-ids';
-import { recordFootprints, standAtWrittenFootprint, writtenFootprints, type WrittenFootprints } from '../save/footprints';
-import { costSection, type CostSection } from '../save/cost-section';
-import { exportManifest, sealFile, verifyIntegrity, type FileIntegrity } from '../save/manifest';
-import { costOf } from '../../state/map-cost';
+import { recordFootprints, standAtWrittenFootprint, writtenFootprints, type WrittenFootprints } from '../save/admission/footprints';
+import { costSection, type CostSection } from '../save/records/cost-section';
+import { exportManifest, sealFile, verifyIntegrity, type FileIntegrity } from '../save/records/manifest';
+import { costOf } from '../../state/map/map-cost';
 import {
   BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_MAX_RECORDS, BLUEPRINT_FILE_VERSION, BLUEPRINT_FOLDER_LABEL_MAX, BLUEPRINT_NAME_MAX,
   BLUEPRINT_THUMB_MAX_CHARS, builtInFolderOf, type BlueprintFileError, type BlueprintFraming, type BlueprintRecord, type BlueprintTextPart,
@@ -125,7 +125,7 @@ function admitBody(v: unknown): BlueprintBody {
 }
 
 /** A body as the library stores it and a map's group keeps what it skipped: the body as held, and the
- *  footprints its items were written at (`save/footprints.ts`) when any differs from the baseline.
+ *  footprints its items were written at (`save/admission/footprints.ts`) when any differs from the baseline.
  *  Stored records are read back in this shape for good, so it never changes. */
 export function blueprintBodyJson(body: BlueprintBody): Json {
   const footprints = recordFootprints(body.objects.map((o) => o.catalogId));
@@ -191,7 +191,7 @@ function admitFlat(v: unknown): NonNullable<ThumbView['flat']> {
 }
 
 /** A record's framing, or undefined when it has none or any part of it is malformed: its pictures
- *  then frame the body by themselves. Where it fits is decided where it is drawn (`thumbs.ts:framingOn`). */
+ *  then frame the body by themselves. Where it fits is decided where it is drawn (`export/run/blueprint-thumbs.ts:framingOn`). */
 function admitFraming(v: unknown): BlueprintFraming | undefined {
   if (v === undefined) return undefined;
   try {
@@ -294,7 +294,7 @@ function recordJson(r: BlueprintRecord, body: unknown = fileBodyJson(r.body), co
 }
 
 /** The text of a file of `records`, each as `recordJson` gives it. A file `handedOut` ends with the
- *  manifest of an export made now, as a map file does (`save/manifest.ts`): a field beside the three
+ *  manifest of an export made now, as a map file does (`save/records/manifest.ts`): a field beside the three
  *  every version 2 reader takes, so it changes no reading and needs no new version. */
 function fileText(records: readonly Json[], pretty: boolean, handedOut = false): string {
   const file = { format: BLUEPRINT_FILE_FORMAT, version: BLUEPRINT_FILE_VERSION, records };

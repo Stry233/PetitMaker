@@ -2,9 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import { CommandType, type GridState } from '../../../../core/model/types';
 import { createGrid } from '../../../../core/model/grid-model';
-import { templateLandmarkObjects } from '../../../../core/model/landmarks';
+import { templateLandmarkObjects } from '../../../../core/model/planet/landmarks';
 import { getMapTemplate } from '../../../../config/maps';
-import { categoryOf } from '../../../../state/catalog';
+import { categoryOf } from '../../../../state/catalog/catalog';
 import { applyMacro } from '../../../../tools/macros';
 import { generateObjectId } from '../../../../core/model/object-id';
 import { makeExecutor } from '../../../_support/map-state';

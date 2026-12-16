@@ -4,12 +4,12 @@ import '../../../_support/pixi-env';
 import * as PIXI from 'pixi.js-legacy';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TerrainType, type GridState, type PlacedObject } from '../../../../core/model/types';
-import { coatingLayer } from '../../../../core/model/traits';
+import { coatingLayer } from '../../../../core/model/catalog/traits';
 import { makeExecutor, makeState, placeCmd, setTerrain } from '../../../_support/map-state';
 import { ObjectLayer } from '../../../../view/map2d/layers/object-layer';
-import { getCatalogItem, getRoadMaterials } from '../../../../state/catalog';
+import { getCatalogItem, getRoadMaterials } from '../../../../state/catalog/catalog';
 import { roadMaterialSettled } from '../../../../view/shared/road/material';
-import { buildRoadTrimMeshes } from '../../../../view/map3d/geometry/road-mesh';
+import { buildRoadTrimMeshes } from '../../../../view/map3d/geometry/roads/road-mesh';
 
 vi.mock('../../../../view/shared/road/material-texture', () => ({
   roadMaterialTexture: () => {

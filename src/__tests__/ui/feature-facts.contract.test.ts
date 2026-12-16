@@ -89,7 +89,7 @@ describe('ui reads lower libraries through their facts', () => {
 
   it('tells a door from the workings behind it', () => {
     expect(['tools/macros/facts', 'io/storage/splash-facts', 'pipelines/stylize/loaders', 'rules/facts', 'platform/storage/facts', 'editor/editing/generate-batch'].filter((m) => !admitted(m))).toEqual([]);
-    expect(['tools/macros', 'tools/generation/stencil', 'rules', 'rules/layer-lock', 'platform/storage/prefs', 'io/share/codec/catalog-order'].filter(admitted)).toEqual([]);
+    expect(['tools/macros', 'tools/generation/stencil', 'rules', 'rules/locks/layer-lock', 'platform/storage/prefs', 'io/share/codec/catalog-order'].filter(admitted)).toEqual([]);
   });
 
   it('reads a storage write by call or re-export, not a read', () => {

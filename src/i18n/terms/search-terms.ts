@@ -3,9 +3,9 @@
 import { CATEGORY_BY_ID } from '../../config/catalog/categories';
 import type { MainColor } from '../../config/catalog/catalog-entry';
 import type { CategoryId } from '../../core/model/types';
-import type { FurnishingPart } from '../../core/model/furnishing';
+import type { FurnishingPart } from '../../core/model/catalog/furnishing';
 import { LOCALES, type Locale } from '../../core/model/locale';
-import type { CategoryTerms, SearchTerms } from '../../state/catalog-search';
+import type { CategoryTerms, SearchTerms } from '../../state/catalog/catalog-search';
 import type { I18nKey } from '../keys';
 import { translateFor } from '../context';
 import { loadAllLocales, localeTablesVersion } from '../translations';

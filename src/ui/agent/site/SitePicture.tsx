@@ -10,13 +10,13 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { useReducedMotionConfig } from 'framer-motion';
 import { useT } from '../../../i18n/context';
 import type { I18nKey } from '../../../i18n/keys';
-import type { CellFrame } from '../../../view/map2d/capture/thumbnail';
+import type { CellFrame } from '../../../core/grid/capture-frame';
 import { cssMotion } from '../../design/motion';
 import { cursors } from '../../design/styles';
 import { ACTIVE, INK } from '../../design/tokens';
-import { ActionButton } from '../../primitives/ActionButton';
-import { ChevronRightIcon } from '../../primitives/line-glyphs';
-import { useReveal } from '../../primitives/use-reveal';
+import { ActionButton } from '../../primitives/controls/ActionButton';
+import { ChevronRightIcon } from '../../primitives/marks/line-glyphs';
+import { useReveal } from '../../primitives/callout/use-reveal';
 import { HelperMark } from '../glyphs/HelperMark';
 import { usePointed } from './marks';
 import { CellImage, pictureFrame } from './PictureFrame';

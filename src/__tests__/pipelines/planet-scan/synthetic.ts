@@ -1,8 +1,8 @@
 import { Fft2d } from '../../../pipelines/planet-scan/track/fft';
 import { CALIBRATED_WINDOW } from '../../../pipelines/planet-scan/frame/framing';
 import { CALIBRATED_LAYOUT, placeProbe, type HudLayout } from '../../../pipelines/planet-scan/frame/hud';
-import { SCAN_PROFILE } from '../../../pipelines/planet-scan/profile';
-import type { GreyImage, PixelRect } from '../../../pipelines/planet-scan/types';
+import { SCAN_PROFILE } from '../../../pipelines/planet-scan/model/profile';
+import type { GreyImage, PixelRect } from '../../../pipelines/planet-scan/model/types';
 
 // Synthetic ground for the scan pipeline's tests.
 

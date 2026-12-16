@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { append, createLog, eventsOf } from '../../../agent/core/log';
 import { helperTrail } from '../../../agent/core/view/helper-view';
-import { deriveMessages } from '../../../agent/core/loop/project-messages';
+import { deriveMessages } from '../../../agent/core/loop/request/project-messages';
 import { eraseRecords } from '../../../agent/session/erase-records';
 import { deserializeLog, serializeLog } from '../../../agent/session/log-codec';
 

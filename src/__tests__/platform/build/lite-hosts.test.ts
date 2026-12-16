@@ -18,8 +18,10 @@ const capabilities = (module: Edition) => Object.fromEntries(Object.entries(modu
 
 /** Every capability of the Xiaohongshu build, which every Lite build shares apart from its host's differences. */
 const OFFLINE = {
-  SUPPORTS_ASSISTANT: false, SUPPORTS_SIGN_IN: false, SUPPORTS_JSON_FILES: false, SUPPORTS_CLIPBOARD: false, SUPPORTS_EXTERNAL_LINKS: false,
-  SUPPORTS_WORKERS: false, SUPPORTS_FULLSCREEN: false, SUPPORTS_APP_INSTALL: false, SUPPORTS_DOWNLOADS: false, SUPPORTS_TOUR_REELS: false,
+  SUPPORTS_ASSISTANT: false, SUPPORTS_OUTSIDE_AGENT: false,
+  SUPPORTS_SIGN_IN: false, SUPPORTS_JSON_FILES: false, SUPPORTS_CLIPBOARD: false, SUPPORTS_EXTERNAL_LINKS: false,
+  SUPPORTS_WORKERS: false, SUPPORTS_FULLSCREEN: false, SUPPORTS_POINTER_LOCK: false, SUPPORTS_APP_INSTALL: false, SUPPORTS_DOWNLOADS: false,
+  SUPPORTS_TOUR_REELS: false,
   SUPPORTS_VIDEO_IMPORT: false, BUNDLES_LICENSE_TEXTS: true, SUPPORTS_CSS_MIN: false, WRAPS_EXPORT_OPTION_LABELS: true,
   SUPPORTS_PICTURE_IMPORT: true, SUPPORTS_LETTER_GENERATION: true, SUPPORTS_TYPED_AUTHOR: true, SUPPORTS_PICTURE_GENERATION: true,
   SUPPORTS_PICTURE_DOWNLOAD: false,
@@ -43,7 +45,10 @@ describe('[UI-25] what each Lite host offers', () => {
   });
 
   it('promises that a picture reopens the map only where the build reads pictures back', async () => {
-    const hint = async (host: string) => (await edition(true, host)).EDITION_COPY.saveHint;
+    const hint = async (host: string) => {
+      await edition(true, host);
+      return (await import('../../../i18n/terms/edition-copy')).EDITION_COPY.saveHint;
+    };
     expect(await hint('xhs')).toBe('lite.save_hint');
     expect(await hint('bilibili')).toBe('lite.save_hint_device');
   });

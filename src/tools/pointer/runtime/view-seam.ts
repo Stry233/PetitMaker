@@ -9,15 +9,19 @@
  * screen-anchored React chrome (SelectionCard / ContextMenu / popovers).
  */
 import type { GridState, PlacedObject, TerrainCell } from '../../../core/model/types';
+import type { SelectionMarks } from '../../../state/selection/selection-marks';
 import type { Rect } from '../../../core/grid/rect';
 import type { CellSet, GridCell, GridCellRef, GridId, MapPoint, MixedCellSet } from '../../../core/grid/grids';
 import type { TrimmedCell } from '../../trim/trim-preview';
 import type { RowSpan } from '../../../core/grid/cell-spans';
 import type { FlipAxes, GroupRotation } from '../../objects/group-rotation';
-import type { PlanetFrame } from '../../../core/model/planet';
+import type { PlanetFrame } from '../../../core/model/planet/planet';
 import type { CellZone } from '../../../core/game/zones';
-import type { MapAnnotation } from '../../../core/model/annotations';
+import type { MapAnnotation } from '../../../core/model/annotation/annotations';
 import type { CellEdges } from '../../../core/model/annotation/dimensions';
+
+/** The types of other tool libraries the seam speaks, so a view names them here. */
+export type { FlipAxes, GroupRotation, TrimmedCell };
 
 /** The glyph a preview card carries: the tool acting (a placement draws the real thing instead).
  *  Each view draws it from its own art. */
@@ -127,11 +131,9 @@ export interface ToolOverlay {
   /** An editable curve footprint, independent of transient pointer previews. */
   showCurveFootprint(cells: CellSet): void;
   clearCurveFootprint(): void;
-  /** `append` draws this ring alongside whatever is already on screen instead of replacing it
-   *  (a group selection paints one ring per member). Omit or false replaces. `exact` marks a regular,
-   *  flat body (a road) with its exact box, as terrain always is. */
-  showSelection(rect: Rect, grid: GridId, opts?: SelectionOpts): void;
-  clearSelection(): void;
+  /** The selection's marks, whole (`state/selection/selection-marks.ts`): the view shows what `marks` holds
+   *  and nothing else, whatever stood before, so empty marks take every one down. */
+  setSelectionMarks(marks: SelectionMarks): void;
   /** A placement's turn: `blocks`, as the map now holds them, swing in from the pose before the turn
    *  about `pivot` (placement-grid cells) on the group rotation's clock, over the same cells as they
    *  stood before the placement (`prior`, null terrain for bare ground); with `flip` they open out
@@ -177,10 +179,6 @@ export interface ToolOverlay {
    *  selects objects. */
   showBand(rect: Rect): void;
   clearBand(): void;
-  /** 3D enhancement: a selection box bounding the rendered body. A view without one, and a lone
-   *  road in any view, use the footprint ring from `showSelection`. Cleared by clearSelection;
-   *  `append` behaves as in showSelection. */
-  showObjectSelection?(objectId: string, append?: boolean): void;
   /** The item itself (3D: its model, 2D: its sprite), translucent and tinted when refused, at the
    *  hover cell; callers pair it with the cell ghost, which carries the footprint and validity. */
   showPlacementGhost(ghost: PlacementGhost, valid: boolean): void;
@@ -205,10 +203,6 @@ export interface ToolOverlay {
 export interface PlacementGhost {
   catalogId: string; x: number; y: number; rotation: number; elevation: number; spanLength?: number;
 }
-
-/** A selection ring's options: the elevation it labels, whether it joins the rings already shown,
- *  and whether it marks a flat body's exact box. */
-export interface SelectionOpts { elevation?: number; append?: boolean; exact?: boolean }
 
 /** One editable view (2D map or 3D editor): the projection + overlay pair plus
  *  the view-specific hooks the tool layer needs. ToolManager holds the active
@@ -250,6 +244,19 @@ export interface EditorView {
 /** A box on the screen in client px. */
 export interface ScreenBox { left: number; top: number; width: number; height: number }
 
+/** What the pointer asks of a view that walks a character over the map (the 3D map's photo and
+ *  play views). */
+export interface WalkVerbs {
+  /** The taken mouse moved by (dx, dy) px: the view looks round, or steers a teleport a key aims. */
+  look(dx: number, dy: number): void;
+  /** A free pointer rests at a screen point: a teleport a key aims points at the ground under it. */
+  point(x: number, y: number): void;
+  /** A finger held on the map aims a teleport at the ground under a screen point, and goes on aiming as it moves. */
+  aimAt(x: number, y: number): void;
+  /** The aim ends: the character goes to the place a finger aimed at (`go`), or the aim is let go. */
+  aimEnd(go: boolean): void;
+}
+
 /** Camera verbs the pointer machine drives. Each verb self-applies (no separate transform call):
  *  2D = viewport offset, zoom and heading, 3D = orbit camera. */
 export interface ViewCamera {
@@ -280,6 +287,8 @@ export interface ViewCamera {
   orbitTwist?(dRadians: number): void;
   /** Camera tilt as 0..1 across the view's polar range (3D only). */
   tilt?(value: number): void;
+  /** Present while the view walks a character over the map. */
+  readonly walk?: WalkVerbs;
 }
 
 /** The full contract one view hands the pointer machine. */

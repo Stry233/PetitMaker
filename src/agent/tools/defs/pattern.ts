@@ -4,7 +4,7 @@ import { cellSet } from '../../../core/grid/grids';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { placeObjectCommand, removeObjectCommand } from '../../../core/model/command-build';
 import type { MacroCoord } from '../../../core/model/types';
-import { getCatalogItem, getOfferedItem } from '../../../state/catalog';
+import { getCatalogItem, getOfferedItem } from '../../../state/catalog/catalog';
 import { BLUEPRINT_MAX_SIDE, captureBlueprint, layBlueprintWith, type CaptureRefusal } from '../../../tools/blueprint';
 import { argError, capLines, dedupe, formatErrors } from '../feedback';
 import { corners } from '../geometry';

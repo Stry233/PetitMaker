@@ -9,6 +9,7 @@
     "ru": "Росток сливы",
     "th": "ต้นกล้าต้นพลัม",
     "id": "Plum Sapling",
+    "vi": "Cây Mận Non",
     "fr": "Pousse de prunier"
   },
   "icon": "tree-plum-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {
@@ -32,7 +41,6 @@
     "stage": "sapling"
   },
   "mainColors": [
-    "green",
-    "brown"
+    "green"
   ]
 }

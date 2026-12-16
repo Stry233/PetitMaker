@@ -9,7 +9,7 @@
 import { onMapEdited } from '../../core/commands/map-edits';
 import { pressCommand } from '../../editor/commands/run';
 import { useEditorStore } from '../../state/store';
-import { annotationsStanding } from '../core/loop/job-reads';
+import { annotationsStanding } from '../core/loop/job/job-reads';
 import { append, type SessionLog } from '../core/log';
 import type { AgentToolDeps, AnnotationsLayer } from '../tools/deps';
 

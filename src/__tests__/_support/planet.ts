@@ -1,13 +1,13 @@
 import { TerrainType, type LandmarkConfig, type MapTemplate, type Rotation } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
-import { planetTemplateId, PLANET_MAX_CELLS } from '../../core/model/planet';
-import { deriveBoundary } from '../../core/model/shore';
+import { planetTemplateId, PLANET_MAX_CELLS } from '../../core/model/planet/planet';
+import { deriveBoundary } from '../../core/model/planet/shore';
 import { PLANET_PROFILE, type LandmarkSpec } from '../../core/game/profile';
 import { ANCHOR_LANDMARK } from './anchor';
-import { templateAnchor } from '../../core/model/landmarks';
-import { validatePlanetTemplate } from '../../core/model/planet-validate';
+import { templateAnchor } from '../../core/model/planet/landmarks';
+import { validatePlanetTemplate } from '../../core/model/planet/planet-validate';
 import { getMapTemplate } from '../../config/maps';
-import { planetTerrain, terrainFromArrays } from '../../core/model/template';
+import { planetTerrain, terrainFromArrays } from '../../core/model/planet/template';
 import { encodePlanetTerrain } from '../../core/model/terrain-text';
 
 /** A fixture option for a planet without a plaza. */

@@ -4,7 +4,7 @@ import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { translateFor } from '../../../i18n/context';
 import { inspectImportFile, type ImportInspection } from '../../../io/import/file';
-import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
+import { MAX_IMPORT_BYTES } from '../../../io/save/admission/limits';
 import { buildHeaderBytes, encodeGlyph } from '../../../io/share/glyph/encode';
 import { HEADER_NSYM, HEADER_SYMBOL_BITS, HEADER_VERSION, headerModuleAt } from '../../../io/share/glyph/geometry';
 import { PRODUCT_HEADER_LEVELS } from '../../../io/share/glyph/palette';

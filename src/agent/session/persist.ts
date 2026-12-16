@@ -4,7 +4,7 @@
  */
 import { readPref, removePref, writePref } from '../../platform/storage/prefs';
 import { append, eventsOf, type SessionLog } from '../core/log';
-import { isJobActive } from '../core/loop/job-reads';
+import { isJobActive, jobOutside } from '../core/loop/job/job-reads';
 import type { SessionEvent } from '../core/types';
 import { deserializeLog, LOG_VERSION, serializeLog } from './log-codec';
 
@@ -72,7 +72,8 @@ export function loadLog(): { log: SessionLog | null; corrupt: boolean; corruptRa
   if (!log) {
     return raw !== null ? { log: null, corrupt: true, corruptRaw: raw } : { log: null, corrupt: false };
   }
-  // A job the reload cut off is held, as a stop holds it; one already held keeps its own cause.
-  if (isJobActive(log)) append(log, { kind: 'paused', by: 'reload' });
+  // A job the reload cut off is held, as a stop holds it; one already held keeps its own cause. A caller's from
+  // outside the app is ended: its connection went with the page, so nobody is left to continue it.
+  if (isJobActive(log)) append(log, jobOutside(log) === undefined ? { kind: 'paused', by: 'reload' } : { kind: 'jobEnd', outcome: 'aborted', stoppedBy: 'reload' });
   return { log, corrupt: false };
 }

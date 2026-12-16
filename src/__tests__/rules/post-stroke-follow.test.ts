@@ -5,8 +5,8 @@ import { RuleRegistry } from '../../rules/registry';
 import { TerrainType, type GridState, type MacroCoord, type TerrainCell, type ValidationError } from '../../core/model/types';
 import { cloneCell } from '../../core/model/grid-model';
 import { TERRAIN_GRID } from '../../core/game/profile';
-import { landmarkItems } from '../../state/catalog';
-import { hasTrait } from '../../core/model/traits';
+import { landmarkItems } from '../../state/catalog/catalog';
+import { hasTrait } from '../../core/model/catalog/traits';
 import { makeState } from '../_support/map-state';
 import { draws, reader, runs } from '../_support/property';
 

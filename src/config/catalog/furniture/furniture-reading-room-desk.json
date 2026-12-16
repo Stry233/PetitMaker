@@ -9,7 +9,8 @@
     "ru": "Стол из читального зала",
     "fr": "Bureau de salle de lecture",
     "th": "โต๊ะเรียนห้องอ่านหนังสือ",
-    "id": "Reading Room Desk"
+    "id": "Reading Room Desk",
+    "vi": "Bàn Tự Học Phòng Đọc"
   },
   "icon": "furniture-reading-room-desk",
   "width": 1,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.77
+      "height": 0.9
     }
   ],
   "furnishing": {

@@ -6,7 +6,7 @@ import type { EventBus } from '../../core/commands/event-bus';
 import { onMapEdited } from '../../core/commands/map-edits';
 import { cloneGridState } from '../../core/model/grid-model';
 import type { GridState } from '../../core/model/types';
-import { onMapEditedPerFrame } from '../../platform/async/after-paint';
+import { onMapEditedPerFrame } from '../../state/map/edits-per-frame';
 import type { EditorEvents } from '../../state/editing/events';
 
 /**
@@ -62,6 +62,6 @@ export function mapAtMark(state: GridState, executor: CommandExecutor, mark: His
   const entries = executor.getUndoEntries();
   if (entries.length < mark.depth || (mark.depth > 0 && entries[mark.depth - 1] !== mark.top)) return null;
   const copy = cloneGridState(state);
-  for (let i = entries.length - 1; i >= mark.depth; i--) revertEntryState(entries[i]!, copy, NO_EVENTS);
+  for (let i = entries.length - 1; i >= mark.depth; i--) revertEntryState(entries[i]!, copy, NO_EVENTS, executor.riders);
   return copy;
 }

@@ -10,11 +10,11 @@ import { parseTemplate, readPlanetFile, serializeTemplate } from '../../../../io
 import { createDefaultRegistry } from '../../../../rules';
 import { LANDMARKS } from '../../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
-import { planetTemplateId } from '../../../../core/model/planet';
-import { createGridState, baseTerrainAt } from '../../../../core/model/template';
-import { templateAnchor } from '../../../../core/model/landmarks';
+import { planetTemplateId } from '../../../../core/model/planet/planet';
+import { createGridState, baseTerrainAt } from '../../../../core/model/planet/template';
+import { templateAnchor } from '../../../../core/model/planet/landmarks';
 import { footprintTerrain } from '../../../../core/grid/footprint';
-import { objectRect } from '../../../../state/object-geometry';
+import { objectRect } from '../../../../state/objects/object-geometry';
 import { TerrainType, type GridState, type MapTemplate } from '../../../../core/model/types';
 import { jsonFile } from '../../../_support/json-file';
 import { landmarkAt, planetFixture } from '../../../_support/planet';

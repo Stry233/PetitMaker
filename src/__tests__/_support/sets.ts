@@ -7,7 +7,7 @@ import { getRotatedSize } from '../../core/grid/footprint';
 import type { Rect } from '../../core/grid/rect';
 import type { Rotation } from '../../core/model/types';
 import { FURNISHING_FRONTS } from '../../config/catalog/furnishing';
-import { getCatalogItem } from '../../state/catalog';
+import { getCatalogItem } from '../../state/catalog/catalog';
 
 /** A piece as a plan or the map holds it: its item, top-left anchor and turn. */
 export interface Piece { readonly catalogId: string; readonly x: number; readonly y: number; readonly rotation: Rotation }

@@ -6,13 +6,13 @@ import { useT } from '../../../i18n/context';
 import { presence } from '../../design/motion';
 import { btnReset, cursors, radii } from '../../design/styles';
 import { PLATE, PLATE_INK } from '../../design/tokens';
-import { ActionButton } from '../../primitives/ActionButton';
-import { mapEdgeAttr } from '../../primitives/map-edge';
+import { ActionButton } from '../../primitives/controls/ActionButton';
+import { mapEdgeAttr } from '../../chrome/on-map/map-edge';
 import { SHELF_TABS, UPRIGHT_SPACE } from '../units';
 import { BarText } from './bar-atoms';
-import { TouchReach } from '../../primitives/TouchReach';
+import { TouchReach } from '../../primitives/controls/TouchReach';
 import { useFrameZoom } from '../use-frame-zoom';
-import { PanelTone, useBarSurface } from './bar-panel';
+import { PanelTone, useBarSurface } from './upright/bar-panel';
 
 export function BarFailure({ onRetry }: { onRetry: () => void }) {
   const t = useT();

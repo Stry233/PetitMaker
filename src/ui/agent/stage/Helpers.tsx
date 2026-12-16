@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { JobHelper } from '../derive/helpers';
 import { HelperPill } from '../parts/HelperPill';
-import { POP } from '../parts/pop';
+import { POP } from './pop';
 
 /** How far apart side-by-side helpers' loops stand, in seconds a place. */
 const PHASE_STEP = 0.37;

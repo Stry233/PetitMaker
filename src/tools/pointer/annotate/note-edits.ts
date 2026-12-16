@@ -1,10 +1,11 @@
 /** The figures the notes tool's gestures share: brush footprints, drag figures and the layer's
- *  edit gate; a note moves through `core/model/annotations.ts:movedNote`. Zone figures run in
+ *  edit gate; a note moves through `core/model/annotation/annotations.ts:movedNote`. Zone figures run in
  *  half-cell steps: a step is the half-grid cell at the corner of the whole cell `noteStepCell` puts
  *  under the pointer, and every figure is a set of half-grid cells. */
 import type { MacroCoord } from '../../../core/model/types';
-import { HALVES, noteStepCell, zoneCellAt, zoneHalfCells, type MapAnnotation } from '../../../core/model/annotations';
-import { brushCells, circleCells, line4, rectCells, snapShapeEnd, splinePath, type DragShapeKind } from '../../../core/grid/shapes';
+import { HALVES, noteStepCell, zoneCellAt, zoneHalfCells, type MapAnnotation } from '../../../core/model/annotation/annotations';
+import { brushCells, circleCells, line4, rectCells, splinePath } from '../../../core/grid/shapes';
+import { snapShapeEnd, type DragShapeKind } from '../../../core/grid/drag-shapes';
 import { cellCentre } from '../../../core/grid/grid-convert';
 import { cellKey } from '../../../core/grid/rect';
 import { HALF_GRID } from '../../../core/game/profile';

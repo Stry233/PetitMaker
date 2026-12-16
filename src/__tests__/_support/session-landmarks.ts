@@ -3,9 +3,9 @@
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 import { landmarkSpec } from '../../core/game/profile';
 import { ANCHOR_LANDMARK } from './anchor';
-import { planetLandmarkObject } from '../../core/model/landmarks';
+import { planetLandmarkObject } from '../../core/model/planet/landmarks';
 import type { MacroCoord, Rotation, ValidationError, ValidationResult } from '../../core/model/types';
-import { editorPort } from '../../editor/session/context';
+import { editorPort } from '../../editor/live/context';
 import type { SessionLandmarkResult } from '../../editor/operations/planet-session';
 
 const NOT_IN_SESSION: SessionLandmarkResult = { success: false, errors: [] };

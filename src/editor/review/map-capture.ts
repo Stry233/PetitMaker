@@ -1,7 +1,7 @@
 import { CAPTURE_MATTE } from '../../assets/brand-palette';
 import { host } from '../host/host';
 import type { MapRaster } from '../../pipelines/moderation';
-import { selectedVersion } from '../../state/stylize-versions';
+import { selectedVersion } from '../live/stylize-versions';
 import { useEditorStore } from '../../state/store';
 
 /** The rasters the map check reads: the map, its notes and the selected illustration, detached from

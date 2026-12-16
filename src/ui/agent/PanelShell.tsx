@@ -6,22 +6,23 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, useReducedMotionConfig, useTransform } from 'framer-motion';
-import { composerRoute, signIn, type JobView, type RepairAct, type TakeBackFacts } from '../../agent/panel';
+import { callerQuiet, composerRoute, signIn, type JobView, type RepairAct, type TakeBackFacts } from '../../agent/panel';
 import { useT } from '../../i18n/context';
-import { helpTargetAttr } from '../session/help-targets';
+import { helpTargetAttr } from '../session/standings/help-targets';
 import { framerMotion } from '../design/motion';
 import { useUiPreviewPose } from '../design/preview';
-import { ScrollArea } from '../primitives/ScrollArea';
-import { useSurfaceScope } from '../primitives/surface-scope';
-import { useSizeGlide } from '../primitives/use-size-glide';
-import { CONTROL_CLEARANCE, scrollBleed } from '../primitives/use-scroll-row';
-import { useViewportEpoch } from '../primitives/use-viewport-epoch';
-import { DOCK_CHROME_W } from '../shell/panel-frame';
+import { ScrollArea } from '../primitives/scroll/ScrollArea';
+import { useSurfaceScope } from '../primitives/surface/surface-scope';
+import { useSizeGlide } from '../primitives/motion/use-size-glide';
+import { CONTROL_CLEARANCE, scrollBleed } from '../primitives/scroll/use-scroll-row';
+import { useViewportEpoch } from '../primitives/render/use-viewport-epoch';
+import { DOCK_CHROME_W } from '../shell/dock/panel-frame';
 import { HEAD_SLOT, setHeadSeat, setPanelCarriage } from './character/seat';
 import { Field } from './foot/Field';
 import { Foot } from './foot/Foot';
 import { NoteChips } from './foot/NoteChips';
 import { RegionButton, RegionChip } from './foot/region-chip';
+import { OutsideRow } from './foot/OutsideRow';
 import { Request } from './foot/Request';
 import { GlyphSprite } from './glyphs/Glyph';
 import { Head } from './head/Head';
@@ -31,13 +32,14 @@ import {
   REVEALED, WIPE_GROUND, WIPE_OPEN, WIPE_SEED,
 } from './panel-window';
 import { useSecondClock } from './hooks/use-clock';
-import { usePanelZone } from './hooks/use-panel-zone';
+import { usePanelZone } from './use-panel-zone';
 import { useHeldView } from './hooks/use-held-view';
-import { useRecordFocus } from './hooks/use-record-focus';
+import { useRecordFocus } from './use-record-focus';
 import { IconSprite } from './parts/sprite';
-import { ViewSwap } from './parts/ViewSwap';
+import { ViewSwap } from './ViewSwap';
 import { bodyDepth, bodyKey, bodyOf, carriesFoot, isRecord, stagedJob } from './derive/body';
 import { jobHelpers } from './derive/helpers';
+import { connectedAgent, pairing as pairingOf } from './derive/outside';
 import { PHASE } from './derive/phase';
 import { incidentWords } from './derive/repair';
 import { answersWaiting, requestKey, requestOf } from './derive/request';
@@ -47,7 +49,7 @@ import { PastJobs } from './stage/PastJobs';
 import type { PanelShellProps } from './panel-shell-props';
 import type { SetupHandle } from './connection/SetupScreen';
 import type { SetupFace } from './connection/setup-parts';
-import { AwayOwner, useAway } from '../primitives/away';
+import { AwayOwner, useAway } from '../primitives/surface/away';
 
 /** How far the body's scroll area reaches past its blocks, as padding and the margin that takes it back. */
 const BODY_REACH = scrollBleed(CONTROL_CLEARANCE);
@@ -58,9 +60,14 @@ const NEEDS_SLACK = 2;
 /** No records cleared, for a caller that keeps no such marks. */
 const NONE_CLEARED: ReadonlySet<number> = new Set();
 
-export function PanelShell({ panel, connection, records = {}, region: area = {}, dock = {}, verbs, pictures = {} }: PanelShellProps) {
+export function PanelShell({ panel, connection, outside, records = {}, region: area = {}, dock = {}, verbs, pictures = {} }: PanelShellProps) {
   const { view, open = true, visit = 0, now, maxHeight, hosted = false, veiled = false } = panel;
   const { connected, ready = true } = connection;
+  /** The name of the agent outside the app that is connected, empty where it gave none; undefined where none is. */
+  const agent = connectedAgent(outside?.link);
+  /** Someone can take the session's work: a provider's model, or an agent outside the app. */
+  const served = connected || agent !== undefined;
+  const pairing = pairingOf(outside?.link);
   const { cleared = NONE_CLEARED, storageNotice, storageDown = false, restored = false, undoDepth, byHand } = records;
   const { bounds: region = null, marking = false, onMarkRegion, onClearRegion } = area;
   const { pinned = false, edge = 'left', away } = dock;
@@ -83,7 +90,7 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
     scale: useTransform(wipe, (clip: string) => knobCarry(clip).scale),
   };
   const { zone, dispatch, repairSteps, sheetOf, openSheet, closeSheet } = usePanelZone(
-    { connected, ready, open, visit, jobInFlight: view.current !== undefined, cleared }, panel.initialZone,
+    { connected, ready, open, visit, jobInFlight: view.current !== undefined, cleared, outside: agent !== undefined }, panel.initialZone,
   );
   const [setupFace, setSetupFace] = useState<SetupFace | null>(null);
   // A dropped suggestion belongs to its order, even where a later question offers the same words.
@@ -96,7 +103,7 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
   const closeRecord = useCallback(() => { closeSheet(); dispatch({ type: 'close-record' }); }, [dispatch, closeSheet]);
 
   const layout = sessionLayout({
-    view, connected, zone, cleared, restored, storageNotice,
+    view, connected: served, zone, cleared, restored, storageNotice,
     proposals: panel.proposals !== undefined,
     ...(connection.armed ? { armed: connection.armed } : {}),
     ...(connection.signIn?.at !== undefined ? { signedInAt: connection.signIn.at } : {}),
@@ -110,7 +117,7 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
   const helpers = useMemo(() => (staged ? jobHelpers(staged, panel.helperOf) : []), [staged, panel.helperOf]);
   // A Help figure of the record shows the process without a press.
   const sheet = staged ? sheetOf(staged.orderSeq) ?? (previewPose?.agentRecord === true ? { kind: 'process' as const } : null) : null;
-  const body = bodyOf({ zone, layout, view, sheet, helpers });
+  const body = bodyOf({ zone, layout, view, sheet, helpers, pairing });
   const showSetup = body.kind === 'setup';
   const managing = body.kind === 'settings';
   const recordOpen = isRecord(body);
@@ -146,11 +153,12 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
     }
   };
 
-  /** The gear: the settings where a provider is connected, key entry where none is, and the way out of either while it stands. */
+  /** The gear: the settings where a provider or an outside agent is connected, key entry where none is, and the way out of either, or of the pairing step, while it stands. */
   const openSettings = (): void => {
-    if (showSetup) setupRef.current?.leave();
+    if (pairing) outside?.onEnd();
+    else if (showSetup) setupRef.current?.leave();
     else if (managing) dispatch({ type: 'manage-done' });
-    else dispatch(connected ? { type: 'manage' } : { type: 'setup', entry: 'key' });
+    else dispatch(served ? { type: 'manage' } : { type: 'setup', entry: 'key' });
   };
 
   // The window changes its height as the settings or setup arrive and leave, as key entry turns to another step or form, and as a mode's panel takes or gives back room under it.
@@ -173,7 +181,8 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
   useSurfaceScope({ open: opened !== undefined && open, onClose: closeRecord, root: jobZoneRef });
   useSurfaceScope({ open: recordOpen && open, onClose: closeSheet, root: jobZoneRef });
   const arrived = useRecordFocus(plateRef, jobZoneRef, bodyKey(body), recordOpen || opened !== undefined);
-  const request = marking || hugs ? null : requestOf({ view, layout, connected, storageDown, takeBack, recordOpen });
+  const request = marking || hugs ? null
+    : requestOf({ view, layout, connected: served, storageDown, takeBack, recordOpen, callerQuiet: callerQuiet(view, clock) });
   // Answers to choose among stand in the foot: the body keeps the order and the window makes room for them.
   const asking = request?.kind === 'question' && answersWaiting(view) !== null;
   // A settled job's picture stands in view with the blocks that belong to it: the window makes room for them the same way.
@@ -250,7 +259,7 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
         <motion.section
           ref={rootRef}
           data-testid="panel-shell"
-          {...helpTargetAttr(showSetup || managing ? 'agent-setup' : showWelcome ? 'agent-intro' : marking ? 'agent-region' : opened ? 'agent-trail' : request?.kind === 'question' ? 'agent-oversight' : incident ? 'agent-trouble' : 'agent-run')}
+          {...helpTargetAttr(showSetup || managing || pairing ? 'agent-setup' : showWelcome ? 'agent-intro' : marking ? 'agent-region' : opened ? 'agent-trail' : request?.kind === 'question' ? 'agent-oversight' : incident ? 'agent-trouble' : 'agent-run')}
           variants={plateVariants}
           // Framer transitions are not inherited, so the plate repeats the holder's.
           transition={plateTransition}
@@ -266,12 +275,13 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
               view={view}
               context={{
                 // Setup owns the connection's status while it stands.
-                connected: connected && !showSetup,
-                managing: managing || showSetup,
+                connected: served && !showSetup,
+                managing: managing || showSetup || pairing,
                 helpers: panel.helpersWorking ?? 0,
                 repair: layout.repair,
                 setup: showSetup ? setupFace : null,
                 ...pick(panel, 'mapName'), ...pick(connection, 'modelName'),
+                ...(outside ? { link: outside.link } : {}),
                 ...(opened ? { reading: opened } : {}),
                 ...(marking ? { marking: region ? 'painted' as const : 'blank' as const } : {}),
                 ...(area.gateCells !== undefined ? { gateCells: area.gateCells } : {}),
@@ -307,6 +317,7 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
                   setupRef={setupRef}
                   clearable={layout.clearable}
                   {...pick(connection, 'liveConnection')} {...pick(verbs, 'onClearJobs')}
+                  {...(outside ? { outside } : {})}
                   dispatch={dispatch}
                   onSetupFace={setSetupFace}
                   {...(rewindTo ? { onRewind: rewindTo } : {})}
@@ -320,11 +331,19 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
           {hugs ? null : (
             <Foot
               // The height asked of the window is among them: a request that asks for room lands with the window's own glide.
-              change={`${requestKey(request)} ${connected} ${view.queuedSteers.length} ${regionChip !== null} ${view.phase === 'idle'} ${needed}`}
+              change={`${requestKey(request)} ${connected} ${agent !== undefined} ${view.queuedSteers.length} ${regionChip !== null} ${view.phase === 'idle'} ${needed}`}
               // The caveat stands under the well only while the assistant waits for an order.
               fieldChange={view.phase === 'idle'}
-              // The field stands only while a provider is connected; it arrives and leaves on the foot's glide.
-              field={connected && <Field
+              // The field stands only while a provider is connected; it arrives and leaves on the foot's glide. An agent
+              // outside the app takes its orders in its own host, so its connection's row stands in the field's place.
+              field={agent !== undefined && outside ? (
+                <OutsideRow
+                  agent={agent}
+                  running={isRunning}
+                  onEnd={outside.onEnd}
+                  {...(view.phase === 'idle' ? { caveat: t('agent.caveat') } : {})}
+                />
+              ) : connected && <Field
                 route={composerRoute(view.phase)}
                 away={gone}
                 marking={marking}
@@ -359,6 +378,8 @@ export function PanelShell({ panel, connection, records = {}, region: area = {},
                   onBack: closeRecord,
                   // A key removed under a job is restored through that job's own repair.
                   onUseKey: () => { if (keyCleared) repair('fix-key'); else dispatch({ type: 'setup', entry: 'key' }); },
+                  ...(outside ? { onOutside: outside.onPair } : {}),
+                  onStop,
                   ...pick(verbs, 'onResume', 'onRetryNow'),
                   // An open record carries every rewind point, so the foot offers none beside it.
                   ...(verbs.onRewindAll && !recordOpen ? { onRewind: verbs.onRewindAll } : {}),

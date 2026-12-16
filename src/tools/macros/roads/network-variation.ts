@@ -7,7 +7,7 @@ import type { MacroCoord } from '../../../core/model/types';
 import { cellHash01 } from '../../../core/base/hash';
 import { valueNoise01 } from '../../../core/base/noise';
 import { makeRng } from '../../../core/base/rng';
-import type { AstarCost } from './network';
+import type { AstarCost } from './astar';
 import type { Portal, PortalWeight } from './portals';
 
 /** How much of one flat step (`TUNING.roadCost` = 1) the corridor field may add to a cell. A route

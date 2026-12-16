@@ -1,10 +1,10 @@
 import type { CategoryId } from '../../../core/model/types';
-import type { CategoryRole } from '../../../core/model/traits';
+import type { CategoryRole } from '../../../core/model/catalog/traits';
 import { makeRng } from '../../../core/base/rng';
 import { smoothstep } from '../../../core/base/math';
 import { valueNoise01 } from '../../../core/base/noise';
 import { tryDecorate, type PlaceCtx } from '../../placement/object';
-import { categoriesWithRole, getPlaceableByRole } from '../../../state/catalog';
+import { categoriesWithRole, getPlaceableByRole } from '../../../state/catalog/catalog';
 import type { PlacementAnalysis } from '../../placement/analysis';
 import { stepDistance } from '../../../core/grid/cell-sets';
 import { parseCellKey } from '../../../core/grid/rect';

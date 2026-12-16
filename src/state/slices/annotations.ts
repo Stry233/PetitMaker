@@ -1,8 +1,8 @@
 /** Annotation data and drafts share gesture history, independently of terrain edits. */
-import type { HistoryLane } from '../history-lane';
-import { flippedNotes, keptNotes, recordNotes, repointedMeasure, stepNotes, toolForDraft, type NoteSnapshot } from '../note-lane';
+import type { HistoryLane } from '../editing/history-lane';
+import { flippedNotes, keptNotes, recordNotes, repointedMeasure, stepNotes, toolForDraft, type NoteSnapshot } from '../editing/note-lane';
 import type { StateCreator } from 'zustand';
-import { CUSTOM_TAG_MAX, admitTagText, annotationsOf, generateCustomTagId, isEmptyNote, keepCustomTags, mergeZones, withTag, withoutTagsOn, type AnnotationsState, type CustomTag, type CustomTagId, type MapAnnotation, type NoteTag, type ZoneTextSize } from '../../core/model/annotations';
+import { CUSTOM_TAG_MAX, admitTagText, annotationsOf, generateCustomTagId, isEmptyNote, keepCustomTags, mergeZones, withTag, withoutTagsOn, type AnnotationsState, type CustomTag, type CustomTagId, type MapAnnotation, type NoteTag, type ZoneTextSize } from '../../core/model/annotation/annotations';
 import { ANNOTATION_COLORS } from '../../config/annotation-palette';
 import { DEFAULT_TAG } from '../../config/annotation-tags';
 import { type AnnotationTool } from '../editing/vocabulary';

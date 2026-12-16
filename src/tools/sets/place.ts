@@ -11,8 +11,8 @@
  */
 import { makeRng } from '../../core/base/rng';
 import { getRotatedSize } from '../../core/grid/footprint';
-import { isRug } from '../../core/model/traits';
-import { getCatalogItem } from '../../state/catalog';
+import { isRug } from '../../core/model/catalog/traits';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import { composeSet, turnPlan, type SetPiece, type SetPlan, type SetRequest } from './compose';
 import { pieceTiers } from './pick';
 import { PLACE_LAYOUTS, type SetRing } from './recipes';

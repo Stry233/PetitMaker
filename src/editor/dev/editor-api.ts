@@ -12,16 +12,16 @@ import {
 } from '../../core/model/types';
 import { getCell } from '../../core/model/grid-model';
 import { chunkKey } from '../../core/grid/rect';
-import { surfaceElevationAt } from '../../state/object-geometry';
+import { surfaceElevationAt } from '../../state/objects/object-geometry';
 import { CommandExecutor } from '../../core/commands/command-executor';
 import { ProvSource } from '../../core/provenance/types';
-import { getMapStats } from '../../state/map-stats';
+import { getMapStats } from '../../state/map/map-stats';
 import { generateObjectId } from '../../core/model/object-id';
 import { serialize } from '../../io/save/json-codec';
-import { getCatalogItem } from '../../state/catalog';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import { candidateObject } from '../../tools/objects';
 import { executorDoor, landPlacement } from '../../tools/placement';
-import { openSave } from '../../io/import/open-save';
+import { openSave } from '../../io/save/open-save';
 import { useEditorStore } from '../../state/store';
 
 /**

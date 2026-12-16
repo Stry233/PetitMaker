@@ -1,6 +1,6 @@
 /** What every tool handler receives: the map, its executor and the seams the host wires. */
 import type { GridState, MacroCoord } from '../../core/model/types';
-import type { CustomTag, MapAnnotation } from '../../core/model/annotations';
+import type { CustomTag, MapAnnotation } from '../../core/model/annotation/annotations';
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import type { CellSet } from '../../core/grid/grids';
 import type { CommandInfo, CommandOutcome } from '../../editor/commands/run';

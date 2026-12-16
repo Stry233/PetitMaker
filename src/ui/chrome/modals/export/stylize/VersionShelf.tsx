@@ -6,25 +6,25 @@
  * square is the card's sibling, since a button cannot nest in a button, and in touch mode it stands on
  * the kept card.
  */
-import { ActionButton } from '../../../../primitives/ActionButton';
-import { useNameReveal } from '../../../../primitives/use-name-reveal';
+import { ActionButton } from '../../../../primitives/controls/ActionButton';
+import { useNameReveal } from '../../../../primitives/callout/use-name-reveal';
 import { useSurfaceZoom } from '../../../../design/scale';
-import { TouchReach } from '../../../../primitives/TouchReach';
+import { TouchReach } from '../../../../primitives/controls/TouchReach';
 import { useEffect, useReducer, useRef, useSyncExternalStore, type CSSProperties } from 'react';
-import { useReveal } from '../../../../primitives/use-reveal';
+import { useReveal } from '../../../../primitives/callout/use-reveal';
 import { motion, AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { cursors, radii } from '../../../../design/styles';
 import { DANGER_INK, DANGER_SURFACE, VEIL, inkTint } from '../../../../design/tokens';
 import { pickedRing, skin } from '../../../../design/window-skin';
 import { roleFont } from '../../../../design/text-weight';
 import { useT } from '../../../../../i18n/context';
-import { takeWait, versionSrc, type StylizeVersion } from '../../../../../state/stylize-versions';
+import { takeWait, versionSrc, type StylizeVersion } from '../../../../../editor/live/stylize-versions';
 import {
   CUSTOM_DIRECTION_ID, PROC_PACK_META, readNeuralWait, type NeuralWait, type StylizeDirection,
 } from '../../../../../pipelines/stylize/facts';
-import { useScrollRow } from '../../../../primitives/use-scroll-row';
-import { Spinner } from '../../../../primitives/Spinner';
-import { ProgressRing } from '../../../../primitives/ProgressRing';
+import { useScrollRow } from '../../../../primitives/scroll/use-scroll-row';
+import { Spinner } from '../../../../primitives/marks/Spinner';
+import { ProgressRing } from '../../../../primitives/marks/ProgressRing';
 import { entering } from './stylize-parts';
 import { DirectionSample, directionRow } from './DirectionBooklet';
 import { amplitude, cssMotion, followToward, frameDt, framerMotion, NO_MOTION } from '../../../../design/motion';

@@ -10,12 +10,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ModelPart, ModelSpec } from '../../../config/catalog/model-spec';
-import type { FencePose, FenceShapeName } from '../../../core/model/fence-joins';
+import type { FencePose, FenceShapeName } from '../../../core/model/catalog/fence-joins';
 import { getDeckSpec, getJoinShape, getSpec } from './registry';
 import { LAYER_HEIGHT } from '../geometry/coords';
 import { PERSISTENT_GROUND } from '../draw/proximity-fade';
-import { getCatalogItem } from '../../../state/catalog';
-import { ELEVATION_COLORS } from '../../../core/model/palette';
+import { rankFaces } from '../draw/depth-rank';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { ELEVATION_COLORS } from '../../../core/game/palette';
 import type { GlQuality } from '../../../platform/device/device-quality';
 
 /** A square gable roof: triangular cross-section (ridge along local X), base y=0..1. */
@@ -174,6 +175,7 @@ function buildModel(
     if (grouped && parts.length > before) fadeRanges.push({ name, count: parts[parts.length - 1]!.getAttribute('position').count });
   }
   if (!parts.length) throw new Error('A model requires a structural part at every quality');
+  rankFaces(parts);
   if (calibration) bounds.copy(fullBounds(calibration));
   const merged = parts.length === 1 ? parts[0]! : mergeGeometries(parts)!;
   if (parts.length > 1) for (const part of parts) part.dispose();
@@ -230,6 +232,20 @@ function buildModel(
 }
 
 const cache = new Map<string, THREE.BufferGeometry>();
+/** The height of the tallest geometry in the caches, in world units. */
+let tallest = 0;
+
+/** Notes `g`'s height for `tallestModel` and returns it. */
+function measured(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  if (!g.boundingBox) g.computeBoundingBox();
+  tallest = Math.max(tallest, g.boundingBox!.max.y);
+  return g;
+}
+
+/** The height of the tallest model built so far, which no model a scene draws or carries exceeds. */
+export function tallestModel(): number {
+  return tallest;
+}
 
 /** Cached geometry for a modeled item, or null if it has no spec (caller falls
  *  back to the category archetype). */
@@ -239,7 +255,7 @@ export function modelGeometry(catalogId: string, quality: GlQuality = 'full', el
   if (hit) return hit;
   const spec = getSpec(catalogId);
   if (!spec) return null;
-  const g = buildModel(spec, getCatalogItem(catalogId), quality, elevation);
+  const g = measured(buildModel(spec, getCatalogItem(catalogId), quality, elevation));
   cache.set(key, g);
   return g;
 }
@@ -283,7 +299,7 @@ function fenceGeometry(
   const spec = getJoinShape(catalogId, pose.shape);
   const body = getSpec(catalogId);
   if (!spec || !body) return null;
-  const g = buildModel(spec, getCatalogItem(catalogId), quality, elevation, body);
+  const g = measured(buildModel(spec, getCatalogItem(catalogId), quality, elevation, body));
   if (pose.mirror) mirrorX(g);
   cache.set(key, g);
   return g;
@@ -298,7 +314,7 @@ export function deckGeometry(catalogId: string, quality: GlQuality = 'full'): TH
   if (hit) return hit;
   const spec = getDeckSpec(catalogId);
   if (!spec) return null;
-  const g = buildModel(spec, undefined, quality);
+  const g = measured(buildModel(spec, undefined, quality));
   deckCache.set(key, g);
   return g;
 }
@@ -309,6 +325,7 @@ export function disposeModels(): void {
   for (const g of deckCache.values()) g.dispose();
   cache.clear();
   deckCache.clear();
+  tallest = 0;
 }
 
 /** Resolve a model instance group (`registry.ts:modelGroupKey`): its optional terrain-palette variant

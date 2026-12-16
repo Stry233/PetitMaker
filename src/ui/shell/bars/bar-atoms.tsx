@@ -1,7 +1,7 @@
 /* The pieces every bottom bar is built from: drawn art and live text over it, hung off the bottom edge. */
 import { btnReset, cursors, UNAVAILABLE, radii } from '../../design/styles';
-import { ActionButton } from '../../primitives/ActionButton';
-import { useToolbarContext } from '../../session/use-toolbar-context';
+import { ActionButton } from '../../primitives/controls/ActionButton';
+import { useToolbarContext } from '../../session/readings/use-toolbar-context';
 import type { CSSProperties, ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { effectiveCombo } from '../../../state/keymap/resolve';
@@ -13,8 +13,8 @@ import { roleSize, type TextRole } from '../../design/text-weight';
 import { useTransition } from '../../design/motion/use-motion';
 import { useTouchMode } from '../../design/input-mode';
 import { useFrameReadableWeight } from '../use-frame-zoom';
-import { BADGE, PLATE_ART, plateRight, CELL_BOX } from './terrain-cells';
-import { usePanelInk, usePanelTone } from './bar-panel';
+import { BADGE, PLATE_ART, plateRight, CELL_BOX } from './toolbar/tool-cells';
+import { usePanelInk, usePanelTone } from './upright/bar-panel';
 import { useT } from '../../../i18n/context';
 import { tourTargetAttr, type TourTargetId } from '../../chrome/tour/steps';
 

@@ -1,29 +1,33 @@
 import type { AnyRule } from '../core/model/types';
 import { RuleRegistry, type RuleSetName } from './registry';
-import type { RuleDispatcher } from '../core/model/rule-dispatcher';
-import { zoneRestrictionRule } from './zone-restriction';
-import { groundLockRule } from './ground-lock';
-import { planetGroundRule } from './planet-ground';
-import { layerLockRule } from './layer-lock';
-import { lockedObjectRule } from './locked-object';
-import { elevationRangeRule } from './elevation-range';
-import { mountainFloatingRule, waterFloatingRule } from './floating-block';
-import { traitPlacementRule } from './placement';
-import { doorGroundRule } from './door-ground';
-import { placementOverlapRule } from './placement-overlap';
-import { placementMaxCountRule } from './placement-max-count';
-import { objectBlocksTerrainRule } from './object-blocks-terrain';
-import { chunkLoadRule } from './chunk-load';
-import { baseSupportRule } from './base-support';
-import { waterContainmentRule } from './water-containment';
-import { waterfallAdjacentUniformityRule } from './waterfall-uniformity';
-import { objectOnCoatingRule } from './object-on-coating';
+import type { RuleDispatcher } from '../core/commands/rule-dispatcher';
+import { zoneRestrictionRule } from './ground/zone-restriction';
+import { groundLockRule } from './ground/ground-lock';
+import { planetGroundRule } from './ground/planet-ground';
+import { layerLockRule } from './locks/layer-lock';
+import { lockedObjectRule } from './locks/locked-object';
+import { elevationRangeRule } from './terrain/elevation-range';
+import { mountainFloatingRule, waterFloatingRule } from './terrain/floating-block';
+import { traitPlacementRule } from './placement/placement';
+import { doorGroundRule } from './placement/door-ground';
+import { placementOverlapRule } from './placement/placement-overlap';
+import { placementMaxCountRule } from './placement/placement-max-count';
+import { objectBlocksTerrainRule } from './placement/object-blocks-terrain';
+import { chunkLoadRule } from './placement/chunk-load';
+import { baseSupportRule } from './terrain/base-support';
+import { waterContainmentRule } from './terrain/water-containment';
+import { waterfallAdjacentUniformityRule } from './terrain/waterfall-uniformity';
+import { objectOnCoatingRule } from './placement/object-on-coating';
+import { cutContactRule } from './terrain/cut-contact';
+import { cropOnFarmlandRule, farmlandRepair, farmPlotRule } from './placement/farmland';
+import { surfaceRepair } from './terrain/surface-repair';
+import type { Repair } from './define';
 
 /**
  * Every rule in canonical registration order.
  *
- * Pre-command order: lock → elevation → floating → block → trait placement → door ground → ground lock → zone → overlap → max-count → chunk
- * Post-stroke order: base-support → water-containment → waterfall-adjacent-uniformity → object-on-coating
+ * Pre-command order: lock → elevation → floating → block → cut contact → trait placement → door ground → ground lock → zone → overlap → max-count → chunk → farm plots
+ * Post-stroke order: base-support → water-containment → waterfall-adjacent-uniformity → object-on-coating → crop on farmland
  *
  * Pre-command order sets the order of a refusal's errors, so locked-layer errors come first. Every
  * rule judges the command as it lands: the registry resolves it (a bridge or ramp snapped onto its
@@ -36,6 +40,7 @@ const ALL_RULES = [
   mountainFloatingRule,
   waterFloatingRule,
   objectBlocksTerrainRule,
+  cutContactRule,
   traitPlacementRule,
   doorGroundRule,
   groundLockRule,
@@ -43,11 +48,19 @@ const ALL_RULES = [
   placementOverlapRule,
   placementMaxCountRule,
   chunkLoadRule,
+  farmPlotRule,
   baseSupportRule,
   waterContainmentRule,
   waterfallAdjacentUniformityRule,
   objectOnCoatingRule,
+  cropOnFarmlandRule,
 ] satisfies readonly AnyRule[];
+
+/**
+ * Every repair in running order: each hook of a stroke runs the terrain repair, then the farmland
+ * one, so the farmland repair sees roads and cuts already settled.
+ */
+const ALL_REPAIRS = [surfaceRepair, farmlandRepair] satisfies readonly Repair[];
 
 /** The id of every rule a registry may hold; a refusal's `ruleId` is one of these unless its
  *  maker names its own. */
@@ -65,11 +78,12 @@ export function ruleDescription(ruleId: string): string | undefined {
 
 /** The registry for a named rule set, built the same on any thread. `default` holds every rule in
  *  that order; `planet`, the session's, drops V-GROUND-LOCK so layer 0 is editable and holds the
- *  ground under objects with V-PLANET-01, registered last. */
+ *  ground under objects with V-PLANET-01, registered last. Both hold every repair. */
 export function createRuleRegistry(set: RuleSetName): RuleRegistry {
   const registry = new RuleRegistry(set);
   for (const rule of ALL_RULES) if (set === 'default' || rule !== groundLockRule) registry.register(rule);
   if (set === 'planet') registry.register(planetGroundRule);
+  for (const repair of ALL_REPAIRS) registry.registerRepair(repair);
   return registry;
 }
 

@@ -19,7 +19,7 @@ const PROBE_IMAGE = 'data:image/png;base64,'
   + 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAIElEQVR4nGP8z0AaYCJRPcOoBmIAE1GqkMCoBmIAyRoAQC4BH1m1rqAAAAAASUVORK5CYII=';
 
 /** A failure the image cannot explain: these throw rather than reading as text-only. */
-const NOT_ABOUT_THE_IMAGE = new Set(['auth', 'quota', 'rate-limit', 'overloaded', 'network', 'cors', 'abort']);
+const NOT_ABOUT_THE_IMAGE = new Set(['auth', 'quota', 'rate-limit', 'overloaded', 'network', 'cors', 'local-network', 'abort']);
 
 const QUESTION = 'What color is the attached image? Answer with one word. Do not call any tool.';
 

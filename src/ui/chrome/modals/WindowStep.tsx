@@ -4,7 +4,7 @@
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { useTransition } from '../../design/motion/use-motion';
-import { useAway } from '../../primitives/away';
+import { useAway } from '../../primitives/surface/away';
 
 // popLayout measures the leaving view through its ref.
 export const WindowStep = forwardRef<HTMLDivElement, { children: ReactNode; style?: CSSProperties; testId?: string; view?: string }>(

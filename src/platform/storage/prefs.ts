@@ -3,36 +3,15 @@
  * the `petit-planet-` prefix; existing non-prefixed keys remain stable for saved preferences.
  */
 import type { Locale } from '../../core/model/locale';
-import type { PlanetStart } from '../../core/model/template';
+import type { PlanetStart } from '../../core/model/planet/template';
 import { EDITION_LOCALES } from '../build/edition';
-import { PLACEMENT_GRID, TERRAIN_GRID } from '../../core/game/profile';
+import { FARM_PLOTS, type PlanetLevelSetting } from '../../core/game/profile';
 import { storageOpen } from './storage-gate';
-
-const HINT_LEVELS = ['full', 'concise', 'off'] as const;
-export type HintLevel = typeof HINT_LEVELS[number];
-/** The 3D scene's quality choice: 'auto' follows the GL probe (device-quality), the others pin it. */
-export const QUALITIES_3D = ['auto', 'full', 'lite'] as const;
-export type Quality3d = typeof QUALITIES_3D[number];
-export const VIEW_MODES = ['2d', '3d'] as const;
-export type ViewMode = typeof VIEW_MODES[number];
-/** Animation preference: 'system' follows the OS prefers-reduced-motion, the others override it. */
-export const MOTION_PREFS = ['system', 'reduced', 'full'] as const;
-export type MotionPref = typeof MOTION_PREFS[number];
-/** How a new map starts on a planet with terrain of its own, in Settings' order. */
-export const NEW_MAP_STARTS = ['original', 'flat'] as const satisfies readonly PlanetStart[];
-/** Whether motion is reduced under `pref` on a device whose own setting asks for it (`os`) or not:
- *  the one resolution every reduced-motion gate is published from. */
-export function resolveReducedMotion(pref: MotionPref, os: boolean): boolean {
-  return pref === 'reduced' || (pref === 'system' && os);
-}
-/** Which grid the map draws: the one the active tool works on (`auto`), the placement or terrain
- *  grid always, or none, in the order the Settings grid tile cycles through them. The half grid
- *  only places notes and is never drawn. */
-export const GRID_MODES = ['auto', PLACEMENT_GRID, TERRAIN_GRID, 'off'] as const;
-export type GridMode = typeof GRID_MODES[number];
-/** Which end of the window the assistant's panel docks at. */
-export const DOCK_SIDES = ['left', 'right'] as const;
-export type DockSide = typeof DOCK_SIDES[number];
+import {
+  DOCK_SIDES, GRID_MODES, HINT_LEVELS, MOTION_PREFS, NEW_MAP_STARTS, QUALITIES_3D, TOUCH_UI_ZOOM_DEFAULT, TOUCH_WIDE_UI_ZOOM_DEFAULT,
+  UI_ZOOM_DEFAULT, UI_ZOOM_MAX, UI_ZOOM_MIN, VIEW_MODES,
+  type DockSide, type GridMode, type HintLevel, type MotionPref, type Quality3d, type ViewMode,
+} from './setting-values';
 
 /** Browser language by prefix (`fr-CA` to `fr`, `zh-Hant` to `zh`) among the languages this build
  *  offers, else English. */
@@ -93,28 +72,15 @@ const parseExamplesGiven = (raw: string): ExamplesGiven | null => {
   } catch { return null; }
 };
 
+const parsePlanetLevel = (raw: string): PlanetLevelSetting | null => {
+  if (raw === 'unlimited') return raw;
+  const level = Number(raw);
+  return Number.isInteger(level) && level >= 1 && level <= FARM_PLOTS.maxLevel ? level : null;
+};
+
 /** For blobs another module parses: store and return the string untouched. */
 const raw = (r: string): string => r;
 const none = (): string => '';
-
-/** The UI scale preference's range. */
-export const UI_ZOOM_MIN = 0.6;
-export const UI_ZOOM_MAX = 1.8;
-export const UI_ZOOM_DEFAULT = 1;
-/** Touch mode's default UI scale on an upright screen: a fingertip reads and reaches a larger interface. */
-export const TOUCH_UI_ZOOM_DEFAULT = 1.1;
-/** Touch mode's default UI scale on a wide screen, whose short height crowds the upright size. */
-export const TOUCH_WIDE_UI_ZOOM_DEFAULT = 1.05;
-
-/** Which UI scale is in force: PC mode's, or touch mode's on an upright or on a wide screen
- *  (`state/ui-scale.ts:scaleProfileOf`). */
-export type ScaleProfile = 'pc' | 'touch' | 'touchWide';
-
-/** Each profile keeps its own UI scale; the one in force is the current mode's and arrangement's. */
-export const UI_ZOOM_PREFS = { pc: 'uiZoom', touch: 'touchUiZoom', touchWide: 'touchWideUiZoom' } as const satisfies Record<ScaleProfile, string>;
-export const UI_ZOOM_DEFAULTS: Readonly<Record<ScaleProfile, number>> = {
-  pc: UI_ZOOM_DEFAULT, touch: TOUCH_UI_ZOOM_DEFAULT, touchWide: TOUCH_WIDE_UI_ZOOM_DEFAULT,
-};
 
 export const PREFS = {
   locale:         pref<Locale>({    key: 'petit-planet-locale',          parse: oneOf(EDITION_LOCALES), fallback: browserLocale }),
@@ -129,7 +95,7 @@ export const PREFS = {
   // Wayland Chromium can mis-size custom cursor bitmaps under fractional display scaling.
   systemCursors:  pref<boolean>({   key: 'petit-planet-system-cursors',  parse: asBool, fallback: () => false, write: fromBool }),
   // How every new map starts, set in Settings and by the start question's answer; unset until either
-  // set it, which the start question reads as never asked (`editor/session/start-choice.ts`).
+  // set it, which the start question reads as never asked (`editor/greetings/start-choice.ts`).
   newMapStart:    pref<PlanetStart>({ key: 'petit-planet-map-start', parse: oneOf(NEW_MAP_STARTS), fallback: () => 'original' }),
   // Whether an installed app enters immersive mode at its first tap; the Settings button sets it.
   installedImmersive: pref<boolean>({ key: 'petit-planet-installed-immersive', parse: asBool, fallback: () => true, write: fromBool }),
@@ -138,6 +104,8 @@ export const PREFS = {
   assistantPinned: pref<boolean>({  key: 'petit-planet-assistant-pinned', parse: asBool, fallback: () => false, write: fromBool }),
   assistantDockSide: pref<DockSide>({ key: 'petit-planet-assistant-dock-side', parse: oneOf(DOCK_SIDES), fallback: () => 'left' }),
   enforceChunkLoad: pref<boolean>({ key: 'petit-planet-enforce-chunk-load', parse: asBool, fallback: () => true, write: fromBool }),
+  // The planet level whose farm-plot limit maps are held to, or 'unlimited'.
+  planetLevel:    pref<PlanetLevelSetting>({ key: 'petit-planet-planet-level', parse: parsePlanetLevel, fallback: () => FARM_PLOTS.maxLevel, write: String }),
   gridMode:       pref<GridMode>({  key: 'petit-planet-grid-mode',       parse: oneOf(GRID_MODES), fallback: migratedGridMode }),
   // The grid switch `gridMode` replaced, read once to carry its choice over and removed on the first write.
   legacyShowGrid: pref<boolean | null>({ key: 'petit-planet-show-grid', parse: asBool, fallback: () => null }),

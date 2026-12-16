@@ -1,16 +1,16 @@
 /**
- * The start question (`editor/session/start-choice.ts`): how the open map starts on its planet, from
+ * The start question (`editor/greetings/start-choice.ts`): how the open map starts on its planet, from
  * its original terrain or from flat ground, as Change Planet's start step pictures them. The original
  * terrain stands chosen and takes the first focus, and a close answers it too.
  */
 import { useId, useState, type CSSProperties } from 'react';
-import type { PlanetStart } from '../../../../core/model/template';
+import type { PlanetStart } from '../../../../core/model/planet/template';
 import { useT } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
 import { pressCommand } from '../../../../editor/commands/run';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { ModalShell } from '../../../primitives/ModalShell';
-import { WindowBody, WindowFooter, WindowHeader, windowColumn, windowFrame } from '../../../primitives/Window';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { ModalShell } from '../../../primitives/window/ModalShell';
+import { WindowBody, WindowFooter, WindowHeader, windowColumn, windowFrame } from '../../../primitives/window/Window';
 import { roleFont } from '../../../design/text-weight';
 import { font } from '../../../design/styles';
 import { skin } from '../../../design/window-skin';

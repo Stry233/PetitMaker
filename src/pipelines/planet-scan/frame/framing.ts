@@ -1,5 +1,5 @@
-import { SCAN_PROFILE } from '../profile';
-import type { PixelRect, RgbaImage } from '../types';
+import { SCAN_PROFILE } from '../model/profile';
+import type { PixelRect, RgbaImage } from '../model/types';
 
 // Where the game window lies in a decoded picture, and how the picture is drawn into the scan's
 // frame so the window reads like the calibrated one. The window is found from the margins around

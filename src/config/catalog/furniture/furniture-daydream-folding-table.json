@@ -9,7 +9,8 @@
     "ru": "Складной столик «Размышления»",
     "fr": "Table pliante pensées vagabondes",
     "th": "โต๊ะพับห้วงคำนึง",
-    "id": "Daydream Folding Table"
+    "id": "Daydream Folding Table",
+    "vi": "Bàn Xếp Mộng Mơ"
   },
   "icon": "furniture-daydream-folding-table",
   "width": 1,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.43
+      "height": 0.5
     }
   ],
   "furnishing": {

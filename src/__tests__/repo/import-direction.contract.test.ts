@@ -1,31 +1,26 @@
 /**
  * A module imports from its own layer or one below it, in the order of `scripts/layers.mts:LAYERS`.
  * dependency-cruiser holds the rules `_support/layer-rules.ts` builds from that order: no import
- * joins a pair in `APART_LAYERS`, no runtime import points up, and a type-only import that points up
- * borrows a contract from a higher layer, so each is listed with its reason in
- * `repo/import-direction-allowlist.json`. Root entry files and `src/lite/` rank above every layer,
- * and a path `LEAF_RANKS` names ranks with the lower layer it gives.
+ * joins a pair in `APART_LAYERS`, and no import points up, type-only imports included: a type a
+ * lower layer needs is declared where that layer may read it, and the higher layer reads it there.
+ * Root entry files and `src/lite/` rank above every layer, and a path `LEAF_RANKS` names ranks with
+ * the lower layer it gives.
  *
  * `state` sits below `tools`, so the layer rules allow a tool to import the store; but a store read
  * mid-stroke is a hidden argument that can differ between the cursor probe and the click. Tools get
  * the store's facts, toasts and held keys through `ToolContext` (`editor/session/tool-wiring.ts`),
- * which two more rules hold. `state/catalog`, `state/object-index` and `state/object-geometry` are
+ * which two more rules hold. `state/catalog/catalog`, `state/objects/object-index` and `state/objects/object-geometry` are
  * pure, not the store.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { ICruiseResult } from 'dependency-cruiser';
 import { SRC, subfolders } from '../_support/source-graph';
-import { cruiseLayers, describeViolations, layerOfPath, staleTypeOnlyEdges } from '../_support/layer-rules';
-import allowlist from './import-direction-allowlist.json';
+import { cruiseLayers, describeViolations, layerOfPath } from '../_support/layer-rules';
 import { LAYER_RANK, type Layer } from '../../../scripts/layers.mts';
-
-/** Upward type-only edges, keyed `importer -> target` by repository path (target without its
- *  extension), each with its reason. */
-const TYPE_ONLY_UPWARD: Readonly<Record<string, string>> = allowlist.typeOnly;
 
 let result: ICruiseResult;
 beforeAll(async () => {
-  result = await cruiseLayers(TYPE_ONLY_UPWARD);
+  result = await cruiseLayers();
 });
 
 describe('layer rules', () => {
@@ -42,11 +37,6 @@ describe('layer rules', () => {
     expect(layerOfPath('src/i18n/keyring.ts')).toBe('i18n');
     expect(layerOfPath('src/xx.ts')).toBe('entry');
     expect(layerOfPath('src/lite/xx.ts')).toBe('entry');
-  });
-
-  it('every listed type-only edge is still real and has a reason', () => {
-    const short = Object.entries(TYPE_ONLY_UPWARD).filter(([, reason]) => reason.trim().length < 20).map(([key]) => key);
-    expect([...new Set([...staleTypeOnlyEdges(result, TYPE_ONLY_UPWARD), ...short])]).toEqual([]);
   });
 });
 

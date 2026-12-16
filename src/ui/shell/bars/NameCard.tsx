@@ -6,12 +6,12 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useIsPresent } from 'framer-motion';
 import { useT } from '../../../i18n/context';
 import type { TextField } from '../../../pipelines/moderation/facts';
-import { ControlConfirm } from '../../primitives/ControlConfirm';
-import { ReviewedTextField, useReviewedText } from '../../chrome/modals/export/review/ReviewedTextField';
-import type { HelpTarget } from '../../primitives/help-target';
+import { ControlConfirm } from '../../primitives/window/ControlConfirm';
+import { ReviewedTextField, useReviewedText } from '../../chrome/modals/review/ReviewedTextField';
+import type { HelpTarget } from '../../primitives/surface/help-target';
 import { roleFont } from '../../design/text-weight';
 import { skin } from '../../design/window-skin';
-import { Expand } from '../../primitives/Expand';
+import { Expand } from '../../primitives/controls/Expand';
 
 export interface NameCardProps {
   anchor: RefObject<HTMLElement | null>;

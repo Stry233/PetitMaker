@@ -15,7 +15,7 @@ import { ErrorRequest, HeldRequest } from './HeldRequest';
 import { JobRequest } from './JobRequest';
 import { QuestionRequest } from './QuestionRequest';
 import { rewindAction } from './rewind';
-import { NoticeRequest, RetryRequest } from './WaitRequest';
+import { CallerWaitRequest, NoticeRequest, RetryRequest } from './WaitRequest';
 
 /** What the request's actions run: each is the session's own verb for it. */
 interface RequestVerbs {
@@ -35,6 +35,10 @@ interface RequestVerbs {
   onBack(): void;
   /** Opens key entry, or restores the key removed under a job. */
   onUseKey(): void;
+  /** Opens the pairing step of an agent outside the app, where the edition connects one. */
+  onOutside?(): void;
+  /** Ends the running job of an agent outside the app, which nobody is left to continue. */
+  onStop?(): void;
 }
 
 /**
@@ -120,7 +124,13 @@ export function Request({ request, demoted, takeBack, gatePicture, onShort, verb
           />
         );
       case 'connect':
-        return <ConnectRequest onUseKey={verbs.onUseKey} {...(request.under ? { title: t(troubleSentence(request.under).key) } : {})} />;
+        return (
+          <ConnectRequest
+            onUseKey={verbs.onUseKey}
+            {...(verbs.onOutside ? { onOutside: verbs.onOutside } : {})}
+            {...(request.under ? { title: t(troubleSentence(request.under).key) } : {})}
+          />
+        );
       case 'question':
         return (
           <QuestionRequest
@@ -128,6 +138,7 @@ export function Request({ request, demoted, takeBack, gatePicture, onShort, verb
             following={request.following}
             {...(request.round ? { round: request.round } : {})}
             demoted={demoted}
+            outside={request.outside === true}
             picture={gatePicture?.(request.ask)}
             onAnswer={(reply) => verbs.onGateAnswer(request.ask.gateId, reply)}
           />
@@ -151,6 +162,8 @@ export function Request({ request, demoted, takeBack, gatePicture, onShort, verb
             onRepair={verbs.onRepair}
           />
         );
+      case 'caller-wait':
+        return <CallerWaitRequest job={request.job} onEnd={() => verbs.onStop?.()} />;
       case 'retry':
         return <RetryRequest retry={request.retry} {...(verbs.onRetryNow ? { onRetryNow: verbs.onRetryNow } : {})} />;
       case 'notice':

@@ -1,14 +1,14 @@
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 import type { CatalogItem, Command, GridState, MacroCoord, PlaceObjectCommand, PlacedObject, ValidationResult, Rotation } from '../../core/model/types';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
-import type { CommandSink } from '../../core/model/command-sink';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
+import type { CommandSink } from '../../core/commands/command-sink';
 import { NEIGHBORS4 } from '../../core/grid/directions';
 import { rectsOverlap, mapGrid } from '../../core/grid/rect';
-import { getCatalogItem, isDecoration } from '../../state/catalog';
-import { doorOf, hasGate, objectRect, surfaceElevationAt } from '../../state/object-geometry';
+import { getCatalogItem, isDecoration } from '../../state/catalog/catalog';
+import { doorOf, hasGate, objectRect, surfaceElevationAt } from '../../state/objects/object-geometry';
 import { footprintCells, getRotatedSize } from '../../core/grid/footprint';
-import { entriesNear, getObjectIndex } from '../../state/object-index';
-import { hasTrait, isCoating, isSurfacePrint, isCrossing } from '../../core/model/traits';
+import { entriesNear, getObjectIndex } from '../../state/objects/object-index';
+import { hasTrait, isCoating, isSurfacePrint, isCrossing } from '../../core/model/catalog/traits';
 import type { PlacementAnalysis } from './analysis';
 import { generateObjectId } from '../../core/model/object-id';
 import { CLEARANCE } from '../../core/game/profile';
@@ -113,7 +113,7 @@ export function probePlacement(ctx: Pick<PlaceCtx, 'state' | 'registry'>, catalo
   return ctx.registry.validatePreCommand(landed, ctx.state).length === 0 ? landed.object : null;
 }
 
-/** A house's gate (`state/object-geometry.ts:doorOf`): the door cell on the footprint edge, the
+/** A house's gate (`state/objects/object-geometry.ts:doorOf`): the door cell on the footprint edge, the
  *  approach cell just outside it, and the gate strip (`CLEARANCE`) running out from the door. `r` is
  *  the already-ROTATED footprint. */
 export function buildingGate(

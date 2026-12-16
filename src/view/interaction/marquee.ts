@@ -5,7 +5,7 @@
  */
 import type { GridState, MacroCoord } from '../../core/model/types';
 import { rectsOverlap, type Rect } from '../../core/grid/rect';
-import { entriesNear, getObjectIndex } from '../../state/object-index';
+import { entriesNear, getObjectIndex } from '../../state/objects/object-index';
 
 export type MacroRect = Rect;
 

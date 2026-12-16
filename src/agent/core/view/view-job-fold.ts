@@ -1,5 +1,5 @@
 /** What each event of a job's span files on its builder, one transition per concern of `deriveView`'s fold. */
-import { answerSource } from '../loop/gates';
+import { answerSource } from '../loop/input/gates';
 import { PROTOCOL } from '../protocol';
 import { onlyRead, retainedWrite } from '../tool-result';
 import { parseStages, stageProgress } from '../types';

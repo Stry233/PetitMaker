@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { CommandType, TerrainType, type Command, type GenerationMark } from '../../../core/model/types';
 import { makeState } from '../../_support/map-state';
 import { bareExecutor } from '../../_support/kernel';
+import { GENERATION_RIDER } from '../../../state/map/map-riders';
 
 const mountain = (x: number): Command => ({
   type: CommandType.PaintTerrain, cells: [{ x, y: 2 }], terrainType: TerrainType.Mountain, elevation: 1,
@@ -20,10 +21,10 @@ function stroke(ex: ReturnType<typeof bareExecutor>, x: number, m: GenerationMar
   const tx = ex.beginStroke();
   ex.execute(mountain(x));
   tx.commit();
-  tx.setGeneration(m);
+  tx.carry(GENERATION_RIDER, m);
 }
 
-describe('Stroke.setGeneration', () => {
+describe('the generation rider', () => {
   it('undo restores the mark before the stroke and redo the one it wrote', () => {
     const { state, ex } = world();
     stroke(ex, 1, mark(1, [{ x: 1, y: 2 }]));
@@ -65,11 +66,23 @@ describe('Stroke.setGeneration', () => {
     expect(state.generation?.seed).toBe(1);
   });
 
+  it('a step taken back as a step of its own takes its mark back, and undo returns it', () => {
+    const { state, ex } = world();
+    stroke(ex, 1, mark(1));
+    stroke(ex, 2, mark(2));
+    ex.revertTopAsStep();
+    expect(state.generation?.seed).toBe(1);
+    ex.undo();
+    expect(state.generation?.seed).toBe(2);
+    ex.redo();
+    expect(state.generation?.seed).toBe(1);
+  });
+
   it('a stroke that left no entry writes the mark without history', () => {
     const { state, ex } = world();
     const tx = ex.beginStroke();
     tx.commit();
-    tx.setGeneration(mark(4));
+    tx.carry(GENERATION_RIDER, mark(4));
     expect(state.generation?.seed).toBe(4);
     expect(ex.canUndo()).toBe(false);
   });

@@ -5,7 +5,7 @@
  * bound the frames in flight by the answers it waits for.
  */
 import { DecodeError } from './media/decode-webcodecs';
-import { ScanError, type ScanFailure } from './errors';
+import { ScanError, type ScanFailure } from './model/errors';
 import type { ScanFraming } from './frame/framing';
 import { PreviewClock, type ScanPreview } from './ground/preview';
 import { ScanSession, type ScanOutcome } from './run';

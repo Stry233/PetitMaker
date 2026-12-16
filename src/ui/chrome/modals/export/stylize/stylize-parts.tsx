@@ -6,16 +6,16 @@
  * primary verb that pulses at the moment it becomes pressable, the picture box that is drawn at the
  * map's own ratio and never at its own.
  */
-import { ActionButton } from '../../../../primitives/ActionButton';
+import { ActionButton } from '../../../../primitives/controls/ActionButton';
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { motion, useAnimationControls, useReducedMotionConfig } from 'framer-motion';
 import { radii } from '../../../../design/styles';
 import { DANGER_INK, DANGER_SURFACE } from '../../../../design/tokens';
 import { skin, windowIconButton } from '../../../../design/window-skin';
 import { roleFont } from '../../../../design/text-weight';
-import { Spinner } from '../../../../primitives/Spinner';
-import { GearIcon } from '../../../../primitives/line-glyphs';
-import { TextField, type TextFieldProps } from '../../../../primitives/TextField';
+import { Spinner } from '../../../../primitives/marks/Spinner';
+import { GearIcon } from '../../../../primitives/marks/line-glyphs';
+import { TextField, type TextFieldProps } from '../../../../primitives/controls/TextField';
 import { useT } from '../../../../../i18n/context';
 import type { StylizeStatus } from '../../../../../pipelines/stylize';
 import { paintSampleArt, type SampleArt } from './sample-art';
@@ -23,7 +23,7 @@ import { STYLE_SAMPLE_ASPECT } from '../../../../../assets/style-sample-urls';
 import { amplitude, framerMotion, staggerDelay } from '../../../../design/motion';
 import type { I18nKey } from '../../../../../i18n/keys';
 import { useInteractionProfiles } from '../../../../design/input-mode';
-import { useNameReveal } from '../../../../primitives/use-name-reveal';
+import { useNameReveal } from '../../../../primitives/callout/use-name-reveal';
 
 /** What the status slot can say: a dialect's classified refusal, or the one house-made outcome
  *  (the map changed under an out-of-window edit while the job was painting, so the take was

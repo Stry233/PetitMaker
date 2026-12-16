@@ -4,13 +4,14 @@
  * when the live card gives way to it. Both are the live components, pictured.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { SelectionCard, type SelectionCardSource } from '../../chrome/floating/SelectionCard';
+import { SelectionCard, type SelectionCardSource } from '../../chrome/on-map/selection/SelectionCard';
 import { PicturedMultiSelect } from '../../shell/bars/selection/MultiSelectBar';
-import { selectedObjectIds } from '../../../state/selection';
-import { PAN_ROW_ATTR, type DemoMap } from './demo-player';
+import { selectedObjectIds } from '../../../state/selection/selection';
+import { PAN_ROW_ATTR } from './demo-player';
+import type { DemoMap } from './demo-standup';
 import { figureShare } from './figure-scale';
 
-/** The clear air the card keeps from the box's sides, in px (`selection-card-layout.ts`), which the
+/** The clear air the card keeps from the box's sides, in px (`chrome/on-map/selection-card-layout.ts`), which the
  *  multi-select row keeps too. */
 const CARD_MARGIN = 8;
 /** The multi-select row's box, which the player pans toward the tile the finger heads for. */

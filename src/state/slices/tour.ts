@@ -4,19 +4,19 @@
  * through. The cross-slice calls are all the tour's: `poseTour` applies what a Show me step shows
  * through the edit, prefs, shell and Blueprint slices' own setters, every move of a run gives back
  * what a Show me borrowed through those setters and the map's executor, and a start reads the
- * planet session (`tourOpenable`) and records the offer (`tour-offer.ts`).
+ * planet session (`tourOpenable`) and records the offer (`onboarding/tour-offer.ts`).
  */
 import type { StateCreator } from 'zustand';
-import type { BlockRef } from '../selection';
+import type { BlockRef } from '../selection/selection';
 import type { CommandExecutor, HistoryMark } from '../../core/commands/command-executor';
 import type { GridState, MacroCoord } from '../../core/model/types';
-import { recordTourOffered } from '../tour-offer';
-import { showMeStands } from '../tour-gates';
-import { cancelEditsInFlight, editsInFlight } from '../edits-in-flight';
+import { recordTourOffered } from '../onboarding/tour-offer';
+import { showMeStands } from '../onboarding/tour-gates';
+import { cancelEditsInFlight, editsInFlight } from '../session/edits-in-flight';
 import type { BuildMode } from '../editing/edit-mode';
 import type { Regions } from '../editing/region';
 import { DEFAULT_REGION_REQUEST, type RegionRequest } from '../editing/vocabulary';
-import { mapHeld } from '../frame-pose';
+import { mapHeld } from '../session/frame-pose';
 import { editModeFields, type EditSlice } from './edit';
 import type { AnnotationsSlice } from './annotations';
 import { REST_STEP, type BlueprintSlice, type BlueprintStep, type BlueprintUi } from './blueprint';

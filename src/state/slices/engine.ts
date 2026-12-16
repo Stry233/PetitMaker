@@ -10,36 +10,45 @@
  */
 import { readPref, writePref } from '../../platform/storage/prefs';
 import { isOverBudget } from '../../core/model/load';
-import { getMapStats } from '../map-stats';
+import { getMapStats } from '../map/map-stats';
+import { farmPlotsUsed } from '../objects/farmland';
+import { farmPlotLimitOf, farmPlotsAt, type PlanetLevelSetting } from '../../core/game/profile';
 import type { StateCreator } from 'zustand';
 import { type GridState, type MacroCoord, type MapTemplate } from '../../core/model/types';
-import { type BlockRef, sameRef, sameSelection, standingRefs } from '../selection';
+import { type BlockRef, sameRef, sameSelection, standingRefs } from '../selection/selection';
 import { type EditorEvents } from '../editing/events';
-import { createGridState } from '../../core/model/template';
-import type { CommandExecutor, HistoryAside } from '../../core/commands/command-executor';
+import { createGridState } from '../../core/model/planet/template';
+import type { CommandExecutor } from '../../core/commands/command-executor';
+import type { HistoryAside } from '../../core/commands/history-asides';
 import { EventBus } from '../../core/commands/event-bus';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
 import { createExecutor } from '../executor';
 import type { MapNotes } from '../../core/model/types';
 import { limitNotes } from '../../core/model/notes';
-import { attributedNotes } from '../notes-attribution';
+import { attributedNotes } from '../map/notes-attribution';
 import { editModeFields, type EditSlice } from './edit';
 import { activeToolOf, holdsSelection, nextEditMode } from '../editing/edit-mode';
 import { parkedFields, type ParkedEditor } from './planet-session';
 import type { ANNOTATION_SESSION_RESET, AnnotationsSlice } from './annotations';
 import { mapSessionReset, type ShellSlice } from './shell';
-import { cancelEditsInFlight } from '../edits-in-flight';
+import { cancelEditsInFlight } from '../session/edits-in-flight';
 import type { BlueprintSlice, BlueprintUi } from './blueprint';
 import { leftBehindFields, selectionHeld, selectionWrite, type SelectionSurfaces } from '../editing/intent';
-import type { MapStandIn } from '../map-stand-in';
+import type { MapStandIn } from '../map/map-stand-in';
 
 export interface EngineSlice {
   loadLimitNotice: boolean;
   setLoadEnforced: (enabled: boolean) => void;
   dismissLoadLimitNotice: () => void;
+  /** The planet level whose farm-plot limit the map is held to (`PREFS.planetLevel`). */
+  planetLevel: PlanetLevelSetting;
+  setPlanetLevel: (setting: PlanetLevelSetting) => void;
+  /** The level a map opened past, which set the level to no limit; null while no notice stands. */
+  farmLimitNotice: number | null;
+  dismissFarmLimitNotice: () => void;
   gridState: GridState | null;
   /** A map the views draw in place of `gridState`, which stays the map everything else works on
-   *  (`map-stand-in.ts:shownMap`); null for none. */
+   *  (`map/map-stand-in.ts:shownMap`); null for none. */
   mapStandIn: MapStandIn | null;
   setMapStandIn: (next: MapStandIn | null) => void;
   eventBus: EventBus<EditorEvents>;
@@ -128,6 +137,13 @@ export function selectionAside(read: () => BlockRef[], restore: (refs: BlockRef[
   };
 }
 
+/** Whether the map holds edits made since its last export: the undo depth moved past the mark
+ *  `markExported` set (`exportedAt`), or there are edits and no export yet. */
+export function hasUnsavedEdits(undoDepth: number | undefined, exportedAt: number | null): boolean {
+  const depth = undoDepth ?? 0;
+  return depth > 0 && depth !== exportedAt;
+}
+
 /** What every map swap resets: every map-owned transient (`mapSessionReset`), with the bump that
  *  tells the annotation views the data under them was swapped, not edited. Edits still landing on
  *  the map it replaces are cancelled first, while that map is still the live one. */
@@ -170,6 +186,17 @@ export const createEngineSlice: StateCreator<EngineSlice & Deps, [], [], EngineS
       // A selector over `gridState.ignoreChunkLoad` reads the change this update publishes.
       set({ loadLimitNotice: false });
     },
+    planetLevel: readPref('planetLevel'),
+    setPlanetLevel: (setting) => {
+      const grid = get().gridState;
+      const limit = farmPlotLimitOf(setting);
+      if (grid) { if (limit === undefined) delete grid.farmPlotLimit; else grid.farmPlotLimit = limit; }
+      writePref('planetLevel', setting);
+      // A selector over `gridState.farmPlotLimit` reads the change this update publishes.
+      set({ planetLevel: setting, farmLimitNotice: null });
+    },
+    farmLimitNotice: null,
+    dismissFarmLimitNotice: () => set({ farmLimitNotice: null }),
     gridState: null,
     mapStandIn: null,
     setMapStandIn: (next) => set({ mapStandIn: next }),
@@ -197,11 +224,18 @@ export const createEngineSlice: StateCreator<EngineSlice & Deps, [], [], EngineS
       // An overloaded map opens with the limit off for itself only; the preference stays the user's.
       const overloaded = [...getMapStats(gridState).chunks.values()].some((chunk) => isOverBudget(chunk.load));
       gridState.ignoreChunkLoad = overloaded || !readPref('enforceChunkLoad');
+      // A map holding more farm plots than the level set allows sets the level to no limit, and says so.
+      const level = readPref('planetLevel');
+      const pastLevel = level !== 'unlimited' && farmPlotsUsed(gridState) > farmPlotsAt(level) ? level : null;
+      const planetLevel: PlanetLevelSetting = pastLevel === null ? level : 'unlimited';
+      if (pastLevel !== null) writePref('planetLevel', planetLevel);
+      const limit = farmPlotLimitOf(planetLevel);
+      if (limit === undefined) delete gridState.farmPlotLimit; else gridState.farmPlotLimit = limit;
       gridState.lockedLayers = new Set();
       const { eventBus } = get();
       const swapped = swappedSession(get());
       const executor = createExecutor(gridState, registry, eventBus);
-      set({ gridState, commandExecutor: executor, loadLimitNotice: overloaded, ...swapped });
+      set({ gridState, commandExecutor: executor, loadLimitNotice: overloaded, planetLevel, farmLimitNotice: pastLevel, ...swapped });
     },
 
     // The parked map keeps its own policy: the planet session offers no load switch.

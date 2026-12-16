@@ -1,7 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { radii } from '../../design/styles';
-import { FloatingControlBubble } from '../../primitives/ControlBubble';
-import { useReveal } from '../../primitives/use-reveal';
+import { FloatingControlBubble } from '../../primitives/callout/ControlBubble';
+import { useReveal } from '../../primitives/callout/use-reveal';
 
 /** The picture a tip shows over its words, in px wide; the words wrap to its width, so it stands the
  *  same distance from the bubble's two sides. */

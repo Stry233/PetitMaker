@@ -1,11 +1,11 @@
 /**
  * The planet session as the shell shows it: whether one may open now, and the name its planet is
- * shown under. The session itself is `editor/session/planet-editing.ts`.
+ * shown under. The session itself is `editor/planet/planet-editing.ts`.
  */
 import { useSyncExternalStore } from 'react';
-import { canStartPlanetEditing, onSessionLibraryChange, sessionLibraryPlace } from '../../../editor/session/planet-editing';
-import { shownSessionName } from '../../../editor/session/planet-names';
-import { useAssistantJobRunning } from '../edition-surfaces';
+import { canStartPlanetEditing, onSessionLibraryChange, sessionLibraryPlace } from '../../../editor/planet/planet-editing';
+import { shownSessionName } from '../../../editor/planet/planet-names';
+import { useAssistantJobRunning } from '../handed-surfaces';
 import { useEditorStore } from '../../../state/store';
 import { useLocale } from '../../../i18n/context';
 
@@ -15,7 +15,7 @@ export function useCanStartPlanetEditing(): boolean {
   return useEditorStore((s) => canStartPlanetEditing(s, jobRunning));
 }
 
-/** `editor/session/planet-names.ts:shownSessionName` for the nameplate: follows the locale, the session and the library. */
+/** `editor/planet/planet-names.ts:shownSessionName` for the nameplate: follows the locale, the session and the library. */
 export function useSessionPlanetName(): string {
   const locale = useLocale();
   const session = useEditorStore((s) => s.planetSession);

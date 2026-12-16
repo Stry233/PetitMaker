@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { importDriftWarnings } from '../../../io/share/validate';
 import { getMapTemplate } from '../../../config/maps';
-import { templateHash, catalogHash } from '../../../io/save/canonical';
+import { templateHash } from '../../../io/save/canonical';
+import { catalogHash } from '../../../io/save/records/catalog-signature';
 import { planetFixture } from '../../_support/planet';
 
 describe('importDriftWarnings', () => {

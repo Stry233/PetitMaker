@@ -4,9 +4,9 @@
  * the fixtures records what the build writes for each.
  */
 import { readFileSync } from 'node:fs';
-import { createGridState } from '../../core/model/template';
-import { cropPlanet } from '../../core/model/planet';
-import { planetLandmarkObject } from '../../core/model/landmarks';
+import { createGridState } from '../../core/model/planet/template';
+import { cropPlanet } from '../../core/model/planet/planet';
+import { planetLandmarkObject } from '../../core/model/planet/landmarks';
 import { createDefaultTerrainCell } from '../../core/model/grid-model';
 import { LANDMARKS } from '../../core/game/profile';
 import { CellZone } from '../../core/game/zones';
@@ -16,19 +16,19 @@ import { createDefaultRegistry } from '../../rules';
 import { clearUnderLandmarks } from '../../tools/repair/landmark-clearance';
 import { applyRelocation } from '../../tools/repair/relocation-plan';
 import { createExecutor } from '../../state/executor';
-import { openSave } from '../../io/import/open-save';
+import { openSave } from '../../io/save/open-save';
 import { decodeSave } from '../../io/save/json-codec';
 import { parseSave } from '../../io/save/parse';
-import { isGenerationConfig } from '../../io/save/generation-record';
+import { isGenerationConfig } from '../../io/save/sections/generation-record';
 import { decodeMapPayload, encodeMapPayload, type DecodedMapPayload } from '../../io/share/codec/payload';
 import { scannedPlanet } from '../../pipelines/planet-scan/to-template';
 import { GRASS, SAND, SEA } from '../../pipelines/planet-scan/ground/color';
 import type { GroundReading } from '../../pipelines/planet-scan/ground/classify';
 import { getMapTemplate, MAP_LIST } from '../../config/maps';
 import { resolveTemplate } from '../../config/maps/resolve';
-import { upgradeLandmarks } from '../../core/model/planet';
+import { upgradeLandmarks } from '../../core/model/planet/planet';
 import { runCandidateOn } from '../../tools/generation/run/generation-run';
-import { sha256 } from '../../core/base/sha256';
+import { sha256 } from '../../platform/device/sha256';
 import { defaultConfig } from '../../tools/generation/recipe';
 
 export const SHARE_META = { appVersion: 'pin', saveVersion: 3 } as const;

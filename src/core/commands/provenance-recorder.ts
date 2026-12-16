@@ -13,7 +13,7 @@ import { boundedMap } from '../base/bounded-map';
 import { ProvenanceTracker, type Author, type TaintDelta } from '../provenance/tracker';
 import type { SourceContext, MapProvenanceSummary, UnitTaint } from '../provenance/types';
 import type { OpKind } from '../provenance/policy';
-import type { HistoryRecorder } from '../model/history-recorder';
+import type { HistoryRecorder } from './history-recorder';
 
 /** How many removed objects' taint the recorder keeps for a re-seat to find. */
 const TOMBSTONE_MAX = 4096;
@@ -21,7 +21,7 @@ const TOMBSTONE_MAX = 4096;
 /**
  * The executor's history recorder for authorship: the ProvenanceTracker, the derived-op depth (set
  * while the stroke policy's repairs issue their own commands), per-command taint capture, group
- * merge and the revert/reapply lockstep, called in the order `model/history-recorder.ts` states.
+ * merge and the revert/reapply lockstep, called in the order `history-recorder.ts` states.
  */
 export class ProvenanceRecorder implements HistoryRecorder {
   private tracker: ProvenanceTracker;

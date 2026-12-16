@@ -6,7 +6,7 @@
 import type { Rotation } from '../../../core/model/types';
 import type { Stencil } from '../recipe';
 import { rotateExits } from '../../../core/grid/directions';
-import type { StencilBox } from './stencil-raster';
+import type { StencilBox } from './box';
 
 /** The box a stencil facing `turn` is drawn in before it turns: `box` with its width and height
  *  traded across a quarter turn, so the turned stencil fills `box`. */

@@ -6,13 +6,13 @@
  */
 import { paintTerrainCommand, placeObjectCommand } from '../../../core/model/command-build';
 import { mapFingerprint } from '../../../core/model/fingerprint';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import type { Command, GridState, MacroCoord, PlacedObject, Rotation, TerrainType, ValidationError } from '../../../core/model/types';
 import { groundZone, type GroundZone } from '../../../core/game/zones';
 import type { CellZone } from '../../../core/game/profile';
 import { getMapTemplate } from '../../../config/maps';
 import { createPlanetRegistry } from '../../../rules/index';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { createExecutor } from '../../../state/executor';
 import { candidateObject, moveObject } from '../../../tools/objects';
 import { groundCommand } from '../../../tools/placement/ground-command';

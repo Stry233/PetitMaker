@@ -19,7 +19,7 @@ import { EdgeCutTool } from '../../../../tools/pointer/edge-cut/edge-cut-tool';
 import { TerrainType, type GridState, type MacroCoord } from '../../../../core/model/types';
 import { makeState, makeExecutor, reconcileArgs } from '../../../_support/map-state';
 import { makeToolCtx, arm } from '../../../_support/tool-ctx';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 import { cell, point } from '../../../_support/grid';
 import { runs, steps } from '../../../_support/property';
 

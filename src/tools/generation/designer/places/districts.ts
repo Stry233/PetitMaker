@@ -11,60 +11,30 @@
  * district the streets already outlined. Pure and deterministic per (seed, template, composition,
  * streets, richness), with no browser API, so it runs in the worker pool.
  */
-import { DIRECTIONS, DIR_OFFSETS, OPPOSITE_DIR } from '../../../../core/grid/directions';
-import { flatIndex, rectContains, rectsTouch } from '../../../../core/grid/rect';
+import { flatIndex } from '../../../../core/grid/rect';
 import { clamp01, lerpClamped } from '../../../../core/base/math';
-import { fnv1a32 } from '../../../../core/base/hash';
 import { makeRng, type Rng, mix } from '../../../../core/base/rng';
 import type { MapTemplate } from '../../../../core/model/types';
 import type { Rect } from '../../../../core/grid/rect';
 import { compositionPeak, type CompositionPlan } from '../composition/composition';
 import { hubRect, type PlanetReading } from '../planet';
-
 import type { MovementLine, MovementStop } from '../composition/movement-line';
 import { planRegionList } from './region-list';
-import { FALLBACK_THEME, isSetPieceTheme, QUIET_THEME, themeRef, WATER_THEMES } from '../themes';
+import { isSetPieceTheme, WATER_THEMES } from '../themes';
 import { pavedMask, type District, type StreetPlan } from '../streets/model';
-import {
-  directionOf,
-  type AnchorRegionSpec, type DesignInput, type DesignPlan, type Direction, type RegionPlan, type RegionSpec, type ThemeRegionSpec,
-} from '../types';
+import type { AnchorRegionSpec, DesignInput, DesignPlan, Direction, RegionPlan, RegionSpec, ThemeRegionSpec } from '../types';
+import { frontedLot, hubLot, lookOut } from './lots';
+import { cutPlaces, rectCells, shrinkToFit } from './place-cut';
+import { anchorRegion, nextTheme, quietRegion, stopSpec, themeFor, themeRegion } from './region-plans';
 
 // --- tunables ------------------------------------------------------------------------------------
 
-/**
- * The composed place's own scale, in cells, set from the run it leaves rather than from the lot.
- * The sculptor raises a place's interior one tier (`terrain/places-ground.ts:terracePlaces`, inset
- * by one), so the planted run is two cells smaller on each axis and cut further by kits, lots and
- * water. Drawn at a smaller lot size the runs come out too small to hold a bed; this band lands them
- * near a terraced planet's run size, and a larger top end would make runs larger than its places.
- */
-const PLACE_SIDE = { min: 11, max: 15 } as const;
-/** The composed place a set-piece stop on the movement line is drawn at. A planet's places run from
- *  20 cells to almost a thousand, and the big end of that spread is what a walk stops at;
- *  a map cut at one scale everywhere reads as a lattice however well each cell of it is composed.
- *  It is carried a fixed margin above `PLACE_SIDE`, so the scale contrast between a stop and the
- *  ordinary ground around it survives either scale moving. */
-const SET_PIECE_SIDE = { min: 17, max: 22 } as const;
 /** How far from a stop's own cell its block is looked for. */
 const STOP_REACH = 6;
 /** What a block on the walk is worth to an anchor looking for somewhere to stand, in cells of
  *  spread. Enough to pull a home onto the line where the two are close, never enough to gather the
  *  homes back into one place: the farthest-point term still decides between two stops. */
 const STOP_ANCHOR_BONUS = 12;
-/** The smallest rectangle still worth composing on. Under this a place is a verge. */
-const PLACE_MIN = { side: 4, cells: 24 } as const;
-/** Cells left between two places inside one district, so a block reads as a row of composed places
- *  rather than one carpet. Nothing is drawn in the gap: the kits' own borders edge each place. */
-const PLACE_GAP = 1;
-/** How far a place looks for pavement before it takes the plaza's direction as its look-out. */
-const ENTRY_REACH = 14;
-/** The sides an anchor's lot is tried entered from, south first, the side an unturned building's door
- *  faces (`ROTATION_FACING[0]`). The order decides which lot each anchor takes, and north first leaves
- *  anchors the rules refuse, so it is not the compass order of `DIRECTIONS`. */
-const ENTRY_ORDER: readonly Direction[] = ['south', 'north', 'east', 'west'];
-/** Depth of the strip at a place's far end that the sculptor may back with height. */
-const BACKING_DEPTH = 3;
 /** The fewest cells a district must hold before it is worth a treatment of its own. */
 const DISTRICT_MIN_CELLS = 40;
 
@@ -139,7 +109,7 @@ export function planDistricts(
 
 /** What every step of the stage reads and writes: the map readings it judges lots on, the cells the
  *  lots have claimed, and the regions and assignments it has made so far. */
-interface DistrictStage {
+export interface DistrictStage {
   rng: Rng;
   W: number;
   H: number;
@@ -310,7 +280,7 @@ function treatRemainingBlocks(
 
 // --- the anchor's lot ------------------------------------------------------------------------
 
-interface Block { d: District; cells: Set<number>; dist: number; stop?: MovementStop }
+export interface Block { d: District; cells: Set<number>; dist: number; stop?: MovementStop }
 
 /** Which block each of the walk's stops stands in. A stop that fell on pavement or on a block too
  *  small to compose in claims nothing, and the walk simply passes through it. */
@@ -374,396 +344,8 @@ function pickAnchorBlock(
   return best ? { block: best.block, lot: best.lot, entry: best.entry } : null;
 }
 
-/**
- * The largest lot up to `spec.size` that fits inside the block, entered from a side a street reaches.
- *
- * Three passes, loosening in the order that costs the least: a whole edge against pavement (every
- * door then opens straight onto the street), then any part of an edge against it, then anywhere
- * inside the block with the entry facing the nearest pavement. The pipeline paves the approach of
- * any door the third pass leaves short, which is what keeps the loosening honest — the rule is that
- * every door opens on a road, not that every lot happens to find a paved edge.
- */
-function frontedLot(stage: DistrictStage, block: Block, spec: RegionSpec): { rect: Rect; entry: Direction } | null {
-  const floor = spec.minSize ?? spec.size;
-  const free = freeArea(block, stage.taken, stage.W);
-  for (const need of ['edge', 'touch', 'any'] as const) {
-    // The shrink ladder's rounding repeats sizes (every step, for a fixed-size spec), and a size
-    // already scanned under this need answers the same for the same block.
-    const tried = new Set<number>();
-    for (let step = 0; step <= 4; step++) {
-      const t = step / 4;
-      const w = Math.round(spec.size.w - t * (spec.size.w - floor.w));
-      const h = Math.round(spec.size.h - t * (spec.size.h - floor.h));
-      const size = w * 4096 + h;
-      if (tried.has(size)) continue;
-      tried.add(size);
-      for (const entry of ENTRY_ORDER) {
-        const found = lotAgainstPavement(stage, block, { w, h, entry, need }, free);
-        if (found) return { rect: found, entry };
-      }
-    }
-  }
-  return null;
-}
-
-/**
- * A w x h lot inside the block whose `entry` edge meets pavement to the degree `need` asks. `free`
- * (`freeArea`) answers inside-the-block and taken-ground in one subtraction each, and the doorstep
- * run comes whole out of `frontageSums`, so a candidate costs three subtractions. A doorstep must be
- * pavable: its dual-grid window at one tier, which the column just west or north of a terrace step
- * never is. That is the `open` run's test, with paved cells counting as open.
- */
-function lotAgainstPavement(
-  stage: DistrictStage, block: Block,
-  { w, h, entry, need }: { w: number; h: number; entry: Direction; need: 'edge' | 'touch' | 'any' }, free: FreeArea,
-): Rect | null {
-  const { paved, pavable, W, H } = stage;
-  const { rect } = block.d;
-  const sums = frontageSums(paved, pavable, W, H);
-  const horizontal = entry === 'north' || entry === 'south';
-  for (let y = rect.y; y + h <= rect.y + rect.h; y++) {
-    for (let x = rect.x; x + w <= rect.x + rect.w; x++) {
-      // The margin is the dual grid: an object validates its footprint plus one column right and one
-      // row below, so a building flush against the block's east or south edge is judged partly on the
-      // next terrace down and the placement is refused.
-      if (free.count(x, y, w + 1, h + 1) !== (w + 1) * (h + 1)) continue;
-      let fronted: number;
-      let cells: number;
-      if (horizontal) {
-        const ny = entry === 'north' ? y - 1 : y + h;
-        if (ny < 0 || ny >= H) continue;
-        cells = w;
-        const row = ny * (W + 1);
-        if (sums.openRow[row + x + w]! - sums.openRow[row + x]! !== cells) continue;
-        fronted = sums.pavedRow[row + x + w]! - sums.pavedRow[row + x]!;
-      } else {
-        const nx = entry === 'west' ? x - 1 : x + w;
-        if (nx < 0 || nx >= W) continue;
-        cells = h;
-        const col = nx * (H + 1);
-        if (sums.openCol[col + y + h]! - sums.openCol[col + y]! !== cells) continue;
-        fronted = sums.pavedCol[col + y + h]! - sums.pavedCol[col + y]!;
-      }
-      if (need === 'any' || (need === 'edge' ? fronted === cells : fronted > 0)) return { x, y, w, h };
-    }
-  }
-  return null;
-}
-
-/**
- * Row and column prefix sums over `paved` and over paved-or-`pavable` ground, memoized on the paved
- * mask's identity: both masks are fixed for a whole planning pass (the streets are painted into
- * `paved` before the first lot is asked for), and the anchor search reads thousands of candidate
- * frontages from them.
- */
-interface FrontageSums { pavedRow: Int32Array; openRow: Int32Array; pavedCol: Int32Array; openCol: Int32Array }
-
-const frontageCache = new WeakMap<Uint8Array, FrontageSums>();
-
-function frontageSums(paved: Uint8Array, pavable: Uint8Array, W: number, H: number): FrontageSums {
-  const hit = frontageCache.get(paved);
-  if (hit) return hit;
-  const pavedRow = new Int32Array((W + 1) * H);
-  const openRow = new Int32Array((W + 1) * H);
-  const pavedCol = new Int32Array((H + 1) * W);
-  const openCol = new Int32Array((H + 1) * W);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = flatIndex(x, y, W);
-      const p = paved[i] ? 1 : 0;
-      const o = p === 1 || pavable[i] ? 1 : 0;
-      pavedRow[y * (W + 1) + x + 1] = pavedRow[y * (W + 1) + x]! + p;
-      openRow[y * (W + 1) + x + 1] = openRow[y * (W + 1) + x]! + o;
-      pavedCol[x * (H + 1) + y + 1] = pavedCol[x * (H + 1) + y]! + p;
-      openCol[x * (H + 1) + y + 1] = openCol[x * (H + 1) + y]! + o;
-    }
-  }
-  const sums = { pavedRow, openRow, pavedCol, openCol };
-  frontageCache.set(paved, sums);
-  return sums;
-}
-
-/** The lot's cells along one side. */
-function edgeCells(lot: Rect, side: Direction): { x: number; y: number }[] {
-  const out: { x: number; y: number }[] = [];
-  if (side === 'north' || side === 'south') {
-    const y = side === 'north' ? lot.y : lot.y + lot.h - 1;
-    for (let x = lot.x; x < lot.x + lot.w; x++) out.push({ x, y });
-  } else {
-    const x = side === 'west' ? lot.x : lot.x + lot.w - 1;
-    for (let y = lot.y; y < lot.y + lot.h; y++) out.push({ x, y });
-  }
-  return out;
-}
-
-/**
- * The last resort: a lot on the plaza's own plate. On a terraced seed every block can be claimed or
- * too small, which would break the rule that every building is placed. The plaza's plate stands at
- * the anchor's tier by construction (`assignTiers`), so any rectangle of its pavable ground is level
- * and buildable. The lot has no block, and the pipeline paves the approach to its door. The scan
- * walks outward from the plaza, so the home lands beside the hub.
- */
-function hubLot(
-  stage: DistrictStage, spec: RegionSpec, composition: CompositionPlan, template: MapTemplate,
-): { block: null; lot: Rect; entry: Direction } | null {
-  const { tiers, pavable, taken, centre, W, H } = stage;
-  const plate = composition.plates[composition.hubPlateId];
-  if (!plate) return null;
-  const hubArea = hubRect(template);
-  const own = new Set(plate.cells);
-  const floor = spec.minSize ?? spec.size;
-  const cells = [...plate.cells].sort((a, b) =>
-    Math.hypot(a % W - centre.x, ((a / W) | 0) - centre.y)
-    - Math.hypot(b % W - centre.x, ((b / W) | 0) - centre.y));
-  for (const start of cells) {
-    const x = start % W, y = (start / W) | 0;
-    const lot = { x, y, w: floor.w, h: floor.h };
-    if (x + lot.w + 1 >= W || y + lot.h + 1 >= H) continue;
-    if (rectContains(hubArea, x, y) || rectsTouch(hubArea, lot, 1)) continue;
-    // The lot plus its dual-grid margin, all on the plate at one tier and unclaimed.
-    let ok = true;
-    const level = tiers[start]!;
-    for (let cy = y; cy <= y + lot.h && ok; cy++) {
-      for (let cx = x; cx <= x + lot.w && ok; cx++) {
-        const i = flatIndex(cx, cy, W);
-        ok = own.has(i) && tiers[i] === level && !taken.has(i);
-      }
-    }
-    if (!ok) continue;
-    // The doorstep: a cell a road may be laid on, so the pipeline's approach can reach the door.
-    for (const entry of ENTRY_ORDER) {
-      const step = DIR_OFFSETS[entry];
-      const door = edgeCells(lot, entry)
-        .map((c) => ({ x: c.x + step.dx, y: c.y + step.dy }))
-        .every((c) => c.x >= 0 && c.y >= 0 && c.x < W && c.y < H && !!pavable[flatIndex(c.x, c.y, W)]);
-      if (door) return { block: null, lot, entry };
-    }
-  }
-  return null;
-}
-
-/**
- * The block's own unclaimed ground, as a summed-area table over its box plus the dual-grid margin.
- *
- * `count` answers how many cells of a rect belong to the block and are unspoken for, in one
- * subtraction. The lot search asks that question sixty times per block per anchor and a map has twelve
- * anchors, so walking the lot each time costs a designed plan seconds rather than tens of milliseconds.
- */
-interface FreeArea { count(x: number, y: number, w: number, h: number): number }
-
-function freeArea(block: Block, taken: ReadonlySet<number>, W: number): FreeArea {
-  const r = block.d.rect;
-  const x0 = r.x, y0 = r.y, bw = r.w + 2, bh = r.h + 2;
-  const stride = bw + 1;
-  const sum = new Int32Array(stride * (bh + 1));
-  for (let y = 0; y < bh; y++) {
-    let row = 0;
-    for (let x = 0; x < bw; x++) {
-      const i = flatIndex(x0 + x, y0 + y, W);
-      row += block.cells.has(i) && !taken.has(i) ? 1 : 0;
-      sum[(y + 1) * stride + x + 1] = sum[y * stride + x + 1]! + row;
-    }
-  }
-  const clampX = (v: number): number => Math.max(0, Math.min(bw, v - x0));
-  const clampY = (v: number): number => Math.max(0, Math.min(bh, v - y0));
-  return {
-    count(x, y, w, h) {
-      const ax = clampX(x), ay = clampY(y), bx = clampX(x + w), by = clampY(y + h);
-      return sum[by * stride + bx]! - sum[ay * stride + bx]!
-        - sum[by * stride + ax]! + sum[ay * stride + ax]!;
-    },
-  };
-}
-
-// --- the places ----------------------------------------------------------------------------------
-
-/**
- * Cuts a district into composed places: a lattice of `PLACE_SIDE` boxes, each one shrunk to the
- * largest rectangle actually inside the block.
- *
- * A place is a rectangle because a composition needs an axis to be mirrored about and a border to
- * be edged along, and because a planet's places are rectangles cut by streets and terrace steps. What the lattice cannot square off — a coastline eating a corner, the ground an anchor lot
- * took — is left between the places, which is where the district's own ground shows through.
- */
-function cutPlaces(
-  cells: ReadonlySet<number>, district: District,
-  { taken, rng, W, setPiece = false }: { taken: Set<number>; rng: Rng; W: number; setPiece?: boolean },
-): Rect[] {
-  // A set piece is drawn at district scale. The walk alternates its stops between a big composed
-  // place and a quieter block of ordinary ones, which is a scale contrast a uniform lattice of places
-  // cannot carry.
-  const side = setPiece
-    ? SET_PIECE_SIDE.min + rng.int(SET_PIECE_SIDE.max - SET_PIECE_SIDE.min + 1)
-    : PLACE_SIDE.min + rng.int(PLACE_SIDE.max - PLACE_SIDE.min + 1);
-  const pitch = side + PLACE_GAP;
-  const out: Rect[] = [];
-  const { rect } = district;
-  for (let y = rect.y; y < rect.y + rect.h; y += pitch) {
-    for (let x = rect.x; x < rect.x + rect.w; x += pitch) {
-      const box = {
-        x, y,
-        w: Math.min(side, rect.x + rect.w - x),
-        h: Math.min(side, rect.y + rect.h - y),
-      };
-      const place = shrinkToFit(box, cells, taken, W);
-      if (!place) continue;
-      out.push(place);
-      for (const i of rectCells(place, W)) taken.add(i);
-    }
-  }
-  // Ordered by how a walker meets them, so the ids a plan hands out are stable.
-  out.sort((a, b) => (a.y - b.y) || (a.x - b.x));
-  return out;
-}
-
-/** The largest rectangle inside `box` whose every cell belongs to the block and is unclaimed, found
- *  by trimming whichever side carries the most missing cells until none is left. */
-function shrinkToFit(
-  box: Rect, cells: ReadonlySet<number>, taken: ReadonlySet<number>, W: number,
-): Rect | null {
-  const rect = { ...box };
-  const missingOn = (side: Direction): number => {
-    let n = 0;
-    for (const c of edgeCells(rect, side)) {
-      const i = flatIndex(c.x, c.y, W);
-      if (!cells.has(i) || taken.has(i)) n++;
-    }
-    return n;
-  };
-  for (let guard = 0; guard < box.w + box.h; guard++) {
-    if (rect.w < PLACE_MIN.side || rect.h < PLACE_MIN.side) return null;
-    const sides = DIRECTIONS.map((side) => ({ side, miss: missingOn(side) }));
-    const worst = sides.reduce((a, b) => (b.miss > a.miss ? b : a));
-    if (worst.miss === 0) break;
-    if (worst.side === 'north') { rect.y++; rect.h--; }
-    else if (worst.side === 'south') { rect.h--; }
-    else if (worst.side === 'west') { rect.x++; rect.w--; }
-    else { rect.w--; }
-  }
-  if (rect.w < PLACE_MIN.side || rect.h < PLACE_MIN.side) return null;
-  return rect.w * rect.h >= PLACE_MIN.cells ? rect : null;
-}
-
-// --- regions ---------------------------------------------------------------------------------
-
-function anchorRegion(spec: AnchorRegionSpec, lot: Rect, entry: Direction): RegionPlan {
-  return {
-    ...spec,
-    lot: [lot],
-    entrySide: entry,
-    orientation: entry,
-    ...(backingOf(lot, entry) ? { backing: backingOf(lot, entry)! } : {}),
-  };
-}
-
-function themeRegion(id: string, spec: ThemeRegionSpec, lot: Rect, entry: Direction): RegionPlan {
-  return {
-    id,
-    kind: 'theme',
-    ...themeRef(spec.themeId),
-    anchors: [],
-    size: { w: lot.w, h: lot.h },
-    tags: spec.tags,
-    lot: [lot],
-    entrySide: entry,
-    orientation: entry,
-    ...(backingOf(lot, entry) ? { backing: backingOf(lot, entry)! } : {}),
-  };
-}
-
-/** The quiet treatment: a place with no theme behind it, planted sparsely and edged, which is what a
- *  block gets where nothing else claimed it. */
-function quietRegion(id: string, lot: Rect, entry: Direction): RegionPlan {
-  return {
-    id,
-    kind: 'theme',
-    ...themeRef(QUIET_THEME),
-    anchors: [],
-    size: { w: lot.w, h: lot.h },
-    tags: [],
-    lot: [lot],
-    entrySide: entry,
-    orientation: entry,
-    quiet: true,
-  };
-}
-
-/** The theme a stop on the walk is met as, as a spec the rest of this stage reads like any other.
- *  The movement line drew it against the stop's place in the sequence; nothing here second-guesses
- *  that, since the sequence is the story. */
-function stopSpec(stop: MovementStop): ThemeRegionSpec {
-  return {
-    id: `stop-${stop.index}`,
-    kind: 'theme',
-    ...themeRef(stop.themeId),
-    anchors: [],
-    size: { w: SET_PIECE_SIDE.max, h: SET_PIECE_SIDE.max },
-    tags: [],
-  };
-}
-
-/** The next theme in the cycle, skipping the landmark: it holds the biggest block already, and a
- *  second block drawing it would write the phrase twice. */
-function nextTheme(
-  themes: readonly ThemeRegionSpec[], at: number, landmark: ThemeRegionSpec | undefined,
-): ThemeRegionSpec | null {
-  const pool = landmark ? themes.filter((t) => t !== landmark) : themes;
-  return pool.length ? pool[at % pool.length]! : null;
-}
-
-/** A theme for one place of an anchor district: the specs are cycled by the anchor's own id, so two
- *  residential blocks are not dressed identically. */
-function themeFor(themes: readonly ThemeRegionSpec[], rng: Rng, anchorId: string, k: number): ThemeRegionSpec {
-  if (themes.length === 0) {
-    return { id: anchorId, kind: 'theme', ...themeRef(FALLBACK_THEME), anchors: [], size: { w: 8, h: 8 }, tags: [] };
-  }
-  return themes[(fnv1a32(anchorId) + k + rng.int(2)) % themes.length]!;
-}
-
-function backingOf(lot: Rect, entry: Direction): Rect | null {
-  const back = OPPOSITE_DIR[entry];
-  const depth = Math.min(BACKING_DEPTH, Math.floor((back === 'north' || back === 'south' ? lot.h : lot.w) / 2));
-  if (depth < 1) return null;
-  switch (back) {
-    case 'north': return { x: lot.x, y: lot.y, w: lot.w, h: depth };
-    case 'south': return { x: lot.x, y: lot.y + lot.h - depth, w: lot.w, h: depth };
-    case 'west': return { x: lot.x, y: lot.y, w: depth, h: lot.h };
-    default: return { x: lot.x + lot.w - depth, y: lot.y, w: depth, h: lot.h };
-  }
-}
-
-/** Every place's look-out: the direction the nearest pavement lies in, or the plaza's where no
- *  street runs within reach. A region is entered from there and backed at its far end. */
-function lookOut(
-  lot: Rect, paved: Uint8Array, centre: { x: number; y: number }, W: number, H: number,
-): Direction {
-  const cx = lot.x + lot.w / 2, cy = lot.y + lot.h / 2;
-  let best: { dir: Direction; d: number } | null = null;
-  for (const dir of DIRECTIONS) {
-    const step = DIR_OFFSETS[dir];
-    for (let k = 1; k <= ENTRY_REACH; k++) {
-      const x = Math.round(cx + step.dx * (k + (dir === 'east' || dir === 'west' ? lot.w / 2 : 0)));
-      const y = Math.round(cy + step.dy * (k + (dir === 'north' || dir === 'south' ? lot.h / 2 : 0)));
-      if (x < 0 || y < 0 || x >= W || y >= H) break;
-      if (!paved[flatIndex(x, y, W)]) continue;
-      if (!best || k < best.d) best = { dir, d: k };
-      break;
-    }
-  }
-  if (best) return best.dir;
-  return directionOf(centre.x - cx, centre.y - cy)!;
-}
-
 // --- arithmetic --------------------------------------------------------------------------------
-
-function* rectCells(rect: Rect, W: number): Generator<number> {
-  for (let y = rect.y; y < rect.y + rect.h; y++) {
-    for (let x = rect.x; x < rect.x + rect.w; x++) yield flatIndex(x, y, W);
-  }
-}
 
 /** Distance from a point to a rect's centre. */
 const distanceTo = (from: { x: number; y: number }, rect: Rect): number =>
   Math.hypot(rect.x + rect.w / 2 - from.x, rect.y + rect.h / 2 - from.y);
-
-

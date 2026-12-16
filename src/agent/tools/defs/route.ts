@@ -1,8 +1,8 @@
 /** lay_route: one path between two points, across levels and water, as the editor's own route tool lays it. */
 import type { EditContext } from '../../../core/commands/edit-context';
-import { isCrossing } from '../../../core/model/traits';
+import { isCrossing } from '../../../core/model/catalog/traits';
 import { regionBounds } from '../../../core/grid/rect';
-import { getCatalogItem, getRoadMaterials } from '../../../state/catalog';
+import { getCatalogItem, getPavingMaterials } from '../../../state/catalog/catalog';
 import { layRoadLink } from '../../../tools/macros';
 import { argError } from '../feedback';
 import { corners } from '../geometry';
@@ -32,7 +32,7 @@ export const layRouteTool = defineTool({
   example: 'x1: 60, y1: 100, x2: 84, y2: 40, width: 2',
   async run(deps, input) {
     const { catalogId, width } = input;
-    if (catalogId !== undefined && !getRoadMaterials().some((road) => road.id === catalogId)) {
+    if (catalogId !== undefined && !getPavingMaterials().some((road) => road.id === catalogId)) {
       return argError(`"${catalogId}" is not a paving; use a road id from the CATALOG section.`);
     }
     const state = deps.getState();

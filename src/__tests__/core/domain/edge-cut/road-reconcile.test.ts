@@ -10,9 +10,10 @@ import { CommandExecutor, type Stroke } from '../../../../core/commands/command-
 import { createDefaultRegistry } from '../../../../rules/index';
 import { EventBus } from '../../../../core/commands/event-bus';
 import { ProvenanceRecorder } from '../../../../core/commands/provenance-recorder';
+import { rulesWith } from '../../../_support/kernel';
 import { terrainStrokePolicy } from '../../../../core/domain/edge-cut/stroke-policy';
 import { applyTrim } from '../../../../core/domain/edge-cut/trim-apply';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 import { CellZone } from '../../../../core/game/zones';
 import type { GridState } from '../../../../core/model/types';
 
@@ -217,8 +218,8 @@ describe('a road parked by an abandoned stroke', () => {
   function parked() {
     const state = grassMap();
     const policy = terrainStrokePolicy(roadLookup(state));
-    const exec = new CommandExecutor(state, { bus: new EventBus(), rules: createDefaultRegistry(), policy, provenance: new ProvenanceRecorder(state),
-      trims: applyTrim });
+    const exec = new CommandExecutor(state, { bus: new EventBus(), rules: rulesWith(createDefaultRegistry(), state, policy),
+      provenance: new ProvenanceRecorder(state), trims: applyTrim });
     const placed = road(5, 5);
     const placing = exec.beginStroke();
     exec.execute(placeCmd(placed));

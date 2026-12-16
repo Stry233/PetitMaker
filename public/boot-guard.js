@@ -85,10 +85,17 @@
       chrome: 'Télécharger Chrome',
       firefox: 'Télécharger Firefox',
       proceed: 'Continuer quand même'
+    },
+    vi: {
+      title: 'Đã xảy ra lỗi',
+      body: 'Hãy thử tải lại trang sau giây lát. Nếu sự cố vẫn tiếp diễn, bạn nên cập nhật trình duyệt.',
+      chrome: 'Tải Chrome',
+      firefox: 'Tải Firefox',
+      proceed: 'Vẫn tiếp tục'
     }
   };
 
-  var LOCALES = ['zh', 'ja', 'ko', 'ru', 'th', 'id', 'fr', 'en'];
+  var LOCALES = ['zh', 'ja', 'ko', 'ru', 'th', 'id', 'fr', 'vi', 'en'];
 
   function pageLang() {
     var el = document.documentElement;
@@ -217,12 +224,21 @@
     }
   }
 
-  /** A parse failure reports a SyntaxError at the window; a fetch failure hits the element. */
+  /** Whether `src` is served by this page's own origin. */
+  function ownOrigin(src) {
+    var here = location.protocol + '//' + location.host + '/';
+    return typeof src === 'string' && src.indexOf(here) === 0;
+  }
+
+  /** A parse failure reports a SyntaxError at the window; a fetch failure hits the element. Only the
+   *  page's own module entry counts: a script a host or proxy injects (an analytics beacon the
+   *  page's script-src refuses) fails at its own element and says nothing about the app. */
   function fromEntry(event) {
     var error = event && event.error;
     if (error && error.name === 'SyntaxError') return true;
     var target = event && event.target;
-    return !!(target && target !== window && target.nodeName === 'SCRIPT');
+    return !!(target && target !== window && target.nodeName === 'SCRIPT'
+      && target.type === 'module' && ownOrigin(target.src));
   }
 
   if (!modulesRun()) show(false);

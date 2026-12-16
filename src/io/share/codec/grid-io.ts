@@ -1,6 +1,6 @@
 // canonical cell tokens as structured fields. Reuses the save's exact terrain-token functions
-// (save/terrain-token.ts) and its RLE so re-emission is byte-identical to what serialize produced.
-import { rleDecode } from '../../save/rle';
+// (save/records/terrain-token.ts) and its RLE so re-emission is byte-identical to what serialize produced.
+import { rleDecode } from '../../save/admission/rle';
 import { rleEncode } from '../../../core/base/rle';
 import { decodeCorners, encodeCorners, terrainToken, parseTerrain, NO_TERRAIN_TOKEN } from '../../../core/model/terrain-text';
 import type { TerrainCell } from '../../../core/model/types';

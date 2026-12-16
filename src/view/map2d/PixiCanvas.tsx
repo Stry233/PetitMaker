@@ -14,7 +14,7 @@ import { takeParkedCamera } from '../shared/viewport/parked-camera';
 import { poseOfCamera } from './camera/viewport';
 import { useAnnotationSync, useBoxSize } from './use-renderer-sync';
 import { chunkBoundsShown, shownGridOf, useViewSettings } from '../shared/viewport/view-settings';
-import { shownMap } from '../../state/map-stand-in';
+import { shownMap } from '../../state/map/map-stand-in';
 import type { GridState } from '../../core/model/types';
 
 /** The 2D view. A WebGL context the engine takes and never restores leaves the canvas blank, so the

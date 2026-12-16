@@ -5,9 +5,9 @@ import { createGrid, createDefaultTerrainCell } from '../../core/model/grid-mode
 import { CommandExecutor } from '../../core/commands/command-executor';
 import { createDefaultRegistry, type RuleRegistry } from '../../rules/index';
 import { createExecutor } from '../../state/executor';
-import { roadLookup } from '../../state/object-index';
-import type { StrokeKernel } from '../../core/model/stroke-policy';
-import type { RoadLookup } from '../../core/model/road-lookup';
+import { roadLookup } from '../../state/objects/object-index';
+import type { StrokeKernel } from '../../core/commands/stroke-policy';
+import type { RoadLookup } from '../../core/domain/edge-cut/road-lookup';
 
 export function makeTemplate(width = 20, height = 20): MapTemplate {
   const zones: CellZone[][] = Array.from({ length: height }, () =>

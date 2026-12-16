@@ -9,12 +9,12 @@ import { cursors, radii, shadows } from '../../../../design/styles';
 import { skin } from '../../../../design/window-skin';
 import { roleFont } from '../../../../design/text-weight';
 import { useT } from '../../../../../i18n/context';
-import { usePanZoom } from '../../../../primitives/use-pan-zoom';
-import { PanZoomResetHint } from '../../../../primitives/pan-zoom-stage';
+import { usePanZoom } from '../../../../primitives/media/use-pan-zoom';
+import { PanZoomResetHint } from '../../../../primitives/media/pan-zoom-stage';
 import { entering } from './stylize-parts';
 import { amplitude, framerMotion } from '../../../../design/motion';
 import { useHover } from '../../../../design/input-mode';
-import { useNameReveal } from '../../../../primitives/use-name-reveal';
+import { useNameReveal } from '../../../../primitives/callout/use-name-reveal';
 
 export interface Picture {
   /** What is being shown, for a viewer and for a test alike: 'original', or a version's id. */

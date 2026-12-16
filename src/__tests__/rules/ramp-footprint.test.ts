@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { objectInstance } from '../../view/map3d/geometry/object-meshes';
+import { objectInstance } from '../../view/map3d/geometry/objects/object-meshes';
 import { CommandType, TerrainType, type PlaceObjectCommand } from '../../core/model/types';
 import { createDefaultRegistry } from '../../rules';
-import { getCatalogByCategory } from '../../state/catalog';
-import { objectRect } from '../../state/object-geometry';
+import { getCatalogByCategory } from '../../state/catalog/catalog';
+import { objectRect } from '../../state/objects/object-geometry';
 import { crossingExitCells } from '../../tools/macros/roads/network';
 import { crossingEnds } from '../../tools/placement/crossings';
 import { makeState, setTerrain } from '../_support/map-state';

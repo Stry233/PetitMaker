@@ -1,7 +1,7 @@
 // The PNG primitives every writer and header reader shares: the signature, a chunk, the RGBA
 // header and the size a file's header names.
 import { crc32 } from '../../../core/base/crc32';
-import { readBlob } from '../../import/read-blob';
+import { readBlob } from '../../save/admission/read-blob';
 
 /** The 8-byte PNG file signature. */
 export const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10] as const;

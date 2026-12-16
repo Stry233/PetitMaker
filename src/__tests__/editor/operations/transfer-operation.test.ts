@@ -7,7 +7,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { newMap, transferMap } from '../../../editor/operations';
 import { anchorOffset, hasCarriableContent } from '../../../tools/generation/transfer';
-import { currentEditor, editorPort } from '../../../editor/session/context';
+import { currentEditor, editorPort } from '../../../editor/live/context';
 import { getMapTemplate } from '../../../config/maps';
 import { getCell } from '../../../core/model/grid-model';
 import { mapFingerprint } from '../../../core/model/fingerprint';
@@ -15,7 +15,7 @@ import { CommandType, TerrainType } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import type { MacroCoord, MapTemplate } from '../../../core/model/types';
 import { ANCHOR_LANDMARK } from '../../_support/anchor';
-import { annotationsOf, type AnnotationsState, type MapAnnotation } from '../../../core/model/annotations';
+import { annotationsOf, type AnnotationsState, type MapAnnotation } from '../../../core/model/annotation/annotations';
 import { HALF_GRID } from '../../../core/game/profile';
 import { DEFAULT_TAG } from '../../../config/annotation-tags';
 import { transferPreviewOf } from '../../../tools/generation/run/planet-preview';

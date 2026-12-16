@@ -12,7 +12,7 @@
  * colour space in both.
  */
 import type { Placement } from '../frame/framing';
-import type { RgbaImage } from '../types';
+import type { RgbaImage } from '../model/types';
 
 /** Draws a frame placed at `at` (`framing.ts`); the image it returns is valid until the next draw. */
 type FrameScaler = (frame: VideoFrame, at: Placement) => RgbaImage;

@@ -1,9 +1,9 @@
 import { TerrainType, type GridState, type Rotation } from '../../core/model/types';
-import { type BlockRef, singleSelection } from '../../state/selection';
+import { type BlockRef, singleSelection } from '../../state/selection/selection';
 import { getCell } from '../../core/model/grid-model';
-import { getOfferedItem } from '../../state/catalog';
+import { getOfferedItem } from '../../state/catalog/catalog';
 import { batchStore, useEditorStore } from '../../state/store';
-import { isCoating } from '../../core/model/traits';
+import { isCoating } from '../../core/model/catalog/traits';
 
 type PickedMaterial =
   | { mode: 'mountain' | 'water' }

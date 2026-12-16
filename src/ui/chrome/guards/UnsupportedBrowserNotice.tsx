@@ -7,11 +7,11 @@ import { useState, type CSSProperties } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useT } from '../../../i18n/context';
 import { browserNoticeDue } from '../../../io/storage/browser-notice-facts';
-import { rememberBrowserNoticeSeen } from '../../../editor/session/visit-marks';
+import { rememberBrowserNoticeSeen } from '../../../editor/greetings/visit-marks';
 import { activeTarget } from '../../../platform/build/deploy-targets';
 import { font } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
-import { NoticeAction, NoticeBar, NoticeLink } from '../../primitives/NoticeBar';
+import { NoticeAction, NoticeBar, NoticeLink } from '../notices/NoticeBar';
 
 const column: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 };
 

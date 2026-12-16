@@ -9,7 +9,7 @@ import { TerrainType, type MacroCoord } from '../../../../core/model/types';
 import { resolveNavTap, type PressFacts } from '../../../../view/interaction/press/press-plan';
 import { makeState, makeExecutor } from '../../../_support/map-state';
 import { makeToolCtx, arm } from '../../../_support/tool-ctx';
-import type { HostedToolContext } from '../../../../tools/pointer/runtime/host';
+import type { HostedToolContext } from '../../../../tools/pointer/manager/host';
 import { cell, point } from '../../../_support/grid';
 import { isBrushTool } from '../../../../state/editing/edit-mode';
 
@@ -193,7 +193,7 @@ describe('a nav tap while the chain stands', () => {
       group: null,
       clickOnlyStroke: false,
       armedStrokes: false,
-      lookOnly: false,
+      lookOnly: false, walks: false, takesPointer: false,
       toolGrabs: false,
       toolSelects: false,
       toolSelectHit: null,

@@ -1,7 +1,7 @@
 /** The Help Center's Generate scenes, with the section figures for scope, ground and maze width. */
 import { TerrainType, type MacroCoord, type Command } from '../../../../core/model/types';
 import { SandboxWorld, defaultConfig, type GenerateConfig, type MazeGates } from '../../../../editor/sandbox/demo-world';
-import { mazeFootprintOn, mazeMarks, type MazeMarks } from '../../../../editor/editing/maze-ends';
+import { mazeFootprintOn, mazeMarks, mazeWay, type MazeMarks } from '../../../../editor/editing/maze-ends';
 import { LETTER_SAMPLES } from '../../../../tools/generation/facts';
 import {
   Hand, UNDO_KEYS, macroArming, pickTool, rect, timed, CABIN, CABIN2, INTERIOR, COAST, type DemoCtx, type HelpScene, type SceneStep,
@@ -163,19 +163,18 @@ const maze: HelpScene = {
     // The real region-scoped run: with a region marked, the maze fills that frame.
     const zone = rect(63, 97, 84, 107);
     let walk: MacroCoord[] | null = null;
-    // The marks the shelf stands over a landed run: each end read off the maze's lattice
-    // (`maze-ends.ts:mazeMarks`), a hole on its wall or a destination inside it.
+    // The marks the shelf stands over a landed run, each end where the run took it (`maze-ends.ts:mazeMarks`).
     const runMaze = (gates?: { entrance?: MacroCoord | null; exit?: MacroCoord | null }): MazeMarks => {
       world.beginStroke();
       const out = world.generateTerrain(mazeRecipe(1, zone, gates));
       world.commit();
-      walk = out.mazeWalk ?? null;
+      walk = out.mazeStanding ? mazeWay(world.state, out.mazeStanding) : null;
       const fp = mazeFootprintOn(world.state, zone, 1);
-      return fp && out.mazeGates ? mazeMarks(world.state, fp, out.mazeGates) : { entrance: null, exit: null };
+      return fp && out.mazeGates ? mazeMarks(world.state, fp, out.mazeGates, zone) : { entrance: null, exit: null };
     };
     const first = runMaze();
     const from = first.entrance?.cell ?? { x: 64, y: 100 };
-    // Strictly interior to the zone, so the dropped end resolves as a destination.
+    // Strictly interior to the zone, so the dropped end stands on a corridor inside the maze.
     const dropAt = { x: Math.min(82, from.x + 4), y: Math.min(106, from.y + 3) };
     return [
       { capKey: 'help.fig.maze_1', dur: 900, on: () => { view.marks(first); } },
@@ -320,7 +319,7 @@ function mazeWidth(corridorWidth: number): HelpScene {
       world.beginStroke();
       const out = world.generateTerrain(mazeRecipe(corridorWidth, zone));
       world.commit();
-      const walk = out.mazeWalk ?? null;
+      const walk = out.mazeStanding ? mazeWay(world.state, out.mazeStanding) : null;
       return [
         { dur: 900 },
         {

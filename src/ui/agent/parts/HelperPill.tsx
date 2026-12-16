@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { useT } from '../../../i18n/context';
 import { cursors, radii } from '../../design/styles';
 import { INK, INSET } from '../../design/tokens';
-import { ActionButton } from '../../primitives/ActionButton';
+import { ActionButton } from '../../primitives/controls/ActionButton';
 import { HELPER_MARK, HELPER_WORD, type JobHelper } from '../derive/helpers';
 import { HelperMark } from '../glyphs/HelperMark';
 import { useLookAt } from '../site/marks';

@@ -4,7 +4,7 @@
  * plate draws at its own zoom (`plateZoom`), the chrome's raised in touch mode; the toast band stays
  * at the chrome's.
  */
-import { TOAST_BAND_TOP } from '../../chrome/floating/toast-band';
+import { TOAST_BAND_TOP } from '../../chrome/notices/toast-band';
 import { MODE_ROW_INK_CENTRE, cornerArt, cornerWidth, modeRowRight } from '../frame';
 import type { FrameLayout } from '../frame-plan';
 import { EDGE, RAIL } from '../units';

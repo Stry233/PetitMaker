@@ -1,8 +1,8 @@
 import type { GridState, PlacedObject } from '../../../core/model/types';
-import type { RoadLookup } from '../../../core/model/road-lookup';
-import { isCoatingItem, isSurfacePrint } from '../../../core/model/traits';
-import { getCatalogItem } from '../../../state/catalog';
-import { roadLookup } from '../../../state/object-index';
+import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
+import { isCoatingItem, isSurfacePrint } from '../../../core/model/catalog/traits';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { roadLookup } from '../../../state/objects/object-index';
 import { roadRegionsAsBuilt, updateRoadRegions, type RoadRegion } from './region';
 
 /** The tiles that make up connected road surfaces: base-layer coatings, prints excluded. */

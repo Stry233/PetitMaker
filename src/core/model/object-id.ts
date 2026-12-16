@@ -1,7 +1,7 @@
 /**
  * New object, note, planet and record ids. Uniqueness is an invariant: `state.objects` is keyed by id, so
  * a repeat would replace the object holding it, which the placement rules refuse rather than let
- * happen (`rules/placement-overlap.ts`). Every id comes from the one installed `IdSource`.
+ * happen (`rules/placement/placement-overlap.ts`). Every id comes from the one installed `IdSource`.
  */
 import { wallClock } from '../base/clock';
 

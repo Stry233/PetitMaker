@@ -7,11 +7,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { newMap, generateMap, transferMap } from '../../../editor/operations';
 import { anchorOffset } from '../../../tools/generation/transfer';
-import { currentEditor, editorPort } from '../../../editor/session/context';
+import { currentEditor, editorPort } from '../../../editor/live/context';
 import { getMapTemplate } from '../../../config/maps';
 import { createDefaultRegistry } from '../../../rules';
 import { getCell } from '../../../core/model/grid-model';
-import { templateAnchor } from '../../../core/model/landmarks';
+import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { mapFingerprint } from '../../../core/model/fingerprint';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import type { GridState } from '../../../core/model/types';

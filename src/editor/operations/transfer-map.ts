@@ -5,7 +5,7 @@
  */
 import { templateOf } from '../../config/maps/resolve';
 import type { MacroCoord, MapTemplate, ValidationError } from '../../core/model/types';
-import type { MapPort } from '../session/context';
+import type { MapPort } from './ports';
 import type { EditContext } from '../../core/commands/edit-context';
 import { newMap } from './map';
 import { buildTransfer, anchorOffset, type TransferCounts } from '../../tools/generation/transfer';

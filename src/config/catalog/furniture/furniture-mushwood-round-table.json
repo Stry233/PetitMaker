@@ -9,7 +9,8 @@
     "ru": "Деревянный стол-гриб",
     "fr": "Table ronde en champibois",
     "th": "โต๊ะกลมไม้เห็ด",
-    "id": "Mushwood Round Table"
+    "id": "Mushwood Round Table",
+    "vi": "Bàn Tròn Lớn Gỗ Nấm"
   },
   "icon": "furniture-mushwood-round-table",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.77
+      "height": 0.9
     }
   ],
   "furnishing": {

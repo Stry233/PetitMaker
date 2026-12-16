@@ -16,7 +16,7 @@ import { isRewound, takeBackStanding, type JobView, type TakeBackFacts } from '.
 import { liveHandSteps, takeBackJob, takeBackTo } from '../../../agent/panel-runtime';
 import { createExecutor as createAgentExecutor } from '../../../agent/exec/executor';
 import { panelView, useAgentSession } from '../../../agent/session/session-store';
-import { composerRoute } from '../../../agent/core/loop/composer-routing';
+import { composerRoute } from '../../../agent/core/loop/input/composer-routing';
 import { makeState, paintCmd } from '../../_support/map-state';
 
 /** The open map's id, as `makeState` names its template. */

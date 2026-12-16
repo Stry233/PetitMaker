@@ -9,9 +9,9 @@ import { makeExecutor, makeState, placeCmd } from '../_support/map-state';
 import { planObjectMove, planObjectRotation } from '../../tools/placement/probe';
 import { rotateObject } from '../../tools/objects/actions';
 import { deleteGroup, moveGroup, rotateGroup } from '../../tools/objects/group-actions';
-import { getMapStats } from '../../state/map-stats';
+import { getMapStats } from '../../state/map/map-stats';
 import { CHUNK_LOAD_LIMIT } from '../../core/game/profile';
-import { catalogLoadValue } from '../../state/catalog';
+import { catalogLoadValue } from '../../state/catalog/catalog';
 
 const flower = (id: string, x: number, y: number): PlacedObject => ({
   id, catalogId: 'flower-protea', position: { x, y }, rotation: 0, elevation: 0,

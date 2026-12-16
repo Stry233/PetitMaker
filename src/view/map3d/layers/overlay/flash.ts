@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { MacroCoord, ValidationError } from '../../../../core/model/types';
-import { cellDecals, rectDecals } from '../../geometry/overlay-decals';
+import { cellDecals, rectDecals } from '../../geometry/overlay/overlay-decals';
 import { FlashPolicy, flashDecay, type ErrorFlashRect, type FlashKind } from '../../../shared/overlay/error-flash';
 import { groupByGrid } from '../../../../core/grid/cell-spans';
 import { type CellSet, type GridId } from '../../../../core/grid/grids';

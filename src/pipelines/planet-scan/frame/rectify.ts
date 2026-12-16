@@ -1,5 +1,5 @@
 import { channelLuma } from '../../../core/base/color';
-import type { GreyImage, Homography, Rectification, RgbaImage, TileSpec } from '../types';
+import type { GreyImage, Homography, Rectification, RgbaImage, TileSpec } from '../model/types';
 
 /** The point `h` takes (x, y) to. */
 function project(h: Homography, x: number, y: number): { a: number; b: number } {

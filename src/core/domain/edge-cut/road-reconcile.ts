@@ -21,8 +21,8 @@ import { cellsCovering } from '../../grid/grid-convert';
 import { terrainCellsUnder } from '../../grid/footprint';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../../game/profile';
 import { surfaceElevation } from '../terrain/terrain-surface';
-import type { RoadLookup } from '../../model/road-lookup';
-import type { StrokeKernel } from '../../model/stroke-policy';
+import type { RoadLookup } from './road-lookup';
+import type { StrokeKernel } from '../../commands/stroke-policy';
 
 /** The terrain cells a road at (x, y) coats: the cells its one-cell footprint rests on, the same
  *  cells the flat trait checks. */

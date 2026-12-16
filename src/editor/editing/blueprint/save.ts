@@ -2,11 +2,12 @@
  *  library the sandbox world keeps. */
 import type { Rect } from '../../../core/grid/rect';
 import type { GridState } from '../../../core/model/types';
-import { blueprintThumbs, MY_FOLDER, type BlueprintRecord, type ThumbView } from '../../../io/blueprint';
+import { MY_FOLDER, type BlueprintRecord, type ThumbView } from '../../../io/blueprint';
+import { blueprintThumbs } from '../../../io/export/run/blueprint-thumbs';
 import { newBlueprintId, type BlueprintLibrary } from '../../../io/storage/blueprint-library';
 import { APP_VERSION } from '../../../platform/build/build-info';
 import { writePref } from '../../../platform/storage/prefs';
-import { blueprintSavable } from '../../../state/tour-gates';
+import { blueprintSavable } from '../../../state/onboarding/tour-gates';
 import { useEditorStore } from '../../../state/store';
 import { captureBlueprint, type CaptureRefusal } from '../../../tools/blueprint';
 import { adaptedFrom, authorAllowed, lastBlueprintAuthor, originFor, seedOf } from './authorship';

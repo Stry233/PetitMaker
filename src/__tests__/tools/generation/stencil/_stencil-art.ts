@@ -3,7 +3,7 @@
  * borrowed: three pieces of pixel art, whose few exact colours must be kept, and one synthetic
  * photograph, whose tones must be averaged and diffused. The tests and the evaluation harness share it.
  */
-import type { SourcePixels } from '../../../../tools/generation/stencil/stencil-sample';
+import type { SourcePixels } from '../../../../tools/generation/stencil/picture/sample';
 
 /** A fixture: rows of colour keys, and what each key draws in. '.' is transparent. */
 export interface Art { rows: string[]; key: Record<string, number> }

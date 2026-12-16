@@ -8,8 +8,8 @@ import { exportableState, shownCustomPlanetName } from '../../../io/export/expor
 import { buildShareCode } from '../../../io/share/export';
 import { carrying, serializeWithSections } from '../../../io/save/sections';
 import { adoptPlanet, settlePlanetName } from '../../../io/storage/planet-library';
-import { __resetTextVerdicts, recordTextVerdict } from '../../../state/text-verdicts';
-import { createGridState } from '../../../core/model/template';
+import { __resetTextVerdicts, recordTextVerdict } from '../../../state/text-check/text-verdicts';
+import { createGridState } from '../../../core/model/planet/template';
 import { getMapTemplate } from '../../../config/maps';
 import { planetFixture } from '../../_support/planet';
 import { TEST_NAMING } from '../../_support/exportable';

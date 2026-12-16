@@ -1,0 +1,38 @@
+{
+  "id": "crop-cabbage",
+  "category": "crop",
+  "name": {
+    "en": "Cabbage",
+    "zh": "卷心菜",
+    "ja": "キャベツ",
+    "ko": "양배추",
+    "ru": "Капуста",
+    "th": "กะหล่ำปลี",
+    "id": "Kubis",
+    "fr": "Chou cabus",
+    "vi": "Bắp Cải"
+  },
+  "icon": "crop-cabbage",
+  "iconColor": "#7cbf5a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
+  },
+  "mainColors": [
+    "green"
+  ]
+}

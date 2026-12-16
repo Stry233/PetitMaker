@@ -7,7 +7,8 @@
  *  how the examples lay on the ground: `examples.test.ts`. */
 import { beforeEach, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
-import { createBlueprintLibrary, memoryBlueprintBackend, readStoredBlueprints, type BlueprintBackend, type BlueprintLibrary } from '../../../io/storage/blueprint-library';
+import { createBlueprintLibrary, memoryBlueprintBackend, type BlueprintBackend, type BlueprintLibrary } from '../../../io/storage/blueprint-library';
+import { readStoredBlueprints } from '../../../io/storage/blueprint-backend';
 import {
   __setBlueprintLibrary, addBlueprintFolder, arrangeBlueprints, armBlueprint, blueprintFolderName, blueprintFolders, deleteBlueprintFolder, deleteBlueprints,
   exportBlueprints, importBlueprintFile, moveBlueprints, placeArmedAt, renameBlueprint, renameBlueprintFolder, selectedGroupName, shownBlueprints,
@@ -24,7 +25,7 @@ import { draws, runs, tapeRng } from '../../_support/property';
 import { translations } from '../../_support/locale-tables';
 import { wipeLocalData } from '../../../io/storage/local-reset';
 import { __resetStorageGate } from '../../../platform/storage/storage-gate';
-import { autosave } from '../../../editor/session/autosave';
+import { autosave } from '../../../editor/live/autosave';
 import { loadLocale } from '../../../i18n/translations';
 import { useEditorStore } from '../../../state/store';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
@@ -43,8 +44,8 @@ vi.stubGlobal('localStorage', {
 vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {} });
 
 const reviewed = vi.hoisted(() => ({ texts: [] as string[] }));
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async (parts: readonly { text: string }[]) => { reviewed.texts.push(...parts.map((p) => p.text)); return { allowed: true }; }),
 }));
 

@@ -4,8 +4,8 @@ import { placeObjectCommand, removeObjectCommand } from '../../core/model/comman
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import type { GridState, PlacedObject, PlaceObjectCommand, Rotation, StrokeScope, ValidationError } from '../../core/model/types';
 import { mapVersionKey } from '../../core/model/grid-model';
-import { laidElevation, surfaceElevationAt } from '../../state/object-geometry';
-import { viewWithout } from '../../state/view-without';
+import { laidElevation, surfaceElevationAt } from '../../state/objects/object-geometry';
+import { viewWithout } from '../../state/objects/view-without';
 
 /** The live map as a placement probe reads it with `objects` taken off: a read-only view sharing
  *  the cells, whose own object map omits them, and the scope that holds them as lifted, so a

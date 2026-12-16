@@ -8,7 +8,7 @@ type Fields = Record<string, Check>;
 type EventField<K extends SessionEvent['kind'], F extends string> = Extract<SessionEvent, { kind: K }>[F & keyof Extract<SessionEvent, { kind: K }>] & string;
 
 const ERROR_CLASSES: Record<ErrorClass, true> = {
-  auth: true, quota: true, 'rate-limit': true, overloaded: true, network: true, cors: true,
+  auth: true, quota: true, 'rate-limit': true, overloaded: true, network: true, cors: true, 'local-network': true,
   overflow: true, abort: true, config: true, model: true, account: true, unknown: true,
 };
 const errorClass = member(ERROR_CLASSES);
@@ -36,7 +36,7 @@ const detailFields: { [K in keyof ToolResultDetail]-?: Check } = {
     name: string, write: optional((v) => v === true), calls: index, cells: index, objects: index, items: optional(list(string)),
   }))),
   damper: optional((v) => v === true), repeatRefused: optional((v) => v === true), loopNote: optional((v) => v === true),
-  withheld: optional((v) => v === true),
+  withheld: optional((v) => v === true), deferred: optional((v) => v === true),
   halted: optional(member<NonNullable<ToolResultDetail['halted']>>({ declined: true, stopped: true })),
   childOps: optional(list(shape({ name: string, status: childStatus, skill: optional(skill) }))),
   childError: optional(errorClass),
@@ -64,7 +64,7 @@ const part: Check = (v) => {
 /** Validate stored payloads before projections or resumption can interpret them as events. */
 const EVENT_FIELDS: Record<SessionEvent['kind'], Fields> = {
   order: {
-    text: string, mapContext: string, mapId: optional(string),
+    text: string, mapContext: string, mapId: optional(string), forkedAt: optional(index), outside: optional(string),
     region: optional((v) => rect(v) && record(v) && index(v.count) && optional(list(index))(v.spans)),
   },
   assistant: {

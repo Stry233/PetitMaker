@@ -1,10 +1,10 @@
 // The share window's Bilibili Toy actions over the live map, through the container's bridge
 // (`platform/host/host-bridge.ts`): the picture to the App's album or a download, the map's link to the
 // App's share panel, the footer's QR, and the map a link arrives with.
-import { qrReadableAt } from '../../io/export/brand-band';
+import { qrReadableAt } from '../../io/export/paint/brand-band';
 import { downloadBlob, exportFileName } from '../../io/export/download';
 import { exportableState } from '../../io/export/exportable';
-import { mapNativePx } from '../../io/export/sizing';
+import { mapNativePx } from '../../io/export/layout/sizing';
 import { mapLinkCode, mapLinkFor, withoutMapLink } from '../../io/share';
 import { CURRENT_VERSION } from '../../io/save/format';
 import { APP_VERSION } from '../../platform/build/build-info';
@@ -15,8 +15,8 @@ import { hostOffers, hostQrCode, saveHostAlbum, shareHostPage, type HostShareAbi
 import { showToast } from '../../platform/channels/toast-bus';
 import { translate } from '../../i18n/context';
 import { useEditorStore } from '../../state/store';
-import { planetNaming } from '../session/planet-names';
-import { footerQrSide, type HostMark } from './brand';
+import { planetNaming } from '../planet/planet-names';
+import { footerQrSide, type HostMark } from '../../io/export/run/brand';
 import type { ResolutionKey } from '../../io/export/types';
 
 /** The Toy's entry page, which every link and QR opens. */

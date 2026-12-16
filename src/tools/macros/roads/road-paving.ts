@@ -7,12 +7,12 @@
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { type GridState, type MacroCoord, type PlacedObject, type Rotation } from '../../../core/model/types';
 import { type AutoEdgeCut } from '../../../state/editing/vocabulary';
-import { templateLandmark } from '../../../core/model/landmarks';
+import { templateLandmark } from '../../../core/model/planet/landmarks';
 import { cellKey, mapGrid } from '../../../core/grid/rect';
 import { NEIGHBORS4 } from '../../../core/grid/directions';
 import { terrainCellsUnder } from '../../../core/grid/footprint';
-import { getCatalogItem, isDecoration } from '../../../state/catalog';
-import { getObjectIndex, objectAt } from '../../../state/object-index';
+import { getCatalogItem, isDecoration } from '../../../state/catalog/catalog';
+import { getObjectIndex, objectAt } from '../../../state/objects/object-index';
 import { stripCoatingsFor } from '../../placement/coatings';
 import { generateObjectId } from '../../../core/model/object-id';
 import { edgeCutGeneratedRoads } from '../../trim/auto-edge-cut';
@@ -20,13 +20,14 @@ import { commandSink } from '../../../core/commands/edit-context';
 import { centroid, nearestRegionCell, components } from '../../../core/grid/cell-sets';
 import { TUNING } from './tuning';
 import type { PlacementAnalysis } from '../../placement/analysis';
-import { approachCells, astar, crossingExitCells, type Node } from './network';
+import { approachCells, crossingExitCells, type Node } from './network';
+import { astar } from './astar';
 import { buildingGate, openAt, probePlacement, tryPlace, type PlaceCtx } from '../../placement/object';
 import { gateTerminalCells } from './route';
-import { hasGate, crossingRunsAlongX, objectRect } from '../../../state/object-geometry';
+import { hasGate, crossingRunsAlongX, objectRect } from '../../../state/objects/object-geometry';
 import type { MacroContext } from '../context';
 import { isNetworkPiece, networkCells, pavementTouches } from './walkable';
-import { isCoatingItem } from '../../../core/model/traits';
+import { isCoatingItem } from '../../../core/model/catalog/traits';
 
 /** Lay `roadId` on each cell that can take one, through the rules. A cell the rules refuse is
  *  Skipped, never forced: that is how a route necks past a shore the flat trait will not pave. A
@@ -196,7 +197,7 @@ export function beautifyRoads(ctx: MacroContext, cells: readonly MacroCoord[], m
  *  meets the network." Reads the live object index rather than a caller-supplied `PlaceCtx.roads`
  *  set: `widenRoads` above lays its dilation through the bare executor, never through `tryPlace`,
  *  so it never touches a `PlaceCtx.roads` Set — a `place.roads`-based check run after a widen can
- *  miss a cell that already has a coating. `state/object-index`'s `roadByCell` is patched by every
+ *  miss a cell that already has a coating. `state/objects/object-index`'s `roadByCell` is patched by every
  *  command-executor mutation regardless of which path placed it (`bumpObjectsVersion` fires inside
  *  `command-apply.ts`, not inside `tryPlace`), so it is the one answer that cannot be stale. */
 function gateAlreadyPaved(state: GridState, rect: { x: number; y: number; w: number; h: number }, rotation: Rotation): boolean {

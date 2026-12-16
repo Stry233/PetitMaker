@@ -2,7 +2,7 @@ import ts from 'typescript';
 import * as constants from '../src/view/shared/viewport/view-constants';
 import * as world2d from '../src/view/map2d/geometry/world';
 import * as profile from '../src/core/game/profile';
-import * as palette from '../src/core/model/palette';
+import * as palette from '../src/core/game/palette';
 import { createDefaultRegistry } from '../src/rules';
 import { CORE_FOLDERS, LAYERS, LAYER_DOCS, LEAF_RANKS, type Layer } from './layers.mts';
 
@@ -90,7 +90,7 @@ export function referenceBlocks(read: ReadSource): Record<string, string> {
     constants: [
       'Game facts. Source: [src/core/game/profile.ts](../src/core/game/profile.ts).', '',
       ...table(scalars(profile)), '',
-      'Game colours. Source: [src/core/model/palette.ts](../src/core/model/palette.ts).', '',
+      'Game colours. Source: [src/core/game/palette.ts](../src/core/game/palette.ts).', '',
       ...table(scalars(palette)), '',
       'Editor constants. Source: [src/view/shared/viewport/view-constants.ts](../src/view/shared/viewport/view-constants.ts).', '',
       ...table(scalars(constants)), '',

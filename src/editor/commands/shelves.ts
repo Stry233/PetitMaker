@@ -6,16 +6,16 @@
  */
 import { ANNOTATION_COLORS } from '../../config/annotation-palette';
 import { SELECTABLE_ANNOTATION_TAGS } from '../../config/annotation-tags';
-import { CUSTOM_TAG_TEXT_MAX, chipTextSize, isCustomTagId, type NoteTag, type ZoneTextSize } from '../../core/model/annotations';
+import { CUSTOM_TAG_TEXT_MAX, chipTextSize, isCustomTagId, type NoteTag, type ZoneTextSize } from '../../core/model/annotation/annotations';
 import { localizedName, translate } from '../../i18n/context';
 import type { I18nKey } from '../../i18n/keys';
 import { tagLabel } from '../../i18n/terms/annotation-tags';
-import { getCatalogItem } from '../../state/catalog';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import { armedItemOf, armedMacroOf, armedPicksOf, isAnnotating } from '../../state/editing/edit-mode';
 import { keyContext } from '../../state/keymap/toolbar';
-import { shelfOffers } from '../../state/object-shelf-view';
+import { shelfOffers } from '../../state/catalog/object-shelf-view';
 import { useEditorStore } from '../../state/store';
-import { shownCustomTags } from '../../state/text-verdicts';
+import { shownCustomTags } from '../../state/text-check/text-verdicts';
 import { SHELF_MACRO_IDS, macroLabel, type MacroId } from '../../tools/macros';
 import { ZONE_TEXT_SIZES } from '../../tools/pointer/annotate/index';
 import { addOrArmTag, discardDraft, draftAwaitsDone } from '../editing/annotation-edit';

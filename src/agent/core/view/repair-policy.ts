@@ -6,7 +6,7 @@
 import { isRetryable } from '../errors';
 import { jobStanding, type JobStanding } from './job-readings';
 import type { ErrorClass, FailedOn } from '../types';
-import { isContinuable } from './view-phase';
+import { isContinuable } from '../phase/phase-fold';
 import type { PanelView } from './view-types';
 
 /**
@@ -47,6 +47,9 @@ const OFFERS: Record<ErrorClass, { actions: Offer; fixedBy?: readonly (keyof Fai
   quota: { actions: CONTINUE },
   // The server's operator may allow the page at the same address, which an answered check there shows.
   cors: { actions: ['edit-endpoint', 'stop'], fixedBy: [...ENDPOINT, 'answered'] },
+  // The user allows the page local network access, or moves the gateway to https or loopback; an
+  // answered check at the same address shows the first.
+  'local-network': { actions: ['edit-endpoint', 'stop'], fixedBy: [...ENDPOINT, 'answered'] },
   // Nothing was sent: the custom provider has no address, so the request could not be built.
   config: { actions: ['edit-endpoint', 'stop'], fixedBy: ENDPOINT },
   // The host answered and serves no such model, so the repair is the model and not the address.

@@ -1,7 +1,7 @@
 /** The editor's curve adjust phase as tests drive it: `makeToolCtx` and the editor's tool wiring both
  *  hand tools `editorCurves`, so these reach the session a test's tool opened. */
 import type { CurveAnchor } from '../../core/base/spline';
-import { editorCurves } from '../../editor/session/tool-wiring';
+import { editorCurves } from '../../editor/live/curves';
 import type { CurveSessions } from '../../tools/pointer/paint/curve-session';
 
 export { curveArmingKey } from '../../tools/pointer/paint/curve-session';

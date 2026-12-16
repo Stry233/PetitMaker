@@ -9,6 +9,7 @@
     "ru": "Саженец гостеприимной сосны",
     "th": "ต้นกล้าสนรับแขก",
     "id": "Welcoming Pine Sapling",
+    "vi": "Cây Thông Đón Khách Non",
     "fr": "Pousse de pin de bienvenue"
   },
   "icon": "tree-welcoming-pine-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {

@@ -16,10 +16,10 @@ import { SHARE_SECTIONS } from '../../../../state/slices/shell';
 import { BuildChecklist } from './BuildChecklist';
 import { ExportJsonPanel } from './ExportJsonModal';
 import { ExportPanel } from './ExportModal';
-import { ModalShell, useModalEntered } from '../../../primitives/ModalShell';
-import { SegmentedControl } from '../../../primitives/SegmentedControl';
+import { ModalShell, useModalEntered } from '../../../primitives/window/ModalShell';
+import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
 import { useTouchMode } from '../../../design/input-mode';
-import { WindowBody, WindowHeader, useShortWindow, windowFrame } from '../../../primitives/Window';
+import { WindowBody, WindowHeader, useShortWindow, windowFrame } from '../../../primitives/window/Window';
 import type { I18nKey } from '../../../../i18n/keys';
 
 export type { ShareSection };
@@ -65,6 +65,8 @@ const SIZE: Record<Section, { width: number; height: number }> = {
   stats: { width: 620, height: 760 },
 };
 
+const FOLDED = { visibility: 'hidden', pointerEvents: 'none' } as const;
+
 /** A section's slot. Hidden rather than unmounted, since unmounting is what would cost its state. */
 function slot(showing: boolean): CSSProperties {
   return showing
@@ -104,6 +106,8 @@ export function ShareWindow({ open: posedOpen, section: posedSection, subject, a
     setVisited((seen) => (seen.includes(next) ? seen : [...seen, next]));
   }, []);
 
+  // Folded while its range is framed on the map: mounted with every choice, out of sight and out of the way.
+  const folded = useEditorStore((s) => s.shareFolded) && posedOpen === undefined;
   const { onEntered, hasSettled } = useModalEntered(open, section);
   const picture = open && section === 'friend';
   useEffect(() => { if (picture) checkAhead?.(); }, [picture, checkAhead]);
@@ -117,6 +121,9 @@ export function ShareWindow({ open: posedOpen, section: posedSection, subject, a
       size="panel"
       cardStyle={{ ...windowFrame, position: 'relative', overflow: 'hidden' }}
       ariaLabel={t('share.title')}
+      passive={folded}
+      lockOverlay={!folded}
+      {...(folded ? { backdropStyle: FOLDED } : {})}
     >
       <ShareWindowHead section={section} onPick={show} onClose={close} />
 
@@ -127,7 +134,7 @@ export function ShareWindow({ open: posedOpen, section: posedSection, subject, a
       )}
       {visited.includes('friend') && (
         <div style={slot(section === 'friend')}>
-          <ExportPanel open={open} entered={hasSettled('friend')} onDone={close} artStyle={artStyle} />
+          <ExportPanel open={open} entered={hasSettled('friend')} onDone={close} artStyle={artStyle} excelTerrain />
         </div>
       )}
       {visited.includes('stats') && (

@@ -1,13 +1,13 @@
 /**
  * The explorer's presses read for picking blueprints: which card a press or a drawn box meets, whether
  * a press repeats the last one, and the box a mouse draws over empty space, while what each selects
- * is `state/blueprint-explorer-selection.ts`'s. A taken card folds the explorer and arms it. Only the
+ * is `state/blueprint/blueprint-explorer-selection.ts`'s. A taken card folds the explorer and arms it. Only the
  * selection is the store's; the anchor and the box are this view's.
  */
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { timingFor, travelledPast } from '../../../../platform/input/gesture-timing';
 import { clientPoint } from '../../../../platform/device/viewport-space';
-import { boxBase, boxPicks, pressPicks } from '../../../../state/blueprint-explorer-selection';
+import { boxBase, boxPicks, pressPicks } from '../../../../state/blueprint/blueprint-explorer-selection';
 import { visualRect } from '../../../design/visual-rect';
 import type { BlueprintShelfModel } from './use-blueprint-shelf';
 

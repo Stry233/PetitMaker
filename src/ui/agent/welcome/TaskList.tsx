@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useUiPreview } from '../../design/preview';
-import { useEffectEvent } from '../../primitives/use-effect-event';
-import { observeScrollGeometry } from '../../primitives/scroll-geometry';
-import { useObservedSize } from '../../primitives/use-observed-size';
+import { useEffectEvent } from '../../primitives/render/use-effect-event';
+import { observeScrollGeometry } from '../../primitives/scroll/scroll-geometry';
+import { useObservedSize } from '../../primitives/render/use-observed-size';
 import { Arrive } from '../parts/Arrive';
-import { PictureRow } from '../parts/PictureRow';
+import { PictureRow } from './PictureRow';
 import { deal, dealtMoment, exchange } from './shuffle';
 
 export interface TaskRow {

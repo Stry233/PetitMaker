@@ -3,59 +3,12 @@ import type { CellBox, ToolFacts } from '../tool-facts';
 import type {
   ErrorClass, GateOption, GateScope, JobOutcome, OrderRegion, PlanStage, ToolResultDetail,
 } from '../types';
-import type { FailedOn, HoldReason, JobStopCause, NestedCallRef, SkillRef } from '../types';
-
-/**
- * Where the session stands. A job runs (`thinking`, `streaming`, `executing`, `gated`, `retrying`),
- * is held to be continued (`stopped`, `capped` at its turn allowance, `incident` on an error a
- * continuation retries) or is settled: `ended` by the user or by another map, `failed` on an error
- * no continuation can pass, and `idle` otherwise.
- */
-export type SessionPhase =
-  | 'idle' | 'thinking' | 'streaming' | 'executing' | 'gated' | 'retrying'
-  | 'stopped' | 'capped' | 'incident' | 'failed' | 'ended';
-
-/** What a session phase means for the loop and its job. */
-export interface PhaseTraits {
-  /** The job proceeds under its own power. */
-  running: boolean;
-  /** The loop still owns a job, including gates and retry backoff: Stop reaches it and holds it. */
-  inFlight: boolean;
-  /** No job is moving. */
-  atRest: boolean;
-  /** Provider stream silence counts toward the stall notice; local tool execution does not. */
-  awaitingStream: boolean;
-  /** The job waits on the user's answer or on a retry clock. */
-  waiting: boolean;
-}
-
-const NONE: PhaseTraits = {
-  running: false, inFlight: false, atRest: false, awaitingStream: false, waiting: false,
-};
-
-export const PHASE_TRAITS: Readonly<Record<SessionPhase, PhaseTraits>> = {
-  idle: { ...NONE, atRest: true },
-  thinking: { ...NONE, running: true, inFlight: true, awaitingStream: true },
-  streaming: { ...NONE, running: true, inFlight: true, awaitingStream: true },
-  executing: { ...NONE, running: true, inFlight: true },
-  gated: { ...NONE, inFlight: true, waiting: true },
-  retrying: { ...NONE, inFlight: true, waiting: true },
-  stopped: { ...NONE, atRest: true },
-  capped: { ...NONE, atRest: true },
-  incident: { ...NONE, atRest: true },
-  failed: { ...NONE, atRest: true },
-  ended: { ...NONE, atRest: true },
-};
+import type { FailedOn, JobStopCause, NestedCallRef, SkillRef } from '../types';
+import { PHASE_TRAITS, type JobHold, type OpenGate, type SessionPhase } from '../phase/session-phase';
 
 /** Whether a job's working clock runs in `phase`: in flight and not waiting on the user's answer. */
 export function clockRuns(phase: SessionPhase): boolean {
   return PHASE_TRAITS[phase].inFlight && phase !== 'gated';
-}
-
-/** Whether a job in `phase` owns the map: only while it is in flight. A held job runs nothing, so
- *  the map may be edited, replaced or reloaded under it; it goes on only on its own map. */
-export function jobOwnsMap(phase: SessionPhase): boolean {
-  return PHASE_TRAITS[phase].inFlight;
 }
 
 export interface OpRow {
@@ -140,6 +93,8 @@ export interface JobView {
   mapId?: string;
   /** Region attached to the order; the live composer region may later differ. */
   region?: OrderRegion;
+  /** On a job a caller outside the app worked: the name that caller gave itself. No user typed its order. */
+  outside?: string;
   plan?: { stages: PlanStage[]; currentIndex: number; doneCount: number; revision: number };
   /** Every ask this job made, in the order it made them, each carrying its verdict once answered. */
   asks: AskRecord[];
@@ -197,13 +152,6 @@ export interface JobView {
   worked: { ms: number; since?: number };
 }
 
-/** A question a job waits on, as its card and its answer read it. */
-export interface OpenGate {
-  gateId: string; scope: GateScope; summary: string; callId?: string;
-  /** The call asked about, where the step `callId` names makes it inside itself. */
-  call?: NestedCallRef;
-}
-
 export interface PanelView {
   phase: SessionPhase;
   /** The jobs that reached an end, oldest first. The last is the held job where `held` says the job
@@ -213,13 +161,13 @@ export interface PanelView {
   current?: JobView;
   /** The held job, `current` after a stop and the last of `jobs` otherwise: why it is held and, for a stop, what stopped it
    *  where the user did not. Absent while a job runs or none can be continued. */
-  held?: { why: HoldReason; by?: JobStopCause };
+  held?: JobHold;
   /** The questions the running job waits on, oldest first, each of them answerable; absent when it
    *  waits on none or no loop is there to take an answer. */
   gates?: readonly OpenGate[];
   queuedSteers: { seq: number; text: string }[];
   retry?: { attempt: number; cls: ErrorClass; delayMs: number; since: number };
-  /** The current job's turn in progress and its allowance, both from `core/loop/governor.ts:turnCount`. */
+  /** The current job's turn in progress and its allowance, both from `core/loop/job/governor.ts:turnCount`. */
   turn?: { n: number; of: number };
   /** Suggested composer text for the latest order, cleared when a new order starts. */
   suggestion: string | null;

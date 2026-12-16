@@ -1,6 +1,6 @@
 import { useReducedMotionConfig } from 'framer-motion';
 import { useLocale, useT } from '../../../i18n/context';
-import { useScriptedWalk } from '../../primitives/use-scripted-walk';
+import { useScriptedWalk } from '../../primitives/motion/use-scripted-walk';
 import { PANEL_GAP } from '../panel-skin';
 import { text } from '../parts/text';
 import type { ProposalIdea } from './propose';
@@ -16,16 +16,19 @@ const TURN_MS = SLEEP.cycle * 2;
 /**
  * The connected panel at rest: a title, then the recommended tasks, the open map's own proposals
  * ahead of the pool's, each pictured as the view the map is in shows such a place. A press hands the
- * row's order to the field and sends nothing.
+ * row's order to the field and sends nothing; while an agent outside the app is connected the list
+ * stands as samples of what to ask that agent for.
  */
-export function Welcome({ ideas, tasks = TASK_POOL, held, onOrder, random }: {
+export function Welcome({ ideas, tasks = TASK_POOL, held, onOrder, title, random }: {
   ideas: readonly ProposalIdea[];
   /** The pool's tasks the open map can take: all of them where a caller names none. */
   tasks?: readonly Task[];
   /** The text the field holds, as far as the caller knows: the row whose order it is reads as chosen. */
   held: string | null;
-  /** Hands an order to the field. */
-  onOrder(text: string): void;
+  /** Hands an order to the field; absent where no field stands, and the rows are then inert samples. */
+  onOrder?(text: string): void;
+  /** The title in place of the invitation to type, where orders are given elsewhere. */
+  title?: string;
   /** The source of the list's draws, where a caller fixes them. */
   random?(): number;
 }) {
@@ -43,13 +46,13 @@ export function Welcome({ ideas, tasks = TASK_POOL, held, onOrder, random }: {
   ];
   return (
     <div data-testid="welcome" style={{ display: 'flex', flexDirection: 'column', gap: PANEL_GAP, flex: '1 1 auto', minHeight: 0 }}>
-      <p style={text.title}>{t('agent.welcome_title')}</p>
+      <p data-testid="welcome-title" style={text.title}>{title ?? t('agent.welcome_title')}</p>
       <TaskList
         rows={rows}
         lead={ideas.length}
         beat={beat}
         chosen={rows.find((row) => row.name === held)?.id ?? null}
-        onPick={(row) => onOrder(row.name)}
+        {...(onOrder ? { onPick: (row: TaskRow) => onOrder(row.name) } : {})}
         {...(random ? { random } : {})}
       />
     </div>

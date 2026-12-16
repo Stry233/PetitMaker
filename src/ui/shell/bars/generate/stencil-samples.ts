@@ -1,5 +1,5 @@
-/* What a dealt sample is called on its card (`editor/editing/generate-batch.ts:samplePool` holds the samples). */
-import type { StencilSample } from '../../../../editor/editing/generate-batch';
+/* What a dealt sample is called on its card (`editor/editing/generate/samples.ts:samplePool` holds the samples). */
+import type { StencilSample } from '../../../../editor/editing/generate/samples';
 import { localizedName } from '../../../../i18n/context';
 import { brandName } from '../../../../i18n/terms/brand';
 import type { Locale } from '../../../../core/model/locale';

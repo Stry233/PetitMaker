@@ -7,7 +7,7 @@
  * pair, so a set is symmetric by construction. Steps run in ring order (`RINGS`), so dropping the
  * outer rings leaves what the inner ones laid where it was.
  */
-import type { FurnishingPart } from '../../core/model/furnishing';
+import type { FurnishingPart } from '../../core/model/catalog/furnishing';
 
 /** The parts of a set by how much it needs them: the core is the focal piece and what faces it, and
  *  what stands on its tables comes next. `back` is a piece behind or beside the core that the set

@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { CommandExecutor } from '../../../core/commands/command-executor';
-import { __setCatalogItem } from '../../../state/catalog';
+import { __setCatalogItem } from '../../../state/catalog/catalog';
 import { CommandType } from '../../../core/model/types';
 import type { GridState, PlacedObject } from '../../../core/model/types';
 import { makeState, makeExecutor } from '../../_support/map-state';

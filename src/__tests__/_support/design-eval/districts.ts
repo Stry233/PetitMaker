@@ -8,9 +8,9 @@ import { bandScore } from './reference';
 import { NEIGHBORS4 } from '../../../core/grid/directions';
 import { stepDistance } from '../../../core/grid/cell-sets';
 import { readMap, segmentRegions, type MapMasks, type Region } from '../../../tools/reading';
-import { getPlaceableByRole } from '../../../state/catalog';
+import { getPlaceableByRole } from '../../../state/catalog/catalog';
 import { CLEARANCE } from '../../../core/game/profile';
-import { rectSum, summedArea } from '../../../tools/generation/designer/summed-area';
+import { rectSum, summedArea } from '../../../core/grid/summed-area';
 
 /** The references' districts by `districtLegibility`: 36 of median 134 cells on the terraced planet,
  *  18 of median 260 on the garden town. The band spans both; the numbers depend on the district

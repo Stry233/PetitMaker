@@ -11,6 +11,7 @@ const DEFAULT_ORDER = [
   ['V-MTN-02', 'pre-command'],
   ['V-WTR-01', 'pre-command'],
   ['V-PLACE-BLOCK', 'pre-command'],
+  ['V-CUT-01', 'pre-command'],
   ['V-PLACE-TRAIT', 'pre-command'],
   ['V-PLACE-DOOR', 'pre-command'],
   ['V-GROUND-LOCK', 'pre-command'],
@@ -18,10 +19,12 @@ const DEFAULT_ORDER = [
   ['V-PLACE-OVERLAP', 'pre-command'],
   ['V-PLACE-MAX', 'pre-command'],
   ['V-CHUNK-01', 'pre-command'],
+  ['V-FARM-01', 'pre-command'],
   ['V-MTN-03', 'post-stroke'],
   ['V-WTR-02', 'post-stroke'],
   ['V-WTR-03', 'post-stroke'],
   ['V-PLACE-COATED', 'post-stroke'],
+  ['V-FARM-02', 'post-stroke'],
 ] as const;
 
 const table = (registry: RuleRegistry) => registry.getRules().map((r) => [r.id, r.phase]);
@@ -33,6 +36,43 @@ describe('rule registration order', () => {
     // Post-stroke rules are listed after every pre-command rule whatever their registration order.
     expected.splice(expected.findIndex(([, phase]) => phase === 'post-stroke'), 0, ['V-PLANET-01', 'pre-command']);
     expect(table(createPlanetRegistry())).toEqual(expected);
+  });
+});
+
+describe('repair registration order', () => {
+  it('holds the terrain repair, then the farmland repair, in both rule sets', () => {
+    expect(createDefaultRegistry().getRepairs().map((r) => r.id)).toEqual(['R-SURFACE', 'R-FARMLAND']);
+    expect(createPlanetRegistry().getRepairs().map((r) => r.id)).toEqual(['R-SURFACE', 'R-FARMLAND']);
+  });
+
+  it('runs every repair at each hook in registration order, with a policy of its own for each executor', () => {
+    const calls: string[] = [];
+    let made = 0;
+    const registry = new RuleRegistry();
+    for (const id of ['first', 'second']) {
+      registry.registerRepair({
+        id, description: id,
+        policy: () => {
+          made++;
+          return {
+            afterCommand: () => { calls.push(`${id} after command`); },
+            beforeValidate: () => { calls.push(`${id} before validate`); },
+            afterValidate: () => { calls.push(`${id} after validate`); },
+          };
+        },
+      });
+    }
+    const exec = makeExecutor(makeState(10, 10), registry);
+    const stroke = exec.beginStroke();
+    expect(exec.execute(paintCmd([{ x: 5, y: 5 }], TerrainType.Mountain, 1)).success).toBe(true);
+    stroke.commit();
+    expect(calls).toEqual([
+      'first after command', 'second after command',
+      'first before validate', 'second before validate',
+      'first after validate', 'second after validate',
+    ]);
+    makeExecutor(makeState(10, 10), registry);
+    expect(made).toBe(4);
   });
 });
 

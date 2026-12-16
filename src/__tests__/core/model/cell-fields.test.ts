@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { TerrainType, type MacroCell, type TerrainCell } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import { sameTerrain } from '../../../core/model/grid-model';
-import { decodeCells, encodeCells } from '../../../core/model/grid-wire';
+import { decodeCells, encodeCells } from '../../../tools/generation/run/grid-wire';
 import { parseTerrain, terrainToken } from '../../../core/model/terrain-text';
 import { parseToken, tokenOf } from '../../../io/share/codec/grid-io';
 

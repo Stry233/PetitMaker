@@ -2,9 +2,9 @@
  * zone words from `core/game/zones.ts`, a landmark by its catalog name, and the bridges' span from
  * their catalog traits. */
 import { ANCHOR_LANDMARK } from '../../../core/game/profile';
-import { isLaidLandmark } from '../../../core/model/landmarks';
+import { isLaidLandmark } from '../../../core/model/planet/landmarks';
 import type { PlacedObject } from '../../../core/model/types';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { bridgeSpanRange } from '../../../tools/placement';
 
 export { BUILDABLE_ZONES, UNBUILDABLE_ZONES, ZONE_ORDER, zoneName } from '../../../core/game/zones';

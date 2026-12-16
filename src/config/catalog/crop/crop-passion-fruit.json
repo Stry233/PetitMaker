@@ -1,0 +1,35 @@
+{
+  "id": "crop-passion-fruit",
+  "category": "crop",
+  "name": {
+    "en": "Passion Fruit",
+    "zh": "百香果",
+    "ja": "パッションフルーツ",
+    "ko": "패션프루트",
+    "ru": "Маракуйя",
+    "th": "เสาวรส",
+    "id": "Passion Fruit",
+    "fr": "Fruit de la passion",
+    "vi": "Chanh Dây"
+  },
+  "icon": "crop-passion-fruit",
+  "iconColor": "#7a2a5a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "mainColors": [
+    "green",
+    "pink"
+  ]
+}

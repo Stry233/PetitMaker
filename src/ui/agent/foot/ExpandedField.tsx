@@ -6,15 +6,15 @@ import { Icon } from '../parts/sprite';
 import { INK, INSET, MUTED, PANEL_EDGE, PLATE } from '../../design/tokens';
 import { font, shadows, radii, z, type PwStyle } from '../../design/styles';
 import { FIELD_INPUT_CLASS, FIELD_WRAP_CLASS } from '../../design/focus-source';
-import { ActionButton } from '../../primitives/ActionButton';
+import { ActionButton } from '../../primitives/controls/ActionButton';
 import { framerMotion } from '../../design/motion';
 import { visualRect } from '../../design/visual-rect';
 import { subscribeViewportSize } from '../../../platform/device/viewport-space';
-import { routeSurfaceKeyDown, useSurfaceScope } from '../../primitives/surface-scope';
+import { routeSurfaceKeyDown, useSurfaceScope } from '../../primitives/surface/surface-scope';
 import { roleFont } from '../../design/text-weight';
 import { FIELD_LINE, FIELD_RADIUS } from './metrics';
-import { useNameReveal } from '../../primitives/use-name-reveal';
-import { Away } from '../../primitives/away';
+import { useNameReveal } from '../../primitives/callout/use-name-reveal';
+import { Away } from '../../primitives/surface/away';
 import { useComposition } from './use-composition';
 
 /** The well's box as the card reads it, in screen px. */

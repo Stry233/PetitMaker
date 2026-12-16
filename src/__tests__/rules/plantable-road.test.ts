@@ -7,9 +7,9 @@
 import { describe, it, expect } from 'vitest';
 import { CommandType, type GridState, type PlacedObject } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
-import { standsOnCoating } from '../../core/model/traits';
-import { getCatalogItem } from '../../state/catalog';
-import { placementOverlapRule } from '../../rules/placement-overlap';
+import { standsOnCoating } from '../../core/model/catalog/traits';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { placementOverlapRule } from '../../rules/placement/placement-overlap';
 import { makeState, makeExecutor, placeCmd } from '../_support/map-state';
 import { bumpObjectsVersion } from '../../core/model/grid-model';
 

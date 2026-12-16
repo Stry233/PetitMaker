@@ -15,9 +15,9 @@ import { snapHalf, type Rect } from '../../core/grid/rect';
 import { peelCommand } from '../placement/terrain-peel';
 import { planObjectMove, planObjectRotation, shiftedObject } from '../placement/probe';
 import { stripCoatingsFor } from '../placement/coatings';
-import { getCatalogItem } from '../../state/catalog';
-import { hasHalfStep, objectRect } from '../../state/object-geometry';
-import { ridersOn } from '../../state/table-top';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { hasHalfStep, objectRect } from '../../state/objects/object-geometry';
+import { ridersOn } from '../../state/objects/table-top';
 import { applyGroupTransform } from './carry';
 
 interface ActionResult {
@@ -29,6 +29,23 @@ interface ActionResult {
 /** `spin` is the turn the caller animates when it succeeded. */
 export interface RotateResult extends ActionResult {
   spin?: { from: number; to: number };
+}
+
+/**
+ * Can this object be picked up and dropped on an arbitrary cell? Locked objects (landmarks) must
+ * be refused here: a move is a self-overlap-excluded PlaceObject, which the locked-object rule does not gate,
+ * so waiting for a rejection would silently relocate it.
+ *
+ * Bridges (waterSpan) and ramps (heightDrop) can move: their drop goes through the same
+ * trait-validated plan as a fresh placement, which snaps the command onto the nearest legal span
+ * at the drop point — a drop with no span to snap to is refused and the object stays put. What
+ * they cannot do is rotate (the span decides the facing), which is the rotate path's own gate.
+ *
+ * One owner of the fact: the press that arms a drag and the cursor that promises one must agree.
+ */
+export function isDraggableObject(obj: PlacedObject): boolean {
+  if (obj.locked) return false;
+  return !!getCatalogItem(obj.catalogId);
 }
 
 /** Remove one placed object as a single undo step. */

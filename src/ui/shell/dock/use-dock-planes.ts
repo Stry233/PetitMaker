@@ -19,8 +19,8 @@ import { z } from '../../design/styles';
 import { useSettledUiZoom } from '../../design/ui-zoom-anim';
 import { useLayoutShape, useTouchMode } from '../../design/input-mode';
 import { useUiPreview } from '../../design/preview';
-import { DOCK_DEPTH_VAR, dockStrip, frameZoomAt, type DockEdge } from '../panel-frame';
-import { axisOf, dockAside, dockDrag, useDockDepth, useDockStage } from '../use-dock';
+import { DOCK_DEPTH_VAR, dockStrip, frameZoomAt, type DockEdge } from './panel-frame';
+import { axisOf, dockAside, dockDrag, useDockDepth, useDockStage } from './use-dock';
 import { ZOOM } from '../units';
 import { liveDockDepth, liveFrameZoom, planeZoomStyle, useLivePlaneWriter, writeFrameZoom } from './plane-zoom';
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CALIBRATED_FRAMING } from '../../../pipelines/planet-scan/frame/framing';
 import { hudLayout, readHud } from '../../../pipelines/planet-scan/frame/hud';
 import { ScanGate } from '../../../pipelines/planet-scan/frame/scan-gate';
-import { SCAN_PROFILE } from '../../../pipelines/planet-scan/profile';
+import { SCAN_PROFILE } from '../../../pipelines/planet-scan/model/profile';
 import { BOLD_GLYPHS, CALIBRATED_GLYPHS, drawZoomButtons, hudFrame } from './synthetic';
 
 const { width: FW, height: FH } = SCAN_PROFILE.frame;

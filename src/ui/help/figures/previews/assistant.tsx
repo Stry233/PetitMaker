@@ -7,9 +7,11 @@ import { useState } from 'react';
 import { PreviewFrame } from './PreviewFrame';
 import { FIGURE_LEAST, useFigureRoom } from '../figure-scale';
 import { PanelShell } from '../../../agent/PanelShell';
+import type { PanelOutsideProps } from '../../../agent/panel-shell-props';
+import { SUPPORTS_OUTSIDE_AGENT } from '../../../../platform/build/edition';
 import { PANEL_PAD, PANEL_WIDTH } from '../../../agent/panel-skin';
 import { ErrorRequest } from '../../../agent/foot/HeldRequest';
-import { useMapShot } from '../../../agent/parts/map-shot';
+import { useMapShot } from '../../../agent/site/map-shot';
 import { useEditorStore } from '../../../../state/store';
 import { SetupScreen } from '../../../agent/connection/SetupScreen';
 import { OversightRow } from '../../../agent/connection/ManageScreen';
@@ -175,6 +177,13 @@ function fixtureOp(over: Partial<OpRow>): OpRow {
 /** A ceiling above the window's own height, which the keyless welcome stands at; its list shows the rows that height holds. */
 const KEYLESS_FIG_HEIGHT = 920;
 
+/** The way in for an agent outside the app, unpaired, where the edition offers it. The figure never opens the
+ *  pairing step, so what only that step reads is inert. */
+const DREAM_OUTSIDE: PanelOutsideProps | undefined = SUPPORTS_OUTSIDE_AGENT ? {
+  link: { phase: 'off' }, setup: { server: '', config: '', command: '', tool: '' }, grouped: (typed) => typed, whole: () => false,
+  onPair: noop, onBegin: noop, onEnd: noop,
+} : undefined;
+
 export function AgentDreamPreview() {
   const now = useFixedNow();
   // The whole disconnected panel, exactly as it first unfolds: the head above, the keyless
@@ -182,7 +191,10 @@ export function AgentDreamPreview() {
   // the panel's own singleton and never mounts here).
   return (
     <PreviewFrame width={PANEL_WIDTH} height={KEYLESS_FIG_HEIGHT} fit>
-      <PanelShell panel={{ view: emptyView({ lastEventAt: now }), now, maxHeight: `${KEYLESS_FIG_HEIGHT}px` }} connection={{ connected: false }} verbs={VERBS} />
+      <PanelShell
+        panel={{ view: emptyView({ lastEventAt: now }), now, maxHeight: `${KEYLESS_FIG_HEIGHT}px` }} connection={{ connected: false }} verbs={VERBS}
+        {...(DREAM_OUTSIDE ? { outside: DREAM_OUTSIDE } : {})}
+      />
     </PreviewFrame>
   );
 }

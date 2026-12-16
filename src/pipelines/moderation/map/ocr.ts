@@ -2,8 +2,8 @@ import { createWorker, OEM, PSM } from 'tesseract.js';
 import { OCR_LANGUAGES, ocrEngineUrls } from './assets';
 import { simd } from 'wasm-feature-detect';
 import { confirmedReading, restrictedReading } from './evidence';
-import { loadLexicon, type Provisional } from '../text/segmenter';
-import { loadPoliticalIndex } from '../text/political';
+import { loadLexicon, type Provisional } from '../text/match/segmenter';
+import { loadPoliticalIndex } from '../text/match/political';
 import { crop } from './raster';
 
 /** A reading is evaluated once the political index is in; a provisional phrase hit loads the

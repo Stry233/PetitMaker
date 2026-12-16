@@ -4,7 +4,7 @@ import type { CatalogItem } from '../../../../core/model/types';
 import { CLEARANCE } from '../../../../core/game/profile';
 import { makeRng, shuffled, weightedIndex, type Rng } from '../../../../core/base/rng';
 import { clamp01 } from '../../../../core/base/math';
-import { getPlaceableByRole, itemRole } from '../../../../state/catalog';
+import { getPlaceableByRole, itemRole } from '../../../../state/catalog/catalog';
 import type { AffinityTag, AnchorKind, RegionSpec } from '../types';
 import { ANCHOR_KINDS, THEME_LIBRARY, themeRef, type ThemeSpec } from '../themes';
 

@@ -4,7 +4,7 @@ import { entryCells } from '../../../core/commands/command-apply';
 import { cellsOn } from '../../../core/grid/grid-convert';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../../../core/game/profile';
 import type { ValidationError } from '../../../core/model/types';
-import { roadLookup } from '../../../state/object-index';
+import { roadLookup } from '../../../state/objects/object-index';
 import type { ToolContext } from '../runtime/types';
 import { trimCommitted } from './stroke-finish';
 

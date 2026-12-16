@@ -11,8 +11,9 @@ import { MAP_EDGE_ALPHA, MAP_INK } from '../../../assets/brand-palette';
 import { isAnnotationInk } from '../../../config/annotation-palette';
 import { loopInwardNormals, roundedZoneLoops } from '../../../core/model/annotation/geometry';
 import type { MacroCoord } from '../../../core/model/types';
-import type { ZoneGridId } from '../../../core/model/annotations';
+import type { ZoneGridId } from '../../../core/model/annotation/annotations';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
+import { LABEL_BOX } from '../../../core/model/annotation/text-metrics';
 
 export const ANNOTATION_LINE = {
   /** css px where a cell spans `refCellPx`, growing with the cell's size to `power`, held within
@@ -26,8 +27,9 @@ export const ANNOTATION_LINE = {
   inkLine: '#FFFFFF',
   halo: { color: MAP_INK, alpha: MAP_EDGE_ALPHA, scale: 2 },
   join: 'round', cap: 'round',
-  /** A route's arrowhead length, in line widths. */
-  arrowHead: 4,
+  /** A route's arrowhead length, in line widths; its tip reaches `arrowTip` of that length past
+   *  the line's end and its wings open `arrowWing` radians from the line's direction. */
+  arrowHead: 4, arrowTip: 0.9, arrowWing: 2.5,
   /** Selection marks, in line widths: a white line over a dark rim, and the waypoint dots. */
   selection: { width: 0.8, rim: 2.6, alpha: 0.95, dot: 2 },
   /** The dashed variant, in widths of the line it cuts. The pen-down run is `dash` long and the
@@ -35,6 +37,33 @@ export const ANNOTATION_LINE = {
    *  halo past its run's end; what stays clear between two dashes is then `visibleGap` widths at
    *  every zoom and in both views. */
   dashed: { dash: 3, visibleGap: 1.5 },
+} as const;
+
+/**
+ * The one look of plan-note lettering in both views: tag chips, zone captions with their number
+ * discs, and dimension numbers. Sizes are multiples of the label's font size, so a label keeps its
+ * proportions on every map and in either view; a view decides only how large that font is.
+ */
+export const NOTE_LABEL = {
+  weight: '800',
+  /** The dark outline of lettering that lies straight on the map: a zone's caption, a dimension's number. */
+  outline: 0.15,
+  /** The white rim of a chip's plate and of a zone's disc. Each floor is in the px its view draws
+   *  in: world px on the flat map, raster px on a 3D label. */
+  rim: { alpha: 0.85, chip: 0.07, disc: 0.06, flatFloorPx: { chip: 1.8, disc: 1.6 }, rasterFloorPx: 2 },
+  /** A chip's plate: the padding beside its text, its height, and its corner radius in plate heights. */
+  chip: { padX: 0.5, height: LABEL_BOX.chipHeight, cornerOfHeight: 0.36 },
+  /** A zone's caption: the disc's radius, its number's size, and the gap between disc and caption. */
+  zone: { discRadius: LABEL_BOX.discRadius, numberSize: 0.68, gap: LABEL_BOX.discGap },
+  /** A dimension number's font size in cells at ink scale 1, on the flat map. */
+  flatDimensionCells: 0.55,
+  /** A 3D label stands on a billboard `pad` times its nominal size, taller than its lettering so
+   *  the plate and the outline fit; each kind's lettering takes its share of the billboard's
+   *  height. A dimension number lies in the map plane on a billboard `dimensionCells` tall. */
+  billboard: { pad: 1.3, chip: 0.5, zone: 0.52, dimension: 0.65, dimensionCells: 0.7 },
+  /** A zone's wash: a thin tint on the flat map; over 3D's lit, textured ground a denser plate
+   *  pulled toward white, which keeps one colour wherever the zone runs. */
+  wash: { flat: { alpha: 0.3, inkAlpha: 0.38 }, lit: { alpha: 0.55, inkAlpha: 0.6, whiten: 0.25 } },
 } as const;
 
 /** An annotation line's width in cells at `cellPixels` css px a cell. */

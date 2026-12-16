@@ -3,8 +3,8 @@ import { getCell, createDefaultTerrainCell, bumpCellsVersion } from '../../../co
 import { NEIGHBORS4 } from '../../../core/grid/directions';
 import { labelComponents } from '../../../core/grid/cell-sets';
 import { isBuildableZone } from '../../../core/game/zones';
-import { createGridState } from '../../../core/model/template';
-import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
+import { createGridState } from '../../../core/model/planet/template';
+import type { RuleDispatcher } from '../../../core/commands/rule-dispatcher';
 import type { TerrainPlan } from './types';
 
 // Safety cap on the decrease-only fixpoint below. Every pass takes mass off the plan, so the loop
@@ -37,7 +37,7 @@ function applyPlanToScratch(plan: TerrainPlan, template: MapTemplate): GridState
       else cell.terrain = null;
     }
   }
-  // The scratch is a live GridState like any other (state/map-stats.ts caches per cellsVersion);
+  // The scratch is a live GridState like any other (state/map/map-stats.ts caches per cellsVersion);
   // this rewrites it in place on every call, so a future consumer that reads stats off it needs
   // the version bumped or it would read a cache keyed to the previous plan's cells.
   bumpCellsVersion(state);

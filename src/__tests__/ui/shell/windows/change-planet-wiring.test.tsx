@@ -2,7 +2,7 @@
 import { afterPaint } from '../../../../platform/async/after-paint';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, act, cleanup, fireEvent } from '@testing-library/react';
-import { __resetArrivals, subscribeArrival, transferArrival, type Arrival, type ArrivalLine } from '../../../../editor/session/arrival';
+import { __resetArrivals, subscribeArrival, transferArrival, type Arrival, type ArrivalLine } from '../../../../editor/opening/arrival';
 import { Windows } from '../../../../ui/shell/windows/Windows';
 import { LiteWindows } from '../../../../ui/lite/LiteWindows';
 import { setToastPresenter } from '../../../../platform/channels/toast-bus';
@@ -10,8 +10,8 @@ import { I18nProvider, translateFor } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
 import { createDefaultRegistry } from '../../../../rules';
 import { createGrid } from '../../../../core/model/grid-model';
-import { createGridState, holdsPlanetTerrain } from '../../../../core/model/template';
-import { templateAnchor } from '../../../../core/model/landmarks';
+import { createGridState, holdsPlanetTerrain } from '../../../../core/model/planet/template';
+import { templateAnchor } from '../../../../core/model/planet/landmarks';
 import { MAP_TEMPLATES } from '../../../../config/maps';
 import { CommandType, TerrainType, type GridState, type MacroCoord } from '../../../../core/model/types';
 import { translations } from '../../../../i18n/translations';
@@ -19,6 +19,9 @@ import type { Locale } from '../../../../core/model/locale';
 import { savePlanet, type PlanetEntry } from '../../../../io/storage/planet-library';
 import { planetFixture } from '../../../_support/planet';
 import { createExecutor } from '../../../../state/executor';
+import { handWebSurfaces } from '../../../_support/frame-surfaces';
+
+handWebSurfaces();
 
 const HEXIA = MAP_TEMPLATES['hexia']!;
 const TAFA = MAP_TEMPLATES['tafa']!;

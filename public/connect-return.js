@@ -24,7 +24,8 @@
     ru: 'Это окно можно закрыть.',
     th: 'ปิดหน้าต่างนี้ได้',
     id: 'Jendela ini bisa ditutup.',
-    fr: 'Vous pouvez fermer cette fenêtre.'
+    fr: 'Vous pouvez fermer cette fenêtre.',
+    vi: 'Bạn có thể đóng cửa sổ này.'
   };
   var locale = (navigator.language || 'en').slice(0, 2).toLowerCase();
   var line = document.createElement('p');

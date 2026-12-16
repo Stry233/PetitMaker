@@ -6,7 +6,7 @@
  */
 import type { StateCreator } from 'zustand';
 import type { GridState } from '../../core/model/types';
-import type { CompatibilityReport } from '../../core/model/compatibility';
+import type { CompatibilityReport } from '../session/compatibility';
 import type { ParkedEditor } from './planet-session';
 
 /** The map a load brought as it came, before any repair, for Export first: the file opened, as read

@@ -13,12 +13,15 @@ import { reportImport } from '../../../editor/editing/import-report';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
 import { createExecutor } from '../../../state/executor';
 import { createDefaultRegistry } from '../../../rules';
+import { isLegalMap } from '../../../rules/legality';
+import { applyRelocation, type LandmarkClearance } from '../../../tools/repair';
+import { rectGap } from '../../../core/grid/rect';
 import type { CommandExecutor } from '../../../core/commands/command-executor';
 import type { PersistedCamera } from '../../../io/save/format';
 import type { GridState, MacroCoord } from '../../../core/model/types';
 import { exportable } from '../../_support/exportable';
-import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
-import { objectRect } from '../../../state/object-geometry';
+import { __setCatalogItem, getCatalogItem } from '../../../state/catalog/catalog';
+import { objectRect } from '../../../state/objects/object-geometry';
 import { TerrainType, rect, world, type SpecWorld } from '../_world';
 
 /** The map as a person sees it: every cell and every object where it stands, runtime ids aside. */
@@ -50,6 +53,53 @@ export function houseInGems(): { w: SpecWorld; grow: () => () => void } {
   }
   const house = getCatalogItem('building-myhouse')!;
   return { w, grow: () => { __setCatalogItem({ ...house, width: house.width + 2, height: house.height + 2 }); return () => __setCatalogItem(house); } };
+}
+
+/** The built map with a house and three saplings west of it, placed as a release in which a sapling
+ *  kept no cell from a house took them: one at the house's side, one at its corner and one a cell
+ *  clear. `house` and `clear` are where the house and the clear sapling stand. */
+export function saplingsByHouse(): { w: SpecWorld; house: MacroCoord; clear: MacroCoord } {
+  const w = builtMap();
+  const at = w.openGround(12, 10);
+  const placed = w.place('building-bamboo-cabin', at.x + 5, at.y + 4);
+  if (!placed.ok) throw new Error(`the house was refused: ${placed.refusedBy.join(', ')}`);
+  const house = { ...w.state.objects.get(placed.id!)!.position };
+  const sapling = getCatalogItem('tree-apple-sapling')!;
+  __setCatalogItem({ ...sapling, traits: sapling.traits.filter((t) => t.type !== 'exclusionRadius') });
+  try {
+    for (const [dx, dy] of [[-1, 0], [-1, -1], [-2, 0]] as const) {
+      const outcome = w.place(sapling.id, house.x + dx, house.y + dy);
+      if (!outcome.ok) throw new Error(`the sapling was refused: ${outcome.refusedBy.join(', ')}`);
+    }
+  } finally {
+    __setCatalogItem(sapling);
+  }
+  return { w, house, clear: { x: house.x - 2, y: house.y } };
+}
+
+/** The catalog ids of what opening a map set aside for the repair, sorted. */
+export const setAside = (cleared: LandmarkClearance | undefined): string[] =>
+  (cleared?.report?.objects ?? []).map((a) => a.object.catalogId).sort();
+
+/** Whether `state`, opened from `saplingsByHouse` and repaired, holds the house and the clear
+ *  sapling where they stood and all three saplings a cell or more from the house and within two
+ *  cells of it, on a map every rule accepts. */
+export function saplingsStandClear(state: GridState, house: MacroCoord, clear: MacroCoord): boolean {
+  const objects = [...state.objects.values()];
+  const cabin = objects.find((o) => o.catalogId === 'building-bamboo-cabin');
+  const saplings = objects.filter((o) => o.catalogId === 'tree-apple-sapling');
+  return !!cabin && cabin.position.x === house.x && cabin.position.y === house.y
+    && saplings.length === 3
+    && saplings.some((o) => o.position.x === clear.x && o.position.y === clear.y)
+    && saplings.every((o) => { const gap = rectGap(objectRect(o), objectRect(cabin)); return gap >= 1 && gap <= 2; })
+    && isLegalMap(state, createDefaultRegistry());
+}
+
+/** `state` as Repair automatically leaves it: the plan of what opening it set aside, landed. */
+export function repaired(state: GridState, cleared: LandmarkClearance | undefined): GridState {
+  if (!cleared?.report) throw new Error('opening the map set nothing aside');
+  applyRelocation(createExecutor(state, createDefaultRegistry()), state, cleared.report.plan);
+  return state;
 }
 
 /** The ramps `rampsOnCliffs` lays, one climbing each side of the plateau: rotations 0, 90, 180 and 270,

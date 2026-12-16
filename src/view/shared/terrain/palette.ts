@@ -1,7 +1,7 @@
-/** The terrain, water and zone colours of `core/model/palette.ts`, parsed once at load: the 2D view
+/** The terrain, water and zone colours of `core/game/palette.ts`, parsed once at load: the 2D view
  *  reads each as a number, the 3D view as 0..1 RGB. Both run these per cell or per face. */
 import { hexStringToNumber, numberToRgb01 } from '../../../core/base/color';
-import { ELEVATION_COLORS, WATER_COLOR, ZONE_COLORS } from '../../../core/model/palette';
+import { ELEVATION_COLORS, WATER_COLOR, ZONE_COLORS } from '../../../core/game/palette';
 import type { CellZone } from '../../../core/game/zones';
 
 /** A colour as 0..1 RGB channels. */

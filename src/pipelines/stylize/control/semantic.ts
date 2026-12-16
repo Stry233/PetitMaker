@@ -2,10 +2,10 @@
 // letterbox frame the map capture lands in (see normalize.ts), so a generation call that sends
 // both images never sees them disagree on where anything is.
 import { TerrainType, type CatalogItem, type GridState } from '../../../core/model/types';
-import { isBridge, isCoatingItem } from '../../../core/model/traits';
-import { getCatalogItem } from '../../../state/catalog';
+import { isBridge, isCoatingItem } from '../../../core/model/catalog/traits';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { stylizeElementOf } from '../scene/element';
-import { objectRect } from '../../../state/object-geometry';
+import { objectRect } from '../../../state/objects/object-geometry';
 import { footprintCells } from '../../../core/grid/footprint';
 import { cellKey } from '../../../core/grid/rect';
 import type { NormalizePlan } from '../normalize';

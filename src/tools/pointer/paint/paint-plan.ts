@@ -10,12 +10,12 @@ import { surfaceAt } from '../../macros/terrain/terrain';
 import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
 import { ELEVATION_MAX } from '../../../core/game/profile';
 import type { ContentType } from '../../../state/editing/edit-mode';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { generateObjectId } from '../../../core/model/object-id';
 import type { ToolContext } from '../runtime/types';
-import { paintBleedsOffBuildable } from '../../../rules/zone-restriction';
-import { objectBlocksTerrainCell } from '../../../rules/object-blocks-terrain';
-import { getObjectIndex } from '../../../state/object-index';
+import { paintBleedsOffBuildable } from '../../../rules/ground/zone-restriction';
+import { objectBlocksTerrainCell } from '../../../rules/placement/object-blocks-terrain';
+import { getObjectIndex } from '../../../state/objects/object-index';
 
 export type { ContentType };
 

@@ -30,7 +30,8 @@ import { releaseTextFocus } from '../pointer-focus';
 import { noteNavGestureLost } from '../nav-gesture-hint';
 import { installKeyTracking } from '../../../platform/input/held-keys';
 import { setCursorDrag, setCursorPressSelects } from '../cursor-controller';
-import { buildPressFacts } from './press-facts';
+import { armedPlacementOf, buildPressFacts } from './press-facts';
+import { runIntent as runPressIntent, type PressEffects } from './press-runner';
 import { HoverProbe, clearCursorFacts } from './hover-probe';
 import { ObjectDrag } from './object-drag';
 import { BandSelect } from './band-select';
@@ -40,15 +41,15 @@ import { watchResampleTriggers } from './resampler';
 import { dropAt, isCarried, registerCarryTarget, type CarryTarget } from './carry';
 import { runTwoFingerTap } from './gesture-channel';
 import { startHoldTimer } from './hold-timer';
+import { WalkPointer } from './walk-pointer';
+import { walksMap } from '../../../state/display/scene-view';
 import { bindMachineListeners } from './listeners';
 import { createMapHold } from './map-hold';
 import { PressLoupe } from './press-loupe';
-import { activeToolOf, armedItemOf } from '../../../state/editing/edit-mode';
+import { activeToolOf } from '../../../state/editing/edit-mode';
 import { placesArmed, putArmedDown } from '../../../state/editing/intent';
-import { armingOf } from '../../../state/editing/arming';
-import { toolDeclares } from '../../../tools/pointer/runtime';
 import type { ToolType } from '../../../state/editing/vocabulary';
-import type { BlockRef } from '../../../state/selection';
+import type { BlockRef } from '../../../state/selection/selection';
 
 type Point = { x: number; y: number };
 
@@ -67,8 +68,6 @@ interface PressState {
   collapseToOnUp: string | null;
   /** A Ctrl press on a selected member: its tap takes the member out of the selection. */
   toggleOnUp: BlockRef | null;
-  /** A select a tap runs on its release, with the press it came from. */
-  selectOnUp: { select: PressIntent; e: PointerEvent; at: Point; f: PressFacts } | null;
   /** A touch press waiting to learn whether it is a tap, a drag or a hold. */
   pending: PendingPress | null;
   /** A press that acted on the way down and whose hold arm takes its drag once it has stood still. */
@@ -93,9 +92,12 @@ interface PressArming { tool: ToolType; armedPlacement: string | null }
 
 const armingNow = (): PressArming => {
   const store = useEditorStore.getState();
-  const tool = activeToolOf(store);
-  return { tool, armedPlacement: armedItemOf(store) ?? toolDeclares(tool).armedPlacement(armingOf(store)) };
+  return { tool: activeToolOf(store), armedPlacement: armedPlacementOf(store) };
 };
+
+/** The press an intent of the live machine runs for: its event, which is its clock, the event's
+ *  layout point and the facts it was resolved from. */
+interface LivePress { e: PointerEvent; at: Point; f: PressFacts }
 
 const sameArming = (a: PressArming, b: PressArming): boolean =>
   a.tool === b.tool && a.armedPlacement === b.armedPlacement;
@@ -181,9 +183,6 @@ function disarmAfterCtrlSelect(hover: HoverProbe): void {
   setCursorPressSelects(false);
 }
 
-/** The intents that only move the camera or put a gesture away, which act on nothing on the map. */
-const VIEW_ONLY_INTENTS: ReadonlySet<PressIntent['kind']> = new Set(['pan-camera', 'zoom-in', 'cancel-pending', 'paint-region']);
-
 /** Mounts the machine on `container`; returns the teardown. */
 export function installPointerMachine(container: HTMLDivElement): () => void {
   const view = getActiveView;
@@ -201,8 +200,9 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
   const touch = new TouchGesture(gestures, runTwoFingerTap);
   const region = new RegionPointer();
   const loupe = new PressLoupe();
+  const walker = new WalkPointer(container, () => view()?.camera.walk);
   const press: PressState = {
-    toolDown: false, leftPanning: false, panKeyPanning: false, toggleOffOnUp: false, collapseToOnUp: null, toggleOnUp: null, selectOnUp: null,
+    toolDown: false, leftPanning: false, panKeyPanning: false, toggleOffOnUp: false, collapseToOnUp: null, toggleOnUp: null,
     pending: null, still: null, previewing: null, lastTap: null, quiet: null,
   };
   const pointer: PointerMemory = { x: 0, y: 0, known: false, pressed: false, pointerType: 'mouse', time: 0 };
@@ -232,7 +232,7 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
   /** The press's tap will never settle: it became a drag, or it ended. The window's release
    *  reaches this machine for presses it never saw (a panel control, the other view), so a flag
    *  left standing would act on one of those. */
-  const forgetTap = (): void => { press.toggleOffOnUp = false; press.collapseToOnUp = null; press.toggleOnUp = null; press.selectOnUp = null; };
+  const forgetTap = (): void => { press.toggleOffOnUp = false; press.collapseToOnUp = null; press.toggleOnUp = null; };
 
   /** A finger's stroke magnifies when its tool does under the arming and the press's drag stays the
    *  stroke; a press whose drag the plan gave to the camera or the band is a click. */
@@ -317,6 +317,7 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     endPending();
     endStill();
     press.previewing = null;
+    walker.endAim(false);
     cancelTouchStroke();
     drag.cancel();
     setCursorDrag('none');
@@ -341,95 +342,68 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     if (camera) pinchZoom(camera, e);
   };
 
-  /** Perform one intent: every mechanism the machine has, addressed by name. `at` is the event's
-   *  layout point. */
-  const runIntent = (intent: PressIntent, e: PointerEvent, at: Point, f: PressFacts): void => {
-    const store = useEditorStore.getState();
-    // Moving the camera or putting a gesture away acts on nothing on the map.
-    if (!VIEW_ONLY_INTENTS.has(intent.kind)) store.beginMapPress();
-    switch (intent.kind) {
-      case 'pan-camera':
-        if (intent.source === 'pan-key') press.panKeyPanning = true;
-        else press.leftPanning = true;
-        gestures.panFrom(at.x, at.y);
-        return;
-      case 'paint-region':
-        region.begin(at.x, at.y);
-        return;
-      case 'tool-stroke':
-        press.toolDown = true;
-        // A tool-owned grab (a selected note) moves under the same closed hand as selected objects.
-        if (f.toolGrabs && !f.multiSelectHeld) {
-          setCursorDrag('object');
-        }
-        // A finger's stroke says nothing until a second finger can no longer make it a pan.
-        tools()?.handlePointerDown(at.x, at.y, e.timeStamp, timingFor(e).dragThreshold, e.pointerType === 'touch');
-        if (e.pointerType === 'touch') beginQuiet(e, at);
-        magnifyStroke(e, at);
-        return;
-      case 'select':
-        store.setSelection([intent.block], intent.pick ? { pick: intent.pick } : undefined);
-        return;
-      case 'select-group':
-        store.setSelection([...intent.blocks]);
-        return;
-      case 'pick-cell':
-        store.pickCell(intent.cell);
-        return;
-      case 'toggle-select':
-        store.toggleSelection(intent.block);
-        return;
-      case 'deselect':
-        press.toggleOffOnUp = true;
-        return;
-      case 'collapse-select':
-        press.collapseToOnUp = intent.id;
-        return;
-      case 'toggle-on-release':
-        press.toggleOnUp = intent.block;
-        return;
-      case 'move-selection':
-        drag.arm(intent.anchorId, at.x, at.y, f.macro, { dragThreshold: timingFor(e).dragThreshold });
-        return;
-      case 'move-placement':
-        drag.armPlacement(at.x, at.y, f.macro, { dragThreshold: timingFor(e).dragThreshold });
-        return;
-      case 'select-on-release':
-        press.selectOnUp = { select: intent.select, e, at, f };
-        return;
-      case 'copy-selection':
-        drag.arm(intent.anchorId, at.x, at.y, f.macro, { dragThreshold: timingFor(e).dragThreshold, copy: true });
-        return;
-      case 'copy-placement':
-        drag.armPlacement(at.x, at.y, f.macro, { dragThreshold: timingFor(e).dragThreshold, copy: true });
-        return;
-      case 'band-select':
-        band.arm(intent.from, at.x, at.y, timingFor(e).dragThreshold);
-        // Neither the armed item's placement preview nor a brush's paint preview has anything
-        // left to show: this gesture selects.
-        view()?.overlay.clearGhost();
-        return;
-      case 'context-menu':
-        store.setContextMenu({ x: at.x, y: at.y, target: intent.block, mode: modalityOf(e) });
-        return;
-      case 'cancel-pending': {
-        const mgr = tools();
-        const t = mgr?.getActiveTool();
-        const c = mgr?.getContext();
-        if (t && c) t.cancelPending?.(c);
-        return;
+  /** Where this machine lands a plan's effects (`press-runner.ts:PressEffects`). A mouse press's tap
+   *  and drag arms run on the way down, so a tap's selection write is a flag `settleTap` reads and
+   *  a drag is armed at its starting point. */
+  const effects: PressEffects<LivePress> = {
+    beginMapPress: () => useEditorStore.getState().beginMapPress(),
+    panCamera: ({ at }, source) => {
+      if (source === 'pan-key') press.panKeyPanning = true;
+      else press.leftPanning = true;
+      gestures.panFrom(at.x, at.y);
+    },
+    zoomIn: ({ at }) => { view()?.camera.zoomStep(1, at.x, at.y); },
+    takePointer: () => { walker.take(); },
+    aimTeleport: ({ e, at }) => { walker.aim(e.pointerId, at); },
+    paintRegion: ({ at }) => { region.begin(at.x, at.y); },
+    cancelPending: () => {
+      const mgr = tools();
+      const t = mgr?.getActiveTool();
+      const c = mgr?.getContext();
+      if (t && c) t.cancelPending?.(c);
+    },
+    strokeTool: ({ e, at, f }) => {
+      press.toolDown = true;
+      // A tool-owned grab (a selected note) moves under the same closed hand as selected objects.
+      if (f.toolGrabs && !f.multiSelectHeld) {
+        setCursorDrag('object');
       }
-      case 'zoom-in':
-        view()?.camera.zoomStep(1, at.x, at.y);
-        return;
-      case 'preview-placement':
-        // From here the press is a carry of the armed item: this point and the moves that follow
-        // are the tool's hovers over this map, which draw its ghost under the finger.
-        press.previewing = { pointerId: e.pointerId, arming: armingNow() };
-        previewAt(e);
-        return;
-    }
+      // A finger's stroke says nothing until a second finger can no longer make it a pan.
+      tools()?.handlePointerDown(at.x, at.y, e.timeStamp, timingFor(e).dragThreshold, e.pointerType === 'touch');
+      if (e.pointerType === 'touch') beginQuiet(e, at);
+      magnifyStroke(e, at);
+    },
+    previewPlacement: ({ e }) => {
+      // From here the press is a carry of the armed item: this point and the moves that follow
+      // are the tool's hovers over this map, which draw its ghost under the finger.
+      press.previewing = { pointerId: e.pointerId, arming: armingNow() };
+      previewAt(e);
+    },
+    select: (blocks, pick) => { useEditorStore.getState().setSelection([...blocks], pick ? { pick } : undefined); },
+    pickCell: (cell) => { useEditorStore.getState().pickCell(cell); },
+    toggle: (block) => { useEditorStore.getState().toggleSelection(block); },
+    deselectOnTap: () => { press.toggleOffOnUp = true; },
+    collapseOnTap: (_p, id) => { press.collapseToOnUp = id; },
+    toggleOnTap: (_p, block) => { press.toggleOnUp = block; },
+    dragSelection: ({ e, at, f }, anchorId, copy) => {
+      drag.arm(anchorId, at.x, at.y, f.macro, { dragThreshold: timingFor(e).dragThreshold, copy });
+    },
+    dragPlacement: ({ e, at, f }, copy) => {
+      drag.armPlacement(at.x, at.y, f.macro, { dragThreshold: timingFor(e).dragThreshold, copy });
+    },
+    bandSelect: ({ e, at }, from) => {
+      band.arm(from, at.x, at.y, timingFor(e).dragThreshold);
+      // Neither the armed item's placement preview nor a brush's paint preview has anything
+      // left to show: this gesture selects.
+      view()?.overlay.clearGhost();
+    },
+    openMenu: ({ e, at }, block) => {
+      useEditorStore.getState().setContextMenu({ x: at.x, y: at.y, target: block, mode: modalityOf(e) });
+    },
   };
+
+  /** Perform one intent through the shared runner. `at` is the event's layout point. */
+  const runIntent = (intent: PressIntent, e: PointerEvent, at: Point, f: PressFacts): void => runPressIntent(effects, intent, { e, at, f });
 
   /** The hold timer ran out on `p`: the hold arm runs, and a press that opened something is spent. */
   const holdPendingNow = (p: PendingPress): void => {
@@ -617,6 +591,8 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
   };
 
   const onPointerDownNow = (e: PointerEvent) => {
+    // While the pointer is taken every press is the mouse's that looks: its right or middle button gives the pointer back.
+    if (walker.taken) { if (isNavButton(e.button)) walker.release(); return; }
     if (!isCanvasTarget(e)) return;
     reached = true;
     releaseTextFocus(container);
@@ -664,6 +640,8 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
 
   const onPointerMoveNow = (e: PointerEvent) => {
     if (isCarried(e.pointerId)) return; // the carry hands this pointer's moves to `carryTarget`
+    if (walker.taken) return; // the taken mouse reports its travel, not a place
+    if (walker.aimMove(e.pointerId, clientPoint(e))) return;
     if (isCanvasTarget(e)) reached = true;
     const at = clientPoint(e);
     // "Here" means either this container is literally under the pointer, or a stroke already
@@ -686,6 +664,8 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     if (!drag.dragging && (press.toolDown || isCanvasTarget(e))) feedTools(e, at);
     // Idle mouse hover: preview what a click would select as a grey box.
     if (!press.toolDown && !drag.dragging) hover.update(e);
+    // In a walking view a free pointer points a teleport its key aims.
+    if (pointerHovers(e) && isCanvasTarget(e)) view()?.camera.walk?.point(at.x, at.y);
   };
 
   const onPointerMove = mapHold.after(onPointerMoveNow);
@@ -743,11 +723,7 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
   const settleTap = (): void => {
     if (drag.dragging) return;
     drag.cancel();
-    if (press.selectOnUp) {
-      const { select, e, at, f } = press.selectOnUp;
-      press.selectOnUp = null;
-      runIntent(select, e, at, f);
-    } else if (press.toggleOnUp) {
+    if (press.toggleOnUp) {
       useEditorStore.getState().toggleSelection(press.toggleOnUp);
       press.toggleOnUp = null;
     } else if (press.collapseToOnUp) {
@@ -816,6 +792,8 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
    *  and releases the primary button. */
   const onPointerUpNow = (e: PointerEvent) => {
     if (isCarried(e.pointerId)) return;
+    if (walker.taken) return;
+    if (walker.endAim(true, e.pointerId)) { touch.up(e); return; }
     // The loupe follows its finger's press, whichever gesture below claims the release.
     if (loupe.finger === e.pointerId) loupe.hide();
     if (touch.up(e)) return; // navigation fingers never reach the tool/select paths
@@ -833,13 +811,14 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
   /** Ends the press with nothing committed: whatever it started (stroke, drag, preview, band,
    *  region brush, pan) is dropped and the tool rolls back what it laid. `cancelled` is the browser's
    *  cancel of a touch, which the pinch tracker hears too; without one the press is taken back from
-   *  outside (`state/edits-in-flight.ts`), and its later moves and release find nothing to continue. */
+   *  outside (`state/session/edits-in-flight.ts`), and its later moves and release find nothing to continue. */
   const abortPress = (cancelled?: PointerEvent) => {
     press.lastTap = null;
     loupe.hide();
     endPending();
     endStill();
     press.previewing = null;
+    walker.endAim(false);
     press.leftPanning = false;
     press.panKeyPanning = false;
     cancelTouchStroke();
@@ -857,6 +836,7 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
   /** Whether this machine holds a press, a gesture or a preview a cancel would take back. */
   const holdsGesture = (): boolean =>
     press.toolDown || press.pending !== null || press.still !== null || press.previewing !== null || press.quiet !== null || loupe.finger !== null
+    || walker.finger !== null
     || press.leftPanning || press.panKeyPanning || drag.armed || band.armed || region.painting
     || gestures.isNavigating() || gestures.isPanning() || touch.fingers > 0;
 
@@ -1029,6 +1009,9 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
   };
   const releaseCarryTarget = registerCarryTarget(carryTarget);
 
+  // A view that stops walking the map leaves the taken pointer and a finger's aim nothing to act on.
+  const unwatchWalk = useEditorStore.subscribe((s) => { if (!walksMap(s.sceneView)) walker.letGo(); });
+
   installKeyTracking(); // Shift tracker for the shape brushes (idempotent)
   const stopListening = bindMachineListeners(container, eventBus, {
     pointerDown: onPointerDown, pointerLeave: onPointerLeave, pointerMove: onPointerMove, pointerUp: onPointerUp,
@@ -1042,6 +1025,8 @@ export function installPointerMachine(container: HTMLDivElement): () => void {
     endStill();
     endQuiet();
     mapHold.release();
+    unwatchWalk();
+    walker.stop();
     stopListening();
     unwatchTriggers();
     releaseCarryTarget();

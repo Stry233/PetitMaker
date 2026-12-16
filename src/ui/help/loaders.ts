@@ -1,7 +1,7 @@
 /**
  * The Help Center's two lazy chunks, each with one memoized loader that the `React.lazy` site and the
- * warm schedule share, and the facts above the commands its copy quotes, which a command answering from Help loads too. Help ranks above the frame, so the frame reaches these through its edition
- * seam (`shell/edition-surfaces.tsx`).
+ * warm schedule share, and the facts above the commands its copy quotes, which a command answering from Help loads too. Help ranks above the frame, so the frame is handed these
+ * (`shell/handed-surfaces.ts`).
  */
 import { memoLoad } from '../../platform/async/memo-load';
 import { loadHelpTables } from '../../i18n/translations';

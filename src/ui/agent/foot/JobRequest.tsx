@@ -1,6 +1,7 @@
 import type { JobView } from '../../../agent/panel';
 import { useT } from '../../../i18n/context';
-import { BackIcon } from '../../primitives/line-glyphs';
+import { BackIcon } from '../../primitives/marks/line-glyphs';
+import { orderWords } from '../derive/outside';
 import { Glyph } from '../glyphs/Glyph';
 import { ACTION_ROW } from '../parts/actions';
 import { ACTION_ICON, ActionCell, CellQuietAction, type CellAction } from '../parts/ActionCell';
@@ -23,7 +24,7 @@ export function JobRequest({ job, rewind, onBack, onForget }: {
   if (onBack === undefined) {
     const takeBack = rewind && { ...rewind, icon: <Glyph id="rewound" size={ACTION_ICON} /> };
     return (
-      <div data-testid="request-job" role="group" aria-label={job.orderText} style={{ flex: 'none' }}>
+      <div data-testid="request-job" role="group" aria-label={orderWords(job, t)} style={{ flex: 'none' }}>
         <div style={ACTION_ROW}>
           {takeBack && <CellQuietAction on="plate" action={takeBack} />}
         </div>
@@ -41,7 +42,7 @@ export function JobRequest({ job, rewind, onBack, onForget }: {
   return (
     <ActionCell
       testId="request-job"
-      title={job.orderText}
+      title={orderWords(job, t)}
       primary={back}
       {...(ways[0] ? { secondary: ways[0] } : {})}
       {...(ways[1] ? { tertiary: ways[1] } : {})}

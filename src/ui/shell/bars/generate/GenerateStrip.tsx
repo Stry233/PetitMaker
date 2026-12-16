@@ -1,18 +1,18 @@
 /** The generate shelf's settings strip inside its band: the scope chip, then the kind's own knobs. */
 import { forwardRef, type CSSProperties } from 'react';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
-import { getCatalogItem } from '../../../../state/catalog';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { pressCommand } from '../../../../editor/commands/run';
-import { helpTargetAttr } from '../../../session/help-targets';
-import { SegmentedControl } from '../../../primitives/SegmentedControl';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
+import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
 import { layerName } from '../../../../i18n/terms/layer-name';
 import { BarSlider } from '../BarSlider';
-import { Knob, StripChip, StripSwitch } from './generate-controls';
+import { Knob, StripChip, StripSwitch } from '../shelf/strip-controls';
 import { FacingChoice } from './FacingChoice';
 import {
   CONTRAST, CORRIDOR, GENERATE_KIND, RICHNESS, SLIDERS, fillKindsFor, fillLabelKey, fillTakesElevation, fillTakesItem,
 } from './generate-shelf';
-import { STRIP } from '../shelf-card';
+import { STRIP } from '../shelf/shelf-card';
 import type { GenerateRecipe } from './use-generate-recipe';
 import type { MazeEndsState } from './use-maze-ends';
 
@@ -72,12 +72,7 @@ export const GenerateStrip = forwardRef<HTMLDivElement, {
       </span>
       <span style={{ flex: '1 1 auto', minWidth: 0 }} />
       {traits.gates ? (
-        <>
-          <StripSwitch testId="shell-gen-ends" label={t('generate.ends')} on={ends.customEnds} onToggle={ends.toggleEnds} />
-          {/* The way answers for the chosen pair, so it refuses until the ends are chosen. */}
-          <StripSwitch testId="shell-gen-route" label={t('generate.way')} on={ends.showWay}
-            onToggle={() => ends.setShowWay(!ends.showWay)} disabled={!ends.customEnds} />
-        </>
+        <StripSwitch testId="shell-gen-ends" label={t('generate.ends')} on={ends.customEnds} onToggle={ends.toggleEnds} />
       ) : null}
       {stencil ? (
         <Knob groove={false} control={(

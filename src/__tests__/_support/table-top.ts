@@ -2,7 +2,7 @@
  *  so four shipped items take the traits while the file runs and give them back after. Their
  *  footprints and share indices stay their own, so files and share codes carry them as they are. */
 import { afterAll, beforeAll } from 'vitest';
-import { __setCatalogItem, getCatalogItem } from '../../state/catalog';
+import { __setCatalogItem, getCatalogItem } from '../../state/catalog/catalog';
 import type { CatalogEntry } from '../../config/catalog/catalog-entry';
 import type { PlacementTrait } from '../../core/model/types';
 

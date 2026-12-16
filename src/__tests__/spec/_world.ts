@@ -11,8 +11,8 @@ import { isBuildableZone } from '../../core/game/zones';
 import { cellKey } from '../../core/grid/rect';
 import { TerrainType, type MacroCoord, type PlacedObject, type Rotation, type ValidationError } from '../../core/model/types';
 import { candidateObject } from '../../tools/objects';
-import { getCatalogItem } from '../../state/catalog';
-import { buildObjectOccupancy } from '../../state/object-geometry';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { buildObjectOccupancy } from '../../state/objects/object-geometry';
 
 export { TerrainType };
 

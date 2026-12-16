@@ -2,11 +2,11 @@
  * The one startup warm schedule: every lazy chunk and first-use file the normal flow would otherwise
  * load just in time, fetched once per page in priority order, at most two at a time.
  *
- * A cold visit runs it inside the boot's asset run (`editor/session/boot-assets.ts`, which states
+ * A cold visit runs it inside the boot's asset run (`editor/session/boot/boot-assets.ts`, which states
  * the run's shape and counts its items); a warm visit (no splash) starts it after the editor's first paint. Either way it is the same run: whichever asks first starts it and
  * the other joins. Code is loaded through the same memoized loaders its surfaces use; files only
  * reach the HTTP cache. `warmTier()` decides how much a device takes on; the decodes of the icons the
- * first screens show (`editor/session/boot-icons.ts`), then the open map's 3D models (not on a slow connection), follow
+ * first screens show (`editor/session/boot/boot-icons.ts`), then the open map's 3D models (not on a slow connection), follow
  * the counted items on every tier (`decodeImage` decodes each once per page, so the icons a splash already decoded cost
  * nothing again).
  */
@@ -16,14 +16,14 @@ import { loadScene3D, loadSceneFor } from '../../../view/map3d/scene/preload';
 import { useEditorStore } from '../../../state/store';
 import { roadMaterialSettled } from '../../../view/shared/road/material';
 import { loadProcRenderer, loadNeuralSession } from '../../../pipelines/stylize/loaders';
-import { loadHelpModal, loadPanelColumn, loadStylizeWindow, loadWhatsThisLayer } from '../edition-surfaces';
+import { editionSurfaces } from '../handed-surfaces';
 import { loadLegalDocView, loadMapRenderer, loadPlanetImportWindow, loadPreview3D } from '../../chrome/loaders';
 import { loadNewTagCard } from './loaders';
 import { warmFiles } from './files';
 import { decodeImage, prefetchIntoCache } from '../../../platform/async/http-cache';
 import { nextIdle } from '../../../platform/async/idle';
-import { bootIconUrls } from '../../../editor/session/boot-icons';
-import type { WarmItem, WarmRun } from '../../../editor/session/boot-assets';
+import { bootIconUrls } from '../../../editor/session/boot/boot-icons';
+import type { WarmItem, WarmRun } from '../../../editor/session/boot/boot-assets';
 
 const CONCURRENCY = 2;
 /** How many icons decode at once in the background. */
@@ -38,6 +38,7 @@ type Task = () => Promise<unknown>;
  *  windows, the video import, then the rest. */
 function codeTasks(tier: WarmTier): Task[] {
   if (tier === 'none') return [];
+  const { loadHelpModal, loadPanelColumn, loadStylizeWindow, loadWhatsThisLayer } = editionSurfaces();
   const view3d: Task[] = hasWebGL2() ? [loadScene3D] : [];
   const help: Task[] = [loadHelpModal, loadWhatsThisLayer, loadMapRenderer];
   if (tier === 'minimal') return [...view3d, ...help];

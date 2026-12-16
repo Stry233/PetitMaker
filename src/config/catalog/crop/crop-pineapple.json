@@ -1,0 +1,39 @@
+{
+  "id": "crop-pineapple",
+  "category": "crop",
+  "name": {
+    "en": "Pineapple",
+    "zh": "菠萝",
+    "ja": "パイナップル",
+    "ko": "파인애플",
+    "ru": "Ананас",
+    "th": "สับปะรด",
+    "id": "Pineapple",
+    "fr": "Ananas",
+    "vi": "Dứa"
+  },
+  "icon": "crop-pineapple",
+  "iconColor": "#f2b63a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
+  },
+  "mainColors": [
+    "green",
+    "orange"
+  ]
+}

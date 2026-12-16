@@ -3,12 +3,12 @@ import { ObjectPlacerTool } from '../../../tools/pointer/objects/object-placer';
 import { placeTileCell } from '../../../tools/pointer/paint/tile-coating';
 import { CommandExecutor } from '../../../core/commands/command-executor';
 import { createDefaultRegistry } from '../../../rules/index';
-import { getCatalogItem, getPlaceableByCategory, getPlaceableWhere, getRoadMaterials, landmarkItem } from '../../../state/catalog';
-import { getPlacedObjectSize, placementGrab, snapsOwnPlacement } from '../../../state/object-geometry';
-import { hasTrait, isCoatingItem } from '../../../core/model/traits';
+import { getCatalogItem, getPavingMaterials, getPlaceableByCategory, getPlaceableWhere, landmarkItem } from '../../../state/catalog/catalog';
+import { getPlacedObjectSize, placementGrab, snapsOwnPlacement } from '../../../state/objects/object-geometry';
+import { hasTrait, isCoatingItem } from '../../../core/model/catalog/traits';
 import { getFootprint } from '../../../core/grid/footprint';
 import { isBuildableZone } from '../../../core/game/zones';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { getMapTemplate } from '../../../config/maps';
 import { serialize, decodeSave } from '../../../io/save/json-codec';
 import { clearUnderLandmarks } from '../../../tools/repair/landmark-clearance';
@@ -21,7 +21,7 @@ import { buildShareCode, importFromRaster } from '../../../io/share';
 import { CURRENT_VERSION } from '../../../io/save/format';
 import { readRestorableAutosave } from '../../../io/storage/autosave';
 import { AUTOSAVE_DEBOUNCE_MS } from '../../../io/storage/facts';
-import { autosave } from '../../../editor/session/autosave';
+import { autosave } from '../../../editor/live/autosave';
 import { rotateObject } from '../../../tools/objects/actions';
 import { moveGroup, deleteGroup } from '../../../tools/objects/group-actions';
 import { buildTransfer } from '../../../tools/generation/transfer';
@@ -42,7 +42,7 @@ const exec = (s: GridState) => makeExecutor(s);
 /** Supporting structures a person can place. */
 const supporters = [...getPlaceableByCategory(ItemCategory.Building), ...getPlaceableByCategory(ItemCategory.Facility)]
   .filter(i => hasTrait(i, 'coatingSupport') && !i.disabled && i.placementMode === 'point');
-const surfaces = getRoadMaterials();
+const surfaces = getPavingMaterials();
 
 /** The top-left corner of an empty buildable square on the map, away from every landmark. */
 function openSquare(state: GridState, side: number): MacroCoord {

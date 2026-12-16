@@ -8,6 +8,7 @@
 export type { BlueprintBody, BlueprintCell, BlueprintObject } from '../../core/model/blueprint';
 export { BLUEPRINT_MAX_SIDE, captureBlueprint, type CaptureRefusal } from './capture';
 export { orientBody, turnBody } from './turn';
-export { layBlueprintDetached, layBlueprintWith, placeBlueprint, previewBlueprint, standingRises, type BlueprintLaid, type BlueprintPlacement, type BlueprintPreview, type PlacementSkips } from './place';
+export { layBlueprintDetached, layBlueprintWith, placeBlueprint, previewBlueprint, type BlueprintLaid, type BlueprintPlacement, type BlueprintPreview, type PlacementSkips } from './place';
+export { standingRises } from './terrain-lays';
 export { copyGroup, flippedPlacement, groupFlip, groupTurn, mapWithout, movedPlacement, previewGroupAt, relayGroup, standingBody, standingRecipe, takeBackGroup, turnedPlacement } from './group';
 export { layGroupCopy, pasteGroupAt } from './paste';

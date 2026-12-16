@@ -10,14 +10,14 @@ import { APP_VERSION } from '../../../../platform/build/build-info';
 import { font } from '../../../design/styles';
 import { useSurfaceZoom } from '../../../design/scale';
 import { isDenseScript, roleFont } from '../../../design/text-weight';
-import { ModalShell } from '../../../primitives/ModalShell';
-import { WindowBody, WindowFooter, WindowHeader, windowFrame } from '../../../primitives/Window';
-import { ActionButton } from '../../../primitives/ActionButton';
+import { ModalShell } from '../../../primitives/window/ModalShell';
+import { WindowBody, WindowFooter, WindowHeader, windowFrame } from '../../../primitives/window/Window';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { MUTED } from '../../../design/tokens';
 import { windowChip } from '../../../design/window-skin';
 import { currentNotes, notesLanguage } from './current';
 import { localeTag } from '../../../../i18n/locale-info';
-import { closeWhatsNew } from '../../../../editor/session/whats-new';
+import { closeWhatsNew } from '../../../../editor/greetings/whats-new';
 
 const card: CSSProperties = { ...windowFrame, gap: 14 };
 const sections: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 12 };

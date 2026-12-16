@@ -19,7 +19,7 @@ import { ToolType } from '../../../state/editing/vocabulary';
 import { bumpObjectsVersion } from '../../../core/model/grid-model';
 import { useEditorStore } from '../../../state/store';
 import { createDefaultRegistry } from '../../../rules/index';
-import { ToolManager } from '../../../tools/pointer/runtime/tool-manager';
+import { ToolManager } from '../../../tools/pointer/manager/tool-manager';
 import { makeStubView } from '../../_support/tool-manager';
 import { makeState, setTerrain } from '../../_support/map-state';
 import { setStoreState, armedEditMode } from '../../_support/store';
@@ -38,7 +38,7 @@ const BRIDGE: PlacedObject = {
 function makeView() {
   const overlay = {
     showGhost: vi.fn(), showGhostSpans: vi.fn(), clearGhost: vi.fn(),
-    showSelection: vi.fn(), clearSelection: vi.fn(),
+    setSelectionMarks: vi.fn(),
     showHover: vi.fn(), clearHover: vi.fn(), flashCommit: vi.fn(),
     showBuildableRegion: vi.fn(), clearBuildableRegion: vi.fn(),
     showBand: vi.fn(), clearBand: vi.fn(), showPlacementGhost: vi.fn(), showGroupPlacementGhost: vi.fn(),

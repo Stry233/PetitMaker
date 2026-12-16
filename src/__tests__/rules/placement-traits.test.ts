@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { traitPlacementRule } from '../../rules/placement';
-import { objectBlocksTerrainRule } from '../../rules/object-blocks-terrain';
+import { traitPlacementRule } from '../../rules/placement/placement';
+import { objectBlocksTerrainRule } from '../../rules/placement/object-blocks-terrain';
 import { CommandType, TerrainType, type GridState, type Rotation } from '../../core/model/types';
 import type { PlaceObjectCommand, PaintTerrainCommand, EraseTerrainCommand } from '../../core/model/types';
 import { makeState, setTerrain, placeCmd, makeObject } from '../_support/map-state';
-import { __setCatalogItem, getCatalogItem } from '../../state/catalog';
+import { __setCatalogItem, getCatalogItem } from '../../state/catalog/catalog';
 import { ItemCategory } from '../../config/catalog/categories';
 
 // 2x2 flat-trait fixture; the shipped catalog has no 2x2 building.

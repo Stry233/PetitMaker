@@ -1,10 +1,10 @@
 import * as PIXI from 'pixi.js-legacy';
 import type { PlacedObject } from '../../../../core/model/types';
-import { objectRect } from '../../../../state/object-geometry';
+import { objectRect } from '../../../../state/objects/object-geometry';
 import { TILE_SIZE } from '../../geometry/world';
 import { FLAG_MARK, GHOST_LOSS } from '../../../shared/viewport/view-constants';
 import type { OverlayHost } from './host';
-import { paintItemSprite } from './ghost';
+import { paintItemSprite } from './placement-ghost';
 
 /** Objects flagged as standing where they may not: each footprint washed and edged in the loss red
  *  with its sprite over it, all above the object layer, so one under a landmark shows whole. The

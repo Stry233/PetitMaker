@@ -2,7 +2,7 @@
  * The magnifier a touch press shows: the map around the finger, enlarged in a circle above it, so
  * the cells a fingertip covers stay visible. The page has one; whichever view the press is on shows
  * it with its own canvas as the source, and the interface draws the circle and its ring
- * (`ui/chrome/floating/MapLoupe.tsx`) from this module's state.
+ * (`ui/chrome/on-map/pointer/MapLoupe.tsx`) from this module's state.
  *
  * Each source reports its frames (`loupeFramePainted`). One that can draw the circle's square of its
  * scene at the loupe's own device pixels (`renderRegion`, the 2D view on WebGL) does so once per

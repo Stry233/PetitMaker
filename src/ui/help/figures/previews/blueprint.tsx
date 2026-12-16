@@ -9,7 +9,7 @@ import { EXAMPLES_FOLDER } from '../../../../io/blueprint/facts';
 import { HELP_SHARE_EXAMPLES, shippedExamples } from '../../../../editor/editing/blueprint';
 import type { BlueprintScope } from '../../../../editor/export/blueprint-image-export';
 import { DEFAULT_BLUEPRINT_IMAGE_OPTIONS } from '../../../../io/export/facts';
-import { FloatMenu } from '../../../primitives/FloatMenu';
+import { FloatMenu } from '../../../primitives/surface/FloatMenu';
 import { BlueprintShareWindow } from '../../../chrome/modals/blueprint-share/BlueprintShareWindow';
 import { blueprintMenuItems, folderMenuItems } from '../../../shell/bars/blueprint/blueprint-asks';
 import { FrameCut } from './frame-overview';

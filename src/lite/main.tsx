@@ -7,7 +7,7 @@ import '../ui/design/animations.css';
 import '../ui/design/cursors/cursors.css';
 import LiteApp from '../ui/lite/LiteApp';
 import { mountApp } from '../ui/app/boot';
-import { publishStoredCursorPreference } from '../ui/session/cursor-preference';
+import { publishStoredCursorPreference } from '../ui/session/root/cursor-preference';
 
 fitToContainer();
 installArtRecovery();

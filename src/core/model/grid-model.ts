@@ -116,6 +116,7 @@ export function cloneGridState(state: GridState): GridState {
     cellsVersion: 0,
     lockedLayers: new Set(state.lockedLayers),
     ignoreChunkLoad: state.ignoreChunkLoad,
+    ...(state.farmPlotLimit !== undefined ? { farmPlotLimit: state.farmPlotLimit } : {}),
     ...(state.imageAttribution ? {
       imageAttribution: { ...state.imageAttribution, notes: { ...state.imageAttribution.notes }, units: [...state.imageAttribution.units] },
     } : {}),
@@ -151,7 +152,7 @@ export function scratchWithTerrain(state: GridState, cells: readonly (MacroCoord
 }
 
 /** Mark a mutation of `state.objects` (add/remove/in-place edit). Consumers that
- *  memoize derived object data (state/object-index) key their freshness on this.
+ *  memoize derived object data (state/objects/object-index) key their freshness on this.
  *
  *  Pass `delta` whenever the caller knows which objects changed: the index then
  *  patches those entries instead of rebuilding from every object. Omitting it is
@@ -195,12 +196,12 @@ export function mapRevisionOf(grid: Pick<GridState, 'cellsVersion' | 'objectsVer
 /** The edit revision with what a rule check also reads, the layer locks and the load policy
  *  (`ignoreChunkLoad`): the key of anything worked out under the rules, such as a preview of an edit;
  *  a reader of the content alone keys on `mapRevisionOf`. */
-export function mapVersionKey(state: Pick<GridState, 'cellsVersion' | 'objectsVersion' | 'lockedLayers' | 'ignoreChunkLoad'>): string {
-  return `${mapRevisionOf(state)}|${[...state.lockedLayers].sort().join(',')}|${state.ignoreChunkLoad ? 1 : 0}`;
+export function mapVersionKey(state: Pick<GridState, 'cellsVersion' | 'objectsVersion' | 'lockedLayers' | 'ignoreChunkLoad' | 'farmPlotLimit'>): string {
+  return `${mapRevisionOf(state)}|${[...state.lockedLayers].sort().join(',')}|${state.ignoreChunkLoad ? 1 : 0}|${state.farmPlotLimit ?? ''}`;
 }
 
 /** Mark a mutation of `state.cells` — the sibling of bumpObjectsVersion, read by
- *  state/map-stats. Call once per command, never per cell: a stroke issues dozens
+ *  state/map/map-stats. Call once per command, never per cell: a stroke issues dozens
  *  of commands and a fill touches hundreds of cells. */
 export function bumpCellsVersion(state: { cellsVersion: number }): void {
   state.cellsVersion = state.cellsVersion + 1;

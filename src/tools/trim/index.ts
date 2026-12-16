@@ -8,4 +8,4 @@
  * import these files directly.
  */
 export { edgeCutGeneratedTerrain, edgeCutGeneratedRoads } from './auto-edge-cut';
-export { shapeOfSpans, type TrimmedCell } from './trim-preview';
+export { shapeOfSpans } from './trim-preview';

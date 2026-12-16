@@ -1,6 +1,6 @@
 /** The interface size slider, which mirrors the keyboard's zoom keys. */
 import { cssMotion } from '../../../design/motion';
-import { ActionButton } from '../../../primitives/ActionButton';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { useState, useRef, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { font, radii, cursors } from '../../../design/styles';
 import { inkTint } from '../../../design/tokens';
@@ -9,13 +9,13 @@ import { roleFont, TEXT_ROLES } from '../../../design/text-weight';
 import { useReadableWeight, useScaleReach } from '../../../design/scale';
 import { pressCommand } from '../../../../editor/commands/run';
 import { useEditorStore } from '../../../../state/store';
-import { helpTargetAttr } from '../../../session/help-targets';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { useCurrentInputMode, useLayoutShape } from '../../../design/input-mode';
 import { UI_ZOOM_DEFAULTS } from '../../../../platform/storage/facts';
-import { UI_SCALE_STEP, scaleLattice, scaleProfileOf, uiZoomStep } from '../../../../state/ui-scale';
-import { StepSlider } from '../../../primitives/StepSlider';
-import { useObservedSize } from '../../../primitives/use-observed-size';
-import { ResetIcon } from '../../../primitives/line-glyphs';
+import { UI_SCALE_STEP, scaleLattice, scaleProfileOf, uiZoomStep } from '../../../../state/display/ui-scale';
+import { StepSlider } from '../../../primitives/controls/StepSlider';
+import { useObservedSize } from '../../../primitives/render/use-observed-size';
+import { ResetIcon } from '../../../primitives/marks/line-glyphs';
 
 /** The least track length one row may leave before the slider takes a row of its own, in the window's px. */
 const TRACK_MIN = 96;

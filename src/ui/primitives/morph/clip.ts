@@ -1,6 +1,6 @@
 /** The scrollers and clips around a piece: which cut it off, and the window they leave it. */
 import { visualRect } from '../../design/visual-rect';
-import { scrollFadeOf } from '../scroll-fade';
+import { scrollFadeOf } from '../scroll/scroll-fade';
 import { outside, tighter, type ClipWindow } from './geometry';
 
 /** What one reading of the page has learnt of its clips: whether each element cuts off what
@@ -21,7 +21,7 @@ function cutsOverflow(n: Element, cache: ClipCache): boolean {
 }
 
 /** What the scrollers and clips around `el` up to `stop` show of it: the box they all leave it, each
- *  edge faded as the one setting that edge fades it (`scroll-fade.ts`, `at` the fade it wears now or
+ *  edge faded as the one setting that edge fades it (`scroll/scroll-fade.ts`, `at` the fade it wears now or
  *  the one it settles to); null where none stands around it. */
 export function windowOf(el: Element, stop: ParentNode | null, at: 'shown' | 'target', cache: ClipCache): ClipWindow | null {
   let win: ClipWindow | null = null;

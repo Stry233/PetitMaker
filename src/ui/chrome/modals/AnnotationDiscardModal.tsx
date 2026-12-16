@@ -1,6 +1,6 @@
 import { useT } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
-import { ConfirmationModal } from '../../primitives/ConfirmationModal';
+import { ConfirmationModal } from '../../primitives/window/ConfirmationModal';
 import { pressCommand } from '../../../editor/commands/run';
 
 const answer = (given: 'save' | 'discard' | 'cancel'): void => pressCommand('notes.discard_answer', { answer: given });

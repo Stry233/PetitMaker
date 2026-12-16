@@ -6,7 +6,7 @@
 import type { RefObject } from 'react';
 import { useT } from '../../../../i18n/context';
 import { PLANET_NAME_MAX } from '../../../../io/save/facts';
-import { ReviewedTextField, useReviewedText, type ReviewedText } from '../export/review/ReviewedTextField';
+import { ReviewedTextField, useReviewedText, type ReviewedText } from '../review/ReviewedTextField';
 
 /** The check behind one name field; `known` is the name the planet already carries. */
 export function usePlanetNameReview(open: boolean, name: string, known: string) {

@@ -1,6 +1,6 @@
 import * as PIXI from 'pixi.js-legacy';
 import { TILE_SIZE } from '../geometry/world';
-import { WATER_COLOR } from '../../../core/model/palette';
+import { WATER_COLOR } from '../../../core/game/palette';
 import { getZoneColor } from '../draw/terrain-color';
 import { mapFrame } from '../../../core/grid/map-chunks';
 import { getCell } from '../../../core/model/grid-model';

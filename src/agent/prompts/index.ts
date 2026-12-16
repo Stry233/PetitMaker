@@ -3,7 +3,7 @@
  * item catalog — new rules and catalog items flow in automatically.
  *
  * Each rule is listed with its own description and each trait with its own (`rules/define.ts`,
- * `rules/placement.ts:TRAIT_DESCRIPTIONS`), so a changed rule or a new trait reaches the prompt with
+ * `rules/placement/placement.ts:TRAIT_DESCRIPTIONS`), so a changed rule or a new trait reaches the prompt with
  * no edit here; the assistant adds only its advice on a trait (`tools/reading/rule-hints.ts`).
  *
  * The prompt is static per session (no timestamps/state) so the Anthropic
@@ -13,11 +13,11 @@
  * iterated without touching TS. Dynamic blocks (rules list, catalog digest) are
  * injected via {placeholder} substitution.
  */
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
 import { traitAdvice } from '../tools/reading/rule-hints';
-import { TRAIT_DESCRIPTIONS } from '../../rules/placement';
+import { TRAIT_DESCRIPTIONS } from '../../rules/placement/placement';
 import { BANNERS } from '../tools/feedback';
-import { getAllItems } from '../../state/catalog';
+import { getAllItems } from '../../state/catalog/catalog';
 import { NEIGHBORS } from '../../config/neighbors';
 import type { CatalogItem } from '../../core/model/types';
 import { CATALOG_DIGEST_OVER, TRAIT_FIELDS, categoryDigest, categoryLines } from '../tools/reading/catalog-lines';
@@ -29,6 +29,7 @@ import { fillTokens } from '../../core/base/text';
 import { SKILLS } from '../skills';
 import type { SkillName } from '../skills/titles';
 import { SKILL_SCOPE, skillText } from '../tools/defs/job';
+import { TOOL_LIMITS } from '../tools/defaults';
 
 import identity from './01-identity.md?raw';
 import rulesSection from './02-rules.md?raw';
@@ -70,7 +71,11 @@ function neighborHomes(uiLocale: Locale): string {
   return `NEIGHBOR HOMES (whose house each is; load the neighbors skill for what they love): ${homes.join('; ')}`;
 }
 
-export function buildSystemPrompt(registry: RuleDispatcher, opts?: { uiLocale?: string }): string {
+/** The system prompt's parts that state the game and the kit, apart from the job's method: its rules, the traits, the
+ *  catalogue and the script kit. A host outside the loop gives a model each to read (`exec/tool-host.ts`). */
+export interface GuideSections { rules: string; traits: string; catalog: string; script: string }
+
+export function guideSections(registry: RuleDispatcher, opts?: { uiLocale?: string }): GuideSections {
   const uiLocale = isLocale(opts?.uiLocale) ? opts.uiLocale : 'en';
   const byCat = new Map<string, CatalogItem[]>();
   for (const item of getAllItems()) {
@@ -91,6 +96,18 @@ export function buildSystemPrompt(registry: RuleDispatcher, opts?: { uiLocale?: 
     .map(({ id, phase, description }) => `- ${id} [${phase}]: ${description}`)
     .join('\n');
 
+  return {
+    rules: fillTokens(rulesSection, { rules, ...BANNERS }),
+    traits: fillTokens(traitsSection, { traits: traitLines() }),
+    catalog: fillTokens(catalogSection, { catalog, chunk: String(CHUNK_SIZE), limit: String(CHUNK_LOAD_LIMIT) }),
+    script: fillTokens(scriptKit, { setKinds: SET_KINDS.join(', '), setThemes: FURNISHING_THEMES.join(', '), removeKinds: REMOVE_KINDS.join(', '), removePaving: REMOVE_PAVING_RULE }),
+  };
+}
+
+export function buildSystemPrompt(registry: RuleDispatcher, opts?: { uiLocale?: string }): string {
+  const uiLocale = isLocale(opts?.uiLocale) ? opts.uiLocale : 'en';
+  const guide = guideSections(registry, opts);
+
   // Sections assemble in file-number order; 10 and 11 are the summarizer and reply-draft prompts.
   const sections = [
     fillTokens(
@@ -100,15 +117,15 @@ export function buildSystemPrompt(registry: RuleDispatcher, opts?: { uiLocale?: 
         app: APP_NAME, game: GAME_NAME, buildable: BUILDABLE_ZONES, uiLanguage: LOCALE_INFO[uiLocale].englishName,
       },
     ),
-    fillTokens(rulesSection, { rules, ...BANNERS }),
-    fillTokens(traitsSection, { traits: traitLines() }),
-    fillTokens(catalogSection, { catalog, chunk: String(CHUNK_SIZE), limit: String(CHUNK_LOAD_LIMIT) }),
+    guide.rules,
+    guide.traits,
+    guide.catalog,
     designPrinciples,
-    fillTokens(scriptKit, { setKinds: SET_KINDS.join(', '), setThemes: FURNISHING_THEMES.join(', '), removeKinds: REMOVE_KINDS.join(', '), removePaving: REMOVE_PAVING_RULE }),
+    guide.script,
     trust,
     contentPolicy,
     // An elevation comfortably past the ceiling, for the example of an impossible request.
-    fillTokens(workflow, { elevBeyond: String(ELEVATION_MAX + 4), fixedFeatures: fixedFeatures() }),
+    fillTokens(workflow, { elevBeyond: String(ELEVATION_MAX + 4), fixedFeatures: fixedFeatures(), helpersAtOnce: String(TOOL_LIMITS.helpersAtOnce) }),
   ];
 
   return sections.join('\n\n');
@@ -116,20 +133,29 @@ export function buildSystemPrompt(registry: RuleDispatcher, opts?: { uiLocale?: 
 
 const headingOf = (section: string): string => section.split('\n')[0]!;
 
-/** The skills each role's method follows, given whole after it so the role never loads them. */
+/** The skills each role's method follows, given whole after it so the role never loads them. A helper's method is the
+ *  lead's own for a place, so it is given only what its brief names; a skill that sets a place out another way would have
+ *  it design the place twice. */
 const ROLE_SKILLS = {
-  helper: ['layout-patterns', 'figure-landscape'],
-  district: ['plan-on-map', 'figure-landscape', 'layout-patterns'],
+  helper: [],
+  district: ['plan-on-map', 'figure-landscape'],
 } as const satisfies Record<string, readonly SkillName[]>;
 
-/** The lead's prompt without its workflow, which reaches beyond what a district lead or a helper is offered (`tools/registry.ts`), closed by `role`'s own method, its `own` skills and the brief's `briefed` ones, each given once. */
+/** The workflow's part on building a place in few runs: the one method, which a helper and a district lead follow as the lead does. */
+const PLACE_METHOD = '## Work in few runs';
+
+/** The lead's prompt without its workflow, which reaches beyond what a district lead or a helper is offered (`tools/registry.ts`), closed by `role`'s own part, the lead's method for building a place, the role's `own` skills and the brief's `briefed` ones, each given once. */
 function rolePrompt(leadSystem: string, role: string, own: readonly string[], briefed: readonly string[]): string {
   const dropped = new Set([headingOf(workflow)]);
   const kept: string[] = [];
+  const method: string[] = [];
   let keep = true;
+  let inMethod = false;
   for (const line of leadSystem.split('\n')) {
     if (line.startsWith('# ')) keep = !dropped.has(line);
+    if (line.startsWith('#')) inMethod = !keep && line === PLACE_METHOD;
     if (keep) kept.push(line);
+    else if (inMethod) method.push(line);
   }
   const given = [...new Set([...own, ...briefed])].flatMap((name) => {
     const skill = SKILLS[name];
@@ -137,9 +163,8 @@ function rolePrompt(leadSystem: string, role: string, own: readonly string[], br
   });
   return [
     kept.join('\n').trimEnd(),
-    fillTokens(role.trimEnd(), { skills: own.join(', ') }),
-    `# SKILLS GIVEN\nThese are loaded already; do not load them again. ${SKILL_SCOPE}`,
-    ...given,
+    [fillTokens(role.trimEnd(), { skills: own.join(', ') }), method.join('\n').trimEnd()].filter(Boolean).join('\n\n'),
+    ...(given.length > 0 ? [`# SKILLS GIVEN\nThese are loaded already; do not load them again. ${SKILL_SCOPE}`, ...given] : []),
   ].join('\n\n');
 }
 

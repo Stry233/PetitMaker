@@ -10,7 +10,7 @@ import { resetStore } from '../../_support/store';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 import { groundUnder } from '../../../agent/tools/reading/serialize';
 import { useEditorStore } from '../../../state/store';
-import { holdEditInFlight } from '../../../state/edits-in-flight';
+import { holdEditInFlight } from '../../../state/session/edits-in-flight';
 import { startEditorTools } from '../../../editor/session/editor-tools';
 import { createDefaultRegistry } from '../../../rules';
 import { makeTemplate } from '../../_support/map-state';

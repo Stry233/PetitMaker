@@ -8,9 +8,9 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent as Rea
 import { AnimatePresence, motion, useAnimationControls, useMotionValue, useReducedMotionConfig, useSpring, useTransform, type MotionValue } from 'framer-motion';
 import { pickedRing, skin } from '../../../../design/window-skin';
 import { roleFont } from '../../../../design/text-weight';
-import { FloatMenu } from '../../../../primitives/FloatMenu';
-import { Disclosure } from '../../../../primitives/Disclosure';
-import { Spinner } from '../../../../primitives/Spinner';
+import { FloatMenu } from '../../../../primitives/surface/FloatMenu';
+import { Disclosure } from '../../../../primitives/controls/Disclosure';
+import { Spinner } from '../../../../primitives/marks/Spinner';
 import { useT } from '../../../../../i18n/context';
 import { illustrationProviderName } from '../../../../../i18n/terms/providers';
 import { STYLE_PACKS, STYLIZE_PROVIDERS, type StylizeProvider } from '../../../../../pipelines/stylize/facts';
@@ -23,8 +23,8 @@ import { visualRect } from '../../../../design/visual-rect';
 import { clientPoint } from '../../../../../platform/device/viewport-space';
 import { useInteractionProfiles } from '../../../../design/input-mode';
 import { STACKED_PREVIEW_HEIGHT, useWindowColumns } from '../../use-window-columns';
-import { WindowBody } from '../../../../primitives/Window';
-import { useNameReveal } from '../../../../primitives/use-name-reveal';
+import { WindowBody } from '../../../../primitives/window/Window';
+import { useNameReveal } from '../../../../primitives/callout/use-name-reveal';
 
 /** The lean's declared spring (`stylize.deck.follow`, curve `stiff`), in the option shape
  *  `useSpring` takes: the same physics the transform's own transition would carry. */

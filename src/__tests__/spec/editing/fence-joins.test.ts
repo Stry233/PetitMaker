@@ -3,12 +3,12 @@
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { rect, TerrainType, world, type SpecWorld } from '../_world';
-import { CANONICAL_ARMS, FENCE_SHAPES, JOIN, fencePose, type FencePose, type FenceShapeName, type JoinMask } from '../../../core/model/fence-joins';
-import { fenceJoins, fencePoseOf, joinNeighbourIds, joinPreviewOf, type JoinPreview } from '../../../state/fence-joins';
-import { objectElevation } from '../../../state/object-geometry';
+import { CANONICAL_ARMS, FENCE_SHAPES, JOIN, fencePose, type FencePose, type FenceShapeName, type JoinMask } from '../../../core/model/catalog/fence-joins';
+import { fenceJoins, fencePoseOf, joinNeighbourIds, joinPreviewOf, type JoinPreview } from '../../../state/objects/fence-joins';
+import { objectElevation } from '../../../state/objects/object-geometry';
 import { ROTATIONS, type Rotation } from '../../../core/base/coords';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
-import { modelYaw, objectSlotInstances } from '../../../view/map3d/geometry/object-meshes';
+import { modelYaw, objectSlotInstances } from '../../../view/map3d/geometry/objects/object-meshes';
 
 const FENCE = 'decoration-darkwood-fence';
 const OTHER_FENCE = 'decoration-hedge-fence';

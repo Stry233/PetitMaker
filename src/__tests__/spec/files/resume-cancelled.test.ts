@@ -7,11 +7,11 @@ import { AUTOSAVE_DEBOUNCE_MS } from '../../../io/storage/facts';
 import { PREFS } from '../../../platform/storage/prefs';
 import { useEditorStore } from '../../../state/store';
 import { newMap } from '../../../editor/operations';
-import { editorPort } from '../../../editor/session/context';
-import { cancelRepair, repairAutomatically, repairByHand } from '../../../editor/session/landmark-repair';
+import { editorPort } from '../../../editor/live/context';
+import { cancelRepair, repairAutomatically, repairByHand } from '../../../editor/opening/landmark-repair';
 import {
   RESTORE_AFTER_MS, __setRestoreOffer, acceptRestoreOffer, publishChosenSurfaces, restoreOffer, showRestoreDeadline, standRestoreOffer,
-} from '../../../editor/session/restore';
+} from '../../../editor/opening/restore';
 import { houseInGems, seen } from './_files';
 
 const stored = (): string | null => localStorage.getItem(PREFS.autosave.key);

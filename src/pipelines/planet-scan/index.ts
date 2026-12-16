@@ -5,4 +5,4 @@ export {
 } from './import-video';
 export type { ScanOutcome } from './run';
 export { PREVIEW_GRASS, PREVIEW_SAND, PREVIEW_SEA, PREVIEW_UNSEEN, previewClass, type ScanPreview } from './ground/preview';
-export { SCAN_PROFILE } from './profile';
+export { SCAN_PROFILE } from './model/profile';

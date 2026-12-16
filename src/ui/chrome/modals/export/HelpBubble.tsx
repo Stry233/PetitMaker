@@ -1,5 +1,5 @@
 import { useId, useState, useRef, type CSSProperties } from 'react';
-import { ActionButton } from '../../../primitives/ActionButton';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { font, cursors, z, radii, shadows } from '../../../design/styles';
@@ -8,10 +8,10 @@ import { skin } from '../../../design/window-skin';
 import { roleFont } from '../../../design/text-weight';
 import { useT } from '../../../../i18n/context';
 import { useSurfaceZoom, useWeightVars } from '../../../design/scale';
-import { useFloatingPosition } from '../../../primitives/use-floating-position';
-import { useSurfaceScope } from '../../../primitives/surface-scope';
+import { useFloatingPosition } from '../../../primitives/surface/use-floating-position';
+import { useSurfaceScope } from '../../../primitives/surface/surface-scope';
 import { useUiPreview } from '../../../design/preview';
-import { Away } from '../../../primitives/away';
+import { Away } from '../../../primitives/surface/away';
 
 const WIDTH = 254;
 

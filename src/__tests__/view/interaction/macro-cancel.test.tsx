@@ -7,7 +7,7 @@ import { registerToolManager, setActiveView } from '../../../view/active-view';
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { useEditorStore } from '../../../state/store';
-import { ToolManager } from '../../../tools/pointer/runtime/tool-manager';
+import { ToolManager } from '../../../tools/pointer/manager/tool-manager';
 import { buildMacroRun, type MacroBuild } from '../../../tools/macros/run';
 import { makeExecutor, makeState } from '../../_support/map-state';
 import { makeStubView } from '../../_support/tool-manager';
@@ -41,7 +41,7 @@ function setup() {
     projection: { screenToPoint: (x: number, y: number) => ({ x: x / 10, y: y / 10 }),
       cellToScreen: (x: number, y: number) => ({ x: x * 10, y: y * 10, scale: 10 }) },
     overlay: { showGhost: vi.fn(), clearGhost: vi.fn(), clearHover: vi.fn(), showHover: vi.fn(),
-      clearSelection: vi.fn(), showSelection: vi.fn(), flashCommit: vi.fn() },
+      setSelectionMarks: vi.fn(), flashCommit: vi.fn() },
     camera: { pan: vi.fn(), zoomBy: vi.fn() }, 
   } as unknown as ActiveView;
   manager.setActiveTool(ToolType.Macro);

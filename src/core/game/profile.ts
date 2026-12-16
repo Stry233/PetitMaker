@@ -35,8 +35,18 @@ export const CHUNK_LABELS = {
 } as const;
 /** The load one chunk may carry. */
 export const CHUNK_LOAD_LIMIT = 10_000;
-/** Decimal precision of measured object loads. */
-export const LOAD_DECIMALS = 1;
+/** The farm plots a planet holds at each level of its growth: `base` from the start, and `step` more at
+ *  each of `stepLevels`, up to `maxLevel`. */
+export const FARM_PLOTS = { base: 35, step: 5, stepLevels: [3, 6, 8, 11, 16, 18, 21, 22, 26, 27, 29], maxLevel: 40 } as const;
+/** The farm plots a planet of `level` (1 to `FARM_PLOTS.maxLevel`) may hold. */
+export const farmPlotsAt = (level: number): number =>
+  FARM_PLOTS.base + FARM_PLOTS.step * FARM_PLOTS.stepLevels.filter((at) => at <= level).length;
+/** A planet level the user sets for the farm-plot limit, or no limit at all. */
+export type PlanetLevelSetting = number | 'unlimited';
+/** The farm plots `setting` allows; undefined for no limit. */
+export const farmPlotLimitOf = (setting: PlanetLevelSetting): number | undefined => (setting === 'unlimited' ? undefined : farmPlotsAt(setting));
+/** Decimal places the game shows a load at. */
+export const LOAD_DECIMALS = 2;
 /** The game this editor plans maps for, as the assistant names it. */
 export const GAME_NAME = 'Petit Planet';
 
@@ -86,7 +96,7 @@ export interface ZoneSpec {
   readonly shoreSource: boolean;
   /** Read from the zone alone, the cell is sea: open sea, or a shore rim whose ground is unknown. */
   readonly sea: boolean;
-  /** The derived shore rim (`model/shore.ts:deriveBoundary`); a rim cell keeps the ground under it.
+  /** The derived shore rim (`model/planet/shore.ts:deriveBoundary`); a rim cell keeps the ground under it.
    *  Exactly one zone. */
   readonly rim: boolean;
   /** The one ground a rim cell keeps under it (`MacroCell.under`); a rim over any other ground
@@ -170,6 +180,10 @@ export interface LandmarkSpec {
    *  each footprint side to the structure's edge, inward positive (negative where the structure
    *  reaches past the side). Undefined when it is not recorded. */
   readonly structure?: { readonly west: number; readonly east: number; readonly north: number; readonly south: number };
+  /** The cells of its building inside its unturned footprint, which a person walks round; the rest of
+   *  the footprint is ground a person walks on. Undefined where none is recorded: the whole footprint
+   *  is then the building. */
+  readonly building?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
 }
 
 /**
@@ -179,7 +193,11 @@ export interface LandmarkSpec {
  * the beach over the sea. A landmark carries no height: it stands on whatever ground is under it.
  */
 export const LANDMARKS: readonly LandmarkSpec[] = [
-  { id: '__plaza__', width: 20, height: 27, ground: 'grass', anchor: true, icon: 'plaza', editorPlaceable: true },
+  {
+    id: '__plaza__', width: 20, height: 27, ground: 'grass', anchor: true, icon: 'plaza', editorPlaceable: true,
+    // The hall and its clock tower at the north end, as the plaza's map picture draws them; the court is paving.
+    building: { x: 4, y: 0, width: 11, height: 8 },
+  },
   {
     id: 'facility-station', width: 16, height: 20, ground: 'coast', anchor: false, editorPlaceable: true,
     // The deck is narrower than the frame, its gangway starts on the beach and the deck reaches three
@@ -211,4 +229,54 @@ export const PLANET_PROFILE = {
   templatePrefix: 'custom-',
   /** The footprint turns a landmark may take while its planet is shaped. */
   rotations: ROTATIONS,
+} as const;
+
+/**
+ * A character walking the map, as the photo and play views move one. Lengths are in cells, a layer
+ * being one cell high.
+ */
+export const CHARACTER = {
+  height: 1.75,
+  /** Half the width of the body that must stay clear of what stands on the map. */
+  radius: 0.3,
+  /** Cells it walks in a second. */
+  walkSpeed: 4,
+  /** The highest rise it walks up without a hop: a tread, a kerb, the end of a deck. */
+  step: 0.4,
+  /** The highest rise or drop it hops: one layer, with a little to spare. */
+  hop: 1.1,
+  /** What is drawn lower than this over its feet is stepped over and does not block it. */
+  bandLow: 0.5,
+  /** What only brushes this much of its top lets it pass: a low canopy, an eave. */
+  headClear: 0.5,
+  /** The longest run of water, measured along the way it walks, that it jumps. */
+  waterJump: 5,
+  /** How far a teleport reaches from where it stands, and the nearest it lands. */
+  teleportReach: 20,
+  teleportNear: 1.5,
+} as const;
+
+/**
+ * The views of the 3D map besides the free one, each a camera about the place a character stands.
+ * Lengths are in cells and angles in degrees.
+ */
+export const SCENE_VIEWS = {
+  /** First person: the lens at eye height, its field of view at half, plain and double zoom, and how far it tilts either way.
+   *  `arc` lays a teleport's arc: it leaves from `side` cells to the right of the way it is aimed,
+   *  `ahead` along it and `up` over the feet, and comes down on the landing's figure at the share
+   *  `onto` of its height. Here it leaves low beside the lens, which so sees it from its side, and
+   *  comes down on the figure's head, so it never crosses the figure. */
+  photo: { eye: 1.3, fov: { half: 52, plain: 32, double: 16 }, tilt: 32, arc: { side: 0.3, ahead: 0.6, up: 0.85, onto: 1 } },
+  /** Third person: the camera rides one curve through three places behind the character and looks at `aim` above its feet.
+   *  Its `arc` leaves the character's waist for the figure's. */
+  play: {
+    aim: 1.3, fov: 32, low: { up: 0.5, back: 5.5 }, rest: { up: 4, back: 8.5 }, high: { up: 9.5, back: 9 },
+    arc: { side: 0, ahead: 0.5, up: 0.875, onto: 0.5 },
+  },
+  /** The far look over the land: its tilt from level and its distance from the place looked at. */
+  build: { fov: 32, pitch: { least: 36, most: 88 }, distance: { near: 7, far: 24 } },
+  /** Where a walking view lands, in cells: how far round the place asked a more open one is looked
+   *  for, the widest clearing round a place that still counts for more, and the farthest a clear
+   *  line of sight counts for where a landing chooses its own heading. */
+  landing: { seek: 6, clearing: 3, sight: 10 },
 } as const;

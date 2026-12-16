@@ -6,11 +6,10 @@
 import * as THREE from 'three';
 import type { GridState, MacroCoord } from '../../../core/model/types';
 import { TERRAIN_GRID_OFFSET } from '../../../core/grid/grid-convert';
-import { getCell } from '../../../core/model/grid-model';
-import { WATERFALL_ARROW_LOOK, WaterfallFaceWatch, waterfallArrowTriangles } from '../../shared/terrain/waterfall-arrows';
+import { WATERFALL_ARROW_LOOK, WaterfallFaceWatch, arrowCellShown, waterfallArrowTriangles } from '../../shared/terrain/waterfall-arrows';
 import { toPlainGeometry } from '../draw/mesh-upload';
 import { mapCenterOffset } from '../geometry/coords';
-import { surfaceHeightAt } from '../geometry/pick';
+import { surfaceHeightAt } from '../geometry/terrain/pick';
 
 /** How far an arrow floats over its water surface, in world units. */
 const ARROW_LIFT = 0.05;
@@ -66,10 +65,7 @@ export class WaterfallArrows {
   private draw(state: GridState, hiddenLayers: ReadonlySet<number>): void {
     const { width, height } = state.template;
     const off = mapCenterOffset(width, height);
-    const shown = (x: number, y: number): boolean => {
-      const t = getCell(state.cells, x, y)?.terrain;
-      return !!t && !hiddenLayers.has(t.elevation);
-    };
+    const shown = arrowCellShown(state, hiddenLayers);
     const positions: number[] = [];
     // Terrain-grid cells to world: the grid's offset, then the map centred on the origin.
     const wx = (v: number): number => v + TERRAIN_GRID_OFFSET.x - off.x;

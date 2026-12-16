@@ -13,7 +13,7 @@ import { SHARE_CATALOG_ORDER, ESCAPED_INDEX_BITS, writeCatalogIndex, readCatalog
 import { frozenTemplateMask } from './template-mask';
 import type { MapTemplate } from '../../../core/model/types';
 import type { SaveObject } from '../../save/format';
-import { MAX_OBJECTS_PER_CELL } from '../../save/limits';
+import { MAX_OBJECTS_PER_CELL } from '../../save/admission/limits';
 import { ROTATIONS, TerrainType } from '../../../core/model/types';
 import { structuralTop } from '../../../core/domain/terrain/terrain-surface';
 import { CORNER_CODE } from '../../../core/model/terrain-text';

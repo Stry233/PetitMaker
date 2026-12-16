@@ -7,7 +7,9 @@
  * the verbs refuse by it and the cards draw it.
  */
 import type { ErrorClass, FailedOn, JobOutcome } from '../types';
-import { PHASE_TRAITS, type JobView, type OpRow, type PanelView } from './view-types';
+import { BETWEEN_EVENT_IDLE_MS } from '../loop/stream/stream-idle';
+import { PHASE_TRAITS } from '../phase/session-phase';
+import type { JobView, OpRow, PanelView } from './view-types';
 
 /** Outcomes a job keeps the stage with once it has ended. */
 const CARDED: ReadonlySet<JobOutcome> = new Set<JobOutcome>(['done', 'capped', 'aborted', 'incident']);
@@ -47,9 +49,11 @@ export function trouble(view: PanelView): { cls: ErrorClass; seq: number; on?: F
 
 /** Whether the key went missing under a job that needed it: keyless while the job is in flight,
  *  held because the key's removal stopped it, or stopped on an authentication incident. A job the
- *  user had already stopped is not such a job. */
+ *  user had already stopped is not such a job, and neither is one a caller outside the app works. */
 export function keyGone(view: PanelView, connected: boolean, cls: ErrorClass | undefined): boolean {
   if (connected) return false;
+  // A job a caller outside the app works runs on no key.
+  if ((view.current ?? view.jobs[view.jobs.length - 1])?.outside !== undefined) return false;
   if (view.phase === 'incident') return cls === 'auth';
   return PHASE_TRAITS[view.phase].inFlight || view.held?.by === 'key-removed';
 }
@@ -248,4 +252,15 @@ export function takeBackStanding(job: JobView, to: number | 'whole', facts: Take
 export function timeWorked(job: JobView, now: number): number {
   const { ms, since } = job.worked;
   return since === undefined ? ms : ms + Math.max(0, now - since);
+}
+
+/** How long a caller outside the app may leave its job without a call before the job ends as done, in ms: as long
+ *  as the loop lets a model's stream stay silent. */
+export const CALLER_QUIET_MS = BETWEEN_EVENT_IDLE_MS;
+
+/** How long the job in hand has waited for the next call of the caller outside the app that works it, in ms; null
+ *  for any other job, and while a call is in hand or a question is open. */
+export function callerQuiet(view: Pick<PanelView, 'phase' | 'current' | 'lastEventAt'>, now: number): number | null {
+  if (view.current?.outside === undefined || !PHASE_TRAITS[view.phase].awaitingStream) return null;
+  return Math.max(0, now - view.lastEventAt);
 }

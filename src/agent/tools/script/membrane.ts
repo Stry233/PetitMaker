@@ -22,175 +22,12 @@
  * are known at each write, and a failed script's writes are undone from the lists and objects it touched.
  */
 import type { QuickJSContext, QuickJSHandle, QuickJSRuntime } from 'quickjs-emscripten-core';
-
-/** The script half; evaluates to the function the kit half calls. */
-const GUEST = `(function () {
-  const H = globalThis.__h; delete globalThis.__h;
-  const proxies = new Map(), hostIds = new WeakMap(), hostErrors = new Map();
-  const own = new Map(), ownIds = new WeakMap(), awaiting = new Map();
-  let next = 1;
-  const SYMBOLS = new Map([
-    [Symbol.iterator, '@@iterator'], [Symbol.asyncIterator, '@@asyncIterator'], [Symbol.toPrimitive, '@@toPrimitive'],
-    [Symbol.hasInstance, '@@hasInstance'], [Symbol.toStringTag, '@@toStringTag'],
-  ]);
-  const keyOf = (k) => (typeof k === 'symbol' ? SYMBOLS.get(k) : k);
-  const DENIED = new Set(['constructor', '__proto__', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__']);
-  // What a read answers when the kit's value has the name only from a built-in prototype.
-  const BUILT_IN = {};
-  const ERRORS = { Error, TypeError, RangeError, SyntaxError, ReferenceError, EvalError, URIError };
-  const host = (op, payload) => {
-    const out = JSON.parse(H(op, JSON.stringify(payload)));
-    if ('t' in out) throw dec(out.t);
-    return dec(out.v);
-  };
-  const put = (o, k, v) => {
-    if (k === '__proto__') Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
-    else o[k] = v;
-  };
-
-  function proxyFor(t) {
-    let p = proxies.get(t.id);
-    if (p) return p;
-    const id = t.id, arr = t.a === 1, fn = t.f === 1;
-    p = new Proxy(fn ? function () {} : arr ? [] : {}, {
-      get(target, k, self) {
-        const key = keyOf(k);
-        if (key === undefined || DENIED.has(key)) return undefined;
-        if (fn && k === Symbol.hasInstance) return (v) => { const made = Object(v) === v ? hostIds.get(v) : undefined; return made !== undefined && host('is', [id, made]); };
-        const v = host('get', [id, key]);
-        // This engine's own method of that name does the work, through this proxy's reads and writes.
-        return v === BUILT_IN ? Reflect.get(target, k, self) : v;
-      },
-      set(_, k, v) { const key = keyOf(k); if (key === undefined) return false; host('set', [id, key, enc(v, [])]); return true; },
-      has(_, k) { const key = keyOf(k); return key === undefined ? false : host('has', [id, key]); },
-      deleteProperty(_, k) { const key = keyOf(k); if (key !== undefined) host('del', [id, key]); return true; },
-      ownKeys() {
-        const keys = host('keys', [id]);
-        // The proxy's own target fixes these two, so they close the list whatever the kit's value holds.
-        return arr ? [...keys.filter((k) => k !== 'length'), 'length'] : fn ? [...keys.filter((k) => k !== 'prototype'), 'prototype'] : keys;
-      },
-      getOwnPropertyDescriptor(target, k) {
-        if (arr && k === 'length') return { value: host('get', [id, 'length']), writable: true, enumerable: false, configurable: false };
-        if (fn && k === 'prototype') return Reflect.getOwnPropertyDescriptor(target, k);
-        const key = keyOf(k);
-        if (key === undefined || !host('own', [id, key])) return undefined;
-        return { value: host('get', [id, key]), writable: true, enumerable: true, configurable: true };
-      },
-      apply(_, self, args) { return host('call', [id, args.map((a) => enc(a, []))]); },
-      construct(_, args) { return host('new', [id, args.map((a) => enc(a, []))]); },
-    });
-    proxies.set(id, p); hostIds.set(p, id);
-    return p;
-  }
-
-  function settle(id, ok, value) {
-    let wire;
-    try { wire = enc(value, []); } catch (e) { ok = false; wire = enc(e, []); }
-    H('settle', JSON.stringify([id, ok, wire]));
-  }
-
-  function enc(v, seen) {
-    switch (typeof v) {
-      case 'undefined': case 'symbol': return { $: 'u' };
-      case 'number': return Number.isFinite(v) && !Object.is(v, -0) ? v : { $: 'n', v: Object.is(v, -0) ? '-0' : String(v) };
-      case 'string': case 'boolean': return v;
-      case 'bigint': return { $: 'b', v: String(v) };
-      case 'function': {
-        const id = hostIds.get(v);
-        if (id !== undefined) return { $: 'h', id };
-        let g = ownIds.get(v);
-        if (g === undefined) { g = next++; ownIds.set(v, g); own.set(g, v); }
-        return { $: 'g', id: g, n: v.name };
-      }
-    }
-    if (v === null) return null;
-    const id = hostIds.get(v);
-    if (id !== undefined) return { $: 'h', id };
-    if (v instanceof Error) {
-      return v.__host !== undefined ? { $: 'h', id: v.__host, st: String(v.stack) } : { $: 'E', name: v.name, message: v.message, st: String(v.stack) };
-    }
-    if (v instanceof Promise) {
-      const pid = next++;
-      v.then((x) => settle(pid, true, x), (e) => settle(pid, false, e));
-      return { $: 'q', id: pid };
-    }
-    if (seen.includes(v)) throw new TypeError('a value that contains itself cannot be passed to the kit');
-    seen.push(v);
-    try {
-      if (v instanceof String) {
-        const x = {};
-        for (const k of Object.keys(v)) if (!/^\\d+$/.test(k)) put(x, k, enc(v[k], seen));
-        return { $: 's', v: String.prototype.toString.call(v), x };
-      }
-      if (Array.isArray(v)) {
-        const a = Array.from(v, (x) => enc(x, seen));
-        const extra = Object.keys(v).filter((k) => !/^\\d+$/.test(k));
-        if (extra.length === 0) return a;
-        const x = {};
-        for (const k of extra) put(x, k, enc(v[k], seen));
-        return { $: 'a', v: a, x };
-      }
-      if (v instanceof Map) return { $: 'M', v: [...v].map(([k, x]) => [enc(k, seen), enc(x, seen)]) };
-      if (v instanceof Set) return { $: 'S', v: [...v].map((x) => enc(x, seen)) };
-      if (v instanceof Date) return { $: 'd', v: v.getTime() };
-      const o = {};
-      let tagged = false;
-      for (const k of Object.keys(v)) { if (k === '$') tagged = true; put(o, k, enc(v[k], seen)); }
-      return tagged ? { $: 'o', v: o } : o;
-    } finally { seen.pop(); }
-  }
-
-  function plain(t) { const o = {}; for (const k of Object.keys(t)) put(o, k, dec(t[k])); return o; }
-
-  function dec(t) {
-    if (t === null || typeof t !== 'object') return t;
-    if (Array.isArray(t)) return t.map(dec);
-    switch (t.$) {
-      case undefined: return plain(t);
-      case 'u': return undefined;
-      case 'n': return Number(t.v);
-      case 'b': return BigInt(t.v);
-      case 'o': return plain(t.v);
-      case 'a': { const a = t.v.map(dec); for (const k of Object.keys(t.x)) a[k] = dec(t.x[k]); return a; }
-      case 'M': return new Map(t.v.map(([k, x]) => [dec(k), dec(x)]));
-      case 'S': return new Set(t.v.map(dec));
-      case 'd': return new Date(t.v);
-      case 's': { const s = new String(t.v); for (const k of Object.keys(t.x)) put(s, k, dec(t.x[k])); return s; }
-      case 'g': return own.get(t.id);
-      case 'h': return proxyFor(t);
-      case 'i': return BUILT_IN;
-      case 'e': {
-        let e = hostErrors.get(t.id);
-        if (!e) {
-          e = new (ERRORS[t.name] || Error)(t.message);
-          if (e.name !== t.name) e.name = t.name;
-          Object.defineProperty(e, '__host', { value: t.id });
-          hostErrors.set(t.id, e);
-        }
-        return e;
-      }
-      case 'p': return new Promise((resolve, reject) => awaiting.set(t.id, { resolve, reject }));
-    }
-    return undefined;
-  }
-
-  return function (op, json, fn) {
-    const p = JSON.parse(json);
-    if (op === 'call') return JSON.stringify({ v: enc(own.get(p[0]).apply(undefined, p[1].map(dec)), []) });
-    if (op === 'settle') {
-      const waiting = awaiting.get(p[0]);
-      awaiting.delete(p[0]);
-      if (waiting) (p[1] ? waiting.resolve : waiting.reject)(dec(p[2]));
-    } else if (op === 'run') {
-      fn(...p.map(dec)).then(() => { H('done', '[true]'); }, (e) => {
-        let wire;
-        try { wire = enc(e, []); } catch (x) { wire = enc(x, []); }
-        H('done', JSON.stringify([false, wire]));
-      });
-    }
-    return '{}';
-  };
-})()`;
+import {
+  BOX, DEEP, LONG_NAME, MAX_DEPTH, MAX_DIGITS, MAX_KEPT, MAX_LIST, MAX_SENT, MAX_SENT_TEXT, TEXT_PER_VALUE,
+  count, fixed, isData, isIndex, kitClass, nameWeight, sized, treeOf, weigh, weight, type Bag, type Walk,
+} from './bounds';
+import { inKitWords, said } from './kit-words';
+import { GUEST } from './membrane-guest';
 
 /** Property names that would hand the script one of the page's own intrinsics. */
 const DENIED = new Set(['constructor', '__proto__', '__defineGetter__', '__defineSetter__', '__lookupGetter__', '__lookupSetter__']);
@@ -210,47 +47,6 @@ export function guestStack(err: unknown): string | undefined {
 }
 
 type Wire = unknown;
-type Bag = Record<string, unknown>;
-
-/**
- * The most values one walk of script-shaped data visits on the kit's side. A script builds lists that
- * share their parts in time linear in their count, and a walk that follows every reference visits
- * them in time exponential in it, so every such walk counts what it visits and stops here.
- */
-const MAX_VALUES = 500_000;
-/** What S may hold for one job, in values, with this many characters of text counting as one more. */
-const MAX_KEPT = 2_000_000;
-const TEXT_PER_VALUE = 16;
-/** What a list, an object, a Map or a Set counts as before what it holds: each costs the page several times what a number does. */
-const BOX = 4;
-/** How deep lists and objects may nest in what a script stores or passes: the page's walks of such data recurse. */
-const MAX_DEPTH = 64;
-/** The text and the values one script may pass to the kit in all, what it stores left out: printed lines and results hold them on the page's side while the script runs. */
-const MAX_SENT_TEXT = 2_000_000;
-const MAX_SENT = 5_000_000;
-/** A property name longer than this counts as text. */
-const LONG_NAME = 32;
-/** The text one tool call's arguments carry in all, and the longest single text among them: a question shows them and a session log stores them. */
-const CALL_TEXT = 50_000;
-const CALL_STRING = 2000;
-/** What one kit function takes: the longest text, the largest number either way and the longest list. */
-const ARG_TEXT = 500;
-const ARG_NUMBER = 8192;
-const ARG_LIST = 100_000;
-const DEEP = `lists and objects nested more than ${MAX_DEPTH} levels deep cannot be stored or passed to the kit`;
-const weight = (value: unknown): number => (typeof value === 'string' ? 1 + value.length / TEXT_PER_VALUE : 1);
-const nameWeight = (key: string): number => (key.length > LONG_NAME ? key.length / TEXT_PER_VALUE : 0);
-/** One walk: the objects on the way down to the value in hand, the values visited so far, and for a tool call's arguments their text. */
-interface Walk { path: unknown[]; values: number; call?: { text: number } }
-function count(walk: Walk, value?: unknown): void {
-  if (walk.path.length > MAX_DEPTH) throw said(new RangeError(DEEP));
-  if ((walk.values += weight(value)) > MAX_VALUES) throw said(new RangeError(`a value of more than ${MAX_VALUES} parts is too large to pass between a script and the kit`));
-  if (walk.call && typeof value === 'string') {
-    if (value.length > CALL_STRING) throw said(new RangeError(`one text in a tool call has at most ${CALL_STRING} characters, and this has ${value.length}`));
-    if ((walk.call.text += value.length) > CALL_TEXT) throw said(new RangeError(`a tool call carries at most ${CALL_TEXT} characters of text`));
-  }
-}
-const named = (walk: Walk, key: string): void => { if (key.length > LONG_NAME) count(walk, key); };
 
 /** Where a list or object of kit data sits: the count of what its store holds, and how deep below the store it is. */
 interface Home { book: Book; level: number }
@@ -258,184 +54,15 @@ interface Home { book: Book; level: number }
 interface Book { kept: number; homes: Home[] }
 const HOMES = new WeakMap<object, Home>();
 const homeAt = (book: Book, level: number): Home => (book.homes[level] ??= { book, level });
-/** What a rectangle or a result counted as when a store took and froze it. */
-const SIZES = new WeakMap<object, number>();
-
-const isData = (value: object): boolean => {
-  if (Array.isArray(value)) return true;
-  const proto = Object.getPrototypeOf(value) as unknown;
-  return proto === Object.prototype || proto === null;
-};
-
-/**
- * Kit data a script wrote into, as the kit's own code receives it: a copy that is a tree, each list
- * and plain object copied where it is met and counted, so no kit function meets parts shared between
- * lists, a list inside itself, or more values than the bound. What is not data is the same value.
- */
-function treeOf(value: unknown, walk: Walk): unknown {
-  count(walk, value);
-  if (typeof value !== 'object' || value === null || !isData(value)) return value;
-  if (walk.path.includes(value)) throw said(new TypeError('a value that contains itself cannot be passed to the kit'));
-  walk.path.push(value);
-  try {
-    const from = value as Bag;
-    const copy = (Array.isArray(value) ? Array.from(value, (x) => treeOf(x, walk)) : {}) as Bag;
-    for (const k of Object.keys(value)) {
-      if (Array.isArray(value) && (isIndex(k) || k === 'length')) continue;
-      named(walk, k);
-      Object.defineProperty(copy, k, { value: treeOf(from[k], walk), enumerable: true, writable: true, configurable: true });
-    }
-    return copy;
-  } finally { walk.path.pop(); }
-}
-
-/** What a value of kit data counts as: each value one, text by its length, a fixed copy as it was counted. No recursion: the data may be as deep as a store allows. */
-function weigh(value: unknown): number {
-  let total = 0;
-  const todo = [value];
-  while (todo.length > 0) {
-    const v = todo.pop();
-    total += weight(v);
-    if (typeof v !== 'object' || v === null) continue;
-    if (v instanceof Map) for (const [k, x] of v) todo.push(k, x);
-    else if (v instanceof Set) for (const x of v) todo.push(x);
-    else if (v instanceof Error) total += v.message.length / TEXT_PER_VALUE;
-    else if (v instanceof String) total += v.length / TEXT_PER_VALUE;
-    else if (!isData(v)) { total += (SIZES.get(v) ?? 1) - 1; continue; }
-    if (!(v instanceof Error || v instanceof String)) total += BOX - 1;
-    if (v instanceof Map || v instanceof Set || v instanceof Error) continue;
-    for (const k of Object.keys(v)) {
-      if (v instanceof String && isIndex(k)) continue;
-      total += nameWeight(k);
-      todo.push((v as Bag)[k]);
-    }
-  }
-  return total;
-}
-
-/** Freezes a rectangle or a result, and the rectangles and results it holds, and tells what it counts as: what it carries when a store takes it is all it ever carries there. */
-function fixed(value: object, depth: number): number {
-  const known = SIZES.get(value);
-  if (known !== undefined) return known;
-  if (depth > MAX_DEPTH) throw said(new RangeError(DEEP));
-  // Counted as one while its own fields are walked: a rectangle's frame may be the rectangle itself.
-  SIZES.set(value, 1);
-  Object.freeze(value);
-  let total = 1;
-  for (const k of Reflect.ownKeys(value)) {
-    const own = Object.getOwnPropertyDescriptor(value, k)!;
-    if (!('value' in own)) continue;
-    const x = own.value as unknown;
-    total += typeof x === 'object' && x !== null && !isData(x) && kitClass(Object.getPrototypeOf(x) as object) ? fixed(x, depth + 1) : weigh(x);
-  }
-  SIZES.set(value, total);
-  return total;
-}
 
 /** A function's text as the page's engine words it in an error of its own, whatever `toString` the function carries. */
 const sourceText = Object.getPrototypeOf(() => 0).toString as (this: unknown) => string;
-const KIT_SAID = Symbol('worded by the kit');
-/** Marks a typed error the kit raises in its own words, so it is told from one the page's engine raised. */
-export function said<E extends Error>(err: E): E {
-  Object.defineProperty(err, KIT_SAID, { value: true });
-  return err;
-}
-const TYPED = [TypeError, RangeError, ReferenceError, SyntaxError];
-/**
- * Puts an error the page's engine raised inside the kit into the kit's words, in place, so the error a script catches and
- * the one its run reports are the same: the engine's sentence is about the kit's own code, which a script never sees.
- * `name` is the kit call it rose in, where one is known.
- */
-export function inKitWords(err: unknown, name?: string): unknown {
-  if (!TYPED.some((kind) => err instanceof kind) || (err as { [KIT_SAID]?: true })[KIT_SAID]) return err;
-  const typed = err as Error;
-  typed.name = 'Error';
-  typed.message = `${name ? `${name}()` : 'a kit call'}: this call could not work with what it was given; check its arguments against help()`;
-  return said(typed);
-}
-
 /** How much of a function's text marks a message as showing it: the engine cuts a long one in the middle. */
 const SOURCE_HEAD = 24;
 /** What a message holds wherever it shows a function's text. */
 const SOURCE_LIKE = /=>|\bfunction\b|\bclass\b/;
 /** A kit function by the name a script knows it under. */
 const kitName = (fn: object): string => String((fn as { name?: unknown }).name ?? '') || 'this kit function';
-
-/** Refuses what no kit function needs before one works on it: kit work follows the size of its arguments, outside the script's interrupt. */
-export function sized(args: readonly unknown[]): void {
-  const todo: unknown[] = [...args];
-  let seen = 0;
-  while (todo.length > 0) {
-    const v = todo.pop();
-    if (typeof v === 'string' || v instanceof String) {
-      if (v.length > ARG_TEXT) throw said(new RangeError(`text passed to a kit function has at most ${ARG_TEXT} characters, and this has ${v.length}`));
-    } else if (typeof v === 'number') {
-      if (Math.abs(v) > ARG_NUMBER) throw said(new RangeError(`a number passed to a kit function is at most ${ARG_NUMBER} either way, and this is ${v}`));
-    } else if (typeof v === 'object' && v !== null && (isData(v) || v instanceof Map || v instanceof Set)) {
-      if (++seen > MAX_VALUES) return;
-      const items = Array.isArray(v) ? v : v instanceof Map || v instanceof Set ? [...v.values()] : Object.values(v);
-      if (items.length > ARG_LIST) throw said(new RangeError(`a list passed to a kit function holds at most ${ARG_LIST} items, and this holds ${items.length}`));
-      for (const x of items) todo.push(x);
-    }
-  }
-}
-
-/**
- * A copy of kit data the kit itself wrote: plain objects and lists are copied, each once however
- * often it is referred to, so the copy shares what the original shares; everything else is the same
- * value in both. What a failed script made the kit write is absent from a copy taken before it.
- */
-export function copyData<T>(value: T, made = new Map<object, object>()): T {
-  if (typeof value !== 'object' || value === null) return value;
-  const known = made.get(value);
-  if (known) return known as T;
-  const list = Array.isArray(value);
-  const proto = Object.getPrototypeOf(value) as unknown;
-  if (!list && proto !== Object.prototype && proto !== null) return value;
-  const copy = (list ? [] : Object.create(proto as object | null)) as Bag;
-  made.set(value, copy);
-  for (const k of Object.keys(value)) {
-    Object.defineProperty(copy, k, { value: copyData((value as Bag)[k], made), enumerable: true, writable: true, configurable: true });
-  }
-  return copy as T;
-}
-
-/**
- * A value a script passed, as the plain data a tool call carries, a question about it shows and a
- * session log stores: a function or a symbol is left out, a whole number becomes a number, a date
- * its text, an error its name and message, and any other object its own enumerable fields.
- */
-function plainData(value: unknown, walk: Walk): unknown {
-  count(walk, value);
-  const seen = walk.path;
-  switch (typeof value) {
-    case 'string': case 'boolean': return value;
-    case 'number': return Number.isFinite(value) ? value : null;
-    case 'bigint': return Number(value);
-    case 'object': break;
-    default: return undefined;
-  }
-  if (value === null) return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
-  if (value instanceof Error) return { name: value.name, message: value.message };
-  if (seen.includes(value)) return undefined;
-  seen.push(value);
-  try {
-    if (Array.isArray(value) || value instanceof Set || value instanceof Map) return Array.from(value as Iterable<unknown>, (x) => plainData(x, walk) ?? null);
-    const out: Bag = {};
-    for (const k of Object.keys(value)) {
-      named(walk, k);
-      const x = k === '__proto__' ? undefined : plainData((value as Bag)[k], walk);
-      if (x !== undefined) out[k] = x;
-    }
-    return out;
-  } finally { seen.pop(); }
-}
-
-/** A tool call's arguments as plain data, their text bounded: what the job's gate is handed and a log keeps. */
-export function callData(value: unknown): unknown {
-  return plainData(value, { path: [], values: 0, call: { text: 0 } });
-}
 
 type Settler = { promise: Promise<unknown>; resolve(value: unknown): void; reject(reason: unknown): void };
 
@@ -444,10 +71,6 @@ interface GuestClock { enter(): boolean; leave(): void }
 
 /** Settled promises handed to the script one after another before the page gets a turn. A script that awaits in a loop would otherwise hold the thread from one settled promise to the next, and no timer of the page would run. */
 const BURST = 1000;
-/** The longest list a script may make of one the kit keeps, by an index or a length it writes. The kit walks such a list outside the script's running time. */
-const MAX_LIST = 100_000;
-/** The most digits of a whole number a script may send; reading one costs time by the square of its length. */
-const MAX_DIGITS = 4096;
 
 /** Whether a script may write into a kit value: only into a plain object or a list. Anything else (a function, a class, a prototype, an instance of a kit class, an error) is met by code that is not the script's and may outlive it. */
 function writable(target: object): boolean {
@@ -457,36 +80,10 @@ function writable(target: object): boolean {
   return proto === Object.prototype || proto === null;
 }
 
-/** The prototypes of the page's own classes: every global class's, and those only a value's chain reaches. */
-let pageClasses: Set<unknown> | undefined;
-function pagePrototypes(): Set<unknown> {
-  if (pageClasses) return pageClasses;
-  const found = new Set<unknown>();
-  for (const name of Object.getOwnPropertyNames(globalThis)) {
-    // A data property only: reading an accessor of the page's global object runs the page's code.
-    const made = Object.getOwnPropertyDescriptor(globalThis, name)?.value as unknown;
-    if (typeof made === 'function') found.add((made as { prototype?: unknown }).prototype);
-  }
-  const reached = [
-    async () => 0, function* () { yield 0; }, async function* () { yield 0; },
-    new Uint8Array(0), [][Symbol.iterator](), new Map().keys(), new Set().keys(),
-  ];
-  for (const sample of reached) {
-    for (let proto = Object.getPrototypeOf(sample) as object | null; proto !== null; proto = Object.getPrototypeOf(proto) as object | null) found.add(proto);
-  }
-  return (pageClasses = found);
-}
-
-/** Whether a prototype is one of the kit's classes: it owns a constructor and is none of the page's. The page's own methods take any `this`, so a script calling one would write where `writable` forbids and read a function's source. */
-function kitClass(proto: object): boolean {
-  return typeof Object.getOwnPropertyDescriptor(proto, 'constructor')?.value === 'function' && !pagePrototypes().has(proto);
-}
-
 const UNDEFINED: Wire = { $: 'u' };
 /** The reply to a read of a name the value has only from one of the page's built-in prototypes. */
 const BUILT_IN: Wire = { $: 'i' };
 const numberWire = (v: number): Wire => (Number.isFinite(v) && !Object.is(v, -0) ? v : { $: 'n', v: Object.is(v, -0) ? '-0' : String(v) });
-const isIndex = (key: string): boolean => /^\d+$/.test(key);
 
 /** A value the engine threw, as an error of this side that remembers the script's stack. */
 function thrownBy(vm: QuickJSContext, handle: QuickJSHandle): Error {

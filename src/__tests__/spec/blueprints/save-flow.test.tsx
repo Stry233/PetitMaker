@@ -12,21 +12,22 @@ import { regionOf, regionRequestOf } from '../../../state/editing/region';
 import { watchRegionOverlay } from '../../../editor/editing/region-brush';
 import { writePref } from '../../../platform/storage/prefs';
 import { terrainCellsUnder } from '../../../core/grid/footprint';
-import { isLandmarkItem } from '../../../core/model/landmarks';
-import { objectRect } from '../../../state/object-geometry';
+import { isLandmarkItem } from '../../../core/model/planet/landmarks';
+import { objectRect } from '../../../state/objects/object-geometry';
+import type { SelectionMarks } from '../../../state/selection/selection-marks';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
 import { backOut, watchBackKey } from '../../../editor/back/back-out';
 import { armBlueprint, beginBlueprintFrame, blueprintFolders, confirmBlueprintFrame, frameOfSelection, giveBlueprintExamples, leaveBlueprintFrame, leaveBlueprintSave, openBlueprintSave, placeArmedAt, regionFrame, saveBlueprint, saveFramedBlueprint, saveSelectionAsBlueprint, shownBlueprints, watchFramedThumbs } from '../../../editor/editing/blueprint';
 import { installPictureRenderer, sampleNotes } from '../../_support/picture-renderer';
-import { shownMap } from '../../../state/map-stand-in';
+import { shownMap } from '../../../state/map/map-stand-in';
 import { getCell } from '../../../core/model/grid-model';
 import { TerrainType, type GridState } from '../../../core/model/types';
-import { cellsCaptureFrame } from '../../../core/grid/map-chunks';
+import { cellsCaptureFrame } from '../../../core/grid/capture-frame';
 import type { ScreenBox } from '../../../tools/pointer/runtime';
 import { FrameStep } from '../../../ui/shell/bars/blueprint/FrameStep';
 import { SaveDock } from '../../../ui/shell/bars/blueprint/SaveDock';
 import { THUMB_ASPECT } from '../../../io/blueprint/facts';
-import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
+import { SelectionCard } from '../../../ui/chrome/on-map/selection/SelectionCard';
 import { blueprintEditor, open, roads, scene, type Scene } from './_blueprints';
 import { BLUEPRINT_MAX_SIDE, captureBlueprint } from '../../../tools/blueprint';
 import { setActiveView } from '../../../view/active-view';
@@ -37,8 +38,8 @@ import { PLACEMENT_GRID } from '../../../core/game/profile';
 import type { PlanetSession } from '../../../state/slices/planet-session';
 import { DEFAULT_REGION_REQUEST, type RegionRequest } from '../../../state/editing/vocabulary';
 
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async () => ({ allowed: true })),
 }));
 
@@ -460,11 +461,11 @@ spec('BLUE-12', 'the save step names no original author while the author typed i
 });
 
 spec('BLUE-06', 'a placement just laid is selected under its blueprint\'s name, outlined as one footprint', async () => {
-  const shown: { rect: unknown; grid: unknown }[] = [];
+  let shown: { rect: unknown; grid: unknown }[] = [];
   const overlay = {
-    showSelection: (rect: unknown, grid: unknown) => { shown.push({ rect, grid }); },
-    clearSelection: () => { shown.length = 0; },
-    showObjectSelection: () => { shown.push({ rect: 'object', grid: null }); },
+    setSelectionMarks: ({ marks }: SelectionMarks) => {
+      shown = marks.map((mark) => (mark.kind === 'box' ? { rect: mark.rect, grid: mark.grid } : { rect: 'object', grid: null }));
+    },
   };
   setActiveView({ overlay } as never);
   const stop = installSelectionViewSync();

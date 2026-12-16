@@ -6,10 +6,10 @@
  */
 import { useEffect, type RefObject } from 'react';
 import { useEditorStore, type EditorStore } from '../../../state/store';
-import { layerNumbersDrawn } from '../../../state/layer-utils';
-import { standInShown } from '../../../state/map-stand-in';
+import { layerNumbersDrawn } from '../../../state/map/layer-utils';
+import { standInShown } from '../../../state/map/map-stand-in';
 import { armingOf } from '../../../state/editing/arming';
-import { toolDeclares } from '../../../tools/pointer/runtime';
+import { toolDeclares } from '../../../tools/pointer/manager';
 import type { GridId } from '../../../core/grid/grids';
 
 /** The passive overlays the Settings choices show; `grid` is the grid the cell lines draw, or null. */

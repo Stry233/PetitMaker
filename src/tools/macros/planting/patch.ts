@@ -13,7 +13,7 @@ import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
 import { getCell } from '../../../core/model/grid-model';
 import { cellsBounds } from '../../../core/grid/rect';
 import { TerrainType, type MacroCoord } from '../../../core/model/types';
-import type { CategoryRole } from '../../../core/model/traits';
+import type { CategoryRole } from '../../../core/model/catalog/traits';
 import { analyzeTerrain } from '../../placement/analysis';
 import { placeNature } from './nature';
 import { makeCtx } from '../../placement/object';

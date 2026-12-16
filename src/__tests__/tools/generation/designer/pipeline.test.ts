@@ -6,12 +6,12 @@ import { describe, it, expect } from 'vitest';
 
 import { MAP_TEMPLATES } from '../../../../config/maps/index';
 import { TerrainType, type GridState, type MacroCoord, type MapTemplate } from '../../../../core/model/types';
-import { categoryOf } from '../../../../state/catalog';
-import { objectRect } from '../../../../state/object-geometry';
+import { categoryOf } from '../../../../state/catalog/catalog';
+import { objectRect } from '../../../../state/objects/object-geometry';
 import { evaluateMap } from '../../../_support/design-eval';
 import { buildDesigned, designedMap, memo, type DesignedRun } from './_designed-map';
-import { templateLandmarkObjects } from '../../../../core/model/landmarks';
-import { createGridState } from '../../../../core/model/template';
+import { templateLandmarkObjects } from '../../../../core/model/planet/landmarks';
+import { createGridState } from '../../../../core/model/planet/template';
 import { defaultConfig, type GenerateConfig } from '../../../../tools/generation/recipe';
 import { runCandidateOn } from '../../../../tools/generation/run/generation-run';
 import { ELEVATION_MAX } from '../../../../core/game/profile';

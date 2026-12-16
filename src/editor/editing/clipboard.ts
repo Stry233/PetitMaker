@@ -12,14 +12,14 @@
  */
 import { useEditorStore } from '../../state/store';
 import { regionOnScreen } from '../../state/editing/region';
-import { selectedObjectIds } from '../../state/selection';
-import { copyAllowed, pasteOffered, type Arrangement } from '../../state/clipboard';
+import { selectedObjectIds } from '../../state/selection/selection';
+import { copyAllowed, pasteOffered, type Arrangement } from '../../state/selection/clipboard';
 import { activeToolOf, armedItemOf, armedMacroOf, holdsSelection } from '../../state/editing/edit-mode';
 import { cellAtPoint } from '../../core/grid/pointer';
 import { PLACEMENT_GRID } from '../../core/game/profile';
 import type { MacroCoord } from '../../core/model/types';
 import { pasteAt as pasteArrangementAt, pasteKeyAim, type PasteAim, type PasteDoor } from '../../tools/objects';
-import { selectedGroup } from '../../state/placed-groups';
+import { selectedGroup } from '../../state/selection/placed-groups';
 import { decodeArrangement, encodeArrangement } from '../../io/clipboard/payload';
 import { getActiveView } from '../../view/active-view';
 import { translate } from '../../i18n/context';
@@ -31,7 +31,7 @@ import { isTextEntry } from '../../platform/input/text-entry';
 import { anyOverlayOpen } from '../../platform/channels/overlay-state';
 import { host } from '../host/host';
 import { copyOfSelection } from '../operations/selection-verbs';
-import { currentEditor } from '../session/context';
+import { currentEditor } from '../live/context';
 import { deleteSelection } from './group-edit';
 import { pasteGroupCopy, selectPlacement } from './blueprint';
 

@@ -8,12 +8,14 @@ import type { GridState, MapTemplate } from '../../../core/model/types';
 import { BUCKET_SIZE, bucketCounts } from '../../../core/grid/buckets';
 import { chunkKey } from '../../../core/grid/rect';
 import { chunkNumberCells, setNumberLabelStyle, drawNumberLabel, NUMERAL_LOOK } from '../../shared/terrain/number-cells';
-import { buildChunkTerrain, buildSeaFrame } from '../geometry/terrain-geometry';
-import { chunkNumberQuads } from '../geometry/passive-geometry';
+import { buildChunkTerrain } from '../geometry/terrain/terrain-geometry';
+import { buildSeaFrame } from '../geometry/terrain/terrain-ground';
+import { chunkNumberQuads } from '../geometry/terrain/passive-geometry';
 import type { MeshData } from '../geometry/types';
-import { waterColor } from '../draw/palette';
+import { WATER_OPACITY } from '../draw/palette';
 import { softenSeaEdge } from '../draw/sea-edge';
 import { toGeometry } from '../draw/mesh-upload';
+import { UNDER_RANK, WATER_RANK, applyFacingRank } from '../draw/depth-rank';
 import { addGridOverlay, addLabelFade, type GridUniforms } from '../draw/grid-drape';
 
 /** One terrain chunk's live scene objects. */
@@ -21,47 +23,6 @@ interface TerrainChunk {
   meshes: THREE.Mesh[];
   geometries: THREE.BufferGeometry[];
   numbers: { mesh: THREE.Mesh; tex: THREE.CanvasTexture } | null;
-}
-
-/** Where along the cascade pattern a waterfall face is shaded (see shadeFall). */
-const FALL_PHASE = 0;
-
-/**
- * The cascade shading, three layers deep so a fall reads as water rather than one flat blue face:
- * broad sheets set the large-scale flow, fine streaks ride on top (both squared/cubed so the base
- * stays deep, never a white flash), and a splash band brightens the bottom of the drop where the
- * water lands. Painted into the fall mesh's colour buffer as it is built, which is why
- * `FALL_SEGMENTS` subdivides the face: the pattern varies down the drop. `deep` and `foam` are
- * linear colours.
- *
- * `FALL_PHASE` shifts the pattern along the face. Any value draws the same kind of cascade — the
- * shading is a function of the vertex's own position, so the phase moves the streaks rather than
- * changing what they are.
- */
-function shadeFall(geo: THREE.BufferGeometry, deep: readonly [number, number, number], foam: readonly [number, number, number]): void {
-  const [dr, dg, db] = deep;
-  const [fr, fg, fb] = foam;
-  const t1 = FALL_PHASE * 0.18; // sheets
-  const t2 = FALL_PHASE * 0.34; // streaks + splash
-  const pos = (geo.getAttribute('position') as THREE.BufferAttribute).array as Float32Array;
-  const colAttr = geo.getAttribute('color') as THREE.BufferAttribute;
-  const arr = colAttr.array as Float32Array;
-  const n = pos.length / 3;
-  for (let i = 0; i < n; i++) {
-    const px = pos[i * 3]!, py = pos[i * 3 + 1]!;
-    const s1 = Math.sin(py * 5.5 + px * 3.1 + t1);
-    const sheet = s1 > 0 ? s1 * s1 : 0;
-    const s2 = Math.sin(py * 13 + px * 8.7 + t2 + 1.7);
-    const streak = s2 > 0 ? s2 * s2 * s2 : 0;
-    const base = Math.max(0, 1 - py / 0.35);
-    const splash = base * base * (0.5 + 0.2 * Math.sin(px * 7 + t2 * 1.3));
-    let k = 0.1 + 0.26 * sheet + 0.22 * streak + 0.5 * splash;
-    if (k > 1) k = 1;
-    arr[i * 3] = dr + (fr - dr) * k;
-    arr[i * 3 + 1] = dg + (fg - dg) * k;
-    arr[i * 3 + 2] = db + (fb - db) * k;
-  }
-  colAttr.needsUpdate = true;
 }
 
 /** What the chunks read from the scene that holds them. */
@@ -78,28 +39,24 @@ interface TerrainChunksHost {
 export class TerrainLayer3D {
   readonly opaqueMat: THREE.MeshLambertMaterial;
   readonly wetMat: THREE.MeshLambertMaterial;
+  /** The ground under raised water: unlit, so a bank under the surface never goes dark, and without the grid.
+   *  It lies in the plane of the lit wall it covers and shows over it by its rank. */
+  private readonly underMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
   /** Chunk keys an edit dirtied; `flush` remeshes them. */
   readonly dirty = new Set<string>();
   private readonly chunks = new Map<string, TerrainChunk>();
-  private fallDeep: [number, number, number] = [0, 0, 0];   // linear deep-water colour
-  private fallFoam: [number, number, number] = [1, 1, 1];   // linear foam colour
   private readonly disposables: { dispose(): void }[] = [];
 
   constructor(private readonly host: TerrainChunksHost) {
     this.opaqueMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
-    this.wetMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+    this.wetMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: WATER_OPACITY, side: THREE.DoubleSide });
+    this.underMat.onBeforeCompile = (shader) => applyFacingRank(shader, UNDER_RANK, true);
   }
 
-  /** Drapes the reference grid onto both terrain materials and takes the waterfall colours from
-   *  the water palette. */
+  /** Drapes the reference grid onto both terrain materials. */
   drape(): void {
     addGridOverlay(this.opaqueMat, this.host.gridUniforms);
-    addGridOverlay(this.wetMat, this.host.gridUniforms);
-    const wc = waterColor();
-    const deep = new THREE.Color().setRGB(wc[0], wc[1], wc[2], THREE.SRGBColorSpace);
-    const foam = new THREE.Color().setRGB(Math.min(1, wc[0] + 0.22), Math.min(1, wc[1] + 0.22), Math.min(1, wc[2] + 0.22), THREE.SRGBColorSpace);
-    this.fallDeep = [deep.r, deep.g, deep.b];
-    this.fallFoam = [foam.r, foam.g, foam.b];
+    addGridOverlay(this.wetMat, this.host.gridUniforms, WATER_RANK);
   }
 
   /** Meshes every chunk of `state`, then the sea frame around it. */
@@ -112,7 +69,7 @@ export class TerrainLayer3D {
     for (const [data, baseMaterial] of [[sea.ground, this.opaqueMat], [sea.water, this.wetMat]] as const) {
       if (!data.positions.length) continue;
       const material = baseMaterial.clone();
-      addGridOverlay(material, this.host.gridUniforms);
+      addGridOverlay(material, this.host.gridUniforms, baseMaterial === this.wetMat ? WATER_RANK : 0);
       softenSeaEdge(material, state.template);
       const geometry = toGeometry(data, 'sea frame');
       this.disposables.push(geometry, material);
@@ -149,6 +106,7 @@ export class TerrainLayer3D {
     this.chunks.clear();
     this.opaqueMat.dispose();
     this.wetMat.dispose();
+    this.underMat.dispose();
     for (const d of this.disposables) d.dispose();
   }
 
@@ -167,7 +125,7 @@ export class TerrainLayer3D {
       for (const geo of prev.geometries) geo.dispose();
       this.chunks.delete(key);
     }
-    const { solid, ground, water, fall } = buildChunkTerrain(this.host.meshState(), cx, cy);
+    const { solid, ground, water, fall, under } = buildChunkTerrain(this.host.meshState(), cx, cy);
     const entry: TerrainChunk = { meshes: [], geometries: [], numbers: null };
     const addOpaque = (data: MeshData) => {
       if (!data.positions.length) return;
@@ -181,6 +139,13 @@ export class TerrainLayer3D {
     };
     addOpaque(solid);
     addOpaque(ground);
+    if (under.positions.length) {
+      const geo = toGeometry(under, import.meta.env.DEV ? `under water chunk ${cx},${cy}` : '');
+      const mesh = new THREE.Mesh(geo, this.underMat);
+      scene.add(mesh);
+      entry.meshes.push(mesh);
+      entry.geometries.push(geo);
+    }
     if (water.positions.length) {
       // Translucent water: no shadow cast/receive (avoids transparency artifacts).
       const geo = toGeometry(water, import.meta.env.DEV ? `water chunk ${cx},${cy}` : '');
@@ -190,9 +155,8 @@ export class TerrainLayer3D {
       entry.geometries.push(geo);
     }
     if (fall.positions.length) {
-      // Waterfall / pond-cliff faces: the cascade shading, painted into the colour buffer once.
+      // Waterfalls' sheets, apart from the still water so a ghost can lift them alone.
       const geo = toGeometry(fall, import.meta.env.DEV ? `waterfall chunk ${cx},${cy}` : '');
-      shadeFall(geo, this.fallDeep, this.fallFoam);
       const mesh = new THREE.Mesh(geo, this.wetMat);
       scene.add(mesh);
       entry.meshes.push(mesh);

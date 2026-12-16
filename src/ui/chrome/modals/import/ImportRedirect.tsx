@@ -5,8 +5,8 @@
 import { useT } from '../../../../i18n/context';
 import type { HandedImport } from '../../../../state/slices/shell';
 import { useEditorStore } from '../../../../state/store';
-import { ConfirmationContent, type ConfirmationContentProps } from '../../../primitives/ConfirmationContent';
-import { windowColumn } from '../../../primitives/Window';
+import { ConfirmationContent, type ConfirmationContentProps } from '../../../primitives/window/ConfirmationContent';
+import { windowColumn } from '../../../primitives/window/Window';
 
 interface ImportRedirectProps {
   /** The file as the import surfaces classified it, and where it belongs. */

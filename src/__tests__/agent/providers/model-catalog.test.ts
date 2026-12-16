@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEPLOY_TARGETS } from '../../../platform/build/deploy-targets';
 import { assistantModels, ensureModelCatalog, modelCapabilities, MODEL_CATALOG_URL, parseModelCatalog, rememberNativeModels, __resetModelCatalog, suggestedModels } from '../../../agent/providers/model-catalog';
-import { reasoningBody, thinkingChoices } from '../../../agent/providers/reasoning';
+import { offeredThinking, reasoningBody, thinkingChoiceKey, thinkingChoices } from '../../../agent/providers/reasoning';
 import { PROVIDER_IDS, QUIRKS, type ProviderId } from '../../../agent/providers/defaults';
 import { buildAdapter } from '../../../agent/providers/connect';
-import type { AdapterRequest, ThinkingChoice } from '../../../agent/core/adapter';
+import type { AdapterRequest, ModelCapabilities, ThinkingChoice } from '../../../agent/core/adapter';
 import type { StreamEvent } from '../../../agent/core/types';
 import snapshot from '../../../agent/providers/model-catalog.snapshot.json';
 
@@ -37,12 +37,13 @@ vi.mock('@anthropic-ai/sdk', () => {
 });
 
 /** The body `id`'s adapter sends for one turn of a reasoning model at `thinking`. */
-async function bodySent(id: ProviderId, thinking: ThinkingChoice): Promise<Record<string, unknown>> {
+async function bodySent(id: ProviderId, thinking: ThinkingChoice | undefined, model = 'model-x', customBaseUrl = 'https://gateway.example/v1',
+  capabilities: ModelCapabilities | undefined = { reasoning: true }): Promise<Record<string, unknown>> {
   sent.length = 0;
-  const adapter = buildAdapter({ providerId: id, apiKey: 'sk-test', customBaseUrl: 'https://gateway.example/v1' });
+  const adapter = buildAdapter({ providerId: id, apiKey: 'sk-test', customBaseUrl });
   const request: AdapterRequest = {
-    system: 'You plan maps.', messages: [], tools: [], model: 'model-x', sameModel: true,
-    capabilities: { reasoning: true }, thinking,
+    system: 'You plan maps.', messages: [], tools: [], model, sameModel: true,
+    ...(capabilities ? { capabilities } : {}), ...(thinking ? { thinking } : {}),
   };
   const events: StreamEvent[] = [];
   for await (const event of adapter.stream(request, new AbortController().signal)) events.push(event);
@@ -59,7 +60,7 @@ const EFFORT_WIRE: Record<ProviderId, Record<string, unknown>> = {
   openrouter: { reasoning: { effort: 'high' } },
   zhipu: { reasoning_effort: 'high', thinking: { type: 'enabled' } },
   qwen: { enable_thinking: true, reasoning_effort: 'high' },
-  moonshot: { reasoning_effort: 'high', thinking: { type: 'enabled' } },
+  moonshot: { reasoning_effort: 'high' },
   doubao: { reasoning_effort: 'high', thinking: { type: 'enabled' } },
   perplexity: { reasoning_effort: 'high' },
   modelscope: { reasoning_effort: 'high' },
@@ -178,7 +179,8 @@ describe('thinking controls', () => {
     expect(reasoningBody(QUIRKS.claude.thinkingWire, { effort: 'high' })).toEqual({ output_config: { effort: 'high' } });
   });
   it('sends a chosen effort in each platform\'s own request field', async () => {
-    for (const id of PROVIDER_IDS) expect(await bodySent(id, { effort: 'high' }), id).toMatchObject(EFFORT_WIRE[id]);
+    const listing = { reasoning: true, efforts: ['low', 'high'] };
+    for (const id of PROVIDER_IDS) expect(await bodySent(id, { effort: 'high' }, 'model-x', undefined, listing), id).toMatchObject(EFFORT_WIRE[id]);
   });
   it('offers a token budget only where the platform takes one, and sends it in that platform\'s field', async () => {
     const caps = { reasoning: true, budget: { min: 1024, max: 8192 } };
@@ -192,8 +194,64 @@ describe('thinking controls', () => {
   it('writes native Gemini, OpenRouter and DeepSeek request fields', () => {
     expect(reasoningBody(QUIRKS.gemini.thinkingWire, { effort: 'low' }, { reasoning: true })).toEqual({ reasoning_effort: 'low', extra_body: { google: { thinking_config: { include_thoughts: true } } } });
     expect(reasoningBody(QUIRKS.openrouter.thinkingWire, { effort: 'high' })).toEqual({ reasoning: { effort: 'high' } });
-    expect(reasoningBody(QUIRKS.deepseek.thinkingWire, { effort: 'max' })).toEqual({ reasoning_effort: 'max', thinking: { type: 'enabled' } });
+    expect(reasoningBody(QUIRKS.deepseek.thinkingWire, { effort: 'max' }, { efforts: ['high', 'max'] })).toEqual({ reasoning_effort: 'max', thinking: { type: 'enabled' } });
     expect(reasoningBody(QUIRKS.doubao.thinkingWire, { effort: 'none' })).toEqual({ thinking: { type: 'disabled' } });
+  });
+});
+
+describe('thinking on a custom endpoint', () => {
+  const gateway = 'https://gateway.example/v1';
+  const levels = (model: string, endpoint = gateway) => offeredThinking('custom', model, endpoint).map(thinkingChoiceKey);
+
+  it('[ASST-123] offers none, low, medium and high for a model nothing describes', () => {
+    expect(levels('my-model')).toEqual(['none', 'low', 'medium', 'high']);
+    expect(offeredThinking('openai', 'unlisted-model')).toEqual([]);
+    expect(levels('')).toEqual([]);
+  });
+  it('[ASST-123] offers the levels the catalogue knows for a model of that name, and none for one it knows not to think', async () => {
+    expect(levels('deepseek-v4-pro')).toEqual(['high', 'max']);
+    await load({ openai: { models: { 'plain-chat': { reasoning: false, tool_call: true } } } });
+    expect(levels('plain-chat')).toEqual([]);
+  });
+  it('[ASST-123] keeps what the endpoint\'s own list says over the catalogue', () => {
+    rememberNativeModels('custom', [{ id: 'deepseek-v4-pro', reasoning: false }, { id: 'own', reasoning_options: [{ type: 'effort', values: ['low', 'high'] }] }], gateway);
+    expect(levels('deepseek-v4-pro')).toEqual([]);
+    expect(levels('own')).toEqual(['low', 'high']);
+  });
+  it('[ASST-123] sends a chosen level in the fields of the family the model name names', async () => {
+    expect(await bodySent('custom', { effort: 'high' }, 'Qwen/Qwen3-32B')).toMatchObject({ enable_thinking: true });
+    expect(await bodySent('custom', { effort: 'none' }, 'qwen3-235b-a22b')).toMatchObject({ enable_thinking: false });
+    for (const model of ['deepseek-v3.2', 'glm-4.6', 'kimi-k2-0905', 'doubao-seed-1-6']) expect(await bodySent('custom', { effort: 'high' }, model), model).toMatchObject({ thinking: { type: 'enabled' } });
+    const plain = await bodySent('custom', { effort: 'high' }, 'gpt-5-mini');
+    expect(plain).toMatchObject({ reasoning_effort: 'high' });
+    expect(plain).not.toHaveProperty('thinking');
+    expect(plain).not.toHaveProperty('enable_thinking');
+  });
+  it('[ASST-123] sends a chosen level in the fields of the platform whose host the address is', async () => {
+    expect(await bodySent('custom', { effort: 'high' }, 'glm-5', 'https://dashscope.aliyuncs.com/compatible-mode/v1')).toMatchObject({ enable_thinking: true });
+  });
+  it('[ASST-123] sends a level to a family that switches thinking only where the model\'s levels are listed', async () => {
+    for (const model of ['Qwen/Qwen3-32B', 'glm-4.6', 'kimi-k2-0905', 'my-model-qwen']) {
+      expect(await bodySent('custom', { effort: 'medium' }, model, undefined, undefined), model).not.toHaveProperty('reasoning_effort');
+    }
+    expect(await bodySent('custom', { effort: 'high' }, 'deepseek-v4-pro', undefined, undefined)).toEqual(expect.objectContaining({ reasoning_effort: 'high', thinking: { type: 'enabled' } }));
+    expect(await bodySent('zhipu', { effort: 'high' }, 'glm-5.3', undefined, undefined)).toEqual(expect.objectContaining({ reasoning_effort: 'high', thinking: { type: 'enabled' } }));
+  });
+  it('[ASST-123] sends a Kimi model with listed levels the level alone, and one without them the switch alone', async () => {
+    for (const id of ['moonshot', 'custom'] as const) {
+      const k3 = await bodySent(id, { effort: 'high' }, 'kimi-k3', undefined, undefined);
+      expect(k3, `${id} k3`).toMatchObject({ reasoning_effort: 'high' });
+      expect(k3, `${id} k3`).not.toHaveProperty('thinking');
+      const k26 = await bodySent(id, { effort: 'none' }, 'kimi-k2.6', undefined, undefined);
+      expect(k26, `${id} k2.6`).toMatchObject({ thinking: { type: 'disabled' } });
+      expect(k26, `${id} k2.6`).not.toHaveProperty('reasoning_effort');
+    }
+  });
+  it('[ASST-123] sends no thinking field until a level is chosen', async () => {
+    for (const model of ['qwen3-32b', 'deepseek-v3.2', 'my-model']) {
+      const body = await bodySent('custom', undefined, model);
+      for (const field of ['reasoning_effort', 'thinking', 'enable_thinking', 'reasoning']) expect(body, `${model} ${field}`).not.toHaveProperty(field);
+    }
   });
 });
 

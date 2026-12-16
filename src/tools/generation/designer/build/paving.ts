@@ -10,19 +10,19 @@
  * Pavement is placed through `tryPlace` like everything else the pipeline puts down, so the rules
  * judge each cell and a refusal changes nothing.
  */
-import { isLaidLandmark, landmarkCells, templateLandmark } from '../../../../core/model/landmarks';
+import { isLaidLandmark, landmarkCells, templateLandmark } from '../../../../core/model/planet/landmarks';
 import { footprintCells } from '../../../../core/grid/footprint';
 import { components, floodFrom, stepDistance } from '../../../../core/grid/cell-sets';
 import { flatIndex } from '../../../../core/grid/rect';
 import { NEIGHBORS4 } from '../../../../core/grid/directions';
 import { type GridState, type MacroCoord } from '../../../../core/model/types';
-import { getCatalogItem } from '../../../../state/catalog';
-import { objectRect } from '../../../../state/object-geometry';
-import { entriesNear, getObjectIndex } from '../../../../state/object-index';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
+import { objectRect } from '../../../../state/objects/object-geometry';
+import { entriesNear, getObjectIndex } from '../../../../state/objects/object-index';
 import { tryPlace, type PlaceCtx } from '../../../placement/object';
 import type { AnchorLane } from '../places/anchors';
 import type { Scope } from '../../terrain-plan/scope';
-import { isCrossing } from '../../../../core/model/traits';
+import { isCrossing } from '../../../../core/model/catalog/traits';
 
 /** How far a course may run by default: the reach a bridge's bare bank is given to find the
  *  pavement it joins the network at. */

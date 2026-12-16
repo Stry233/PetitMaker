@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { TerrainType } from '../../core/model/types';
-import { getPlacedObjectSize } from '../../state/object-geometry';
-import { getCatalogItem } from '../../state/catalog';
-import { placementOverlapRule } from '../../rules/placement-overlap';
-import { traitPlacementRule } from '../../rules/placement';
+import { getPlacedObjectSize } from '../../state/objects/object-geometry';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { placementOverlapRule } from '../../rules/placement/placement-overlap';
+import { traitPlacementRule } from '../../rules/placement/placement';
 import { serialize } from '../../io/save/json-codec';
 import { deserialize } from '../_support/save-file';
 import { makeObject, makeState, placeCmd, setTerrain } from '../_support/map-state';

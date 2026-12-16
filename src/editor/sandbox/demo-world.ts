@@ -11,23 +11,21 @@ import {
 } from '../../core/model/types';
 import { type AutoEdgeCut } from '../../state/editing/vocabulary';
 import { type EditorEvents } from '../../state/editing/events';
-import { createGridState } from '../../core/model/template';
+import { createGridState } from '../../core/model/planet/template';
 import { cloneGridState } from '../../core/model/grid-model';
-import { annotationsOf, isEmptyNote, noteStepCell, type MapAnnotation, type MeasureNote } from '../../core/model/annotations';
-import { resizeMeasurementOn } from '../../core/model/annotation/dimensions';
-import { REFERENCE_CELL_PX } from '../../core/model/annotation/route-fit';
-import { flippedNotes, recordNotes, repointedMeasure, stepNotes, toolForDraft, type NoteLane } from '../../state/note-lane';
+import type { MapAnnotation } from '../../core/model/annotation/annotations';
+import { REFERENCE_CELL_PX } from '../../tools/pointer/annotate/facts';
+import { toolForDraft } from '../../state/editing/note-lane';
 import { ToolType } from '../../state/editing/vocabulary';
-import type { AnnotationEditVerbs } from '../../tools/pointer/annotate';
 import { noteTagLabel } from '../../view/shared/annotation/draw-options';
 import { getMapTemplate } from '../../config/maps';
 import type { CommandExecutor, Stroke } from '../../core/commands/command-executor';
 import { finishPaintStroke } from '../../tools/pointer/paint';
 import { peelCommand } from '../../tools/placement';
 import { CurveSessions } from '../../tools/pointer/paint';
-import { ToolManager, createToolHost, type EditorView, type ToolHost, type ToolOverlay } from '../../tools/pointer/runtime';
+import type { EditorView, ToolHost, ToolOverlay } from '../../tools/pointer/runtime';
 import { ObjectDragSession, showPlacementHover, type PlacementGhostPlan } from '../../tools/pointer/objects';
-import type { BlockRef } from '../../state/selection';
+import type { BlockRef } from '../../state/selection/selection';
 import { cellAtPoint } from '../../core/grid/pointer';
 import { EventBus } from '../../core/commands/event-bus';
 import { createDefaultRegistry } from '../../rules/index';
@@ -35,42 +33,42 @@ import {
   candidateObject, copyArrangement, deleteGroup, pasteArrangement, pasteAt, rotateGroup, rotateObject,
   type CopyResult, type PasteAim, type PasteDoor, type PasteOutcome, type PasteResult,
 } from '../../tools/objects';
-import type { Arrangement } from '../../state/clipboard';
-import { getCatalogItem } from '../../state/catalog';
+import { pasteOffered, type Arrangement } from '../../state/selection/clipboard';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import { applyMacro, detachedContext, paint, previewMacro, type MacroId, type MacroOpts } from '../../tools/macros';
 import type { EditContext } from '../../core/commands/edit-context';
 import { mapPoint, type MapPoint } from '../../core/grid/grids';
 import { PLACEMENT_GRID } from '../../core/game/profile';
 import type { CurveAnchor } from '../../core/base/spline';
-import { armingOf, type NoteDocument, type ToolArming } from '../../state/editing/arming';
+import { armingOf, type ToolArming } from '../../state/editing/arming';
 import { useEditorStore } from '../../state/store';
-import { regionOf, regionOnScreen, regionToolFields, type RegionOwner, type Regions } from '../../state/editing/region';
+import { regionOf, regionOnScreen, regionToolFields } from '../../state/editing/region';
 import type { TextKey, Translate } from '../../i18n/keys';
 import { generateTerrain } from '../../tools/generation';
 import { generateDesigned, type DesignedContext } from '../../tools/generation/designer';
 import type { GenerateConfig } from '../../tools/generation/recipe';
 import { createRegionBrush, type RegionBrush } from '../../tools/pointer/region';
-import type { HoldClock } from '../../tools/pointer/macros';
-import { DEFAULT_REGION_REQUEST, type RegionRequest, type RegionTool } from '../../state/editing/vocabulary';
+import type { RegionRequest, RegionTool } from '../../state/editing/vocabulary';
 import { cellSet } from '../../core/grid/grids';
 import { terrainCellsUnder } from '../../core/grid/footprint';
 import { TERRAIN_GRID } from '../../core/game/profile';
 import { reportRefusal } from '../../core/commands/refusal';
-import { pasteKeyAim, type GroupRotation } from '../../tools/objects';
+import { pasteKeyAim } from '../../tools/objects';
 import { copyOfSelection, deleteInSelection, turnSelection, type SelectionWorld } from '../operations/selection-verbs';
-import { resolvePointer, toolDeclares } from '../../tools/pointer/runtime';
 import { holdsSelection } from '../../state/editing/edit-mode';
-import { narrowToCatalog, sameRef, sameSelection, selectedObjectIds, standingRefs } from '../../state/selection';
+import { narrowToCatalog, sameRef, selectedObjectIds, standingRefs } from '../../state/selection/selection';
 import { leftBehindFields, rearmFields, selectionWrite, type ArmedFacts } from '../../state/editing/intent';
 import { regionCommitFields, regionSelectingFields, regionStepFields } from '../../state/slices/edit';
 import { selectionAside } from '../../state/slices/engine';
-import { REST_BLUEPRINT_UI, REST_STEP, armedUi, turnedUi, type BlueprintStep } from '../../state/slices/blueprint';
-import { layerNumbersDrawn } from '../../state/layer-utils';
-import { resolvePress, type PressFacts, type PressIntent, type PressPlan } from '../../view/interaction/press/press-plan';
+import { REST_BLUEPRINT_UI, armedUi, turnedUi } from '../../state/slices/blueprint';
+import { layerNumbersDrawn } from '../../state/map/layer-utils';
+import { resolvePress, type PressFacts, type PressIntent } from '../../view/interaction/press/press-plan';
 import { PRIMARY_BUTTON } from '../../view/interaction/press/pointer-buttons';
-import { groupHoverFrame, groupProbeOf, isDraggableObject, pointerTarget } from '../../view/interaction/selection-hover';
+import { groupHoverFrame } from '../../view/interaction/selection-hover';
+import { gatherPressFacts, probeGround, runIntent, type PressEffects, type PressReadings } from '../../view/interaction/pointer/press-runner';
+import { pointerTarget } from '../../view/interaction/press/pointer-target';
 import { macroRect, objectsInBand } from '../../view/interaction/marquee';
-import { paintSelection } from '../../view/shared/overlay/selection-paint';
+import { selectionMarks } from '../../state/selection/selection-marks';
 import { blueprintSkipNotices, copyNotices, groupDeleteNotices, pasteNotices, type CopyNotice } from '../../i18n/terms/copy-notices';
 import { placingFilledCap } from '../editing/object-shelf';
 import { BLUEPRINT_FRAME_REQUEST, layBlueprint, originAmong, saveBlueprintTo, selectionFrame } from '../editing/blueprint';
@@ -83,9 +81,12 @@ import {
 } from '../../tools/blueprint';
 import type { PlacementDrag } from '../../tools/pointer/blueprint';
 import { liveMembers, type PlacedGroup } from '../../core/model/placed-group';
-import { groupRefs, groupUnder, selectedGroup, selectedGroupFrame } from '../../state/placed-groups';
+import { groupRefs, selectedGroup, selectedGroupFrame } from '../../state/selection/placed-groups';
 import type { GhostBlock, GhostPrior } from '../../tools/pointer/runtime';
+import { ToolManager, createToolHost } from '../../tools/pointer/manager';
 import { rectContains, type Rect } from '../../core/grid/rect';
+import { WorldNotes } from './world-notes';
+import { StepClock, EMPTY_SESSION, type WorldDrag, type WorldSession, type SandboxNotice, type SandboxFeedback, type MapPress, type PressStep } from './world-session';
 
 /** Recipes a figure runs, built as the shelf builds them. */
 export { defaultConfig, type GenerateConfig, type MazeGates } from '../../tools/generation/recipe';
@@ -109,15 +110,7 @@ export function sandboxArming(): ToolArming {
   return armingOf(useEditorStore.getInitialState());
 }
 
-/** A drag the sandbox runs through the map's own drag session (`SandboxWorld.drag`). */
-interface WorldDrag {
-  begin(anchorId: string, at: MacroCoord, copy?: boolean): boolean;
-  /** Begins a move, or with `copy` a copy, of the placed blueprint the selection is, pressed at `at`
-   *  inside its frame. */
-  beginPlacement(at: MacroCoord, copy: boolean): boolean;
-  preview(at: MacroCoord): void;
-  commit(at: MacroCoord): void;
-}
+const SILENT_FEEDBACK: SandboxFeedback = { plop: noop, poof: noop, spin: noop, groupSpin: noop };
 
 export class SandboxWorld {
   readonly state: GridState;
@@ -163,6 +156,11 @@ export class SandboxWorld {
     this.executor = this.kit.executor;
     this.host = createToolHost(this.kit);
     this.session = { ...EMPTY_SESSION, gridState: this.state };
+    // A step of the notes' lane ends the open curve and arms the verb of the draft it restores.
+    this.notes = new WorldNotes(this.state, (draft) => {
+      this.curve.end();
+      if (draft) this.arming = { ...this.arming, annotationTool: toolForDraft(draft, this.arming.annotationTool) };
+    });
     // The map's history carries the selection as the store's executor does (`slices/engine.ts`).
     this.executor.attachAside(selectionAside(
       () => this.session.selection, (refs) => this.restoreSelection(refs), () => holdsSelection(this.arming.tool),
@@ -193,7 +191,7 @@ export class SandboxWorld {
       // The latch counts as the held command, as `state/keymap/held.ts` reads it.
       modifiers: { get constrain() { return held.constrain; }, get multiSelect() { return held.multiSelect || world.multiSelectLatched; } },
       curve: this.curve,
-      annotationEdit: this.noteEdits,
+      annotationEdit: this.notes.edits,
       tagLabel: noteTagLabel(this.state),
       holdClock: this.clock,
       dealSeed: () => this.dealt.shift() ?? null,
@@ -207,7 +205,7 @@ export class SandboxWorld {
   /** The arming the tools read, carrying the visitor's auto-trim setting the pictured chip shows. */
   private armed(): ToolArming {
     if (this.arming.autoEdgeCut !== this.autoTrim) this.arming = { ...this.arming, autoEdgeCut: this.autoTrim };
-    if (this.arming.notes !== this.noteDoc) this.arming = { ...this.arming, notes: this.noteDoc };
+    if (this.arming.notes !== this.notes.doc) this.arming = { ...this.arming, notes: this.notes.doc };
     return this.arming;
   }
 
@@ -348,8 +346,8 @@ export class SandboxWorld {
   undo(): boolean {
     if (this.selecting) return this.undoRegion();
     if (this.pressAt) { this.pressAt = null; this.tools.handlePointerCancel(); }
-    if (this.arming.tool === ToolType.Annotate && this.stepNotes('undo')) return true;
-    return this.executor.undo() || this.stepNotes('undo');
+    if (this.arming.tool === ToolType.Annotate && this.notes.step('undo')) return true;
+    return this.executor.undo() || this.notes.step('undo');
   }
   redo(): void { this.executor.redo(); }
 
@@ -498,7 +496,7 @@ export class SandboxWorld {
   /** The selection card's details stand open, as a press on its name opens them. */
   cardDetails = false;
 
-  /** The store's view the group readers ask (`state/placed-groups.ts`). */
+  /** The store's view the group readers ask (`state/selection/placed-groups.ts`). */
   private groupView() {
     return { gridState: this.state, selection: this.selection, editMode: { mode: this.blueprintMode ? 'blueprint' as const : null } };
   }
@@ -633,118 +631,25 @@ export class SandboxWorld {
     return generateTerrain({ state: this.state, execute: (cmd) => this.execute(cmd), reg: this.kit.registry }, config);
   }
 
+  /* ── Plan notes: the notes tool's host channels over this world's notes (`world-notes.ts`) ── */
+
+  private readonly notes: WorldNotes;
+
   /** Append a plan note the way the annotations slice does: the slice's own state ctor, one push. */
-  addNote(note: MapAnnotation): void {
-    annotationsOf(this.state).items.push(note);
-    this.notesChanged();
-  }
-
-  /* ── Plan notes: the notes tool's host channels over this world's notes ─────────────────── */
-
-  /** The selection, the draft and the lane epoch the notes tool reads (`ToolArming.notes`); a new
-   *  object on every change, as the store's state is. */
-  private noteDoc: NoteDocument = { selection: [], draft: null, historyEpoch: 0, discardPending: false };
-  private noteLane: NoteLane = { undo: [], redo: [] };
-  private readonly noteWatchers = new Set<() => void>();
-  /** A measurement end held by its handle: the note as the grab began, and whether a move landed. */
-  private measureGrab: { original: MeasureNote; endpoint: 0 | 1; began: boolean } | null = null;
-
+  addNote(note: MapAnnotation): void { this.notes.add(note); }
   /** The note the notes tool is drawing, as both views draw it. */
-  get annotationDraft(): MapAnnotation | null { return this.noteDoc.draft; }
+  get annotationDraft(): MapAnnotation | null { return this.notes.draft; }
   /** The selected notes' ids, in the order they were picked. */
-  get annotationSelection(): readonly string[] { return this.noteDoc.selection; }
-
+  get annotationSelection(): readonly string[] { return this.notes.selection; }
   /** Hear every change to the notes, the draft or the selection; returns the unsubscribe. */
-  watchNotes(listener: () => void): () => void {
-    this.noteWatchers.add(listener);
-    return () => this.noteWatchers.delete(listener);
-  }
-
+  watchNotes(listener: () => void): () => void { return this.notes.watch(listener); }
   /** Done on the notes bar: the standing draft becomes a note, selected. False when nothing commits. */
-  doneNotes(): boolean {
-    return this.noteEdits.commitDraft();
-  }
-
+  doneNotes(): boolean { return this.notes.done(); }
   /** Flip on the note card: the measurements among `ids` draw their numbers on the other side. */
-  flipNotes(ids: readonly string[]): void {
-    const flipped = flippedNotes(annotationsOf(this.state), ids);
-    if (!flipped) return;
-    this.noteEdits.begin();
-    this.noteEdits.apply((d) => { d.items = flipped; });
-  }
-
+  flipNotes(ids: readonly string[]): void { this.notes.flip(ids); }
   /** Drag end `endpoint` of the selected measurement `id` to map point `p`, as its endpoint handle
-   *  does: the step cell under the point, kept on the map, the first move that lands opening the
-   *  lane entry the rest join. `release` lets the handle go. */
-  dragMeasureEnd(id: string, endpoint: 0 | 1, p: MacroCoord, release = false): void {
-    const note = annotationsOf(this.state).items.find((n) => n.id === id);
-    if (this.measureGrab?.original.id !== id || this.measureGrab.endpoint !== endpoint) {
-      this.measureGrab = note?.kind === 'measure' ? { original: note, endpoint, began: false } : null;
-    }
-    const grab = this.measureGrab;
-    if (grab && this.noteDoc.selection.includes(id)) {
-      const points = resizeMeasurementOn(this.state.template, grab.original.points, endpoint, noteStepCell(p));
-      const moved = repointedMeasure(annotationsOf(this.state), id, points);
-      if (moved) {
-        if (!grab.began) this.noteEdits.begin();
-        grab.began = true;
-        this.noteEdits.apply((d) => { d.items = d.items.map((n) => (n.id === id ? moved : n)); });
-      }
-    }
-    if (release) this.measureGrab = null;
-  }
-
-  /** The annotations slice's verbs (`tool-wiring.ts:annotationEdit`) over this world's notes. */
-  private readonly noteEdits: AnnotationEditVerbs = {
-    begin: () => {
-      this.noteLane = recordNotes(this.noteLane, annotationsOf(this.state), this.noteDoc.draft);
-    },
-    apply: (fn) => {
-      fn(annotationsOf(this.state));
-      this.notesChanged();
-    },
-    add: (a) => {
-      this.noteEdits.begin();
-      this.noteEdits.apply((d) => { d.items.push(a); });
-    },
-    remove: (id) => {
-      this.noteEdits.begin();
-      this.noteEdits.apply((d) => { d.items = d.items.filter((n) => n.id !== id); });
-      this.setNoteDoc({ selection: this.noteDoc.selection.filter((i) => i !== id) });
-    },
-    select: (ids) => { this.setNoteDoc({ selection: ids }); },
-    setDraft: (a) => { this.setNoteDoc({ draft: a }); },
-    commitDraft: () => {
-      const d = this.noteDoc.draft;
-      if (!d) return false;
-      if (isEmptyNote(d)) { this.setNoteDoc({ draft: null, historyEpoch: this.noteDoc.historyEpoch + 1 }); return false; }
-      this.noteEdits.begin();
-      annotationsOf(this.state).items.push(d);
-      this.setNoteDoc({ draft: null, selection: [d.id] });
-      return true;
-    },
-  };
-
-  /** One step of the notes' lane, as the slice's undo and redo take it: the selection dropped, the
-   *  draft restored with its verb armed, and the tool's gestures invalidated. */
-  private stepNotes(dir: 'undo' | 'redo'): boolean {
-    const step = stepNotes(this.noteLane, annotationsOf(this.state), this.noteDoc.draft, dir);
-    if (!step) return false;
-    this.curve.end();
-    this.noteLane = step.lane;
-    if (step.draft) this.arming = { ...this.arming, annotationTool: toolForDraft(step.draft, this.arming.annotationTool) };
-    this.setNoteDoc({ selection: [], draft: step.draft, historyEpoch: this.noteDoc.historyEpoch + 1 });
-    return true;
-  }
-
-  private setNoteDoc(patch: Partial<NoteDocument>): void {
-    this.noteDoc = { ...this.noteDoc, ...patch };
-    this.notesChanged();
-  }
-
-  private notesChanged(): void {
-    for (const listener of this.noteWatchers) listener();
-  }
+   *  does; `release` lets the handle go. */
+  dragMeasureEnd(id: string, endpoint: 0 | 1, p: MacroCoord, release = false): void { this.notes.dragMeasureEnd(id, endpoint, p, release); }
 
   /* ── Region selection and the held-press clock ─────────────────────────────────────────────── */
 
@@ -864,8 +769,8 @@ export class SandboxWorld {
    * A figure's press on the map runs the editor's own press rule (`press-plan.ts:resolvePress`)
    * over facts gathered as `press-facts.ts:pressFactsAt` gathers them, and this world carries out
    * its intents as the pointer machine does: the selection writes, the band, the drag session, the
-   * long-press menu and the tool stroke. The selection is painted by the live painter
-   * (`selection-paint.ts:paintSelection`) on this world's overlay; the copy, paste and delete verbs
+   * long-press menu and the tool stroke. The selection's marks are the live derivation's
+   * (`state/selection/selection-marks.ts:selectionMarks`), set on this world's overlay; the copy, paste and delete verbs
    * report the notices the live verbs toast. */
 
   /** The editor's selection and region state as the store holds it, written only through the
@@ -1114,92 +1019,73 @@ export class SandboxWorld {
     return menu;
   }
 
-  /** The press facts at `p`, gathered as the live press gathers them from the store and the tool. */
-  private pressFacts(p: MacroCoord, touch: boolean): PressFacts {
-    const point = mapPoint(p);
-    const macro = cellAtPoint(point, PLACEMENT_GRID);
-    const target = pointerTarget(this.state, point);
-    const { hit, terrain, pick } = target;
-    const placed = selectedGroupFrame(this.groupView());
-    const under = groupUnder(this.groupView(), groupProbeOf(target, macro));
+  /** What a press reads of this world's session (`press-runner.ts:PressReadings`): a figure's press
+   *  meets no region brush, pan key or move latch, its map is never only looked at, and it stands in
+   *  no planet editor or hand repair, the sessions that withhold a paste. */
+  private pressReadings(): PressReadings {
     const arming = this.armed();
-    const declared = toolDeclares(arming.tool);
-    const tool = this.tools.getActiveTool();
-    const ctx = { ...this.tools.getContext() };
-    const toolCoord = resolvePointer(this.toolView, tool, ctx, p.x, p.y).cell;
     return {
-      button: PRIMARY_BUTTON,
-      inPlacement: !!placed && rectContains(placed, macro.x, macro.y),
-      group: under ? { refs: under.refs, selected: sameSelection(this.selection, under.refs) } : null,
-      inputMode: touch ? 'touch' : 'pc',
-      selectMode: declared.selectMode(arming),
-      brush: declared.brush,
-      armedPlacement: arming.armedItem,
-      copyHeld: this.clipboard !== null,
-      selection: this.selection,
+      arming,
+      groups: this.groupView(),
+      copyHeld: pasteOffered({ planetSession: null, repairSession: null, clipboard: this.clipboard }),
       selectingRegion: false,
       panDragHeld: false,
       multiSelectHeld: this.held.multiSelect || this.multiSelectLatched,
       moveLatched: false,
-      macro,
-      terrain,
-      pick,
-      hit: hit ? { id: hit.id, draggable: isDraggableObject(hit), locked: !!hit.locked } : null,
-      placementAllowed: !tool.canActAt || tool.canActAt(toolCoord, ctx),
-      toolGrabs: tool.grabAt?.(macro, ctx) ?? false,
-      toolSelects: tool.selects?.(ctx) ?? false,
-      toolSelectHit: tool.selectHit ? tool.selectHit(macro, ctx) : null,
-      pendingGesture: tool.hasPending?.(ctx) ?? false,
-      clickOnlyStroke: !!tool.clickOnly?.(macro, ctx),
-      armedStrokes: !!tool.strokes?.(ctx),
-      lookOnly: false,
+      lookOnly: false, walks: false, takesPointer: false,
     };
   }
 
-  /** Carries out `intents` of `press` at `p` as the pointer machine does; `tap` names a tap's arms,
-   *  whose tool stroke is one press and release there. */
+  /** The press facts at `p`, gathered by the live press's own gatherer over this world. */
+  private pressFacts(p: MacroCoord, touch: boolean): PressFacts {
+    const probe = probeGround({ map: this.state, view: this.toolView, tools: this.tools }, p.x, p.y);
+    return gatherPressFacts(PRIMARY_BUTTON, touch ? 'touch' : 'pc', this.pressReadings(), probe);
+  }
+
+  /** Where this world lands a plan's effects (`press-runner.ts:PressEffects`). A figure tells it of
+   *  each step of a press, so a tap's arms run once the tap is known and a drag begins as its arm
+   *  runs. The camera is the figure's own, and no region brush or pending tool gesture stands in a
+   *  figure. */
+  private readonly pressEffects: PressEffects<PressStep> = {
+    beginMapPress: noop,
+    panCamera: noop, zoomIn: noop, takePointer: noop, aimTeleport: noop, paintRegion: noop, cancelPending: noop,
+    strokeTool: ({ press, at, tap }) => {
+      if (tap) this.click(at);
+      else { press.tool = true; this.pointerDown(at); }
+    },
+    previewPlacement: ({ press, at }) => { press.previewing = true; this.pointerMove(at); },
+    select: (blocks, pick) => { this.writeSelection([...blocks], { pick }); },
+    pickCell: (cell) => { this.pickCell(cell); },
+    toggle: (block) => { this.toggleSelection(block); },
+    deselectOnTap: () => { this.clearSelection(); },
+    collapseOnTap: (_step, id) => { this.writeSelection([{ kind: 'object', id }]); },
+    toggleOnTap: (_step, block) => { this.toggleSelection(block); },
+    dragSelection: ({ press }, anchorId, copy) => {
+      const drag = this.drag(
+        () => this.selectedIds(),
+        (ids) => this.writeSelection(ids.map((id) => ({ kind: 'object', id }) as const), { record: false }),
+        (id) => this.feedback.plop(id),
+      );
+      if (drag.begin(anchorId, press.at, copy)) press.drag = drag;
+    },
+    dragPlacement: ({ press }, copy) => {
+      const drag = this.drag(() => this.selectedIds(), noop, (id) => this.feedback.plop(id));
+      if (drag.beginPlacement(press.at, copy)) press.drag = drag;
+    },
+    bandSelect: ({ press }, from) => { press.band = from; },
+    openMenu: ({ press }, block) => { this.menu = { block, at: press.at }; },
+  };
+
+  /** Carries out `intents` of `press` at `p` through the live press's runner; `tap` names a tap's
+   *  arms, whose tool stroke is one press and release there. */
   private runIntents(press: MapPress, intents: readonly PressIntent[], p: MacroCoord, tap = false): void {
-    for (const intent of intents) {
-      switch (intent.kind) {
-        case 'tool-stroke':
-          if (tap) this.click(p);
-          else { press.tool = true; this.pointerDown(p); }
-          break;
-        case 'select': this.writeSelection([intent.block], { pick: intent.pick }); break;
-        case 'select-group': this.writeSelection([...intent.blocks]); break;
-        case 'pick-cell': this.pickCell(intent.cell); break;
-        case 'toggle-select':
-        case 'toggle-on-release': {
-          const block = intent.block;
-          const has = this.selection.some((r) => sameRef(r, block));
-          this.writeSelection(has ? this.selection.filter((r) => !sameRef(r, block)) : [...this.selection, block]);
-          break;
-        }
-        case 'deselect': this.writeSelection([]); break;
-        case 'collapse-select': this.writeSelection([{ kind: 'object', id: intent.id }]); break;
-        case 'move-selection':
-        case 'copy-selection': {
-          const drag = this.drag(
-            () => this.selectedIds(),
-            (ids) => this.writeSelection(ids.map((id) => ({ kind: 'object', id }) as const), { record: false }),
-            (id) => this.feedback.plop(id),
-          );
-          if (drag.begin(intent.anchorId, press.at, intent.kind === 'copy-selection')) press.drag = drag;
-          break;
-        }
-        case 'move-placement':
-        case 'copy-placement': {
-          const drag = this.drag(() => this.selectedIds(), noop, (id) => this.feedback.plop(id));
-          if (drag.beginPlacement(press.at, intent.kind === 'copy-placement')) press.drag = drag;
-          break;
-        }
-        case 'band-select': press.band = intent.from; break;
-        case 'context-menu': this.menu = { block: intent.block, at: press.at }; break;
-        case 'preview-placement': press.previewing = true; this.pointerMove(p); break;
-        // The camera is the figure's own; no region brush or pending tool gesture stands in a figure.
-        case 'pan-camera': case 'zoom-in': case 'cancel-pending': case 'paint-region': break;
-      }
-    }
+    for (const intent of intents) runIntent(this.pressEffects, intent, { press, at: p, tap });
+  }
+
+  /** `block` taken out of the selection where it stands in it, added where it does not. */
+  private toggleSelection(block: BlockRef): void {
+    const has = this.selection.some((r) => sameRef(r, block));
+    this.writeSelection(has ? this.selection.filter((r) => !sameRef(r, block)) : [...this.selection, block]);
   }
 
   /** A selection write, as the store takes it (`editing/intent.ts:selectionWrite`): a brush is put
@@ -1261,11 +1147,11 @@ export class SandboxWorld {
     for (const listener of [...this.selectionWatchers]) listener(cause);
   }
 
-  /** The ring the live selection view sync paints for this selection. */
+  /** The marks the live selection view sync sets for this selection. */
   private paintSelection(): void {
-    paintSelection(this.overlay, this.state, this.selection, layerNumbersDrawn(useEditorStore.getInitialState()), {
-      picked: this.pickedCell, outline: selectedGroupFrame(this.groupView()),
-    });
+    this.overlay.setSelectionMarks(selectionMarks(this.state, this.selection, {
+      showNumbers: layerNumbersDrawn(useEditorStore.getInitialState()), picked: this.pickedCell, frame: selectedGroupFrame(this.groupView()),
+    }));
   }
 
   /** The editor's own reactions to a map change: the ring follows moved geometry, and an item placed
@@ -1276,91 +1162,3 @@ export class SandboxWorld {
     this.tellSelection(cause);
   }
 }
-
-/** A clock that runs only when told: each repeat fires once per period passed, in time order. */
-class StepClock implements HoldClock {
-  private now = 0;
-  private readonly repeats = new Set<{ due: number; ms: number; tick: () => void }>();
-
-  every(ms: number, tick: () => void): () => void {
-    const repeat = { due: this.now + ms, ms, tick };
-    this.repeats.add(repeat);
-    return () => { this.repeats.delete(repeat); };
-  }
-
-  advance(ms: number): void {
-    const end = this.now + Math.max(0, ms);
-    for (;;) {
-      let next: { due: number; ms: number; tick: () => void } | null = null;
-      for (const r of this.repeats) if (r.due <= end && (!next || r.due < next.due)) next = r;
-      if (!next) break;
-      this.now = next.due;
-      next.due += next.ms;
-      next.tick();
-    }
-    this.now = end;
-  }
-
-}
-
-/** The store's selection, region and step fields a world holds, as the store's field functions read them. */
-interface WorldSession {
-  readonly selection: BlockRef[];
-  readonly pickedCell: MacroCoord | null;
-  readonly multiSelectLatched: boolean;
-  readonly moveLatched: boolean;
-  readonly gridState: GridState | null;
-  readonly layerVisibility: Record<number, boolean>;
-  readonly selectingRegion: boolean;
-  readonly regionSelectionOwner: RegionOwner | null;
-  readonly regions: Regions;
-  readonly regionUndoLane: MacroCoord[][];
-  readonly regionRedoLane: MacroCoord[][];
-  readonly regionTool: RegionTool;
-  readonly regionBrushShape?: Exclude<RegionTool, 'erase'>;
-  readonly regionRequest: RegionRequest;
-  readonly blueprintStep: BlueprintStep;
-}
-
-/** A session as a fresh editor holds it, on no map yet. */
-const EMPTY_SESSION: WorldSession = {
-  selection: [], pickedCell: null, multiSelectLatched: false, moveLatched: false,
-  gridState: null, layerVisibility: {}, selectingRegion: false, regionSelectionOwner: null, regions: {},
-  regionUndoLane: [], regionRedoLane: [], regionTool: 'free', regionRequest: DEFAULT_REGION_REQUEST, blueprintStep: REST_STEP,
-};
-
-/** A notice a selection verb said, by key, in the live toast's tone. */
-export interface SandboxNotice {
-  key: TextKey;
-  params?: Record<string, string | number>;
-  tone: 'info' | 'warning';
-}
-
-/** The object layer's feedback a world's verbs play: a Help figure's view supplies it. */
-interface SandboxFeedback {
-  plop(id: string): void;
-  poof(id: string): void;
-  spin(id: string, fromDeg: number, toDeg: number): void;
-  groupSpin(turn: GroupRotation): void;
-}
-
-const SILENT_FEEDBACK: SandboxFeedback = { plop: noop, poof: noop, spin: noop, groupSpin: noop };
-
-/** One press of the map in progress: its plan and what its arms have started. */
-interface MapPress {
-  at: MacroCoord;
-  touch: boolean;
-  plan: PressPlan;
-  /** The press has travelled, so its drag arms ran. */
-  dragged: boolean;
-  /** A waiting press's hold ran out, so its hold arms ran and its release is spent. */
-  held: boolean;
-  /** The band's first cell, while the press draws one. */
-  band: MacroCoord | null;
-  drag: WorldDrag | null;
-  /** The press is a stroke of the tool. */
-  tool: boolean;
-  /** The press carries the armed item's preview, dropping it on release. */
-  previewing: boolean;
-}
-/* ── end of the map's press ─────────────────────────────────────────────────────────────────── */

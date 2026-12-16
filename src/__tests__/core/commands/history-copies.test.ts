@@ -1,16 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { CommandType, type Corners, type PlacedObject, type TrimCornersCommand } from '../../../core/model/types';
-import { RuleRegistry } from '../../../rules/registry';
-import { encodeHistory } from '../../../io/save/history-codec';
+import { encodeHistory } from '../../../io/save/sections/history-codec';
 import { makeState } from '../../_support/map-state';
 import { createExecutor } from '../../../state/executor';
+import { repairsOnly } from '../../_support/kernel';
 
 const HALF: Corners = ['fan', 'square', 'square', 'square'];
 const MORE: Corners = ['fan', 'fan', 'square', 'square'];
 
 function setup() {
   const state = makeState(10, 10);
-  const ex = createExecutor(state, new RuleRegistry());
+  const ex = createExecutor(state, repairsOnly());
   return { state, ex };
 }
 const road = (id = 'road', x = 4): PlacedObject => ({ id, catalogId: 'path-overgrown-dirt', position: { x, y: 4 }, rotation: 0, elevation: 0 });

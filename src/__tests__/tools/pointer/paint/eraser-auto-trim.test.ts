@@ -5,7 +5,7 @@ import { classifyRoadKind } from '../../../../core/domain/edge-cut/road-cut-stat
 import { TerrainType, type GridState } from '../../../../core/model/types';
 import { type AutoEdgeCut, type EraserShape } from '../../../../state/editing/vocabulary';
 import { createDefaultRegistry } from '../../../../rules';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 import { EraserTool } from '../../../../tools/pointer/paint/eraser';
 import { placeTileCell } from '../../../../tools/pointer/paint/tile-coating';
 import { __resetCurveSession, getCurveSession } from '../../../_support/curve-session';

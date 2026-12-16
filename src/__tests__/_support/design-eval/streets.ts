@@ -5,10 +5,10 @@
  * neighbours).
  */
 import { type GridState } from '../../../core/model/types';
-import { getCatalogItem } from '../../../state/catalog';
-import { objectRect } from '../../../state/object-geometry';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { objectRect } from '../../../state/objects/object-geometry';
 import { ARRIVAL_DECOR, ARRIVAL_REACH } from '../../../tools/generation/designer/streets/settle';
-import { isBridge, isRamp } from '../../../core/model/traits';
+import { isBridge, isRamp } from '../../../core/model/catalog/traits';
 import { cellCentre } from '../../../core/grid/grid-convert';
 import { eachTerminus, readMap, type MapMasks } from '../../../tools/reading';
 

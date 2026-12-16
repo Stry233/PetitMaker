@@ -69,6 +69,9 @@ export interface RegionRequest {
    *  limit at creation as `minSide` is: the rect and circle drags stop growing at it, so a larger
    *  figure cannot be drawn. */
   maxSide?: number;
+  /** Whether a rectangle grows outward to whole load regions while it is drawn, so the frame shows
+   *  the range it stands for; the share range asks it. */
+  snapToRegions?: boolean;
   /** Whether the region's dimension guides measure the whole object-grid cells inside it, the unit
    *  a consumer that captures objects counts in, rather than the cells drawn. */
   wholeCells?: boolean;

@@ -17,16 +17,16 @@ import { INK, INSET, MUTED, PLATE, TRACK } from '../../design/tokens';
 import { cursors, font, type PwStyle } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
 import { FIELD_INPUT_CLASS, FIELD_WRAP_CLASS } from '../../design/focus-source';
-import { ActionButton } from '../../primitives/ActionButton';
-import { useNameReveal } from '../../primitives/use-name-reveal';
+import { ActionButton } from '../../primitives/controls/ActionButton';
+import { useNameReveal } from '../../primitives/callout/use-name-reveal';
 import { cssMotion, framerMotion } from '../../design/motion';
 import { visualRect } from '../../design/visual-rect';
-import { useObservedSize } from '../../primitives/use-observed-size';
+import { useObservedSize } from '../../primitives/render/use-observed-size';
 import { ExpandedField, type SeatRect } from './ExpandedField';
 import { useComposition } from './use-composition';
 import { FIELD_LINE, FIELD_MAX_LINES, FIELD_RADIUS, SEAT, SEAT_STYLE, WELL_LEAD_IN, WELL_PAD } from './metrics';
 import type { I18nKey } from '../../../i18n/keys';
-import { useEffectEvent } from '../../primitives/use-effect-event';
+import { useEffectEvent } from '../../primitives/render/use-effect-event';
 
 /** Placeholder key for each routing mode, kept as literals for the i18n drift check. */
 const PLACEHOLDER_KEY: Record<ComposerRoute, I18nKey> = {
@@ -109,8 +109,8 @@ const GHOST_STYLE: CSSProperties = {
   color: MUTED,
 };
 
-/** The caveat is the field's caption: a note, as far under it as a cell's aside stands from its block. */
-const CAVEAT_STYLE: CSSProperties = { ...text.note, margin: '8px 4px 0', textAlign: 'center' };
+/** The caveat is the caption of the field, or of the row that stands in its place: a note, as far under it as a cell's aside stands from its block. */
+export const CAVEAT_STYLE: CSSProperties = { ...text.note, margin: '8px 4px 0', textAlign: 'center' };
 
 /** Send stands in ink once there are words to send. */
 const SEND_STYLE: CSSProperties = { ...SEAT_STYLE, position: 'relative', background: INK, color: PLATE };

@@ -3,9 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { GridState } from '../../../../core/model/types';
 import { angleKey, createStillShelf, type StillShelfState } from '../../../../view/map3d/capture/stills';
-import type { CameraAngle } from '../../../../state/view-camera';
+import type { CameraAngle } from '../../../../state/display/view-camera';
 import { CARD_3D_CELL_ASPECT } from '../../../../io/export/facts';
-import { useSettledValue } from '../../../primitives/use-settled-value';
+import { useSettledValue } from '../../../primitives/motion/use-settled-value';
 
 const THUMB_PX = 220;
 // A capture waits out the shots strip's resize (`export.shot.resize`): building the scene mid-flight

@@ -4,16 +4,16 @@ import { stubFacts } from '../../../_support/tool-facts';
 import { createScriptedAdapter, type ScriptedTurn } from '../../../_support/agent/scripted-adapter';
 import type { Adapter } from '../../../../agent/core/adapter';
 import { syncStageCheckpoints } from '../../../../agent/core/loop/calls';
-import { answerGate } from '../../../../agent/core/loop/gates';
-import { landedWriteCount, planProgress, turnCount } from '../../../../agent/core/loop/governor';
-import { isJobActive, jobUndoFloor, planOwed, restApproved } from '../../../../agent/core/loop/job-reads';
+import { answerGate } from '../../../../agent/core/loop/input/gates';
+import { landedWriteCount, planProgress, turnCount } from '../../../../agent/core/loop/job/governor';
+import { isJobActive, jobUndoFloor, planOwed, restApproved } from '../../../../agent/core/loop/job/job-reads';
 import { takeBackStanding } from '../../../../agent/core/view/job-readings';
-import { stallReading } from '../../../../agent/core/loop/stream-idle';
+import { stallReading } from '../../../../agent/core/loop/stream/stream-idle';
 import { append, createLog, eventsOf } from '../../../../agent/core/log';
 import { runJob, type LoopDeps } from '../../../../agent/core/loop/loop';
 import { deriveView } from '../../../../agent/core/view/project-view';
-import { deriveHold, derivePhase } from '../../../../agent/core/view/view-phase';
-import { composerRoute } from '../../../../agent/core/loop/composer-routing';
+import { deriveHold, derivePhase } from '../../../../agent/core/phase/phase-fold';
+import { composerRoute } from '../../../../agent/core/loop/input/composer-routing';
 
 function deps(adapter: Adapter, maxTurns: number): LoopDeps {
   return {

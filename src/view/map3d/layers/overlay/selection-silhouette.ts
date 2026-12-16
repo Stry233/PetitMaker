@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { GlQuality } from '../../../../platform/device/device-quality';
 import type { GridState } from '../../../../core/model/types';
-import { bodyFloorY, flatBodyTriangles } from '../../geometry/object-marks';
+import { bodyFloorY, flatBodyTriangles } from '../../geometry/objects/object-marks';
 import { bodyPose, objectBody } from '../body-outlines';
-import type { JoinsRead } from '../../geometry/object-meshes';
+import type { JoinsRead } from '../../geometry/objects/object-meshes';
 
 /** World units an outline may lie behind the scene and still show: the ground just in front of a
  *  body's foot covers the outer half of its line otherwise. */

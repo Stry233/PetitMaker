@@ -4,14 +4,14 @@ import { getCell } from '../../../core/model/grid-model';
 import { NEIGHBORS4 } from '../../../core/grid/directions';
 import { isBuildableZone } from '../../../core/game/zones';
 import { TerrainType, type CatalogItem, type MacroCoord, type PlacedObject } from '../../../core/model/types';
-import { crossingRunsAlongX, objectRect } from '../../../state/object-geometry';
+import { crossingRunsAlongX, objectRect } from '../../../state/objects/object-geometry';
 import { rampOrientation } from '../../../core/domain/terrain/ramp-span';
 import type { PlacementAnalysis } from '../../placement/analysis';
 import { probePlacement, type PlaceCtx } from '../../placement/object';
 import { portalAdjacency, type Portal } from './portals';
 import { TUNING } from './tuning';
 import { crossingPool } from '../../placement/crossings';
-import { findTrait, isBridge, isRamp, spanFootprintLength } from '../../../core/model/traits';
+import { findTrait, isBridge, isRamp, spanFootprintLength } from '../../../core/model/catalog/traits';
 
 type CrossingContext = Pick<PlaceCtx, 'state' | 'registry'>;
 

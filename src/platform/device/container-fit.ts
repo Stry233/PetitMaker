@@ -1,13 +1,13 @@
 /**
  * The Lite page fit: the page, body portals included, inside the container's safe areas and visual
- * viewport, or inside the room the container reports while it holds the screen mode the host bridge
- * asks for (`host/host-bridge.ts:watchHostScreen`).
+ * viewport, or inside the room the container reports through the host bridge
+ * (`host/host-bridge.ts:watchHostScreen`).
  */
 import { fitPage, safeAreaInsets } from './safe-area';
 import { watchHostScreen, type HostScreenSpace } from '../host/host-bridge';
 import { raisesKeyboard } from '../input/text-entry';
 
-/** Fits the page now and whenever the container's viewport or screen mode changes; a refit that
+/** Fits the page now and whenever the container's viewport or reported room changes; a refit that
  *  changes the page's size reaches readers through `viewport-space.ts:subscribeViewportSize`. */
 export function fitToContainer(): void {
   const insets = safeAreaInsets();
@@ -32,7 +32,7 @@ export function fitToContainer(): void {
   const refit = (): void => { update(); };
   window.visualViewport?.addEventListener('resize', refit);
   window.visualViewport?.addEventListener('scroll', refit);
-  // Where the host has a screen mode, its room replaces the window's once a state shows the mode, and
-  // gives way to the window's again whenever none does.
+  // Where the host reports a room, it replaces the window's while reported, and gives way to the window's
+  // again whenever the host reports none.
   watchHostScreen?.((space) => { host = space; refit(); });
 }

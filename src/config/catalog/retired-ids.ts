@@ -2,7 +2,7 @@
  * Retired catalog ids, and the item a file carrying one now loads as.
  *
  * Every reader of a stored object maps the id after admission's structural checks and before the
- * unknown-id guard: `io/save/admission.ts` (map files, share codes, autosaves and undo history),
+ * unknown-id guard: `io/save/admission/admission.ts` (map files, share codes, autosaves and undo history),
  * `io/blueprint/codec.ts` and `io/clipboard/payload.ts`. Each still reads the footprint the file
  * recorded under the retired id, so a replacement of another size stands where the object stood.
  *

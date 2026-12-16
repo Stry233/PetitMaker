@@ -3,14 +3,15 @@
  * loop asks for this when a job tries to close, so "filled" is not taken for "finished".
  */
 import { footprintCells, terrainCellsUnder } from '../../../core/grid/footprint';
+import { components } from '../../../core/grid/cell-sets';
 import { cellKey, parseCellKey, regionBounds } from '../../../core/grid/rect';
 import { DIR_OFFSETS, ROTATION_FACING } from '../../../core/grid/directions';
 import { rampOrientation } from '../../../core/domain/terrain/ramp-span';
-import { isCoatingItem, isCrossing, isPlantRole, isRamp, isSurfacePrint, joinsSameItem } from '../../../core/model/traits';
+import { isCoatingItem, isCrossing, isPlantRole, isRamp, isSurfacePrint, joinsSameItem } from '../../../core/model/catalog/traits';
 import { TerrainType, type GridState, type MacroCoord, type PlacedObject } from '../../../core/model/types';
-import { getCatalogItem, itemRole } from '../../../state/catalog';
-import { doorOf, doorwayCells, getPlacedObjectSize, hasGate, objectRect } from '../../../state/object-geometry';
-import { getObjectIndex } from '../../../state/object-index';
+import { getCatalogItem, itemRole } from '../../../state/catalog/catalog';
+import { doorOf, doorwayCells, getPlacedObjectSize, hasGate, objectRect } from '../../../state/objects/object-geometry';
+import { getObjectIndex } from '../../../state/objects/object-index';
 import { objectCellsOver } from '../cells';
 import { groundUnder, hasFront } from './serialize';
 
@@ -162,28 +163,16 @@ function symmetryFindings(state: GridState, box: AuditBox): string[] {
   return out;
 }
 
-/** Connected groups of the terrain cells in the box that `is` accepts, by the four sides. */
+/** Connected groups of the terrain cells in the box that `is` accepts, by the four sides, in reading order of each group's first cell. */
 function terrainGroups(box: AuditBox, is: (x: number, y: number) => boolean): MacroCoord[][] {
-  const seen = new Set<string>();
-  const groups: MacroCoord[][] = [];
+  // A box's terrain cells reach one past its object cells to the right and below.
+  const W = box.x2 - box.x1 + 2, H = box.y2 - box.y1 + 2;
+  const cells = new Set<number>();
   for (let y = box.y1; y <= box.y2 + 1; y++) {
-    for (let x = box.x1; x <= box.x2 + 1; x++) {
-      if (seen.has(key(x, y)) || !is(x, y)) continue;
-      const group: MacroCoord[] = [], queue: MacroCoord[] = [{ x, y }];
-      seen.add(key(x, y));
-      while (queue.length > 0) {
-        const c = queue.pop()!;
-        group.push(c);
-        for (const s of STEPS) {
-          const nx = c.x + s.x, ny = c.y + s.y;
-          if (nx < box.x1 || nx > box.x2 + 1 || ny < box.y1 || ny > box.y2 + 1 || seen.has(key(nx, ny)) || !is(nx, ny)) continue;
-          seen.add(key(nx, ny));
-          queue.push({ x: nx, y: ny });
-        }
-      }
-      groups.push(group);
-    }
+    for (let x = box.x1; x <= box.x2 + 1; x++) if (is(x, y)) cells.add((y - box.y1) * W + (x - box.x1));
   }
+  const groups: MacroCoord[][] = [];
+  for (const [i, group] of components(cells, W, H)) (groups[group] ??= []).push({ x: box.x1 + (i % W), y: box.y1 + ((i / W) | 0) });
   return groups;
 }
 

@@ -17,7 +17,7 @@
  * seam through it.
  */
 export { buildColumns, paintLayer, planToCommands, raiseBottomUp, type RaiseTarget } from './commit';
-export { carriedCut, carriedMass } from './carried';
+export { carriedMass, layCarriedCuts, type CarriedCell } from './carried';
 export { repairPlan } from './repair';
 export { readRegionBase, regionUnbuilt, repairRegionSeam } from './seam';
 export type { MapWriter, TerrainPlan } from './types';

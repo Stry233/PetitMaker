@@ -8,7 +8,7 @@ import { sameTerrain } from '../../core/model/grid-model';
 import type { Command, MacroCoord, PlacedObject, ValidationError } from '../../core/model/types';
 import type { CommandExecutor, Stroke } from '../../core/commands/command-executor';
 import type { HistoryEntry } from '../../core/commands/command-apply';
-import { getPlacedObjectSize } from '../../state/object-geometry';
+import { getPlacedObjectSize } from '../../state/objects/object-geometry';
 import { footprintCells } from '../../core/grid/footprint';
 import { cellsBounds, regionBounds, cellKey } from '../../core/grid/rect';
 import { ProvSource, type SourceContext } from '../../core/provenance/types';

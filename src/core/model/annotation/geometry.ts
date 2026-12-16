@@ -2,7 +2,7 @@
 import type { MacroCoord } from '../types';
 import { splineSamples, type CurveAnchor } from '../../base/spline';
 import { cellKey as key, rectContains } from '../../grid/rect';
-import { zoneCellAt, zoneCellCentre, zoneCellSet, zoneGrid, type MapAnnotation, type ZoneGridId } from '../annotations';
+import { zoneCellAt, zoneCellCentre, zoneCellSet, zoneGrid, type MapAnnotation, type ZoneGridId } from './annotations';
 import { gridSize } from '../../grid/grid-convert';
 import { PLACEMENT_GRID } from '../../game/profile';
 
@@ -219,4 +219,23 @@ export function annotationsInRect(
     return routeSamples(n.points, 8).some(([sx, sy]) => rectContains(rect, sx, sy));
   };
   return items.filter(caught).map((n) => n.id);
+}
+
+/** The annotations lying wholly inside a rectangle: a zone's every cell, a text note's anchor, a
+ *  measurement's two ends and a route's whole sampled curve. */
+export function annotationsWithinRect(
+  rect: { x: number; y: number; w: number; h: number },
+  items: readonly MapAnnotation[],
+): string[] {
+  const inside = (x: number, y: number): boolean => x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
+  const within = (n: MapAnnotation): boolean => {
+    if (n.kind === 'zone') {
+      const size = gridSize(zoneGrid(n));
+      return n.cells.every((c) => inside(c.x * size, c.y * size) && inside((c.x + 1) * size, (c.y + 1) * size));
+    }
+    if (n.kind === 'chip') return rectContains(rect, n.x, n.y);
+    if (n.kind === 'measure') return n.points.every((p) => inside(p.x, p.y));
+    return routeSamples(n.points, 8).every(([sx, sy]) => inside(sx, sy));
+  };
+  return items.filter(within).map((n) => n.id);
 }

@@ -1,14 +1,14 @@
 import { ANCHOR_LANDMARK, LANDMARKS, PLANET_PROFILE, landmarkSpec, type LandmarkSpec } from '../../core/game/profile';
-import { planetLandmarkObject } from '../../core/model/landmarks';
+import { planetLandmarkObject } from '../../core/model/planet/landmarks';
 import { getRotatedSize } from '../../core/grid/footprint';
-import { cropPlanet, type PlanetCut } from '../../core/model/planet';
-import { isTrustedPlanet, validatePlanetTemplate } from '../../core/model/planet-validate';
+import { cropPlanet, type PlanetCut } from '../../core/model/planet/planet';
+import { isTrustedPlanet, validatePlanetTemplate } from '../../core/model/planet/planet-validate';
 import { rectsOverlap } from '../../core/grid/rect';
 import { type PlacedObject, type Rotation } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
 import type { GroundReading } from './ground/classify';
 import { GRASS, SAND } from './ground/color';
-import { ScanError } from './errors';
+import { ScanError } from './model/errors';
 import type { LandmarkDetection } from './ground/landmark';
 
 /** The template zone of a ground reading's kind. */

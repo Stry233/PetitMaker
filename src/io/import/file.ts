@@ -1,24 +1,26 @@
 /** Shared JSON, PetitGlyph and map-link import path. Inspection decodes without replacing the live map; callers present the returned outcomes.
  *  A share image whose code holds blueprints yields them unstored, for the library's import to file. */
-import { isOwnImageExport } from '../export/own-image-receipts';
-import { parseSave } from '../save/parse';
-import type { CompatibilityReport } from '../../core/model/compatibility';
+import { isOwnImageExport } from '../storage/own-image-receipts';
+import { parseSave, type ParsedSave } from '../save/parse';
+import type { CompatibilityReport } from '../../state/session/compatibility';
 import type { LandmarkClearance } from '../../tools/repair';
-import { loadParsedSave } from './open-save';
-import { ImportError, type ImportErrorCode, type ImportWarning } from '../save/import-error';
-import { MAX_IMPORT_BYTES } from '../save/limits';
+import { loadParsedSave, type LoadedSave } from '../save/open-save';
+import { ImportError, type ImportErrorCode } from '../save/admission/import-error';
+import type { ImportWarning } from '../save/import-warning';
+import { MAX_IMPORT_BYTES } from '../save/admission/limits';
 import { classifyImport, type ClassifiedImport } from './kind';
-import { verifyIntegrity } from '../save/manifest';
+import { verifyIntegrity, type FileIntegrity } from '../save/records/manifest';
 import { applyOptionalSections, type SectionRestoreDeps } from './sections-restore';
 import { importFromPayload, importFromRaster } from '../share';
 import { decodeMapLinkCode } from '../share/link';
 import { readRasterImage } from './raster';
-import { readBlob } from './read-blob';
+import { readBlob } from '../save/admission/read-blob';
+import { readTerrainSheet, terrainSheetMap } from './terrain-sheet';
 import { adoptInstalledPlanet } from '../storage/planet-library';
 import type { GridState, MapNotes } from '../../core/model/types';
 import type { BlueprintFile } from '../blueprint/codec';
 
-export type { ImportWarning } from '../save/import-error';
+export type { ImportWarning } from '../save/import-warning';
 
 /** The warning a load's landmark clearance reports, or none when it took nothing off. */
 function clearanceWarnings(cleared: LandmarkClearance): ImportWarning[] {
@@ -28,7 +30,7 @@ function clearanceWarnings(cleared: LandmarkClearance): ImportWarning[] {
 /** A decoded file, not yet installed: what the confirmation shows before the map is replaced. */
 export interface ImportPreview {
   /** Selects the warning order in the import UI; a link reads as a picture's code does. */
-  source: 'json' | 'raster' | 'link';
+  source: 'json' | 'raster' | 'link' | 'sheet';
   state: GridState;
   notes?: MapNotes;
   warnings: ImportWarning[];
@@ -91,6 +93,15 @@ function parseJson(text: string): unknown {
   }
 }
 
+/** A map save's text read as every import of one reads it: parsed and migrated once, its integrity code checked, the
+ *  map decoded and cleared under its landmarks. Throws `ImportError`. */
+export function readMapSave(text: string): { parsed: ParsedSave; integrity: FileIntegrity; loaded: LoadedSave } {
+  const parsed = parseSave(parseJson(text));
+  // Modified exports remain importable with a warning; files without a checksum stay silent.
+  const integrity = verifyIntegrity(parsed.raw);
+  return { parsed, integrity, loaded: loadParsedSave(parsed) };
+}
+
 /** Decodes without installing. What the file is comes from `classifyImportFile`'s own decision,
  *  `classified` where the caller already made it; an input the readers refuse returns a failure
  *  outcome, and anything else they throw is logged. */
@@ -102,10 +113,7 @@ export async function inspectImportFile(file: File | Blob, name: string, classif
     if (source === 'map-save') {
       reader = 'json';
       const text = read ?? await readBlob(file, 'text');
-      const parsed = parseSave(parseJson(text));
-      // Modified exports remain importable with a warning; files without a checksum stay silent.
-      const integrity = verifyIntegrity(parsed.raw);
-      const { state, cleared, historyHolds } = loadParsedSave(parsed);
+      const { parsed, integrity, loaded: { state, cleared, historyHolds } } = readMapSave(text);
       return readyImport('json', state, [], (deps) => {
         const sections = applyOptionalSections(parsed.file, deps.getSectionDeps(), historyHolds);
         const warnings: ImportWarning[] = sections.dropped.map((section) => ({ kind: 'dropped-section' as const, section }));
@@ -113,6 +121,13 @@ export async function inspectImportFile(file: File | Blob, name: string, classif
         if (integrity === 'modified') warnings.push({ kind: 'modified-after-export' });
         return warnings;
       }, cleared.report);
+    }
+
+    if (source === 'map-sheet') {
+      reader = 'sheet';
+      const { state, cleared } = terrainSheetMap(readTerrainSheet(new Uint8Array(await readBlob(file, 'bytes'))));
+      const warnings = clearanceWarnings(cleared);
+      return readyImport('sheet', state, warnings, () => warnings, cleared.report);
     }
 
     if (source !== 'map-image') return { status: 'unsupported' };

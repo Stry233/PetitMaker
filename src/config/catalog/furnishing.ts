@@ -6,7 +6,7 @@
  *
  * Generation draws a set's series from this list in this order, so a row is only ever appended.
  */
-import type { FurnishingPart } from '../../core/model/furnishing';
+import type { FurnishingPart } from '../../core/model/catalog/furnishing';
 
 /** Whether each part's model has a front: a seat's open side, a cabinet's doors. */
 export const FURNISHING_FRONTS: Readonly<Record<FurnishingPart, boolean>> = {

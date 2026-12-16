@@ -20,7 +20,7 @@ vi.mock('../../../platform/build/edition', async (importOriginal) => ({
   SUPPORTS_TYPED_AUTHOR: false,
 }));
 vi.mock('../../../platform/host/host-bridge', () => import('../../../platform/host/host-bridge-bilibili'));
-vi.mock('../../../pipelines/moderation/text/reviewer', () => import('../../../pipelines/moderation/text/reviewer-lite'));
+vi.mock('../../../pipelines/moderation/text/run/reviewer', () => import('../../../pipelines/moderation/text/run/reviewer-lite'));
 vi.mock('../../../editor/review/edition-review', () => import('../../../editor/review/edition-review-bilibili'));
 
 const editor = blueprintEditor();

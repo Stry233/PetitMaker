@@ -4,58 +4,67 @@
  * notes and the legend), drives a render-on-demand loop (renders only while something moves or
  * the controls settle), and disposes everything on teardown.
  */
-import { addProximityFade } from '../draw/proximity-fade';
+import { addProximityFade, createProximityFade } from '../draw/proximity-fade';
 import { LiteFrameBudget } from './lite-frame-budget';
 import { viewportRect } from '../../../platform/device/viewport-space';
 import { IS_LITE } from '../../../platform/build/edition';
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { GridState, PlacedObject } from '../../../core/model/types';
+import type { GridState } from '../../../core/model/types';
 import { watchContextLoss } from '../../shared/gl/context-loss';
 import { glQuality, canIncreaseRenderScale, type GlQuality } from '../../../platform/device/device-quality';
 import { resolveHistoryFlash } from '../../shared/overlay/error-flash';
 import { hideLoupe, loupeFramePainted, releaseLoupeSource, showLoupe, type LoupeSource } from '../../shared/overlay/loupe';
-import { dirtyChunksFor } from '../geometry/chunk-dirty';
-import { bodyRoute } from '../geometry/object-meshes';
-import { visibilityView } from '../geometry/visibility-view';
-import { pickSurface, surfaceHeightAt } from '../geometry/pick';
-import type { GroupRotation } from '../../../tools/objects';
+import { waterInLine } from '../geometry/terrain/chunk-dirty';
+import { dirtyChunksFor } from '../../shared/terrain/chunk-dirty';
+import { visibilityView } from '../geometry/terrain/visibility-view';
+import { pickSurface, surfaceHeightAt } from '../geometry/terrain/pick';
 import { isMotionReduced } from '../../../platform/channels/motion-state';
 import { OverlayLayer3D } from '../layers/overlay-layer';
-import { AnnotationLayer3D, type AnnotationLayer3DOpts } from '../layers/annotation-layer';
-import type { AnnotationsState } from '../../../core/model/annotations';
+import type { AnnotationLayer3DOpts } from '../layers/annotation-layer';
+import type { AnnotationsState } from '../../../core/model/annotation/annotations';
 import { Projection3D } from '../camera/projection';
 import { screenRay } from '../camera/screen-ray';
-import type { ActiveView, GhostPrior, ScreenBox, ViewCamera } from '../../../tools/pointer/runtime';
+import type { ActiveView, GhostPrior, ScreenBox, ViewCamera, GroupRotation } from '../../../tools/pointer/runtime';
 import { scratchWithTerrain } from '../../../core/model/grid-model';
-import { cellsAffectedByLayerToggle, hiddenSetFrom } from '../../shared/terrain/layer-visibility';
+import { cellsAffectedByLayerToggle, changedLayers, hiddenSetFrom } from '../../shared/terrain/layer-visibility';
 import type { PassiveOverlays, ViewSettingsTarget } from '../../shared/viewport/view-settings';
 import type { EventBus } from '../../../core/commands/event-bus';
 import type { EditorEvents } from '../../../state/editing/events';
 import { leaseModelCaches } from '../models/cache-lease';
 import { loadMapModels } from '../models/registry';
-import type { CameraAngle } from '../../../state/view-camera';
-import { fenceJoins, joinPreviewOf, type JoinPreview } from '../../../state/fence-joins';
-import type { SeenView } from '../camera/camera-pose';
+import type { CameraAngle, SeenView } from '../../../state/display/view-camera';
+import { fenceJoins } from '../../../state/objects/fence-joins';
 import { islandBounds } from '../camera/controls';
 import { SceneCamera, maxHeight } from '../camera/scene-camera';
+import { SceneViews } from '../camera/scene-views';
+import type { SceneView } from '../../../state/display/scene-view';
+import { SceneWalk } from './scene-walk';
+import { SceneCapture } from './scene-capture';
+import { SceneNotes } from './scene-notes';
+import { ObjectPreviews } from './object-previews';
+import { anchorMiddle } from '../geometry/walk/walk-world';
 import { layerToY, mapCenterOffset } from '../geometry/coords';
 import { alignGridUniforms, createGridUniforms } from '../draw/grid-drape';
 import { GridShift } from '../../shared/grid/grid-shift';
 import { LabelLayer3D } from '../layers/label-layer';
 import { ObjectLayer3D } from '../layers/object-layer';
 import { ObjectMotion } from '../layers/object-motion';
-import { StagedArrival, arrivalSteps } from '../../shared/motion/staged-arrival';
-import { STAGED_CAUSE } from '../../../core/commands/events';
+import { StagedArrival, arrivalSteps, stagedWithoutTerrain } from '../../shared/motion/staged-arrival';
 import { RoadSurfaces3D } from '../layers/road-surfaces';
 import { TerrainLayer3D } from '../layers/terrain-layer';
 import { WaterfallArrows } from '../layers/waterfall-arrows';
 import { HORIZON, addLights, setupShadows, skyBackground } from './environment';
 import { Presenter } from './presenter';
 import { DirtyFlags, FrameLoop, MOVE_WINDOW_FRAMES, listenAll } from '../../shared/viewport/frame-loop';
-import { TERRAIN_GRID } from '../../../core/game/profile';
+import { ELEVATION_MAX, TERRAIN_GRID } from '../../../core/game/profile';
+import { tallestModel } from '../models/build-model';
 import { cellsOn } from '../../../core/grid/grid-convert';
 import { cellSet } from '../../../core/grid/grids';
+
+/** World units the ceiling keeps over the tallest thing: overlay marks, labels, a body without a
+ *  model carried over the highest ground and a landing object's overshoot. */
+const CEILING_ROOM = 3;
 
 export class MapRenderer3D implements ViewSettingsTarget {
   // three numbers objects and materials as they are created, and equal-depth draws break their ties
@@ -65,12 +74,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
   private scene = new THREE.Scene();
   private releaseModelCaches = leaseModelCaches();
   private arrows = new WaterfallArrows();
-  /** The plan-notes layer's own group; asks arrive through `setAnnotations` and re-drape with the
-   *  terrain flush, since its heights are baked into its vertices. */
-  private annotationLayer = new AnnotationLayer3D();
-  private pendingAnnotations: { data: AnnotationsState | null; opts: AnnotationLayer3DOpts } | null = null;
-  /** The remeshed chunks the notes have not re-draped over yet, or 'all' for a whole rebuild. */
-  private annotationsTerrainDirty: Set<string> | 'all' | null = null;
+  /** The plan notes: asks arrive through `setAnnotations` and re-drape with the terrain flush. */
+  private readonly notes = new SceneNotes({ state: () => this.meshState(), requestRender: () => this.requestRender() });
   private presenter: Presenter;
   /** The presenter's renderer and the camera's own handles, read by the capture and model rigs. */
   private renderer: THREE.WebGLRenderer;
@@ -78,6 +83,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
    *  needs pixels asks for a frame and reads it in the task that drew it. */
   private readonly loupeSource: LoupeSource;
   private cam: SceneCamera;
+  /** The pictures taken of this scene's frame. */
+  private readonly shots: SceneCapture;
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls;
   private disposables: { dispose(): void }[] = [];
@@ -92,6 +99,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
   private roads!: RoadSurfaces3D;
   private instances: ObjectLayer3D;
   private motion: ObjectMotion;
+  /** What the tool overlay shows of objects away from where the map holds them. */
+  private readonly previews: ObjectPreviews;
   private legend: LabelLayer3D;
   private hiddenLayers: ReadonlySet<number> = new Set();
   /** Object edits arrived while the scene was paused: the deltas were skipped, so the instanced
@@ -100,6 +109,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
   /** Work that landed at once and is still arriving on screen. */
   private readonly arrival = new StagedArrival();
   private viewCache: GridState | null = null;
+  /** The live map's highest ground in world units, or null once an edit may have moved it. */
+  private groundTop: number | null = null;
   /** The map with a turning placement's cells as they stood before it, while the turn plays. */
   private turnHold: GridState | null = null;
   private overlayLayer: OverlayLayer3D | null = null;
@@ -123,12 +134,25 @@ export class MapRenderer3D implements ViewSettingsTarget {
     () => this.cam.tickInertia(),
     () => { if (!this.cam.introActive) return false; this.cam.animateIntro(); return true; },
     () => { if (!this.cam.camTween) return false; this.cam.animateCamTween(); return true; },
+    (now) => (this.viewsMoved = this.sceneViews?.tick(now) ?? false),
     () => this.overlayLayer?.tick() ?? false,
     () => this.motion.tickPlops(),
     () => this.motion.tickSpins(),
     () => this.motion.tickGroupArc(),
     () => this.stepGridShift(),
   ]);
+  /** The photo, play and build views, which own the camera while one is on, and the walking
+   *  world they read. */
+  private sceneViews: SceneViews | null = null;
+  private sceneLens = 1;
+  private viewsMoved = false;
+  private readonly walk = new SceneWalk({
+    state: () => this.meshState(), drawn: (id) => this.instances.drawn(id), boundingBox: (id) => this.instances.boundingBox(id),
+  });
+  /** How this scene's objects give way near the camera, which its views set. */
+  private readonly fade = createProximityFade();
+  /** Called with the lens a wheel or a pinch set in the photo view. */
+  onSceneLens: ((lens: number) => void) | null = null;
   private running = true;
   private raf = 0;
   private busDetach: (() => void) | null = null;
@@ -138,7 +162,6 @@ export class MapRenderer3D implements ViewSettingsTarget {
   private frameBudget = new LiteFrameBudget();
   private resolutionLimited = false;
   private previousFrameContinuous = false;
-  private movePreviewIds = new Set<string>();
   private boxWatch: ResizeObserver | null = null;
   private disposed = false;
   onPerformanceLimit: (() => void) | null = null;
@@ -182,7 +205,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
   }
 
   /** `bus` makes this a view on the editor: it tells camera moves there, and mirrors the map's edits
-   *  unless `still` (a stand-in, `state/map-stand-in.ts`, whose map the edits are not). */
+   *  unless `still` (a stand-in, `state/map/map-stand-in.ts`, whose map the edits are not). */
   constructor(private container: HTMLElement, private liveState: GridState, bus?: EventBus<EditorEvents>, opts?: { still?: boolean }) {
     const w = container.clientWidth || 1, h = container.clientHeight || 1;
     // On a software rasterizer (glQuality 'lite') every pixel is CPU work, which shadow maps and the
@@ -212,6 +235,11 @@ export class MapRenderer3D implements ViewSettingsTarget {
     });
     this.camera = this.cam.camera;
     this.controls = this.cam.controls;
+    this.shots = new SceneCapture({
+      canvas: this.renderer.domElement,
+      drawNow: () => { this.arrival.land(); this.renderFrame(); },
+      camera: this.cam,
+    });
 
     this.sun = addLights(this.scene);
     // Lambert = clean, vibrant diffuse (no PBR roughness desaturation); flat-shaded
@@ -219,14 +247,15 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.sharedMat = new THREE.MeshLambertMaterial({ flatShading: true, side: THREE.DoubleSide });
     // Bespoke models bake their own (multi-)colours into vertex colours.
     this.modelMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
-    addProximityFade(this.sharedMat);
-    addProximityFade(this.modelMat);
+    addProximityFade(this.sharedMat, this.fade);
+    addProximityFade(this.modelMat, this.fade);
     this.disposables.push(this.sharedMat, this.modelMat);
     this.instances = new ObjectLayer3D({
       scene: this.scene, sharedMat: this.sharedMat, modelMat: this.modelMat,
       state: () => this.liveState, hiddenLayers: () => this.hiddenLayers, quality: this.modelQuality,
       running: () => this.running, requestRender: this.requestRender,
       modelsArrived: () => {
+        this.walk.stale();
         this.recastShadows();
         this.objectDirty.mark('chrome');
         this.requestRender();
@@ -237,11 +266,16 @@ export class MapRenderer3D implements ViewSettingsTarget {
       recastShadows: () => this.recastShadows(),
       rebuildRoads: (offsets) => this.roads.rebuild(offsets),
     });
+    this.previews = new ObjectPreviews({
+      state: () => this.liveState, instances: this.instances, motion: this.motion,
+      rebuildRoads: (state) => this.roads.rebuild(undefined, state),
+      changed: () => { this.recastShadows(); this.requestRender(); },
+    });
     this.legend = new LabelLayer3D(this.scene);
 
     this.buildTerrain(this.liveState);
     this.scene.add(this.arrows.group);
-    this.scene.add(this.annotationLayer.group);
+    this.scene.add(this.notes.group);
     this.arrows.flush(this.meshState(), this.hiddenLayers);
     if (bus) this.bus = bus;
     if (bus && !opts?.still) {
@@ -249,9 +283,11 @@ export class MapRenderer3D implements ViewSettingsTarget {
       // exposed faces and backing change too); the render loop remeshes them.
       const showCells = (data: EditorEvents['cells-changed'], staged: boolean) => {
         this.viewCache = null;
+        this.groundTop = null;
+        this.walk.stale();
         const { width, height } = this.liveState.template;
         const terrainCells = cellsOn(data.cells, TERRAIN_GRID);
-        for (const k of dirtyChunksFor(terrainCells, width, height)) this.terrain.dirty.add(k);
+        for (const k of dirtyChunksFor([...terrainCells, ...waterInLine(this.liveState, terrainCells)], width, height)) this.terrain.dirty.add(k);
         this.arrows.cellsChanged(terrainCells, this.liveState);
         // The buildable drape is baked at each cell's surface height, so terrain moving under a
         // painted region leaves it describing ground that is gone — a generation's old elevations,
@@ -262,12 +298,12 @@ export class MapRenderer3D implements ViewSettingsTarget {
       };
       // A paused scene shows nothing, so nothing of it arrives in stages.
       const onCells = (data: EditorEvents['cells-changed']) => {
-        // A staged change that moved no terrain shows nothing here, so it takes no turn.
-        const still = data.cause === STAGED_CAUSE && cellsOn(data.cells, TERRAIN_GRID).length === 0;
+        const still = stagedWithoutTerrain(data.cause, cellsOn(data.cells, TERRAIN_GRID));
         if (this.running && !still) this.arrival.show(data.cause, (staged) => showCells(data, staged));
         else { if (!still) this.arrival.land(); showCells(data, false); }
       };
       const onObjects = (data: EditorEvents['objects-changed']) => {
+        this.walk.stale();
         // A paused scene (the 2D view standing over this one) mirrors nothing per object: a road
         // fill is thousands of these events, and instancing them into meshes nobody can see costs
         // more than rebuilding the whole set from the live map once on resume.
@@ -279,6 +315,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
         }
         for (const step of arrivalSteps(data)) {
           this.arrival.show(step.cause, (staged) => {
+            this.walk.stale();
             const roads = this.instances.applyChange(step);
             if (roads) this.objectDirty.mark('roads');
             if (step.added?.length) this.objectDirty.mark('icons');
@@ -345,50 +382,41 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.gridUniforms.uGridPixelRatio.value = this.presenter.gridPixelRatio();
     this.flushTerrainDirty();
     this.objectDirty.flush();
-    this.flushAnnotations();
+    this.notes.flush();
     this.overlayLayer?.flush();
+    this.cam.fitNear(this.ceiling());
     this.overlayLayer?.renderPasses(this.renderer, this.presenter.frameSize());
     this.presenter.present(this.scene, this.camera);
     loupeFramePainted(this.loupeSource);
     this.frames.painted();
   }
 
-  /** Render the current framing and return it as a PNG data URL. The synchronous
-   *  render immediately before the read is what keeps the canvas readable
-   *  (the drawing buffer is not preserved across frames — see the presenter's
-   *  renderer options). Used by the in-view screenshot button. */
-  captureImage(): string {
-    this.arrival.land();
-    this.renderFrame();
-    return this.renderer.domElement.toDataURL('image/png');
+  /** The world height nothing this scene draws stands above: the highest object drawn so far, or a
+   *  carried model as tall as any built, standing on the map's highest ground. */
+  private ceiling(): number {
+    // Terrain held as it stood before a placement may be higher than the map's own.
+    if (this.turnHold) return Math.max(this.instances.top(), layerToY(ELEVATION_MAX) + tallestModel()) + CEILING_ROOM;
+    this.groundTop ??= layerToY(maxHeight(this.liveState));
+    return Math.max(this.instances.top(), this.groundTop + tallestModel()) + CEILING_ROOM;
   }
 
-  /** Capture the current framing cropped to a centred rect of `aspect` (width/
-   *  height) — the largest that fits the canvas. The export re-renders each shot
-   *  at CARD_3D_CELL_ASPECT with this same camera + vertical FOV, so that still is
-   *  exactly this crop (full height, centre width for a wide view). Used by the
-   *  edit-mode download so the PNG matches the viewfinder and the exported shot. */
+  /** The current framing as a PNG data URL, for the in-view screenshot button. */
+  captureImage(): string {
+    return this.shots.image();
+  }
+
+  /** The current framing cropped to a centred rect of `aspect` (width over height), so the
+   *  edit-mode download matches the viewfinder and the exported shot. */
   captureFramed(aspect: number): string {
-    this.arrival.land();
-    this.renderFrame();
-    const src = this.renderer.domElement;
-    const sw = src.width, sh = src.height;
-    let cw = sw, ch = sh;
-    if (sw / sh > aspect) cw = Math.max(1, Math.round(sh * aspect)); // wider than aspect → crop width
-    else ch = Math.max(1, Math.round(sw / aspect));                  // taller → crop height
-    const c = document.createElement('canvas');
-    c.width = cw; c.height = ch;
-    c.getContext('2d')!.drawImage(src, Math.round((sw - cw) / 2), Math.round((sh - ch) / 2), cw, ch, 0, 0, cw, ch);
-    return c.toDataURL('image/png');
+    return this.shots.framed(aspect);
   }
 
   /** Poses the camera at `angle` and captures it: the export's several stills from one scene. */
   captureFromAngle(angle: CameraAngle): string {
-    this.applyCameraAngle(angle);
-    return this.captureImage();
+    return this.shots.fromAngle(angle);
   }
 
-  /** What this view shows inside the client box `box` (`stills.ts:SeenView`); null before its canvas is laid out. */
+  /** What this view shows inside the client box `box` (`state/display/view-camera.ts:SeenView`); null before its canvas is laid out. */
   seenIn(box: ScreenBox): SeenView | null {
     const rect = viewportRect(this.renderer.domElement);
     if (rect.width <= 0 || rect.height <= 0) return null;
@@ -400,8 +428,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
 
   /** Captures exactly the part of a view `seen` holds (`seenIn`), from this scene of the same map. */
   captureSeen(seen: SeenView): string {
-    const undo = this.cam.showSeen(seen);
-    try { return this.captureImage(); } finally { undo(); }
+    return this.shots.seen(seen);
   }
 
   /** Takes `other`'s camera exactly: a scene of the same template drawn in its place keeps the view. */
@@ -417,6 +444,45 @@ export class MapRenderer3D implements ViewSettingsTarget {
   /** Pose the camera at a CameraAngle without capturing (`SceneCamera.applyCameraAngle`). */
   applyCameraAngle(angle: CameraAngle): void {
     this.cam.applyCameraAngle(angle);
+  }
+
+  /** Shows the map in `view`: the free view, or the photo, play or build view (`camera/scene-views.ts`). */
+  setSceneView(view: SceneView): void {
+    if (view !== 'free') this.sceneViews ??= this.buildSceneViews();
+    this.sceneViews?.setView(view);
+  }
+
+  /** The photo view's lens, from half to double. */
+  setSceneLens(lens: number): void {
+    this.sceneLens = lens;
+    this.sceneViews?.setLens(lens);
+  }
+
+  /** The photo, play and build views, built the first time the scene leaves the free view: a scene
+   *  that never does (a preview, a still) carries none of their marks. */
+  private buildSceneViews(): SceneViews {
+    const { width, height } = this.liveState.template;
+    const half = mapCenterOffset(width, height);
+    const views = new SceneViews({
+      camera: this.camera, controls: this.controls, scene: this.scene, dom: this.renderer.domElement, fade: this.fade,
+      world: () => this.walk.world(),
+      largeBoxes: () => this.walk.largeBoxes(),
+      pickGround: (o, d) => pickSurface(this.meshState(), { x: o.x, y: o.y, z: o.z }, { x: d.x, y: d.y, z: d.z })?.point ?? null,
+      highestGround: () => { this.groundTop ??= layerToY(maxHeight(this.liveState)); return this.groundTop; },
+      halfExtent: () => ({ x: half.x, z: half.z }),
+      viewHeight: () => this.container.clientHeight,
+      requestRender: this.requestRender,
+      settleFree: () => { this.cam.landIntro(); this.cam.camTween = null; this.cam.cancelGlides(); },
+      freeFramed: () => this.cam.restsFramed(),
+      freeMoved: () => this.cam.leftFraming(),
+      anchorPlace: () => anchorMiddle(this.meshState()),
+      framedBearing: () => this.cam.framedBearing(),
+      recastShadows: () => this.recastShadows(),
+      lensChanged: (lens) => this.onSceneLens?.(lens),
+    });
+    views.setLens(this.sceneLens);
+    this.cam.sceneViews = views;
+    return views;
   }
 
   /** The current camera framing as a CameraAngle (`SceneCamera.getCurrentAngle`). */
@@ -436,10 +502,15 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.raf = 0;
     if (!this.running || this.contextLost) return;
     if (!this.frames.advance(now)) return;
-    this.cam.keepAboveGround();
-    const follow = this.cam.followControls();
-    if (follow?.more) this.frames.keepOpen(MOVE_WINDOW_FRAMES);
-    if (follow?.moving) this.emitViewportChanged();
+    if (this.sceneViews?.owns()) {
+      // The scene views pose the camera themselves; the orbit controls rest until the free view is back.
+      if (this.viewsMoved) this.emitViewportChanged();
+    } else {
+      this.cam.keepAboveGround();
+      const follow = this.cam.followControls();
+      if (follow?.more) this.frames.keepOpen(MOVE_WINDOW_FRAMES);
+      if (follow?.moving) this.emitViewportChanged();
+    }
     // The frame budget runs in every Lite build; only its increases depend on the picture profile.
     const started = IS_LITE ? performance.now() : 0;
     this.renderFrame();
@@ -501,7 +572,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     const held = scratchWithTerrain(this.liveState, prior);
     const { width, height } = this.liveState.template;
     const remesh = (): void => {
-      for (const k of dirtyChunksFor(prior, width, height)) this.terrain.dirty.add(k);
+      for (const k of dirtyChunksFor([...prior, ...waterInLine(this.liveState, prior)], width, height)) this.terrain.dirty.add(k);
       this.arrows.cellsChanged(prior, this.liveState);
       this.requestRender();
     };
@@ -516,12 +587,11 @@ export class MapRenderer3D implements ViewSettingsTarget {
    *  trimmed-road mesh. */
   setLayerVisibility(visibility: Readonly<Record<number, boolean>>): void {
     const hidden = hiddenSetFrom(visibility);
-    const changed: number[] = [];
-    for (const l of hidden) if (!this.hiddenLayers.has(l)) changed.push(l);
-    for (const l of this.hiddenLayers) if (!hidden.has(l)) changed.push(l);
+    const changed = changedLayers(this.hiddenLayers, hidden);
     if (changed.length === 0) return;
     this.hiddenLayers = new Set(hidden);
     this.viewCache = null;
+    this.walk.stale();
     const { width, height } = this.liveState.template;
     for (const k of dirtyChunksFor(cellsAffectedByLayerToggle(this.liveState, changed), width, height)) {
       this.terrain.dirty.add(k);
@@ -538,25 +608,14 @@ export class MapRenderer3D implements ViewSettingsTarget {
   /** The plan-notes layer as the store holds it; the scene re-drapes the same ask itself when the
    *  ground moves. */
   setAnnotations(data: AnnotationsState | null, opts: AnnotationLayer3DOpts): void {
-    this.pendingAnnotations = { data, opts };
-    this.requestRender();
-  }
-
-  private flushAnnotations(): void {
-    const pending = this.pendingAnnotations;
-    this.pendingAnnotations = null;
-    const dirty = this.annotationsTerrainDirty;
-    if (pending) this.annotationLayer.update(this.meshState(), pending.data, pending.opts, dirty ?? undefined);
-    else if (dirty) this.annotationLayer.refresh(this.meshState(), dirty === 'all' ? undefined : dirty);
-    this.annotationsTerrainDirty = null;
+    this.notes.ask(data, opts);
   }
 
   /** Re-rasterise the note labels — for when the app's own fonts finish loading after the first
    *  bake, which would otherwise leave fallback-face lettering standing for the session. */
   rebakeAnnotationText(): void {
-    this.annotationLayer.dropBakes();
+    this.notes.rebake();
     this.overlayLayer?.rebakeNoteText();
-    this.annotationsTerrainDirty = 'all';
     this.requestRender();
   }
 
@@ -597,10 +656,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     // worth of the same map. Coalesced with it too: a generation fires thousands of cells-changed.
     if (this.buildableDirty) { this.buildableDirty = false; this.overlayLayer?.refreshBuildable(); }
     this.overlayLayer?.groundMoved(remeshed);
-    if (this.annotationsTerrainDirty !== 'all') {
-      this.annotationsTerrainDirty ??= new Set();
-      for (const key of remeshed) this.annotationsTerrainDirty.add(key);
-    }
+    this.notes.groundMoved(remeshed);
     this.recastShadows();
   }
 
@@ -644,38 +700,6 @@ export class MapRenderer3D implements ViewSettingsTarget {
     return best.id;
   }
 
-  /** Preview matrices never replace map objects; the fences the move touches show the shapes it
-   *  would give them until the preview ends, while its drop would be accepted (`valid`). */
-  private previewObjectMove(destinations: readonly PlacedObject[], valid: boolean): void {
-    this.instances.previewJoins(joinPreviewOf(this.liveState, destinations), valid);
-    const next = new Map(destinations.map(obj => [obj.id, obj]));
-    const ids = new Set([...this.movePreviewIds, ...next.keys()]);
-    let roads = false;
-    for (const id of ids) {
-      const original = this.liveState.objects.get(id);
-      if (!original) continue;
-      if (bodyRoute(this.liveState, id) === 'roadTrim') { roads = true; continue; }
-      const obj = next.get(id) ?? original;
-      if (next.has(id)) this.motion.stop(id);
-      this.instances.showAt(obj);
-    }
-    if (roads) {
-      const objects = new Map(this.liveState.objects);
-      for (const obj of destinations) objects.set(obj.id, obj);
-      this.roads.rebuild(undefined, { ...this.liveState, objects });
-    }
-    this.movePreviewIds = new Set(next.keys());
-    this.recastShadows();
-    this.requestRender();
-  }
-
-  /** Shows the placed fences as a placement ghost would leave them (null: as they stand). */
-  private previewGhostJoins(preview: JoinPreview | null): void {
-    if (!this.instances.previewJoins(preview)) return;
-    this.recastShadows();
-    this.requestRender();
-  }
-
   /** This scene as the tool layer's active view: surface-pick projection +
    *  the decal overlay. Created on first request; the overlay group joins the
    *  scene then (the read-only preview never pays for it). */
@@ -685,9 +709,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
         state: () => this.meshState(),
         liveState: () => this.liveState,
         requestRender: this.requestRender,
-        previewJoins: (preview) => this.previewGhostJoins(preview),
-        objectBox: (id) => this.objectBoundingBox(id),
-        moveObjects: (destinations, valid) => this.previewObjectMove(destinations, valid),
+        previewJoins: (preview) => this.previews.ghostJoins(preview),
+        moveObjects: (destinations, valid) => this.previews.move(destinations, valid),
         camera: this.camera,
         viewport: () => viewportRect(this.renderer.domElement),
         modelQuality: this.modelQuality,
@@ -706,14 +729,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
           state: () => this.meshState(),
           pickObjectAt: (sx, sy) => this.pickObjectAt(sx, sy),
           objectBoundingBox: (id) => this.objectBoundingBox(id),
-          pickAnnotationLabel: (sx, sy) => {
-            this.flushAnnotations();
-            return this.annotationLayer.pickLabel(sx, sy, this.camera, viewportRect(this.renderer.domElement));
-          },
-          annotationLabelBox: (id) => {
-            this.flushAnnotations();
-            return this.annotationLayer.labelBox(id, this.camera, viewportRect(this.renderer.domElement));
-          },
+          pickAnnotationLabel: (sx, sy) => this.notes.pickLabel(sx, sy, this.camera, viewportRect(this.renderer.domElement)),
+          annotationLabelBox: (id) => this.notes.labelBox(id, this.camera, viewportRect(this.renderer.domElement)),
         }),
         overlay,
         // Under reduced motion neither decorative tween is registered: the instance already carries
@@ -782,6 +799,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
   /** Rebuild the instanced-object set from the live map; every in-flight per-object tween is
    *  bookkeeping about the set this scene stopped mirroring. */
   private resetObjects(): void {
+    this.walk.stale();
     this.instances.reset();
     this.motion.clear();
     this.objectDirty.mark('roads');
@@ -800,7 +818,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     cancelAnimationFrame(this.raf);
     this.busDetach?.();
     this.overlayLayer?.dispose();
-    this.annotationLayer.dispose();
+    this.notes.dispose();
     this.terrain.dispose();
     this.roads.dispose();
     window.removeEventListener('resize', this.onResize);
@@ -809,6 +827,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
     this.renderer.domElement.removeEventListener('webglcontextrestored', this.onContextRestored);
     this.unwatchContext();
+    this.sceneViews?.dispose();
     this.cam.dispose();
     this.instances.dispose();
     this.legend.dispose();

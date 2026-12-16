@@ -5,15 +5,15 @@
  */
 import * as THREE from 'three';
 import type { GridState } from '../../../core/model/types';
-import type { RoadLookup } from '../../../core/model/road-lookup';
+import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
 import type { MeshData } from '../geometry/types';
-import { coatingLayer } from '../../../core/model/traits';
+import { coatingLayer } from '../../../core/model/catalog/traits';
 import { roadPatternKey, roadPatternRepeat } from '../../shared/road/pattern';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { iconArt } from '../../../assets/icon-urls';
 import { roadTileCanvas } from '../../shared/road/tile-texture';
 import { roadMaterialTexture } from '../../shared/road/material-texture';
-import { buildRoadTrimMeshes, RoadTrimCache, type RoadTrimPart } from '../geometry/road-mesh';
+import { buildRoadTrimMeshes, RoadTrimCache, type RoadTrimPart } from '../geometry/roads/road-mesh';
 import { softenRoadEdge } from '../draw/road-edge';
 import { toGeometry } from '../draw/mesh-upload';
 
@@ -54,6 +54,8 @@ export class RoadSurfaces3D {
    *  item's hex itself; the two are separate cache entries, and the textured one wins once it exists. */
   private readonly tileMats = new Map<string, THREE.MeshLambertMaterial>();
   private readonly disposables: { dispose(): void }[] = [];
+  /** The opaque vertex-coloured material every raised surface's mounds draw with, made when first drawn. */
+  private mounds: THREE.MeshLambertMaterial | null = null;
 
   constructor(private readonly host: RoadSurfacesHost) {
     // The road decal composites over the terrain by per-vertex alpha (the feather fades to the
@@ -78,11 +80,11 @@ export class RoadSurfaces3D {
       const drawn = this.host.clip ? this.host.clip(part.mesh) : part.mesh;
       if (drawn.index.length === 0) continue;
       const geo = toGeometry(drawn, 'road trim');
-      const mesh = new THREE.Mesh(geo, this.materialFor(part));
-      mesh.renderOrder = coatingLayer(getCatalogItem(part.material));
+      const mesh = new THREE.Mesh(geo, part.mound ? this.moundMaterial() : this.materialFor(part));
+      mesh.renderOrder = part.mound ? 0 : coatingLayer(getCatalogItem(part.material));
       // A flat decal on the surface casts no shadow of its own — and the shadow depth pass ignores
-      // vertex alpha, so letting it cast would print the feather's full square silhouette.
-      mesh.castShadow = false;
+      // vertex alpha, so letting it cast would print the feather's full square silhouette. A mound is solid.
+      mesh.castShadow = !!part.mound;
       mesh.receiveShadow = true;
       this.host.scene.add(mesh);
       this.meshes.push(mesh);
@@ -104,6 +106,16 @@ export class RoadSurfaces3D {
     this.meshes = [];
     this.material.dispose();
     for (const d of this.disposables) d.dispose();
+  }
+
+  /** The mounds' material, with the host's look; a see-through look draws see-through. */
+  private moundMaterial(): THREE.MeshLambertMaterial {
+    if (this.mounds) return this.mounds;
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    this.host.paint?.(mat);
+    mat.transparent = mat.opacity < 1;
+    this.disposables.push(mat);
+    return this.mounds = mat;
   }
 
   /**
@@ -130,11 +142,11 @@ export class RoadSurfaces3D {
         this.host.requestRender();
       });
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping; // the crop is power-of-two, so repeat is legal on WebGL1 too
-      // A road decal's v is its world Z (geometry/road-mesh:fillGridUvs), so v grows south,
+      // A road decal's v is its world Z (geometry/roads/road-mesh:fillGridUvs), so v grows south,
       // the direction a canvas row index grows. three.js uploads a CanvasTexture flipped by
       // default, which would sample the tile bottom-up and hand the 3D view a vertically mirrored
       // pattern — visible on any asymmetric path (a herringbone's chevrons point the other way).
-      // The label atlas solves the same thing on the UV side (geometry/passive-geometry emits 1 - v);
+      // The label atlas solves the same thing on the UV side (geometry/terrain/passive-geometry emits 1 - v);
       // here the texture is ours alone, so it is one property rather than a term in the geometry.
       tex.flipY = false;
       tex.repeat.setScalar(1 / roadPatternRepeat(part.pattern));

@@ -9,12 +9,12 @@ import { useEditorStore } from '../../../state/store';
 import { ScaleProvider, SurfaceZoomProvider, useDenseScript, useDevicePixelRatio, useViewportSize } from '../../design/scale';
 import { useSettledUiZoom } from '../../design/ui-zoom-anim';
 import { useLayoutShape, useTouchMode } from '../../design/input-mode';
-import { RenderBoundary } from '../../primitives/RenderBoundary';
+import { RenderBoundary } from '../../primitives/render/RenderBoundary';
 import { ChunkNotice } from '../../chrome/guards/FailureNotice';
-import { useLatch } from '../../primitives/use-latch';
-import { PanelColumn } from '../edition-surfaces';
-import { frameZoomAt } from '../panel-frame';
-import { axisOf, useDockDepth, useDockStage } from '../use-dock';
+import { useLatch } from '../../primitives/render/use-latch';
+import { editionSurfaces } from '../handed-surfaces';
+import { frameZoomAt } from './panel-frame';
+import { axisOf, useDockDepth, useDockStage } from './use-dock';
 import { SCALE } from '../units';
 import { DockHandle } from './DockHandle';
 import { liveDockDepth, liveFrameZoom, planeZoomStyle, useLivePlaneWriter, writeFrameZoom } from './plane-zoom';
@@ -45,6 +45,7 @@ export function DockedAssistant({ hidden, onClose }: { hidden: boolean; onClose:
     writeFrameZoom(el, live, dpr, dense, windowH);
   });
   if (!everOpened) return null;
+  const { PanelColumn } = editionSurfaces();
   return (
     <div ref={wrapRef} style={planeZoomStyle(zoom, vh, dpr, dense)}>
       <ScaleProvider value={SCALE}>

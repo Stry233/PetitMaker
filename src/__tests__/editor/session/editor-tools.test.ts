@@ -6,8 +6,8 @@ import { resetStore } from '../../_support/store';
 import { makeState, makeTemplate } from '../../_support/map-state';
 import { createDefaultRegistry } from '../../../rules';
 import { startEditorTools } from '../../../editor/session/editor-tools';
-import { parkLiveEditor, restoreParkedMap } from '../../../editor/session/context';
-import { holdEditInFlight } from '../../../state/edits-in-flight';
+import { parkLiveEditor, restoreParkedMap } from '../../../editor/live/context';
+import { holdEditInFlight } from '../../../state/session/edits-in-flight';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { world } from '../../spec/_world';
 

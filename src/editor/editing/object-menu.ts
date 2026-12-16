@@ -8,18 +8,18 @@
 import type { PlacedGroup } from '../../core/model/placed-group';
 import type { GridState, PlacedObject } from '../../core/model/types';
 import { getCell } from '../../core/model/grid-model';
-import { isLandmarkItem } from '../../core/model/landmarks';
-import { getCatalogItem } from '../../state/catalog';
-import { copyAllowed } from '../../state/clipboard';
+import { isLandmarkItem } from '../../core/model/planet/landmarks';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { copyAllowed } from '../../state/selection/clipboard';
 import { modeOpenIn } from '../../state/editing/edit-mode';
-import { selectedGroup } from '../../state/placed-groups';
-import { selectedObjectIds, singleSelection, type BlockRef } from '../../state/selection';
+import { selectedGroup } from '../../state/selection/placed-groups';
+import { selectedObjectIds, singleSelection, type BlockRef } from '../../state/selection/selection';
 import type { PlanetSession } from '../../state/slices/planet-session';
 import { batchStore, useEditorStore, type EditorStore } from '../../state/store';
 import type { DeleteMeaning } from '../../platform/input/back-stack';
 import { translate } from '../../i18n/context';
-import { isDraggableObject } from '../../view/interaction/selection-hover';
-import { turnsInSession } from '../operations/planet-session';
+import { isDraggableObject } from '../../tools/objects';
+import { turnsInSession } from '../../state/session/planet-canvas';
 import { pickedMaterial, pickSelection } from './pick-selection';
 import { deleteOneObject, deleteSelection, peelTerrainAt, rotateSelection } from './group-edit';
 
@@ -39,7 +39,7 @@ export interface SelectionTarget {
   deletable: boolean;
   pickable: boolean;
   /** Copy is offered for it (EDIT-53): two or more objects, or a placed blueprint selected whole,
-   *  where copying is allowed at all (`state/clipboard.ts:copyAllowed`); one object alone is armed
+   *  where copying is allowed at all (`state/selection/clipboard.ts:copyAllowed`); one object alone is armed
    *  for placing again by Pick instead. */
   copyable: boolean;
   /** The planet session's plaza: it turns about its centre with its footprint swapped, so it has no facing. */

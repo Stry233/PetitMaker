@@ -1,5 +1,5 @@
-import { SCAN_PROFILE } from '../profile';
-import type { GreyImage } from '../types';
+import { SCAN_PROFILE } from '../model/profile';
+import type { GreyImage } from '../model/types';
 
 // Distinct frames and still runs. The game moves the camera in jumps and then holds it, so most
 // decoded frames repeat the previous view. A frame that differs from the last distinct frame is

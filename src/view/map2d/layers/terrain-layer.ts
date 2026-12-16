@@ -2,16 +2,17 @@ import * as PIXI from 'pixi.js-legacy';
 import { QUADRANT_PX, TILE_SIZE, TERRAIN_GRID_OFFSET_PX } from '../geometry/world';
 import { getCell } from '../../../core/model/grid-model';
 import { chunkKey } from '../../../core/grid/rect';
-import { bucketOf, bucketCounts, bucketSpan } from '../../../core/grid/buckets';
+import { bucketCounts, bucketSpan } from '../../../core/grid/buckets';
 import { getTerrainColor, getZoneColor } from '../draw/terrain-color';
 import { TerrainType } from '../../../core/model/types';
 import type { GridState, MacroCoord, TerrainCell } from '../../../core/model/types';
 import { drawTrimmedBlock, QUADRANT_OFFSETS } from '../draw/trim-shapes';
 import { FillGraphics } from '../draw/fill-graphics';
-import { WATERFALL_ARROW_LOOK, WaterfallFaceWatch, waterfallArrowTriangles } from '../../shared/terrain/waterfall-arrows';
+import { WATERFALL_ARROW_LOOK, WaterfallFaceWatch, arrowCellShown, waterfallArrowTriangles } from '../../shared/terrain/waterfall-arrows';
 import { ChunkGrid, type CullRect } from './chunk-grid';
 import { NumberOverlay } from './number-overlay';
-import { cellRenderSpec, cellsAffectedByLayerToggle, hiddenSetFrom } from '../../shared/terrain/layer-visibility';
+import { cellRenderSpec, cellsAffectedByLayerToggle, changedLayers, hiddenSetFrom } from '../../shared/terrain/layer-visibility';
+import { dirtyChunksFor } from '../../shared/terrain/chunk-dirty';
 import { isSquareCorners } from '../../../core/model/corners';
 
 /** A cell needs a terrain graphic if it holds real terrain (mountain/water), or it's a ground (None) cell
@@ -77,9 +78,7 @@ export class TerrainLayer {
    */
   applyLayerVisibility(state: GridState | null, visibility: Readonly<Record<number, boolean>>): void {
     const next = hiddenSetFrom(visibility);
-    const changed: number[] = [];
-    for (const l of next) if (!this.hiddenLayers.has(l)) changed.push(l);
-    for (const l of this.hiddenLayers) if (!next.has(l)) changed.push(l);
+    const changed = changedLayers(this.hiddenLayers, next);
     this.hiddenLayers = next;
     this.requestRender();
     // Without a map the floors are only recorded; the first full draw reads them.
@@ -107,16 +106,15 @@ export class TerrainLayer {
     this.container.addChild(this.waterfallArrows);
   }
 
-  /** Mark the chunks these cells live in for repaint. The actual painting happens
+  /** Mark the chunks these cells and the cells around them live in for repaint: a cut cell draws
+   *  the step behind its corner from its neighbours. The actual painting happens
    *  in {@link flushDirty} (once per frame, before the render) — this runs once
    *  per command, dozens of times per brush stroke, and repainting a 256-cell
    *  chunk per command would cost far more than the per-cell path it replaces. */
   redrawCells(coords: MacroCoord[], state: GridState): void {
     this.requestRender();
-    for (const { x, y } of coords) {
-      const c = bucketOf(x, y);
-      this.dirtyChunks.add(chunkKey(c.cx, c.cy));
-    }
+    const { width, height } = state.template;
+    for (const key of dirtyChunksFor(coords, width, height)) this.dirtyChunks.add(key);
 
     // The face scan reads the whole map and this runs once per command (dozens per stroke), so it
     // runs only when the changed cells can alter the faces.
@@ -183,7 +181,7 @@ export class TerrainLayer {
     const by = y * TILE_SIZE + TERRAIN_GRID_OFFSET_PX.y;
 
     if (spec.base) {
-      const color = terrain.type === TerrainType.None ? getZoneColor(cell.zone) : getTerrainColor(terrain.type, spec.base.tier);
+      const color = spec.base.type === TerrainType.None ? getZoneColor(cell.zone) : getTerrainColor(spec.base.type, spec.base.tier);
       this.drawBacking(g, spec.base.backing, bx, by);
       drawTrimmedBlock(g, spec.base.corners, { bx, by, halfSize: QUADRANT_PX }, { color, alpha: 1, patchOnly: false });
     }
@@ -208,10 +206,7 @@ export class TerrainLayer {
     const faces = rescan ? this.waterfalls.scan(state) : this.waterfalls.faces;
     const g = this.waterfallArrows;
     g.clear();
-    const shown = (x: number, y: number): boolean => {
-      const t = getCell(state.cells, x, y)?.terrain;
-      return !!t && !this.hiddenLayers.has(t.elevation);
-    };
+    const shown = arrowCellShown(state, this.hiddenLayers);
     const px = (v: number, offset: number): number => offset + v * TILE_SIZE;
     g.beginFill(WATERFALL_ARROW_LOOK.color, WATERFALL_ARROW_LOOK.alpha);
     for (const { points: p } of waterfallArrowTriangles(faces, shown)) {

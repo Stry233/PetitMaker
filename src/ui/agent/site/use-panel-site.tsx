@@ -8,7 +8,7 @@ import { useT } from '../../../i18n/context';
 import type { Translate } from '../../../i18n/keys';
 import { atWork, HELPER_MARK, HELPER_WORD, type JobHelper } from '../derive/helpers';
 import type { PanelPictureProps } from '../panel-shell-props';
-import { useTransient } from '../../primitives/use-transient';
+import { useTransient } from '../../primitives/motion/use-transient';
 import { hasSite, LiveSite, PastSite, ResultSite } from './sites';
 import type { SiteHelper } from './site';
 import { useSitePictures } from './use-site-pictures';

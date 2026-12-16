@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
 import { TerrainType, type PlacedObject } from '../../../core/model/types';
 import { copyGroup, movedPlacement, relayGroup, type BlueprintBody } from '../../../tools/blueprint';
-import { objectElevation } from '../../../state/object-geometry';
+import { objectElevation } from '../../../state/objects/object-geometry';
 import { world } from '../../spec/_world';
 
 const LAMP = 'decoration-floradise-streetlamp';

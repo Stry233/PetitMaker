@@ -1,7 +1,7 @@
 /** The assistant's window and the region screen: while a region is marked, its tools and Done stand in the bar's place, and
  *  the window stands clear of them as it does of a terrain tool bar, whatever a settled job asks of its height. */
 import { describe, expect, it } from 'vitest';
-import { panelMaxHeight } from '../../../ui/shell/panel-frame';
+import { panelMaxHeight } from '../../../ui/shell/dock/panel-frame';
 import { resolveCss } from './_resolve-css';
 
 /** The window's least height and what a settled job holding its picture in view asks, in frame px. */

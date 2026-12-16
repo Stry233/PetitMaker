@@ -1,4 +1,4 @@
-import type { CategoryRole } from '../../core/model/traits';
+import type { CategoryRole } from '../../core/model/catalog/traits';
 import type { CategoryId } from '../../core/model/types';
 import type { CatalogEntry } from './catalog-entry';
 import { facility } from './facility';
@@ -15,6 +15,7 @@ import { greenery } from './greenery';
 import { outdoor } from './outdoor';
 import { fixture } from './fixture';
 import { other } from './other';
+import { crop } from './crop';
 import type { I18nKey } from '../../i18n/keys';
 
 /** The game's item categories. Only game data and its presentation name a member; shared code asks
@@ -35,6 +36,7 @@ export enum ItemCategory {
   Outdoor = 'outdoor',
   Fixture = 'fixture',
   Other = 'other',
+  Crop = 'crop',
 }
 
 /** How a category is offered for placing one item at a time. Its shelf tab is `SHELF_TABS`'. */
@@ -80,7 +82,7 @@ export interface CategoryEntry {
 export const CATEGORIES: readonly CategoryEntry[] = [
   {
     id: ItemCategory.Facility, items: facility as CatalogEntry[], searchKey: 'catalog.terms_facility', tint: 0xfb923c, markColor: '#74b0d4', archetype: 'kiosk', role: 'amenity',
-    placement: { tabKey: 'shelf.tab_facility', placeKey: 'menu.place_facility', checklistRank: 3 },
+    placement: { tabKey: 'shelf.tab_facility', placeKey: 'menu.place_facility', checklistRank: 4 },
   },
   {
     id: ItemCategory.Building, items: building as CatalogEntry[], searchKey: 'catalog.terms_building', tint: 0xe6c48a, markColor: '#e8a857', archetype: 'house', role: 'home', stylizeLabel: 'building',
@@ -97,39 +99,44 @@ export const CATEGORIES: readonly CategoryEntry[] = [
   { id: ItemCategory.Road, items: road as CatalogEntry[], searchKey: 'catalog.terms_road', tint: 0xc4a882, markColor: '#d4c9b0', archetype: 'slab', stylizeLabel: 'road' },
   {
     id: ItemCategory.Bridge, items: bridge as CatalogEntry[], searchKey: 'catalog.terms_bridge', tint: 0xc7a06a, markColor: '#c4a06a', archetype: 'deck',
-    placement: { tabKey: 'shelf.tab_bridge', placeKey: 'menu.place_bridge', checklistRank: 4 },
+    placement: { tabKey: 'shelf.tab_bridge', placeKey: 'menu.place_bridge', checklistRank: 5 },
   },
   {
     id: ItemCategory.Ramp, items: ramp as CatalogEntry[], searchKey: 'catalog.terms_ramp', tint: 0xb8aeb0, markColor: '#b88c50', archetype: 'wedge',
-    placement: { tabKey: 'shelf.tab_ramp', placeKey: 'menu.place_ramp', checklistRank: 5 },
+    placement: { tabKey: 'shelf.tab_ramp', placeKey: 'menu.place_ramp', checklistRank: 6 },
   },
   {
     id: ItemCategory.Decoration, items: decoration as CatalogEntry[], searchKey: 'catalog.terms_decoration', tint: 0xd9a5e0, markColor: '#c79bd6', archetype: 'kiosk', role: 'decor',
-    placement: { tabKey: 'shelf.tab_decoration', placeKey: 'menu.place_decoration', checklistRank: 6 },
+    placement: { tabKey: 'shelf.tab_decoration', placeKey: 'menu.place_decoration', checklistRank: 7 },
   },
   {
     id: ItemCategory.Furniture, items: furniture as CatalogEntry[], searchKey: 'catalog.terms_furniture', tint: 0xd8b48a, markColor: '#c49a6c', archetype: 'kiosk', role: 'decor',
-    placement: { tabKey: 'shelf.tab_furniture', placeKey: 'menu.place_furniture', checklistRank: 7 },
+    placement: { tabKey: 'shelf.tab_furniture', placeKey: 'menu.place_furniture', checklistRank: 8 },
   },
   {
     id: ItemCategory.Utility, items: utility as CatalogEntry[], searchKey: 'catalog.terms_utility', tint: 0xf2d16b, markColor: '#d9b84a', archetype: 'kiosk', role: 'decor',
-    placement: { tabKey: 'shelf.tab_utility', placeKey: 'menu.place_utility', checklistRank: 8 },
+    placement: { tabKey: 'shelf.tab_utility', placeKey: 'menu.place_utility', checklistRank: 9 },
   },
   {
     id: ItemCategory.Greenery, items: greenery as CatalogEntry[], searchKey: 'catalog.terms_greenery', tint: 0x74c69d, markColor: '#4f9a6e', archetype: 'bush', role: 'decor',
-    placement: { tabKey: 'shelf.tab_greenery', placeKey: 'menu.place_greenery', checklistRank: 9 },
+    placement: { tabKey: 'shelf.tab_greenery', placeKey: 'menu.place_greenery', checklistRank: 10 },
   },
   {
     id: ItemCategory.Outdoor, items: outdoor as CatalogEntry[], searchKey: 'catalog.terms_outdoor', tint: 0xa7b4c9, markColor: '#9a9fb5', archetype: 'kiosk', role: 'decor',
-    placement: { tabKey: 'shelf.tab_outdoor', placeKey: 'menu.place_outdoor', checklistRank: 10 },
+    placement: { tabKey: 'shelf.tab_outdoor', placeKey: 'menu.place_outdoor', checklistRank: 11 },
   },
   {
     id: ItemCategory.Fixture, items: fixture as CatalogEntry[], searchKey: 'catalog.terms_fixture', tint: 0xc8b6a6, markColor: '#a8927e', archetype: 'kiosk', role: 'decor',
-    placement: { tabKey: 'shelf.tab_fixture', placeKey: 'menu.place_fixture', checklistRank: 11 },
+    placement: { tabKey: 'shelf.tab_fixture', placeKey: 'menu.place_fixture', checklistRank: 12 },
   },
   {
     id: ItemCategory.Other, items: other as CatalogEntry[], searchKey: 'catalog.terms_other', tint: 0xe0b8a0, markColor: '#c99a80', archetype: 'kiosk', role: 'decor',
-    placement: { tabKey: 'shelf.tab_other', placeKey: 'menu.place_other', checklistRank: 12 },
+    placement: { tabKey: 'shelf.tab_other', placeKey: 'menu.place_other', checklistRank: 13 },
+  },
+  // Last, so adding the crops moved no generated map.
+  {
+    id: ItemCategory.Crop, items: crop as CatalogEntry[], searchKey: 'catalog.terms_crop', tint: 0xe0a64a, markColor: '#8a5a34', archetype: 'bush', role: 'crop', stylizeLabel: 'plant',
+    placement: { tabKey: 'shelf.tab_crop', placeKey: 'menu.place_crop', checklistRank: 3 },
   },
 ];
 
@@ -180,11 +187,11 @@ function own(id: ItemCategory): ShelfTabEntry {
 }
 
 /** The tabs after All: the game's Facilities, holding the houses with the facilities, then the plants,
- *  bridges and ramps; then the build menu's decorative tabs in the menu's order; then Other. All reads
+ *  crops, bridges and ramps; then the build menu's decorative tabs in the menu's order; then Other. All reads
  *  them in this order, so its row shows the houses, facilities, plants, bridges and ramps first. */
 const CATEGORY_TABS: readonly ShelfTabEntry[] = [
   { ...own(ItemCategory.Facility), categories: [ItemCategory.Facility, ItemCategory.Building], order: FACILITY_TAB_ORDER },
-  own(ItemCategory.Tree), own(ItemCategory.Flora), own(ItemCategory.Bridge), own(ItemCategory.Ramp),
+  own(ItemCategory.Tree), own(ItemCategory.Flora), own(ItemCategory.Crop), own(ItemCategory.Bridge), own(ItemCategory.Ramp),
   own(ItemCategory.Furniture), own(ItemCategory.Utility), own(ItemCategory.Fixture), own(ItemCategory.Decoration),
   own(ItemCategory.Greenery), own(ItemCategory.Outdoor),
   own(ItemCategory.Other),

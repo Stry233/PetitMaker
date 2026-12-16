@@ -8,12 +8,12 @@ import { createDefaultRegistry } from '../../../../rules';
 import { createExecutor as createCommandExecutor } from '../../../../state/executor';
 import { createExecutor } from '../../../../agent/exec/executor';
 import type { AgentToolDeps } from '../../../../agent/tools';
-import { isBridge, isRamp } from '../../../../core/model/traits';
-import { getCatalogItem } from '../../../../state/catalog';
+import { isBridge, isRamp } from '../../../../core/model/catalog/traits';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { auditBuild } from '../../../../agent/tools/reading/audit';
 import { groundUnder } from '../../../../agent/tools/reading/serialize';
 import { ROTATION_FACING, DIR_OFFSETS } from '../../../../core/grid/directions';
-import { getPlacedObjectSize } from '../../../../state/object-geometry';
+import { getPlacedObjectSize } from '../../../../state/objects/object-geometry';
 import { makeState, setTerrain } from '../../../_support/map-state';
 import { TerrainType, type GridState } from '../../../../core/model/types';
 import { terrainCellsUnder } from '../../../../core/grid/footprint';
@@ -419,7 +419,10 @@ describe('places built by script', () => {
     const w = world({ x1: 10, y1: 10, x2: 30, y2: 30 });
     const done = await w.run('pave(R(19, 20, 21, 30)); print(hedge(region).text);');
     expect(done.isError, done.content).toBe(false);
-    const onPath = w.things().filter((o) => !o.catalogId.startsWith('path-') && Math.floor(o.position.y) === 30 && Math.floor(o.position.x) >= 19 && Math.floor(o.position.x) <= 21);
+    // Nothing closes the path where it crosses the line; the fence's own gate may stand across it.
+    const gate = (id: string): boolean => getCatalogItem(id)?.traits?.some((t) => t.type === 'joinsAtEnds') === true;
+    const onPath = w.things().filter((o) => !o.catalogId.startsWith('path-') && !gate(o.catalogId) && Math.floor(o.position.y) === 30
+      && Math.floor(o.position.x) >= 19 && Math.floor(o.position.x) <= 21);
     expect(onPath).toHaveLength(0);
     expect(w.things().some((o) => !o.catalogId.startsWith('path-') && Math.floor(o.position.y) === 30)).toBe(true);
   });
@@ -663,7 +666,8 @@ describe('a check read more than once', () => {
     expect(first.isError, first.content).toBe(false);
     expect(first.content).toMatch(/not joined to the main network; it comes nearest the walk at \(2[01],26\), 4 cells short of \(2[01],21\), both on one level/);
     const second = await w.run('print(check(region).text);');
-    expect(second.content).toMatch(/nothing new\. 1 finding named by an earlier check still stands: 1 length of path not joined\./);
+    // Counted, not printed again, and still placed: a fault met again is mended from this line alone.
+    expect(second.content).toMatch(/nothing new\. 1 finding named by an earlier check still stands: 1 length of path not joined at \(2[01],2[6-9]\)\./);
     expect(second.content).not.toMatch(/No fault found/);
     const mended = await w.run('pave(R(20, 22, 21, 25), palette.main); print(check(region).text);');
     expect(mended.content).toMatch(/No fault found|no fault stands/);

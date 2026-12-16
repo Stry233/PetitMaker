@@ -4,225 +4,52 @@
 import { oneLine } from '../../core/base/text';
 import type { ToolExecutor, ExecutedResult, LoopDeps } from '../core/loop/loop';
 import { runJob } from '../core/loop/loop';
-import { append, createLog, eventsOf, subscribe, type SessionLog } from '../core/log';
-import { answerGate, askGate, awaitGate, helperOversight, type Oversight } from '../core/loop/gates';
-import { restApproved } from '../core/loop/job-reads';
-import { MAX_TURNS_DEFAULT, SUBAGENT_MAX_TURNS } from '../core/loop/governor';
-import { helperTrail, type HelperSource, type ShownCall } from '../core/view/helper-view';
-import { loopNoteResult, resultStatus, retainedWrite } from '../core/tool-result';
+import { append, createLog, subscribe } from '../core/log';
+import { helperOversight } from '../core/loop/input/gates';
+import { restApproved } from '../core/loop/job/job-reads';
+import { rawIsAllFrom } from '../core/loop/request/project-messages';
+import { MAX_TURNS_DEFAULT, SUBAGENT_MAX_TURNS } from '../core/loop/job/governor';
+import { loopNoteResult } from '../core/tool-result';
 import { PROTOCOL } from '../core/protocol';
 import { refusesAccount } from '../core/errors';
 import {
-  districtOrder, helperBoundsEmpty, helperBoundsLarge, helperBriefBlank, helperDeclined, helperNoSummary, helperOrder, helperResult,
-  stoppedBeforeRun, unknownTool,
-  type HelperBounds, type HelperReport, type HelperStatus,
-} from '../core/loop/nudges';
-import type { ErrorClass, HelperIdentity, JobOutcome, Part, SessionEvent, TextPart, ToolResultDetail, TurnError } from '../core/types';
-import type { Adapter } from '../core/adapter';
+  districtOrder, forkMayNot, forkOrder, helperBoundsEmpty, helperBoundsLarge, helperBriefBlank,
+  helperOrder, helperResult, stoppedBeforeRun, unknownTool, type HelperBounds,
+} from '../core/loop/request/nudges';
+import type { HelperIdentity, Part } from '../core/types';
 import {
-  TOOL_FACTS, boundsReading, buildMapContext, checkToolArgs, executeToolCall, roleToolNames, toolFacts, wireSchemas, type AgentToolDeps, type TOOLS,
+  TOOL_FACTS, boundsReading, buildMapContext, checkToolArgs, executeToolCall,
+  forkedSession, roleToolNames, toolFacts, wireSchemas, type AgentToolDeps,
 } from '../tools';
 import { resolveCells } from '../tools/cells';
 import type { ScriptSession } from '../tools/deps';
-import { describeToolQuestion, describeToolSubject } from '../tools/describe';
+import { describeToolQuestion } from '../tools/describe';
 import { TOOL_LIMITS } from '../tools/defaults';
 import { districtSystemPrompt, helperSystemPrompt } from '../prompts/index';
 import { argError } from '../tools/feedback';
 import { historyChange } from '../tools/stroke';
-import type { Infer } from '../tools/schema';
-import { cellKey, regionBounds } from '../../core/grid/rect';
-import { groundUnder } from '../tools/reading/serialize';
-import type { GridState, MacroCoord } from '../../core/model/types';
+import { regionBounds } from '../../core/grid/rect';
+import { drawPlanting, plantingContext } from '../tools/reading/shortlist';
 import { translate } from '../../i18n/context';
-
-/** Runtime context needed to execute and surface a delegated child job. */
-export interface DelegateOpts {
-  adapter: Adapter;
-  model: string;
-  capabilities?: LoopDeps['capabilities'];
-  thinking?: LoopDeps['thinking'];
-  system: string;
-  oversight: Oversight;
-  signal: AbortSignal;
-  log: SessionLog;
-  /** The helper the call `callId` started, published again whenever its log, its arriving turn or
-   *  its wait at the map moves, and once more as it ends. */
-  onChildProgress?: (callId: string, helper: HelperSource) => void;
-  /** Hands over each child's log as the child starts, `label` naming it under its parents; for a
-   *  record of whole trajectories, which the job's own log keeps only as each child's result. */
-  onChildLog?: (label: string, log: SessionLog) => void;
-}
-
-type AssistantEvent = Extract<SessionEvent, { kind: 'assistant' }>;
-
-/** Returns the final assistant text, or a plain fallback if the child produced none. */
-function childFinalText(childLog: SessionLog): string {
-  const assistants = eventsOf(childLog).filter((e): e is AssistantEvent => e.kind === 'assistant');
-  const last = assistants[assistants.length - 1];
-  const text = last?.parts
-    .filter((p): p is TextPart => p.kind === 'text')
-    .map((p) => p.text)
-    .join('')
-    .trim() ?? '';
-  return text.length > 0 ? text : last?.stop === 'refused' ? helperDeclined() : helperNoSummary();
-}
-
-/** What a helper's record shows of a call: its step's words and the cells its arguments name. */
-const shownCall: ShownCall = (name, input) => JSON.stringify([describeToolSubject({ name, input }, translate), TOOL_FACTS.footprint(input)]);
-
-/** Summarizes edits, operation outcomes and terminal error class from the child log and keeps the
- *  helper's record, with the child's write calls by how they settled: left as called, or refused or
- *  rolled back. */
-function childDetail(childLog: SessionLog, helper: HelperIdentity): { detail: ToolResultDetail; writes: Pick<HelperReport, 'landed' | 'refused'> } {
-  let cells = 0;
-  let objects = 0;
-  let reverted = false;
-  let partialRevert = false;
-  let retained = false;
-  const childOps: NonNullable<ToolResultDetail['childOps']> = [];
-  let childError: ErrorClass | undefined;
-  const writes = { landed: 0, refused: 0 };
-  for (const e of eventsOf(childLog)) {
-    if (e.kind === 'incident') { childError = e.error.cls; continue; }
-    if (e.kind !== 'toolResult') continue;
-    if (retainedWrite(e)) retained = true;
-    cells += e.detail?.cells ?? 0;
-    objects += e.detail?.objects ?? 0;
-    if (e.detail?.reverted) reverted = true;
-    if (e.detail?.partialRevert) partialRevert = true;
-    const status = resultStatus(e);
-    if (e.write) { if (status === 'ok') writes.landed++; else writes.refused++; }
-    childOps.push({
-      name: e.name,
-      // A region refusal counts as a failed call in the hand-over's summed result.
-      status: status === 'blocked' ? 'error' : status,
-      ...(e.detail?.skill ? { skill: e.detail.skill } : {}),
-    });
-  }
-  const detail: ToolResultDetail = { helper: { ...helper, events: helperTrail(eventsOf(childLog), shownCall) } };
-  if (cells > 0) detail.cells = cells;
-  if (objects > 0) detail.objects = objects;
-  if (reverted) detail.reverted = true;
-  if (partialRevert || (reverted && retained)) detail.partialRevert = true;
-  if (childOps.length > 0) detail.childOps = childOps;
-  if (childError) detail.childError = childError;
-  return { detail, writes };
-}
-
-/** The incident a failed child job ended on, if it logged one. */
-function childFault(childLog: SessionLog): TurnError | undefined {
-  const incident = [...eventsOf(childLog)].reverse().find((e) => e.kind === 'incident');
-  return incident?.kind === 'incident' ? incident.error : undefined;
-}
-
-function helperStatus(outcome: JobOutcome | 'paused', refused: number): HelperStatus {
-  if (outcome === 'capped') return 'capped';
-  if (outcome === 'done') return refused > 0 ? 'partial' : 'done';
-  // An incident, or a stop that cut the helper with its job.
-  return 'failed';
-}
-
-/** The cells a helper may edit: the brief's rectangle cut to the map, and to the user's painted
- *  region when there is one. */
-function helperRegion(state: GridState, rect: HelperBounds, userRegion: readonly MacroCoord[]): MacroCoord[] {
-  const x1 = Math.max(0, rect.x1), x2 = Math.min(state.template.width - 1, rect.x2);
-  const y1 = Math.max(0, rect.y1), y2 = Math.min(state.template.height - 1, rect.y2);
-  if (userRegion.length > 0) return userRegion.filter((c) => c.x >= x1 && c.x <= x2 && c.y >= y1 && c.y <= y2);
-  const cells: MacroCoord[] = [];
-  for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) cells.push({ x, y });
-  return cells;
-}
-
-/** What stands in `region`: its cells with terrain under them, and the objects anchored in it. */
-function regionCensus(state: GridState, region: readonly MacroCoord[]): { objects: number; terrain: number } {
-  const inside = new Set(region.map((c) => cellKey(c.x, c.y)));
-  let terrain = 0;
-  for (const c of region) {
-    const g = groundUnder(state, c.x, c.y);
-    if (g.kind !== 'bare' && g.kind !== 'off') terrain++;
-  }
-  let objects = 0;
-  for (const o of state.objects.values()) {
-    if (inside.has(cellKey(Math.floor(o.position.x), Math.floor(o.position.y)))) objects++;
-  }
-  return { objects, terrain };
-}
-
-type BriefArgs = Infer<(typeof TOOLS)[typeof PROTOCOL.delegate]['input']>;
-
-/** A name for a brief that came without one: the opening clause of its goal, or its first words when that is too short to read. */
-function briefName(goal: string): string {
-  const clause = (goal.split(/[\u3002\uff0c\uff1b\uff1a\n]|[.,;:](?=\s|$)/)[0] ?? '').trim();
-  return (clause.length >= 3 ? clause : goal).slice(0, 24).trim();
-}
-
-/** A brief's list with blank items dropped, or nothing where none remain. */
-function briefList(items: readonly string[] | undefined): string[] | undefined {
-  const kept = (items ?? []).map((item) => item.trim()).filter((item) => item !== '');
-  return kept.length > 0 ? kept : undefined;
-}
-
-/** Mirrors child approval gates into the visible parent log and forwards each answer back. */
-function bridgeChildGates(childLog: SessionLog, parentLog: SessionLog, signal: AbortSignal): () => void {
-  const mirrored = new Set<string>();
-  let scanned = 0;
-  const scan = (): void => {
-    const events = eventsOf(childLog);
-    for (; scanned < events.length; scanned++) {
-      const e = events[scanned];
-      if (!e || e.kind !== 'gateAsked' || mirrored.has(e.gateId)) continue;
-      mirrored.add(e.gateId);
-      const childGateId = e.gateId;
-      const parentGateId = askGate(parentLog, {
-        scope: e.scope,
-        summary: translate('agent.helper_gate', { helper: translate('agent.helper'), summary: e.summary }),
-        ...(e.offersRest ? { offersRest: true as const } : {}),
-      });
-      awaitGate(parentLog, parentGateId, signal)
-        .then(({ answer, words }) => {
-          try { answerGate(childLog, childGateId, answer, words); } catch { /* child settled another way (e.g. abort) already */ }
-        })
-        .catch(() => { /* the parent-side wait aborted; the child's own awaitGate rejects off the same signal */ });
-    }
-  };
-  const unsubscribe = subscribe(childLog, scan);
-  scan(); // covers the (normally impossible) case of a gate already asked before this subscribed
-  return unsubscribe;
-}
+import {
+  bridgeChildGates, briefList, briefName, childDetail, childFault, childFinalText, createTeam, helperRegion, helperStatus, inheritedBy, regionCensus,
+  type BriefArgs, type DelegateOpts, type Team,
+} from './hand-over';
 
 const { placeCells: PLACE_CELLS_MAX, placeSide: PLACE_SIDE_MAX, districtSide: DISTRICT_SIDE_MAX } = TOOL_LIMITS;
 
-/** The helpers of one job: the gate that lets one edit reach the map at a time. */
-interface Team {
-  enter<T>(edit: () => Promise<T>): Promise<T>;
-  /** Whether an edit holds the map or waits for it, so the next to enter waits its turn. */
-  busy(): boolean;
-}
-
-/** Helpers think at the same time and edit in turn: each tool call waits for the one before it to settle. */
-function createTeam(): Team {
-  let last: Promise<unknown> = Promise.resolve();
-  let entered = 0;
-  return {
-    enter(edit) {
-      entered++;
-      const mine = last.then(edit, edit).finally(() => { entered--; });
-      last = mine.catch(() => undefined);
-      return mine;
-    },
-    busy: () => entered > 0,
-  };
-}
-
 /**
- * Runs one brief as a child job on a fresh log, on the parent's map and executor (so provenance and
- * approvals ride along) with its own tool set, turn budget and region. A brief for one place runs a
- * helper. A brief for a larger area runs a district lead, which plans its area and builds its places
- * itself with the district prompt and tools.
+ * Runs one brief as a child job on a log of its own, on the parent's map and executor (so provenance and
+ * approvals ride along) with its own turn budget and region. A brief for one place runs a helper: forked from the
+ * lead's conversation where that can be inherited (`inheritedBy`), with the lead's own prompt and tool list and a copy
+ * of its script session, else fresh on the helper's prompt and tools. A brief for a larger area runs a district lead,
+ * always fresh, which plans its area and builds its places itself with the district prompt and tools.
  */
 async function delegateTask(
-  deps: AgentToolDeps, delegate: DelegateOpts, call: { callId: string; args: BriefArgs }, team: Team,
+  deps: AgentToolDeps, delegate: DelegateOpts, call: { callId: string; args: BriefArgs },
+  lead: { team: Team; script: ScriptSession; taken: Set<string> }, begun: () => void,
 ): Promise<ExecutedResult> {
+  const { team, taken } = lead;
   const { callId, args } = call;
   // A brief with a name and no goal takes the name as its goal; one without a name is named by the opening of its goal.
   const goal = (args.goal?.trim() || args.label?.trim()) ?? '';
@@ -253,7 +80,9 @@ async function delegateTask(
 
   // The child's edits stop at its own region. It is offered neither undo nor redo, so it can reverse
   // or replay neither the lead's work nor the user's.
-  const helperDeps: AgentToolDeps = { ...deps, getRegion: () => region };
+  // Its lead's paving and trees and flowers of its own, so the places of one job differ in what grows there.
+  const planting = deps.shortlist ? drawPlanting(deps.shortlist, bounds.count, taken) : undefined;
+  const helperDeps: AgentToolDeps = { ...deps, getRegion: () => region, ...(planting ? { shortlist: planting } : {}) };
 
   const include = briefList(args.include), preserve = briefList(args.preserve), done = briefList(args.done);
   const interfaces = args.interfaces?.trim();
@@ -268,22 +97,29 @@ async function delegateTask(
   let waiting = false;
   const publish = (): void => delegate.onChildProgress?.(callId, { helper, log: childLog, live, waiting });
   delegate.onChildLog?.(label, childLog);
-  append(childLog, {
-    kind: 'order',
-    text: (district ? districtOrder : helperOrder)(TOOL_FACTS.guides, {
-      label, bounds, cells: bounds.count, goal,
-      ...(include ? { include } : {}),
-      ...(preserve ? { preserve } : {}),
-      ...(interfaces ? { interfaces } : {}),
-      ...(done ? { done } : {}),
-    }),
+  const fork = district ? undefined : inheritedBy(delegate, callId);
+  const inherited = fork?.messages;
+  const brief = {
+    label, bounds, cells: bounds.count, goal,
+    ...(include ? { include } : {}),
+    ...(preserve ? { preserve } : {}),
+    ...(interfaces ? { interfaces } : {}),
+    ...(done ? { done } : {}),
+  };
+  append(childLog, fork ? {
+    kind: 'order', text: forkOrder(brief), forkedAt: fork.at,
+    // The lead's conversation holds the map; its own bounds are read as they stand now.
+    mapContext: `${boundsReading(state, bounds)}${planting ? `\n${plantingContext(planting)}` : ''}`,
+  } : {
+    kind: 'order', text: (district ? districtOrder : helperOrder)(TOOL_FACTS.guides, brief),
     // The reading it would otherwise open with; its skills, the brief's among them, are in its system prompt.
     mapContext: `${buildMapContext(state, region, helperDeps)}\n${boundsReading(state, bounds)}`,
   });
 
   // A district lead builds its places itself, as a helper builds one; neither briefs anyone. Every edit below the
   // user's job takes its turn at the one map.
-  const inner = createExecutor(helperDeps, district ? { district: true } : { subagent: true });
+  const inner = createExecutor(helperDeps, district ? { district: true }
+    : inherited ? { subagent: true, fork: true, script: forkedSession(lead.script) } : { subagent: true });
   const helperExecutor: ToolExecutor = {
     ...inner,
     execute: (call) => {
@@ -299,14 +135,21 @@ async function delegateTask(
     adapter: delegate.adapter,
     model: delegate.model,
     capabilities: delegate.capabilities, thinking: delegate.thinking,
-    system: (district ? districtSystemPrompt : helperSystemPrompt)(delegate.system, args.skills ?? []),
-    tools: wireSchemas(district ? { district: true } : { subagent: true }),
+    // A fork's request opens as its lead's does, prompt and tool list included, so the provider's cached prefix serves it.
+    ...(inherited && delegate.tools ? {
+      system: delegate.system, tools: delegate.tools(), inherited,
+      withheld: new Set(delegate.tools().map((t) => t.name).filter((name) => !FORK_TOOLS.has(name))),
+    } : {
+      system: (district ? districtSystemPrompt : helperSystemPrompt)(delegate.system, args.skills ?? []),
+      tools: wireSchemas(district ? { district: true } : { subagent: true }),
+    }),
     executor: helperExecutor,
     // Read per gate decision, like the parent's own: `DelegateOpts.oversight` is the parent's live
     // tier, and a child mid-task must answer to a change the user has just made, the rest of the
     // job approved among them.
     get oversight() { return helperOversight(delegate.oversight, restApproved(delegate.log)); },
-    sameModel: true,
+    // A fork replays its lead's turns, whose raw blocks may come from another model.
+    sameModel: inherited ? rawIsAllFrom(delegate.log, delegate.model) : true,
     contextWindow: delegate.capabilities?.context,
     maxTurns,
     signal: delegate.signal,
@@ -314,6 +157,8 @@ async function delegateTask(
     onLive: (parts) => { live = parts; publish(); },
   };
 
+  // Every refusal of the brief lies above, and nothing above waits, so briefs sent together are counted one by one.
+  begun();
   const before = regionCensus(state, region);
   const unbridge = bridgeChildGates(childLog, delegate.log, delegate.signal);
   const unprogress = subscribe(childLog, publish);
@@ -349,8 +194,11 @@ export function scriptSession(role: ScriptSession['role']): ScriptSession {
   return { role, store: {}, legendShown: false, runs: [], undone: [], running: false, heldOff: 0 };
 }
 
+/** Every tool a forked helper may run: a helper's own. The rest of its lead's list it is shown and refused. */
+const FORK_TOOLS: ReadonlySet<string> = new Set(roleToolNames({ subagent: true }));
+
 export function createExecutor(
-  deps: AgentToolDeps, opts?: { subagent?: boolean; district?: boolean; delegate?: DelegateOpts; script?: ScriptSession },
+  deps: AgentToolDeps, opts?: { subagent?: boolean; district?: boolean; fork?: boolean; delegate?: DelegateOpts; script?: ScriptSession },
 ): ToolExecutor {
   const allowed = new Set(roleToolNames(opts));
   // One script session for the job: the one handed in, which outlives this executor, or one that ends with it.
@@ -359,11 +207,15 @@ export function createExecutor(
   if (!opts?.delegate) allowed.delete(PROTOCOL.delegate);
   // One team for the whole job: helpers and district leads briefed together take their turns at the one map.
   const team = createTeam();
+  // The trees and flowers the job's helpers have drawn so far, so the next draws others.
+  const taken = new Set<string>();
   let briefed = 0;
+  // Counted where a helper starts and ends, so the bound holds however the loop dispatches a turn's briefs.
+  let atWork = 0;
   return {
     async execute(call): Promise<ExecutedResult> {
       if (!allowed.has(call.name)) {
-        return { content: unknownTool(call.name), isError: true };
+        return { content: opts?.fork ? forkMayNot(call.name) : unknownTool(call.name), isError: true };
       }
       if (call.name === PROTOCOL.delegate && opts?.delegate) {
         const args = checkToolArgs(call.name, call.args);
@@ -371,11 +223,24 @@ export function createExecutor(
         if (briefed >= TOOL_LIMITS.helpersPerJob) {
           return { content: argError(`this job has briefed its ${TOOL_LIMITS.helpersPerJob} helpers; build the rest yourself, one place at a time.`).content, isError: true };
         }
-        briefed++;
-        // A hand-over is measured as any call is: what its helper left on the map, its own entries.
-        const history = deps.getExecutor().getUndoEntries();
-        const handed = await delegateTask(deps, opts.delegate, { callId: call.callId, args: args.input as BriefArgs }, team);
-        return { ...handed, detail: { ...handed.detail, ...historyChange(deps.getExecutor(), history, true) } };
+        if (atWork >= TOOL_LIMITS.helpersAtOnce) {
+          return {
+            content: `Not started: ${TOOL_LIMITS.helpersAtOnce} helpers are at work, the most at one time. Send this same brief again in your next turn, when their results are back.`,
+            isError: true, detail: { deferred: true },
+          };
+        }
+        // A brief counts once its helper starts: one refused for what it says uses none of the job's briefs.
+        let started = false;
+        const begun = (): void => { started = true; briefed++; atWork++; };
+        try {
+          // A hand-over is measured as any call is: what its helper left on the map, its own entries.
+          const history = deps.getExecutor().getUndoEntries();
+          const brief = { callId: call.callId, args: args.input as BriefArgs };
+          const handed = await delegateTask(deps, opts.delegate, brief, { team, script: scripted.script!, taken }, begun);
+          return { ...handed, detail: { ...handed.detail, ...historyChange(deps.getExecutor(), history, true) } };
+        } finally {
+          if (started) atWork--;
+        }
       }
       const result = await executeToolCall({ id: call.callId, name: call.name, input: call.args }, call.admit ? { ...scripted, admit: call.admit } : scripted);
       // The loop carries the image as a bare data URL; the tool layer wraps it in `{ dataUrl }`.

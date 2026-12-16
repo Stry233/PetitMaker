@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { objectRect } from '../../../state/object-geometry';
-import { getCatalogItem } from '../../../state/catalog';
+import { objectRect } from '../../../state/objects/object-geometry';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { buildingGate } from '../../../tools/placement/object';
 import { placeTileCell } from '../../../tools/pointer/paint/tile-coating';
 import { makeExecutor, makeObject, makeState, placeCmd } from '../../_support/map-state';

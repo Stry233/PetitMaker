@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { world } from '../../../spec/_world';
 import { CUP, TABLE, VASE, lendTableTraits } from '../../../_support/table-top';
-import { tableUnder } from '../../../../state/table-top';
+import { tableUnder } from '../../../../state/objects/table-top';
 import { executeToolCall, type AgentToolDeps } from '../../../../agent/tools';
 
 lendTableTraits();

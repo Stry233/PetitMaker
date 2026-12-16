@@ -1,13 +1,13 @@
 /** The road network macro on generated relief: a second press with nothing changed lays nothing. Runs a full generation. */
 import { describe, expect, it } from 'vitest';
-import { templateLandmarkObjects } from '../../../../core/model/landmarks';
-import { createGridState } from '../../../../core/model/template';
+import { templateLandmarkObjects } from '../../../../core/model/planet/landmarks';
+import { createGridState } from '../../../../core/model/planet/template';
 import { CommandType, TerrainType, type Command, type GridState, type MacroCoord } from '../../../../core/model/types';
 import { defaultConfig, type GenerateConfig } from '../../../../tools/generation/recipe';
 import { getMapTemplate } from '../../../../config/maps';
 import { createDefaultRegistry } from '../../../../rules';
-import { categoryOf, getCatalogItem } from '../../../../state/catalog';
-import { getObjectIndex } from '../../../../state/object-index';
+import { categoryOf, getCatalogItem } from '../../../../state/catalog/catalog';
+import { getObjectIndex } from '../../../../state/objects/object-index';
 import { clearAllObjects } from '../../../../tools/generation';
 import { analyzeTerrain } from '../../../../tools/placement/analysis';
 import { applyMacro } from '../../../../tools/macros';

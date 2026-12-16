@@ -2,9 +2,9 @@
 // The containers live in `map2d/layers/chunk-grid.ts`.
 import { TILE_SIZE } from './world';
 import { BUCKET_SIZE } from '../../../core/grid/buckets';
-import { isLandmarkItem } from '../../../core/model/landmarks';
-import { longestFootprintSide } from '../../../core/model/traits';
-import { getKnownItems } from '../../../state/catalog';
+import { isLandmarkItem } from '../../../core/model/planet/landmarks';
+import { longestFootprintSide } from '../../../core/model/catalog/traits';
+import { getKnownItems } from '../../../state/catalog/catalog';
 
 export const CHUNK_PX = BUCKET_SIZE * TILE_SIZE;
 

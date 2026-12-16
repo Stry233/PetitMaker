@@ -6,7 +6,7 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { clearGenerated, generateMap } from '../../../editor/operations';
-import { currentEditor } from '../../../editor/session/context';
+import { currentEditor } from '../../../editor/live/context';
 import { useEditorStore } from '../../../state/store';
 import { createDefaultRegistry } from '../../../rules/index';
 import { getMapTemplate } from '../../../config/maps';
@@ -14,8 +14,8 @@ import { getCell } from '../../../core/model/grid-model';
 import { isBuildableZone } from '../../../core/game/zones';
 import { carrying, serializeWithSections } from '../../../io/save/sections';
 import { exportableState } from '../../../io/export/exportable';
-import { planetNaming } from '../../../editor/session/planet-names';
-import { encodeHistory } from '../../../io/save/history-codec';
+import { planetNaming } from '../../../editor/planet/planet-names';
+import { encodeHistory } from '../../../io/save/sections/history-codec';
 import { decodeMapPayload, encodeMapPayload } from '../../../io/share/codec/payload';
 import type { GridState, MacroCoord } from '../../../core/model/types';
 import { defaultConfig, type GenerateConfig } from '../../../tools/generation/recipe';

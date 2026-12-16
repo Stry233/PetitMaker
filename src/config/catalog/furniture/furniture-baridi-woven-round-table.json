@@ -9,7 +9,8 @@
     "ru": "Плетёный круглый столик «Бариди»",
     "fr": "Table ronde tressée baridi",
     "th": "โต๊ะกลมสานจากหญ้าบาริดิ",
-    "id": "Baridi Woven Round Table"
+    "id": "Baridi Woven Round Table",
+    "vi": "Bàn Nhỏ Đan Cỏ Láng"
   },
   "icon": "furniture-baridi-woven-round-table",
   "width": 1,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.43
+      "height": 0.5
     }
   ],
   "furnishing": {

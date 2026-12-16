@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import { useLocale, useT } from '../../../i18n/context';
-import { useScriptedWalk } from '../../primitives/use-scripted-walk';
+import { useScriptedWalk } from '../../primitives/motion/use-scripted-walk';
 import { useCharacterChannel } from '../character/intent';
 import { PANEL_GAP } from '../panel-skin';
 import { text } from '../parts/text';

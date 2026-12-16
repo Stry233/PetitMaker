@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
 import { I18nProvider } from '../../../../i18n/context';
-import { ActionButton } from '../../../../ui/primitives/ActionButton';
+import { ActionButton } from '../../../../ui/primitives/controls/ActionButton';
 import { ImportDropZone } from '../../../../ui/chrome/modals/import/ImportDropZone';
 
 /** Replaces every text node under `root` with `<font><font>text</font></font>`, as a page translator does. */

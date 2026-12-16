@@ -1,24 +1,23 @@
 /**
  * What every shape of the Blueprint strip and its explorer shows: the library as the store's view of
- * it lays it out (`state/blueprint-library-view.ts`), the query typed, which picture each card shows,
+ * it lays it out (`state/blueprint/blueprint-library-view.ts`), the query typed, which picture each card shows,
  * and the verbs a press runs.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useReducedMotionConfig } from 'framer-motion';
 import { pressCommand, runCommand } from '../../../../editor/commands/run';
 import {
-  blueprintFolderName, blueprintFolders, blueprintLibraryVersion, deleteBlueprintFolder,
-  deleteBlueprints, foldBlueprintLibraryForFrame, reopenBlueprintLibrary,
+  blueprintFolderName, blueprintFolders, blueprintLibraryVersion, foldBlueprintLibraryForFrame, reopenBlueprintLibrary,
   shownBlueprints, unfoldBlueprintLibrary, watchBlueprintLibrary,
 } from '../../../../editor/editing/blueprint';
 import type { BlueprintRecord } from '../../../../io/blueprint';
 import { explorerUnfolded, type BlueprintStep, type BlueprintUi, type BlueprintUiChoice } from '../../../../state/slices/blueprint';
-import { libraryView, menuButtonOn, selectionShown, type ExportScope } from '../../../../state/blueprint-library-view';
+import { libraryView, menuButtonOn, selectionShown, type ExportScope } from '../../../../state/blueprint/blueprint-library-view';
 import { useEditorStore } from '../../../../state/store';
 import { localeTag } from '../../../../i18n/locale-info';
 import { useLocale, useT } from '../../../../i18n/context';
-import { useVersioned } from '../../../primitives/use-versioned';
-import { useAfterMotion } from '../../../primitives/use-after-motion';
+import { useVersioned } from '../../../primitives/render/use-versioned';
+import { useAfterMotion } from '../../../primitives/motion/use-after-motion';
 import { useTouchMode } from '../../../design/input-mode';
 import { useUiPreview, useUiPreviewPose } from '../../../design/preview';
 import { usePx } from '../../../design/scale';
@@ -189,9 +188,9 @@ export function useBlueprintShelf(): BlueprintShelfModel {
     rename: (id, name) => pressCommand('blueprints.rename', { blueprint: id, name }),
     move: (ids, folder) => pressCommand('blueprints.move', { ids: ids.join(','), ...(folder === null ? {} : { folder }) }),
     exportScope,
-    remove: (ids) => { void deleteBlueprints(ids); },
+    remove: (ids) => pressCommand('blueprints.remove', { ids: ids.join(',') }),
     renameFolder: async (from, to) => (await runCommand('blueprints.folder_rename', { folder: from, name: to })).ok,
-    removeFolder: (folder) => { void deleteBlueprintFolder(folder); },
+    removeFolder: (folder) => pressCommand('blueprints.folder_remove', { folder }),
     unfolded,
     unfold: (next, choice) => { if (next) setFraming(null); unfoldBlueprintLibrary(next, choice); },
     take: (id) => run('blueprints.arm', { blueprint: id }),

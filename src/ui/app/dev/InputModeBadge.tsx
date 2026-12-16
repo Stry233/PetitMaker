@@ -7,7 +7,7 @@
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useCurrentInputMode, useLayoutShape } from '../../design/input-mode';
-import { useChromeLayer } from '../../primitives/chrome-layer';
+import { useChromeLayer } from '../../primitives/surface/chrome-layer';
 import { font, z } from '../../design/styles';
 import { roleFont } from '../../design/text-weight';
 import { MAP_LABEL } from '../../design/tokens';

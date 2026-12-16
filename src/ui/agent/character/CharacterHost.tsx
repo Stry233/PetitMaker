@@ -12,7 +12,7 @@ import { animate, AnimatePresence, useReducedMotionConfig } from 'framer-motion'
 import { panelView, useAgentSession } from '../../../agent/boot';
 import { useT } from '../../../i18n/context';
 import { useChromeScale } from '../../design/scale';
-import { useDockDepth, useDockStage } from '../../shell/use-dock';
+import { useDockDepth, useDockStage } from '../../shell/dock/use-dock';
 import { font, z, radii } from '../../design/styles';
 import { INK } from '../../design/tokens';
 import { roleFont } from '../../design/text-weight';
@@ -30,9 +30,9 @@ import {
   carriedAlong, carryStep, clipCharacterTo, headSeat, parkCharacter, popCharacter, restingSeat, seatBox, setCarry,
   showCharacter, watchHeadSeat,
 } from './seat';
-import { useObservedSize } from '../../primitives/use-observed-size';
-import { useViewportEpoch } from '../../primitives/use-viewport-epoch';
-import { ActionButton } from '../../primitives/ActionButton';
+import { useObservedSize } from '../../primitives/render/use-observed-size';
+import { useViewportEpoch } from '../../primitives/render/use-viewport-epoch';
+import { ActionButton } from '../../primitives/controls/ActionButton';
 import { onMorph, onMorphLayout, pageMorphing, type MorphRun } from '../../primitives/morph';
 import { FIGURES } from '../parts/text';
 
@@ -90,8 +90,8 @@ export function CharacterHost({
   // panelView is memoized by the store's log, epoch and live-buffer inputs.
   const view = useAgentSession(panelView);
   const celebrate = useCelebrateEdge(view);
-  const surface = useCharacterIntent().pose;
-  const pose = characterPose({ celebrate, surface, phase: view.phase, connected });
+  const { pose: surface, outsideConnected } = useCharacterIntent();
+  const pose = characterPose({ celebrate, surface, phase: view.phase, connected: connected || outsideConnected });
   const [parked, setParked] = useState<Parked | null>(null);
 
   // CSS zoom emits no resize event, so the settled chrome scale is also a placement input; the planes' size observer follows the glide.

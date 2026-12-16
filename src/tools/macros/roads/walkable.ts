@@ -6,12 +6,12 @@
  *   - `floodFrom` — what a 4-connected walk reaches, given whatever the caller counts as passable.
  */
 import { NEIGHBORS4 } from '../../../core/grid/directions';
-import { objectRect } from '../../../state/object-geometry';
-import { getCatalogItem } from '../../../state/catalog';
+import { objectRect } from '../../../state/objects/object-geometry';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { type GridState, type PlacedObject } from '../../../core/model/types';
-import { isCoatingItem, isSurfacePrint, isCrossing } from '../../../core/model/traits';
+import { isCoatingItem, isSurfacePrint, isCrossing } from '../../../core/model/catalog/traits';
 import { cellKey, mapGrid, ringAround } from '../../../core/grid/rect';
-import { getObjectIndex } from '../../../state/object-index';
+import { getObjectIndex } from '../../../state/objects/object-index';
 
 interface NetworkCells {
   /** Every cell the network occupies: pavement and decks, plus each deck's apron when asked for. */

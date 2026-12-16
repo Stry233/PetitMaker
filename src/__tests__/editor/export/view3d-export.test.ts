@@ -5,7 +5,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { spec } from '../../_support/spec';
 import { resetStore, setStoreState } from '../../_support/store';
 import { exportView3d } from '../../../editor/export/files';
-import { readBlob } from '../../../io/import/read-blob';
+import { readBlob } from '../../../io/save/admission/read-blob';
 
 vi.mock('../../../io/export/download', async (orig) => ({ ...(await orig<typeof import('../../../io/export/download')>()), downloadBlob: vi.fn() }));
 import { downloadBlob } from '../../../io/export/download';

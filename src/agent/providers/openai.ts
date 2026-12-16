@@ -6,16 +6,16 @@
  * is normalized to a tool call, and that endpoint uses non-streaming requests thereafter.
  * Neutral history retains recognized thinking fields and tool signatures for same-model replay.
  */
-import OpenAI from 'openai';
-import { classify, CROSS_ORIGIN_REFUSAL, NO_ENDPOINT_ADDRESS, PROVIDER_SILENCE, STREAM_CUT } from '../core/errors';
+import OpenAI, { type ClientOptions } from 'openai';
+import { classify, CROSS_ORIGIN_REFUSAL, LOCAL_NETWORK_SILENCE, NO_ENDPOINT_ADDRESS, PROVIDER_SILENCE, STREAM_CUT } from '../core/errors';
+import { isLocalNetworkHttp, localNetworkGranted, localNetworkInit } from '../../platform/remote/endpoint-url';
 import { parseArgs } from '../core/json';
-import type { ProviderMessage } from '../core/loop/project-messages';
 import type { FinalToolCall, StopReason, StreamEvent, TurnQuirk, Usage } from '../core/types';
 import type { ProviderId, Quirks } from './defaults';
-import type { ModelCapabilities } from '../core/adapter';
+import type { ModelCapabilities, ProviderMessage } from '../core/adapter';
 import { modelCapabilities, rememberNativeModels } from './model-catalog';
 import { ChatReasoning, savedChat } from './chat-reasoning';
-import { reasoningBody } from './reasoning';
+import { listedEfforts, reasoningBody, thinkingWireFor } from './reasoning';
 import { streamFailureEvent } from './http-failure';
 import type { Adapter, AdapterRequest } from '../core/adapter';
 
@@ -38,15 +38,18 @@ const NO_TELEMETRY_HEADERS: Record<string, null> = Object.fromEntries(
  * the SDK keeps as the `cause` of a status-less error, both where no server answered and where one
  * answered without letting web pages read it; a `no-cors` request to the same address (no key, an
  * answer the page cannot read) tells the two apart. Where it is answered, the failure becomes a
- * refusal of status 0, which classifies as `cors`.
+ * refusal of status 0, which classifies as `cors`. Where nothing answers a local-network http address
+ * and the page holds no local network permission, the browser's block cannot be told from a gateway
+ * that is down, and the failure says the browser may have blocked it.
  */
 async function connectionFailure(err: unknown, probeUrl: string | undefined, signal: AbortSignal): Promise<unknown> {
   const failed = err as { status?: unknown; cause?: unknown } | null;
   if (probeUrl === undefined || signal.aborted || failed?.status !== undefined || !(failed?.cause instanceof TypeError)) return err;
   try {
-    await fetch(probeUrl, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal });
+    await fetch(probeUrl, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal, ...localNetworkInit(probeUrl) });
   } catch {
-    return err;
+    if (signal.aborted || !isLocalNetworkHttp(probeUrl) || await localNetworkGranted()) return err;
+    return new Error(LOCAL_NETWORK_SILENCE);
   }
   return Object.assign(new Error(CROSS_ORIGIN_REFUSAL), { status: 0 });
 }
@@ -299,6 +302,7 @@ export function createOpenAIAdapter(opts: { apiKey: string; baseUrl?: string; pr
   // Custom credentials must never reach the SDK's default cloud endpoint.
   if ((providerId === 'custom' || opts.quirks.needsBaseUrl === true) && (opts.baseUrl ?? '') === '') throw new Error(NO_ENDPOINT_ADDRESS);
   const anonymous = providerId === 'custom' && opts.apiKey === '';
+  const localNetwork = localNetworkInit(opts.baseUrl);
   const client = new OpenAI({
     // The SDK requires a nonempty key even when Authorization is explicitly omitted.
     apiKey: anonymous ? 'no-auth' : opts.apiKey,
@@ -307,6 +311,8 @@ export function createOpenAIAdapter(opts: { apiKey: string; baseUrl?: string; pr
     maxRetries: 0,
     dangerouslyAllowBrowser: true,
     defaultHeaders: { ...NO_TELEMETRY_HEADERS, ...(anonymous ? { Authorization: null } : {}) },
+    // Only a local-network http address changes how requests are made.
+    ...(localNetwork.targetAddressSpace ? { fetchOptions: localNetwork as ClientOptions['fetchOptions'] } : {}),
   });
   const reasoningFields = opts.quirks.reasoningFields ?? [];
   const chatPath = opts.baseUrl === undefined ? undefined : opts.quirks.chatPath?.[opts.baseUrl];
@@ -321,11 +327,17 @@ export function createOpenAIAdapter(opts: { apiKey: string; baseUrl?: string; pr
   const endpointKey = opts.baseUrl ?? '';
   /** Where a custom endpoint's bare connection failure is asked again (`connectionFailure`). */
   const probeUrl = providerId === 'custom' && opts.baseUrl ? `${opts.baseUrl.replace(/\/+$/, '')}/models` : undefined;
+  const thinkingWire = (model: string) => providerId === 'custom' ? thinkingWireFor(providerId, model, opts.baseUrl) : opts.quirks.thinkingWire;
+  /** `capabilities` with the effort levels listed for `model`, which a switching wire sends a level only to. */
+  const thinkingCaps = (model: string, capabilities: ModelCapabilities | undefined): ModelCapabilities => {
+    const efforts = capabilities?.efforts ?? listedEfforts(providerId, model, opts.baseUrl);
+    return { ...capabilities, ...(efforts ? { efforts } : {}) };
+  };
 
   function requestBody(req: AdapterRequest, capabilities: ModelCapabilities | undefined): OpenAI.ChatCompletionCreateParamsNonStreaming {
     return {
       model: req.model,
-      ...reasoningBody(opts.quirks.thinkingWire, req.thinking, capabilities),
+      ...reasoningBody(thinkingWire(req.model), req.thinking, thinkingCaps(req.model, capabilities)),
       ...(req.maxOutputTokens === undefined ? {} : opts.quirks.completionTokenLimit?.(req.model)
         ? { max_completion_tokens: req.maxOutputTokens } : { max_tokens: req.maxOutputTokens }),
       messages: toOpenAIMessages(req.system, req.messages, { imageInToolResult, sameModel: req.sameModel, endpoint: endpointKey }),

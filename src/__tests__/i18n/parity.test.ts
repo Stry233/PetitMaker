@@ -13,7 +13,7 @@ const otherLocales = (Object.keys(translations) as Locale[]).filter((l) => l !==
 const categoriesOf = (locale: Locale) => new Set(new Intl.PluralRules(localeTag(locale)).resolvedOptions().pluralCategories);
 
 /** The plural categories a whole count below 1000 selects in `locale`, besides `other`, which the
- *  bare key carries: `one` in en and fr, `one`, `few` and `many` in ru, none in zh, ja, ko, th and id. A
+ *  bare key carries: `one` in en and fr, `one`, `few` and `many` in ru, none in zh, ja, ko, th, id and vi. A
  *  key en counts is counted in every locale, and a locale that writes one variant of a key writes
  *  them all. */
 const countCategories = (locale: Locale): Intl.LDMLPluralRule[] => {
@@ -109,6 +109,7 @@ describe('i18n locale parity', () => {
       id: 'belum tentu menghilangkan',
       th: 'อาจไม่สามารถลบ',
       fr: 'ne supprime pas forcément',
+      vi: 'không đảm bảo loại bỏ',
     };
     for (const loc of LOCALES) {
       expect(translations[loc]['export.importable_sub'], `${loc} caveat`).toContain(CAVEAT_SUBSTRING[loc]);

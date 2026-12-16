@@ -15,7 +15,7 @@
  * click. A panel that could cover it would hide which build this is.
  */
 import { useState } from 'react';
-import { useReveal } from '../../primitives/use-reveal';
+import { useReveal } from '../../primitives/callout/use-reveal';
 import type { CSSProperties } from 'react';
 import { AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { useT } from '../../../i18n/context';
@@ -24,29 +24,29 @@ import { APP_VERSION, IS_DEV_BUILD } from '../../../platform/build/build-info';
 import { LEGAL } from '../../../legal/config';
 import { onCandidateSite } from '../../../platform/build/deploy-targets';
 import type { TextKey } from '../../../i18n/keys';
-import { TimedButton } from '../../primitives/TimedButton';
-import { TouchReach } from '../../primitives/TouchReach';
+import { TimedButton } from '../../primitives/controls/TimedButton';
+import { TouchReach } from '../../primitives/controls/TouchReach';
 import { useGlidingChromeScale } from '../../design/scale';
 import { useLayoutShape } from '../../design/input-mode';
 import { font, z } from '../../design/styles';
 import { roleWeight, roleFont } from '../../design/text-weight';
-import { NoticeBar, noticeActionStyle, useNoticeZoom } from '../../primitives/NoticeBar';
-import { useChromeLayer, useChromeLayerZoom } from '../../primitives/chrome-layer';
+import { NoticeBar, noticeActionStyle, useNoticeZoom } from '../notices/NoticeBar';
+import { useChromeLayer, useChromeLayerZoom } from '../../primitives/surface/chrome-layer';
 import { MAP_LABEL, FRAME_INK } from '../../design/tokens';
-import { ARRIVAL_AIR, ARRIVAL_ROW, ARRIVAL_TOAST_ROOM, DEV_NOTICE_FOOT_VAR, arrivalRow, arrivalTop, fromChromePx, toastClearance, toastRow } from '../floating/toast-band';
+import { ARRIVAL_AIR, ARRIVAL_ROW, ARRIVAL_TOAST_ROOM, DEV_NOTICE_FOOT_VAR, arrivalRow, arrivalTop, fromChromePx, toastClearance, toastRow } from '../notices/toast-band';
 import { cssMotion } from '../../design/motion';
-import { useArrivalStanding } from '../../session/arrival-standing';
-import { useObservedHeight } from '../../primitives/use-observed-size';
-import { useRootCssVars } from '../../primitives/use-root-css-vars';
+import { useGreetings } from '../../session/readings/use-greetings';
+import { useObservedHeight } from '../../primitives/render/use-observed-size';
+import { useRootCssVars } from '../../primitives/render/use-root-css-vars';
 import { useMorph } from '../../primitives/morph';
 import { useFilingBarClearance } from '../LegalBar';
 
 /**
  * How far down the notice hangs: the toast band's third row, below the refusal toasts and the
- * arrival greeting, which appear at the same boot moment top-centre (`floating/toast-band` keeps
+ * arrival greeting, which appear at the same boot moment top-centre (`notices/toast-band` keeps
  * the three stacked). In chrome-zoom px like the other two tenants, so the air under the greeting's
  * foot scales with them and never closes. The greeting's
- * row is the one it measures (`toast-band.ts:arrivalRow`), larger when touch mode lifts its zoom or
+ * row is the one it measures (`notices/toast-band.ts:arrivalRow`), larger when touch mode lifts its zoom or
  * its answers wrap; `row` stands in until it does. `refusals` is the refusals' row in chrome px.
  */
 function noticeTop(row: number, refusals: number, upright: boolean): string {
@@ -146,7 +146,7 @@ function DevNotice({ text, onDismiss }: { text: TextKey; onDismiss: () => void }
   const { shown: reading, bind: readingBind } = useReveal({ keepsClick: true });
   // Upright the toasts stand over the greeting's row and this one under it, so more toasts than their
   // row holds push it down: as far as they push the greeting while it stands, else past both rows.
-  const arrival = useArrivalStanding();
+  const arrival = useGreetings().arrival !== null;
   const room = arrival ? ARRIVAL_TOAST_ROOM : `calc(${ARRIVAL_TOAST_ROOM} + ${fromChromePx(arrivalRow(row), ratio)})`;
   const clear: CSSProperties | undefined = upright
     ? { marginTop: toastClearance(room), transition: cssMotion('notice.make_room', ['margin-top'], reduced) }

@@ -5,7 +5,7 @@
  * preference, only through `MotionSample`. Call sites use ids.
  */
 import { TAPE, VIGNETTE_DEPTH } from '../tokens';
-import { GESTURE_TIMING } from '../../../platform/input/gesture-timing';
+import { GESTURE_TIMING, STEP_REPEAT_MS } from '../../../platform/input/gesture-timing';
 import { animConfig } from '../../../view/shared/motion/anim-config';
 import type { CurveId } from './curves';
 import { DURATIONS, FOLLOW_S, READING_FOLLOW_S, STAGGERS } from './durations';
@@ -230,6 +230,19 @@ export const MOTIONS = {
   /** A Settings tile's caption crossfades from the setting's name into the value a press gave it,
    *  its width gliding on the same fade, and back to the name once `hold` has passed. */
   'settings.label.morph': { ...CONTROL_FADE, hold: 1.4, says: 'the setting now holds the value the tile names' },
+  /** Each changed digit of the planet level, and of the plots under it, rolls a line: up for +, down for
+   *  −, the digits on one strip that travels to the new one from wherever it stands, so a press during a
+   *  roll carries on from there. A punchy roll is over in two frames and reads as a cut. */
+  'settings.level.roll': {
+    tier: 'inform', curve: 'swing', duration: DURATIONS.long,
+    says: 'the level went one step up or down, and this is the number now',
+  },
+  /** The same roll while − or + is held: each repeat's line at an even pace over the repeat's length,
+   *  so the steps run on into one another instead of pausing at every digit. */
+  'settings.level.roll.held': {
+    tier: 'inform', curve: 'linear', duration: STEP_REPEAT_MS / 1000, lengthFrom: 'one repeat of a held − or +',
+    says: 'the level is counting up or down while the button is held',
+  },
   'control.paint': { tier: 'inform', curve: 'punchy', duration: DURATIONS.quick, says: 'the control state changed' },
   'control.fade': { ...CONTROL_FADE, says: 'the control state changed' },
   /** An item's picture fading in over the plain block that held its place while its atlas downloaded. */
@@ -265,6 +278,8 @@ export const MOTIONS = {
   'surface.leave': { tier: 'inform', curve: 'punchy', duration: DURATIONS.quick, says: 'the surface is put away' },
   /** A card that answers a press at the place it was pressed (the note editor, a count badge) lands with a small overshoot. */
   'surface.pop': { tier: 'inform', curve: 'bouncy', says: 'this card belongs to what you just touched' },
+  /** The ghost of a dragged maze mark comes up on the cell the drop will put the mark on. */
+  'maze.end.ghost': { tier: 'inform', curve: 'bouncy', says: 'the mark will land here' },
   /** A control's moving part (a switch knob, a menu row's tint) travels to its new state. */
   'control.settle': { tier: 'inform', curve: 'stiff', says: 'the control now holds this value' },
   /** A segmented choice's plate slides under the segment just chosen and stops on it without overshooting. */
@@ -304,6 +319,13 @@ export const MOTIONS = {
   'notice.resize': { tier: 'inform', curve: 'punchy', duration: DURATIONS.base, says: 'the notice fits its new line' },
   /** A 3D shot in the export strip opens or closes its slot. */
   'export.shot.resize': { tier: 'inform', curve: 'punchy', duration: DURATIONS.base, says: 'the shot list changed' },
+  /** Save and share switching between the picture and the terrain map (`primitives/morph:morphScope`):
+   *  a setting or button both show travels to its new place, the rest (the two previews and the
+   *  export buttons among it) fades where it stands (`CHOREOGRAPHY`). */
+  'export.output.morph': {
+    tier: 'inform', ...CHOREOGRAPHY,
+    says: 'these are the same settings, arranged for the output you chose',
+  },
   'export.total': { tier: 'inform', curve: 'punchy', duration: DURATIONS.slow, says: 'the export size changed' },
   'export.tint': { tier: 'inform', curve: 'swing', duration: DURATIONS.slow, says: 'the export size increased or decreased' },
   'preview.zoom': { tier: 'inform', curve: 'punchy', duration: DURATIONS.quick, says: 'the preview zoom changed' },
@@ -321,7 +343,7 @@ export const MOTIONS = {
    *  crossing what replaces it over `outShare`; reduced motion re-arranges at once. */
   'shell.shape.morph': { tier: 'inform', curve: 'punchy', duration: DURATIONS.long, ...FADE_SHARES, says: 'these are the same controls, standing where the turned screen puts them' },
   /** A folded mode row's stack unfolds into the row and folds back, each tile travelling between the
-   *  stack and its place (`shell/controls/ModeRow.tsx:ModeTiles`); reduced motion re-arranges at once. */
+   *  stack and its place (`shell/controls/modes/ModeRow.tsx:ModeTiles`); reduced motion re-arranges at once. */
   'shell.row.fold': { tier: 'inform', ...CHOREOGRAPHY, says: 'these are the modes, folded into one stack' },
   /** The dock's seam handle fades in once the dock has formed under it. */
   'dock.handle.arrive': { tier: 'inform', curve: 'punchy', duration: DURATIONS.short, says: 'the dock can be resized from here' },
@@ -392,7 +414,7 @@ export const MOTIONS = {
     tier: 'inform', curve: 'stiff',
     says: 'these are the tools the map is armed with now',
   },
-  /** A screen standing in the bar's place (`controls/ModeBar.tsx`) and the bar it covers hand over on one
+  /** A screen standing in the bar's place (`shell/controls/modes/ModeBar.tsx`) and the bar it covers hand over on one
    *  clock: the one leaving fades out early, the one arriving in late; a whole bar fading over
    *  `CHOREOGRAPHY`'s first share would blink. */
   'mode.bar.cover': {
@@ -518,6 +540,16 @@ export const MOTIONS = {
     amplitude: HOVER_GROWTH, amplitudeUnit: 'scale',
     says: 'the button you are pointing at is called this, and it felt you arrive',
   },
+  /** The walking views' touch stick: its knob springs back to the middle when the thumb lifts. */
+  'scene.stick.settle': {
+    tier: 'inform', curve: 'stiff',
+    says: 'the stick is at rest and the character stands',
+  },
+  /** The stick's ring lights toward a push and pales again when the thumb lifts. */
+  'scene.stick.hold': {
+    tier: 'inform', curve: 'punchy', duration: DURATIONS.quick,
+    says: 'the stick has the thumb',
+  },
   /** The name of the card under the pointer, which the card itself does not carry. */
   'item.name.reach': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.quick,
@@ -541,7 +573,7 @@ export const MOTIONS = {
   },
   /** A wide shelf's round button beside the search (the object shelf's brush, the Blueprint strip's New
    *  folder) grows along the names' row into a pill naming what it does while a mouse rests on it, the
-   *  search field beside it shrinking by as much, and back (`shell/bars/use-growing-pill.tsx`). */
+   *  search field beside it shrinking by as much, and back (`shell/bars/shelf/use-growing-pill.tsx`). */
   'shelf.brush.expand': {
     tier: 'inform', curve: 'punchy', duration: DURATIONS.base,
     says: 'this is what a press here does',
@@ -554,7 +586,7 @@ export const MOTIONS = {
   },
   /** An upright shelf panel's handle let go, tapped or stepped: the panel, its band and what it holds
    *  settle where the finger set them down or at the stop a throw sent them to, on one spring that sets off at the finger's speed
-   *  (`shell/bars/use-handle-follow.ts`), a turn of the Blueprint strip into its explorer travelling
+   *  (`shell/bars/upright/use-handle-follow.ts`), a turn of the Blueprint strip into its explorer travelling
    *  on the same clock, with a re-arrangement's fades (`FADE_SHARES`). */
   'shelf.drawer.settle': {
     tier: 'inform', curve: 'fling', duration: DURATIONS.long, ...FADE_SHARES,

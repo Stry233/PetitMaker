@@ -2,12 +2,13 @@
 import type { ReactNode, Ref } from 'react';
 import { isRewound, type JobView, type LiveConnection, type PanelView, type SessionPhase, type TakeBackFacts, type ZoneEvent } from '../../agent/panel';
 import { ManageScreen } from './connection/ManageScreen';
+import { PairScreen } from './connection/PairScreen';
 import { SetupScreen, type SetupHandle } from './connection/SetupScreen';
 import type { SetupFace } from './connection/setup-parts';
 import type { Body, PanelSheet } from './derive/body';
 import type { JobHelper } from './derive/helpers';
 import { PHASE } from './derive/phase';
-import type { PanelPictureProps } from './panel-shell-props';
+import type { PanelOutsideProps, PanelPictureProps } from './panel-shell-props';
 import { PANEL_GAP } from './panel-skin';
 import { HelperSheet } from './sheets/HelperSheet';
 import { ProcessSheet } from './sheets/ProcessSheet';
@@ -15,7 +16,7 @@ import { Stage } from './stage/Stage';
 import { KeylessWelcome } from './welcome/KeylessWelcome';
 
 export function PanelBody({
-  body, helpers, phase, turn, now, running, asking, takeBack, proposals, pastJobs, pictures, setupRef, clearable, liveConnection,
+  body, helpers, phase, turn, now, running, asking, takeBack, proposals, pastJobs, pictures, setupRef, clearable, liveConnection, outside,
   dispatch, onSetupFace, onClearJobs, onRewind, onOpenSheet, onCloseSheet,
 }: {
   body: Body;
@@ -37,6 +38,7 @@ export function PanelBody({
   /** The records a clear would remove. */
   clearable: number;
   liveConnection?: LiveConnection;
+  outside?: PanelOutsideProps;
   dispatch(event: ZoneEvent): void;
   onSetupFace(face: SetupFace | null): void;
   onClearJobs?(): void;
@@ -45,6 +47,8 @@ export function PanelBody({
   onCloseSheet(): void;
 }) {
   switch (body.kind) {
+    case 'pair':
+      return outside ? <PairScreen outside={outside} onNeedKey={() => dispatch({ type: 'setup', entry: 'key' })} /> : null;
     case 'setup':
       return (
         <SetupScreen
@@ -56,6 +60,7 @@ export function PanelBody({
           onFace={onSetupFace}
           onManage={() => dispatch({ type: 'setup-to-manage' })}
           onLeave={() => dispatch({ type: 'setup-done' })}
+          {...(outside ? { onOutside: outside.onPair } : {})}
         />
       );
     case 'keyless':
@@ -69,6 +74,7 @@ export function PanelBody({
           onNeedKey={() => dispatch({ type: 'setup', entry: 'key' })}
           {...(onClearJobs ? { onClearJobs } : {})}
           {...(liveConnection ? { liveConnection } : {})}
+          {...(outside ? { outside } : {})}
         />
       );
     case 'welcome':

@@ -9,7 +9,8 @@
  * are two doors onto the same outside.
  */
 import { describe, it, expect } from 'vitest';
-import { defaultMazeGates, generateMaze, mazeFootprint } from '../../../../tools/generation/maze/maze-generator';
+import { defaultMazeGates, generateMaze, latticeField, mazeFootprint } from '../../../../tools/generation/maze/maze-generator';
+import { standingMazeWay } from '../../../../tools/generation/maze/standing-way';
 import { TerrainType, CommandType } from '../../../../core/model/types';
 import { type EditorEvents } from '../../../../state/editing/events';
 import { CellZone, isBuildableZone } from '../../../../core/game/zones';
@@ -19,10 +20,10 @@ import { createGrid, getCell } from '../../../../core/model/grid-model';
 import { EventBus } from '../../../../core/commands/event-bus';
 import { createDefaultRegistry } from '../../../../rules';
 import { createExecutor } from '../../../../state/executor';
-import { resolveEnd, routeBetween, type MazeEnd, type MazeField } from '../../../../tools/generation/maze/maze-endpoints';
+import { resolveEnd, type MazeField } from '../../../../tools/generation/maze/maze-endpoints';
 import { readFileSync } from 'node:fs';
-import { objectRect } from '../../../../state/object-geometry';
-import { templateLandmarkObjects } from '../../../../core/model/landmarks';
+import { objectRect } from '../../../../state/objects/object-geometry';
+import { templateLandmarkObjects } from '../../../../core/model/planet/landmarks';
 import { realSurface, surfaceElevation } from '../../../../core/domain/terrain/terrain-surface';
 
 function simpleExecutor(state: ReturnType<typeof makeState>) {
@@ -296,8 +297,8 @@ describe('Maze generator', () => {
 });
 
 /**
- * The way between the ends covers the corridor's whole width, not a one-cell line down its middle: the
- * generator widens the route over the lattice bands the carve filled.
+ * The way between the ends, read off the map the run left, covers the corridor's whole width, not a
+ * one-cell line down its middle.
  */
 describe('the way between the ends', () => {
   const key = (c: MacroCoord): string => `${c.x},${c.y}`;
@@ -307,9 +308,10 @@ describe('the way between the ends', () => {
 
   it('is the route itself where a corridor is one cell wide', () => {
     const state = makeState(24, 24);
-    const { walk } = generateMaze(
+    const { standing: left } = generateMaze(
       { state, execute: simpleExecutor(state) }, { seed: 42, maxElevation: 1, corridorWidth: 1, region: gateRegionCells(), mazeGates: ends },
     );
+    const walk = standingMazeWay(state, left!);
     expect(walk).not.toBeNull();
     for (let i = 1; i < walk!.length; i++) {
       const step = Math.abs(walk![i]!.x - walk![i - 1]!.x) + Math.abs(walk![i]!.y - walk![i - 1]!.y);
@@ -319,9 +321,10 @@ describe('the way between the ends', () => {
 
   it('fills a wider corridor across its whole width, and never a wall', () => {
     const state = makeState(24, 24);
-    const { walk } = generateMaze(
+    const { standing: left } = generateMaze(
       { state, execute: simpleExecutor(state) }, { seed: 42, maxElevation: 1, corridorWidth: 3, region: gateRegionCells(), mazeGates: ends },
     );
+    const walk = standingMazeWay(state, left!);
     expect(walk).not.toBeNull();
     const shown = new Set(walk!.map(key));
 
@@ -337,8 +340,24 @@ describe('the way between the ends', () => {
   });
 });
 
-/** How many cells the walk between two ends visits, both ends included, or null with no route. */
-const walkLength = (field: MazeField, a: MazeEnd, b: MazeEnd): number | null => routeBetween(field, a, b)?.length ?? null;
+/** How many cells the shortest walk between two cells of a finished maze visits over the field's
+ *  corridors, both ends included, or null with no route. */
+function walkLength(field: MazeField, a: MacroCoord, b: MacroCoord): number | null {
+  const key = (c: MacroCoord): string => `${c.x},${c.y}`;
+  const steps = new Map<string, number>([[key(a), 1]]);
+  const queue: MacroCoord[] = [a];
+  for (let head = 0; head < queue.length; head++) {
+    const at = queue[head]!;
+    if (key(at) === key(b)) return steps.get(key(at))!;
+    for (const [dx, dy] of STEPS) {
+      const next = { x: at.x + dx, y: at.y + dy };
+      if (steps.has(key(next)) || !field.walkable(next.x, next.y)) continue;
+      steps.set(key(next), steps.get(key(at))! + 1);
+      queue.push(next);
+    }
+  }
+  return null;
+}
 
 /** The real shipped map: a grass disc inside beach inside sea, with the locked plaza in the middle. */
 function islandState(file = 'hexia.json'): GridState {
@@ -364,6 +383,10 @@ function standing(state: GridState, x: number, y: number): number | null {
 }
 
 const STEPS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+/** `field` with a door cut at each of `cells`. */
+const holed = (field: MazeField, ...cells: MacroCoord[]): MazeField =>
+  ({ ...field, walkable: (x, y) => field.walkable(x, y) || cells.some((c) => c.x === x && c.y === y) });
 
 /**
  * A route from `from` to `to` that never enters the maze's rectangle except at those two gates, or null.
@@ -486,11 +509,18 @@ describe('Maze endpoints: no walk-around', () => {
 });
 
 /** The field as the finished map shows it: a walker's ground rather than the generator's lattice. */
-function fieldOf(state: GridState, fp: { origin: MacroCoord; dims: { mazeW: number; mazeH: number } }): MazeField {
+function fieldOf(
+  state: GridState, fp: { origin: MacroCoord; dims: { mazeW: number; mazeH: number } }, region: MacroCoord[] | null = null,
+): MazeField {
+  const { origin: o, dims: d } = fp;
+  const inRegion = region ? new Set(region.map((c) => `${c.x},${c.y}`)) : null;
+  const laid = (x: number, y: number): boolean => x >= o.x && y >= o.y && x < o.x + d.mazeW && y < o.y + d.mazeH
+    && isBuildableZone(getCell(state.cells, x, y)?.zone ?? CellZone.Void) && (!inRegion || inRegion.has(`${x},${y}`));
   return {
     origin: fp.origin,
     dims: fp.dims,
-    walkable: (x, y) => standing(state, x, y) === 0,
+    laid,
+    walkable: (x, y) => laid(x, y) && standing(state, x, y) === 0,
   };
 }
 
@@ -540,7 +570,7 @@ describe('Maze endpoints', () => {
     expect(start.commit()).toEqual([]);
 
     const field = fieldOf(state, fp);
-    const walk = walkLength(field, { cell: gates.entrance!, kind: 'hole' }, { cell: gates.exit!, kind: 'target' });
+    const walk = walkLength(field, gates.entrance!, gates.exit!);
     expect(walk).not.toBeNull();
     expect(walk!).toBeGreaterThan(2);
 
@@ -549,59 +579,27 @@ describe('Maze endpoints', () => {
     expect(g.edges).toBe(g.vertices - 1);
   });
 
-  /**
-   * The answer route exists at every corridor width, one-wide included. It is drawn as a drape, not a
-   * road, because a road's flat trait refuses a corridor cell with wall below or right of it.
-   */
-  it('finds the one route, at a wide corridor and at the one-wide default alike', () => {
+  /** The way is drawn at every corridor width, one-wide included. */
+  it('finds a way between the ends, at a wide corridor and at the one-wide default alike', () => {
     for (const cw of [1, 3]) {
       const state = makeState(28, 28);
       const region: MacroCoord[] = [];
       for (let y = 2; y <= 24; y++) for (let x = 2; x <= 24; x++) region.push({ x, y });
       const exec = makeExecutor(state);
       const start = exec.beginStroke();
-      const fp = mazeFootprint(state, region, cw)!;
-      const { gates } = generateMaze({ state, execute: (c: Command) => exec.execute(c) }, { seed: 11, maxElevation: 3, corridorWidth: cw, region: region });
+      const { gates, standing: left } = generateMaze(
+        { state, execute: (c: Command) => exec.execute(c) }, { seed: 11, maxElevation: 3, corridorWidth: cw, region: region },
+      );
       start.commit();
 
-      const field = fieldOf(state, fp);
-      const entrance: MazeEnd = { cell: gates.entrance!, kind: 'hole' };
-      const exit: MazeEnd = { cell: gates.exit!, kind: 'hole' };
-
-      const route = routeBetween(field, entrance, exit);
-      expect(route, `route exists (cw ${cw})`).not.toBeNull();
-      // The route runs hole to hole through edge neighbours, both ends included.
-      expect(route![0]).toEqual(exit.cell);
-      expect(route![route!.length - 1]).toEqual(entrance.cell);
-      for (let i = 1; i < route!.length; i++) {
-        expect(Math.abs(route![i]!.x - route![i - 1]!.x) + Math.abs(route![i]!.y - route![i - 1]!.y)).toBe(1);
-      }
-      // Every cell of it is ground a walker can stand on, or one of the two holes.
-      const holes = new Set([`${entrance.cell.x},${entrance.cell.y}`, `${exit.cell.x},${exit.cell.y}`]);
-      for (const c of route!) {
-        expect(`walkable:${field.walkable(c.x, c.y) || holes.has(`${c.x},${c.y}`)}`).toBe('walkable:true');
-      }
+      const way = standingMazeWay(state, left!);
+      expect(way, `a way exists (cw ${cw})`).not.toBeNull();
+      const drawn = new Set(way!.map((c) => `${c.x},${c.y}`));
+      expect(drawn.has(`${gates.entrance!.x},${gates.entrance!.y}`), 'from the entrance').toBe(true);
+      expect(drawn.has(`${gates.exit!.x},${gates.exit!.y}`), 'to the exit').toBe(true);
+      // Every cell of it is ground a walker can stand on, the two opened doors included.
+      for (const c of way!) expect(`open:${standing(state, c.x, c.y) === 0}`, `${c.x},${c.y}`).toBe('open:true');
     }
-  });
-
-  /** The carve grows out from the entrance, so a different way in at the same seed gives a different maze. */
-  it('reshapes the maze when the entrance moves, at the same seed', () => {
-    const carve = (entrance: MacroCoord): string => {
-      const state = makeState(28, 28);
-      const region: MacroCoord[] = [];
-      for (let y = 2; y <= 24; y++) for (let x = 2; x <= 24; x++) region.push({ x, y });
-      const exec = makeExecutor(state);
-      const fp = mazeFootprint(state, region, 1)!;
-      generateMaze({ state, execute: (c: Command) => exec.execute(c) }, { seed: 11, maxElevation: 3, corridorWidth: 1, region: region, mazeGates: {
-        entrance, exit: { x: fp.origin.x + fp.dims.mazeW - 1, y: fp.origin.y + (fp.dims.mazeH >> 1) },
-      } });
-      let walls = '';
-      for (let y = 2; y <= 24; y++) for (let x = 2; x <= 24; x++) walls += state.cells[y]![x]!.terrain ? '#' : '.';
-      return walls;
-    };
-    const a = carve({ x: 2, y: 2 });
-    const b = carve({ x: 2, y: 24 });
-    expect(a).not.toBe(b);
   });
 
   it('defaults to the longest walk the maze holds when nothing is there to reach', () => {
@@ -615,7 +613,7 @@ describe('Maze endpoints', () => {
     start.commit();
 
     const field = fieldOf(state, fp);
-    const chosen = walkLength(field, { cell: gates.entrance!, kind: 'hole' }, { cell: gates.exit!, kind: 'hole' })!;
+    const chosen = walkLength(field, gates.entrance!, gates.exit!)!;
     expect(chosen).toBeGreaterThan(0);
 
     // Every other pair of ring cells a hole could be cut in (a drop there resolves to itself),
@@ -632,7 +630,7 @@ describe('Maze endpoints', () => {
     for (const a of holes) {
       for (const b of holes) {
         if (a === b) continue;
-        const walk = walkLength(field, { cell: a, kind: 'hole' }, { cell: b, kind: 'hole' });
+        const walk = walkLength(holed(field, a, b), a, b);
         if (walk !== null) expect(walk).toBeLessThanOrEqual(chosen);
       }
     }
@@ -665,20 +663,9 @@ describe('Maze endpoints', () => {
     expect(onRing).toBe(true);
   });
 
-  /** Adjacent ends are a legal pair, not refused: the readout shows the short walk. */
-  it('reads a two-cell walk for two ends dropped side by side', () => {
-    const field: MazeField = {
-      origin: { x: 0, y: 0 },
-      dims: { mazeW: 5, mazeH: 5 },
-      walkable: (x, y) => x > 0 && y > 0 && x < 4 && y < 4,
-    };
-    const walk = walkLength(field, { cell: { x: 1, y: 1 }, kind: 'target' }, { cell: { x: 2, y: 1 }, kind: 'target' });
-    expect(walk).toBe(2);
-  });
-
   /**
-   * On the real map the rectangle covers sea and sand, so the walkable cells form several patches. Both
-   * asked-for ends snap into the largest one, so one spanning tree holds the pair.
+   * On the real map the rectangle covers sea and sand; the carve keeps to the island's ground, so ends
+   * dropped anywhere around it are joined through the maze.
    */
   it('lands every asked-for pair where a walk exists between them, on the real map', () => {
     const askedPairs: Array<{ entrance: MacroCoord; exit: MacroCoord }> = [
@@ -691,30 +678,89 @@ describe('Maze endpoints', () => {
       const exec = makeExecutor(state);
       const start = exec.beginStroke();
       const fp = mazeFootprint(state, null, 1)!;
-      const { gates, walk } = generateMaze(
+      const { gates, standing: left } = generateMaze(
         { state, execute: (c: Command) => exec.execute(c) }, { seed: 7 + i, maxElevation: 3, corridorWidth: 1, region: null, mazeGates: asked },
       );
       start.commit();
+      const walk = standingMazeWay(state, left!);
 
       expect(gates.entrance, `pair ${i}: entrance landed`).toBeTruthy();
       expect(gates.exit, `pair ${i}: exit landed`).toBeTruthy();
       const field = fieldOf(state, fp);
-      const ring = (c: MacroCoord): boolean =>
-        c.x === fp.origin.x || c.y === fp.origin.y
-        || c.x === fp.origin.x + fp.dims.mazeW - 1 || c.y === fp.origin.y + fp.dims.mazeH - 1;
-      const kindOf = (c: MacroCoord): MazeEnd => ({ cell: c, kind: ring(c) ? 'hole' : 'target' });
-      const length = walkLength(field, kindOf(gates.entrance!), kindOf(gates.exit!));
+      const length = walkLength(field, gates.entrance!, gates.exit!);
       expect(length, `pair ${i}: a walk joins the pair`).not.toBeNull();
 
-      // The reported walk runs through carved corridors. The coast refuses some walls, so a route over
-      // open ground could skirt the rectangle's edge; gates are the only ring cells it may touch.
-      expect(walk, `pair ${i}: the run reports its walk`).toBeTruthy();
+      // The way runs only over the ground the run laid and never over a wall.
+      expect(walk, `pair ${i}: a way is read off the map`).toBeTruthy();
+      const laid = new Set(left!.cells.map((c) => `${c.x},${c.y}`));
       const gateCells = new Set([gates.entrance, gates.exit].filter(Boolean).map((g) => `${g!.x},${g!.y}`));
       for (const c of walk!) {
-        const offside = ring(c) && !gateCells.has(`${c.x},${c.y}`);
-        expect(`rim:${offside}`, `pair ${i}: walk cell ${c.x},${c.y}`).toBe('rim:false');
+        expect(`laid:${laid.has(`${c.x},${c.y}`)}`, `pair ${i}: way cell ${c.x},${c.y}`).toBe('laid:true');
         expect(`wall:${!!getCell(state.cells, c.x, c.y)?.terrain && !gateCells.has(`${c.x},${c.y}`)}`).toBe('wall:false');
       }
     }
+  });
+});
+
+describe('Maze ends that keep their roles', () => {
+  const square = (x0: number, y0: number, x1: number, y1: number): MacroCoord[] => {
+    const cells: MacroCoord[] = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells.push({ x, y });
+    return cells;
+  };
+
+  it('[GEN-07] joins two ends outside the maze through the maze, never around it', () => {
+    const state = makeState(24, 24);
+    const { standing: left } = generateMaze({ state, execute: simpleExecutor(state) }, {
+      seed: 5, maxElevation: 1, corridorWidth: 1, region: gateRegionCells(),
+      mazeGates: { entrance: { x: 0, y: 9 }, exit: { x: 23, y: 13 } },
+    });
+    const walk = standingMazeWay(state, left!);
+    expect(walk).not.toBeNull();
+    const { x0, y0, x1, y1 } = GATE_REGION;
+    for (const c of walk!) {
+      expect(c.x >= x0 && c.x <= x1 && c.y >= y0 && c.y <= y1, `${c.x},${c.y} inside the maze`).toBe(true);
+      expect(getCell(state.cells, c.x, c.y)?.terrain ?? null, `${c.x},${c.y} open`).toBeNull();
+    }
+  });
+
+  it('opens its gates at the asked cells when they came from the lattice', () => {
+    const state = islandState();
+    const fp = mazeFootprint(state, null, 1)!;
+    const lattice = latticeField(state, fp, null);
+    const drops = [{ x: 0, y: 0 }, { x: fp.origin.x + 5, y: fp.origin.y + fp.dims.mazeH + 3 }, { x: fp.origin.x + 9, y: fp.origin.y + 9 }];
+    const asked = drops.map((d) => resolveEnd(lattice, d)!.cell);
+    const { gates } = generateMaze({ state, execute: simpleExecutor(state) }, {
+      seed: 8, maxElevation: 1, corridorWidth: 1, region: null, mazeGates: { entrance: asked[0]!, exit: asked[1]! },
+    });
+    expect(gates).toEqual({ entrance: asked[0], exit: asked[1] });
+    const inside = generateMaze({ state: islandState(), execute: simpleExecutor(islandState()) }, {
+      seed: 8, maxElevation: 1, corridorWidth: 1, region: null, mazeGates: { entrance: asked[0]!, exit: asked[2]! },
+    });
+    expect(inside.gates.exit).toEqual(asked[2]);
+  });
+
+  it('reports no way where the planet splits the carve', () => {
+    const state = makeState(24, 24);
+    for (let x = 0; x < 24; x++) setZone(state, x, 10, CellZone.Beach);
+    const { standing: left, placed } = generateMaze({ state, execute: simpleExecutor(state) }, {
+      seed: 5, maxElevation: 1, corridorWidth: 1, region: gateRegionCells(),
+      mazeGates: { entrance: { x: 9, y: 0 }, exit: { x: 9, y: 23 } },
+    });
+    expect(placed, 'the maze is laid').toBeGreaterThan(0);
+    expect(standingMazeWay(state, left!)).toBeNull();
+  });
+
+  it("takes the painted region's edge as the maze's edge", () => {
+    const state = makeState(24, 24);
+    const region = [...square(2, 2, 18, 10), ...square(2, 11, 10, 18)];
+    const inRegion = new Set(region.map((c) => `${c.x},${c.y}`));
+    const { gates } = generateMaze({ state, execute: simpleExecutor(state) }, {
+      seed: 5, maxElevation: 1, corridorWidth: 1, region, mazeGates: { entrance: { x: 15, y: 15 }, exit: null },
+    });
+    const at = gates.entrance!;
+    expect(inRegion.has(`${at.x},${at.y}`), 'the door is in the region').toBe(true);
+    const beside = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !inRegion.has(`${at.x + dx!},${at.y + dy!}`));
+    expect(beside, 'on its border').toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 /*
  * The one channel every surface drives the live character through. She lives in an eager layer
  * outside the panel's lazy chunk, so surfaces publish what they ask of her here rather than reaching
- * for her element: a standing intent (a pose, the dream plume) and one-shot cues.
+ * for her element: a standing intent (a pose, the dream plume, an outside agent's connection) and one-shot cues.
  * A standing value is cleared by the surface that set it when it goes. A pictured subtree publishes
  * nothing: `useCharacterChannel` hands it a silent channel, so a Help figure never moves her.
  */
@@ -17,6 +17,8 @@ interface CharacterIntent {
   /** A surface's own pose, outranking the session phase; null hands her back to the phase. */
   pose: PoseName | null;
   dream: DreamBadge;
+  /** An agent outside the app is connected: the session has someone to work it though no provider is connected. */
+  outsideConnected: boolean;
 }
 
 /** A one-shot played over whatever pose she wears; it ends at identity with no forwards fill. */
@@ -37,14 +39,14 @@ type CharacterCue =
   /** Gestures over the worn pose. */
   | { kind: 'garnish'; moves: readonly Garnish[] };
 
-const REST: CharacterIntent = { pose: null, dream: 'off' };
+const REST: CharacterIntent = { pose: null, dream: 'off', outsideConnected: false };
 const intent = createSignal<CharacterIntent>(REST);
 const cues = createSignal<CharacterCue | null>(null);
 
 function patch(next: Partial<CharacterIntent>): void {
   const was = intent.get();
   const merged = { ...was, ...next };
-  if (merged.pose !== was.pose || merged.dream !== was.dream) intent.emit(merged);
+  if (merged.pose !== was.pose || merged.dream !== was.dream || merged.outsideConnected !== was.outsideConnected) intent.emit(merged);
 }
 
 /** What a surface may ask of the live character. */
@@ -53,6 +55,8 @@ interface CharacterChannel {
   setPose(pose: PoseName | null): void;
   /** Publishes the dream plume the keyless rest shows. */
   setDream(dream: DreamBadge): void;
+  /** Publishes that an agent outside the app is connected, which keeps her awake as a provider's connection does. */
+  setOutsideConnected(connected: boolean): void;
   /** Plays a one-shot on the live character, if one is listening. */
   cue(cue: CharacterCue): void;
 }
@@ -60,10 +64,11 @@ interface CharacterChannel {
 const LIVE: CharacterChannel = {
   setPose: (pose) => patch({ pose }),
   setDream: (dream) => patch({ dream }),
+  setOutsideConnected: (outsideConnected) => patch({ outsideConnected }),
   cue: (cue) => cues.emit(cue),
 };
 
-const SILENT: CharacterChannel = { setPose: () => {}, setDream: () => {}, cue: () => {} };
+const SILENT: CharacterChannel = { setPose: () => {}, setDream: () => {}, setOutsideConnected: () => {}, cue: () => {} };
 
 /** The channel a surface publishes through: the live one, or a silent one inside a pictured subtree. */
 export function useCharacterChannel(): CharacterChannel {

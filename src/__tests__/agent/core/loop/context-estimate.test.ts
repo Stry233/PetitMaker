@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { append, createLog } from '../../../../agent/core/log';
-import { noteSentRequest, projectRequest } from '../../../../agent/core/loop/project-messages';
+import { noteSentRequest, projectRequest } from '../../../../agent/core/loop/request/project-messages';
 import { estimateTokens } from '../../../../agent/core/types';
 
 const BUDGET = { budgetTokens: 1_000_000 };

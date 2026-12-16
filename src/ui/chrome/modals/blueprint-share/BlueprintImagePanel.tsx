@@ -3,37 +3,37 @@
  * show, remembered between visits; every image of the set previewed on the share picture's plate, a
  * press enlarging one; and one Export saving them all, as one PNG or one zip.
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useLocale, useT } from '../../../../i18n/context';
 import {
-  beginBlueprintPictureCheck, composeBlueprintShare, exportBlueprintImages, openingBlueprintImageOptions, pressShare,
-  rememberBlueprintImageOptions, type BlueprintScope, type BlueprintShareSet, type PressProgress,
+  openingBlueprintImageOptions, rememberBlueprintImageOptions, type BlueprintScope, type BlueprintShareSet,
 } from '../../../../editor/export/blueprint-image-export';
+import { createBlueprintShare } from '../../../../editor/export/blueprint-share-session';
 import { blueprintLibraryVersion, blueprintsGoingOut, watchBlueprintLibrary } from '../../../../editor/editing/blueprint';
 import type { ReviewIssue } from '../../../../editor/review/text-review';
 import { BLUEPRINT_PREVIEWS, BLUEPRINTS_PER_IMAGE, EXPORT_PRESETS, isImportable } from '../../../../io/export/facts';
 import type { BlueprintImageOptions } from '../../../../io/export/types';
 import { LEGAL } from '../../../../legal/config';
 import { useEditorStore } from '../../../../state/store';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { Expand } from '../../../primitives/Expand';
-import { SegmentedControl } from '../../../primitives/SegmentedControl';
-import { Spinner } from '../../../primitives/Spinner';
-import { Switch } from '../../../primitives/Switch';
-import { usePanZoom } from '../../../primitives/use-pan-zoom';
-import { useVersioned } from '../../../primitives/use-versioned';
-import { PanZoomResetHint } from '../../../primitives/pan-zoom-stage';
-import { WindowBack, WindowBody, WindowFooter } from '../../../primitives/Window';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { Expand } from '../../../primitives/controls/Expand';
+import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
+import { Spinner } from '../../../primitives/marks/Spinner';
+import { Switch } from '../../../primitives/controls/Switch';
+import { usePanZoom } from '../../../primitives/media/use-pan-zoom';
+import { useVersioned } from '../../../primitives/render/use-versioned';
+import { PanZoomResetHint } from '../../../primitives/media/pan-zoom-stage';
+import { WindowBack, WindowBody, WindowFooter } from '../../../primitives/window/Window';
 import { radii, font } from '../../../design/styles';
 import { roleFont } from '../../../design/text-weight';
 import { skin } from '../../../design/window-skin';
 import { useTransition } from '../../../design/motion/use-motion';
 import { WRAPS_EXPORT_OPTION_LABELS } from '../../../../platform/build/edition';
 import { CodeWarn, Label, Row, capStyle } from '../export/ExportControls';
-import { useExportNotice } from '../export/review/ExportNotice';
-import { useTextReview } from '../export/review/use-text-review';
-import { REVIEW_FIELD_LABEL } from '../export/review/review-fields';
+import { useExportNotice } from '../review/ExportNotice';
+import { useTextReview } from '../review/use-text-review';
+import { REVIEW_FIELD_LABEL } from '../review/review-fields';
 import { STACKED_PREVIEW_HEIGHT, useWindowColumns } from '../use-window-columns';
 
 type Which = BlueprintScope;
@@ -43,9 +43,6 @@ const PARTS = [
   ['anonymous', 'blueprint.share_opt_anonymous'], ['items', 'blueprint.share_opt_items'],
   ['ruler', 'blueprint.share_opt_ruler'], ['footer', 'export.opt_footer'],
 ] as const satisfies readonly (readonly [Exclude<keyof BlueprintImageOptions, 'preset' | 'perImage' | 'previews'>, string])[];
-
-/** How long the choices rest before the images are composed again, in ms: a run of switches composes once. */
-const COMPOSE_AFTER_MS = 200;
 
 /** How long a press runs on the loading dots before its ring shows how far it stands, in ms. */
 const RING_AFTER_MS = 400;
@@ -97,78 +94,27 @@ export function BlueprintImagePanel({ open, entered, which, posed, onDone }: {
   const whichKey = JSON.stringify(which);
   // An image never holds more blueprints than the share has, so a larger count reads as that many.
   const shared = useVersioned(() => blueprintsGoingOut(which).records.length, [whichKey, version]);
-  const [composed, setComposed] = useState<BlueprintShareSet | null>(null);
-  const [composing, setComposing] = useState(true);
   const ready = open && entered;
-  useEffect(() => {
-    if (!ready) return undefined;
-    const controller = new AbortController();
-    setComposing(true);
-    const id = setTimeout(() => {
-      void composeBlueprintShare({ which, options, site: LEGAL.canonicalOrigin }, controller.signal).then((made) => {
-        if (controller.signal.aborted) return;
-        setComposed(made);
-        setComposing(false);
-      }, (e: unknown) => {
-        console.error('[export] blueprint preview failed', e);
-        if (!controller.signal.aborted) { setComposed(null); setComposing(false); }
-      });
-    }, COMPOSE_AFTER_MS);
-    return () => { controller.abort(); clearTimeout(id); };
-    // The library and the planet the pictures stand on are read by their versions.
-  }, [ready, which, options, locale, template, version]);
-  // The picture check of these blueprints starts once their previews stand, so Export waits less.
-  const previewed = composed !== null;
-  useEffect(() => {
-    if (!ready || !previewed) return undefined;
-    const controller = new AbortController();
-    beginBlueprintPictureCheck(which, controller.signal);
-    return () => controller.abort();
-    // The library and the planet the pictures stand on are read by their versions.
-  }, [ready, previewed, which, template, version]);
+  // The set, its picture check and the press on its way (`editor/export/blueprint-share-session.ts`).
+  const [share] = useState(createBlueprintShare);
+  const { composed, composing, issue, exporting } = useSyncExternalStore(share.subscribe, share.snapshot);
+  useEffect(() => { share.watch({ open, ready, which, options, locale, template, version, site: LEGAL.canonicalOrigin }); });
+  useEffect(() => () => share.release(), [share]);
   const urls = useImageUrls(composed);
   const [enlarged, setEnlarged] = useState<number | null>(null);
   useEffect(() => { setEnlarged(null); }, [composed]);
 
   const textReview = useTextReview(open, [], false);
   const notice = useExportNotice(open, `${whichKey}|${JSON.stringify(options)}`, null);
-  const [issue, setIssue] = useState<ReviewIssue | 'blocked' | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const run = useRef<AbortController | null>(null);
-  const progress = useRef<PressProgress | null>(null);
   const [ringed, setRinged] = useState(false);
-  const readProgress = useCallback((now: number) => (progress.current ? pressShare(progress.current, now) : 0), []);
-  useEffect(() => { setIssue(null); run.current?.abort(); run.current = null; setExporting(false); }, [options, whichKey, open]);
-  useEffect(() => () => run.current?.abort(), []);
   useEffect(() => {
     if (!exporting) return undefined;
     const id = setTimeout(() => setRinged(true), RING_AFTER_MS);
     return () => { clearTimeout(id); setRinged(false); };
   }, [exporting]);
-
-  async function press() {
-    if (run.current || !composed) return;
-    const controller = new AbortController();
-    run.current = controller;
-    setExporting(true);
-    setIssue(null);
-    progress.current = null;
-    const hooks = {
-      signal: controller.signal,
-      checkText: textReview.check,
-      confirmNotice: (carriesCode: boolean) => notice.request(carriesCode),
-      progress: (at: PressProgress) => { if (run.current === controller) progress.current = at; },
-    };
-    try {
-      const outcome = await exportBlueprintImages({ which, options, site: LEGAL.canonicalOrigin, composed }, hooks);
-      if (controller.signal.aborted) return;
-      if (outcome.status === 'held') setIssue(outcome.issue);
-      if (outcome.status === 'blocked') setIssue('blocked');
-      if (outcome.status === 'done') onDone();
-    } finally {
-      if (run.current === controller) { run.current = null; setExporting(false); }
-    }
-  }
+  const press = () => void share.press({
+    checkText: textReview.check, confirmNotice: (carriesCode) => notice.request(carriesCode), done: onDone,
+  });
 
   const [columns, bodyRef] = useWindowColumns();
   const findings = setFindings(composed, options, t);
@@ -213,7 +159,7 @@ export function BlueprintImagePanel({ open, entered, which, posed, onDone }: {
     <WindowFooter style={{ marginTop: 14, flex: 'none' }}
       cancel={<ActionButton appearance="secondary" onClick={onDone}>{t('export.btn_cancel')}</ActionButton>}
       primary={<ActionButton appearance="primary" disabled={!composed || composing || exporting} busy={exporting}
-        progress={ringed ? readProgress : undefined} onClick={() => void press()}>{exportLabel}</ActionButton>} />
+        progress={ringed ? share.share : undefined} onClick={press}>{exportLabel}</ActionButton>} />
   );
 
   const preview = (

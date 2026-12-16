@@ -10,7 +10,8 @@ import pinned from '../../fixtures/share/share-identity.json';
 import {
   SAVE_FIXTURES, SHARE_META, canonicalSha, decodeMapPayload, encodeMapPayload, hex, importPayload, loadSaveFixture,
 } from '../../_support/share-identity';
-import { catalogHash, templateHash } from '../../../io/save/canonical';
+import { templateHash } from '../../../io/save/canonical';
+import { catalogHash } from '../../../io/save/records/catalog-signature';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
 import { importDriftWarnings } from '../../../io/share/validate';
@@ -22,7 +23,7 @@ import { RETIRED_CATALOG_IDS } from '../../../config/catalog/retired-ids';
  *  the map its share code was written from. */
 interface PinnedCase { payload: string; canonical: string; templateId: string; opened?: string }
 const CASES = Object.entries(pinned.cases as Record<string, PinnedCase>);
-const CURRENT_CATALOG_HASH = 3777676007;
+const CURRENT_CATALOG_HASH = 1020305887;
 
 beforeAll(() => setToastPresenter(() => {}));
 

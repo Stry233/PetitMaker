@@ -12,18 +12,18 @@ import { createRef } from 'react';
 import { spec } from '../../_support/spec';
 import { I18nProvider } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
-import { textVerdict, __resetTextVerdicts } from '../../../state/text-verdicts';
+import { textVerdict, __resetTextVerdicts } from '../../../state/text-check/text-verdicts';
 import NewTagCard from '../../../ui/shell/bars/annotation/NewTagCard';
 import { useStencilReview } from '../../../ui/shell/bars/generate/use-stencil-review';
-import { useTextReview } from '../../../ui/chrome/modals/export/review/use-text-review';
+import { useTextReview } from '../../../ui/chrome/modals/review/use-text-review';
 import { reviewCustomTags } from '../../../editor/review/edition-review';
 import { SETTLE_MS } from '../../../editor/review/text-session';
 import { passTime } from '../../_support/test-clock';
 
 const REFUSED = 'Refused word';
 const run = vi.hoisted(() => ({ runReview: vi.fn() }));
-vi.mock('../../../pipelines/moderation/text/review-run', () => run);
-vi.mock('../../../pipelines/moderation/text/reviewer', () => import('../../../pipelines/moderation/text/reviewer-lite'));
+vi.mock('../../../pipelines/moderation/text/run/review-run', () => run);
+vi.mock('../../../pipelines/moderation/text/run/reviewer', () => import('../../../pipelines/moderation/text/run/reviewer-lite'));
 vi.mock('../../../editor/review/edition-review', () => import('../../../editor/review/edition-review-lite'));
 const edit = vi.hoisted(() => ({ addOrArmTag: vi.fn() }));
 vi.mock('../../../editor/editing/annotation-edit', async (original) => ({

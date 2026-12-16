@@ -2,7 +2,7 @@
  * What help() answers a script: the tools its role reaches, one tool's arguments as a provider is shown them, and
  * where a kit function is described.
  */
-import { REMOVE_KINDS, REMOVE_PAVING_RULE } from './writes';
+import { REMOVE_KINDS, REMOVE_PAVING_RULE } from './thing-writes';
 
 /** What help() reads of a run. */
 interface HelpSource {

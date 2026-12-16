@@ -1,0 +1,39 @@
+{
+  "id": "crop-tomato",
+  "category": "crop",
+  "name": {
+    "en": "Tomato",
+    "zh": "番茄",
+    "ja": "トマト",
+    "ko": "토마토",
+    "ru": "Помидор",
+    "th": "มะเขือเทศ",
+    "id": "Tomat",
+    "fr": "Tomate",
+    "vi": "Cà Chua"
+  },
+  "icon": "crop-tomato",
+  "iconColor": "#e0473a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
+  },
+  "mainColors": [
+    "green",
+    "red"
+  ]
+}

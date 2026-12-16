@@ -9,6 +9,7 @@
     "ru": "Росток цветущего дерева Хэся",
     "th": "ต้นกล้าดอกเหอเซี่ย",
     "id": "Hexian Flower Tree Sapling",
+    "vi": "Cây Non Hoa Hexia",
     "fr": "Pousse d'arbre floral de Hexia"
   },
   "icon": "tree-peach-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {

@@ -13,7 +13,7 @@
 import { canvasScaler, webglScaler } from './frame-scaler';
 import type { ByteSource, VideoTrack } from './container';
 import { surveyPlacement, type Placement } from '../frame/framing';
-import type { RgbaImage } from '../types';
+import type { RgbaImage } from '../model/types';
 import { throwIfAborted } from '../../../platform/async/abort';
 
 /** The parts of a `VideoFrame` decoding reads. */

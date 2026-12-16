@@ -3,9 +3,10 @@ import { oneLine } from '../../core/base/text';
 import type { RegionBounds } from '../../core/grid/rect';
 import type { CellBox } from './tool-facts';
 
-/** `config` identifies an invalid connection; `model` identifies a model unavailable there. */
+/** `config` identifies an invalid connection; `model` identifies a model unavailable there;
+ *  `local-network` is a local-network http endpoint that nothing answered, which the browser may have blocked. */
 export type ErrorClass =
-  | 'auth' | 'quota' | 'rate-limit' | 'overloaded' | 'network' | 'cors'
+  | 'auth' | 'quota' | 'rate-limit' | 'overloaded' | 'network' | 'cors' | 'local-network'
   | 'overflow' | 'abort' | 'config' | 'model' | 'account' | 'unknown';
 
 /** A failed turn. Producers must redact `detail` before constructing it. */
@@ -123,6 +124,14 @@ export const estimateTokens = (s: string): number => {
   return Math.ceil(wide + (s.length - wide) / 4);
 };
 
+/** Supervision levels, strictest first. */
+export const OVERSIGHTS = ['strict', 'checkpoint', 'yolo'] as const;
+export type Oversight = typeof OVERSIGHTS[number];
+
+export function isOversight(value: unknown): value is Oversight {
+  return (OVERSIGHTS as readonly unknown[]).includes(value);
+}
+
 /** `allow-rest` approves its question and every later one of its job; `allow-always` is that answer
  *  as logs stored it before it had a job to end with, and is no longer written. */
 export type GateAnswer = 'allow' | 'allow-rest' | 'allow-always' | 'skip' | 'words';
@@ -197,6 +206,8 @@ export interface ToolResultDetail {
   loopNote?: true;
   /** The loop held the call back for a reason outside it, so the result says nothing of how the call would fare. */
   withheld?: true;
+  /** The call was turned away only until other work ends (a brief beside the helpers at work), so the same call sent again repeats no failure. */
+  deferred?: true;
   /** A call the step made inside itself was not let through and the step ended there: the user
    *  declined it, or the job was stopped while it asked. What had landed before it stays. */
   halted?: 'declined' | 'stopped';
@@ -237,10 +248,14 @@ export interface GateOption { cap: string; rect?: { x1: number; y1: number; x2: 
 interface Base { seq: number; at: number }
 export type SessionEvent = Base & (
   // `mapId` binds rollback to the template active when the order was submitted.
-  | { kind: 'order'; text: string; mapContext: string; region?: OrderRegion; mapId?: string }
+  /** `forkedAt` is on a forked helper's order: the seq, in its lead's log, of the turn it started from. The lead's
+   *  conversation up to there is what its requests open with, and is never copied into the helper's own log. */
+  /** `outside` is on the order of a job a caller outside the app works: the name that caller gave itself, on one line.
+   *  No user typed such an order; its `text` is the harness's own sentence for a later model that replays it. */
+  | { kind: 'order'; text: string; mapContext: string; region?: OrderRegion; mapId?: string; forkedAt?: number; outside?: string }
   // `rawModel` binds provider-specific raw blocks to the model allowed to receive them again.
   // `local` marks the reply the app wrote to an order its text check refused: no request carries
-  // that order or this reply (`core/loop/job-reads.ts:unsentSeqs`).
+  // that order or this reply (`core/loop/job/job-reads.ts:unsentSeqs`).
   | { kind: 'assistant'; parts: Part[]; stop: StopReason; usage?: Usage; raw?: unknown; rawModel?: string;
       error?: TurnError; quirks?: TurnQuirk[]; local?: true }
   // `write` and `turnSeq` preserve executor classification and call occurrence identity. `image` is the

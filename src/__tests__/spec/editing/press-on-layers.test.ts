@@ -10,7 +10,7 @@ import { spec } from '../../_support/spec';
 import { rect, TerrainType, world, type SpecWorld } from '../_world';
 import { Projection3D } from '../../../view/map3d/camera/projection';
 import { mapCenterOffset } from '../../../view/map3d/geometry/coords';
-import { surfaceHeightAt } from '../../../view/map3d/geometry/pick';
+import { surfaceHeightAt } from '../../../view/map3d/geometry/terrain/pick';
 import { cellAtPoint } from '../../../core/grid/pointer';
 import { mapPoint } from '../../../core/grid/grids';
 import { PLACEMENT_GRID } from '../../../core/game/profile';

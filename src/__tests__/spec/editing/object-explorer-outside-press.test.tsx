@@ -10,11 +10,11 @@ import { MotionConfig } from 'framer-motion';
 import { spec } from '../../_support/spec';
 import { I18nProvider } from '../../../i18n/context';
 import { ScaleProvider } from '../../../ui/design/scale';
-import { ModeBar } from '../../../ui/shell/controls/ModeBar';
+import { ModeBar } from '../../../ui/shell/controls/modes/ModeBar';
 import { MODE_DECK_ATTR } from '../../../ui/shell/frame';
 import { useEditorStore } from '../../../state/store';
 import { resetStore } from '../../_support/store';
-import { useSurfaceScope } from '../../../ui/primitives/surface-scope';
+import { useSurfaceScope } from '../../../ui/primitives/surface/surface-scope';
 
 const s = () => useEditorStore.getState();
 

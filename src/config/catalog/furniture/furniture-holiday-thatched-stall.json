@@ -9,7 +9,8 @@
     "ru": "Киоск с соломенной крышей «Каникулы»",
     "fr": "Échoppe en chaume vacances",
     "th": "แผงหลังคามุงจากวันหยุด",
-    "id": "Holiday Thatched Stall"
+    "id": "Holiday Thatched Stall",
+    "vi": "Sạp Nhỏ Mái Tranh Ngày Nghỉ"
   },
   "icon": "furniture-holiday-thatched-stall",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.71
+      "height": 0.84
     }
   ],
   "furnishing": {

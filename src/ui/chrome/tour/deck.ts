@@ -1,18 +1,19 @@
 /*
  * The tour: its cards in the order a first visit needs them, and each card's Show me, which has the
- * visitor try the live controls step by step. A change worth showing again raises `state/tour-version.ts:TOUR_VERSION`.
+ * visitor try the live controls step by step. A change worth showing again raises `state/onboarding/tour-version.ts:TOUR_VERSION`.
  *
  * Copy written for a mouse has its touch reading in `i18n/terms/device-readings.ts`; the deck reads
  * every key through `useReadingT`. A card's reel is found by its kind (`reels.ts`).
  */
-import { EDITION_COPY, forEdition, type EditionVariant } from '../../../platform/build/edition';
+import { forEdition, type EditionVariant } from '../../../platform/build/edition';
+import { EDITION_COPY } from '../../../i18n/terms/edition-copy';
 import type { CommandId } from '../../../state/keymap/registry';
 import type { CommandArgs } from '../../../editor/commands/types';
 import type { TourPose } from '../../../state/slices/tour';
 import type { Arming, BuildMode } from '../../../state/editing/edit-mode';
 import type { InputMode } from '../../../platform/device/input-mode';
 import type { I18nKey } from '../../../i18n/keys';
-import type { TourWatch } from '../../session/tour-watch';
+import type { TourWatch } from '../../session/readings/tour-watch';
 import type { TourTargetId } from './steps';
 
 export const TOUR_KINDS = ['welcome', 'move', 'shape', 'objects', 'blueprint', 'view3d', 'generate', 'assistant', 'share'] as const;
@@ -175,7 +176,7 @@ const CARDS: readonly CardEntry[] = [
         done: (_from, now) => now.blueprintStep === 'frame' },
       { id: 'frame', textKey: 'tour.show.blueprint_frame', ring: ['region-done'], map: true, pose: BLUEPRINT, side: 'above',
         done: (_from, now) => now.blueprintStep === 'save' },
-      // Saving stands unavailable while a Show me stands (`state/tour-gates.ts:blueprintSavable`).
+      // Saving stands unavailable while a Show me stands (`state/onboarding/tour-gates.ts:blueprintSavable`).
       { id: 'save', textKey: 'tour.show.blueprint_save', ring: ['blueprint-save'], pose: BLUEPRINT, side: 'above' },
       { id: 'unfold', textKey: 'tour.show.blueprint_unfold', ring: ['blueprint-unfold'], pose: { mode: 'blueprint', blueprint: 'strip' }, side: 'above',
         done: (_from, now) => now.explorer },

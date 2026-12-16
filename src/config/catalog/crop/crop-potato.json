@@ -1,0 +1,39 @@
+{
+  "id": "crop-potato",
+  "category": "crop",
+  "name": {
+    "en": "Potato",
+    "zh": "土豆",
+    "ja": "ジャガイモ",
+    "ko": "감자",
+    "ru": "Картофель",
+    "th": "มันฝรั่ง",
+    "id": "Potato",
+    "fr": "Pomme de terre",
+    "vi": "Khoai Tây"
+  },
+  "icon": "crop-potato",
+  "iconColor": "#c99a5a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
+  },
+  "mainColors": [
+    "green",
+    "brown"
+  ]
+}

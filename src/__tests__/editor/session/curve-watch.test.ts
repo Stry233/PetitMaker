@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runCommand } from '../../../editor/commands/run';
 import { installEditorSession } from '../../../editor/session/install';
-import { autosave } from '../../../editor/session/autosave';
+import { autosave } from '../../../editor/live/autosave';
 import { paintTerrainCommand } from '../../../core/model/command-build';
 import { TerrainType } from '../../../core/model/types';
 import { createDefaultRegistry } from '../../../rules';

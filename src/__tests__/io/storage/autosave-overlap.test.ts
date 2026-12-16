@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gzipSync } from 'fflate';
 import { readRestorableAutosave } from '../../../io/storage/autosave';
-import { autosave } from '../../../editor/session/autosave';
+import { autosave } from '../../../editor/live/autosave';
 import { COMPRESS_RECORD_AT } from '../../../io/storage/record-codec';
 import { serialize } from '../../../io/save/json-codec';
 import { DEFAULT_MAP } from '../../../config/maps';

@@ -4,21 +4,21 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { type MapTemplate } from '../../../../core/model/types';
-import { isCustomTemplate } from '../../../../core/model/planet';
+import { isCustomTemplate } from '../../../../core/model/planet/planet';
 import { iconUrl } from '../../../../assets/icon-urls';
 import { useT } from '../../../../i18n/context';
-import type { PlanetChoice } from '../../../../editor/session/planet-switch';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { ImportFileIcon, PlusIcon } from '../../../primitives/line-glyphs';
+import type { PlanetChoice } from '../../../../editor/opening/planet-switch';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { ImportFileIcon, PlusIcon } from '../../../primitives/marks/line-glyphs';
 import { PlanetStill } from './PlanetStill';
-import { ScrollArea } from '../../../primitives/ScrollArea';
-import { CONTROL_CLEARANCE } from '../../../primitives/use-scroll-row';
+import { ScrollArea } from '../../../primitives/scroll/ScrollArea';
+import { CONTROL_CLEARANCE } from '../../../primitives/scroll/use-scroll-row';
 import { cssMotion } from '../../../design/motion';
 import { font, radii, shadows } from '../../../design/styles';
 import { roleFont } from '../../../design/text-weight';
 import { skin } from '../../../design/window-skin';
 import { SEA } from '../../../design/tokens';
-import { useNameReveal } from '../../../primitives/use-name-reveal';
+import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
 
 const ART = 44;
 

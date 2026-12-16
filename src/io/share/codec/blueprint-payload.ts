@@ -2,13 +2,13 @@
  *  told apart by its frame byte (`payload.ts:BLUEPRINT_FRAMES_FROM`). The records travel as one
  *  columnar record, deflated, under a SHA-256 and the catalog signature. */
 import { CORNER_TRIMS, ROTATIONS, type Corners } from '../../../core/model/types';
-import { sha256 } from '../../../core/base/sha256';
-import { catalogHash } from '../../save/canonical';
-import { ImportError } from '../../save/import-error';
+import { sha256 } from '../../../platform/device/sha256';
+import { catalogHash } from '../../save/records/catalog-signature';
+import { ImportError } from '../../save/admission/import-error';
 import { BLUEPRINT_FILE_MAX_RECORDS, BLUEPRINT_FILE_VERSION, type BlueprintRecord } from '../../blueprint/format';
 import { admitBlueprintFile, type BlueprintFile } from '../../blueprint/codec';
 import { ShareTooLargeError } from '../errors';
-import { CompressionMethod, deflate, inflate } from '../raster/zlib';
+import { CompressionMethod, deflate, inflate } from './zlib';
 import { ByteReader, ByteWriter } from './bytes';
 import { SHARE_CATALOG_LIMIT, SHARE_CATALOG_ORDER, readCatalogIndex, shareCatalogIndex, writeCatalogIndex } from './catalog-order';
 import {

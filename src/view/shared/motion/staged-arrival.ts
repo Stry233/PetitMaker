@@ -21,6 +21,11 @@ export function arrivalSteps(change: ObjectsChange): ObjectsChange[] {
   return steps;
 }
 
+/** Whether a change of terrain takes no turn in the arrival: a staged one that moved no terrain cell shows nothing. */
+export function stagedWithoutTerrain(cause: string | undefined, terrainCells: readonly unknown[]): boolean {
+  return cause === STAGED_CAUSE && terrainCells.length === 0;
+}
+
 export class StagedArrival {
   private waiting: (() => void)[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;

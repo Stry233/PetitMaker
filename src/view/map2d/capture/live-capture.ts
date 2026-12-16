@@ -1,13 +1,15 @@
 /**
- * Captures of the live 2D world: the whole map or an inclusive cell rect in its capture frame, an
- * export tile, and the plan notes or the grid alone on transparency. Every capture bakes the world
+ * Captures of the live 2D world, as a capture's options name them: the whole map or an inclusive cell
+ * rect in its capture frame, an export tile, and the plan notes or the grid alone on transparency. Every capture bakes the world
  * with the editor's transform reset and its chrome hidden, whatever the camera shows, and puts the
  * editor back as it stood.
  */
 import * as PIXI from 'pixi.js-legacy';
 import type { GridState } from '../../../core/model/types';
-import { cellsCaptureFrame, mapCaptureFrame, type MapFrame } from '../../../core/grid/map-chunks';
+import { type MapFrame } from '../../../core/grid/map-chunks';
+import { cellsCaptureFrame, mapCaptureFrame } from '../../../core/grid/capture-frame';
 import { TILE_SIZE } from '../geometry/world';
+import { DEFAULT_CAPTURE_PX, type MapCaptureOptions } from '../../map-capture';
 import type { AnnotationLayer } from '../layers/annotation-layer';
 import type { OverlayLayer } from '../layers/overlay-layer';
 import type { GridLayer } from '../layers/grid-layer';
@@ -24,6 +26,10 @@ interface LiveCaptureHost {
   /** The base, terrain and object layers' roots, which the single-layer captures hide. */
   readonly mapLayers: readonly PIXI.Container[];
   state(): GridState | null;
+  /** Lands what is still arriving on screen, so a capture holds the map as it is. */
+  settle(): void;
+  /** Runs `capture` with every layer of `state` shown, hidden ones included, and puts them back. */
+  withAllLayers<T>(state: GridState, capture: () => T): T;
   /** Repaint pending edits and reveal every culled chunk; returns the re-cull for the live camera. */
   uncull(): () => void;
   flushDirtyChunks(): void;
@@ -41,10 +47,32 @@ export class LiveCapture {
     return textureCap(this.host.app.renderer);
   }
 
+  /** The live map as `options` describe it (`view/map-capture.ts`). A `complete` capture shows
+   *  every layer, hidden ones included, as a saved map holds them. */
+  capture(options: MapCaptureOptions = {}): HTMLCanvasElement | null {
+    this.host.settle();
+    const { content = 'map', maxPx = DEFAULT_CAPTURE_PX, grid = false, annotations, rect, tile } = options;
+    switch (content) {
+      case 'notes': return this.annotationsCanvas(maxPx);
+      case 'grid': return this.gridCanvas(maxPx);
+      case 'complete': {
+        const state = this.host.state();
+        if (!state) return null;
+        return this.host.withAllLayers(state, () => this.capture({ ...options, content: 'map', annotations: annotations ?? true }));
+      }
+      case 'map':
+        return tile
+          ? this.regionCanvas(tile.region, tile.resolution, grid, annotations)
+          : this.mapCanvas(maxPx, grid, rect, annotations);
+    }
+  }
+
   /** The map, or an inclusive saved-cell `rect` with terrain's half-cell bleed, at most `maxPx` on
    *  its long side. `annotations` overrides the notes layer's eye for this capture; omitted keeps
    *  the editor's. */
-  mapCanvas(maxPx: number, includeGrid: boolean, rect?: { x1: number; y1: number; x2: number; y2: number }, annotations?: boolean): HTMLCanvasElement | null {
+  private mapCanvas(
+    maxPx: number, includeGrid: boolean, rect?: { x1: number; y1: number; x2: number; y2: number }, annotations?: boolean,
+  ): HTMLCanvasElement | null {
     const state = this.host.state();
     if (!state) return null;
     return this.withLiveWorld(state, annotations, () => {
@@ -68,7 +96,7 @@ export class LiveCapture {
 
   /** An export tile: `region` in px relative to the capture frame, its sea margin or terrain bleed
    *  included, at `resolution`. */
-  regionCanvas(
+  private regionCanvas(
     region: { x: number; y: number; w: number; h: number }, resolution: number, includeGrid: boolean, annotations?: boolean,
   ): HTMLCanvasElement | null {
     const state = this.host.state();
@@ -88,7 +116,7 @@ export class LiveCapture {
    * opaquely), so nothing but ink paints. An empty notes layer would capture as a blank sheet the
    * compose step cannot use, so a map without notes returns null.
    */
-  annotationsCanvas(maxPx: number): HTMLCanvasElement | null {
+  private annotationsCanvas(maxPx: number): HTMLCanvasElement | null {
     const state = this.host.state();
     if (!state || (state.annotations?.items.length ?? 0) === 0) return null;
     const notes = this.host.annotationLayer.container;
@@ -107,7 +135,7 @@ export class LiveCapture {
    *  compose step lays over a redrawn map so a stylized export keeps the grid a plain one bakes in.
    *  Forced on for the bake whatever the editor shows; the chunk labels stay hidden, since the
    *  composition draws its own legend outside the map. */
-  gridCanvas(maxPx: number): HTMLCanvasElement | null {
+  private gridCanvas(maxPx: number): HTMLCanvasElement | null {
     const state = this.host.state();
     if (!state) return null;
     const { annotationLayer, overlayLayer, labelLayer } = this.host;

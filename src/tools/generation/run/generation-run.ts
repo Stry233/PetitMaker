@@ -9,7 +9,7 @@ import type { Command, GridState, MacroCoord, ValidationResult } from '../../../
 import { recipeHash, withoutPicture, type GenerateConfig, type RecordedRecipe } from '../recipe';
 import { createRuleRegistry, type RuleSetName } from '../../../rules';
 import { clearForRun, generateTerrain, type GenerateResult } from '../generate';
-import { isPrintGeneration } from '../stencil/print-clear';
+import { isPrintGeneration } from '../stencil/lay/print-clear';
 import { readRegionBase, regionUnbuilt, repairRegionSeam } from '../terrain-plan';
 import { commandSink, type EditContext } from '../../../core/commands/edit-context';
 import { detachedContext } from '../../macros/runtime/scratch';
@@ -133,7 +133,9 @@ export async function runGeneration(
 
 /** What the generator reported beyond its counts, as the outcome carries it. */
 function detailOf(result: GenerateResult): OutcomeDetail | undefined {
-  if (result.mazeGates) return { kind: 'maze', gates: result.mazeGates, ...(result.mazeWalk ? { walk: result.mazeWalk } : {}) };
+  if (result.mazeGates) {
+    return { kind: 'maze', gates: result.mazeGates, ...(result.mazeStanding ? { standing: result.mazeStanding } : {}) };
+  }
   if (!result.stencil && !result.stencilBudget) return undefined;
   return {
     kind: 'stencil',

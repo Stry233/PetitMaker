@@ -2,8 +2,8 @@ import { forwardRef, type CSSProperties } from 'react';
 import { ACTIVE, INK, INSET, PLATE } from '../../design/tokens';
 import { radii } from '../../design/styles';
 import { windowIconButton } from '../../design/window-skin';
-import { ActionButton } from '../../primitives/ActionButton';
-import { useNameReveal } from '../../primitives/use-name-reveal';
+import { ActionButton } from '../../primitives/controls/ActionButton';
+import { useNameReveal } from '../../primitives/callout/use-name-reveal';
 import { Icon, type IconId } from './sprite';
 import { edge, panelTint } from '../panel-skin';
 

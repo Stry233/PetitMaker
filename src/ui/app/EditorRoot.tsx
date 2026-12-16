@@ -8,28 +8,32 @@ import { MotionConfig } from 'framer-motion';
 import { I18nProvider } from '../../i18n/context';
 import { Shell } from '../shell/Shell';
 import { ArrangementRoomProvider, DockRefProvider, type DockRef } from '../design/scale';
-import { ARRANGEMENT_ROOM } from '../shell/panel-frame';
+import { ARRANGEMENT_ROOM } from '../shell/dock/panel-frame';
 import { InputModeProvider } from '../design/input-mode';
-import { useCursorVars } from '../session/cursor-preference';
-import { useMotionEnabled } from '../session/use-motion-enabled';
-import { useInputMode, useStoredLayoutShape } from '../session/use-input-mode';
-import { StoredFactsProvider } from '../session/stored-facts';
-import { ToastContainer } from '../chrome/floating/Toast';
-import { CurveHandles } from '../chrome/floating/CurveHandles';
-import { SelectionMarks } from '../chrome/floating/SelectionMarks';
-import { MapLoupe } from '../chrome/floating/MapLoupe';
-import { SelectionCard } from '../chrome/floating/SelectionCard';
-import { AnnotationEditor } from '../chrome/floating/AnnotationEditor';
-import { ContextMenu } from '../chrome/floating/ContextMenu';
-import { HoldRing } from '../chrome/floating/HoldRing';
-import { DragSize } from '../chrome/floating/DragSize';
+import { useCursorVars } from '../session/root/cursor-preference';
+import { useMotionEnabled } from '../session/root/use-motion-enabled';
+import { useInputMode, useStoredLayoutShape } from '../session/root/use-input-mode';
+import { StoredFactsProvider } from '../session/root/stored-facts';
+import { ToastContainer } from '../chrome/notices/Toast';
+import { CurveHandles } from '../chrome/on-map/handles/CurveHandles';
+import { SelectionMarks } from '../chrome/on-map/selection/SelectionMarks';
+import { MapLoupe } from '../chrome/on-map/pointer/MapLoupe';
+import { SelectionCard } from '../chrome/on-map/selection/SelectionCard';
+import { AnnotationEditor } from '../chrome/on-map/handles/AnnotationEditor';
+import { ContextMenu } from '../chrome/on-map/selection/ContextMenu';
+import { HoldRing } from '../chrome/on-map/pointer/HoldRing';
+import { DragSize } from '../chrome/on-map/pointer/DragSize';
 import { installEditorSession } from '../../editor/session/install';
 import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
-import { assistantJobRunning, clearAssistantSession, watchRestoredSession } from '../shell/edition-surfaces';
+import { assistantJobRunning, clearAssistantSession, surfaces, watchPairAddress, watchRestoredSession } from './edition-surfaces';
+import { handEditionSurfaces } from '../shell/handed-surfaces';
 import { installInstalledImmersive } from '../../platform/device/installed-immersive';
 import { seconds } from '../design/motion';
 import { UiZoomShortcut } from './use-ui-zoom-shortcut';
-import { handoffShift, HandoffStageProvider, type HandoffStage } from '../session/splash-handoff';
+import { handoffShift, HandoffStageProvider, type HandoffStage } from '../session/standings/splash-handoff';
+
+// The frame ranks below what it docks and opens, so its root hands it the edition's surfaces as it loads.
+handEditionSurfaces(surfaces);
 
 /**
  * The splash hand-off is two planes parting: the overlay slides up and away while this plane, the
@@ -68,6 +72,8 @@ export function EditorRoot({ dockRef, splashActive, plane, beforeToasts, notices
   }), []);
   // The assistant's session follows the map through a restore, where the edition has one.
   useEffect(() => (SUPPORTS_ASSISTANT ? watchRestoredSession() : undefined), []);
+  // A pairing link in the address fills the assistant's pairing step, where the edition connects outside agents.
+  useEffect(() => watchPairAddress(), []);
   useEffect(() => installInstalledImmersive(), []);
   // The Framer/DOM gate takes the effective value the session publishes for every gate.
   const reducedMotion = useMotionEnabled();

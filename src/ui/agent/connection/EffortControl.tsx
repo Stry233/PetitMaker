@@ -1,15 +1,15 @@
 import { useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, useIsPresent } from 'framer-motion';
 import {
-  catalogVersion, modelCapabilities, subscribeCatalog, thinkingChoiceKey, thinkingChoices,
+  catalogVersion, offeredThinking, subscribeCatalog, thinkingChoiceKey,
 } from '../../../agent/panel';
 import { useT } from '../../../i18n/context';
 import { PANEL_GAP } from '../panel-skin';
 import { GROUP_STYLE, LABEL_STYLE, NOTE_STYLE } from './setup-parts';
 import { effortKey, useAgentConnection } from '../../../agent/boot';
-import { Disclosure } from '../../primitives/Disclosure';
-import { InfoLine } from '../../primitives/InfoLine';
-import { StepSlider } from '../../primitives/StepSlider';
+import { Disclosure } from '../../primitives/controls/Disclosure';
+import { InfoLine } from '../../primitives/marks/InfoLine';
+import { StepSlider } from '../../primitives/controls/StepSlider';
 import type { I18nKey } from '../../../i18n/keys';
 
 /** The word for each effort a provider names. */
@@ -21,7 +21,7 @@ const LEVEL_KEYS: Record<string, I18nKey> = {
 const BUDGET_KEYS: readonly I18nKey[] = ['agent.effort_low', 'agent.effort_medium', 'agent.effort_high'];
 
 /** What the group shows: the model's choices and the one chosen. */
-interface Standing { choices: ReturnType<typeof thinkingChoices>; chosen: string | undefined }
+interface Standing { choices: ReturnType<typeof offeredThinking>; chosen: string | undefined }
 const sameStanding = (a: Standing, b: Standing): boolean =>
   a.chosen === b.chosen && a.choices.map(thinkingChoiceKey).join() === b.choices.map(thinkingChoiceKey).join();
 
@@ -34,8 +34,8 @@ export function EffortControl({ held = false, onChange }: { held?: boolean; onCh
   const t = useT();
   const settings = useAgentConnection();
   useSyncExternalStore(subscribeCatalog, catalogVersion);
-  const caps = modelCapabilities(settings.provider, settings.model[settings.provider], settings.customBaseUrl);
-  const live: Standing = { choices: thinkingChoices(caps, settings.provider), chosen: settings.effort[effortKey(settings)] };
+  const offered = offeredThinking(settings.provider, settings.model[settings.provider] ?? '', settings.customBaseUrl);
+  const live: Standing = { choices: offered, chosen: settings.effort[effortKey(settings)] };
   const [stood, setStood] = useState(live);
   if (!held && !sameStanding(stood, live)) setStood(live);
   const { choices, chosen } = held ? stood : live;

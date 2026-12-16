@@ -2,8 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { SHARE_CATALOG_ORDER, SHARE_CATALOG_LIMIT } from '../../../../io/share/codec/catalog-order';
 import { RETIRED_CATALOG_IDS, currentCatalogId } from '../../../../config/catalog/retired-ids';
-import { getCatalogItem } from '../../../../state/catalog';
-import { signedCatalogItems } from '../../../../io/save/canonical';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
+import { signedCatalogItems } from '../../../../io/save/records/catalog-signature';
 import PIN from '../../../fixtures/share/catalog-order.json';
 
 /** The order every share code so far was written with (`fixtures/share/catalog-order.json`, append-only):

@@ -1,12 +1,12 @@
 /*
- * Where a helper's tag stands: the selection card's own placement (`chrome/floating/selection-card-layout.ts`)
+ * Where a helper's tag stands: the selection card's own placement (`chrome/on-map/selection-card-layout.ts`)
  * against the box the helper's area is drawn in, kept to the map's part of the window and clear of a
  * panel standing free on the map. All lengths are visual px.
  */
-import { CARD_ARROW, CARD_NAME_MAX, CARD_NAME_MIN, CARD_ROW } from '../../chrome/floating/card-plate';
+import { CARD_ARROW, CARD_NAME_MAX, CARD_NAME_MIN, CARD_ROW } from '../../chrome/on-map/card-plate';
 import {
   cardArrow, placeFittedCard, type Area, type CardSide, type ScreenBounds, type ShownPlacement, type ViewportSize,
-} from '../../chrome/floating/selection-card-layout';
+} from '../../chrome/on-map/selection-card-layout';
 import type { WindowBox } from './map-part';
 
 /** A tag's row as drawn: its name at its natural width, the rest of the row, and its height. */

@@ -4,20 +4,21 @@
  *  imported blueprints from someone's My Blueprints land in, named after their authors. */
 import { beforeEach, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
-import { createBlueprintLibrary, memoryBlueprintBackend, readStoredBlueprints, type BlueprintBackend, type BlueprintLibrary } from '../../../io/storage/blueprint-library';
+import { createBlueprintLibrary, memoryBlueprintBackend, type BlueprintBackend, type BlueprintLibrary } from '../../../io/storage/blueprint-library';
+import { readStoredBlueprints } from '../../../io/storage/blueprint-backend';
 import {
   __setBlueprintLibrary, addBlueprintFolder, blueprintFolderName, blueprintFolders, deleteBlueprintFolder, deleteBlueprints, exportBlueprints,
   giveBlueprintExamples, importBlueprintFile, moveBlueprints, renameBlueprintFolder, shownBlueprints,
 } from '../../../editor/editing/blueprint';
 import { reviewBlueprintText } from '../../../editor/review/edition-review';
-import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/background-review';
+import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/run/background-review';
 import { BLUEPRINT_NAME_MAX, builtInFolderId, encodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { translateFor } from '../../../i18n/context';
 import { LOCALES, type Locale } from '../../../core/model/locale';
 import { useEditorStore } from '../../../state/store';
 import { wipeLocalData } from '../../../io/storage/local-reset';
 import { __resetStorageGate } from '../../../platform/storage/storage-gate';
-import { autosave } from '../../../editor/session/autosave';
+import { autosave } from '../../../editor/live/autosave';
 import { loadLocale } from '../../../i18n/translations';
 import { writePref } from '../../../platform/storage/prefs';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
@@ -36,8 +37,8 @@ vi.stubGlobal('localStorage', {
 vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {} });
 
 const review = vi.hoisted(() => ({ refused: new Set<string>() }));
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async (parts: readonly { text: string }[]) => ({ allowed: !parts.some((p) => review.refused.has(p.text)) })),
 }));
 

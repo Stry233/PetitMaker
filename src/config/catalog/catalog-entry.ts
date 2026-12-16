@@ -46,6 +46,6 @@ export interface CatalogEntry extends CatalogItem {
    *  group and leaf. Derived from the game's item table, never authored. */
   gameWords?: string[];
   /** What a shop of the game sells the item for; absent on an item no shop sells. Derived from the
-   *  game's shop prices, never authored; what a placed count costs is `state/map-cost.ts:itemCost`. */
+   *  game's shop prices, never authored; what a placed count costs is `state/map/map-cost.ts:itemCost`. */
   shopPrice?: ShopPrice;
 }

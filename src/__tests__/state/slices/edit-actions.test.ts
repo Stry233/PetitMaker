@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useEditorStore } from '../../../state/store';
 import { resetStore, setStoreState } from '../../_support/store';
-import { getRoadMaterials } from '../../../state/catalog';
+import { getRoadMaterials } from '../../../state/catalog/catalog';
 import { roadFamilyOf } from '../../../state/slices/edit';
 
 const s = () => useEditorStore.getState();

@@ -84,6 +84,12 @@ export function mapGroups(state: GridState): readonly PlacedGroup[] {
   return state.groups ?? [];
 }
 
+/** Writes the map's placed groups, leaving the field out when there are none. */
+export function writeGroups(state: GridState, groups: readonly PlacedGroup[]): void {
+  if (groups.length > 0) state.groups = groups;
+  else delete state.groups;
+}
+
 /** The group whose frame holds the object-grid cell `at`, the one placed last where frames overlap,
  *  or null. Every group the map keeps still has something standing. */
 export function groupAt(state: GridState, at: MacroCoord): PlacedGroup | null {
@@ -117,7 +123,7 @@ export function prunedGroup(state: GridState, group: PlacedGroup): PlacedGroup |
   return objects.length === group.objects.length && cells.length === group.cells.length ? group : { ...group, objects, cells };
 }
 
-/** Where a standing object stands on the map: `state/object-geometry.ts:objectElevation`, which the
+/** Where a standing object stands on the map: `state/objects/object-geometry.ts:objectElevation`, which the
  *  caller hands in because an object on the ground takes the ground's height, never the cache
  *  `PlacedObject.elevation` recorded when it was laid. */
 type ElevationOf = (obj: PlacedObject) => number;

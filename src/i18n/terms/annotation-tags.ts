@@ -1,8 +1,8 @@
 /* Note tag labels: preset tags from the locale tables, custom tags only once their text is approved. */
-import { customTagOf, isCustomTagId, type CustomTag, type NoteTag } from '../../core/model/annotations';
+import { customTagOf, isCustomTagId, type CustomTag, type NoteTag } from '../../core/model/annotation/annotations';
 import { ANNOTATION_TAGS } from '../../config/annotation-tags';
 import type { Locale } from '../../core/model/locale';
-import { textApproved } from '../../state/text-verdicts';
+import { textApproved } from '../../state/text-check/text-verdicts';
 import { translateFor } from '../context';
 
 /** The drawn label for a note's tag, in `locale`. A custom tag reads its own text from `custom`,

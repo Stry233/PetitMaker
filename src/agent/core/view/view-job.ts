@@ -18,7 +18,7 @@ type ToolResultEvent = Extract<SessionEvent, { kind: 'toolResult' }>;
 
 /** Mutable accumulator for one order-to-settlement span during the log fold. */
 export interface JobBuilder {
-  orderSeq: number; orderText: string; orderAt: number; region?: OrderRegion; mapId?: string;
+  orderSeq: number; orderText: string; orderAt: number; region?: OrderRegion; mapId?: string; outside?: string;
   plan?: JobView['plan'];
   callOrder: string[];
   names: Map<string, string>;
@@ -67,10 +67,10 @@ export interface JobBuilder {
 }
 
 export function newJob(
-  orderSeq: number, orderText: string, orderAt: number, region?: OrderRegion, mapId?: string,
+  order: { seq: number; text: string; at: number; region?: OrderRegion; mapId?: string; outside?: string },
 ): JobBuilder {
   return {
-    orderSeq, orderText, orderAt, region, mapId,
+    orderSeq: order.seq, orderText: order.text, orderAt: order.at, region: order.region, mapId: order.mapId, outside: order.outside,
     callOrder: [], names: new Map(), inputs: new Map(), checkpointByCall: new Map(), results: new Map(),
     gateIdToCallId: new Map(), asks: [], planStagesByCall: new Map(),
     stageByCall: new Map(), stageAt: 0,
@@ -288,6 +288,7 @@ export function settle(
   if (job.region) view.region = job.region;
   if (job.refusals.length > 0) view.refusals = job.refusals;
   if (job.mapId !== undefined) view.mapId = job.mapId;
+  if (job.outside !== undefined) view.outside = job.outside;
   const top = Math.min(end?.undoIndex ?? Infinity, job.rewoundTo ?? Infinity);
   if (top !== Infinity) view.endUndoIndex = top;
   if (end?.stoppedBy) view.stoppedBy = end.stoppedBy;

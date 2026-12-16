@@ -7,7 +7,7 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { UiPreviewProvider, type UiPreviewPose } from '../../../design/preview';
 import { radii } from '../../../design/styles';
-import { useObservedSize } from '../../../primitives/use-observed-size';
+import { useObservedSize } from '../../../primitives/render/use-observed-size';
 import { useFigureReady } from '../figure-ready';
 import { FIGURE_LEAST, cutShare, useFigureRoom } from '../figure-scale';
 import { FIT_REF } from '../../../design/scale-model';

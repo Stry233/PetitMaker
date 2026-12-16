@@ -14,14 +14,15 @@ import { DEFAULT_MAP } from '../../config/maps';
 import { useEditorStore } from '../../state/store';
 import { setReducedMotion } from '../../platform/channels/motion-state';
 import { osReducesMotion, watchOsReducedMotion } from '../../platform/device/os-motion';
-import { resolveReducedMotion } from '../../platform/storage/prefs';
-import { textVerdictKnown } from '../../state/text-verdicts';
-import { versionStore } from '../../state/stylize-versions';
+import { resolveReducedMotion } from '../../platform/storage/setting-values';
+import { textVerdictKnown } from '../../state/text-check/text-verdicts';
+import { versionStore } from '../live/stylize-versions';
 import { installStencilBrowser } from '../../tools/generation/stencil';
 import { installSelectionViewSync } from '../../view/shared/overlay/selection-view-sync';
 import { installOverlayViewSync } from '../../view/shared/overlay/overlay-view-sync';
 import { DOM_STENCIL_BROWSER } from '../host/stencil-dom';
 import { startRegionBrush, watchAgentRegionBrush, watchRegionOverlay } from '../editing/region-brush';
+import { watchShareRange } from '../export/share-range';
 import { watchCappedArming } from '../editing/object-shelf';
 import { installClipboardBridge } from '../editing/clipboard';
 import {
@@ -29,23 +30,22 @@ import {
 } from '../editing/blueprint';
 import { BlueprintLibraryWiped } from '../../io/storage/blueprint-library';
 import { reviewBlueprintText, reviewCustomTags, reviewGroupText, reviewPlanetNames } from '../review/edition-review';
-import { autosave } from './autosave';
+import { autosave } from '../live/autosave';
 import { watchAutosaveFault } from './autosave-notice';
 import { installDeviceWiring } from './device-wiring';
-import { editorPort } from './context';
+import { editorPort } from '../live/context';
 import { startEditorTools } from './editor-tools';
 import { watchCurveSession } from './tool-wiring';
 import { installPlanetOverlays } from './planet-overlays';
-import { installRepairWatch } from './landmark-repair';
-import { onSessionLibraryChange, sessionLibraryPlace, whenAssistantJobRuns } from './planet-editing';
-import { restoreOffer, subscribeRestoreOffer, whenRestoreDeclined } from './restore';
-import { announceArrival } from './arrival';
-import { watchUncheckedPlanetNames } from './planet-library';
-import { offerTourAtStart } from './tour';
-import { openFresh } from './planet-switch';
-import { watchStartChoice } from './start-choice';
+import { installRepairWatch } from '../opening/landmark-repair';
+import { onSessionLibraryChange, sessionLibraryPlace, whenAssistantJobRuns } from '../planet/planet-editing';
+import { restoreOffer, subscribeRestoreOffer, whenRestoreDeclined } from '../opening/restore';
+import { announceArrival } from '../opening/arrival';
+import { watchUncheckedPlanetNames } from './planet-name-watch';
+import { offerTourAtStart, watchStartChoice } from './greetings';
+import { openFresh } from '../opening/planet-switch';
 import { watchPointerRegion } from './pointer-region';
-import { hasOriginalTerrain } from '../../core/model/template';
+import { hasOriginalTerrain } from '../../core/model/planet/template';
 
 /** Resolves the motion preference against the device's own setting and publishes the effective
  *  value to the gates that cannot read the store: the canvas loops and Framer's reading
@@ -88,11 +88,11 @@ export function prepareEditor(): void {
 interface EditorSessionOptions {
   /** The planet frame flash's length, which the motion registry declares. */
   frameFlashMs: number;
-  /** The edition's own part of declining the saved session (`restore.ts:declineRestoreOffer`): the
+  /** The edition's own part of declining the saved session (`opening/restore.ts:declineRestoreOffer`): the
    *  assistant's session of the declined map is wiped where the edition has one. */
   onRestoreDeclined?: () => void;
   /** Whether an assistant job is working on the map, where the edition has an assistant: the planet
-   *  editor does not open over one (`planet-editing.ts:whenAssistantJobRuns`). */
+   *  editor does not open over one (`planet/planet-editing.ts:whenAssistantJobRuns`). */
   assistantJobRunning?: () => boolean;
 }
 
@@ -252,7 +252,7 @@ function watchRegionBrush(): () => void {
  * window or not, and the back stack's reading of the editor's states from the start, so it holds
  * them in the order they were entered, with Android's back answering it. The visit's offer of the
  * welcome tips is made first, before anything here writes the autosave it reads, and the start
- * question follows the tips (`start-choice.ts`). Returns the stop,
+ * question follows the tips (`greetings/start-choice.ts`). Returns the stop,
  * which removes them in reverse order.
  */
 export function installEditorSession({ frameFlashMs, onRestoreDeclined, assistantJobRunning }: EditorSessionOptions): () => void {
@@ -270,6 +270,7 @@ export function installEditorSession({ frameFlashMs, onRestoreDeclined, assistan
     watchRefusalToasts(),
     watchRegionOverlay(),
     watchAgentRegionBrush(),
+    watchShareRange(),
     watchCappedArming(),
     installPlanetOverlays(frameFlashMs),
     installRepairWatch(),

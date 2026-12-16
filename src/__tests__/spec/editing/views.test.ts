@@ -8,7 +8,7 @@ import { brush, picture, type AimedView } from './_editing';
 import { Viewport } from '../../../view/map2d/camera/viewport';
 import { Projection3D } from '../../../view/map3d/camera/projection';
 import { mapCenterOffset } from '../../../view/map3d/geometry/coords';
-import { surfaceHeightAt } from '../../../view/map3d/geometry/pick';
+import { surfaceHeightAt } from '../../../view/map3d/geometry/terrain/pick';
 import type { MacroCoord } from '../../../core/model/types';
 
 const shift = (c: MacroCoord, dx: number, dy: number): MacroCoord => ({ x: c.x + dx, y: c.y + dy });

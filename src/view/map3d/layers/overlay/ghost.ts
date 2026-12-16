@@ -1,13 +1,11 @@
 import * as THREE from 'three';
-import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, GhostRequest, PlacementGhost } from '../../../../tools/pointer/runtime';
+import type { GhostBlock, GhostCell, GhostPrior, GhostPaint, GhostRequest, PlacementGhost, TrimmedCell, FlipAxes } from '../../../../tools/pointer/runtime';
 import { GHOST_WASH_ALPHA, ghostPlan } from '../../../shared/overlay/ghost-geometry';
-import type { TrimmedCell } from '../../../../tools/trim';
-import { cellDecals, joinDecals, type DecalMesh, type DecalTrim } from '../../geometry/overlay-decals';
+import { cellDecals, joinDecals, type DecalMesh, type DecalTrim } from '../../geometry/overlay/overlay-decals';
 import { groupByGrid, spanCells, type RowSpan } from '../../../../core/grid/cell-spans';
 import { cellGrid, type CellSet, type GridId, type MixedCellSet } from '../../../../core/grid/grids';
 import { CURVE_FOOTPRINT, isPreviewCell } from '../../../shared/overlay/preview-cell';
 import type { MacroCoord } from '../../../../core/model/types';
-import type { FlipAxes } from '../../../../tools/objects';
 import type { OverlayHost3D } from './host';
 import { makeMat } from './paint';
 import { toPlainGeometry } from '../../draw/mesh-upload';

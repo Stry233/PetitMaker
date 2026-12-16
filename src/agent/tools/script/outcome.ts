@@ -2,7 +2,7 @@
  * What a kit call did, as a script reads it and as one line a person reads, and the wording a result and a print share.
  */
 import { Rect, boundsOf, type Cell } from './kit';
-import { said } from './membrane';
+import { said } from './kit-words';
 import { isCell, pt } from './sides';
 
 export interface Skipped { x: number; y: number; why: string }

@@ -11,7 +11,7 @@ import type { Stencil } from '../../../tools/generation/stencil/stencil';
 import { defaultConfig, type GenerateConfig, type PlanetKind } from '../../../tools/generation/recipe';
 import { createExecutor } from '../../../state/executor';
 import { generateWith } from '../../_support/generation';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { getMapTemplate } from '../../../config/maps/index';
 
 const SIZE = 64;

@@ -14,29 +14,29 @@
  */
 import { makeRng } from '../../../../core/base/rng';
 import { flatIndex, indexBounds } from '../../../../core/grid/rect';
-import { getCatalogItem, itemRole } from '../../../../state/catalog';
+import { getCatalogItem, itemRole } from '../../../../state/catalog/catalog';
 import { tryDecorate } from '../../../placement/object';
-import { spacingClash } from '../../../../rules/placement';
+import { spacingClash } from '../../../../rules/placement/spacing';
 import type { GridState } from '../../../../core/model/types';
-import { planPalettes } from './palette';
-import { composesFormally, mirrorOf, type Axis } from './symmetry';
-import { LoadBudget } from '../../../../state/load-budget';
-import type { DesignInput, DesignPlan, RegionPlan } from '../types';
-import { coverCap } from './elements';
-import type { DressInput, KitCanvas, KitGround, KitSets, KitStyle, PlantMark } from './types';
-import { styleOf } from './kits';
+import { planPalettes } from './kits/palette';
+import { composesFormally, mirrorOf, type Axis } from './planting/symmetry';
+import { LoadBudget } from '../../load-budget';
+import type { DesignInput, DesignPlan, RegionPlan, KitGround } from '../types';
+import { coverCap } from './planting/elements';
+import type { DressInput, KitCanvas, KitSets, KitStyle, PlantMark } from './types';
+import { styleOf } from './kits/kits';
 import { clamp, lerpClamped } from '../../../../core/base/math';
 import { fnv1a32 } from '../../../../core/base/hash';
 import { readMap } from '../../../reading/masks';
 import { plantableSurface } from '../../../reading/surface';
-import { type FormalRun, composeRun, endMarks, markGroups, markObject } from './ends';
-import { layForecourts } from './forecourts';
-import { setLaying } from './lay-set';
-import { lightStreets, type KerbOwner } from './lights';
-import { furnishMainRoads, mainRoadKerb } from './promenade';
-import { clearOf, frameMarks, frameRings, furnishPlaces, placeAsks, planPlaceSite } from './places';
-import { furnishYards, houseYards } from './yards';
-import { assignRuns, groupPalettes, levelGroups, openGround, segmentRuns } from './ground';
+import { type FormalRun, composeRun, endMarks, markGroups, markObject } from './planting/ends';
+import { layForecourts } from './planting/forecourts';
+import { setLaying } from './furniture/lay-set';
+import { lightStreets, type KerbOwner } from './furniture/lights';
+import { furnishMainRoads, mainRoadKerb } from './furniture/promenade';
+import { clearOf, frameMarks, frameRings, furnishPlaces, placeAsks, planPlaceSite } from './furniture/places';
+import { furnishYards, houseYards } from './furniture/yards';
+import { assignRuns, groupPalettes, levelGroups, openGround, segmentRuns } from './planting/ground';
 
 // --- tunables ------------------------------------------------------------------------------------
 
@@ -53,7 +53,7 @@ const DENSITY = { min: 0.072, max: 0.088 } as const;
  *  is divided by it so the map lands in the band rather than just under it. */
 const YIELD = 0.98;
 /** The least cover one run gets, whatever the budget says: a run planted below this is not a
- *  composed place at all. The most is `elements.ts:coverCap`. */
+ *  composed place at all. The most is `planting/elements.ts:coverCap`. */
 const COVER_MIN = 0.08;
 /** Share of runs offered a mirror. About two thirds of a planet's decorated regions mirror, so the aim
  *  is that band and not every region, and the share is higher than that band because `FORMAL_FILL`
@@ -347,5 +347,3 @@ function treeWeight(style: KitStyle): number {
 
 const isTree = (catalogId: string): boolean => itemRole(getCatalogItem(catalogId)) === 'canopy';
 
-
-export type { KitGround };

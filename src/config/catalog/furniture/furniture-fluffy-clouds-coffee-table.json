@@ -9,7 +9,8 @@
     "ru": "Чайный столик «Пушистое облачко»",
     "fr": "Table basse nuages douillets",
     "th": "โต๊ะกาแฟปุยเมฆ",
-    "id": "Fluffy Clouds Coffee Table"
+    "id": "Fluffy Clouds Coffee Table",
+    "vi": "Bàn Trà Mây Bồng"
   },
   "icon": "furniture-fluffy-clouds-coffee-table",
   "width": 1,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.69
+      "height": 0.81
     }
   ],
   "furnishing": {

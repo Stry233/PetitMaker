@@ -9,7 +9,8 @@
     "ru": "Письменный стол «Дикий лес»",
     "fr": "Bureau de la forêt",
     "th": "โต๊ะหนังสือแดนแมกไม้",
-    "id": "Woodland Desk"
+    "id": "Woodland Desk",
+    "vi": "Bàn Sách Rừng Xanh"
   },
   "icon": "furniture-woodland-desk",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.77
+      "height": 0.9
     }
   ],
   "furnishing": {

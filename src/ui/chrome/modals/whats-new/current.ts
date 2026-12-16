@@ -4,7 +4,7 @@ import { lastSeenVersion } from '../../../../io/storage/seen-version-facts';
 import { LEGAL } from '../../../../legal/config';
 import { docBody } from '../../../../legal/registry';
 import { APP_VERSION } from '../../../../platform/build/build-info';
-import { notesSince, type ReleaseNotes } from '../../../../state/greetings';
+import { notesSince, type ReleaseNotes } from '../../../../state/onboarding/release-notes';
 
 /** The language the notes are written in for a reader: Chinese has its own, the rest read English. */
 export function notesLanguage(locale: string): 'en' | 'zh' {

@@ -1,6 +1,6 @@
-import { helpTargetAttr } from '../../../session/help-targets';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { useNameReveal } from '../../../primitives/use-name-reveal';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
 import { showToast } from '../../../../platform/channels/toast-bus';
 import { SUPPORTS_DOWNLOADS } from '../../../../platform/build/edition';
 /**
@@ -20,15 +20,15 @@ import { SCREEN_BLEED_BOX, SCREEN_EDGES, font, shadows, radii, cursors, z } from
 import { CANVAS_GREEN, ON_DARK, rgbaOf } from '../../../design/tokens';
 import { skin } from '../../../design/window-skin';
 import { roleFont } from '../../../design/text-weight';
-import { CheckIcon, CloseIcon, ExportFileIcon } from '../../../primitives/line-glyphs';
+import { CheckIcon, CloseIcon, ExportFileIcon } from '../../../primitives/marks/line-glyphs';
 import { exportView3d } from '../../../../editor/export/files';
-import { useExportNotice } from './review/ExportNotice';
+import { useExportNotice } from '../review/ExportNotice';
 import { MapRenderer3D } from '../../../../view/map3d/scene/map-renderer';
 import { keepShotView } from '../../../../editor/export/shots';
 import { CARD_3D_CELL_ASPECT } from '../../../../io/export/facts';
 import { NO_MOTION, framerMotion } from '../../../design/motion';
-import { SurfaceOwner, useSurfaceScope } from '../../../primitives/surface-scope';
-import { useEffectEvent } from '../../../primitives/use-effect-event';
+import { SurfaceOwner, useSurfaceScope } from '../../../primitives/surface/surface-scope';
+import { useEffectEvent } from '../../../primitives/render/use-effect-event';
 
 // Cozy float button, matching the zoom/history controls idiom (dark glyph on a
 // cream squircle with the espresso float shadow). Stacked top-right of the view.

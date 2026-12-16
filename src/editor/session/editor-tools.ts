@@ -8,12 +8,12 @@
  * incoming map's manager is built, registered and armed; an arming change on the same map activates
  * the bar's tool. Both end with `tool-synced`, the signal that the managers match the store.
  */
-import { ToolManager } from '../../tools/pointer/runtime';
+import { ToolManager } from '../../tools/pointer/manager';
 import { getActiveView, registerToolManager } from '../../view/active-view';
 import type { GridState } from '../../core/model/types';
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import { useEditorStore, type EditorStore } from '../../state/store';
-import { editsInFlight } from '../../state/edits-in-flight';
+import { editsInFlight } from '../../state/session/edits-in-flight';
 import { activeToolOf, brushSizeOf, contentTypeOf, designModeOf } from '../../state/editing/edit-mode';
 import { editorToolWiring } from './tool-wiring';
 import { poolAvailable, warmPool } from '../../tools/generation/run';

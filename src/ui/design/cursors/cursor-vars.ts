@@ -1,6 +1,6 @@
 /**
  * Publishes the DOM cursors to CSS, as custom properties on `<html>`, at the system-cursors
- * preference; the session publishes the store's (`session/cursor-preference.ts`), and the canvas
+ * preference; the session publishes the store's (`session/root/cursor-preference.ts`), and the canvas
  * controller hears the same preference from the store.
  *
  * One writer stamps the root element, and everything downstream reads it through plain CSS, so no

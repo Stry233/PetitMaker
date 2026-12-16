@@ -6,7 +6,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PRESETS, withCurrentIds } from '../../../state/keymap/registry';
 import { detectPreset, effectiveCombo, overridesFor, currentBinds } from '../../../state/keymap/resolve';
-import { serializeKeybinds, parseKeybinds } from '../../../state/keymap/file';
+import { serializeKeybinds, parseKeybinds } from '../../../io/save/keymap-codec';
 import { useKeybinds } from '../../../state/keymap/store';
 
 describe('keymap presets', () => {

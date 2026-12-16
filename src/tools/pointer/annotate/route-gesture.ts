@@ -4,7 +4,7 @@
  * the route. Anchors and waypoints land on the half-cell lattice. A press near a committed route selects it and raises the curve brush's adjust handles.
  */
 import type { MacroCoord } from '../../../core/model/types';
-import { generateAnnotationId, type RouteNote } from '../../../core/model/annotations';
+import { generateAnnotationId, type RouteNote } from '../../../core/model/annotation/annotations';
 import type { CurveAnchor } from '../../../core/base/spline';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { halfPoint } from '../../../core/grid/pointer';
@@ -12,7 +12,7 @@ import { mapPoint } from '../../../core/grid/grids';
 import { curveArmingKey } from '../paint/curve-session';
 import type { AnnotateContext } from './channel';
 import { annotationInkScale, INK_CELLS, routeHitDistCells } from '../../../core/model/annotation/text-metrics';
-import { extendRouteFit, routeFitAnchors, startRouteFit, type RouteFit } from '../../../core/model/annotation/route-fit';
+import { extendRouteFit, routeFitAnchors, startRouteFit, type RouteFit } from './route-fit';
 import { routeAt } from './note-hits';
 import { layerEditable, NOTE_GHOST_ID } from './note-edits';
 

@@ -15,6 +15,7 @@ export const MISC_PAGES: readonly HelpPage[] = [
     sections: [
       { kind: 'prose', anchor: 'settings-language', titleKey: 'help.settings.language_t', bodyKeys: ['help.settings.language_b1'] },
       { kind: 'prose', anchor: 'settings-map', titleKey: 'help.settings.map_t', bodyKeys: ['help.settings.map_b1', 'help.settings.map_b2', 'help.settings.map_b3', 'help.settings.map_b4'], lite: { bodyKeys: ['lite.help_settings_map'] } },
+      { kind: 'prose', anchor: 'settings-planet-level', titleKey: 'help.settings.planet_t', bodyKeys: ['help.settings.planet_b1'] },
       { kind: 'prose', anchor: 'settings-scale', titleKey: 'help.settings.scale_t', bodyKeys: ['help.settings.scale_b1'] },
       { kind: 'prose', anchor: 'settings-immersive', titleKey: 'help.settings.immersive_t', bodyKeys: ['help.settings.immersive_b1', 'help.settings.install_b1', 'help.settings.install_b2', 'help.settings.install_b3'], lite: false, lacking: { appInstall: { bodyKeys: ['help.settings.immersive_hosted_b1'] } } },
       { kind: 'prose', anchor: 'settings-feel', titleKey: 'help.settings.feel_t', bodyKeys: ['help.settings.feel_b1'] },

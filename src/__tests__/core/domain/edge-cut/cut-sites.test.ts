@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { gammaTier, outerCutSites } from '../../../../core/domain/edge-cut/cut-sites';
 import { TerrainType } from '../../../../core/model/types';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 import { makeState, setTerrain } from '../../../_support/map-state';
 
 const corners = [0, 1, 2, 3];

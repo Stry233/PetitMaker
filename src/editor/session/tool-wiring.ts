@@ -4,11 +4,12 @@
  * a dragged figure's size goes to and the worker pool's macro runners, each read when a tool asks. `tools/` knows none of these channels; the session's manager, and any test
  * that drives one against the store, take them here.
  */
-import type { ToolManagerDeps } from '../../tools/pointer/runtime';
+import type { ToolManagerDeps } from '../../tools/pointer/manager';
 import { onMapEdited } from '../../core/commands/map-edits';
 import { getActiveView, onActiveViewChange } from '../../view/active-view';
 import { showDragSize } from '../../view/interaction/pointer/gesture-channel';
-import { CurveSessions, curveArmingKey } from '../../tools/pointer/paint';
+import { curveArmingKey } from '../../tools/pointer/paint';
+import { editorCurves } from '../live/curves';
 import { armingOf } from '../../state/editing/arming';
 import { useEditorStore } from '../../state/store';
 import { isCommandHeld } from '../../state/keymap/held';
@@ -18,10 +19,6 @@ import { tagLabel } from '../../i18n/terms/annotation-tags';
 import { showToast } from '../../platform/channels/toast-bus';
 import { poolAvailable, runMacroBuildInPool, runPreviewInPool } from '../../tools/generation/run';
 import { armedBlueprintPlaced, selectedGroupDrag } from '../editing/blueprint';
-
-/** The editor's curve adjust phase, one per page: every map's tool manager shares it, the curve
- *  handles read it, and the command keys and the annotation bars close it here. */
-export const editorCurves = new CurveSessions();
 
 /**
  * The rules that close the editor's open curve besides its tool, and its footprint: the curve ends

@@ -19,14 +19,16 @@ import { useLocale, useT } from '../../../../i18n/context';
 import { font, radii } from '../../../design/styles';
 import { MUTED } from '../../../design/tokens';
 import { skin, windowIconButton } from '../../../design/window-skin';
-import { BackIcon } from '../../../primitives/line-glyphs';
+import { BackIcon } from '../../../primitives/marks/line-glyphs';
 import { useSurfaceZoom, useDevicePixelRatio, useReadableWeight } from '../../../design/scale';
 import { isDenseScript, roleFont, TEXT_ROLES, weightVars } from '../../../design/text-weight';
-import { SegmentedControl } from '../../../primitives/SegmentedControl';
-import { useScrollFade } from '../../../primitives/scroll-fade';
-import { DOCS, docNodes, type DocId } from '../../../../legal/registry';
+import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
+import { useScrollFade } from '../../../primitives/scroll/scroll-fade';
+import { DOCS, docNodes } from '../../../../legal/registry';
+import type { DocId } from '../../../../state/slices/shell';
 import { LEGAL } from '../../../../legal/config';
-import { BUNDLED_LICENSES } from '../../../../legal/bundled-licenses';
+import { DISCLOSED_PROVIDERS } from './providers-list';
+import { BUNDLED_LICENSES } from '../../../../assets/bundled-licenses';
 import { LegalMarkdown } from '../../../primitives/LegalMarkdown';
 import { LOCALE_INFO, localeTag } from '../../../../i18n/locale-info';
 import { useInteractionProfiles } from '../../../design/input-mode';
@@ -129,7 +131,7 @@ export default function LegalDocView({ id, lang, onLang, onBack, onInternalLink 
   // `docNodes` (not the raw parser) so a doc whose source carries no markdown
   // heading at all (license — pinned byte-exact) still gets a synthetic h1
   // for the accessibility heading-hierarchy contract.
-  const nodes = docNodes(id, effLang, LEGAL, t(meta.titleKey));
+  const nodes = docNodes(id, effLang, LEGAL, t(meta.titleKey), DISCLOSED_PROVIDERS);
 
   const dated = meta.dated;
   const effectiveDate = (LEGAL.effectiveDates as Record<string, string>)[id] ?? '';

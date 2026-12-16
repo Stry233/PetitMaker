@@ -10,7 +10,7 @@
 /** `map` is the map as the editor shows its layers; `complete` the map with every layer shown;
  *  `notes` the plan-notes ink alone and `grid` the grid lines alone, both on transparency. */
 import type { GridState } from '../core/model/types';
-import type { CameraAngle } from '../state/view-camera';
+import type { CameraAngle } from '../state/display/view-camera';
 
 type MapCaptureContent = 'map' | 'complete' | 'notes' | 'grid';
 
@@ -49,6 +49,9 @@ export interface MapCapturer {
   capture2dImage(options?: MapCaptureOptions): string | null;
   /** Longest side one 2D capture may have on this GPU. */
   capture2dTextureCap(): number;
+  /** Resolves once every picture the live 2D map draws from has arrived or failed to: a capture
+   *  taken before then lacks the items whose pictures are still on their way. At once with no 2D view. */
+  capture2dReady(): Promise<void>;
   /** 3D stills of `state` from `angles` (smart angles when omitted) on an off-screen scene, as PNG
    *  data URLs; an empty string for a still that failed, none without WebGL2. */
   capture3dStills(state: GridState, angles: CameraAngle[] | undefined, opts: { maxPx?: number; aspect?: number }): Promise<string[]>;

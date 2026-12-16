@@ -5,9 +5,9 @@ import { detectBridgeSpan } from '../../../core/domain/terrain/bridge-span';
 import { realSurface } from '../../../core/domain/terrain/terrain-surface';
 import { TUNING } from './tuning';
 import { tryPlace, removePlaced, type PlaceCtx } from '../../placement/object';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import type { PlacementAnalysis } from '../../placement/analysis';
-import { findTrait } from '../../../core/model/traits';
+import { findTrait } from '../../../core/model/catalog/traits';
 import { mainCrossingId, type CrossingKind } from '../../placement/crossings';
 import { cellKey, mapGrid, type MapGrid } from '../../../core/grid/rect';
 

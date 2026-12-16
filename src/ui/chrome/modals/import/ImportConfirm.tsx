@@ -1,11 +1,11 @@
 import { windowFooterPrimary, windowFooterGhost, skin, windowTitle } from '../../../design/window-skin';
-import { WindowBody, windowColumn } from '../../../primitives/Window';
+import { WindowBody, windowColumn } from '../../../primitives/window/Window';
 /**
  * The look before the leap: a decoded map's picture, title and description, and the word that
  * installs it. Every import path shows this one card, whether the file came through the Import
  * window or was dropped on the page, so a map is never replaced on a drop alone.
  */
-import { ActionButton } from '../../../primitives/ActionButton';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
 import type { CSSProperties } from 'react';
 import { useT } from '../../../../i18n/context';
 import type { ImportPreview } from '../../../../io/import/file';

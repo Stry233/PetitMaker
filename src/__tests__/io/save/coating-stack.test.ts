@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { getMapTemplate } from '../../../config/maps';
 import type { PlacedObject } from '../../../core/model/types';
 import type { SaveFile, SaveObject } from '../../../io/save/format';

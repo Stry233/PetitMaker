@@ -1,6 +1,6 @@
 import { srgbToLinear } from '../../../core/base/color';
-import { SCAN_PROFILE } from '../profile';
-import type { GreyImage, RgbaImage } from '../types';
+import { SCAN_PROFILE } from '../model/profile';
+import type { GreyImage, RgbaImage } from '../model/types';
 
 // Colour as the ground reader sees it: CIE L*a*b* (D65) from 8-bit sRGB, as OpenCV's 8-bit
 // conversion computes it (L in 0..100, a and b centred on 0), HSV saturation in 0..255, and the

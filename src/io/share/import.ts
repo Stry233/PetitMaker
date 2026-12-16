@@ -1,17 +1,18 @@
 /** Raster-first import: decodes the visible code band, verifies it, and reads what it carries: a map,
  *  loaded through the save-file loader, or a blueprint set, admitted by the blueprint file's rules. */
-import { captureImageAttribution } from '../save/image-attribution';
+import { captureImageAttribution } from '../save/sections/image-attribution';
 import { clampNotes } from '../../core/model/notes';
 import type { GridState } from '../../core/model/types';
 import { parseSave } from '../save/parse';
 import type { LandmarkClearance } from '../../tools/repair';
-import { loadParsedSave } from '../import/open-save';
-import { upgradeLandmarks } from '../../core/model/planet';
+import { loadParsedSave } from '../save/open-save';
+import { upgradeLandmarks } from '../../core/model/planet/planet';
 import { resolveTemplate } from '../../config/maps/resolve';
-import { ImportError, type ImportWarning } from '../save/import-error';
+import { ImportError } from '../save/admission/import-error';
+import type { ImportWarning } from '../save/import-warning';
 import { decodeGlyphAsync, type PixelOwnership } from './glyph/decode-async';
 import { decodeMapPayload, type ProvenanceInfo } from './codec/payload';
-import { isGenerationConfig } from '../save/generation-record';
+import { isGenerationConfig } from '../save/sections/generation-record';
 import { toSaveFile } from '../save/canonical';
 import { catalogDriftWarnings, importDriftWarnings } from './validate';
 import { decodeBlueprintPayload, isBlueprintPayload } from './codec/blueprint-payload';

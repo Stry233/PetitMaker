@@ -6,11 +6,11 @@ import { spec } from '../../_support/spec';
 import { CURRENT_VERSION } from '../../../io/save/format';
 import { RETIRED_CATALOG_IDS } from '../../../config/catalog/retired-ids';
 import { translateFor } from '../../../i18n/context';
-import { templateAnchor } from '../../../core/model/landmarks';
+import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { candidateObject } from '../../../tools/objects';
-import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
-import { doorOf, objectRect } from '../../../state/object-geometry';
+import { __setCatalogItem, getCatalogItem } from '../../../state/catalog/catalog';
+import { doorOf, objectRect } from '../../../state/objects/object-geometry';
 import type { GridState, MacroCoord, Rotation } from '../../../core/model/types';
 import { rampOrientation } from '../../../core/domain/terrain/ramp-span';
 import { admitBlueprintRecord, decodeBlueprints, encodeBlueprints, storedBlueprintRecord, type BlueprintRecord } from '../../../io/blueprint';
@@ -18,7 +18,8 @@ import { decodeArrangement, encodeArrangement } from '../../../io/clipboard/payl
 import { arrangementOf } from '../../../tools/objects';
 import type { BlueprintObject } from '../../../tools/blueprint';
 import { inlandSquare } from '../../_support/legal-maps';
-import { CLIFF_RAMPS, builtMap, exportJson, houseInGems, rampStaircase, rampsOnCliffs, importCode, importToasts, inspect, installInto, preview, seen, shareCode } from './_files';
+import { openSave } from '../../../io/save/open-save';
+import { CLIFF_RAMPS, builtMap, exportJson, houseInGems, rampStaircase, rampsOnCliffs, importCode, importToasts, inspect, installInto, preview, repaired, saplingsByHouse, saplingsStandClear, seen, setAside, shareCode } from './_files';
 
 const fixture = (name: string): string => {
   const bytes = readFileSync(`src/__tests__/fixtures/saves/${name}`);
@@ -153,6 +154,24 @@ describe('files from other versions', () => {
       expect(doorOn(shared.state)).toEqual(door);
     } finally {
       __setCatalogItem(house);
+    }
+  });
+
+  spec('FILE-35', 'opens a map file whose undo history holds a house since taken off the map, and Undo puts the house back where it stood, export after export', async () => {
+    const w = builtMap();
+    const at = w.openGround(9, 8);
+    const placed = w.place('building-myhouse', at.x + 2, at.y + 1);
+    if (!placed.ok) throw new Error(`the house was refused: ${placed.refusedBy.join(', ')}`);
+    const stood = { ...w.object(placed.id!)!.position };
+    expect(w.remove(placed.id!).ok).toBe(true);
+    let file = exportJson(w.state, ['history'], { history: { entries: w.sandbox.executor.getUndoEntries(), depth: 'all' } });
+    for (let round = 0; round < 3; round++) {
+      const { deps, installed } = installInto();
+      expect((await preview(file)).commit(deps).status).toBe('imported');
+      expect(installed.executor!.undo()).toBe(true);
+      expect([...installed.state!.objects.values()].find((o) => o.catalogId === 'building-myhouse')!.position).toEqual(stood);
+      installed.executor!.redo();
+      file = exportJson(installed.state!, ['history'], { history: { entries: installed.executor!.getUndoEntries(), depth: 'all' } });
     }
   });
 
@@ -295,6 +314,25 @@ describe('files from other versions', () => {
     } finally {
       restore();
     }
+  });
+
+  spec('PLAN-29', 'opens a map file and a share code written while saplings stood against a house with the house where it stood and only those saplings set aside, each moved a cell away', async () => {
+    const { w, house, clear } = saplingsByHouse();
+    const file = exportJson(w.state, ['annotations', 'history'], { history: { entries: w.sandbox.executor.getUndoEntries(), depth: 'all' } });
+    const code = await shareCode(w.state);
+    const inspection = await preview(file);
+    expect(inspection.preview.report?.objects.map((a) => a.object.catalogId)).toEqual(['tree-apple-sapling', 'tree-apple-sapling']);
+    expect(saplingsStandClear(openSave(file, w.state.template), house, clear)).toBe(true);
+    const { deps, installed } = installInto();
+    const outcome = inspection.commit(deps);
+    if (outcome.status !== 'imported') throw new Error(outcome.status);
+    expect(outcome.warnings).toContainEqual({ kind: 'dropped-section', section: 'history' });
+    expect(installed.executor!.canUndo()).toBe(false);
+    const shared = await importCode(code);
+    if (!shared.ok) throw new Error(shared.error.code);
+    if (shared.kind !== 'map') throw new Error('the code carries blueprints, not a map');
+    expect(setAside(shared.cleared)).toEqual(['tree-apple-sapling', 'tree-apple-sapling']);
+    expect(saplingsStandClear(repaired(shared.state, shared.cleared), house, clear)).toBe(true);
   });
 
   spec('FILE-11', 'refuses a map file written by a newer version, asking the user to update', async () => {

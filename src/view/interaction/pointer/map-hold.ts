@@ -1,8 +1,8 @@
 /**
- * The pointer machine's hold on the live map (`state/edits-in-flight.ts`), kept while its press can
+ * The pointer machine's hold on the live map (`state/session/edits-in-flight.ts`), kept while its press can
  * still change the map, so whatever takes the map back takes the press back first.
  */
-import { holdEditInFlight } from '../../../state/edits-in-flight';
+import { holdEditInFlight } from '../../../state/session/edits-in-flight';
 
 interface MapHold {
   /** Holds the map or lets go of it, as the press now stands. */

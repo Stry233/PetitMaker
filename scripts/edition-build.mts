@@ -6,13 +6,13 @@ import type { LiteHost, LiteHostId } from '../src/platform/build/lite-hosts.ts';
 
 /** Build-time adapters keep unavailable dependencies out of the offline graph. */
 export const liteAliases = [
-  { find: /^.*\/providers-list$/, replacement: resolve('src/legal/providers-list-lite.ts') },
+  { find: /^.*\/providers-list$/, replacement: resolve('src/ui/lite/providers-list.ts') },
   { find: /^pixi\.js-legacy$/, replacement: resolve('src/view/map2d/pixi-lite.ts') },
   { find: /^.*\/edition-surfaces$/, replacement: resolve('src/ui/lite/edition-surfaces.tsx') },
   { find: /^.*\/reel-files$/, replacement: resolve('src/ui/lite/tour-reel-files.ts') },
   { find: /^.*\/edition-review$/, replacement: resolve('src/editor/review/edition-review-lite.ts') },
-  // The text check's worker, named by `pipelines/moderation/text/` and its doors.
-  { find: /^\.(?:\/text)?\/reviewer$/, replacement: resolve('src/pipelines/moderation/text/reviewer-lite.ts') },
+  // The text check's worker, named by its own folder `pipelines/moderation/text/run/` and by the pipeline's doors.
+  { find: /^\.(?:\/text\/run)?\/reviewer$/, replacement: resolve('src/pipelines/moderation/text/run/reviewer-lite.ts') },
   { find: /^.*\/use-stylize-versions$/, replacement: resolve('src/ui/lite/use-stylize-versions.ts') },
   { find: /^.*\/edition-help$/, replacement: resolve('src/ui/lite/edition-help.tsx') },
   { find: /^.*\/glyph\/decode-async$/, replacement: resolve('src/io/share/glyph/decode-async-lite.ts') },

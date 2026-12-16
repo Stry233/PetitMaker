@@ -1,6 +1,6 @@
 import { framerMotion } from '../../../design/motion';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { useNameReveal } from '../../../primitives/use-name-reveal';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
 import { radii, cursors } from '../../../design/styles';
 import { inkTint } from '../../../design/tokens';
 // The export's 3D shots: a row of 1 to 5 thumbnail blocks sharing the row's width, plus an Add tile.
@@ -11,21 +11,21 @@ import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode }
 import { motion, AnimatePresence, type HTMLMotionProps } from 'framer-motion';
 import { skin } from '../../../design/window-skin';
 import { roleFont } from '../../../design/text-weight';
-import { FitIcon, PlusIcon } from '../../../primitives/line-glyphs';
+import { FitIcon, PlusIcon } from '../../../primitives/marks/line-glyphs';
 import { useT } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
-import { Spinner } from '../../../primitives/Spinner';
-import { MAX_SHOTS, MIN_SHOTS, shotsOf } from '../../../../state/shot-list';
+import { Spinner } from '../../../primitives/marks/Spinner';
+import { MAX_SHOTS, MIN_SHOTS, shotsOf } from '../../../../view/map3d/capture/shot-list';
 import { editExportShot } from '../../../../editor/export/shots';
 import { pressCommand } from '../../../../editor/commands/run';
-import type { CameraAngle } from '../../../../state/view-camera';
+import type { CameraAngle } from '../../../../state/display/view-camera';
 import { CARD_3D_CELL_ASPECT } from '../../../../io/export/facts';
 import { useShot3dThumbs } from './use-shot-thumbs';
-import { useObservedSize } from '../../../primitives/use-observed-size';
-import { useObjectKey } from '../../../primitives/use-object-key';
+import { useObservedSize } from '../../../primitives/render/use-observed-size';
+import { useObjectKey } from '../../../primitives/render/use-object-key';
 import { useHover, useInteractionProfiles, useTouchMode } from '../../../design/input-mode';
-import { useReveal, withBind } from '../../../primitives/use-reveal';
-import { TouchReach } from '../../../primitives/TouchReach';
+import { useReveal, withBind } from '../../../primitives/callout/use-reveal';
+import { TouchReach } from '../../../primitives/controls/TouchReach';
 import { useSurfaceZoom } from '../../../design/scale';
 
 const H = 62;                                        // row height (fixed)

@@ -4,8 +4,8 @@
  * that one answer.
  */
 import {
-  type AskRecord, editCount, type ErrorClass, isRewound, type JobView, keyGone, type PanelView, type RepairStanding, type SessionPhase,
-  settledAs, type SettledAs, stallReading, timeWorked,
+  type AskRecord, callerQuiet, editCount, type ErrorClass, isRewound, type JobView, keyGone, type LinkState, type PanelView, type RepairStanding,
+  type SessionPhase, settledAs, type SettledAs, stallReading, timeWorked,
 } from '../../../agent/panel';
 import { MAX_TURN_ATTEMPTS } from '../../../agent/limits';
 import type { Translate } from '../../../i18n/keys';
@@ -13,6 +13,7 @@ import type { PoseName } from '../character/poses';
 import type { SetupFace, SetupStep } from '../connection/setup-parts';
 import type { PaperState } from '../panel-skin';
 import { fmtClock, retrySeconds } from './clock';
+import { connectedAgent, PAIR_FAILURE, pairing } from './outside';
 import { PHASE } from './phase';
 import { takenBackCount } from './steps';
 import { incidentWords, REPAIR } from './repair';
@@ -39,6 +40,9 @@ export interface StatusContext {
   helpers?: number;
   /** Multi-cell extent of the call the open question is about. */
   gateCells?: number;
+  /** The connection to an agent outside the app: its pairing step owns the card while it stands, and connected,
+   *  no armed model is what the next job runs on. */
+  link?: LinkState;
 }
 
 /** How the newest job reads at rest: as it settled, or as the question it closed on. */
@@ -50,6 +54,7 @@ type Standing =
   | { kind: 'manage' }
   | { kind: 'reading'; job: JobView }
   | { kind: 'setup'; step: SetupFace }
+  | { kind: 'pair'; link: Extract<LinkState, { phase: 'waiting' | 'connecting' | 'failed' }> }
   | { kind: 'asleep' }
   | { kind: 'retrying'; retry: NonNullable<PanelView['retry']> }
   | { kind: 'incident'; cls: ErrorClass; gone: boolean; job?: JobView }
@@ -73,6 +78,7 @@ function asleep(view: PanelView, ctx: StatusContext): boolean {
 
 function standing(view: PanelView, ctx: StatusContext): Standing {
   if (ctx.marking !== undefined) return { kind: 'marking', marking: ctx.marking };
+  if (pairing(ctx.link)) return { kind: 'pair', link: ctx.link };
   if (ctx.managing === true) return ctx.setup ? { kind: 'setup', step: ctx.setup } : { kind: 'manage' };
   if (ctx.reading !== undefined) return { kind: 'reading', job: ctx.reading };
   if (asleep(view, ctx)) return { kind: 'asleep' };
@@ -129,6 +135,7 @@ export function statusPose(view: PanelView, ctx: StatusContext = {}): PoseName |
   if (stand.kind === 'marking') return 'watching';
   if (stand.kind === 'manage') return SETTINGS_POSE;
   if (stand.kind === 'setup') return SETUP_FACE[stand.step.step].pose;
+  if (stand.kind === 'pair') return stand.link.phase === 'failed' ? 'trouble' : SETTINGS_POSE;
   // An error whose cause is fixed reads as fixed on the card, and she wears that reading's pose with it.
   if (stand.kind === 'incident' && !stand.gone && repairOf(ctx) === 'fixed') return 'pleased';
   return openQuestion(stand) ? 'asking' : null;
@@ -184,7 +191,9 @@ function askedStatus(view: PanelView, ctx: StatusContext, t: Translate): Pick<St
 }
 
 function runningStatus(view: PanelView, ctx: StatusContext, now: number, liveAt: number, t: Translate): Pick<Status, 'word' | 'fact'> {
-  const silence = stallReading(view, liveAt, now);
+  // No provider's reply is awaited in a job an agent outside the app works: its next call is.
+  const awaited = callerQuiet(view, now) !== null;
+  const silence = awaited ? null : stallReading(view, liveAt, now);
   if (silence !== null) return { word: t('agent.status_waiting_reply'), fact: t('agent.status_stall', { t: fmtClock(silence / 1000) ?? '' }) };
   const helpers = ctx.helpers ?? 0;
   const time = worked(view.current, now);
@@ -192,7 +201,7 @@ function runningStatus(view: PanelView, ctx: StatusContext, now: number, liveAt:
   const fact = time === undefined ? undefined
     : edits > 0 ? t('agent.status_worked_edits', { time, n: edits }) : t('agent.status_worked_no_edits', { time });
   return {
-    word: helpers > 0 ? t('agent.status_helpers', { n: helpers }) : t(PHASE[view.phase].word),
+    word: awaited ? t('agent.status_outside_wait') : helpers > 0 ? t('agent.status_helpers', { n: helpers }) : t(PHASE[view.phase].word),
     ...(fact !== undefined ? { fact } : {}),
   };
 }
@@ -220,7 +229,11 @@ export function statusOf(view: PanelView, ctx: StatusContext, now: number, liveA
     case 'marking':
       return { hand: 'marking', paper: 'think', word: t('agent.status_marking'), fact: t(stand.marking === 'painted' ? 'agent.status_marking_down' : 'agent.status_marking_sub') };
     case 'manage':
-      return { hand: 'settings', paper: 'idle', word: t('agent.status_connection'), fact: t('agent.status_connection_next_job') };
+      // The settings of an agent outside the app hold no model or key to name.
+      return {
+        hand: 'settings', paper: 'idle', word: t('agent.status_connection'),
+        ...(connectedAgent(ctx.link) === undefined ? { fact: t('agent.status_connection_next_job') } : {}),
+      };
     case 'reading': {
       // A past job says how long it took, or that it was rewound.
       const time = worked(stand.job, now);
@@ -233,6 +246,13 @@ export function statusOf(view: PanelView, ctx: StatusContext, now: number, liveA
       const fact = row.fact ? t(row.fact, params) : stand.step.name;
       // Key entry is the settings' own view, so the card repaints between them and does not turn.
       return { hand: 'settings', paper: row.paper, word: t(row.word, params), ...(fact ? { fact } : {}) };
+    }
+    case 'pair': {
+      // The pairing step is the settings' own view, as key entry is: the card repaints and does not turn.
+      const { link } = stand;
+      if (link.phase === 'failed') return { hand: 'settings', paper: 'danger', word: t('agent.status_pair_failed'), fact: t(PAIR_FAILURE[link.why].fact) };
+      if (link.phase === 'connecting') return { hand: 'settings', paper: 'work', word: t('agent.status_pair_connecting') };
+      return { hand: 'settings', paper: 'idle', word: t('agent.status_pair'), fact: t('agent.status_pair_enter') };
     }
     case 'asleep':
       return { hand: 'asleep', paper: 'idle', word: t('agent.status_disconnected'), fact: t('agent.status_no_key') };
@@ -262,7 +282,9 @@ export function statusOf(view: PanelView, ctx: StatusContext, now: number, liveA
       return { hand: 'held:allowance', paper: PHASE.capped.paper, word: t(PHASE.capped.word), ...owedFact(stand.job, now, t) };
     case 'idle': {
       // With no job to report, the card says what the next order runs on.
-      const fact = ctx.modelName ?? (ctx.mapName ? t('agent.status_on_map', { name: ctx.mapName }) : undefined);
+      // An agent outside the app runs on a model of its own, which the panel is not told.
+      const model = connectedAgent(ctx.link) === undefined ? ctx.modelName : undefined;
+      const fact = model ?? (ctx.mapName ? t('agent.status_on_map', { name: ctx.mapName }) : undefined);
       return { hand: 'idle', paper: 'idle', word: t('agent.status_idle'), ...(fact ? { fact } : {}) };
     }
     case 'settled':

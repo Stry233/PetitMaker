@@ -1,9 +1,9 @@
 /* The object a placement lays, before any rule has looked at it: the placer's click and ghost and
  * the Help figures' pictured placements build it here. */
 import type { CatalogItem, GridState, MacroCoord, PlacedObject, Rotation } from '../../core/model/types';
-import { surfaceElevationAt } from '../../state/object-geometry';
+import { surfaceElevationAt } from '../../state/objects/object-geometry';
 import { generateObjectId } from '../../core/model/object-id';
-import { planetLandmarkObject } from '../../core/model/landmarks';
+import { planetLandmarkObject } from '../../core/model/planet/landmarks';
 import { landmarkSpec } from '../../core/game/profile';
 
 /** `item` at `anchor`, standing on the surface there unless `elevation` says where; `id` names it

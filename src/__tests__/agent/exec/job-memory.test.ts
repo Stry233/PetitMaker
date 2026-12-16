@@ -13,7 +13,7 @@ import { createRunner, type RunnerConfig } from '../../../agent/exec/runner';
 import { agentSessionPort } from '../../../agent/exec/session-port';
 
 vi.mock('../../../agent/providers/connect', async (real) => (await import('../../_support/agent/scripted-connect')).scriptedConnect(await real()));
-vi.mock('../../../pipelines/moderation/text/reviewer', async (importOriginal) => ({
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (importOriginal) => ({
   ...await importOriginal<object>(),
   ReviewWorkerLease: class { dispose() {} },
   reviewText: async () => ({ allowed: true }),

@@ -5,7 +5,7 @@ import { circleCells, expandLine, splinePath } from '../../../core/grid/shapes';
 import { type CurveAnchor } from '../../../core/base/spline';
 import type { MacroContext } from '../context';
 import { riverPath } from './river-path';
-import type { MacroReport } from '../run';
+import type { MacroReport } from '../report';
 import { isWaterAt, surfaceAt } from './terrain';
 import { TerrainDraft } from './terrain-draft';
 import { BASE_SUPPORT } from '../../../core/game/profile';

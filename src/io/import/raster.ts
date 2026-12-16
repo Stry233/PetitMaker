@@ -1,5 +1,5 @@
 import { DEFAULT_LIMITS } from '../share/errors';
-import { deviceCanvasLimits } from '../export/canvas-limits';
+import { deviceCanvasLimits } from '../export/large/canvas-limits';
 import { pngSize } from '../share/raster/png-chunks';
 import { loadImage } from '../../platform/async/load-image';
 

@@ -10,14 +10,14 @@
 import { eraseTerrainCommand, paintTerrainCommand, placeObjectCommand, removeObjectCommand } from '../../../core/model/command-build';
 import type { CommandExecutor } from '../../../core/commands/command-executor';
 import { getCell } from '../../../core/model/grid-model';
-import { hasLandmark, isLandmarkItem, templateAnchor } from '../../../core/model/landmarks';
+import { hasLandmark, isLandmarkItem, templateAnchor } from '../../../core/model/planet/landmarks';
 import { cellKey } from '../../../core/grid/rect';
 import { terrainCellsUnder, footprintCells } from '../../../core/grid/footprint';
 import type { GridCellRef, GridId } from '../../../core/grid/grids';
 import { PLACEMENT_GRID, TERRAIN_GRID } from '../../../core/game/profile';
 import { isBuildableZone } from '../../../core/game/zones';
-import { isCoating } from '../../../core/model/traits';
-import { createGridState, isUntouchedMap } from '../../../core/model/template';
+import { isCoating } from '../../../core/model/catalog/traits';
+import { createGridState, isUntouchedMap } from '../../../core/model/planet/template';
 import { ProvSource } from '../../../core/provenance/types';
 import {
   TerrainType,
@@ -32,12 +32,12 @@ import {
 import { copyCorners } from '../../../core/model/corners';
 import { createDefaultRegistry } from '../../../rules';
 import type { RuleRegistry } from '../../../rules/registry';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { createExecutor } from '../../../state/executor';
-import { getObjectIndex, objectAt } from '../../../state/object-index';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
+import { getObjectIndex, objectAt } from '../../../state/objects/object-index';
+import { getPlacedObjectSize } from '../../../state/objects/object-geometry';
 import { backOffAt, type BackOffOptions, type SettleActions } from '../../repair/settle';
-import { carriedCut, carriedMass, paintLayer, planToCommands, repairPlan, type TerrainPlan } from '../terrain-plan';
+import { carriedMass, layCarriedCuts, paintLayer, planToCommands, repairPlan, type CarriedCell, type TerrainPlan } from '../terrain-plan';
 import { shiftedObject } from '../../placement/probe';
 import { carriedNotes } from './annotations';
 
@@ -97,7 +97,7 @@ function carriedTerrain(state: GridState): (x: number, y: number) => TerrainCell
 
 /**
  * Whether this map holds a build to carry: anything a fresh map of its planet would not hold, from
- * either start (`core/model/template.ts:isUntouchedMap`). A ground-level edge cut counts (a `None`
+ * either start (`core/model/planet/template.ts:isUntouchedMap`). A ground-level edge cut counts (a `None`
  * cell at elevation 0 with corners, invisible to any per-layer tally), and so does a plan note; a map
  * started from its planet's original terrain and not yet edited holds nothing of its own to carry.
  */
@@ -306,6 +306,7 @@ function replayCorners(
   paintable: (x: number, y: number) => boolean,
 ): void {
   const terrainAt = carriedTerrain(source);
+  const cells: CarriedCell[] = [];
   for (let sy = 0; sy < source.template.height; sy++) {
     const row = source.cells[sy];
     if (!row) continue;
@@ -313,12 +314,10 @@ function replayCorners(
       const t = terrainAt(sx, sy);
       if (!t?.corners) continue;
       const dx = sx + offset.x, dy = sy + offset.y;
-      const cell = getCell(dest.cells, dx, dy);
-      if (!cell) continue;
-      const cut = carriedCut(t, cell.terrain, () => paintable(dx, dy), { x: dx, y: dy });
-      if (cut) executor.execute(cut);
+      if (getCell(dest.cells, dx, dy)) cells.push({ t, at: { x: dx, y: dy }, open: () => paintable(dx, dy) });
     }
   }
+  layCarriedCuts(dest, cells, (cmd) => executor.execute(cmd));
 }
 
 // ── objects ──────────────────────────────────────────────────────────────────────────────────────

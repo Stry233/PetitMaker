@@ -1,5 +1,5 @@
 import type { MacroCoord, Command, ValidationError } from '../../../core/model/types';
-import type { CommandSink } from '../../../core/model/command-sink';
+import type { CommandSink } from '../../../core/commands/command-sink';
 import type { ToolType } from '../../../state/editing/vocabulary';
 import type { Translate } from '../../../i18n/keys';
 import type { ToolArming } from '../../../state/editing/arming';
@@ -8,7 +8,7 @@ import type { Rect } from '../../../core/grid/rect';
 import type { ToolOverlay, ViewProjection } from './view-seam';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';
 import type { Stroke } from '../../../core/commands/command-executor';
-import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../../core/commands/rule-dispatcher';
 
 /** Whether the held modifier commands are down, read at the moment a tool asks. Constrain snaps a
  *  shape drag straight, square or round; multi-select turns a click into a membership toggle. */
@@ -22,7 +22,7 @@ export type NoticeTone = 'error' | 'info' | 'warning';
 
 /**
  * The editor as a tool reaches it: the map, the command doors, the view on screen and the channels
- * a tool speaks through, built by `host.ts:createToolHost`. `viewport` and `overlay` read the view
+ * a tool speaks through, built by `../manager/host.ts:createToolHost`. `viewport` and `overlay` read the view
  * on screen at each access, so a tool holding the host draws in the view a 2D/3D switch brings up;
  * every other member stays the same for the host's life.
  */
@@ -86,11 +86,11 @@ export interface ToolContext extends ToolHost {
 }
 
 /** A tool whose pointer cells lie on grid `G` (a tool that switches grid with its arming is a `Tool<GridId>`),
- *  called with `C`: the base context plus the host channels it reads (`host.ts:ToolChannels`). */
+ *  called with `C`: the base context plus the host channels it reads (`../manager/host.ts:ToolChannels`). */
 export interface Tool<G extends GridId = GridId, C extends ToolContext = ToolContext> {
   id: ToolType;
   /** The grid the tool's pointer cells lie on, read only from what it is armed with, so a caller
-   *  holding the store's arming asks it without a live context (`tool-set.ts:toolDeclares`). */
+   *  holding the store's arming asks it without a live context (`../manager/tool-set.ts:toolDeclares`). */
   grid(ctx: Pick<C, 'arming'>): G;
   /** Which cursor, not a CSS value: the view layer owns the CSS (ui/design/cursors). Read from
    *  what is armed (the brush's surface, the placer's `place` vs `select`) through

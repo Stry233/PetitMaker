@@ -1,5 +1,5 @@
-import { getCatalogItem } from '../../../state/catalog';
-import { coatingLayer } from '../../../core/model/traits';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { coatingLayer } from '../../../core/model/catalog/traits';
 import type { MacroCoord } from '../../../core/model/types';
 import { cellKey } from '../../../core/grid/rect';
 import { removeOverlappingCoatings } from '../../placement/coatings';

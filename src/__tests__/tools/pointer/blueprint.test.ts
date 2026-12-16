@@ -8,8 +8,8 @@ import { open, scene, shift, blueprintEditor } from '../../spec/blueprints/_blue
 import { TerrainType } from '../../spec/_world';
 import { captureBlueprint, type BlueprintBody } from '../../../tools/blueprint';
 import { BlueprintTool } from '../../../tools/pointer/blueprint';
-import { toolDeclares } from '../../../tools/pointer/runtime';
-import { HEADLESS_OVERLAY } from '../../../tools/pointer/runtime/host';
+import { toolDeclares } from '../../../tools/pointer/manager';
+import { HEADLESS_OVERLAY } from '../../../tools/pointer/manager/host';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { activeToolOf } from '../../../state/editing/edit-mode';
 import { useEditorStore } from '../../../state/store';

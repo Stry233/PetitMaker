@@ -1,6 +1,6 @@
 import { mapChunkAxes, mapFrame, type MapFrame } from '../../../core/grid/map-chunks';
 import type { MapTemplate } from '../../../core/model/types';
-import type { PlanetFrame } from '../../../core/model/planet';
+import type { PlanetFrame } from '../../../core/model/planet/planet';
 import { CHUNK_SIZE } from '../../../core/game/profile';
 
 /** Screen widths use CSS pixels; cell widths keep strokes proportional at close and distant zooms. */

@@ -1,5 +1,5 @@
 import type { Locale } from '../../core/model/locale';
-import type { CostWriting } from '../../state/build-checklist';
+import type { CostWriting } from './checklist-text';
 import { formatNumber } from '../context';
 import { joinList } from '../locale-info';
 

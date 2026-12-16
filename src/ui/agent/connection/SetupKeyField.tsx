@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { useT } from '../../../i18n/context';
 import { amplitude, framerMotion } from '../../design/motion';
 import { Icon } from '../parts/sprite';
-import { TextField } from '../../primitives/TextField';
+import { TextField } from '../../primitives/controls/TextField';
 
 /** How far the refused field shakes, per its own declaration. */
 const SHAKE = amplitude('panel.setup.refuse');

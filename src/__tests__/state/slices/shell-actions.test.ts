@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useEditorStore } from '../../../state/store';
 import { PREFS } from '../../../platform/storage/prefs';
 import { resetStore, setStoreState } from '../../_support/store';
-import type { MapAnnotation } from '../../../core/model/annotations';
+import type { MapAnnotation } from '../../../core/model/annotation/annotations';
 import { getMapTemplate } from '../../../config/maps';
 import { createDefaultRegistry } from '../../../rules';
 

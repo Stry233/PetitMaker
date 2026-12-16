@@ -1,7 +1,7 @@
 /** Catalog items picked by how the game's shops sell them, for tests of what a map costs. */
-import { isCoatingItem } from '../../core/model/traits';
+import { isCoatingItem } from '../../core/model/catalog/traits';
 import type { CatalogEntry } from '../../config/catalog/catalog-entry';
-import { getAllItems } from '../../state/catalog';
+import { getAllItems } from '../../state/catalog/catalog';
 
 const first = (keep: (item: CatalogEntry) => boolean): CatalogEntry => {
   const item = getAllItems().find(keep);

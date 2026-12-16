@@ -1,18 +1,18 @@
 // The real-map-shaped corpus and the adversarial high-entropy map shared by the codec and degradation tests.
 import { createDefaultRegistry } from '../../../rules/index';
 import { makeState, makeTemplate } from '../../_support/map-state';
-import { openSave } from '../../../io/import/open-save';
+import { openSave } from '../../../io/save/open-save';
 import { clearUnderLandmarks } from '../../../tools/repair/landmark-clearance';
 import { applyRelocation } from '../../../tools/repair/relocation-plan';
 import { getMapTemplate, MAP_TEMPLATES } from '../../../config/maps';
 import { createGrid } from '../../../core/model/grid-model';
 import { NEIGHBORS4 } from '../../../core/grid/directions';
-import { getPlaceableByCategory } from '../../../state/catalog';
+import { getPlaceableByCategory } from '../../../state/catalog/catalog';
 import { makeRng } from '../../../core/base/rng';
 import { TerrainType, type Corners, type CornerTrim, type GridState, type MapTemplate } from '../../../core/model/types';
 import { defaultConfig, type GenerateConfig } from '../../../tools/generation/recipe';
 import { CellZone } from '../../../core/game/zones';
-import { templateAnchor } from '../../../core/model/landmarks';
+import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { wholeCellsOf } from '../../../core/grid/footprint';
 import { rectContains } from '../../../core/grid/rect';
 import { readFileSync } from 'node:fs';

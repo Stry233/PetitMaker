@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogModel, ModelPart } from '../../../config/catalog/model-spec';
 import { decodeModel, encodeModels, meshTable } from '../../../config/catalog/model-codec';
 import { loadModels } from '../../../config/catalog/models';
-import { fenceShapesOf } from '../../../core/model/fence-joins';
-import { joinFamily, joinReach } from '../../../core/model/traits';
-import { getKnownItems } from '../../../state/catalog';
+import { fenceShapesOf } from '../../../core/model/catalog/fence-joins';
+import { joinFamily, joinReach } from '../../../core/model/catalog/traits';
+import { getKnownItems } from '../../../state/catalog/catalog';
 import { getJoinShape } from '../../../view/map3d/models/registry';
 
 /** The largest change the Lite form allows any number: a quantized vertex's half step is less. */

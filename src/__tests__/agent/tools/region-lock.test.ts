@@ -9,11 +9,11 @@ import { CommandType, TerrainType } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
 import type { Command, GridState, MacroCoord, PlacedObject } from '../../../core/model/types';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
-import { getAllItems, getCatalogByCategory, itemRole } from '../../../state/catalog';
+import { getAllItems, getCatalogByCategory, itemRole } from '../../../state/catalog/catalog';
 import { makeState, setTerrain, setZone, makeExecutor } from '../../_support/map-state';
 import { ItemCategory } from '../../../config/catalog/categories';
 import { footprintCells } from '../../../core/grid/footprint';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
+import { getPlacedObjectSize } from '../../../state/objects/object-geometry';
 
 /** A 4x4 region in the top-left of a 12x12 map. */
 const REGION: MacroCoord[] = [];

@@ -17,7 +17,7 @@ import { cursors, font, radii } from '../../../design/styles';
 import { roleFont } from '../../../design/text-weight';
 import { skin, windowChip } from '../../../design/window-skin';
 import { useInteractionProfiles } from '../../../design/input-mode';
-import { RadioMark } from '../../../primitives/RadioMark';
+import { RadioMark } from '../../../primitives/controls/RadioMark';
 import { DANGER_INK, MUTED } from '../../../design/tokens';
 
 const optionStyle: CSSProperties = {
@@ -77,7 +77,7 @@ function PictureOption({ checked, onSelect, onKeyDown, optionRef, testId, label,
   stacked: boolean;
   /** The square picture's side in css px where the owner keeps it under the option's width. */
   squareSide: number | undefined;
-  /** The chosen option takes the window's first focus (`surface-scope.tsx`'s `data-initial-focus`). */
+  /** The chosen option takes the window's first focus (`primitives/surface/surface-scope.tsx`'s `data-initial-focus`). */
   initialFocus: boolean;
   children: (onTap: () => void) => React.ReactNode;
 }) {

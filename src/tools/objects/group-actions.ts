@@ -8,16 +8,16 @@
  * `groupMembers` re-resolves ids every time: another path may have removed one since the
  * selection was built.
  */
-import { TOOL_REFUSALS, type ToolRefusalId } from '../../rules/messages';
+import { TOOL_REFUSALS, type ToolRefusalId } from './refusals';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
 import { type GridState, type MacroCoord, type PlacedObject, type Refusal, type ValidationError, turnRotation } from '../../core/model/types';
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import { getFootprint } from '../../core/grid/footprint';
 import { movedObject, probeWith, probeWithout, shiftedObject } from '../placement/probe';
-import { getCatalogItem } from '../../state/catalog';
-import { objectRect } from '../../state/object-geometry';
-import { groupBounds, groupMembers } from '../../state/selection';
-import { ridersAmong, withRiders } from '../../state/table-top';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { objectRect } from '../../state/objects/object-geometry';
+import { groupBounds, groupMembers } from '../../state/selection/selection';
+import { ridersAmong, withRiders } from '../../state/objects/table-top';
 import { applyGroupTransform, NOTHING, type GroupOpResult, type GroupPlaceHook } from './carry';
 import type { GroupRotation } from './group-rotation';
 import { removeObject } from './actions';

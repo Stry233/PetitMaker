@@ -7,8 +7,8 @@
  */
 import { expect, test, vi } from 'vitest';
 
-vi.mock('../../../io/export/blueprint-image', async (original) => {
-  const real = await original<typeof import('../../../io/export/blueprint-image')>();
+vi.mock('../../../io/export/run/blueprint-image', async (original) => {
+  const real = await original<typeof import('../../../io/export/run/blueprint-image')>();
   return {
     ...real,
     renderBlueprintImages: vi.fn(async (request: Parameters<typeof real.renderBlueprintImages>[0]) => {

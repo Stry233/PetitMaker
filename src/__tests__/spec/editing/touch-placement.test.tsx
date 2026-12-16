@@ -15,7 +15,8 @@ import { usePointerInteraction } from '../../../view/interaction/use-pointer-int
 import { registerToolManager, setActiveView } from '../../../view/active-view';
 import { __resetCursorController } from '../../../view/interaction/cursor-controller';
 import { GESTURE_TIMING } from '../../../platform/input/gesture-timing';
-import { ToolManager, type ActiveView, type ToolOverlay } from '../../../tools/pointer/runtime';
+import type { ActiveView, ToolOverlay } from '../../../tools/pointer/runtime';
+import { ToolManager } from '../../../tools/pointer/manager';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { useEditorStore } from '../../../state/store';
 import { ToolType } from '../../../state/editing/vocabulary';

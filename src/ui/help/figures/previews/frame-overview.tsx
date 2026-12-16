@@ -4,7 +4,7 @@
  * spotlight and the section cuts bound exactly what the shell drew.
  */
 import { useReducedMotionConfig } from 'framer-motion';
-import { useObservedSize } from '../../../primitives/use-observed-size';
+import { useObservedSize } from '../../../primitives/render/use-observed-size';
 import { INERT, useWindowSnapshot } from './PreviewFrame';
 import { cssMotion } from '../../../design/motion';
 import { visualRect } from '../../../design/visual-rect';
@@ -21,15 +21,15 @@ import { MINIATURE_SIGHT, cutShare, useFigureRoom, useFigureSight } from '../fig
 import { useEditorStore } from '../../../../state/store';
 import { useT } from '../../../../i18n/context';
 import { useMapBackdrop } from './map-backdrop';
-import { fadeMask, maskStyleOf, SCROLL_FADE } from '../../../primitives/scroll-fade';
+import { fadeMask, maskStyleOf, SCROLL_FADE } from '../../../primitives/scroll/scroll-fade';
 import { radii, z } from '../../../design/styles';
 import { FOCUS_RING, rgbaOf } from '../../../design/tokens';
 import { spotlightRx } from '../../../chrome/tour/ShowMe';
 import { figureCaption } from '../caption';
 import type { TextKey } from '../../../../i18n/keys';
-import { useSettledValue } from '../../../primitives/use-settled-value';
-import { useEffectEvent } from '../../../primitives/use-effect-event';
-import { useScriptedWalk } from '../../../primitives/use-scripted-walk';
+import { useSettledValue } from '../../../primitives/motion/use-settled-value';
+import { useEffectEvent } from '../../../primitives/render/use-effect-event';
+import { useScriptedWalk } from '../../../primitives/motion/use-scripted-walk';
 
 
 type FrameCorner = 'modes' | 'agent' | 'topright' | 'rail' | 'bar';

@@ -112,6 +112,11 @@ const ALL_COMMAND_META = [
   // fight the camera. Continuous, so the pointer machine reads it through `held.ts`.
   { id: 'camera.pan_drag', category: 'camera', labelKey: 'shortcut.pan_drag', defaultCombo: 'space', continuous: true },
   { id: 'view.toggle',     category: 'view',   labelKey: 'shortcut.toggle_view', defaultCombo: '`' },
+  // The next view of the 3D map: free, photo, play, build, then free again.
+  { id: 'view.scene_next', category: 'view',   labelKey: 'shortcut.scene_next',  defaultCombo: 'v', since: 2 },
+  // Held in the photo and play views: an arc aims at a place to stand, and letting go goes there.
+  // Continuous, so the 3D view reads it through `held.ts`.
+  { id: 'view.teleport',   category: 'view',   labelKey: 'shortcut.teleport',    defaultCombo: 't', continuous: true, since: 2 },
 
   // History. While painting a Generate region, undo/redo pop the region stroke instead of a map edit
   // (see editor/commands/commands.ts's CommandContext); that reroute keys off the command, so it follows a
@@ -213,7 +218,7 @@ export const SURFACE_TOOL_COMMANDS = {
 } as const satisfies Record<SurfaceTool, CommandId>;
 
 /** The commands that change the map, its history or its selection, which none of them reaches while
- *  a stand-in is shown in its place (`map-stand-in.ts:standInShown`); a new such command joins them. */
+ *  the map is only looked at (`display/scene-view.ts:mapLookOnly`); a new such command joins them. */
 export const MAP_EDIT_COMMANDS: ReadonlySet<string> = new Set<string>([
   ...([
     'history.undo', 'history.redo',
@@ -221,7 +226,7 @@ export const MAP_EDIT_COMMANDS: ReadonlySet<string> = new Set<string>([
     'tool.smart',
   ] satisfies CommandId[]),
   // No key runs these, so the keymap has no row for them.
-  'generate.land', 'generate.clear',
+  'generate.land', 'generate.maze_end', 'generate.clear',
   'selection.face', 'selection.pick', 'selection.save_blueprint', 'selection.narrow', 'selection.drop', 'notes.merge', 'notes.flip', 'terrain.peel',
   'selection.clear', 'selection.turn', 'selection.flip_selected', 'selection.delete_selected', 'selection.latch_move', 'selection.latch_multi',
 ]);
@@ -258,6 +263,7 @@ const PRO: Record<string, string | null> = {
   'selection.rotate_cw': '.', 'selection.rotate_ccw': ',', 'selection.flip': '/', 'selection.delete': 'delete',
   'camera.zoom_in': '=', 'camera.zoom_out': '-',
   'app.help': 'shift+?', 'app.menu': 'm',
+  'view.scene_next': 'n', 'view.teleport': 'h',
   'overlay.grid': 'shift+g', 'overlay.numbers': 'shift+n', 'overlay.chunks': 'shift+c',
 };
 

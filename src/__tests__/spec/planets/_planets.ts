@@ -3,10 +3,10 @@
  * laid objects, and a custom planet with a person's object on it.
  */
 import { LANDMARKS } from '../../../core/game/profile';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { candidateObject } from '../../../tools/objects';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { createExecutor } from '../../../state/executor';
 import { createDefaultRegistry } from '../../../rules';
 import type { GridState, MapTemplate, PlacedObject } from '../../../core/model/types';

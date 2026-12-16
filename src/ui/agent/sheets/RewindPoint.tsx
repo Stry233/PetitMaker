@@ -1,7 +1,7 @@
 import { useEffect, useId } from 'react';
 import { takeBackStanding, type JobView, type TakeBackFacts } from '../../../agent/panel';
 import { useT } from '../../../i18n/context';
-import { Pill } from '../../primitives/Pill';
+import { Pill } from '../../primitives/controls/Pill';
 import { rewindAsk, rewindHeld } from '../derive/rollback';
 import { useAskFirst } from '../parts/ask-first';
 import { Icon } from '../parts/sprite';

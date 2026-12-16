@@ -1,7 +1,7 @@
 /* The part of the window the map shows in beside the panel, which the marks on the map keep to. */
 import { viewportSize } from '../../../platform/device/viewport-space';
 import { visualRect } from '../../design/visual-rect';
-import type { DockEdge } from '../../shell/panel-frame';
+import type { DockEdge } from '../../shell/dock/panel-frame';
 
 /** A box on the window, in visual px. */
 export interface WindowBox { left: number; top: number; width: number; height: number }

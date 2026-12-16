@@ -9,9 +9,9 @@ import { usePointerInteraction } from '../../../view/interaction/use-pointer-int
 import { registerToolManager, setActiveView } from '../../../view/active-view';
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import { CommandType } from '../../../core/model/types';
-import { getAllItems } from '../../../state/catalog';
+import { getAllItems } from '../../../state/catalog/catalog';
 import { useEditorStore } from '../../../state/store';
-import { ToolManager } from '../../../tools/pointer/runtime/tool-manager';
+import { ToolManager } from '../../../tools/pointer/manager/tool-manager';
 import { makeExecutor, makeState, setTerrain } from '../../_support/map-state';
 import { headlessViewVerbs, makeStubView } from '../../_support/tool-manager';
 import { armedEditMode } from '../../_support/store';
@@ -117,7 +117,7 @@ function setup(tool: ToolType) {
     projection: { screenToPoint: (x: number, y: number) => ({ x: x / 10, y: y / 10 }),
       cellToScreen: (x: number, y: number) => ({ x: x * 10, y: y * 10, scale: 10 }) },
     overlay: { showGhost: vi.fn(), showGhostSpans: vi.fn(), clearGhost: vi.fn(), clearHover: vi.fn(), showHover: vi.fn(),
-      clearSelection: vi.fn(), showSelection: vi.fn(), flashCommit: vi.fn(), showPlacementGhost: vi.fn() },
+      setSelectionMarks: vi.fn(), flashCommit: vi.fn(), showPlacementGhost: vi.fn() },
     camera: { pan: vi.fn(), zoomBy: vi.fn() },
     ...headlessViewVerbs(),
   } as unknown as ActiveView;

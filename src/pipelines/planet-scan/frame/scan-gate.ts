@@ -1,4 +1,4 @@
-import { SCAN_PROFILE } from '../profile';
+import { SCAN_PROFILE } from '../model/profile';
 import { atScanZoom, type HudReading } from './hud';
 
 // Which frames of a recording the scan reads, from each frame's HUD and time. The scan starts at the

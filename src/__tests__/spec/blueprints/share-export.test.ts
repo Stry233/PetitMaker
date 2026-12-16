@@ -8,8 +8,8 @@
 import { beforeEach, describe, expect, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-vi.mock('../../../io/export/blueprint-image', async (original) => {
-  const real = await original<typeof import('../../../io/export/blueprint-image')>();
+vi.mock('../../../io/export/run/blueprint-image', async (original) => {
+  const real = await original<typeof import('../../../io/export/run/blueprint-image')>();
   const { encodePng } = await import('../../_support/png-raster');
   return {
     ...real,
@@ -36,7 +36,7 @@ import { spec } from '../../_support/spec';
 import { importFromBytes } from '../../_support/png-raster';
 import { decodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { readArchive } from '../../../io/import/archive';
-import { readBlob } from '../../../io/import/read-blob';
+import { readBlob } from '../../../io/save/admission/read-blob';
 import { DEFAULT_BLUEPRINT_IMAGE_OPTIONS } from '../../../io/export/types';
 import { exportReviewParts, openingExportOptions } from '../../../editor/export/image-export';
 import {

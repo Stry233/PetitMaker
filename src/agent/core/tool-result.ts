@@ -7,7 +7,7 @@ import type { StepWork, ToolResultDetail } from './types';
 
 type ResultFields = { write?: boolean; isError: boolean; detail?: ToolResultDetail };
 
-/** A loop-authored note (`core/loop/nudges.ts`) as the failed result standing where a tool's own answer would be. */
+/** A loop-authored note (`core/loop/request/nudges.ts`) as the failed result standing where a tool's own answer would be. */
 export function loopNoteResult(content: string, detail: ToolResultDetail = {}): { content: string; isError: true; detail: ToolResultDetail } {
   return { content, isError: true, detail: { ...detail, loopNote: true } };
 }

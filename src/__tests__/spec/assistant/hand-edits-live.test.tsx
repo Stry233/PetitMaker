@@ -11,7 +11,7 @@ import { registerToolManager, setActiveView } from '../../../view/active-view';
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { useEditorStore } from '../../../state/store';
-import { ToolManager } from '../../../tools/pointer/runtime/tool-manager';
+import { ToolManager } from '../../../tools/pointer/manager/tool-manager';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { tourCards } from '../../../ui/chrome/tour/deck';
 import { makeExecutor, makeState } from '../../_support/map-state';
@@ -24,7 +24,7 @@ import { listCommands, runCommand, type CommandInfo } from '../../../editor/comm
 import { paintTerrainCommand } from '../../../core/model/command-build';
 import { TerrainType } from '../../../core/model/types';
 import { groundUnder } from '../../../agent/tools/reading/serialize';
-import { editsInFlight } from '../../../state/edits-in-flight';
+import { editsInFlight } from '../../../state/session/edits-in-flight';
 
 function Host() {
   const ref = useRef<HTMLDivElement>(null);
@@ -46,7 +46,7 @@ const stubView = (): ActiveView => ({
     cellToScreen: (x: number, y: number) => ({ x: x * 10, y: y * 10, scale: 10 }),
   },
   overlay: {
-    showGhost: vi.fn(), showGhostSpans: vi.fn(), clearGhost: vi.fn(), clearHover: vi.fn(), showHover: vi.fn(), clearSelection: vi.fn(), showSelection: vi.fn(),
+    showGhost: vi.fn(), showGhostSpans: vi.fn(), clearGhost: vi.fn(), clearHover: vi.fn(), showHover: vi.fn(), setSelectionMarks: vi.fn(),
     flashCommit: vi.fn(), showPlacementGhost: vi.fn(),
   },
   camera: { pan: vi.fn(), zoomBy: vi.fn() },

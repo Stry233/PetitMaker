@@ -24,9 +24,9 @@ import { validateCut, isInnerCorner, OUTER_TRI, INNER_TRI } from '../../core/dom
 import {
   CANONICAL_ROAD_STATES, canonicalToActual, detectRoadConn,
 } from '../../core/domain/edge-cut/road-cut-states';
-import type { RoadLookup } from '../../core/model/road-lookup';
-import type { CommandSink } from '../../core/model/command-sink';
-import { roadLookup } from '../../state/object-index';
+import type { RoadLookup } from '../../core/domain/edge-cut/road-lookup';
+import type { CommandSink } from '../../core/commands/command-sink';
+import { roadLookup } from '../../state/objects/object-index';
 import { SQUARE_CORNERS, EMPTY_CORNERS, isSquareCorners } from '../../core/model/corners';
 import { cellKey, uniqueCells } from '../../core/grid/rect';
 import { NEIGHBORS8 } from '../../core/grid/directions';
@@ -55,7 +55,7 @@ const DIRECT_STATES = [3, 4];
  * Which shape a corner should take, asked per corner.
  *
  * The mode passes ('rect'/'round') answer the same thing for every corner; the stencil generators
- * answer from the source picture's sub-cell coverage (`stencil-trim.ts`). `null` leaves the corner
+ * answer from the source picture's sub-cell coverage (`generation/stencil/lay/trim.ts`). `null` leaves the corner
  * alone. Every legality guard lives in the cutters below; a chooser expresses preference.
  */
 export type CornerChooser = (x: number, y: number, corner: number, kind: 'outer' | 'inner' | 'island') => 'fan' | 'tri' | null;

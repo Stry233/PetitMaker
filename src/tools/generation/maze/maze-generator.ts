@@ -4,13 +4,13 @@ import { raiseBottomUp, type MapWriter, type RaiseTarget } from '../terrain-plan
 import { getCell } from '../../../core/model/grid-model';
 import { NEIGHBORS4 } from '../../../core/grid/directions';
 import { isBuildableZone } from '../../../core/game/zones';
-import { objectOccupancyMask } from '../../../state/object-geometry';
+import { objectOccupancyMask } from '../../../state/objects/object-geometry';
 import { makeScope } from '../terrain-plan/scope';
-import { landmarkCells } from '../../../core/model/landmarks';
+import { landmarkCells } from '../../../core/model/planet/landmarks';
 import { makeRng } from '../../../core/base/rng';
-import { defaultEnds, mainland, resolveEnd, routeBetween, type MazeEnd, type MazeField } from './maze-endpoints';
+import { defaultEnds, resolveEnd, type MazeEnd, type MazeField } from './maze-endpoints';
 import { boundsWhere, cellKey, cellsBounds } from '../../../core/grid/rect';
-import { paintBleedsOffBuildable } from '../../../rules/zone-restriction';
+import { paintBleedsOffBuildable } from '../../../rules/ground/zone-restriction';
 
 /** The cell-wall lattice a gate is expressed in. `cw` cells of corridor, then one of wall. */
 interface MazeDims { mazeW: number; mazeH: number; cellsW: number; cellsH: number; step: number; cw: number }
@@ -61,197 +61,141 @@ export function mazeFootprint(
   return { origin: { x: minX, y: minY }, dims: { mazeW, mazeH, cellsW, cellsH, step, cw } };
 }
 
+/** The cells a maze over `region` lays: in its rectangle, on buildable ground and in the region. */
+function laidOn(state: GridState, fp: MazeFootprint, region: MacroCoord[] | null): (x: number, y: number) => boolean {
+  const { origin, dims } = fp;
+  const scope = makeScope(region, state.template.width, state.template.height);
+  return (x, y) => {
+    if (x < origin.x || y < origin.y || x >= origin.x + dims.mazeW || y >= origin.y + dims.mazeH) return false;
+    const cell = getCell(state.cells, x, y);
+    return !!cell && isBuildableZone(cell.zone) && scope.cell(x, y);
+  };
+}
+
+/**
+ * Which lattice rooms and connectors a carve may open: those whose every cell the maze lays, in
+ * lattice coordinates. A carve over sand or past the region would open a corridor nobody can walk,
+ * splitting the maze into pieces that depend on the seed; held to laid ground, the pieces are the
+ * ground's own and the lattice field can tell them before a run.
+ */
+function carveable(fp: MazeFootprint, laid: (x: number, y: number) => boolean) {
+  const { origin: o, dims: { cw } } = fp;
+  const all = (mx: number, my: number, w: number, h: number): boolean => {
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (!laid(o.x + mx + dx, o.y + my + dy)) return false;
+    return true;
+  };
+  return {
+    room: (mx: number, my: number): boolean => all(mx, my, cw, cw),
+    /** The wall strip between room (mx, my) and its neighbour right or below. */
+    link: (mx: number, my: number, across: boolean): boolean => (across ? all(mx + cw, my, 1, cw) : all(mx, my + cw, cw, 1)),
+  };
+}
+
 /**
  * The maze's lattice as a field, before (or without) any carve: a cell is walkable when it sits on
- * a room position of the corridor lattice and a walker could stand there. Every carve opens every
- * room, so this is the seed-independent skeleton of any maze the footprint can hold — what a mark
- * dropped before a run exists is snapped against, so the run then opens a gate exactly where the
- * mark stands instead of re-snapping it.
+ * a room position of the corridor lattice and the maze lays it. Every carve opens every room, so this
+ * is the seed-independent skeleton of any maze the footprint can hold — what a mark dropped before a
+ * run exists is snapped against, and a cell it gives is one the run keeps (`resolveEnd`).
  */
-export function latticeField(state: GridState, fp: MazeFootprint): MazeField {
+export function latticeField(state: GridState, fp: MazeFootprint, region: MacroCoord[] | null): MazeField {
   const { origin, dims } = fp;
   const room = (m: number): boolean => ((m - 1) % dims.step) < dims.cw;
+  const laid = laidOn(state, fp, region);
+  const open = carveable(fp, laid);
+  const roomStart = (m: number): number => m - ((m - 1) % dims.step);
   return {
     origin,
     dims: { mazeW: dims.mazeW, mazeH: dims.mazeH },
+    laid,
     walkable: (x, y) => {
       const mx = x - origin.x, my = y - origin.y;
       if (mx < 1 || my < 1 || mx >= dims.mazeW - 1 || my >= dims.mazeH - 1) return false;
-      if (!room(mx) || !room(my)) return false;
-      const cell = getCell(state.cells, x, y);
-      return !!cell && isBuildableZone(cell.zone);
+      return room(mx) && room(my) && open.room(roomStart(mx), roomStart(my));
     },
   };
 }
 
 /**
- * The route widened to the corridor it runs down, which is what the way is drawn as.
- *
- * A search over cells returns a line one cell wide; a corridor is `cw` of them, and a line down the
- * middle of a three-wide corridor reads as a road painted on a floor rather than as the floor. The
- * carve fills whole lattice bands — a room is cw by cw, a connector is cw across the wall it crosses
- * — so each cell of the route is widened over its own band on both axes, which is that corridor's
- * floor exactly and reaches into no branch beside it. A gate cut through the border ring is one cell
- * of wall taken out and stays one: the ring is no band.
+ * The recursive backtracker's carve over the lattice `dims`, held to the rooms and links `open` allows:
+ * true where a room or connector was opened, false where a wall stands. It grows from the first open
+ * room in row order, the lattice corner where that is open, and then from the first room it has not
+ * reached in each other piece of open ground, so every piece is one spanning tree.
  */
-function corridorAlong(
-  route: MacroCoord[], origin: MacroCoord, dims: MazeDims, open: (x: number, y: number) => boolean,
-): MacroCoord[] {
-  const { step, cw } = dims;
-  if (cw <= 1) return route;
-  const band = (m: number): number[] => {
-    const at = (m - 1) % step;
-    if (m < 1 || at >= cw) return [m];
-    return Array.from({ length: cw }, (_, i) => m - at + i);
-  };
-  const seen = new Set<string>();
-  const out: MacroCoord[] = [];
-  for (const c of route) {
-    for (const mx of band(c.x - origin.x)) {
-      for (const my of band(c.y - origin.y)) {
-        const x = origin.x + mx, y = origin.y + my;
-        const key = cellKey(x, y);
-        if (seen.has(key) || !open(x, y)) continue;
-        seen.add(key);
-        out.push({ x, y });
-      }
-    }
-  }
-  return out;
-}
-
-/**
- * The recursive backtracker's carve over the lattice `dims`, from the room at (`startX`, `startY`):
- * true where a room or connector was opened, false where a wall stands.
- */
-function carveLattice(dims: MazeDims, startX: number, startY: number, rand: () => number): boolean[][] {
-  const { mazeW, mazeH, step, cw } = dims;
-  // Initialize: all cells are walls
+function carveLattice(
+  dims: MazeDims, rand: () => number, open: ReturnType<typeof carveable>,
+): boolean[][] {
+  const { mazeW, mazeH, step, cw, cellsW, cellsH } = dims;
   const grid: boolean[][] = [];
-  for (let y = 0; y < mazeH; y++) {
-    grid.push(Array(mazeW).fill(false) as boolean[]);
-  }
-
-  for (let dy = 0; dy < cw; dy++)
-    for (let dx = 0; dx < cw; dx++)
-      if (startY + dy < mazeH && startX + dx < mazeW)
-        grid[startY + dy]![startX + dx] = true;
-
-  const stack: [number, number][] = [[startX, startY]];
+  for (let y = 0; y < mazeH; y++) grid.push(Array(mazeW).fill(false) as boolean[]);
+  const fill = (x0: number, y0: number, x1: number, y1: number): void => {
+    for (let fy = y0; fy <= y1 && fy < mazeH; fy++) for (let fx = x0; fx <= x1 && fx < mazeW; fx++) grid[fy]![fx] = true;
+  };
   const dirs: [number, number][] = [[0, -step], [0, step], [-step, 0], [step, 0]];
+  const inside = (x: number, y: number): boolean => x >= 1 && x < mazeW - 1 && y >= 1 && y < mazeH - 1;
 
-  while (stack.length > 0) {
-    const [cx, cy] = stack[stack.length - 1]!;
-
-    // Find unvisited neighbors
-    const neighbors: [number, number, number, number][] = [];
-    for (const [dx, dy] of dirs) {
-      const nx = cx + dx;
-      const ny = cy + dy;
-      if (nx >= 1 && nx < mazeW - 1 && ny >= 1 && ny < mazeH - 1 && !grid[ny]![nx]) {
-        // Wall midpoint (center of wall between cells)
-        const wmx = cx + dx / 2;
-        const wmy = cy + dy / 2;
-        neighbors.push([nx, ny, wmx, wmy]);
+  const grow = (sx: number, sy: number): void => {
+    fill(sx, sy, sx + cw - 1, sy + cw - 1);
+    const stack: [number, number][] = [[sx, sy]];
+    while (stack.length > 0) {
+      const [cx, cy] = stack[stack.length - 1]!;
+      const neighbors: [number, number][] = [];
+      for (const [dx, dy] of dirs) {
+        const nx = cx + dx;
+        const ny = cy + dy;
+        if (!inside(nx, ny) || grid[ny]![nx] || !open.room(nx, ny)) continue;
+        if (!open.link(Math.min(cx, nx), Math.min(cy, ny), dx !== 0)) continue;
+        neighbors.push([nx, ny]);
       }
-    }
-
-    if (neighbors.length > 0) {
-      const idx = Math.floor(rand() * neighbors.length);
-      const [nx, ny] = neighbors[idx]!;
-
-      // Carve corridor from wall midpoint through to neighbor room
-      // Wall region
-      const wallStartX = Math.min(cx, nx);
-      const wallStartY = Math.min(cy, ny);
-      const wallEndX = Math.max(cx, nx) + cw - 1;
-      const wallEndY = Math.max(cy, ny) + cw - 1;
-      for (let fy = wallStartY; fy <= wallEndY && fy < mazeH; fy++)
-        for (let fx = wallStartX; fx <= wallEndX && fx < mazeW; fx++)
-          grid[fy]![fx] = true;
-
-      // Carve destination room
-      for (let dy = 0; dy < cw; dy++)
-        for (let dx = 0; dx < cw; dx++)
-          if (ny + dy < mazeH && nx + dx < mazeW)
-            grid[ny + dy]![nx + dx] = true;
-
+      if (neighbors.length === 0) { stack.pop(); continue; }
+      const [nx, ny] = neighbors[Math.floor(rand() * neighbors.length)]!;
+      // The two rooms and the wall strip between them, as one band.
+      fill(Math.min(cx, nx), Math.min(cy, ny), Math.max(cx, nx) + cw - 1, Math.max(cy, ny) + cw - 1);
       stack.push([nx, ny]);
-    } else {
-      stack.pop();
+    }
+  };
+
+  for (let j = 0; j < cellsH; j++) {
+    for (let i = 0; i < cellsW; i++) {
+      const x = 1 + i * step, y = 1 + j * step;
+      if (!grid[y]![x] && open.room(x, y)) grow(x, y);
     }
   }
   return grid;
 }
 
-/** The route between the two ends, widened to its corridor; null when either end is missing or
- *  nothing joins them. */
-function walkBetween(
-  state: GridState, field: MazeField, footprint: MazeFootprint, ends: { entrance: MazeEnd | null; exit: MazeEnd | null },
-): MacroCoord[] | null {
-  const { origin, dims } = footprint;
-  const { mazeW, mazeH } = dims;
-  /*
-   * The walk between the ends, over this carve — computed here because only the generator knows
-   * it: `field` is the carved corridors and nothing else, where the finished map cannot tell a
-   * carved connector from a wall the coast refused to take, so a route recomputed later over all
-   * open ground can slip through such gaps and skirt the maze along its rim. Where the planet
-   * severs the carved tree itself (a connector over sea), the open ground stands in so an answer
-   * still exists.
-   */
-  const ground: MazeField = {
-    origin,
-    dims: { mazeW, mazeH },
-    walkable: (x, y) => {
-      const cell = getCell(state.cells, x, y);
-      return !!cell && isBuildableZone(cell.zone) && !cell.terrain;
-    },
-  };
-  const carved = ends.entrance && ends.exit ? routeBetween(field, ends.entrance, ends.exit) : null;
-  const overGround = !carved && ends.entrance && ends.exit
-    ? routeBetween(ground, ends.entrance, ends.exit)
-    : null;
-  const route = carved ?? overGround;
-  // Widened over the field the route was actually found in, or the fallback would draw the way
-  // across cells that field never opened.
-  return route
-    ? corridorAlong(route, origin, dims, carved ? field.walkable : ground.walkable)
-    : null;
-}
+/** A maze a run left on the map: its rectangle, every cell it laid (walls and corridors alike, on
+ *  buildable ground in its region) and the ends it opened. */
+export interface StandingMaze { footprint: MazeFootprint; cells: readonly MacroCoord[]; gates: ResolvedMazeGates }
 
 /**
  * Generate a maze with a recursive backtracker (randomized DFS) on a cell-wall grid: odd coordinates
  * are cells, even ones walls (mountains at the given elevation). The DFS visits only cells strictly
  * inside the border ring, so the maze is sealed and opening the border at the hole ends is the only
- * way in or out. Its output is a spanning tree, so any gate reaches every cell and nothing searches
- * for a route.
+ * way in or out. The carve grows one spanning tree per piece of ground it may open (`carveLattice`),
+ * so one route joins any two corridors of a piece and none joins two pieces.
  *
- * Where an end was dropped decides its kind (`maze-endpoints.ts`): on the border ring it is cut as an
- * opening, anywhere else it is a corridor already. With nothing requested the default is in from the
- * edge and out at the plaza, or the longest walk when no plaza is near.
+ * The entrance and the exit stand where they were asked for (`maze-endpoints.ts:resolveEnd`): a door
+ * on the maze's edge, cut where it is a wall cell, or a corridor inside. With nothing requested the
+ * default is in from the edge and out at the plaza, or the longest walk when no plaza is near. The
+ * way between them is read off the map the run leaves (`standing`), never kept by the run.
  */
 export function generateMaze(
   { state, execute: executeCommand }: MapWriter,
   { seed, maxElevation, corridorWidth, region, mazeGates: gates }: MazeRecipe,
-): { placed: number; skipped: number; gates: ResolvedMazeGates; walk: MacroCoord[] | null } {
+): { placed: number; skipped: number; gates: ResolvedMazeGates; standing: StandingMaze | null } {
   const rand = makeRng(seed).float;
   const occ = objectOccupancyMask(state);
   const scope = makeScope(region, state.template.width, state.template.height);
 
   const footprint = mazeFootprint(state, region, corridorWidth, occ);
-  if (!footprint) return { placed: 0, skipped: 0, gates: { entrance: null, exit: null }, walk: null };
+  if (!footprint) return { placed: 0, skipped: 0, gates: { entrance: null, exit: null }, standing: null };
   const { origin, dims } = footprint;
   const { x: minX, y: minY } = origin;
-  const { mazeW, mazeH, step } = dims;
+  const { mazeW, mazeH } = dims;
 
-  // The carve starts at the entrance when one was asked for: a backtracker's spanning tree grows out
-  // from its start, so a different way in reshapes the whole maze at the same seed. With no gates the
-  // start is the lattice corner.
-  const latticeAt = (want: number, cellsAcross: number, off: number): number =>
-    Math.min(cellsAcross - 1, Math.max(0, Math.round((want - off - 1) / step))) * step + 1;
-  const startX = gates?.entrance ? latticeAt(gates.entrance.x, dims.cellsW, minX) : 1;
-  const startY = gates?.entrance ? latticeAt(gates.entrance.y, dims.cellsH, minY) : 1;
-  const grid = carveLattice(dims, startX, startY, rand);
+  // The carve never reads the ends, so moving one at the same seed changes only its opening and the way.
+  const laid = laidOn(state, footprint, region);
+  const grid = carveLattice(dims, rand, carveable(footprint, laid));
 
   /*
    * The two ends, decided after the DFS has consumed all it needs, so an end cannot shift the
@@ -261,6 +205,7 @@ export function generateMaze(
   const field: MazeField = {
     origin,
     dims: { mazeW, mazeH },
+    laid,
     /*
      * A corridor is a cell the lattice left open and a person could stand on.
      *
@@ -273,9 +218,7 @@ export function generateMaze(
     walkable: (x, y) => {
       const mx = x - minX;
       const my = y - minY;
-      if (mx < 0 || my < 0 || mx >= mazeW || my >= mazeH || !grid[my]![mx]) return false;
-      const cell = getCell(state.cells, x, y);
-      return !!cell && isBuildableZone(cell.zone);
+      return mx >= 0 && my >= 0 && mx < mazeW && my < mazeH && !!grid[my]![mx] && laid(x, y);
     },
   };
   /*
@@ -291,26 +234,21 @@ export function generateMaze(
   const bySquare = (c: MacroCoord): boolean => !square.has(cellKey(c.x, c.y))
     && NEIGHBORS4.some(([dx, dy]) => square.has(cellKey(c.x + dx, c.y + dy)));
 
-  /*
-   * Asked-for ends snap into the mainland, never merely to the nearest cell: the rectangle also
-   * covers sea and sand on a real map, so the walkable cells can be several disconnected
-   * patches, and a pair snapped blindly could land where no corridor joins them. One component,
-   * one spanning tree — the walk between the pair exists by construction. The defaults need no
-   * such guard: they are chosen by their walks, so an unreachable pairing is never picked.
-   */
-  const wanted = { entrance: gates?.entrance ?? null, exit: gates?.exit ?? null };
-  const ends = wanted.entrance || wanted.exit
-    ? (() => {
-      const inMain = mainland(field);
-      return {
-        entrance: wanted.entrance ? resolveEnd(field, wanted.entrance, inMain) : null,
-        exit: wanted.exit ? resolveEnd(field, wanted.exit, inMain) : null,
-      };
-    })()
-    : defaultEnds(field, bySquare);
+  // An asked end stands where the interface put it: a cell `resolveEnd` gave resolves to itself, and
+  // any other request (an older recipe, a caller off the lattice) is resolved here the same way. The
+  // generator's own pair is chosen on the carve, whose joins the lattice the interface reads lacks,
+  // so it is first put where the interface would show it, and a mark shown over it stands on it.
+  const resolveOn = (on: MazeField, c: MacroCoord | null | undefined): MazeEnd | null => (c ? resolveEnd(on, c) : null);
+  const asked = !!(gates?.entrance || gates?.exit);
+  const own = asked ? null : defaultEnds(field, bySquare);
+  const lattice = own ? latticeField(state, footprint, region) : null;
+  const wanted = own && lattice
+    ? { entrance: resolveOn(lattice, own.entrance?.cell)?.cell ?? null, exit: resolveOn(lattice, own.exit?.cell)?.cell ?? null }
+    : { entrance: gates?.entrance ?? null, exit: gates?.exit ?? null };
+  const ends = { entrance: resolveOn(field, wanted.entrance), exit: resolveOn(field, wanted.exit) };
 
-  /** A hole is one ring cell taken out of the wall. A destination costs nothing: it is a corridor
-   *  already, and the spanning tree is what makes the route to it the only one. */
+  /** A hole is one wall cell on the maze's edge taken out. A destination costs nothing: it is a corridor
+   *  already. */
   const cut = (end: MazeEnd | null): void => {
     if (!end || end.kind !== 'hole') return;
     grid[end.cell.y - minY]![end.cell.x - minX] = true;
@@ -341,7 +279,8 @@ export function generateMaze(
   }
   const { placed, skipped } = raiseBottomUp(walls, executeCommand);
 
-  const walk = walkBetween(state, field, footprint, ends);
+  const cells: MacroCoord[] = [];
+  for (let y = minY; y < minY + mazeH; y++) for (let x = minX; x < minX + mazeW; x++) if (laid(x, y)) cells.push({ x, y });
 
-  return { placed, skipped, gates: chosen, walk };
+  return { placed, skipped, gates: chosen, standing: { footprint, cells, gates: chosen } };
 }

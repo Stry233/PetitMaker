@@ -1,28 +1,28 @@
 /*
- * The save-and-share window's build checklist: `state/build-checklist.ts` rendered as one full-width
+ * The save-and-share window's build checklist: `state/map/build-checklist.ts` rendered as one full-width
  * card per category (item rows wrap into columns inside it), every item visible, names from each
  * catalog item's own `name` map. The blueprint share window stands one set of its cards per blueprint
  * (`ChecklistSections`).
  */
-import { Pill } from '../../../primitives/Pill';
+import { Pill } from '../../../primitives/controls/Pill';
 import type { CSSProperties, ReactNode } from 'react';
 import { iconArt } from '../../../../assets/icon-urls';
-import { IconImage } from '../../../primitives/IconImage';
+import { IconImage } from '../../../primitives/media/IconImage';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
 import { costWriting } from '../../../../i18n/terms/cost-writing';
 import { layerName } from '../../../../i18n/terms/layer-name';
 import {
-  buildChecklist, buildChecklistText, CATEGORY_LABEL, costTotalText, hasCost, priceText,
-  type BuildChecklist as BuildChecklistData, type ChecklistGroup, type ChecklistItem, type ChecklistLayer,
-} from '../../../../state/build-checklist';
+  buildChecklist, CATEGORY_LABEL, hasCost, type BuildChecklist as BuildChecklistData, type ChecklistGroup, type ChecklistItem, type ChecklistLayer,
+} from '../../../../state/map/build-checklist';
+import { buildChecklistText, costTotalText, priceText } from '../../../../i18n/terms/checklist-text';
 import type { GridState } from '../../../../core/model/types';
 import { useEditorStore } from '../../../../state/store';
 import { copyText } from '../../../../platform/device/clipboard';
 import { radii} from '../../../design/styles';
 import { skin, windowChip } from '../../../design/window-skin';
 import { roleFont, roleWeight } from '../../../design/text-weight';
-import { useMapRevision } from '../../../session/use-map-revision';
-import { CopiedBubble, useCopyFeedback } from '../../../primitives/CopiedBubble';
+import { useMapRevision } from '../../../session/readings/use-map-revision';
+import { CopiedBubble, useCopyFeedback } from '../../../primitives/callout/CopiedBubble';
 import type { I18nKey } from '../../../../i18n/keys';
 
 const sectionTitle: CSSProperties = { ...roleFont('head'), color: skin.ink };

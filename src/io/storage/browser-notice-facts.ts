@@ -1,5 +1,5 @@
 /** Whether the visitor dismissed the in-app or older-browser notice (the `inAppBrowserSeen` pref,
- *  written by `editor/session/visit-marks.ts:rememberBrowserNoticeSeen`), and whether this browser
+ *  written by `editor/greetings/visit-marks.ts:rememberBrowserNoticeSeen`), and whether this browser
  *  is owed it. */
 import { isInAppBrowser, zoomedRectsAreVisual } from '../../platform/device/browser-env';
 import { readPref } from '../../platform/storage/prefs';

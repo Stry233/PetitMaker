@@ -4,30 +4,32 @@ import { createDefaultRegistry } from '../../../rules';
 import type { EditorEvents } from '../../../state/editing/events';
 import { makeState } from '../../_support/map-state';
 import type { AgentToolDeps } from '../../../agent/tools';
-import { createExecutor, type DelegateOpts } from '../../../agent/exec/executor';
+import { createExecutor } from '../../../agent/exec/executor';
+import type { DelegateOpts } from '../../../agent/exec/hand-over';
 import { jobLoopDeps } from '../../../agent/exec/job-deps';
 import { wireSchemas } from '../../../agent/tools';
 import { createScriptedAdapter, type ScriptedTurn } from '../../_support/agent/scripted-adapter';
 import { loadScriptEngine } from '../../_support/agent/script-engine';
 import { append, createLog, eventsOf } from '../../../agent/core/log';
 import type { SessionLog } from '../../../agent/core/log';
-import { answerGate, type Oversight } from '../../../agent/core/loop/gates';
+import { answerGate } from '../../../agent/core/loop/input/gates';
 import { runJob, type LoopDeps } from '../../../agent/core/loop/loop';
 import { deriveView } from '../../../agent/core/view/project-view';
 import { retainedWrite } from '../../../agent/core/tool-result';
-import { SUBAGENT_MAX_TURNS } from '../../../agent/core/loop/governor';
+import { SUBAGENT_MAX_TURNS } from '../../../agent/core/loop/job/governor';
 import { helperOf, helperView, type HelperSource } from '../../../agent/core/view/helper-view';
 import type { HelperView } from '../../../agent/panel';
 import { deserializeLog, serializeLog } from '../../../agent/session/log-codec';
-import { helperInterrupted, helperResult, type HelperReport } from '../../../agent/core/loop/nudges';
+import { helperInterrupted, helperResult, type HelperReport } from '../../../agent/core/loop/request/nudges';
 import { executeToolCall, TOOL_FACTS } from '../../../agent/tools';
 import { jobFootprint } from '../../../agent/tools/geometry';
 import { describeToolSubject } from '../../../agent/tools/describe';
 import { toolVerbKey } from '../../../agent/tools/labels';
 import { translate } from '../../../i18n/context';
-import type { SessionEvent, StreamEvent } from '../../../agent/core/types';
+import type { SessionEvent, StreamEvent, Oversight } from '../../../agent/core/types';
 import { createExecutor as createCommandExecutor } from '../../../state/executor';
 import { SKILLS } from '../../../agent/skills';
+import { buildSystemPrompt, districtSystemPrompt, helperSystemPrompt } from '../../../agent/prompts';
 import { SKILL_TOKENS, TOOL_LIMITS } from '../../../agent/tools/defaults';
 import { TOOL_NAMES } from '../../../agent/tools/names';
 import { regionTokens } from '../../../agent/tools/reading/serialize';
@@ -172,21 +174,33 @@ describe('exec/executor: delegate_task', () => {
     expect(delegate.adapter.requests[0]!.system).toContain(skillText('furnishing'));
   });
 
-  it("a helper's first request already holds its skills and the reading of its bounds", async () => {
+  it("a helper's first request already holds the skills its brief names and the reading of its bounds", async () => {
     const { state, deps } = setup();
     const delegate = makeDelegate([textTurn('Nothing to do.'), textTurn('Nothing to do.')]);
     await createExecutor(deps, { delegate }).execute({
-      callId: 'd0', name: 'delegate_task', args: brief({ x1: 3, y1: 4, x2: 9, y2: 12, skills: ['layout-patterns', 'terrain-shaping'] }),
+      callId: 'd0', name: 'delegate_task', args: brief({ x1: 3, y1: 4, x2: 9, y2: 12, skills: ['furnishing', 'terrain-shaping'] }),
     });
 
     const first = delegate.adapter.requests[0]!;
-    // The skills its method names, and those its brief names, each once.
-    for (const name of ['layout-patterns', 'figure-landscape', 'terrain-shaping']) {
+    for (const name of ['furnishing', 'terrain-shaping']) {
       expect(first.system.split(skillText(name)), name).toHaveLength(2);
     }
+    // A skill that sets a place out its own way is given only where the brief names it.
+    expect(first.system).not.toContain(skillText('layout-patterns'));
     // The bounds as inspect_region reads them, inside the quoted map context.
     expect(firstText(first.messages)).toContain(JSON.stringify(regionTokens(state, { x1: 3, y1: 4, x2: 9, y2: 12 })).slice(1, -1));
     expect(firstText(first.messages)).toContain('read the map again only where an edit changed it');
+  });
+
+  it('a helper and a district lead build a place by the method the lead builds one by', () => {
+    const lead = buildSystemPrompt(createDefaultRegistry());
+    const method = 'The building run of a place is the whole design in one script.';
+    expect(lead.split(method)).toHaveLength(2);
+    for (const role of [helperSystemPrompt(lead), districtSystemPrompt(lead)]) {
+      expect(role.split(method)).toHaveLength(2);
+      // The rest of the lead's workflow reaches past what either is offered.
+      expect(role).not.toContain('## Operate the app');
+    }
   });
 
   it("a district lead's first request holds its skills and a summary of bounds too wide for one reading", async () => {
@@ -199,7 +213,7 @@ describe('exec/executor: delegate_task', () => {
     });
 
     const first = delegate.adapter.requests[0]!;
-    for (const name of ['plan-on-map', 'figure-landscape', 'layout-patterns']) expect(first.system, name).toContain(skillText(name));
+    for (const name of ['plan-on-map', 'figure-landscape']) expect(first.system, name).toContain(skillText(name));
     const text = firstText(first.messages);
     expect(text).toContain('pieces of ground by land level');
     expect(text).toContain('North edge');
@@ -544,19 +558,59 @@ describe('exec/executor: delegate_task', () => {
     expect(JSON.stringify(delegate.adapter.requests[1]!.messages)).not.toContain('Helper brief');
   });
 
-  it('[ASST-30] a job briefs at most four helpers: the fifth brief is refused before any child job runs', async () => {
+  it('[ASST-30] a job briefs more than four helpers over its rounds, and a brief past its total is refused before any child job runs', async () => {
     const { deps } = setup();
-    const delegate = makeDelegate(Array.from({ length: 8 }, () => textTurn('Done.')));
+    const delegate = makeDelegate(Array.from({ length: TOOL_LIMITS.helpersPerJob + 2 }, () => textTurn('Done.')));
     const executor = createExecutor(deps, { delegate });
-    for (let i = 0; i < 4; i++) {
-      const r = await executor.execute({ callId: `q${i}`, name: 'delegate_task', args: brief({ label: `p${i}`, x1: i * 4, y1: 0, x2: i * 4 + 3, y2: 3 }) });
+    expect(TOOL_LIMITS.helpersPerJob).toBeGreaterThan(TOOL_LIMITS.helpersAtOnce);
+    for (let i = 0; i < TOOL_LIMITS.helpersPerJob; i++) {
+      const r = await executor.execute({ callId: `q${i}`, name: 'delegate_task', args: brief({ label: `p${i}`, x1: i, y1: 0, x2: i, y2: 3 }) });
       expect(r.isError, r.content).toBe(false);
     }
     const asked = delegate.adapter.requests.length;
-    const fifth = await executor.execute({ callId: 'q4', name: 'delegate_task', args: brief({ label: 'p4', x1: 16, y1: 0, x2: 19, y2: 3 }) });
-    expect(fifth.isError).toBe(true);
-    expect(fifth.content).toMatch(/build the rest yourself/);
+    const over = await executor.execute({ callId: 'over', name: 'delegate_task', args: brief({ label: 'over', x1: 16, y1: 0, x2: 19, y2: 3 }) });
+    expect(over.isError).toBe(true);
+    expect(over.content).toMatch(/build the rest yourself/);
     expect(delegate.adapter.requests).toHaveLength(asked);
+  });
+
+  it('[ASST-30] a brief that starts no helper uses none of the briefs a job has', async () => {
+    const { deps } = setup();
+    const delegate = makeDelegate([textTurn('Done.')]);
+    const executor = createExecutor(deps, { delegate });
+    for (let i = 0; i < TOOL_LIMITS.helpersPerJob + 1; i++) {
+      const blank = await executor.execute({ callId: `blank${i}`, name: 'delegate_task', args: brief({ goal: '', label: '' }) });
+      expect(blank.isError).toBe(true);
+      expect(blank.content).not.toMatch(/build the rest yourself/);
+    }
+    const whole = await executor.execute({ callId: 'whole', name: 'delegate_task', args: brief() });
+    expect(whole.isError, whole.content).toBe(false);
+    expect(delegate.adapter.requests).toHaveLength(1);
+  });
+
+  it('[ASST-30] at most four helpers work at a time: a fifth briefed beside them is told to come again, and the same brief runs in the next turn', async () => {
+    const state = makeState(40, 20);
+    const exec = createCommandExecutor(state, createDefaultRegistry(), new EventBus<EditorEvents>());
+    const deps: AgentToolDeps = { getState: () => state, getExecutor: () => exec, getRegion: () => [] };
+    const parentLog = createLog();
+    const delegate = makeDelegate(Array.from({ length: 8 }, () => textTurn('Done.')), { parentLog });
+    const place = (k: number) => ({ label: `place ${k}`, x1: k * 8, y1: 0, x2: k * 8 + 7, y2: 19, goal: 'build a garden' });
+    const loopDeps = parentDeps(deps, [
+      toolTurn([0, 1, 2, 3, 4].map((k) => ({ callId: `first${k}`, name: 'delegate_task', args: place(k) }))),
+      toolTurn([{ callId: 'again', name: 'delegate_task', args: place(4) }]),
+      textTurn('All five gardens are built.'),
+    ], delegate);
+    append(parentLog, { kind: 'order', text: 'build five gardens', mapContext: '' });
+
+    expect(await runJob(parentLog, loopDeps)).toBe('done');
+
+    const results = eventsOf(parentLog).filter((e): e is Extract<SessionEvent, { kind: 'toolResult' }> => e.kind === 'toolResult');
+    expect(results.map((r) => [r.callId, r.isError])).toEqual([
+      ['first0', false], ['first1', false], ['first2', false], ['first3', false], ['first4', true], ['again', false],
+    ]);
+    expect(results[4]!.content).toMatch(/next turn/);
+    // The brief that was turned away asked the model nothing, and the one sent again ran its helper.
+    expect(delegate.adapter.requests).toHaveLength(5);
   });
 
   it('a long narrow place within the cell limit goes to a helper, not to a district lead', async () => {
@@ -811,6 +865,132 @@ const raise = (callId: string, x1: number, x2: number) =>
 
 /** Helpers briefed in one turn work at the same time: each starts before another has finished, their
  *  edits reach the map one at a time, and each result is filed against its own call. */
+describe('a helper forked from its lead', () => {
+  /** A lead on a map wider than a district, wired as the runner wires it, with one script for the lead and its helpers. */
+  function forkWorld(turns: ScriptedTurn[], context?: number) {
+    const state = makeState(120, 100);
+    const exec = createCommandExecutor(state, createDefaultRegistry(), new EventBus<EditorEvents>());
+    const deps: AgentToolDeps = { getState: () => state, getExecutor: () => exec, getRegion: () => [] };
+    const adapter = createScriptedAdapter(turns);
+    const log = createLog();
+    const children: SessionLog[] = [];
+    const loop = jobLoopDeps({
+      toolDeps: deps, adapter, model: 'scripted-model', system: 'you are the lead', oversight: () => 'yolo' as const,
+      signal: new AbortController().signal, log, onChildLog: (_label, child) => { children.push(child); },
+      ...(context !== undefined ? { capabilities: { context } as NonNullable<LoopDeps['capabilities']> } : {}),
+    });
+    append(log, { kind: 'order', text: 'build a town', mapContext: 'a wide map' });
+    return { state, adapter, log, loop, children };
+  }
+  const place = { label: 'north court', x1: 10, y1: 10, x2: 30, y2: 30, goal: 'a paved court' };
+  const callsOf = (m: { role: string; toolCalls?: { callId: string }[] }): string[] => (m.role === 'assistant' ? (m.toolCalls ?? []).map((c) => c.callId) : []);
+
+  it('[ASST-97] opens with the lead\'s prompt, tools and conversation through the brief, then one order that makes it a helper', async () => {
+    const { adapter, log, loop, children } = forkWorld([
+      toolTurn([{ callId: 'look', name: 'list_skills' }]),
+      toolTurn([{ callId: 'b1', name: 'delegate_task', args: place }, { callId: 'b2', name: 'delegate_task', args: { ...place, label: 'south court', y1: 40, y2: 60 } }]),
+      textTurn('North court built.'), textTurn('South court built.'),
+      textTurn('Both courts are built.'),
+    ]);
+
+    expect(await runJob(log, loop)).toBe('done');
+
+    const [first, second, forkA, forkB, last] = adapter.requests;
+    for (const fork of [forkA!, forkB!]) {
+      expect(fork.system).toBe(first!.system);
+      expect(fork.tools).toEqual(first!.tools);
+      // Everything the lead's request that briefed held, unchanged, then the turn that briefed.
+      expect(fork.messages.slice(0, second!.messages.length)).toEqual(second!.messages);
+      expect(callsOf(fork.messages[second!.messages.length]!)).toEqual(['b1', 'b2']);
+    }
+    const order = forkA!.messages.at(-1)!;
+    expect(order.role === 'user' && order.text).toContain('You are now a helper');
+    expect(order.role === 'user' && order.text).toContain('Helper brief: north court');
+    // The turn that briefed is answered for the fork: its own brief as its start, the other as not its own.
+    const answered = forkA!.messages.at(-2)!;
+    expect(answered.role === 'tool' && answered.results.map((r) => [r.callId, r.isError, /yours: you are the helper/.test(r.content)])).toEqual([['b1', false, true], ['b2', false, false]]);
+    // The lead's own next request opens with the same messages, so the provider's cached prefix serves both.
+    expect(last!.messages.slice(0, second!.messages.length + 1)).toEqual(forkA!.messages.slice(0, second!.messages.length + 1));
+    // The fork's log keeps its own events alone, and where in the lead's log it started.
+    expect(children).toHaveLength(2);
+    expect(eventsOf(children[0]!).map((e) => e.kind)).toEqual(['order', 'assistant', 'jobEnd']);
+    const briefed = eventsOf(log).find((e) => e.kind === 'assistant' && e.parts.some((p) => p.kind === 'tool' && p.callId === 'b1'))!;
+    expect(eventsOf(children[0]!)[0]).toMatchObject({ kind: 'order', forkedAt: briefed.seq });
+  });
+
+  it('[ASST-97] is refused, in words, what only the lead may do, and still edits only inside its place', async () => {
+    const { state, adapter, log, loop, children } = forkWorld([
+      toolTurn([{ callId: 'b1', name: 'delegate_task', args: place }]),
+      toolTurn([
+        { callId: 'f1', name: 'delegate_task', args: { ...place, label: 'more' } },
+        { callId: 'f2', name: 'undo' },
+        { callId: 'f3', name: 'update_plan', args: { stages: [{ label: 'Courts' }] } },
+        { callId: 'f4', name: 'ask_user', args: { questions: [{ question: 'Which stone?', answers: ['grey', 'red'] }] } },
+        { callId: 'f5', name: 'run_script', args: { code: 'print(raise(R(12, 12, 16, 16), 1).text); print(raise(R(60, 60, 64, 64), 1).text);' } },
+      ]),
+      textTurn('The court is raised.'),
+      textTurn('The court is built.'),
+    ]);
+    await loadScriptEngine();
+
+    expect(await runJob(log, loop)).toBe('done');
+
+    const results = eventsOf(children[0]!).filter((e): e is Extract<SessionEvent, { kind: 'toolResult' }> => e.kind === 'toolResult');
+    const said = (callId: string): string => results.find((r) => r.callId === callId)!.content;
+    expect(said('f1')).toMatch(/A helper briefs no one/);
+    expect(said('f2')).toMatch(/mend the place with your next run/);
+    expect(said('f3')).toMatch(/The plan is the lead's/);
+    expect(said('f4')).toMatch(/Nothing was asked/);
+    expect(results.filter((r) => r.callId !== 'f5').every((r) => r.isError || /Nothing was asked/.test(r.content))).toBe(true);
+    // Its own place took the edit; the cells outside it did not.
+    expect(mountainAt(state, 14, 14)).toBe(true);
+    expect(mountainAt(state, 62, 62)).toBe(false);
+    // No plan, question or further helper reached the lead's record or the model.
+    expect(eventsOf(log).some((e) => e.kind === 'plan' || e.kind === 'gateAsked')).toBe(false);
+    expect(adapter.requests).toHaveLength(4);
+  });
+
+  it('[ASST-97] reads what the lead\'s programs kept, and what it keeps itself never reaches the lead', async () => {
+    const { log, loop, children } = forkWorld([
+      toolTurn([{ callId: 'l1', name: 'run_script', args: { code: 'S.court = R(12, 12, 20, 20); S.count = { places: 1 };' } }]),
+      toolTurn([{ callId: 'b1', name: 'delegate_task', args: place }]),
+      toolTurn([{ callId: 'f1', name: 'run_script', args: { code: 'print(S.court.w + " wide"); S.count.places = 2; S.mine = true;' } }]),
+      textTurn('The court is built.'),
+      toolTurn([{ callId: 'l2', name: 'run_script', args: { code: 'print(S.count.places + " " + String(S.mine));' } }]),
+      textTurn('Done.'),
+    ]);
+    await loadScriptEngine();
+
+    expect(await runJob(log, loop)).toBe('done');
+
+    const said = (events: readonly SessionEvent[], callId: string): string => events.find(
+      (e): e is Extract<SessionEvent, { kind: 'toolResult' }> => e.kind === 'toolResult' && e.callId === callId,
+    )!.content;
+    expect(said(eventsOf(children[0]!), 'f1')).toContain('9 wide');
+    expect(said(eventsOf(log), 'l2')).toContain('1 undefined');
+  });
+
+  it('[ASST-97] starts fresh instead where the lead\'s conversation fills over half the context window, and for an area larger than one place', async () => {
+    const long = forkWorld([
+      toolTurn([{ callId: 'b1', name: 'delegate_task', args: place }]),
+      textTurn('North court built.'), textTurn('The court is built.'),
+    ], 100_000);
+    // About 65,000 tokens of conversation in a window of 100,000: under the point of compaction, over half.
+    append(long.log, { kind: 'systemNote', note: 'review', text: 'x '.repeat(130_000) });
+    expect(await runJob(long.log, long.loop)).toBe('done');
+    expect(long.adapter.requests[1]!.system).not.toBe(long.adapter.requests[0]!.system);
+    expect(firstText(long.adapter.requests[1]!.messages)).toContain('Helper brief: north court');
+
+    const wide = forkWorld([
+      toolTurn([{ callId: 'b1', name: 'delegate_task', args: { ...place, label: 'north district', x2: 75, y2: 50 } }]),
+      textTurn('District built.'), textTurn('The district is built.'),
+    ]);
+    expect(await runJob(wide.log, wide.loop)).toBe('done');
+    expect(wide.adapter.requests[1]!.system).not.toBe(wide.adapter.requests[0]!.system);
+    expect(firstText(wide.adapter.requests[1]!.messages)).toContain('District brief: north district');
+  });
+});
+
 describe('helpers briefed in one turn', () => {
   it('work at the same time, each inside its own bounds', async () => {
     const state = makeState(40, 20);

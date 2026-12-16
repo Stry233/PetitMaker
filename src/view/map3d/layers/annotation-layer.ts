@@ -13,52 +13,16 @@
  * same terrain geometry; endpoint controls use the active projection.
  */
 import * as THREE from 'three';
-import type { GridState, MacroCoord } from '../../../core/model/types';
-import { chipTextSize, routeWidth, zoneCellSet, zoneGrid, zoneHalfCells, zoneHasCaption, type AnnotationsState, type ChipNote, type MapAnnotation, type RouteNote, type ZoneNote } from '../../../core/model/annotations';
-import { isAnnotationInk } from '../../../config/annotation-palette';
-import { annotationInkScale, INK_CELLS } from '../../../core/model/annotation/text-metrics';
-import { routeSamples, zoneLabelAnchor } from '../../../core/model/annotation/geometry';
+import type { GridState } from '../../../core/model/types';
+import { zoneGrid, type AnnotationsState, type MapAnnotation } from '../../../core/model/annotation/annotations';
+import { annotationInkScale } from '../../../core/model/annotation/text-metrics';
 import type { AnnotationDrawBase } from '../../shared/annotation/draw-options';
 import { cellEdges, dimensionDrawing, measureDrawing, type DimensionDrawing } from '../../../core/model/annotation/dimensions';
 import { cellCornerWorld } from '../geometry/coords';
-import { densify, drapeHeights, labelPlaneHeight, ribbonStrips, worldPt } from '../geometry/ink-path';
-import { paintChipLabel, paintDimensionLabel, paintZoneCaption, rasterNoteLabel, type LabelPainter } from '../draw/note-label-raster';
-import { cellDecals, DECAL_LIFT } from '../geometry/overlay-decals';
-import { toPlainGeometry } from '../draw/mesh-upload';
-import { surfaceHeightAt } from '../geometry/pick';
-import { gridSize } from '../../../core/grid/grid-convert';
-import {
-  ANNOTATION_LINE, annotationDashes, annotationLineCells, annotationLineColor, dashRuns, zoneBorderPaths,
-} from '../../shared/annotation/annotation-line';
-import { HALF_GRID, PLACEMENT_GRID, TERRAIN_GRID } from '../../../core/game/profile';
-import { cellKey } from '../../../core/grid/rect';
+import { TERRAIN_GRID } from '../../../core/game/profile';
 import { bucketSpan } from '../../../core/grid/buckets';
-
-const OUTLINE_LIFT = DECAL_LIFT * 2;
-const ROUTE_LIFT = 0.07;
-/** The 3D wash is a pastel plate rather than the 2D layer's thin tint: this view's ground is
- *  textured, side-lit, part-shadowed and changes colour per terrace, so a low-alpha tint takes a
- *  different apparent colour on every surface it crosses and the "one colour, one region" cue
- *  dies. Pulling the colour toward white and raising the alpha keeps the region one readable
- *  pastel wherever it runs, while the ground still shows through. */
-const WASH_ALPHA = 0.55;
-const WASH_ALPHA_INK = 0.6;
-const WASH_WHITEN = 0.25;
-/** A billboard stands a little taller than its lettering, for the chip plate and the ink outline. */
-const BILLBOARD_PAD = 1.3;
-/** The whole ink is a step larger than its 2D twin (words, borders and routes alike): the oblique
- *  view and the camera's rest distance compress a world unit against what the 2D fit gives a
- *  cell, and this keeps the two views' ink at one proportion at the default framing. */
-const INK_3D_BOOST = 1.5;
-
-/**
- * Planning ink draws over the scene, whatever stands in front of it — no depth test, high render
- * order, because that is what the 2D layer is: a sheet above the map's objects. A depth test
- * would hide a route behind every tree it passes and break a zone's border against the houses in
- * it, which reads as a rendering fault rather than occlusion.
- */
-const ORDER = { wash: 90, outlineHalo: 91, outline: 92, select: 97, routeHalo: 93, route: 94, headHalo: 95, head: 96, label: 100 } as const;
-const OUTLINE_ORDERS = { halo: ORDER.outlineHalo, line: ORDER.outline } as const;
+import { NoteMaterials } from './note-materials';
+import { INK_3D_BOOST, buildChip, buildDimensions, buildRoute, buildZone, buildZoneLabel, type NoteSink } from './note-builders';
 
 /** The ink scale a 3D notes layer draws `state`'s notes at, in cells. */
 export function noteInk3D(state: GridState): number {
@@ -128,9 +92,9 @@ function sameShape(old: readonly THREE.Object3D[], next: readonly THREE.Object3D
 
 export class AnnotationLayer3D {
   readonly group = new THREE.Group();
-  private mats = new Map<string, THREE.Material>();
+  /** The materials and label rasters, cached for the layer's life. */
+  private readonly mats = new NoteMaterials();
   private labels = new Map<string, THREE.Sprite>();
-  private textures = new Map<string, THREE.CanvasTexture>();
   private lastData: AnnotationsState | null = null;
   private lastOpts: AnnotationLayer3DOpts = { draft: null, tagLabel: () => '' };
   /** Each note's parts from the last build, keyed by `noteKey` (the editing dimensions under
@@ -165,7 +129,7 @@ export class AnnotationLayer3D {
       this.clear();
       this.group.visible = visible;
       if (!visible) return;
-      this.build(state, null, new Set());
+      this.build(state, null);
       for (const [key, parts] of this.notes) parts.sig = wanted.get(key);
     } else {
       const stale = new Set<string>();
@@ -176,7 +140,7 @@ export class AnnotationLayer3D {
         if (sig) stale.add(key);
       }
       for (const key of wanted.keys()) if (!this.notes.has(key)) stale.add(key);
-      if (stale.size > 0) this.build(state, stale, new Set());
+      if (stale.size > 0) this.build(state, stale);
       for (const key of stale) { const parts = this.notes.get(key); if (parts) parts.sig = wanted.get(key); }
     }
     this.releaseUnusedLabels();
@@ -216,18 +180,12 @@ export class AnnotationLayer3D {
   private releaseUnusedLabels(): void {
     const used = new Set<string>();
     for (const note of this.notes.values()) for (const key of note.textures) used.add(key);
-    for (const [key, tex] of this.textures) {
-      if (used.has(key)) continue;
-      this.textures.delete(key);
-      tex.dispose();
-      const mat = this.mats.get(`label:${key}`);
-      if (mat) { this.mats.delete(`label:${key}`); mat.dispose(); }
-    }
+    this.mats.releaseUnused(used);
   }
 
   /** Builds the parts of the notes `only` names (every note when null) of the last ask, in the one
    *  order a whole build creates them in: zones, routes, then lettering and dimensions. */
-  private build(state: GridState, only: ReadonlySet<string> | null, usedTex: Set<string>): void {
+  private build(state: GridState, only: ReadonlySet<string> | null): void {
     const opts = this.lastOpts;
     const items: MapAnnotation[] = [...(this.lastData?.items ?? [])];
     if (opts.draft) items.push(opts.draft);
@@ -240,20 +198,28 @@ export class AnnotationLayer3D {
       this.sink = parts;
       return true;
     };
-    items.forEach((n) => { if (n.kind === 'zone' && into(this.noteKey(n))) this.buildZone(state, n, picked.has(n.id)); });
-    items.forEach((n) => { if (n.kind === 'route' && into(this.noteKey(n))) this.buildRoute(state, n, picked.has(n.id)); });
+    // What the builders are handed: where their parts go and what they read of this layer.
+    const sink: NoteSink = {
+      add: (part) => this.add(part),
+      ink: this.ink,
+      mats: this.mats,
+      useRaster: (key) => { this.sink?.textures.add(key); },
+      nameLabel: (id, sprite) => { if (this.building.standing) this.labels.set(id, sprite); },
+    };
+    items.forEach((n) => { if (n.kind === 'zone' && into(this.noteKey(n))) buildZone(sink, state, n, picked.has(n.id)); });
+    items.forEach((n) => { if (n.kind === 'route' && into(this.noteKey(n))) buildRoute(sink, state, n, picked.has(n.id)); });
     items.forEach((n) => {
       if (!into(this.noteKey(n))) return;
-      if (n.kind === 'zone') this.buildZoneLabel(state, n, n.tag ? opts.tagLabel(n.tag) : '', usedTex);
-      else if (n.kind === 'chip') this.buildChip(state, n, opts.tagLabel(n.tag), usedTex, picked.has(n.id));
+      if (n.kind === 'zone') buildZoneLabel(sink, state, n, n.tag ? opts.tagLabel(n.tag) : '');
+      else if (n.kind === 'chip') buildChip(sink, state, n, opts.tagLabel(n.tag), picked.has(n.id));
       const baseInk = this.ink / INK_3D_BOOST;
-      if (n.kind === 'measure') this.buildDimensions(state, measureDrawing(n.points, baseInk, n.flipped), n.color, usedTex, picked.has(n.id));
+      if (n.kind === 'measure') buildDimensions(sink, state, measureDrawing(n.points, baseInk, n.flipped), n.color, picked.has(n.id));
       if (n.kind === 'zone' && opts.zoneDimensions !== false && (picked.has(n.id) || n === opts.draft)) {
         const bounds = cellEdges(n.cells, zoneGrid(n));
-        if (bounds) this.buildDimensions(state, dimensionDrawing(bounds, baseInk), n.color, usedTex);
+        if (bounds) buildDimensions(sink, state, dimensionDrawing(bounds, baseInk), n.color);
       }
     });
-    if (opts.dimensions && into('dimensions')) this.buildDimensions(state, opts.dimensions, '#ffffff', usedTex);
+    if (opts.dimensions && into('dimensions')) buildDimensions(sink, state, opts.dimensions, '#ffffff');
     this.sink = null;
   }
 
@@ -283,7 +249,7 @@ export class AnnotationLayer3D {
     const fresh = new Map<string, NoteParts>();
     this.building = { notes: fresh, standing: false };
     try {
-      this.build(state, touched, new Set());
+      this.build(state, touched);
     } finally {
       this.building = { notes: this.notes, standing: true };
     }
@@ -347,20 +313,12 @@ export class AnnotationLayer3D {
    *  fonts land, since a texture baked against the fallback face keeps its shapes forever. */
   dropBakes(): void {
     this.wholeNext = true;
-    for (const [key, tex] of this.textures) {
-      tex.dispose();
-      const mat = this.mats.get(`label:${key}`);
-      if (mat) { this.mats.delete(`label:${key}`); mat.dispose(); }
-    }
-    this.textures.clear();
+    this.mats.dropRasters();
   }
 
   dispose(): void {
     this.clear();
-    for (const [, mat] of this.mats) mat.dispose();
-    this.mats.clear();
-    for (const [, tex] of this.textures) tex.dispose();
-    this.textures.clear();
+    this.mats.dispose();
   }
 
   /** Geometries are per-build and go; materials and textures stay in their caches. A Sprite is
@@ -375,21 +333,9 @@ export class AnnotationLayer3D {
     this.group.clear();
   }
 
-  /** The share of each material's own opacity the layer draws at: 1 for the notes, less for a note
-   *  ghost. Each material keeps its own opacity as `userData.opacity`. */
-  private strength = 1;
-
-  /** Draws every part at `strength` of its own opacity, the cached materials and any built later. */
+  /** Draws every part at `strength` of its own opacity: 1 for the notes, less for a note ghost. */
   setStrength(strength: number): void {
-    this.strength = strength;
-    for (const mat of this.mats.values()) mat.opacity = (mat.userData.opacity as number) * strength;
-  }
-
-  /** Caches `mat` under `key`, at the layer's strength. */
-  private keep(key: string, mat: THREE.Material): void {
-    mat.userData.opacity = mat.opacity;
-    mat.opacity *= this.strength;
-    this.mats.set(key, mat);
+    this.mats.setStrength(strength);
   }
 
   /** A built part joins the note being built, and the group unless it is a re-drape's. */
@@ -397,302 +343,4 @@ export class AnnotationLayer3D {
     if (this.sink) { this.sink.parts.push(o); cover(this.sink, o); }
     if (this.building.standing) this.group.add(o);
   }
-
-  private washMat(color: string): THREE.Material {
-    const key = `wash:${color}`;
-    let mat = this.mats.get(key);
-    if (!mat) {
-      mat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(color).lerp(new THREE.Color('#FFFFFF'), WASH_WHITEN),
-        transparent: true,
-        opacity: isAnnotationInk(color) ? WASH_ALPHA_INK : WASH_ALPHA,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        depthTest: false,
-      });
-      this.keep(key, mat);
-    }
-    return mat;
-  }
-
-  private buildZone(state: GridState, zone: ZoneNote, selected = false): void {
-    const toWorld = (x: number, y: number) => cellCornerWorld(x, y, state.template.width, state.template.height, PLACEMENT_GRID);
-    const decal = cellDecals(state, zone.cells, zoneGrid(zone));
-    // The wash covers the cell tops; a zone spanning terraces would read as strips with bare
-    // ground-coloured walls between them, so the wall faces between two zone cells wear the wash
-    // too and the region reads whole. Only interior steps: the rim is the outline's to mark.
-    // Placement cells cover [x, x + 1) and terrain cells [x - 0.5, x + 0.5), so a terrace step runs
-    // through the middle of a placement cell, and a ground step along an edge two of them share:
-    // both are edges between two of the zone's half-grid cells. Each half-cell length takes its own
-    // wall, as the ground on each side of it belongs to a different terrain row.
-    const half = zoneHalfCells(zone);
-    const set = zoneCellSet(half);
-    const wall = (a: { x: number; z: number }, b: { x: number; z: number }, y0: number, y1: number): void => {
-      const { x: ax, z: az } = a, { x: bx, z: bz } = b;
-      const base = decal.positions.length / 3;
-      decal.positions.push(ax, y0, az, bx, y0, bz, ax, y1, az, bx, y1, bz);
-      decal.index.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
-    };
-    /** A wall along the half-cell length from (ax, az) in direction (ux, uz), wherever the ground
-     *  on its two sides stands at different heights. Grid coordinates. */
-    const step = (ax: number, az: number, ux: number, uz: number): void => {
-      const { x: mx, z: mz } = toWorld(ax + ux * 0.25, az + uz * 0.25);
-      const h1 = surfaceHeightAt(state, mx - uz * 0.25, mz - ux * 0.25);
-      const h2 = surfaceHeightAt(state, mx + uz * 0.25, mz + ux * 0.25);
-      if (Math.abs(h1 - h2) < 0.05) return;
-      const a = toWorld(ax, az), b = toWorld(ax + ux * 0.5, az + uz * 0.5);
-      wall(a, b, Math.min(h1, h2), Math.max(h1, h2) + DECAL_LIFT);
-    };
-    const side = gridSize(HALF_GRID);
-    for (const c of half) {
-      const x = c.x * side, y = c.y * side;
-      if (set.has(cellKey(c.x + 1, c.y))) step(x + side, y, 0, 1);
-      if (set.has(cellKey(c.x, c.y + 1))) step(x, y + side, 1, 0);
-    }
-    if (decal.positions.length > 0) {
-      const wash = new THREE.Mesh(toPlainGeometry(decal), this.washMat(zone.color));
-      wash.renderOrder = ORDER.wash;
-      this.add(wash);
-    }
-    // The border: the same closed paths the 2D view strokes (`zoneBorderPaths`, inset so the line
-    // lies in its own cells, where a taller neighbour's wall cannot clip it), as one continuous
-    // ribbon per outline. Each point's height is read at the point, so the drape follows each
-    // terrace it crosses.
-    const w = this.lineWidth();
-    const paths = zoneBorderPaths(zone.cells, w, zoneGrid(zone))
-      .map((path) => drapeHeights(state, densify(path.map(([x, y]) => worldPt(state, x, y))), [0, 0.8], w / 2, OUTLINE_LIFT));
-    this.inkRibbons(paths, zone.color, w, OUTLINE_ORDERS);
-    if (selected) this.selectionRibbons(paths, w);
-  }
-
-  /**
-   * A route draws as a draped ribbon, never a THREE.Line: WebGL rasterises a line at one pixel
-   * whatever its material asks, so the arrow's shaft was a hairline beside a cone that scaled with
-   * the map. The ribbon carries the drawn width itself — flat quads along the samples, each dash
-   * its own run — at the same `INK_CELLS.route` the 2D stroke uses.
-   */
-  private buildRoute(state: GridState, route: RouteNote, selected = false): void {
-    if (route.points.length < 2) return;
-    const samples = densify(routeSamples(route.points).map(([x, y]) => worldPt(state, x, y)));
-    const L = ANNOTATION_LINE;
-    const width = this.lineWidth() * routeWidth(route);
-    const pts: Array<[number, number, number]> = drapeHeights(state, samples, [0, 0.8, -0.8], width / 2, ROUTE_LIFT);
-    // The annotation line over its halo, then a flat two-layer arrowhead sized in line widths.
-    this.inkRibbons([pts], route.color, width, { halo: ORDER.routeHalo, line: ORDER.route }, { dashes: route.dashed ? annotationDashes(width) : null });
-    const n = pts.length;
-    const tip = pts[n - 1]!;
-    const back = pts[Math.max(0, n - 4)]!;
-    const ang = Math.atan2(tip[2] - back[2], tip[0] - back[0]);
-    if (!Number.isFinite(ang)) return;
-    const head = (size: number, y: number, mat: THREE.Material, order: number): void => {
-      const tri = toPlainGeometry({ positions: [
-        tip[0] + Math.cos(ang) * size * 0.9, y, tip[2] + Math.sin(ang) * size * 0.9,
-        tip[0] + Math.cos(ang + 2.5) * size, y, tip[2] + Math.sin(ang + 2.5) * size,
-        tip[0] + Math.cos(ang - 2.5) * size, y, tip[2] + Math.sin(ang - 2.5) * size,
-      ], index: [0, 1, 2] });
-      const m = new THREE.Mesh(tri, mat);
-      m.renderOrder = order;
-      this.add(m);
-    };
-    head(width * (L.arrowHead + L.halo.scale - 1), tip[1] + 0.004, this.inkMat(), ORDER.headHalo);
-    head(width * L.arrowHead, tip[1] + 0.01, this.edgeMat(route.color), ORDER.head);
-    if (selected) {
-      this.selectionRibbons([pts], width);
-      // The 2D mark: a white disc with an ink rim on every waypoint, where the grab would land.
-      for (const wp of route.points) {
-        const [wx, wz] = worldPt(state, wp.x, wp.y);
-        const y = surfaceHeightAt(state, wx, wz) + ROUTE_LIFT + 0.02;
-        this.disc({ x: wx, y, z: wz }, width * (L.selection.dot + (L.halo.scale - 1) / 2), this.inkMat(), ORDER.select);
-        this.disc({ x: wx, y: y + 0.004, z: wz }, width * L.selection.dot, this.selectMat(), ORDER.select);
-      }
-    }
-  }
-
-  /** A flat fan disc on the ground — the 3D spelling of a drawn dot. */
-  private disc(centre: { x: number; y: number; z: number }, r: number, mat: THREE.Material, order: number): void {
-    const { x, y, z } = centre;
-    const positions: number[] = [x, y, z];
-    const index: number[] = [];
-    for (let i = 0; i <= 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      positions.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r);
-      if (i > 0) index.push(0, i, i + 1);
-    }
-    const geo = toPlainGeometry({ positions, index });
-    const m = new THREE.Mesh(geo, mat);
-    m.renderOrder = order;
-    this.add(m);
-  }
-
-  /** The selection mark over a line `width` wide: a white line over a dark rim. */
-  private selectionRibbons(paths: Array<Array<[number, number, number]>>, width: number): void {
-    const S = ANNOTATION_LINE.selection;
-    for (const [scale, material, order] of [[S.rim, this.inkMat(), ORDER.select], [1, this.selectMat(), ORDER.select + 1]] as const) {
-      const geometry = ribbonGeometry(paths, width * S.width * scale);
-      if (!geometry) continue;
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.renderOrder = order;
-      this.add(mesh);
-    }
-  }
-
-  /** The selection's white, shared with the 2D mark (alpha 0.9). */
-  private selectMat(): THREE.Material {
-    let mat = this.mats.get('select');
-    if (!mat) {
-      mat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color('#FFFFFF'),
-        transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false, depthTest: false,
-      });
-      this.keep('select', mat);
-    }
-    return mat;
-  }
-
-  /** The annotation line's own colour and alpha. */
-  private edgeMat(color: string): THREE.Material {
-    const shown = annotationLineColor(color);
-    const key = `edge:${shown}`;
-    let mat = this.mats.get(key);
-    if (!mat) {
-      mat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(shown),
-        transparent: true, opacity: ANNOTATION_LINE.alpha, side: THREE.DoubleSide, depthWrite: false, depthTest: false,
-      });
-      this.keep(key, mat);
-    }
-    return mat;
-  }
-
-  /** The annotation line's halo. */
-  private inkMat(): THREE.Material {
-    const key = 'ink';
-    let mat = this.mats.get(key);
-    if (!mat) {
-      mat = new THREE.MeshBasicMaterial({
-        color: new THREE.Color(ANNOTATION_LINE.halo.color),
-        transparent: true, opacity: ANNOTATION_LINE.halo.alpha, side: THREE.DoubleSide, depthWrite: false, depthTest: false,
-      });
-      this.keep(key, mat);
-    }
-    return mat;
-  }
-
-  /** The width every 3D annotation line takes. Ribbons are baked into world geometry, so it is the
-   *  2D width at the reference cell size, with the view's own ink boost. */
-  private lineWidth(): number {
-    return annotationLineCells(ANNOTATION_LINE.refCellPx) * INK_3D_BOOST;
-  }
-
-  /** The annotation line along `paths`: its halo just below, then the line in the note's colour.
-   *  `dashes` gives the dashed variant. */
-  private inkRibbons(
-    paths: Array<Array<[number, number, number]>>, color: string, width: number, orders: { halo: number; line: number },
-    style: { dashes?: { dash: number; gap: number } | null } = {},
-  ): void {
-    const { dashes = null } = style;
-    const { halo: haloOrder, line: order } = orders;
-    const runs = paths.flatMap((path) => dashRuns(path, dashes));
-    const lower = runs.map((run) => run.map(([x, y, z]) => [x, y - 0.012, z] as [number, number, number]));
-    for (const [geometry, material, renderOrder] of [
-      [ribbonGeometry(lower, width * ANNOTATION_LINE.halo.scale), this.inkMat(), haloOrder],
-      [ribbonGeometry(runs, width), this.edgeMat(color), order],
-    ] as const) {
-      if (!geometry) continue;
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.renderOrder = renderOrder;
-      this.add(mesh);
-    }
-  }
-
-  private buildZoneLabel(state: GridState, zone: ZoneNote, label: string, used: Set<string>): void {
-    if (!zoneHasCaption(zone, label)) return;
-    const withNum = zone.num > 0;
-    const key = `zone:${this.ink}:${zone.color}:${zone.size ?? 'm'}:${withNum ? zone.num : ''}:${label}`;
-    const at = zoneLabelAnchor(zone.cells, zoneGrid(zone));
-    const worldH = INK_CELLS.zoneLabel[chipTextSize(zone.size ?? 'm')] * this.ink * BILLBOARD_PAD;
-    const sprite = this.addLabel(state, { key, at, worldH }, used, (ctx, h) => paintZoneCaption(ctx, h, label, zone.num, zone.color));
-    if (sprite && this.building.standing) this.labels.set(zone.id, sprite);
-  }
-
-  private buildDimensions(state: GridState, drawing: DimensionDrawing, color: string, used: Set<string>, selected = false): void {
-    const width = this.lineWidth();
-    const paths = (lines: DimensionDrawing['lines']) => lines.map(line => drapeHeights(state,
-      densify(line.map(p => worldPt(state, p.x, p.y))), [0], width / 2, ROUTE_LIFT));
-    // Dashes are cut in widths of the ribbon they cut, so they shrink with it toward the far end of
-    // the view and stay apart wherever the line can be seen.
-    this.inkRibbons(paths(drawing.guides), color, width, OUTLINE_ORDERS, { dashes: annotationDashes(width) });
-    this.inkRibbons(paths(drawing.lines), color, width, OUTLINE_ORDERS);
-    if (selected) this.selectionRibbons(paths(drawing.guides.slice(0, 4)), width);
-    for (const { at, value } of drawing.labels) {
-      const text = String(value);
-      const label = { key: `dimension:${this.ink}:${text}`, at, worldH: 0.7 * this.ink, flat: true };
-      this.addLabel(state, label, used, (ctx, h) => paintDimensionLabel(ctx, h, text));
-    }
-  }
-
-  private buildChip(state: GridState, note: ChipNote, label: string, used: Set<string>, selected: boolean): void {
-    if (!label) return;
-    const key = `chip:${this.ink}:${note.color}:${note.size}:${label}:${selected}`;
-    const worldH = INK_CELLS.text[note.size] * this.ink * BILLBOARD_PAD;
-    const sprite = this.addLabel(state, { key, at: { x: note.x, y: note.y }, worldH }, used, (ctx, h) => paintChipLabel(ctx, h, label, note.color, selected));
-    if (sprite && this.building.standing) this.labels.set(note.id, sprite);
-  }
-
-  /** Labels share a cropped text raster; dimensions lie in the map plane while captions face the camera. */
-  private addLabel(
-    state: GridState,
-    label: { key: string; at: MacroCoord; worldH: number; flat?: boolean },
-    used: Set<string>,
-    paint: LabelPainter,
-  ): THREE.Sprite | undefined {
-    const { key, at, worldH, flat = false } = label;
-    used.add(key);
-    this.sink?.textures.add(key);
-    let tex = this.textures.get(key);
-    if (!tex) {
-      const canvas = rasterNoteLabel(worldH, paint);
-      if (!canvas) return;
-      tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      this.textures.set(key, tex);
-    }
-    const matKey = `label:${key}`;
-    let mat = this.mats.get(matKey);
-    if (!mat) {
-      mat = flat
-        ? new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide })
-        : new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false });
-      this.keep(matKey, mat);
-    }
-    const [wx, wz] = worldPt(state, at.x, at.y);
-    const img = tex.image as HTMLCanvasElement;
-    const worldW = worldH * (img.width / img.height);
-    if (flat) {
-      const label = new THREE.Mesh(new THREE.PlaneGeometry(worldW, worldH), mat);
-      label.rotation.x = -Math.PI / 2;
-      label.renderOrder = ORDER.label;
-      label.position.set(wx, labelPlaneHeight(state, wx, wz, worldW, worldH) + ROUTE_LIFT, wz);
-      this.add(label);
-      return;
-    }
-    const sprite = new THREE.Sprite(mat as THREE.SpriteMaterial);
-    sprite.renderOrder = ORDER.label;
-    sprite.scale.set(worldW, worldH, 1);
-    // Anchored by its foot, so the word stands on the ground instead of sinking through a slope.
-    sprite.center.set(0.5, 0);
-    sprite.position.set(wx, surfaceHeightAt(state, wx, wz) + OUTLINE_LIFT, wz);
-    this.add(sprite);
-    return sprite;
-  }
-}
-
-/** The ribbon strips along `paths` as one geometry, or null when nothing draws. */
-function ribbonGeometry(
-  paths: ReadonlyArray<ReadonlyArray<[number, number, number]>>,
-  width: number,
-): THREE.BufferGeometry | null {
-  const strips = ribbonStrips(paths, width);
-  return strips && toPlainGeometry(strips);
 }

@@ -1,14 +1,15 @@
-import type { LandmarkConfig, MapTemplate, MacroCoord, Rotation } from '../../core/model/types';
+import type { LandmarkConfig, MapTemplate } from '../../core/model/types';
 import type { CellZone } from '../../core/game/zones';
-import { planetChunkGrid, upgradeLandmarks, PLANET_MAX_CELLS } from '../../core/model/planet';
-import { planetTerrain, terrainFromArrays } from '../../core/model/template';
+import { planetChunkGrid, upgradeLandmarks, PLANET_MAX_CELLS } from '../../core/model/planet/planet';
+import { planetTerrain, terrainFromArrays } from '../../core/model/planet/template';
 import { encodePlanetTerrain } from '../../core/model/terrain-text';
-import { hasLandmark } from '../../core/model/landmarks';
-import { isTrustedPlanet } from '../../core/model/planet-validate';
-import { rleDecode } from './rle';
+import { hasLandmark } from '../../core/model/planet/landmarks';
+import { isTrustedPlanet } from '../../core/model/planet/planet-validate';
+import { rleDecode } from './admission/rle';
 import { rleEncode } from '../../core/base/rle';
 import { clampText } from '../../core/base/text';
-import { ImportError } from './import-error';
+import { ImportError } from './admission/import-error';
+import type { SerializedLandmark, SerializedTemplate } from './format';
 import { ANCHOR_LANDMARK, ELEVATION_MAX } from '../../core/game/profile';
 
 export const PLANET_FILE_FORMAT = 'petitmaker.planet';
@@ -18,30 +19,6 @@ const PLANET_FILE_VERSION = 3;
 const READABLE_PLANET_FILE_VERSIONS: readonly unknown[] = [1, 2, PLANET_FILE_VERSION];
 /** The longest planet name a file, a share code or the library keeps, in UTF-16 units. */
 export const PLANET_NAME_MAX = 24;
-
-
-interface SerializedLandmark { id: string; x: number; y: number; width: number; height: number; rotation?: Rotation }
-
-export interface SerializedTemplate {
-  id: string;
-  name: string;
-  width: number;
-  height: number;
-  /** RLE of one zone digit per cell, row-major. */
-  zones: string;
-  /** The template's landmarks, in profile order. */
-  landmarks?: SerializedLandmark[];
-  /** The anchor landmark alone, as templates stored it before they carried a landmark list; read, never written. */
-  plaza?: Omit<SerializedLandmark, 'id'> | null;
-  chunkGrid: { origin: MacroCoord; columns: number; rows: number };
-  /** The planet's terrain in the map cell text (`core/model/terrain-text.ts`), row-major; absent when it
-   *  has none. Written from version 3 on. */
-  cells?: string;
-  /** RLE of one elevation digit per cell, row-major, as version 2 stored the terrain; read, never written. */
-  terrain?: string;
-  /** RLE of one 0/1 digit per cell marking water, as version 2 stored it; read, never written. */
-  water?: string;
-}
 
 /** A planet name as every planet format stores it: a string of at most `PLANET_NAME_MAX` UTF-16
  *  units, never ending in half a surrogate pair. */

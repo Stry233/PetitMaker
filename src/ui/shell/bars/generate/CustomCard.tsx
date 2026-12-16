@@ -1,10 +1,10 @@
 /** The generate shelf's own card: a recipe number or a word typed into the picture's frame. */
 import { presence } from '../../../design/motion';
-import { ActionButton } from '../../../primitives/ActionButton';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import type { CSSProperties } from 'react';
 import { useT } from '../../../../i18n/context';
-import { LoadingDots } from '../../../primitives/LoadingDots';
+import { LoadingDots } from '../../../primitives/marks/LoadingDots';
 import { btnReset, cursors, radii } from '../../../design/styles';
 import { ACTIVE, MUTED_INK, PLATE, PLATE_INK } from '../../../design/tokens';
 import { LOADING_DOT, SHELF_SCALE } from '../../units';
@@ -18,7 +18,7 @@ import { INPUT_NO_ZOOM } from '../../../design/text-weight';
 import { PaintedText } from './PaintedText';
 import { useGhostField } from './use-ghost-field';
 import { isComposingKey } from '../../../../platform/input/text-entry';
-import { BOX, ChosenPlate, FIELD_PAD, GIANT_SIZE, Landing, LINE, NoteText, PICTURE, PICTURE_CORNER } from './CandidateCard';
+import { BOX, ChosenPlate, FIELD_PAD, GIANT_SIZE, Landing, LINE, NoteText, PICTURE, PICTURE_CORNER } from '../shelf/CandidateCard';
 /** The mark on the confirm pill: this frame draws no tick, and one glyph for one meaning is better
  *  than a word that does not fit a button this size in every language. */
 const CONFIRM_MARK = '\u2713';

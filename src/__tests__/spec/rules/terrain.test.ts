@@ -2,8 +2,9 @@
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { rect, TerrainType, world, type SpecWorld } from '../_world';
-import { build } from './_rules';
+import { build, placed, run } from './_rules';
 import type { MacroCoord } from '../../../core/model/types';
+import { trimRoadCommand, trimTerrainCommand } from '../../../core/model/command-build';
 
 const M = TerrainType.Mountain;
 
@@ -72,5 +73,31 @@ describe('mountain height and support', () => {
     expect(w.fingerprint()).toBe(before);
     build(w, [around(center, 1).filter((b) => b.x !== center.x || b.y !== center.y), M, 2]);
     expect(w.stroke([center], M, 5).ok).toBe(true);
+  });
+});
+
+describe('corner cuts', () => {
+  spec('V-CUT-01', 'refuses a cut that parts a block from the block beside it and takes the same cut on a block standing alone', () => {
+    const w = world();
+    const c = w.openGround(6, 3);
+    const alone = { x: c.x + 4, y: c.y + 1 };
+    build(w, [rect({ x: c.x, y: c.y + 1 }, 2, 1), M, 1], [[alone], M, 1]);
+    // Both corners of the east side cut away, on the west block of the pair and on the lone block.
+    const before = w.fingerprint();
+    expect(run(w, trimTerrainCommand(c.x, c.y + 1, ['square', 'tri-SW', 'square', 'tri-NW'])).refusedBy).toEqual(['V-CUT-01']);
+    expect(w.fingerprint()).toBe(before);
+    expect(run(w, trimTerrainCommand(alone.x, alone.y, ['square', 'tri-SW', 'square', 'tri-NW'])).ok).toBe(true);
+    // One of the two corners keeps half the shared edge.
+    expect(run(w, trimTerrainCommand(c.x, c.y + 1, ['square', 'tri-SW', 'square', 'square'])).ok).toBe(true);
+  });
+
+  spec('V-CUT-01', 'refuses a cut on a road joined on opposite sides and takes it on the road at the end of the row', () => {
+    const w = world();
+    const c = w.openGround(5, 3);
+    const roads = [0, 1, 2].map((i) => placed(w, 'path-blue-board', c.x + 1 + i, c.y + 1));
+    const before = w.fingerprint();
+    expect(run(w, trimRoadCommand(roads[1]!, c.x + 2, c.y + 1, ['fan', 'square', 'square', 'square'])).refusedBy).toEqual(['V-CUT-01']);
+    expect(w.fingerprint()).toBe(before);
+    expect(run(w, trimRoadCommand(roads[2]!, c.x + 3, c.y + 1, ['square', 'fan', 'square', 'fan'])).ok).toBe(true);
   });
 });

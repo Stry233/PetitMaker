@@ -5,7 +5,7 @@ import {
 import { validateCut } from '../../../../core/domain/edge-cut/cut-validator';
 import { type Corners, type PlacedObject } from '../../../../core/model/types';
 import { makeState } from '../../../_support/map-state';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 
 describe('classifyRoadKind', () => {
   it('classifies fan-bearing states as round', () => {

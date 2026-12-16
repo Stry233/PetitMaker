@@ -26,7 +26,7 @@ import { backOut } from '../../../../editor/back/back-out';
 import type { ViewMode } from '../../../../state/slices/prefs';
 import type { ScreenBox } from '../../../../tools/pointer/runtime';
 import { REGION_EDGE } from '../../../../view/shared/overlay/region-edge';
-import { blueprintSavable } from '../../../../state/tour-gates';
+import { blueprintSavable } from '../../../../state/onboarding/tour-gates';
 import { useEditorStore } from '../../../../state/store';
 import { arrangementFades } from '../../../design/motion';
 import { btnReset, cursors, shadows } from '../../../design/styles';
@@ -35,22 +35,22 @@ import { useLayoutShape } from '../../../design/input-mode';
 import { useUiPreviewPose } from '../../../design/preview';
 import { useViewportSize } from '../../../design/scale';
 import { visualRect } from '../../../design/visual-rect';
-import { useObservedSize } from '../../../primitives/use-observed-size';
-import { useVersioned } from '../../../primitives/use-versioned';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { FloatMenu } from '../../../primitives/FloatMenu';
-import { Switch } from '../../../primitives/Switch';
-import { helpTargetAttr } from '../../../session/help-targets';
+import { useObservedSize } from '../../../primitives/render/use-observed-size';
+import { useVersioned } from '../../../primitives/render/use-versioned';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { FloatMenu } from '../../../primitives/surface/FloatMenu';
+import { Switch } from '../../../primitives/controls/Switch';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { tourTargetAttr } from '../../../chrome/tour/steps';
 import { FIELD_CAPTION_GAP, fieldCaption, Label } from '../../../chrome/modals/export/ExportControls';
-import { ReviewedTextField, useReviewedText } from '../../../chrome/modals/export/review/ReviewedTextField';
-import { ChosenPlate, CardFace } from '../generate/CandidateCard';
+import { ReviewedTextField, useReviewedText } from '../../../chrome/modals/review/ReviewedTextField';
+import { ChosenPlate, CardFace } from '../shelf/CandidateCard';
 import { useFrameLayout } from '../../frame-layout';
 import { useMapLayer } from '../../map-layer';
 import { EDGE } from '../../units';
 import { useRunCommand } from '../../use-shell-commands';
 import { Action } from '../bar-atoms';
-import { PanelTone } from '../bar-panel';
+import { PanelTone } from '../upright/bar-panel';
 import { BLUEPRINT_CARD_ASPECT, CardLine } from './BlueprintCard';
 import { useBlueprintLibraryVersion } from './use-blueprint-shelf';
 
@@ -262,7 +262,7 @@ function Dock({ frame, pictured = false }: { frame: Rect; pictured?: boolean }) 
     </div>
   );
 
-  // The viewfinder fades in and out with the dock (`controls/ModeBar.tsx`), on the frame's map layer so
+  // The viewfinder fades in and out with the dock (`controls/modes/ModeBar.tsx`), on the frame's map layer so
   // the chrome stands over its dim, and placed in the layer, which clips the dim to the frame's box (off a docked assistant).
   const fades = arrangementFades('mode.bar.cover', reduced);
   const viewfinder = finder && !pictured && (

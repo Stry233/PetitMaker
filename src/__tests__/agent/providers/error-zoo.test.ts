@@ -11,7 +11,7 @@ import { stubFacts } from '../../_support/tool-facts';
 
 import { append, createLog, eventsOf, type SessionLog } from '../../../agent/core/log';
 import { classify, isRetryable } from '../../../agent/core/errors';
-import { MAX_TURN_ATTEMPTS } from '../../../agent/core/loop/retry';
+import { MAX_TURN_ATTEMPTS } from '../../../agent/core/loop/stream/retry';
 import { runJob, type ExecutedResult, type LoopDeps, type ToolExecutor } from '../../../agent/core/loop/loop';
 import { deriveView } from '../../../agent/core/view/project-view';
 import type { ErrorClass, StreamEvent } from '../../../agent/core/types';

@@ -13,14 +13,14 @@ import { CHUNK_LOAD_LIMIT, CHUNK_SIZE } from '../../../core/game/profile';
 import { GRASS_ZONE, isSeaZone, OFF_MAP_ZONE, SAND_ZONE } from '../../../core/game/zones';
 import { mapChunkOrigin } from '../../../core/grid/map-chunks';
 import { cellKey } from '../../../core/grid/rect';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import type { Corners, GridState, MacroCoord, Rotation } from '../../../core/model/types';
 import { getMapTemplate } from '../../../config/maps';
 import { createPlanetRegistry } from '../../../rules/index';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { createExecutor } from '../../../state/executor';
 import { placeItem } from '../editing/_editing';
-import { buildObjectOccupancy } from '../../../state/object-geometry';
+import { buildObjectOccupancy } from '../../../state/objects/object-geometry';
 import { candidateObject } from '../../../tools/objects';
 import { groundCommand } from '../../../tools/placement/ground-command';
 

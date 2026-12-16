@@ -2,7 +2,7 @@ import * as PIXI from 'pixi.js-legacy';
 import { TILE_SIZE } from '../../geometry/world';
 import { isMotionReduced } from '../../../../platform/channels/motion-state';
 import { CHUNK_GRID_STYLE, chunkStrokeCells, planetFrameRects } from '../../../shared/grid/reference-grid';
-import type { PlanetFrame } from '../../../../core/model/planet';
+import type { PlanetFrame } from '../../../../core/model/planet/planet';
 import type { OverlayHost } from './host';
 import { timedBeat } from '../../../shared/viewport/frame-loop';
 import { GHOST_LOSS } from '../../../shared/viewport/view-constants';

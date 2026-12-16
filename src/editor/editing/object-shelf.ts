@@ -3,13 +3,13 @@ import type { GridState, PlacedObject } from '../../core/model/types';
 import type { ShelfTabId } from '../../config/catalog/categories';
 import type { KernelEvents } from '../../core/commands/events';
 import type { MacroId } from '../../tools/macros';
-import { getCatalogItem } from '../../state/catalog';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import { useEditorStore } from '../../state/store';
 import { macroForShelfCategory } from '../../tools/macros';
 import { armedItemOf, armedMacroOf, armedPicksOf } from '../../state/editing/edit-mode';
-import { armsAlone } from '../../state/object-geometry';
-import { getObjectIndex } from '../../state/object-index';
-import { tabHolds, tabPatch } from '../../state/object-shelf-view';
+import { armsAlone } from '../../state/objects/object-geometry';
+import { getObjectIndex } from '../../state/objects/object-index';
+import { tabHolds, tabPatch } from '../../state/catalog/object-shelf-view';
 import type { Carry } from '../../view/interaction/pointer/carry';
 import { carryCard, type CardHold } from './card-carry';
 

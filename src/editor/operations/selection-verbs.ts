@@ -7,8 +7,8 @@
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import type { PlacedGroup } from '../../core/model/placed-group';
 import { turnRotation, type GridState, type PlacedObject, type Refusal } from '../../core/model/types';
-import { getCatalogItem } from '../../state/catalog';
-import { selectedObjectIds, singleSelection, type BlockRef } from '../../state/selection';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { selectedObjectIds, singleSelection, type BlockRef } from '../../state/selection/selection';
 import { copyGroup } from '../../tools/blueprint';
 import {
   copyArrangement, deleteGroup, rotateGroup, rotateObject,

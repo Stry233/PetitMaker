@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useObservedSize } from '../../primitives/use-observed-size';
-import { useWindowRoom, useWindowSettledWidth } from '../../primitives/ModalShell';
-import { useWindowCard } from '../../primitives/Window';
+import { useObservedSize } from '../../primitives/render/use-observed-size';
+import { useWindowRoom, useWindowSettledWidth } from '../../primitives/window/ModalShell';
+import { useWindowCard } from '../../primitives/window/Window';
 
 /** The narrowest body, in css px, that keeps two columns by default. A landscape window's cap leaves
  *  a padded card at least 94 % of 700 px less its 50 px frame (the fit never exceeds window / 700),
@@ -50,7 +50,7 @@ export function useWindowColumns(threshold = TWO_COLUMNS_FROM): readonly [1 | 2,
 }
 
 /** The same switch for a window that sizes its card to its own layout, read from the room the card
- *  may take (`ModalShell.tsx:useWindowRoom`) rather than from a body that would follow the choice.
+ *  may take (`primitives/window/ModalShell.tsx:useWindowRoom`) rather than from a body that would follow the choice.
  *  It reads the room only from inside the `ModalShell`; called above it, it finds none and keeps two. */
 export function useRoomColumns(threshold: number): 1 | 2 {
   const room = useWindowRoom() ?? 0;

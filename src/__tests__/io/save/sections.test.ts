@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { carrying, serializeWithSections, sectionSizeFormats, type ExportJsonOptions, type SectionKey } from '../../../io/save/sections';
-import { verifyIntegrity } from '../../../io/save/manifest';
+import { verifyIntegrity } from '../../../io/save/records/manifest';
 import { serialize } from '../../../io/save/json-codec';
 import { deserialize } from '../../_support/save-file';
 import { makeState, makeExecutor } from '../../_support/map-state';
 import { roundLoad } from '../../../core/model/load';
-import { catalogLoadValue } from '../../../state/catalog';
+import { catalogLoadValue } from '../../../state/catalog/catalog';
 import { SHOP_CURRENCIES } from '../../../config/catalog/shop-currencies';
 import { soldItem, soldSets, unpricedItem } from '../../_support/shop-items';
-import { placedLoad } from '../../../state/map-stats';
+import { placedLoad } from '../../../state/map/map-stats';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import { MAP_FILE_FORMAT, type PersistedCamera } from '../../../io/save/format';
 import { applyOptionalSections } from '../../../io/import/sections-restore';

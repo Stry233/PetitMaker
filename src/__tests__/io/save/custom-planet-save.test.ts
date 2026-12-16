@@ -2,14 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { buildSaveFile, serialize, decodeSave } from '../../../io/save/json-codec';
 import { parseSave } from '../../../io/save/parse';
 import { serializeTemplate } from '../../../io/save/planet-codec';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { inspectImportFile } from '../../../io/import/file';
 import { carrying, sectionSizeFormats } from '../../../io/save/sections';
 import { planetFixture, pondMask, landmarkAt, shapedPlanet } from '../../_support/planet';
 import { jsonFile } from '../../_support/json-file';
 import { getMapTemplate } from '../../../config/maps';
 import { TerrainType } from '../../../core/model/types';
-import { templateAnchor } from '../../../core/model/landmarks';
+import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { exportable } from '../../_support/exportable';
 
 describe('saves on a custom planet', () => {

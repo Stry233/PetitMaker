@@ -11,9 +11,9 @@ import { parseSave } from '../../../io/save/parse';
 import { encodeMapPayload, decodeMapPayload } from '../../../io/share/codec/payload';
 import { planetFixture, NO_PLAZA, shapedPlanet, worstCasePlanet } from '../../_support/planet';
 import { CellZone } from '../../../core/game/zones';
-import { planetTemplateId } from '../../../core/model/planet';
-import { createGridState } from '../../../core/model/template';
-import { deriveBoundary } from '../../../core/model/shore';
+import { planetTemplateId } from '../../../core/model/planet/planet';
+import { createGridState } from '../../../core/model/planet/template';
+import { deriveBoundary } from '../../../core/model/planet/shore';
 
 const KEY = 'petit-planet-custom-planets';
 

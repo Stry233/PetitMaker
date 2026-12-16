@@ -24,7 +24,8 @@ export class Presenter {
   constructor(private readonly container: HTMLElement, w: number, h: number, lite: boolean, budgetScale: number) {
     // A standard depth buffer: logarithmicDepthBuffer writes gl_FragDepth per fragment, collapsing
     // every MSAA sample of an edge pixel onto one depth, so small silhouettes flicker as the camera
-    // moves. near=0.5 already gives ~0.003-unit precision, well under the 0.02-unit road decal lift.
+    // moves. Its precision comes from the near plane, which each frame moves out as far as the view
+    // allows (`camera/depth-range.ts`), and faces in one plane have a fixed winner (`draw/depth-rank.ts`).
 
     // Antialiasing happens in the app's own multisampled target, never on the canvas: canvas MSAA
     // hands the resolve to the browser's present path, which on Chromium/ANGLE over nvidia OpenGL

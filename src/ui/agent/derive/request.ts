@@ -18,7 +18,9 @@ export type Request =
   /** No provider is connected; `under` is the job a removed key stopped or is stopping. */
   | { kind: 'connect'; under?: 'key-cleared' | 'key-clearing' }
   /** The oldest open question, how many wait behind it, and its place in the round it was asked in, where the round holds the rest. */
-  | { kind: 'question'; ask: AskRecord; following: number; round?: QuestionRound }
+  | { kind: 'question'; ask: AskRecord; following: number; round?: QuestionRound; outside?: true }
+  /** The job in hand waits for the next call of the agent outside the app that works it. */
+  | { kind: 'caller-wait'; job: JobView }
   /** The job is held where it stopped or at its turn allowance; `by` is what stopped it, where the user did not. */
   | { kind: 'held'; by?: JobStopCause; job: JobView }
   /** The job stands on an error, under the notice it reads as. */
@@ -28,10 +30,17 @@ export type Request =
   /** The newest job is settled and can still be rewound. */
   | { kind: 'finished'; job: JobView };
 
-export function requestOf({ view, layout, connected, storageDown, takeBack, recordOpen }: {
+/** How long a job waits for its outside agent's next call before the foot offers to end it, in ms: longer than
+ *  the pause between two calls of an agent at work, so the cell does not come and go with each. */
+export const CALLER_WAIT_OFFER_MS = 10_000;
+
+export function requestOf({ view, layout, connected, storageDown, takeBack, recordOpen, callerQuiet = null }: {
   view: PanelView;
   layout: SessionLayout;
+  /** A provider is connected, or an agent outside the app is. */
   connected: boolean;
+  /** How long the job in hand has waited for its outside agent's next call, in ms (`agent/panel.ts:callerQuiet`). */
+  callerQuiet?: number | null;
   /** The standing storage notice was put down. */
   storageDown: boolean;
   takeBack: TakeBackFacts;
@@ -46,7 +55,7 @@ export function requestOf({ view, layout, connected, storageDown, takeBack, reco
   if (gate) {
     const ask = view.current?.asks.find((a) => a.gateId === gate.gateId) ?? gate;
     const round = roundOf(view, ask);
-    return { kind: 'question', ask, following: view.gates!.length - 1, ...(round ? { round } : {}) };
+    return { kind: 'question', ask, following: view.gates!.length - 1, ...(round ? { round } : {}), ...(view.current?.outside !== undefined ? { outside: true as const } : {}) };
   }
   const { incident } = layout;
   const newest = view.jobs[view.jobs.length - 1];
@@ -56,6 +65,7 @@ export function requestOf({ view, layout, connected, storageDown, takeBack, reco
   const held = view.current ?? newest;
   if (view.held && view.held.why !== 'error' && held) return { kind: 'held', ...(view.held.by ? { by: view.held.by } : {}), job: held };
   if (view.phase === 'retrying' && view.retry) return { kind: 'retry', retry: view.retry };
+  if (view.current && callerQuiet !== null && callerQuiet >= CALLER_WAIT_OFFER_MS) return { kind: 'caller-wait', job: view.current };
   if (layout.storageCls && !storageDown) return { kind: 'notice', cls: layout.storageCls };
   if (!recordOpen && layout.settled && takeBackOffered(takeBackStanding(layout.settled, 'whole', takeBack))) return { kind: 'finished', job: layout.settled };
   return null;
@@ -95,7 +105,7 @@ export function requestCellKey(request: Request | null): string {
 export function requestKey(request: Request | null): string {
   if (request === null) return 'none';
   switch (request.kind) {
-    case 'past': case 'finished': case 'held': return `${request.kind}:${request.job.orderSeq}`;
+    case 'past': case 'finished': case 'held': case 'caller-wait': return `${request.kind}:${request.job.orderSeq}`;
     case 'connect': return `connect:${request.under ?? ''}`;
     case 'question': return `question:${request.ask.gateId}`;
     case 'error': return `error:${request.notice}`;

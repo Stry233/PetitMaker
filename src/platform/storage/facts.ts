@@ -4,4 +4,4 @@
 export {
   GRID_MODES, NEW_MAP_STARTS, QUALITIES_3D, TOUCH_UI_ZOOM_DEFAULT, TOUCH_WIDE_UI_ZOOM_DEFAULT, UI_ZOOM_DEFAULT, UI_ZOOM_DEFAULTS, UI_ZOOM_MAX, UI_ZOOM_MIN,
   resolveReducedMotion,
-} from './prefs';
+} from './setting-values';

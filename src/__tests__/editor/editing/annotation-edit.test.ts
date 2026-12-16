@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useEditorStore } from '../../../state/store';
 import { createDefaultRegistry } from '../../../rules/index';
 import { flipMeasures, measureEndDrag, mergeZones, nudgeMeasureEnd, removeNotes } from '../../../editor/editing/annotation-edit';
-import type { MeasureNote } from '../../../core/model/annotations';
+import type { MeasureNote } from '../../../core/model/annotation/annotations';
 import { makeTemplate } from '../../_support/map-state';
 import { resetStore } from '../../_support/store';
 

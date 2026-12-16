@@ -1,18 +1,17 @@
 /**
  * The live 3D scene, registered by `Editor3DCanvas` as `map2d/scene/renderer-registry.ts` holds the
  * 2D renderer, and its camera for the save round trip. A camera is reported only from a scene built
- * for the map shown (`state/map-stand-in.ts:shownMap`), since a leftover scene's pose belongs to no
+ * for the map shown (`state/map/map-stand-in.ts:shownMap`), since a leftover scene's pose belongs to no
  * map now showing. Setting a camera poses a matching live scene, or parks the angle
  * (`shared/viewport/parked-camera.ts`) for the next scene built for the current map.
  */
 import type { GridState } from '../../../core/model/types';
 import { useEditorStore } from '../../../state/store';
-import type { CameraAngle } from '../../../state/view-camera';
+import type { CameraAngle, SeenView } from '../../../state/display/view-camera';
 import type { ScreenBox } from '../../../tools/pointer/runtime';
-import type { SeenView } from '../camera/camera-pose';
 import type { MapRenderer3D } from './map-renderer';
 import { parkCamera } from '../../shared/viewport/parked-camera';
-import { shownMap } from '../../../state/map-stand-in';
+import { shownMap } from '../../../state/map/map-stand-in';
 
 let scene: MapRenderer3D | null = null;
 let builtFor: GridState | null = null;

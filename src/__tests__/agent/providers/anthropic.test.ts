@@ -1,8 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ProviderMessage } from '../../../agent/core/loop/project-messages';
 import type { StreamEvent } from '../../../agent/core/types';
-import type { AdapterRequest } from '../../../agent/core/adapter';
+import type { AdapterRequest, ProviderMessage } from '../../../agent/core/adapter';
 
 const { streamMock, ctorMock, listMock } = vi.hoisted(() => ({
   streamMock: vi.fn(),

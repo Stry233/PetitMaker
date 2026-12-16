@@ -1,15 +1,15 @@
 /* Edits of the finished notes: a scripted edit on the Notes history lane under the layer's own rules,
  * and the door into editing them. */
-import { HALVES, admitTagText, isEmptyNote, type CustomTag, type MapAnnotation, type MeasureNote, type NoteTag } from '../../core/model/annotations';
+import { HALVES, admitTagText, isEmptyNote, type CustomTag, type MapAnnotation, type MeasureNote, type NoteTag } from '../../core/model/annotation/annotations';
 import { resizeMeasurementOn } from '../../core/model/annotation/dimensions';
 import type { GridState, MacroCoord } from '../../core/model/types';
 import { SELECTABLE_ANNOTATION_TAGS } from '../../config/annotation-tags';
 import type { I18nKey } from '../../i18n/keys';
 import type { ModalId } from '../../state/slices/shell';
-import { notesOpenable } from '../../state/tour-gates';
+import { notesOpenable } from '../../state/onboarding/tour-gates';
 import { useEditorStore, type EditorStore } from '../../state/store';
-import { recordTextVerdict, textApproved } from '../../state/text-verdicts';
-import { editorCurves } from '../session/tool-wiring';
+import { recordTextVerdict, textApproved } from '../../state/text-check/text-verdicts';
+import { editorCurves } from '../live/curves';
 
 /** Arms annotate on the notes, showing them first if hidden; `close` names a window to close first.
  *  Does nothing while Notes cannot be opened (`notesOpenable`). */

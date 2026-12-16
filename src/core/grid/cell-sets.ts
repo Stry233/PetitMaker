@@ -31,6 +31,14 @@ export function centroid(cells: number[], width: number): MacroCoord {
   return { x: Math.round(sx / cells.length), y: Math.round(sy / cells.length) };
 }
 
+/** The mean point of a flat-index cell list on a `width`-wide grid, as it falls between cells: `centroid`
+ *  without the rounding. Callers guarantee a non-empty list. */
+export function meanPoint(cells: readonly number[], width: number): MacroCoord {
+  let sx = 0; let sy = 0;
+  for (const i of cells) { sx += i % width; sy += (i / width) | 0; }
+  return { x: sx / cells.length, y: sy / cells.length };
+}
+
 /** The cell of `cells` nearest to `p` (pulls a centroid that landed outside an irregular region in —
  *  the centroid of a ring-shaped region sits in the hole, which belongs to no region or to another). */
 export function nearestRegionCell(p: MacroCoord, cells: number[], width: number): MacroCoord {

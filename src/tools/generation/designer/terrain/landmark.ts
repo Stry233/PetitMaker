@@ -14,7 +14,7 @@ import type { DesignPlan, RegionPlan } from '../types';
 import { isSetPieceTheme } from '../themes';
 import { COURT_INK_MIN, COURT_PATTERNS, type CourtPattern, PHRASE_BANK, type Phrase, courtInk, inkOf, rasterizePhrase } from './landmark-glyphs';
 import { type PanelSearch, canHold, clipRect, findPanel, rectProfile } from './landmark-panels';
-import { summedArea } from '../summed-area';
+import { summedArea } from '../../../../core/grid/summed-area';
 
 // --- what a landmark is ----------------------------------------------------------------------------
 

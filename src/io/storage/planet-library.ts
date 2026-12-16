@@ -3,24 +3,25 @@
 // which is a content hash, so the same planet opened twice is one entry. An entry's name is its
 // template's display name: every template leaving the library carries it (the id hash excludes it).
 // A name that arrived with an adopted planet is unreviewed until `settlePlanetName` records the
-// text check's outcome; `state/planet-name-verdict.ts` says from the entries whether a name may be shown.
+// text check's outcome; `state/text-check/planet-name-verdict.ts` says from the entries whether a name may be shown.
 // An entry saved from the planet session keeps `rimSand`, the sand its rim hides, beside the template
 // and outside its id; an entry without it reads the rim's ground from the neighbouring sand.
 import { type GridState, type MapTemplate } from '../../core/model/types';
 import { isRimZone } from '../../core/game/zones';
-import { isCustomTemplate } from '../../core/model/planet';
+import { isCustomTemplate } from '../../core/model/planet/planet';
 import { jsonObject, jsonRecordOf, readStoredPref, writeJsonPref } from '../../platform/storage/prefs';
 import { decodeRecord, encodeRecord } from './record-codec';
-import { parseTemplate, serializeTemplate, type SerializedTemplate } from '../save/planet-codec';
-import { isInputRefusal } from '../save/import-error';
+import { parseTemplate, serializeTemplate } from '../save/planet-codec';
+import type { SerializedTemplate } from '../save/format';
+import { isInputRefusal } from '../save/admission/import-error';
 import { generateRecordId } from '../../core/model/object-id';
 import { createSignal } from '../../core/base/signal';
-import { onTextVerdicts, textVerdictsVersion } from '../../state/text-verdicts';
-import { planetEntryAmong } from '../../state/planet-name-verdict';
+import { onTextVerdicts, textVerdictsVersion } from '../../state/text-check/text-verdicts';
+import { planetEntryAmong } from '../../state/text-check/planet-name-verdict';
 
 export interface PlanetEntry {
   entryId: string; name: string; nameReviewed: boolean; template: MapTemplate; createdAt: number; updatedAt: number;
-  /** Row-major indices of the template's rim cells whose ground is sand (`core/model/shore.ts:rimSandOf`). */
+  /** Row-major indices of the template's rim cells whose ground is sand (`core/model/planet/shore.ts:rimSandOf`). */
   rimSand?: readonly number[];
 }
 
@@ -132,7 +133,7 @@ export function listPlanets(): PlanetEntry[] {
   return cached.entries;
 }
 
-/** The library entry that names a map's planet (`state/planet-name-verdict.ts:planetEntryAmong`). */
+/** The library entry that names a map's planet (`state/text-check/planet-name-verdict.ts:planetEntryAmong`). */
 export function planetEntryFor(template: MapTemplate): PlanetEntry | null {
   return planetEntryAmong(listPlanets(), template);
 }

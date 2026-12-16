@@ -2,7 +2,7 @@ import { AUTO_EDGE_CUTS, type AutoEdgeCut } from '../../../../state/editing/voca
 import { useT } from '../../../../i18n/context';
 import { INK } from '../../../design/tokens';
 import { EC_STATE_KEY, edgeCutGlyph } from './edge-cut-glyph';
-import { OptionPill, OPTION_GLYPH } from '../OptionPill';
+import { OptionPill, OPTION_GLYPH } from '../toolbar/OptionPill';
 
 export function AutoTrim({ value, disabled, onChange }: {
   value: AutoEdgeCut; disabled: boolean; onChange: (value: AutoEdgeCut) => void;

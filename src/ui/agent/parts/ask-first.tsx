@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import type { HelpPageId } from '../../../editor/help/page-schema';
 import { useT } from '../../../i18n/context';
-import { ControlConfirm } from '../../primitives/ControlConfirm';
+import { ControlConfirm } from '../../primitives/window/ControlConfirm';
 import { PANEL_CONFIRM_W } from '../panel-skin';
 
 /** What a control asks before it acts. */

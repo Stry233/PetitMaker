@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { CommandType, TerrainType, type PlaceObjectCommand } from '../../core/model/types';
-import { templateLandmarkObjects } from '../../core/model/landmarks';
-import { placementOverlapRule } from '../../rules/placement-overlap';
-import { baseSupportRule } from '../../rules/base-support';
+import { templateLandmarkObjects } from '../../core/model/planet/landmarks';
+import { placementOverlapRule } from '../../rules/placement/placement-overlap';
+import { baseSupportRule } from '../../rules/terrain/base-support';
 import { makeState, setTerrain, placeCmd, makeExecutor } from '../_support/map-state';
 import { serialize } from '../../io/save/json-codec';
 import { deserialize } from '../_support/save-file';

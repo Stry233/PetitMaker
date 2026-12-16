@@ -11,7 +11,7 @@ import { registerToolManager, setActiveView } from '../../../view/active-view';
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { useEditorStore } from '../../../state/store';
-import { ToolManager } from '../../../tools/pointer/runtime/tool-manager';
+import { ToolManager } from '../../../tools/pointer/manager/tool-manager';
 import { backOut } from '../../../editor/back/back-out';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { tourCards } from '../../../ui/chrome/tour/deck';
@@ -54,7 +54,7 @@ function dragDuringShowMe() {
     projection: { screenToPoint: (x: number, y: number) => ({ x: x / 10, y: y / 10 }),
       cellToScreen: (x: number, y: number) => ({ x: x * 10, y: y * 10, scale: 10 }) },
     overlay: { showGhost: vi.fn(), showGhostSpans: vi.fn(), clearGhost: vi.fn(), clearHover: vi.fn(), showHover: vi.fn(),
-      clearSelection: vi.fn(), showSelection: vi.fn(), flashCommit: vi.fn(), showPlacementGhost: vi.fn() },
+      setSelectionMarks: vi.fn(), flashCommit: vi.fn(), showPlacementGhost: vi.fn() },
     camera: { pan: vi.fn(), zoomBy: vi.fn() },
     ...headlessViewVerbs(),
   } as unknown as ActiveView;

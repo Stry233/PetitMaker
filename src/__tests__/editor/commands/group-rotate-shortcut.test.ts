@@ -10,7 +10,7 @@ import { useEditorStore } from '../../../state/store';
 import { CommandExecutor } from '../../../core/commands/command-executor';
 import { EventBus } from '../../../core/commands/event-bus';
 import { createDefaultRegistry } from '../../../rules/index';
-import { __setCatalogItem, getCatalogItem } from '../../../state/catalog';
+import { __setCatalogItem, getCatalogItem } from '../../../state/catalog/catalog';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import type { GridState, PlacedObject, ValidationError } from '../../../core/model/types';
 import type { EditorEvents } from '../../../state/editing/events';

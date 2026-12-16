@@ -6,18 +6,18 @@
 import { buildShareCode } from '../../io/share';
 import { moduleBaseFor } from '../../io/share/facts';
 import { createSignal } from '../../core/base/signal';
-import { RESOLUTION_WIDTHS } from '../../io/export/compose';
+import { RESOLUTION_WIDTHS } from '../../io/export/layout/compose';
 import { APP_VERSION } from '../../platform/build/build-info';
 import { CURRENT_VERSION } from '../../io/save/format';
 import { exportableState } from '../../io/export/exportable';
-import { hasCoatingConflict } from '../../rules/placement-overlap';
+import { hasCoatingConflict } from '../../rules/placement/placement-overlap';
 import type { GridState } from '../../core/model/types';
 import type { MapProvenanceSummary } from '../../core/provenance/types';
 import type { ExportOptions } from '../../io/export/types';
 import { useEditorStore } from '../../state/store';
-import { onTextVerdicts, textVerdictsVersion } from '../../state/text-verdicts';
+import { onTextVerdicts, textVerdictsVersion } from '../../state/text-check/text-verdicts';
 import { onPlanetLibraryChange } from '../../io/storage/planet-library';
-import { planetNaming, shownPlanetName } from '../session/planet-names';
+import { planetNaming, shownPlanetName } from '../planet/planet-names';
 
 export interface ShareCodeAsset {
   canvas: HTMLCanvasElement;

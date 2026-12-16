@@ -5,7 +5,7 @@
  */
 import { CommandType, type MacroCoord, type ValidationError } from '../../../core/model/types';
 import { getCell } from '../../../core/model/grid-model';
-import { roadLookup } from '../../../state/object-index';
+import { roadLookup } from '../../../state/objects/object-index';
 import type { Stroke } from '../../../core/commands/command-executor';
 import type { AutoEdgeCut } from '../../../state/editing/vocabulary';
 import { applyAutoEdgeCut, type EdgeCutCtx } from '../../trim/auto-edge-cut';

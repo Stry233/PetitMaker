@@ -5,7 +5,7 @@ import { EXAMPLE_BLUEPRINT_NAMES, EXAMPLE_FOLDERS, FOLDER_NAMES } from '../../..
 import { LOCALES, type Locale } from '../../../core/model/locale';
 import { translate, translateFor } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
-import { newestSaved } from '../../../state/blueprint-library-view';
+import { newestSaved } from '../../../state/blueprint/blueprint-library-view';
 import { editorBlueprintLibrary, inShownOrder } from './library';
 
 /** The app's own name of `r` in the interface language, its stored name where the app has none for it. */

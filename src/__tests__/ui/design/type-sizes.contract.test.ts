@@ -16,7 +16,7 @@ const SRC = resolve(__dirname, '../../..');
 const ROOTS = ['ui', 'lite'].map((dir) => resolve(SRC, dir));
 
 /** The table's exports a size may be taken through. */
-const TABLE: ReadonlySet<string> = new Set(['TEXT_ROLES', 'TYPE_SIZES', 'roleFont', 'roleSize', 'scaledRoleSize', 'mapMarkSize', 'INPUT_NO_ZOOM']);
+const TABLE: ReadonlySet<string> = new Set(['TEXT_ROLES', 'TYPE_SIZES', 'roleFont', 'roleSize', 'scaledRoleSize', 'INPUT_NO_ZOOM']);
 /** How many same-file bindings a size may pass through on its way from the table. */
 const HOPS = 3;
 /** A size of 0 as a stylesheet or a style string writes it. */

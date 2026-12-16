@@ -5,7 +5,7 @@
  */
 import { makeRng } from '../../core/base/rng';
 import type { Direction } from '../../core/grid/directions';
-import type { FurnishingPart } from '../../core/model/furnishing';
+import type { FurnishingPart } from '../../core/model/catalog/furnishing';
 import type { FurnishingTheme } from '../../config/catalog/furnishing';
 import { turnPlan, type SetPlan } from './compose';
 import { chooseSeries, pieceTiers } from './pick';

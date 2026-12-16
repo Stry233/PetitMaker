@@ -9,7 +9,8 @@
     "ru": "Круглый плетёный стол",
     "fr": "Table ronde en rotin",
     "th": "โต๊ะกลมหวาย",
-    "id": "Rattan Round Table"
+    "id": "Rattan Round Table",
+    "vi": "Bàn Tròn Mây Đan"
   },
   "icon": "furniture-rattan-round-table",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.77
+      "height": 0.9
     }
   ],
   "furnishing": {

@@ -78,6 +78,9 @@ export interface Command {
   /** Its invoke can take steps off the map's history though its target is not the map (ending a Show me returns the map
    *  to its mark): a caller that must never rewind the user's map is not offered it. */
   rewinds?: true;
+  /** Its invoke opens the map with a new, empty history though its target is not the map (moving the map to another
+   *  planet): nothing done on the map before it can be undone after it, the caller's own work included. */
+  discardsHistory?: true;
   args: readonly CommandArg[];
   /** The present value of what the command changes, where it has one. */
   current?(): CommandValue;

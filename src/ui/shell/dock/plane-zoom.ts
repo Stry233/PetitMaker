@@ -8,9 +8,9 @@ import { viewportSizeSnapshot } from '../../../platform/device/viewport-space';
 import { liveScaleNow, onLiveScale, type ScaleInputs } from '../../design/scale';
 import { font } from '../../design/styles';
 import { weightVars, roleSize } from '../../design/text-weight';
-import { useEffectEvent } from '../../primitives/use-effect-event';
-import { frameZoomAt } from '../panel-frame';
-import { dockAside, dockDepthNow, dockDrag, onDockDrag } from '../use-dock';
+import { useEffectEvent } from '../../primitives/render/use-effect-event';
+import { frameZoomAt } from './panel-frame';
+import { dockAside, dockDepthNow, dockDrag, onDockDrag } from './use-dock';
 
 /** A plane's zoom, type and weights as its render's style. */
 export function planeZoomStyle(zoom: number, windowH: number, dpr: number, dense: boolean): CSSProperties {

@@ -1,15 +1,15 @@
 /** A placed blueprint's group on the live map: in Blueprint mode the selection card names, turns,
- *  flips, moves and deletes a selected group whole (`state/placed-groups.ts`), a drag of it moves it and a
+ *  flips, moves and deletes a selected group whole (`state/selection/placed-groups.ts`), a drag of it moves it and a
  *  Ctrl+drag lays a copy, and a copy of it pastes as a placement of its blueprint. */
 import { rectContains } from '../../../core/grid/rect';
 import type { GridState, MacroCoord } from '../../../core/model/types';
 import { liveMembers, mapGroups, type PlacedGroup } from '../../../core/model/placed-group';
 import { translate } from '../../../i18n/context';
 import { blueprintSkipNotices, pasteNotices } from '../../../i18n/terms/copy-notices';
-import type { Arrangement } from '../../../state/clipboard';
-import { selectedGroup } from '../../../state/placed-groups';
+import type { Arrangement } from '../../../state/selection/clipboard';
+import { selectedGroup } from '../../../state/selection/placed-groups';
 import { useEditorStore, type EditorStore } from '../../../state/store';
-import { textApproved } from '../../../state/text-verdicts';
+import { textApproved } from '../../../state/text-check/text-verdicts';
 import {
   copyGroup, flippedPlacement, groupFlip, groupTurn, layGroupCopy, mapWithout, movedPlacement, pasteGroupAt, previewBlueprint, previewGroupAt,
   relayGroup, standingRecipe, takeBackGroup, turnedPlacement,
@@ -19,7 +19,7 @@ import type { PlacementDrag } from '../../../tools/pointer/blueprint';
 import type { GroupRotation, PasteAim } from '../../../tools/objects';
 import type { GhostBlock, GhostPrior } from '../../../tools/pointer/runtime';
 import { getActiveView } from '../../../view/active-view';
-import { currentEditor } from '../../session/context';
+import { currentEditor } from '../../live/context';
 import { recordOf } from './library';
 import { appNameOf } from './names';
 import { doorOf, followPlacement, say } from './placing';

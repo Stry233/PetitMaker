@@ -1,9 +1,10 @@
-import { EDGE_CONSECUTIVE, SOURCE_ASSUMED, SOURCE_LINES, type AxisPins, type EdgeList } from './path-solve';
+import type { AxisPins } from './axis-system';
+import { EDGE_CONSECUTIVE, SOURCE_ASSUMED, SOURCE_LINES, type EdgeList } from './edge-list';
 import { gaussianKernel } from '../../../core/base/fields';
 import { median, medianInPlace } from '../../../core/base/math';
 import { convolve, gaussianBlur, reflectIndex as reflect } from '../ground/raster';
-import { SCAN_PROFILE } from '../profile';
-import type { GreyImage } from '../types';
+import { SCAN_PROFILE } from '../model/profile';
+import type { GreyImage } from '../model/types';
 
 // The chunk lattice from the animated region load lines. A still run's temporal deviation shows
 // the lines as thin bright ridges on land and sea alike. Each run is reduced to two line profiles

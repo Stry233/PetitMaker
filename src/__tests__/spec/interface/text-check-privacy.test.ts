@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { spec } from '../../_support/spec';
 import { reviewText, type TextPart } from '../../../pipelines/moderation';
 import { reviewCustomTags } from '../../../editor/review/background';
-import { textVerdict } from '../../../state/text-verdicts';
+import { textVerdict } from '../../../state/text-check/text-verdicts';
 import { useEditorStore } from '../../../state/store';
 import { makeState } from '../../_support/map-state';
 

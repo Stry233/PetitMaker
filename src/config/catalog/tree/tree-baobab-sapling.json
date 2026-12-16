@@ -9,6 +9,7 @@
     "ru": "Росток баобаба",
     "th": "ต้นกล้าต้นเบาบับ",
     "id": "Baobab Sapling",
+    "vi": "Cây Baobab Non",
     "fr": "Pousse de baobab"
   },
   "icon": "tree-baobab-sapling",
@@ -24,6 +25,14 @@
     },
     {
       "type": "growsOnPlantable"
+    },
+    {
+      "type": "exclusionRadius",
+      "radius": 1,
+      "from": [
+        "home",
+        "amenity"
+      ]
     }
   ],
   "plant": {

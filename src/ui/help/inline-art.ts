@@ -4,8 +4,8 @@
  * control's art redraws the help; icons with no richer owner fall through to the icon glob.
  */
 import { ASSISTANT_BLOCK, GLYPHS, MODES, TOP_RIGHT, type Glyph } from '../shell/frame';
-import { TOOL_CELLS } from '../shell/bars/terrain-cells';
-import { SMART } from '../shell/bars/smart-menu';
+import { TOOL_CELLS } from '../shell/bars/toolbar/tool-cells';
+import { SMART } from '../shell/bars/toolbar/smart-menu';
 import { iconUrl } from '../../assets/icon-urls';
 
 export type InlineArt =

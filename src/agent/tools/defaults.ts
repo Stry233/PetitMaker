@@ -1,5 +1,5 @@
 /** Values a tool uses for an omitted argument. Handlers, schema text and approval descriptions read them here. */
-import { getRoadMaterials } from '../../state/catalog';
+import { getPavingMaterials } from '../../state/catalog/catalog';
 
 export const TOOL_DEFAULTS = {
   terraceBaseRadius: 5,
@@ -23,15 +23,18 @@ export const TOOL_LIMITS = {
   placeSide: 56,
   /** The longest side of a district, which a lead of its own plans and divides into places. */
   districtSide: 72,
-  /** The helpers and district leads one job may brief; the rest of its area it builds itself. */
-  helpersPerJob: 4,
+  /** The helpers and district leads of one job that work at the same time; a job briefs more in rounds, each once the last has returned. */
+  helpersAtOnce: 4,
+  /** The helpers and district leads one job may brief over all its rounds; the rest of its area it builds itself. */
+  helpersPerJob: 12,
 } as const;
 
 /** The `{token}`s a skill body may name, filled from `TOOL_LIMITS` when the skill loads. */
 export const SKILL_TOKENS: Readonly<Record<string, string>> = {
   paintCells: String(TOOL_LIMITS.paintCells),
   districtSide: String(TOOL_LIMITS.districtSide),
+  helpersAtOnce: String(TOOL_LIMITS.helpersAtOnce),
 };
 
 /** The catalog's first road, the surface the tile brush arms by default. */
-export const defaultRoadId = (): string => getRoadMaterials()[0]!.id;
+export const defaultRoadId = (): string => getPavingMaterials()[0]!.id;

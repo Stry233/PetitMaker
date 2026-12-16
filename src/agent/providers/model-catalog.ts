@@ -170,6 +170,26 @@ export function catalogPriors(provider: ProviderId, id: string, endpoint?: strin
   return others.flatMap((other) => find(other, full) ?? (name === undefined ? undefined : find(other, name)) ?? []);
 }
 
+/** A catalogue name as a menu shows it: without a trailing `(latest)`, a snapshot date after the name
+ *  without brackets, and never a raw id with a path. */
+function shownName(name: string | undefined): string | undefined {
+  const clean = name?.replace(/\s*\(latest\)\s*$/i, '').replace(/\s*\((\d{4}-\d{2}-\d{2})\)\s*$/, ' $1').replace(/\s+/g, ' ').trim();
+  return clean && !clean.includes('/') ? clean : undefined;
+}
+
+/**
+ * The catalogue's own name for `id` on this connection. A custom endpoint's list rarely names its
+ * models, so there the maker's entry for that id answers first, then the rest of the catalogue's.
+ */
+export function catalogModelName(provider: ProviderId, id: string, endpoint?: string): string | undefined {
+  const own = shownName(modelCapabilities(provider, id, endpoint)?.name);
+  if (own || provider !== 'custom') return own;
+  const maker = PROVIDER_IDS.find((other) => QUIRKS[other].ownModels?.test(id));
+  const candidates = [maker && modelCapabilities(maker, id)?.name, ...catalogPriors(provider, id, endpoint).map((c) => c.name)];
+  for (const name of candidates) { const shown = shownName(name || undefined); if (shown) return shown; }
+  return undefined;
+}
+
 function unrelated(id: string): boolean {
   return /(?:^|[-/])(?:embedding|embeddings|rerank|tts|whisper|dall-e|sora|veo|lyria)(?:[-/]|$)|realtime|transcrib|(?:^|-)audio(?:-|$)|(?:^|-)image(?:-|$)|^gpt-.*-instruct$/.test(id)
     && !/^qwen.*instruct$/.test(id);

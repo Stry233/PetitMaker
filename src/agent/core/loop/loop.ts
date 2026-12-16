@@ -2,22 +2,21 @@
  * The resumable turn loop. Durable state comes from the event log; only the currently streaming
  * turn has transient state. Gates, pending calls, counters, checkpoints and plans survive reloads.
  */
-import type { Adapter, AdapterRequest } from '../adapter';
-import { compact, needsCompaction, COMPACTION_RESERVE } from './compaction';
-import type { Oversight } from './gates';
-import { attemptedWrite, consecutiveLengthStops, hasDeliveredOffMap, hasLandedWrite, hasRecentVerification, landedWriteCount, planProgress, sketchedWithoutPlan, turnCount, REVIEW_MIN_TURNS_LEFT, REVIEW_MIN_WRITES } from './governor';
+import type { Adapter, AdapterRequest, ProviderMessage } from '../adapter';
+import { compact, needsCompaction, COMPACTION_RESERVE } from './request/compaction';
+import { attemptedWrite, consecutiveLengthStops, hasDeliveredOffMap, hasLandedWrite, hasRecentVerification, landedWriteCount, planProgress, sketchedWithoutPlan, turnCount, REVIEW_MIN_TURNS_LEFT, REVIEW_MIN_WRITES } from './job/governor';
 import {
   budgetWarning, capMessage, contextOverflow, deliveryNudge, emptyTurnNudge, lengthStopNudge, lengthStreakOverflow,
   reasoningOnlyNudge, reviewNudge, unfinishedPlanNudge, unfiledSketchNudge, NUDGE_RETRIES,
-} from './nudges';
+} from './request/nudges';
 import { append, eventsOf, type SessionLog } from '../log';
-import { noteSentRequest, projectRequest } from './project-messages';
+import { noteSentRequest, projectRequest } from './request/project-messages';
 import { PROTOCOL } from '../protocol';
-import { deliverScreenedSteers, deliverSteers } from './steering';
-import { estimateTokens, type AdmitNested, type FailedOn, type JobOutcome, type Part, type SessionEvent, type ToolResultDetail, type TurnError } from '../types';
+import { deliverScreenedSteers, deliverSteers } from './input/steering';
+import { estimateTokens, type AdmitNested, type FailedOn, type JobOutcome, type Part, type SessionEvent, type ToolResultDetail, type TurnError, type Oversight } from '../types';
 import { writesMap, type ToolFacts } from '../tool-facts';
 import { endJob, fileIncident, isToolPart, processCalls, realSleep, resumeLeftoverCalls, stopJob, syncStageCheckpoints } from './calls';
-import { countAssistantTurns, cutOffThought, deriveBadCallIds, jobEvents, pacingWaitMs, silentTurnState } from './job-reads';
+import { countAssistantTurns, cutOffThought, deriveBadCallIds, jobEvents, pacingWaitMs, silentTurnState } from './job/job-reads';
 import { runAdapterTurn } from './turn';
 
 export interface ExecutedResult {
@@ -47,14 +46,27 @@ export interface LoopDeps {
   /** Local content check of the user's text: the order before the first turn, then each queued note
    *  and typed gate answer before a model reads it. A returned line refuses the text; null allows it,
    *  including when the check is unavailable. */
-  screen?: (text: string) => Promise<string | null>;
+  screen?: (text: string, kind: ScreenedText) => Promise<string | null>;
   onLive?: (parts: readonly Part[] | null) => void;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>; // injected for fake-timer tests
   /** The model's context window in tokens (`ModelCapabilities.context`); DEFAULT_CONTEXT_TOKENS when unknown. */
   contextWindow?: number;
   /** The connection the job runs on, kept with each incident it stops on. */
   failedOn?: FailedOn;
+  /** What every request of a forked job opens with: its lead's conversation up to the turn that briefed it, as the
+   *  lead's own next request replays it. Held here and never in the job's log, which keeps only its own events. */
+  inherited?: readonly ProviderMessage[];
+  /** Tools the request lists, so that it opens as the lead's does, which this job may not use: the loop leaves each to
+   *  the executor, which refuses it in words. */
+  withheld?: ReadonlySet<string>;
+  /** False where no model sits at the job for the loop to address: a caller outside the app, which reads the answers
+   *  to its calls and nothing else. The loop writes such a seat no words of its own, so a turn without a call ends its
+   *  job as it stands, and it bounds no silence of the stream, which is the caller's own pace. */
+  addressed?: false;
 }
+
+/** What a screened text is: the order the job opens on, or words sent while it runs (a note or a typed answer). */
+export type ScreenedText = 'order' | 'note';
 
 /** Closing emphasis and quotation marks do not change a question's ending. */
 const QUESTION_END = /[?\uFF1F][\s*_~`"'”’\u300D\u300F\uFF09)\]]*$/;
@@ -68,7 +80,7 @@ const QUESTION_END = /[?\uFF1F][\s*_~`"'”’\u300D\u300F\uFF09)\]]*$/;
 async function screenNotes(log: SessionLog, deps: LoopDeps, checked: Set<string>): Promise<number> {
   const screen = deps.screen;
   if (!screen) return deliverSteers(log);
-  const delivered = await deliverScreenedSteers(log, screen, deps.signal);
+  const delivered = await deliverScreenedSteers(log, (text) => screen(text, 'note'), deps.signal);
   const job = jobEvents(log);
   const refused = new Set(job.flatMap((r) => (r.kind === 'noteRefused' && r.gateId !== undefined ? [r.gateId] : [])));
   // The answer to a question the job put is checked where the question is settled (`calls.ts`).
@@ -78,25 +90,32 @@ async function screenNotes(log: SessionLog, deps: LoopDeps, checked: Set<string>
     if (e.kind !== 'gateAnswered' || e.answer !== 'words' || e.words === undefined || checked.has(e.gateId) || put.has(e.gateId)) continue;
     checked.add(e.gateId);
     if (refused.has(e.gateId)) continue;
-    const reply = await screen(e.words);
+    const reply = await screen(e.words, 'note');
     if (reply !== null && !deps.signal.aborted) append(log, { kind: 'noteRefused', gateId: e.gateId, reply });
   }
   return delivered;
 }
 
 /** The context window a job assumes when its model reports none. */
-const DEFAULT_CONTEXT_TOKENS = 128_000;
+export const DEFAULT_CONTEXT_TOKENS = 128_000;
 /** How much of a cut-off turn's end the retry sees: its last decisions, about a thousand tokens. */
 const CUT_THOUGHT_CHARS = 2_000;
 
+/** The messages a job's next request replays, by the one set of options the loop projects with: what a fork of the
+ *  job inherits is read here too, so it opens exactly as the job's own next request does. */
+export function requestWindow(log: SessionLog, deps: Pick<LoopDeps, 'contextWindow' | 'maxTurns'>): { messages: ProviderMessage[]; total: number } {
+  const budgetTokens = (deps.contextWindow ?? DEFAULT_CONTEXT_TOKENS) - COMPACTION_RESERVE;
+  return projectRequest(log, { budgetTokens, estimate: estimateTokens, maxTurns: turnCount(log, deps.maxTurns).allowance });
+}
+
 /** Runs the log's job until it ends, or until a stop holds it (`'paused'`). */
 export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcome | 'paused'> {
-  const maxTurns = turnCount(log, deps.maxTurns).allowance;
   const contextWindow = deps.contextWindow ?? DEFAULT_CONTEXT_TOKENS;
   const estimate = estimateTokens;
   const budgetTokens = contextWindow - COMPACTION_RESERVE;
   const sleep = deps.sleep ?? realSleep;
-  const toolNames = new Set(deps.tools.map((t) => t.name));
+  const toolNames = new Set(deps.tools.map((t) => t.name).filter((name) => !deps.withheld?.has(name)));
+  const inherited = deps.inherited ?? [];
   // Delivery and review nudges apply only when the advertised tool set can write.
   const canWrite = deps.tools.some((t) => writesMap(deps.executor.facts, t.name));
 
@@ -107,7 +126,7 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
 
   if (deps.screen && countAssistantTurns(log) === 0) {
     const order = [...eventsOf(log)].reverse().find((e): e is Extract<SessionEvent, { kind: 'order' }> => e.kind === 'order');
-    const refusal = order ? await deps.screen(order.text) : null;
+    const refusal = order ? await deps.screen(order.text, 'order') : null;
     if (deps.signal.aborted) return abort();
     if (refusal) {
       append(log, { kind: 'assistant', parts: [{ kind: 'text', text: refusal, done: true }], stop: 'stop', local: true });
@@ -124,12 +143,12 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
     syncStageCheckpoints(log, deps);
 
     // One projection serves the compaction check and the request, until the log changes under it.
-    let window = projectRequest(log, { budgetTokens, estimate, maxTurns });
+    let window = requestWindow(log, deps);
     let projectedAt = eventsOf(log).length;
     if (needsCompaction(window.total, contextWindow)) {
       const ok = await compact(log, { adapter: deps.adapter, model: deps.model, budgetTokens, signal: deps.signal, estimate });
       if (deps.signal.aborted) return abort();
-      window = projectRequest(log, { budgetTokens, estimate, maxTurns });
+      window = requestWindow(log, deps);
       projectedAt = eventsOf(log).length;
       if (!ok && needsCompaction(window.total, contextWindow)) {
         fileIncident(log, deps, { cls: 'overflow', detail: contextOverflow() });
@@ -161,14 +180,15 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
 
     const buildRequest = (): AdapterRequest => {
       if (eventsOf(log).length !== projectedAt) {
-        window = projectRequest(log, { budgetTokens, estimate, maxTurns });
+        window = requestWindow(log, deps);
         projectedAt = eventsOf(log).length;
       }
       noteSentRequest(log, window.messages);
+      const own = appendSystemNote === undefined ? window.messages : [...window.messages, { role: 'user' as const, text: appendSystemNote }];
       return {
         system: deps.system,
         // The loop's note goes after the budget's trim, so it always reaches the request.
-        messages: appendSystemNote === undefined ? window.messages : [...window.messages, { role: 'user', text: appendSystemNote }],
+        messages: inherited.length > 0 ? [...inherited, ...own] : own,
         tools: deps.tools, model: deps.model, sameModel: deps.sameModel,
         capabilities: deps.capabilities, thinking: deps.thinking,
       };
@@ -254,6 +274,8 @@ export async function runJob(log: SessionLog, deps: LoopDeps): Promise<JobOutcom
 
     const toolParts = turnOutcome.parts.filter(isToolPart);
     if (toolParts.length === 0) {
+      // A seat the loop does not address has no reader for a nudge or a note: its turn without a call is its end.
+      if (deps.addressed === false) { settle('done'); return 'done'; }
       if (finalText.length > 0) {
         if (await noteArrived() || answerClose()) continue;
         settle('done');

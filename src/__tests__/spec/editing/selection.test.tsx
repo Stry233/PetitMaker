@@ -13,32 +13,34 @@ import { heldCell, placeItem, plateau } from './_editing';
 import { usePointerInteraction } from '../../../view/interaction/use-pointer-interaction';
 import { registerToolManager, setActiveView } from '../../../view/active-view';
 import { __resetCursorController } from '../../../view/interaction/cursor-controller';
-import { ToolManager, type ActiveView, type ToolOverlay } from '../../../tools/pointer/runtime';
+import type { ActiveView, ToolOverlay } from '../../../tools/pointer/runtime';
+import { ToolManager } from '../../../tools/pointer/manager';
 import { GESTURE_TIMING } from '../../../platform/input/gesture-timing';
 import { holdPresses, onHoldPressChange } from '../../../view/interaction/pointer/gesture-channel';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
 import { useEditorStore } from '../../../state/store';
-import { getCatalogItem } from '../../../state/catalog';
-import { holdEditInFlight } from '../../../state/edits-in-flight';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { holdEditInFlight } from '../../../state/session/edits-in-flight';
 import { activeToolOf, armedItemOf, armedPicksOf } from '../../../state/editing/edit-mode';
 import { toggleArmedItem, toggleItemPick } from '../../../editor/editing/object-shelf';
 import { toggleAgentRegion } from '../../../editor/editing/region-brush';
 import { __setBlueprintLibrary, armBlueprint, saveBlueprint } from '../../../editor/editing/blueprint';
 import { createBlueprintLibrary, memoryBlueprintBackend } from '../../../io/storage/blueprint-library';
-import { selectedObjectIds } from '../../../state/selection';
+import { selectedObjectIds } from '../../../state/selection/selection';
+import type { SelectionMarks } from '../../../state/selection/selection-marks';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { armedEditMode, resetStore, setStoreState } from '../../_support/store';
 import { headlessViewVerbs } from '../../_support/tool-manager';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
 import { ProvSource } from '../../../core/provenance/types';
-import { watchVisitorEngaged } from '../../../editor/session/restore';
+import { watchVisitorEngaged } from '../../../editor/opening/restore';
 import { measureJsonSections } from '../../../editor/export/json-export';
-import { readTourWatch } from '../../../ui/session/tour-watch';
+import { readTourWatch } from '../../../ui/session/readings/tour-watch';
 import { executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 import { installSelectionViewSync } from '../../../view/shared/overlay/selection-view-sync';
-import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
-import { DragSize } from '../../../ui/chrome/floating/DragSize';
+import { SelectionCard } from '../../../ui/chrome/on-map/selection/SelectionCard';
+import { DragSize } from '../../../ui/chrome/on-map/pointer/DragSize';
 import { I18nProvider, localizedName, translateFor } from '../../../i18n/context';
 
 const TREE = 'tree-apple';
@@ -128,12 +130,12 @@ describe('selecting objects', () => {
   });
 
   spec('EDIT-25', 'a click on open ground clears the marks of every selected object, leaving only the picked cell marked', () => {
-    // A view's marks as the overlay contract defines them: a clear drops all, each show adds one.
-    const marks: string[] = [];
+    // A view's marks as the overlay contract defines them: each set replaces what stood.
+    let marks: string[] = [];
     const recording = new Proxy({
-      clearSelection: () => { marks.length = 0; },
-      showObjectSelection: (id: string, append = false) => { if (!append) marks.length = 0; marks.push(`object ${id}`); },
-      showSelection: (r: { x: number; y: number }) => { marks.push(`cell ${r.x},${r.y}`); },
+      setSelectionMarks: (set: SelectionMarks) => {
+        marks = set.marks.map((mark) => (mark.kind === 'object' ? `object ${mark.id}` : `cell ${mark.rect.x},${mark.rect.y}`));
+      },
     } as unknown as ToolOverlay, { get: (t, k) => (t as unknown as Record<string | symbol, unknown>)[k] ?? noop });
     setActiveView({ ...view, overlay: recording } as ActiveView);
     const stop = installSelectionViewSync();

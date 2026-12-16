@@ -34,24 +34,24 @@ import { takeBackJob } from '../../../agent/panel/verbs';
 
 import { createScriptedAdapter, type ScriptedTurn } from '../../_support/agent/scripted-adapter';
 import { append, createLog, eventsOf } from '../../../agent/core/log';
-import { answerGate, pendingGate } from '../../../agent/core/loop/gates';
-import { MAX_TURNS_DEFAULT } from '../../../agent/core/loop/governor';
-import { emptyTurnNudge, reasoningOnlyNudge } from '../../../agent/core/loop/nudges';
+import { answerGate, pendingGate } from '../../../agent/core/loop/input/gates';
+import { MAX_TURNS_DEFAULT } from '../../../agent/core/loop/job/governor';
+import { emptyTurnNudge, reasoningOnlyNudge } from '../../../agent/core/loop/request/nudges';
 import { deriveView } from '../../../agent/core/view/project-view';
-import { deriveMessages } from '../../../agent/core/loop/project-messages';
+import { deriveMessages } from '../../../agent/core/loop/request/project-messages';
 import { deserializeLog, serializeLog } from '../../../agent/session/log-codec';
 import type { Part, StreamEvent } from '../../../agent/core/types';
 import type { Adapter } from '../../../agent/core/adapter';
 import { buildMapContext, executeToolCall, type AgentToolDeps } from '../../../agent/tools';
 import { helperViews, panelView, useAgentSession } from '../../../agent/session/session-store';
 import { helperOf, stallReading } from '../../../agent/panel';
-import { SUBAGENT_MAX_TURNS } from '../../../agent/core/loop/governor';
+import { SUBAGENT_MAX_TURNS } from '../../../agent/core/loop/job/governor';
 import { __resetModelCatalog } from '../../../agent/providers/model-catalog';
 import { createRunner, type RunnerConfig } from '../../../agent/exec/runner';
 import { agentSessionPort, type SessionPort } from '../../../agent/exec/session-port';
 import type { Scripted } from '../../_support/agent/scripted-connect';
 import { translateFor } from '../../../i18n/context';
-import { composerRoute } from '../../../agent/core/loop/composer-routing';
+import { composerRoute } from '../../../agent/core/loop/input/composer-routing';
 import { draws, reader, runs, steps } from '../../_support/property';
 
 vi.mock('../../../agent/providers/connect', async (real) => (await import('../../_support/agent/scripted-connect')).scriptedConnect(await real()));
@@ -61,7 +61,7 @@ type TestConfig = RunnerConfig & Scripted;
 
 const screening = vi.hoisted(() => ({ refuse: new Set<string>(), signals: [] as AbortSignal[], texts: [] as string[], unavailable: false }));
 // The runner asks the export text check before a provider sees an order; here the check is a lookup.
-vi.mock('../../../pipelines/moderation/text/reviewer', async (importOriginal) => ({
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (importOriginal) => ({
   ...await importOriginal<object>(),
   ReviewWorkerLease: class { dispose() {} },
   reviewText: async (parts: { text: string }[], signal: AbortSignal) => {
@@ -140,14 +140,52 @@ describe('exec/runner', () => {
     screening.refuse.clear();
     const events = eventsOf(useAgentSession.getState().log);
     expect(events.map((e) => e.kind)).toEqual(['order', 'assistant', 'jobEnd']);
+    const refusal = translateFor('zh', 'agent.refusal.order_quoted', { quotes: translateFor('zh', 'agent.refusal.quote', { text: 'draw the forbidden thing' }) });
     const reply = events[1] as Extract<typeof events[number], { kind: 'assistant' }>;
-    expect(reply.parts).toEqual([{ kind: 'text', text: translateFor('zh', 'agent.refusal.content'), done: true }]);
+    expect(reply.parts).toEqual([{ kind: 'text', text: refusal, done: true }]);
     expect((events[2] as Extract<typeof events[number], { kind: 'jobEnd' }>).outcome).toBe('done');
     expect(runner.active()).toBe(false);
     expect(turns.length).toBe(1);
     expect(deriveView(useAgentSession.getState().log).phase).not.toBe('running');
     expect(deriveView(useAgentSession.getState().log).jobs.at(-1), 'the job closes on the local reply, so the panel shows it')
-      .toMatchObject({ outcome: 'done', kind: 'answer', summary: translateFor('zh', 'agent.refusal.content') });
+      .toMatchObject({ outcome: 'done', kind: 'answer', summary: refusal });
+  });
+
+  describe('naming what the check refused in an order', () => {
+    const quoted = (...texts: string[]): string => translateFor('en', 'agent.refusal.order_quoted', {
+      quotes: texts.map((text) => translateFor('en', 'agent.refusal.quote', { text })).join('\n\n'),
+    });
+    const refusedOrder = async (order: string): Promise<string | undefined> => {
+      const runner = createRunner(makeCfg({ scripted: createScriptedAdapter([textTurn('should never stream')]) }));
+      runner.send(order);
+      for (let i = 0; i < 20 && runner.active(); i++) await flush();
+      return deriveView(useAgentSession.getState().log).jobs.at(-1)?.summary;
+    };
+    afterEach(() => screening.refuse.clear());
+
+    it('[ASST-18] quotes each sentence the check refuses and puts the order back in the field', async () => {
+      screening.refuse.add('forbidden thing');
+      const order = 'Lay a pond by the plaza. Then draw the forbidden thing! Add two lamps.\nAnd one more forbidden thing';
+      expect(await refusedOrder(order)).toBe(quoted('Then draw the forbidden thing!', 'And one more forbidden thing'));
+      expect(useAgentSession.getState().returnedNotes).toBe(order);
+    });
+
+    it('[ASST-18] quotes Chinese sentences, which end on full-width marks with no space after', async () => {
+      screening.refuse.add('禁止的东西');
+      expect(await refusedOrder('在广场旁边挖一个池塘。然后画禁止的东西。最后放两盏路灯。')).toBe(quoted('然后画禁止的东西。'));
+    });
+
+    it('[ASST-18] quotes two neighbouring sentences together when the check refuses only the pair', async () => {
+      screening.refuse.add('plaza. Then');
+      expect(await refusedOrder('Lay a pond by the plaza. Then draw a well. Add two lamps.')).toBe(quoted('Lay a pond by the plaza. Then draw a well.'));
+    });
+
+    it('[ASST-18] says the order is back in the field when no sentence or pair alone is refused', async () => {
+      screening.refuse.add('plaza. Then draw a well. Add');
+      const order = 'Lay a pond by the plaza. Then draw a well. Add two lamps.';
+      expect(await refusedOrder(order)).toBe(translateFor('en', 'agent.refusal.order'));
+      expect(useAgentSession.getState().returnedNotes).toBe(order);
+    });
   });
 
   it('screens an order on an engine with no AbortSignal.timeout, under a signal that can still abort', async () => {
@@ -171,7 +209,7 @@ describe('exec/runner', () => {
   });
 
   describe('screening the user\'s words', () => {
-    const REFUSAL = translateFor('en', 'agent.refusal.content');
+    const REFUSAL = translateFor('en', 'agent.refusal.order_quoted', { quotes: translateFor('en', 'agent.refusal.quote', { text: 'draw the forbidden thing' }) });
     const sent = (adapter: { requests: unknown[] }) => JSON.stringify(adapter.requests);
     afterEach(() => {
       screening.refuse.clear();
@@ -186,7 +224,8 @@ describe('exec/runner', () => {
       const adapter = createScriptedAdapter([textTurn('should never stream')]);
       const runner = createRunner(makeCfg({ scripted: adapter }));
       runner.send(order);
-      await flush();
+      // The refused order is then searched sentence by sentence, one check after another.
+      for (let i = 0; i < 20 && runner.active(); i++) await flush();
       expect(screening.texts.length).toBeGreaterThan(1);
       expect(eventsOf(useAgentSession.getState().log).map((e) => e.kind)).toEqual(['order', 'assistant', 'jobEnd']);
       expect(adapter.requests).toHaveLength(0);
@@ -243,7 +282,7 @@ describe('exec/runner', () => {
       expect(view.phase).toBe('idle');
       expect(view.queuedSteers).toEqual([]);
       const job = view.jobs[view.jobs.length - 1]!;
-      expect(job.refusals).toEqual([REFUSAL]);
+      expect(job.refusals).toEqual([translateFor('en', 'agent.refusal.note_quoted', { quotes: translateFor('en', 'agent.refusal.quote', { text: 'add the forbidden note' }) })]);
       expect(job.steerNotes).toEqual(['and a bridge']);
       expect(job.outcome).toBe('done');
     });
@@ -284,7 +323,7 @@ describe('exec/runner', () => {
       expect(job.asks[0]).toMatchObject({ verdict: 'declined' });
       expect(job.asks[0]!.words).toBeUndefined();
       expect(job.ops.find((op) => op.callId === 'c1')?.status).toBe('skipped');
-      expect(job.refusals).toEqual([REFUSAL]);
+      expect(job.refusals).toEqual([translateFor('en', 'agent.refusal.note_quoted', { quotes: translateFor('en', 'agent.refusal.quote', { text: 'the forbidden answer' }) })]);
     });
 
     it('[ASST-19] delivers notes and typed answers silently while the check is unavailable', async () => {

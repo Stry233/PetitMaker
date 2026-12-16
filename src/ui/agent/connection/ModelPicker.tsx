@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useT } from '../../../i18n/context';
-import { FloatMenu, type FloatMenuItem } from '../../primitives/FloatMenu';
-import { prettyModel } from './pretty-model';
+import { FloatMenu, type FloatMenuItem } from '../../primitives/surface/FloatMenu';
 
 interface ModelPickerProps {
   model: string;
+  /** The chosen model's name, as its row in the list names it. */
+  face: string;
   items: readonly FloatMenuItem[];
   allowManual: boolean;
   listing: boolean;
@@ -17,7 +18,7 @@ interface ModelPickerProps {
 }
 
 /** The assistant's model choice: the house dropdown with its search, matched by friendly name too. */
-export function ModelPicker({ model, items, allowManual, listing, loader = true, hint, onPick, onCard }: ModelPickerProps) {
+export function ModelPicker({ model, face, items, allowManual, listing, loader = true, hint, onPick, onCard }: ModelPickerProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   // A picker that goes while its card is up takes the card with it.
@@ -32,7 +33,7 @@ export function ModelPicker({ model, items, allowManual, listing, loader = true,
       onExitComplete={() => onCard?.(false)}
       onPick={onPick}
       activeId={model}
-      items={items.map((item) => ({ ...item, text: prettyModel(item.id) }))}
+      items={items}
       search={{
         label: t(allowManual ? 'agent.setup_model_placeholder' : 'agent.setup_model_search'),
         noMatches: t('agent.setup_model_no_matches'),
@@ -41,7 +42,7 @@ export function ModelPicker({ model, items, allowManual, listing, loader = true,
       }}
       loading={listing && loader}
       note={hint}
-      row={<span data-testid="manage-model-face">{model === '' ? t('agent.setup_model_pick') : prettyModel(model)}</span>}
+      row={<span data-testid="manage-model-face">{model === '' ? t('agent.setup_model_pick') : face}</span>}
     />
   );
 }

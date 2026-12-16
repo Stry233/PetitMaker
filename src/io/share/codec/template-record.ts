@@ -3,15 +3,15 @@
 // range-coded in raster order with already decoded neighbours as context.
 import { RangeEncoder, RangeDecoder, BitModel, TreeModel, encodeTree, decodeTree } from './bitio';
 import { ByteWriter, ByteReader } from './bytes';
-import { ImportError } from '../../save/import-error';
+import { ImportError } from '../../save/admission/import-error';
 import { clampName } from '../../save/planet-codec';
 import { type LandmarkConfig, type MapTemplate, type Rotation } from '../../../core/model/types';
 import { CellZone } from '../../../core/game/zones';
-import { planetChunkGrid, planetTemplateId, PLANET_MAX_CELLS } from '../../../core/model/planet';
-import { planetTerrain, shapedCells, terrainArrays, terrainFromArrays } from '../../../core/model/template';
+import { planetChunkGrid, planetTemplateId, PLANET_MAX_CELLS } from '../../../core/model/planet/planet';
+import { planetTerrain, shapedCells, terrainArrays, terrainFromArrays } from '../../../core/model/planet/template';
 import { encodePlanetTerrain, parseTerrain } from '../../../core/model/terrain-text';
-import { hasLandmark, templateAnchor } from '../../../core/model/landmarks';
-import { isTrustedPlanet } from '../../../core/model/planet-validate';
+import { hasLandmark, templateAnchor } from '../../../core/model/planet/landmarks';
+import { isTrustedPlanet } from '../../../core/model/planet/planet-validate';
 import { ANCHOR_LANDMARK, ELEVATION_MAX, LANDMARKS, ZONE_ID_BITS } from '../../../core/game/profile';
 
 /** Zone ids 0 to 4 the record's zone context spans, the retired plaza id 3 among them. Frozen with

@@ -10,23 +10,24 @@
  * latches on leaving touch mode and puts the new mode's UI scale in force. No field holds an engine
  * handle and nothing here imports `engine`.
  */
+import { LENS_RANGE, type SceneView } from '../display/scene-view';
+import { clamp } from '../../core/base/math';
 import type { StateCreator } from 'zustand';
-import type { DocId } from '../../legal/registry';
-import type { BlockRef } from '../selection';
+import type { BlockRef } from '../selection/selection';
 import type { GridState } from '../../core/model/types';
-import type { CameraAngle } from '../view-camera';
+import type { CameraAngle } from '../display/view-camera';
 import { readLayoutShape, type LayoutShape } from '../../platform/device/layout-shape';
 import type { InputMode } from '../../platform/device/input-mode';
-import { readPref, writePref, UI_ZOOM_PREFS, type DockSide } from '../../platform/storage/prefs';
-import { scaleProfileOf } from '../ui-scale';
-import type { ImportKind } from '../../io/import/kind';
+import { readPref, writePref } from '../../platform/storage/prefs';
+import { UI_ZOOM_PREFS, type DockSide } from '../../platform/storage/setting-values';
+import { scaleProfileOf } from '../display/ui-scale';
 import type { EditSlice } from './edit';
 import { staleSurfaceFields, surfaceTicket, type SurfaceTicket } from '../editing/intent';
 import type { EventBus } from '../../core/commands/event-bus';
 import type { EditorEvents } from '../editing/events';
 import { ANNOTATION_SESSION_RESET } from './annotations';
 import { freshStrip, interfaceHideable, type BlueprintStep, type BlueprintUi } from './blueprint';
-import { framePose } from '../frame-pose';
+import { framePose } from '../session/frame-pose';
 import type { PlanetSessionSlice } from './planet-session';
 import type { RepairSessionSlice } from './repair-session';
 import type { PrefsSlice } from './prefs';
@@ -35,6 +36,18 @@ import { MAP_EDITING_RESET, type TourSlice } from './tour';
 /** The save-and-share window's sections, in its tabs' order: the save file, the share picture, the build checklist. */
 export const SHARE_SECTIONS = ['keep', 'friend', 'stats'] as const;
 export type ShareSection = (typeof SHARE_SECTIONS)[number];
+
+/** The documents About opens, each by its id; `legal/site-paths.ts` files a document's slug under it. */
+export type DocId = 'privacy' | 'terms' | 'license' | 'third-party' | 'asset-licenses' | 'about' | 'security' | 'contact' | 'changelog';
+
+/** A range of load regions by the labels of its first and last region. */
+export interface ShareRange {
+  readonly from: string;
+  readonly to: string;
+}
+
+/** The whole map. */
+export const NO_SHARE_RANGE: ShareRange = { from: '', to: '' };
 
 /** The blueprint share window's sections, in its tabs' order: the file, the images, the checklist. */
 export const BLUEPRINT_SHARE_SECTIONS = ['file', 'image', 'list'] as const;
@@ -62,17 +75,22 @@ export const MODAL_IDS = [
   'planetImport',
   // How to move what a just-opened map held under the planet's landmarks.
   'landmarkRepair',
-  // The start question: how the map starts, asked once per browser (`editor/session/start-choice.ts`).
+  // The start question: how the map starts, asked once per browser (`editor/greetings/start-choice.ts`).
   'startChoice',
 ] as const;
 export type ModalId = typeof MODAL_IDS[number];
 
-/** Whether any window other than `except` is open. The one reading of "a modal is up"; the
- *  keyboard gate's lock in `platform/channels/overlay-state.ts` also counts the tour and the
- *  what's-this layer, which are not windows. */
-export function anyModalOpen(s: { modals: Record<ModalId, boolean> }, except?: ModalId): boolean {
-  return MODAL_IDS.some((id) => id !== except && s.modals[id]);
+/** Whether any window other than `except` is open, Save and share folded away for its range counting
+ *  as closed. The one reading of "a modal is up"; the keyboard gate's lock in
+ *  `platform/channels/overlay-state.ts` also counts the tour and the what's-this layer, which are not windows. */
+export function anyModalOpen(s: { modals: Record<ModalId, boolean>; shareFolded?: boolean }, except?: ModalId): boolean {
+  return MODAL_IDS.some((id) => id !== except && s.modals[id] && !(id === 'share' && s.shareFolded));
 }
+
+/** What an imported file is: a map (a share image, a map save or a terrain sheet), a planet file, a
+ *  blueprint file, a recorded game video, a zip of share pictures, or none of these. Every import
+ *  surface routes by it, and `io/import/kind.ts` is the one reading that decides it. */
+export type ImportKind = 'map' | 'planet' | 'blueprint' | 'video' | 'archive' | 'unknown';
 
 /** A file one import surface hands to the window that reads its kind. */
 export interface HandedImport { kind: Exclude<ImportKind, 'unknown' | 'blueprint' | 'archive'>; file: File }
@@ -97,6 +115,8 @@ export const mapSessionReset = () => ({
   ...MAP_EDITING_RESET,
   blueprintStep: freshStrip(),
   contextMenu: null,
+  sceneView: 'free',
+  sceneLens: 1,
   ...ANNOTATION_SESSION_RESET,
   generateApplied: null,
 } as const);
@@ -115,6 +135,14 @@ export interface ShellSlice {
   setShareTarget: (section: ShareSection | null) => void;
   /** Opens the save-and-share window at `section`. */
   openShare: (section: ShareSection) => void;
+  /** The range of load regions the save-and-share window exports, by its first and last region's
+   *  labels; both empty is the whole map. It lasts while the window is open, folded included. */
+  shareRange: ShareRange;
+  setShareRange: (range: ShareRange) => void;
+  /** Whether the open save-and-share window is folded away, mounted with its choices, while the
+   *  range is framed on the map. */
+  shareFolded: boolean;
+  setShareFolded: (folded: boolean) => void;
   /** What the blueprint share window shares; it stays as the window closes, so its exit keeps it. */
   blueprintShare: BlueprintShareTarget | null;
   /** Opens the blueprint share window on `target`. */
@@ -139,7 +167,7 @@ export interface ShellSlice {
   whatsThis: boolean;
   setWhatsThis: (on: boolean) => void;
   /** The interface the visitor hid, with whether the frame stood in a session's pose then
-   *  (`frame-pose.ts`): it shows again in the other pose, so a planet session or a hand repair keeps
+   *  (`session/frame-pose.ts`): it shows again in the other pose, so a planet session or a hand repair keeps
    *  it up (`interfaceHidden`). Null while shown; never saved. */
   interfaceHiding: { readonly session: boolean } | null;
   /** Hides the interface, refused while it may not be hidden (`blueprint.ts:interfaceHideable`), or shows it again. */
@@ -156,6 +184,13 @@ export interface ShellSlice {
    *  starts from this seed. */
   layoutShape: LayoutShape;
   setLayoutShape: (shape: LayoutShape) => void;
+  /** Which view of the 3D map is on (`state/display/scene-view.ts`). Never saved: a visit, a map and the
+   *  2D view all start from the free view, and a session that holds the map has no other. */
+  sceneView: SceneView;
+  setSceneView: (view: SceneView) => void;
+  /** The photo view's lens, from half to double. */
+  sceneLens: number;
+  setSceneLens: (lens: number) => void;
   /** Whether a folded mode row (a top row too narrow for it beside the corner actions) stands unfolded. */
   modeRowOpen: boolean;
   setModeRowOpen: (open: boolean) => void;
@@ -164,7 +199,7 @@ export interface ShellSlice {
   setAssistantOpen: (open: boolean) => void;
   /**
    * Whether the panel is docked to a side edge of the window, with the rest of the interface standing
-   * in what is left of the window (`ui/shell/panel-frame.ts`'s docked half).
+   * in what is left of the window (`ui/shell/dock/panel-frame.ts`'s docked half).
    *
    * It is an intent, and the layout is derived from it rather than equal to it: the dock needs a
    * window wide enough for the interface beside it (`hasPinRoom`), so a narrow window stands the
@@ -178,7 +213,7 @@ export interface ShellSlice {
   assistantDockSide: DockSide;
   setAssistantDockSide: (side: DockSide) => void;
   /** Export "3D shots" menu: the session's chosen camera angles (1..5); none stands for the map's
-   *  seeded set (`state/shot-list.ts:shotsOf`). */
+   *  seeded set (`view/map3d/capture/shot-list.ts:shotsOf`). */
   export3dShots: CameraAngle[];
   setExport3dShots: (next: CameraAngle[]) => void;
   /** When set, Preview3D opens in edit mode to set shot `index`, seeded at `angle`; closing the
@@ -199,7 +234,7 @@ export interface ShellSlice {
   planetReturn: { chosen: string | null } | null;
   /** Ends a planet session's way back: reopens Change Planet with `chosen` selected. */
   returnToPlanets: (chosen: string | null) => void;
-  /** A planet switch is under way (`editor/session/planet-switch.ts:changePlanet`). Change Planet
+  /** A planet switch is under way (`editor/opening/planet-switch.ts:changePlanet`). Change Planet
    *  stays open through it for every closer, since there is nothing to cancel once the replay runs. */
   planetSwitching: boolean;
   setPlanetSwitching: (on: boolean) => void;
@@ -223,7 +258,7 @@ type BusHeld = { eventBus: Pick<EventBus<EditorEvents>, 'on' | 'off'> };
  *  the sessions the frame pose reads, the UI scale and whether the tour runs. */
 type ShellDeps = ShellSlice & EditSlice & { blueprint: BlueprintUi; blueprintStep: BlueprintStep; gridState: GridState | null }
   & BusHeld & Pick<PlanetSessionSlice, 'planetSession'> & Pick<RepairSessionSlice, 'repairSession'>
-  & Pick<PrefsSlice, 'uiZoom'> & Pick<TourSlice, 'tourRunning'>;
+  & Pick<PrefsSlice, 'uiZoom' | 'viewMode'> & Pick<TourSlice, 'tourRunning'>;
 
 /** `startMode` is the input mode the store starts in (`state/store.ts` reads the device once). */
 export const createShellSlice = (startMode: InputMode): StateCreator<ShellDeps, [], [], ShellSlice> => (set, get, api) => {
@@ -259,6 +294,10 @@ export const createShellSlice = (startMode: InputMode): StateCreator<ShellDeps, 
     shareTarget: null,
     setShareTarget: (section) => set({ shareTarget: section }),
     openShare: (section) => set((st) => ({ shareTarget: section, modals: { ...st.modals, share: true } })),
+    shareRange: NO_SHARE_RANGE,
+    setShareRange: (range) => set({ shareRange: range }),
+    shareFolded: false,
+    setShareFolded: (folded) => set({ shareFolded: folded }),
     blueprintShare: null,
     openBlueprintShare: (target) => set((st) => ({ blueprintShare: target, modals: { ...st.modals, blueprintShare: true } })),
     setModal: (id, open) => set((st) => {
@@ -270,6 +309,7 @@ export const createShellSlice = (startMode: InputMode): StateCreator<ShellDeps, 
         modals: { ...st.modals, [id]: open, ...(closesPlanets ? { planetImport: false } : null) },
         ...(closesPlanets ? { planetReturn: null } : null),
         ...(id === 'preview3d' && !open ? { preview3DEdit: null } : null),
+        ...(id === 'share' && !open ? { shareRange: NO_SHARE_RANGE, shareFolded: false } : null),
       };
     }),
     planetSwitching: false,
@@ -309,6 +349,18 @@ export const createShellSlice = (startMode: InputMode): StateCreator<ShellDeps, 
     // Touch mode keeps a scale for each arrangement, so turning the screen brings the other one.
     setLayoutShape: (shape) => set((st) => (st.layoutShape === shape ? st
       : { layoutShape: shape, uiZoom: readPref(UI_ZOOM_PREFS[scaleProfileOf(st.inputMode, shape)]) })),
+    sceneView: 'free',
+    // Only the 3D view of the open map has the other views (a session's map arrives in the free
+    // view, as every map does); a walking view takes every press on the map, so the map's menu and
+    // whatever a press was building end with the change.
+    setSceneView: (view) => set((st) => (
+      st.sceneView === view || (view !== 'free' && (st.viewMode !== '3d' || framePose(st) !== 'map')) ? st : { sceneView: view, contextMenu: null }
+    )),
+    sceneLens: 1,
+    setSceneLens: (lens) => set((st) => {
+      const next = clamp(lens, LENS_RANGE.least, LENS_RANGE.most);
+      return st.sceneLens === next ? st : { sceneLens: next };
+    }),
     modeRowOpen: false,
     setModeRowOpen: (open) => set((st) => (st.modeRowOpen === open ? st : { modeRowOpen: open })),
     // Every session boots with the panel closed, docked or not: the open state is never persisted.

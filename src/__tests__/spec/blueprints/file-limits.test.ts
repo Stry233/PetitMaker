@@ -6,14 +6,14 @@ import { spec } from '../../_support/spec';
 import { exportBlueprints, importBlueprintFile } from '../../../editor/editing/blueprint';
 import { decodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { BLUEPRINT_FILE_MAX_RECORDS } from '../../../io/blueprint/format';
-import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
+import { MAX_IMPORT_BYTES } from '../../../io/save/admission/limits';
 import { translate } from '../../../i18n/context';
 import { BLUEPRINT_MAX_SIDE } from '../../../tools/blueprint';
 import { useEditorStore } from '../../../state/store';
 import { blueprintEditor } from './_blueprints';
 
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async () => ({ allowed: true })),
 }));
 

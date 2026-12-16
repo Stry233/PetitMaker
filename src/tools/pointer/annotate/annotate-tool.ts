@@ -20,9 +20,9 @@
  */
 import type { MacroCoord } from '../../../core/model/types';
 import { ToolType } from '../../../state/editing/vocabulary';
-import { addZoneCells, generateAnnotationId, movedNote, nextZoneNumber, zoneCellsOnGrid, zoneHalfCells, zoneWithHalfCells, type MapAnnotation, type ZoneNote } from '../../../core/model/annotations';
+import { addZoneCells, generateAnnotationId, movedNote, nextZoneNumber, zoneCellsOnGrid, zoneHalfCells, zoneWithHalfCells, type MapAnnotation, type ZoneNote } from '../../../core/model/annotation/annotations';
 import { annotationInkScale, routeHitDistCells } from '../../../core/model/annotation/text-metrics';
-import type { DragShapeKind } from '../../../core/grid/shapes';
+import type { DragShapeKind } from '../../../core/grid/drag-shapes';
 import type { Rect } from '../../../core/grid/rect';
 import { annotationsInRect } from '../../../core/model/annotation/geometry';
 import type { CursorId } from '../../../assets/cursors/cursor-spec';

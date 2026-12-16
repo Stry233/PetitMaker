@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getMapTemplate } from '../../config/maps';
-import { baseTerrain, createGridState } from '../../core/model/template';
+import { baseTerrain, createGridState } from '../../core/model/planet/template';
 import { encodePlanetTerrain } from '../../core/model/terrain-text';
 import { TerrainType, type MapTemplate } from '../../core/model/types';
 import { illegalTerrain } from '../../rules/legality';

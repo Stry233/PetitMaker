@@ -5,16 +5,17 @@
 import { describe, it, expect } from 'vitest';
 import { clearUnderLandmarks } from '../../../tools/repair/landmark-clearance';
 import { createDefaultRegistry } from '../../../rules';
-import { createGridState, baseTerrainAt } from '../../../core/model/template';
-import { templateAnchor } from '../../../core/model/landmarks';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { createGridState, baseTerrainAt } from '../../../core/model/planet/template';
+import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { footprintTerrain } from '../../../core/grid/footprint';
 import { isBuildableZone } from '../../../core/game/zones';
-import { markLegacyUnknown } from '../../../core/provenance/serialize';
+import { markLegacyUnknown } from '../../../io/save/sections/provenance-codec';
 import { getMapTemplate } from '../../../config/maps';
 import { isLegalMap } from '../../../rules/legality';
-import { holdsBase } from '../../../core/model/template';
+import { holdsBase } from '../../../core/model/planet/template';
 import { ELEVATION_MAX, TERRAIN_GRID } from '../../../core/game/profile';
-import { followWhole, type RuleDispatcher } from '../../../core/model/rule-dispatcher';
+import { followWhole, type RuleDispatcher } from '../../../core/commands/rule-dispatcher';
 import { TerrainType, type GridState } from '../../../core/model/types';
 
 function hexia(): GridState {
@@ -144,6 +145,7 @@ describe('clearUnderLandmarks', () => {
       resolve: (cmd, s) => base.resolve(cmd, s),
       validatePreCommand: (cmd, s, scope) => base.validatePreCommand(cmd, s, scope),
       getRules: () => base.getRules(),
+      strokePolicy: (s) => base.strokePolicy(s),
       validatePostStroke: (s, opts) => [
         ...base.validatePostStroke(s, opts),
         ...([...s.objects.values()].some((o) => !o.locked) ? [flag as ReturnType<RuleDispatcher['validatePostStroke']>[number]] : []),
@@ -156,5 +158,45 @@ describe('clearUnderLandmarks', () => {
     expect(cleared.report!.objects.map((o) => o.object.id)).toEqual(['tree']);
     expect(cleared.report!.plan.moves).toEqual([{ id: 'tree', group: 0, proposal: { kind: 'no-place' } }]);
     expect(isLegalMap(state, strict)).toBe(true);
+  });
+});
+
+describe('a pair spaced only by the narrower rule of one of them', () => {
+  const SAPLING = 'tree-apple-sapling';
+  /** A hexia map holding `building` and two saplings against it, at its side and its corner, and a
+   *  third a cell clear, written in the order `first` names. */
+  function against(building: string, first: 'building' | 'saplings') {
+    const state = hexia();
+    const at = openBlock(state, 16, 14);
+    const b = { id: 'b', catalogId: building, position: { x: at.x + 6, y: at.y + 5 }, rotation: 0 as const, elevation: 0 };
+    const saplings = [[-1, 0], [-1, -1], [-2, 3]].map(([dx, dy], i) => (
+      { id: `s${i}`, catalogId: SAPLING, position: { x: b.position.x + dx!, y: b.position.y + dy! }, rotation: 0 as const, elevation: 0 }
+    ));
+    for (const o of first === 'building' ? [b, ...saplings] : [...saplings, b]) state.objects.set(o.id, o);
+    return { state, b };
+  }
+
+  it.each([
+    ['building-forest-cabin', 'building'], ['building-forest-cabin', 'saplings'],
+    ['facility-shop', 'building'], ['facility-shop', 'saplings'], ['facility-pavilion', 'saplings'],
+  ] as const)('[PLAN-29] keeps %s where it stands and sets aside only the saplings against it, the %s written first', (building, first) => {
+    const { state, b } = against(building, first);
+    const rules = createDefaultRegistry();
+    const { report } = clearUnderLandmarks(state, rules);
+    expect(report?.objects.map((a) => a.object.id).sort()).toEqual(['s0', 's1']);
+    expect(state.objects.get('b')?.position).toEqual(b.position);
+    expect(state.objects.has('s2')).toBe(true);
+    expect(report?.plan.moves.every((m) => m.proposal.kind !== 'no-place')).toBe(true);
+    expect(isLegalMap(state, rules)).toBe(true);
+  });
+
+  it('[PLAN-29] repairs two houses against each other as before, both set aside', () => {
+    const state = hexia();
+    const at = openBlock(state, 20, 14);
+    const { width } = getCatalogItem('building-forest-cabin')!;
+    for (const [id, dx] of [['a', 4], ['b', 4 + width]] as const) {
+      state.objects.set(id, { id, catalogId: 'building-forest-cabin', position: { x: at.x + dx, y: at.y + 5 }, rotation: 0, elevation: 0 });
+    }
+    expect(clearUnderLandmarks(state, createDefaultRegistry()).report?.objects.map((a) => a.object.id).sort()).toEqual(['a', 'b']);
   });
 });

@@ -15,8 +15,8 @@
  */
 import { median } from '../../../core/base/math';
 import { surveyPlacement, type Placement } from '../frame/framing';
-import { SCAN_PROFILE } from '../profile';
-import type { RgbaImage } from '../types';
+import { SCAN_PROFILE } from '../model/profile';
+import type { RgbaImage } from '../model/types';
 import { abortError, throwIfAborted } from '../../../platform/async/abort';
 
 /** The video could not be opened or decoded. */

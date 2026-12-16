@@ -5,7 +5,7 @@
  */
 import { platformCodecs } from './decode-webcodecs';
 import { serveFile } from './decode-side';
-import { SCAN_PROFILE } from '../profile';
+import { SCAN_PROFILE } from '../model/profile';
 import { workerScope, type Keyed } from '../../../platform/async/worker-client';
 
 /** To the decode worker: decode `file` for the scan worker at the other end of `port`. Answered

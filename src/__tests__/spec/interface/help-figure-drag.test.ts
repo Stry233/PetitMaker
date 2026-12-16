@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { armBlueprint, placeArmedAt, saveBlueprint } from '../../../editor/editing/blueprint';
 import { useEditorStore } from '../../../state/store';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { candidateObject } from '../../../tools/objects';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { world } from '../_world';

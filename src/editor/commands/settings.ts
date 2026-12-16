@@ -12,10 +12,11 @@ import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
 import { installMayArrive, installWay, onInstallWayChange, openInstallDialog, type HomeScreenSteps } from '../../platform/device/app-install';
 import { fullscreenAvailable, isFullscreen, isInstalledApp, setImmersive } from '../../platform/device/fullscreen';
 import { showToast } from '../../platform/channels/toast-bus';
-import { DOCK_SIDES, NEW_MAP_STARTS, QUALITIES_3D, type DockSide, type Quality3d } from '../../platform/storage/prefs';
-import type { PlanetStart } from '../../core/model/template';
-import { mapHeld } from '../../state/frame-pose';
-import { parseKeybinds } from '../../state/keymap/file';
+import { DOCK_SIDES, NEW_MAP_STARTS, QUALITIES_3D, type DockSide, type Quality3d } from '../../platform/storage/setting-values';
+import type { PlanetStart } from '../../core/model/planet/template';
+import { FARM_PLOTS, type PlanetLevelSetting } from '../../core/game/profile';
+import { mapHeld } from '../../state/session/frame-pose';
+import { parseKeybinds } from '../../io/save/keymap-codec';
 import { META_BY_ID, PRESETS } from '../../state/keymap/registry';
 import { detectPreset } from '../../state/keymap/resolve';
 import { useKeybinds } from '../../state/keymap/store';
@@ -23,8 +24,8 @@ import { TOOLBAR_CONTEXTS, toolbarContextOf, type ToolbarContext } from '../../s
 import { tourOpenable } from '../../state/slices/tour';
 import { useEditorStore } from '../../state/store';
 import { host } from '../host/host';
-import { resetLocalData } from '../session/local-reset';
-import { startTour } from '../session/tour';
+import { resetLocalData } from '../settings/local-reset';
+import { startTour } from '../greetings/tour';
 import { choice, toggle } from './app';
 import { type Command, type CommandArg, refuse, NO_MAP } from './types';
 
@@ -64,7 +65,15 @@ const KEYED_COMMAND_ARG = {
 } as const satisfies CommandArg;
 const NO_KEYED_COMMAND = 'No command with a key has that id; help.key_bindings lists them.';
 
+/** The planet levels Settings offers, as a choice's values: each level, then no limit. */
+const PLANET_LEVELS = [...Array.from({ length: FARM_PLOTS.maxLevel }, (_, i) => String(i + 1)), 'unlimited'] as const;
+const levelOf = (value: string): PlanetLevelSetting => (value === 'unlimited' ? value : Number(value));
+
 export const SETTINGS_COMMANDS: readonly Command[] = [
+  choice<string>(
+    { id: 'settings.planet_level', labelKey: 'modal.settings_planet_level', description: `The planet's Luca Arbor level, which sets how many farm plots a map may hold, from 1 to ${FARM_PLOTS.maxLevel}, or unlimited for no limit.` },
+    PLANET_LEVELS, () => String(store().planetLevel), (value) => store().setPlanetLevel(levelOf(value)),
+  ),
   choice<Quality3d>(
     { id: 'settings.quality_3d', labelKey: 'modal.settings_quality3d', description: 'The graphics quality of the 3D view: auto follows the device, full and lite pin it.' },
     QUALITIES_3D, () => store().quality3d, (value) => store().setQuality3d(value),

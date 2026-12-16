@@ -14,7 +14,7 @@ import { rectsOverlap, flatIndex } from '../../../core/grid/rect';
 import { isBuildableZone } from '../../../core/game/zones';
 import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
 import type { GenerationContext } from './types';
-import { entriesNear, getObjectIndex } from '../../../state/object-index';
+import { entriesNear, getObjectIndex } from '../../../state/objects/object-index';
 import { terrainCellRect } from '../../../core/grid/grid-convert';
 
 /** Snapshot of buildable cells before a scoped generation run clears them. */

@@ -13,7 +13,7 @@ import type { ScanOutcome } from '../../../pipelines/planet-scan/run';
 import type { ScanRequest } from '../../../pipelines/planet-scan/scan.worker';
 import { planetFixture } from '../../_support/planet';
 import { CALIBRATED_FRAMING, surveyPlacement, type Placement } from '../../../pipelines/planet-scan/frame/framing';
-import { SCAN_PROFILE } from '../../../pipelines/planet-scan/profile';
+import { SCAN_PROFILE } from '../../../pipelines/planet-scan/model/profile';
 import { hudFrame } from './synthetic';
 
 const { width: FW, height: FH } = SCAN_PROFILE.frame;

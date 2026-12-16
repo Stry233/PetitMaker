@@ -15,11 +15,11 @@ vi.mock('../../../editor/export/host-deliveries', async (load) => ({
 }));
 
 import { getMapTemplate } from '../../../config/maps';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { newMap } from '../../../editor/operations';
-import { editorPort } from '../../../editor/session/context';
-import { planetNaming } from '../../../editor/session/planet-names';
-import { __setRestoreOffer, declineRestoreOffer } from '../../../editor/session/restore';
+import { editorPort } from '../../../editor/live/context';
+import { planetNaming } from '../../../editor/planet/planet-names';
+import { __setRestoreOffer, declineRestoreOffer } from '../../../editor/opening/restore';
 import { I18nProvider } from '../../../i18n/context';
 import { exportableState } from '../../../io/export/exportable';
 import { CURRENT_VERSION } from '../../../io/save/format';

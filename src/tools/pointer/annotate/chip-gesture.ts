@@ -4,7 +4,7 @@
  * tool's own select path handles.
  */
 import type { MacroCoord } from '../../../core/model/types';
-import { chipTextSize, generateAnnotationId, type ChipNote, type MapAnnotation } from '../../../core/model/annotations';
+import { chipTextSize, generateAnnotationId, type ChipNote, type MapAnnotation } from '../../../core/model/annotation/annotations';
 import type { AnnotateContext } from './channel';
 import { chipAt } from './note-hits';
 import { layerEditable, NOTE_GHOST_ID } from './note-edits';

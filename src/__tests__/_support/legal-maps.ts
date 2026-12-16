@@ -3,12 +3,12 @@
  * current rules, so a fixture that breaks one comes back repaired rather than as it went in.
  */
 import { createGrid } from '../../core/model/grid-model';
-import { createGridState } from '../../core/model/template';
-import { isLaidLandmark } from '../../core/model/landmarks';
-import { objectRect } from '../../state/object-geometry';
+import { createGridState } from '../../core/model/planet/template';
+import { isLaidLandmark } from '../../core/model/planet/landmarks';
+import { objectRect } from '../../state/objects/object-geometry';
 import { isBuildableZone } from '../../core/game/zones';
 import { placeObjectCommand } from '../../core/model/command-build';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
 import { TerrainType, type GridState, type MacroCoord, type MapTemplate, type PlacedObject } from '../../core/model/types';
 
 /** Whether every cell within two of (x, y) is buildable, so a block there touches no other zone. */

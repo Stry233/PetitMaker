@@ -136,6 +136,28 @@ export interface DesignPlan {
 
 // --- road widths -------------------------------------------------------------------------------
 
+/** The ground treatment a region's kit asks for, decided at plan time so the terrain sculpt can cut
+ *  it: terrain must be down before a road or a plant is. `pools` are water beds framed by the
+ *  region's own terrace, `sunken` drops a court a tier below its platform, `ring` raises a one-layer
+ *  terrace inside the lot's border, and `place` is the site its furnished place keeps. */
+export interface KitGround {
+  regionId: string;
+  pools: number;
+  sunken: boolean;
+  ring: boolean;
+  place: PlaceSite | null;
+}
+
+/** Where a block's furnished place may stand: `rect`, centred on its lot's street side, which no
+ *  sunken court takes; `band`, the whole street side it lies in; and the side the place opens to.
+ *  The water passes and the seam erosion still take what ground of either they reach, so the place
+ *  is laid along the band where the ground they left carries it. */
+export interface PlaceSite {
+  rect: Rect;
+  band: Rect;
+  opens: Direction;
+}
+
 /** The game's own two rank widths: a trunk is 3 cells wide, a branch 2, and nothing is 1. */
 export const TRUNK_W = 3;
 export const BRANCH_W = 2;

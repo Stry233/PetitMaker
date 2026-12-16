@@ -1,13 +1,13 @@
-/** The generate shelf's view of its batch (`editor/editing/generate-batch.ts:createGenerateBatch`):
+/** The generate shelf's view of its batch (`editor/editing/generate/batch.ts:createGenerateBatch`):
  *  the batch reads its recipe, map and region itself; this tells it what only the page knows (the
  *  letter faces that arrived, the own text's check) and starts a pass when what it reads changes. */
 import { useEditorStore } from '../../../../state/store';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { EditContext } from '../../../../core/commands/edit-context';
-import { createGenerateBatch } from '../../../../editor/editing/generate-batch';
+import { createGenerateBatch } from '../../../../editor/editing/generate/batch';
 import type { GenerateRecipeController } from '../../../../editor/editing/generate-recipe';
 import { regionOf } from '../../../../state/editing/region';
-import { CARD } from '../shelf-card';
+import { CARD } from '../shelf/shelf-card';
 import type { MazeEndsState } from './use-maze-ends';
 import { useStencilFonts } from './use-stencil-fonts';
 
@@ -70,6 +70,6 @@ export function useGenerateBatch({ recipe, ends, ownAllowed = true, kit }: Batch
   return {
     ...view, appliedIndex, fontsReady, ownFontsReady,
     hand: now.hand, box: now.box, fits: now.fits, wordFits: now.wordFits,
-    relandStanding: batch.relandStanding, ownChanged: batch.ownChanged,
+    ownChanged: batch.ownChanged,
   };
 }

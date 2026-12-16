@@ -9,11 +9,11 @@ import { font, radii, cursors } from '../../../design/styles';
 import { TILE_MODE_GREEN } from '../../../design/tokens';
 import { skin, WINDOW_FIELD_BOX } from '../../../design/window-skin';
 import { roleFont, roleWeight, TEXT_ROLES } from '../../../design/text-weight';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { FloatMenu } from '../../../primitives/FloatMenu';
-import { InfoLine } from '../../../primitives/InfoLine';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { FloatMenu } from '../../../primitives/surface/FloatMenu';
+import { InfoLine } from '../../../primitives/marks/InfoLine';
 import { FOOTER_TOKENS, FOOTER_FILL, footerTemplateOf, parseFooter, type FooterSeg } from '../../../../io/export/facts';
-import { ReviewIndicator } from './review/ReviewIndicator';
+import { ReviewIndicator } from '../review/ReviewIndicator';
 import type { Translate } from '../../../../i18n/keys';
 
 const MENU_W = 250;

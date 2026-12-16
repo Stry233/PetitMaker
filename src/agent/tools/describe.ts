@@ -24,7 +24,7 @@ interface DescribeNames {
   catalog(id: string): string | undefined;
   object(id: string): string | undefined;
   /** The command an app action's id names, where the caller holds the commands. */
-  action?(id: string): Pick<CommandInfo, 'labelKey' | 'args'> | undefined;
+  action?(id: string): Pick<CommandInfo, 'labelKey' | 'args' | 'discardsHistory'> | undefined;
   /** How many cells of the map a call's shape covers, where the caller holds the map. */
   cells?(input: Record<string, unknown>, flatDefault: FlatDefault): number;
 }
@@ -122,6 +122,11 @@ const SIZES: { [N in ToolName]?: Describer<N> } = {
   remove_object: (i, t) => counted('units.objects', i.ids?.length ?? 0, t),
 };
 
+/** What a call costs that nothing brings back, per tool: the map's undo history, where an app action discards it. */
+const COSTS: { [N in ToolName]?: Describer<N> } = {
+  run_app_action: (i, t, names) => (names.action?.(String(i.id))?.discardsHistory ? t('agent.dc_history_discarded') : ''),
+};
+
 /** One table's words for a call; undefined where the tool has no row, says nothing or its arguments do not read. */
 function said(
   table: { [N in ToolName]?: Describer<N> }, call: Pick<ToolCall, 'name' | 'input'>, t: Translate, names: DescribeNames, words: Words,
@@ -149,11 +154,12 @@ export function describeWorkSubject(work: readonly StepWork[], names: Pick<Descr
   return [...new Set(ids.flatMap((id) => names.catalog(id) ?? []))];
 }
 
-/** A question's words for a call: the step's name, what it works on by name, and how much. Where it
- *  works shows in the request's picture and on the map, so no coordinate, box or zone number is printed. */
+/** A question's words for a call: the step's name, what it works on by name, how much, and what it costs that
+ *  nothing brings back. Where it works shows in the request's picture and on the map, so no coordinate, box or
+ *  zone number is printed. */
 export function describeToolQuestion(call: Pick<ToolCall, 'name' | 'input'>, t: Translate, names: DescribeNames = NO_NAMES): string {
   const label = t(toolVerbKey(call.name));
   const words = askedWords(t);
-  const facts = [said(SUBJECTS, call, t, names, words), said(SIZES, call, t, names, words)].filter((fact) => fact !== undefined);
+  const facts = [SUBJECTS, SIZES, COSTS].map((table) => said(table, call, t, names, words)).filter((fact) => fact !== undefined);
   return facts.length > 0 ? `${label} (${facts.join(', ')})` : label;
 }

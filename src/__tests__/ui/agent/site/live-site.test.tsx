@@ -2,7 +2,7 @@
 /** The pictures of a job's place change in the window alone: a press on one never moves the map, which a press on a step does. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { createGridState } from '../../../../core/model/template';
+import { createGridState } from '../../../../core/model/planet/template';
 import { getMapTemplate } from '../../../../config/maps/index';
 import type { ActiveView } from '../../../../tools/pointer/runtime';
 import { setActiveView } from '../../../../view/active-view';

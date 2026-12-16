@@ -9,7 +9,7 @@
  * for a map no view drew goes with that map.
  */
 import type { GridState } from '../../../core/model/types';
-import type { ViewCameras } from '../../../state/view-camera';
+import type { ViewCameras } from '../../../state/display/view-camera';
 
 const parked = new WeakMap<GridState, ViewCameras>();
 

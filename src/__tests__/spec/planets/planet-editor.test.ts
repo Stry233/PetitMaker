@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { useEditorStore } from '../../../state/store';
 import { newMap } from '../../../editor/operations/map';
-import { editorPort } from '../../../editor/session/context';
+import { editorPort } from '../../../editor/live/context';
 import { enterPlanetSession, leavePlanetSession } from '../../../editor/operations/planet-session';
 import { host } from '../../../editor/host/host';
 import { CellZone, type GroundZone } from '../../../core/game/zones';

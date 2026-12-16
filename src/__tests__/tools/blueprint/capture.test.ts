@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { captureBlueprint, BLUEPRINT_MAX_SIDE, type BlueprintBody, type BlueprintCell } from '../../../tools/blueprint';
 import { rect, TerrainType, world, type SpecWorld } from '../../spec/_world';
 import { trimTerrainCommand } from '../../../core/model/command-build';
-import { landmarkObjects } from '../../../core/model/landmarks';
-import { objectRect } from '../../../state/object-geometry';
+import { landmarkObjects } from '../../../core/model/planet/landmarks';
+import { objectRect } from '../../../state/objects/object-geometry';
 import type { Rect } from '../../../core/grid/rect';
 
 const ROAD = 'path-blue-board';

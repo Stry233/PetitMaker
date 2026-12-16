@@ -12,9 +12,9 @@
  */
 import type { CatalogModel, DeckModelSpec, ModelSpec } from '../../../config/catalog/model-spec';
 import { hasModelBody, loadedModel, loadModels, missingModels } from '../../../config/catalog/models';
-import type { FencePose, FenceShapeName } from '../../../core/model/fence-joins';
+import type { FencePose, FenceShapeName } from '../../../core/model/catalog/fence-joins';
 import type { GridState } from '../../../core/model/types';
-import { getKnownItems } from '../../../state/catalog';
+import { getKnownItems } from '../../../state/catalog/catalog';
 
 export { loadModels, missingModels };
 

@@ -1,10 +1,10 @@
 /** Each map owns its versioned routing cache; only road style also depends on pointer location. */
 import { mapVersionKey } from '../../../core/model/grid-model';
 import { terrainCellsUnder } from '../../../core/grid/footprint';
-import { isCoatingItem, isSurfacePrint, isCrossing } from '../../../core/model/traits';
+import { isCoatingItem, isSurfacePrint, isCrossing } from '../../../core/model/catalog/traits';
 import { type GridState, type MacroCoord } from '../../../core/model/types';
-import { getCatalogItem } from '../../../state/catalog';
-import { objectRect } from '../../../state/object-geometry';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { objectRect } from '../../../state/objects/object-geometry';
 import { analyzeTerrain } from '../../placement/analysis';
 import { crossingExitCells } from './network';
 import { forEachFootprintCell } from '../../placement/object';

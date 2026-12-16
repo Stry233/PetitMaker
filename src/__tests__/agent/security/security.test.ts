@@ -24,9 +24,11 @@ describe('sanitizeEndpointUrl', () => {
   it('[ASST-06] upgrades non-loopback http to https (keys must not travel cleartext)', () => {
     expect(sanitizeEndpointUrl('http://gateway.example.edu/api')).toBe('https://gateway.example.edu/api');
   });
-  it('[ASST-06] allows http for loopback (local Ollama etc.)', () => {
+  it('[ASST-06] allows http for loopback and the local network (Ollama, a LAN gateway)', () => {
     expect(sanitizeEndpointUrl('http://localhost:11434/v1')).toBe('http://localhost:11434/v1');
     expect(sanitizeEndpointUrl('http://127.0.0.1:8080/v1')).toBe('http://127.0.0.1:8080/v1');
+    expect(sanitizeEndpointUrl('http://192.168.1.6:3425/v1')).toBe('http://192.168.1.6:3425/v1');
+    expect(sanitizeEndpointUrl('http://gateway.local/v1')).toBe('http://gateway.local/v1');
   });
   it('rejects non-http(s) schemes and garbage', () => {
     expect(sanitizeEndpointUrl('ftp://host/x')).toBe('');
@@ -49,26 +51,27 @@ describe('sanitizeEndpointUrl', () => {
     // connect-src can express it.
     expect(sanitizeEndpointUrl('http://[::1]:11434/v1')).toBe('http://localhost:11434/v1');
   });
-  it('accepts only the loopback spellings the CSP also allows', async () => {
+  it('accepts only the http addresses the CSP also allows', async () => {
     // An endpoint the field accepts has to be one connect-src can name.
     const { HEADERS_POLICY } = await import('../../../../security/headers-policy');
     const sources = HEADERS_POLICY.cspDirectives['connect-src'] ?? [];
-    for (const host of ['localhost:11434', '127.0.0.1:11434']) {
+    for (const host of ['localhost:11434', '127.0.0.1:11434', '192.168.1.6:3425', 'gateway.local:3425']) {
       const url = `http://${host}/v1`;
       expect(sanitizeEndpointUrl(url), `${host} sanitized away`).toBe(url);
       // `hostname` already carries the brackets an IPv6 literal needs.
-      expect(sources.some((s) => s.startsWith(`http://${new URL(url).hostname}:`)),
+      expect(sources.some((s) => s === 'http:' || s.startsWith(`http://${new URL(url).hostname}:`)),
         `connect-src has no source for ${host}`).toBe(true);
     }
   });
 });
 
 describe('endpointUrlLooksUsable', () => {
-  it('[ASST-06] accepts https anywhere and http only on loopback', () => {
+  it('[ASST-06] accepts https anywhere and http only on loopback and the local network', () => {
     expect(endpointUrlLooksUsable(' https://gateway.example.edu/v1 ')).toBe(true);
     expect(endpointUrlLooksUsable('http://localhost:11434/v1')).toBe(true);
     expect(endpointUrlLooksUsable('http://127.0.0.1')).toBe(true);
     expect(endpointUrlLooksUsable('http://gateway.example.edu/v1')).toBe(false);
+    expect(endpointUrlLooksUsable('http://10.0.0.2:8080/v1')).toBe(true);
     expect(endpointUrlLooksUsable('gateway.example.edu')).toBe(false);
   });
 });

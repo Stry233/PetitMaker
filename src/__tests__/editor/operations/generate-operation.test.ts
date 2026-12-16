@@ -5,7 +5,7 @@
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { generateMap, generateCandidate, clearGenerated, newMap } from '../../../editor/operations';
-import { currentEditor, editorPort } from '../../../editor/session/context';
+import { currentEditor, editorPort } from '../../../editor/live/context';
 import { generateObjectId } from '../../../core/model/object-id';
 import { serialize } from '../../../io/save/json-codec';
 import { stableSerialize } from '../../_support/stable-serialize';

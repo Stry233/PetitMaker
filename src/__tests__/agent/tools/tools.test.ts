@@ -4,23 +4,23 @@ import { createDefaultRegistry } from '../../../rules';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import { type EditorEvents } from '../../../state/editing/events';
 import { edgeCutGeneratedTerrain } from '../../../tools/trim';
-import { surfaceElevationAt } from '../../../state/object-geometry';
-import { getCatalogByCategory, getCatalogItem, catalogLoadValue } from '../../../state/catalog';
+import { surfaceElevationAt } from '../../../state/objects/object-geometry';
+import { getCatalogByCategory, getCatalogItem, catalogLoadValue } from '../../../state/catalog/catalog';
 import { makeState, setTerrain } from '../../_support/map-state';
 import { executeToolCall, wireSchemas, type AgentToolDeps } from '../../../agent/tools';
 import { CHUNK_LOAD_LIMIT } from '../../../core/game/profile';
-import { getMapStats } from '../../../state/map-stats';
+import { getMapStats } from '../../../state/map/map-stats';
 import { mapSummary } from '../../../agent/tools/reading/serialize';
 import { translations } from '../../../i18n/translations';
 import { evidenceOn } from '../../../core/grid/grids';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { getMapTemplate } from '../../../config/maps';
 import { createExecutor } from '../../../state/executor';
 import { lockedNote } from '../../../agent/tools/reading/game-terms';
 import { applyMacro } from '../../../tools/macros';
 import { detectWaterfalls } from '../../../core/domain/terrain/waterfall-geometry';
 import { ItemCategory } from '../../../config/catalog/categories';
-import { isCoatingItem } from '../../../core/model/traits';
+import { isCoatingItem } from '../../../core/model/catalog/traits';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { coatingStripFor } from '../../../tools/placement';
 
@@ -995,15 +995,42 @@ describe('closed-loop measurement hooks', () => {
   });
 
   it('trim_corner on the road layer targets the road object, not the terrain cell', async () => {
-    const { deps } = setup();
+    const { state, deps } = setup();
     await executeToolCall(call('build_road', { catalogId: 'path-overgrown-dirt', cells: [{ x: 4, y: 4 }, { x: 5, y: 4 }, { x: 6, y: 4 }], smooth: 'off' }), deps);
     // (4,4) is the west end-cap of an eastward run, so its TL corner is a free cap corner
     const r = await executeToolCall(call('trim_corner', { x: 4, y: 4, corner: 'TL', style: 'fan', layer: 'road' }), deps);
     expect(r.isError).toBe(false);
+    // A road joined on its east stores the round cut of its top left as the state the pointer tool stores for it.
+    expect([...state.objects.values()].find((o) => o.position.x === 4 && o.position.y === 4)!.corners).toEqual(['square', 'fan', 'square', 'square']);
+    expect(state.cells[4]![4]!.terrain?.corners).toBeUndefined();
     // and it reports the road, not a terrain error, at a cell with no road
     const none = await executeToolCall(call('trim_corner', { x: 18, y: 18, corner: 'TL', style: 'fan', layer: 'road' }), deps);
     expect(none.isError).toBe(true);
     expect(none.content).toMatch(/No road/);
+  });
+
+  it('trim_corner lands a road cut on the corner named, whichever side the road is joined on', async () => {
+    const { state, deps } = setup();
+    const roadAt = (x: number, y: number) => [...state.objects.values()].find((o) => o.position.x === x && o.position.y === y)!;
+    // A bend joined on its north and east, and a column whose south end is joined on its north.
+    await executeToolCall(call('build_road', { catalogId: 'path-overgrown-dirt', cells: [{ x: 4, y: 3 }, { x: 4, y: 4 }, { x: 5, y: 4 }], smooth: 'off' }), deps);
+    await executeToolCall(call('build_road', { catalogId: 'path-overgrown-dirt', cells: [{ x: 12, y: 8 }, { x: 12, y: 9 }, { x: 12, y: 10 }], smooth: 'rect' }), deps);
+    const diagonal = ['tri-SE', 'tri-SE', 'square', 'square'];
+    expect(roadAt(12, 10).corners).toEqual(diagonal);
+
+    // The bend's outer corner is its bottom left; read from its east, that is the state stored at the far bottom.
+    const outer = await executeToolCall(call('trim_corner', { x: 4, y: 4, corner: 'BL', style: 'fan', layer: 'road' }), deps);
+    expect(outer.isError).toBe(false);
+    expect(roadAt(4, 4).corners).toEqual(['square', 'square', 'square', 'fan']);
+
+    // The south end's diagonal cuts its bottom left and takes the whole cell: the other corner takes no cut beside it.
+    const beside = await executeToolCall(call('trim_corner', { x: 12, y: 10, corner: 'BR', style: 'fan', layer: 'road' }), deps);
+    expect(beside.isError).toBe(true);
+    expect(beside.content).toMatch(/^A road cell takes one cut.*trim BL to square first\.$/);
+    expect(roadAt(12, 10).corners).toEqual(diagonal);
+    const rounded = await executeToolCall(call('trim_corner', { x: 12, y: 10, corner: 'BL', style: 'fan', layer: 'road' }), deps);
+    expect(rounded.isError).toBe(false);
+    expect(roadAt(12, 10).corners).toEqual(['square', 'fan', 'square', 'square']);
   });
 });
 

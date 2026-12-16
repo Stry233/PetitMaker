@@ -8,36 +8,40 @@
  * `send` that would start a second `runJob` queues a steer instead. `active()` reads that promise,
  * so it always matches whether a job is running.
  */
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
 import { append, type SessionLog } from '../core/log';
 import type { Adapter } from '../core/adapter';
-import type { Oversight } from '../core/loop/gates';
-import { runJob, type LoopDeps } from '../core/loop/loop';
-import { hasJobCheckpoint, isJobActive, jobRegion, jobUndoFloor } from '../core/loop/job-reads';
+import { runJob, type LoopDeps, type ScreenedText } from '../core/loop/loop';
+import { stopCause } from '../core/loop/calls';
+import { hasJobCheckpoint, isJobActive, jobRegion, jobUndoFloor, refusedOrder } from '../core/loop/job/job-reads';
+import { outsideOrder } from '../core/loop/request/nudges';
 import { putAwayWhileBuilding } from './annotations-layer';
 import { ordersRefused, type KeyStanding } from '../core/view/repair-policy';
 import { derivePhase, deriveView } from '../core/view/project-view';
-import { deriveHold } from '../core/view/view-phase';
-import { createSkippableSleeper } from '../core/loop/skippable-sleep';
-import { requestReplySuggestion } from '../core/loop/reply-suggestion';
+import { deriveHold } from '../core/phase/phase-fold';
+import { createSkippableSleeper } from '../core/loop/stream/skippable-sleep';
+import { requestReplySuggestion } from '../core/loop/request/reply-suggestion';
 import { orderRegion } from '../core/order-region';
-import { MAP_LEFT, type JobOutcome, type JobStopCause } from '../core/types';
+import { MAP_LEFT, type JobOutcome, type JobStopCause, type Oversight } from '../core/types';
 import { connectionStamp } from '../connection/connection-store';
-import { queueSteer, returnSteers } from '../core/loop/steering';
+import { queueSteer, returnSteers } from '../core/loop/input/steering';
 import { buildAdapter } from '../providers/connect';
 import type { ProviderId, ProviderRegion } from '../providers/defaults';
 import { modelCapabilities } from '../providers/model-catalog';
-import { lightestEffort, thinkingChoices, thinkingChoiceKey } from '../providers/reasoning';
+import { lightestEffort, offeredThinking, thinkingChoiceKey } from '../providers/reasoning';
 import { redactSecrets } from '../../platform/remote/redact';
-import { composerRoute, submitComposer } from '../core/loop/composer-routing';
+import { composerRoute, submitComposer } from '../core/loop/input/composer-routing';
 import { buildSystemPrompt } from '../prompts';
-import { buildMapContext, type AgentToolDeps } from '../tools';
+import { buildMapContext, hostTools, type AgentToolDeps } from '../tools';
 import type { ScriptSession } from '../tools/deps';
 import { drawShortlist, type JobShortlist } from '../tools/reading/shortlist';
+import { jobCells } from '../tools/cells';
 import { scriptSession } from './executor';
 import { jobLoopDeps } from './job-deps';
 import { screenText } from './content-check';
+import { callerName, createOutsideSeat, seatTaken, type OutsideSeat } from './outside-seat';
 import type { SessionPort } from './session-port';
+import { createToolHost, type ToolHost } from './tool-host';
 
 export interface RunnerConfig {
   providerId: ProviderId; apiKey: string; model: string; customBaseUrl?: string;
@@ -55,6 +59,9 @@ export interface RunnerConfig {
    *  here, so changing the editor's language reaches the next one. */
   uiLocale?: string;
   makeToolDeps: () => AgentToolDeps;
+  /** The wiring of a job a caller outside the app works, which names that caller as the author of its edits and draws
+   *  the map's pictures whatever the armed model reads; absent, `makeToolDeps` serves. */
+  makeOutsideDeps?: (caller: string) => AgentToolDeps;
   registry: RuleDispatcher;
   /** The session the runner reads its log from and publishes live parts to. */
   session: SessionPort;
@@ -63,6 +70,33 @@ export interface RunnerConfig {
 }
 
 const KEY_HELD: KeyStanding = { connected: true };
+
+
+/**
+ * Who sits at a job as it is launched: the armed connection's model, or a caller outside the app. The loop is told
+ * the one thing that differs between them, whether a model is there to address (`LoopDeps.addressed`).
+ */
+interface Seat {
+  adapter: Adapter;
+  model: string;
+  capabilities?: LoopDeps['capabilities'];
+  thinking?: LoopDeps['thinking'];
+  system: string;
+  /** The provider connection the job is bound to, where the seat has one. */
+  connection?: LiveConnection;
+  failedOn?: LoopDeps['failedOn'];
+  /** A caller outside the app, with the tools its host offers (`job-deps.ts:JobWiring.outside`). */
+  outside?: { seat: OutsideSeat; tools: LoopDeps['tools'] };
+  /** Hears the job end as done, the runner still holding it. */
+  done?(log: SessionLog): void;
+}
+
+/** A caller outside the app, seated by `outside`: the host its calls go through, and its leaving. */
+export interface OutsideCaller {
+  host: ToolHost;
+  /** The caller left: its job is stopped and no further call is taken. */
+  leave(): void;
+}
 
 /**
  * The connection a running job is bound to, as its launch froze it. Every turn of a job reaches the
@@ -133,14 +167,24 @@ export function createRunner(cfg: RunnerConfig): {
    *  pending. Never touches `withIdleTimeout`'s stream-idle bound or the summary idle bound: this
    *  is the retry ladder's own wait, and skipping it changes timing and nothing else. */
   retryNow(): void;
-  /** The connection the job in flight is bound to, or undefined where none is running. */
+  /** The connection the job in flight is bound to, or undefined where none is running or a caller outside the app
+   *  works it. */
   connection(): LiveConnection | undefined;
+  /**
+   * Seats a caller outside the app, by the name it gave itself. Its calls are a job of this runner, begun by a call
+   * that finds the session at rest and refused in words while a job of the assistant's runs or is held, so one job
+   * has the map at a time whoever works it. The user's typed words are not taken while such a job runs, and a stop
+   * ends it: nobody is left to continue it.
+   */
+  outside(name: string): OutsideCaller;
 } {
   let inflight: Promise<JobOutcome | 'paused'> | undefined;
   let abortController: AbortController | undefined;
   // Set beside `inflight` and cleared with it, so the two can never disagree about whether there is
   // a job whose connection this describes.
   let launched: LiveConnection | undefined;
+  // The caller outside the app whose job is in flight, set and cleared with `inflight`.
+  let seated: OutsideSeat | undefined;
   // What the job on `log` works from across its launches: the materials drawn at its order and what
   // its scripts keep. It lives in this page alone, so a job a reload held continues with neither.
   let memory: { log: SessionLog; shortlist?: JobShortlist; script: ScriptSession } | undefined;
@@ -177,7 +221,35 @@ export function createRunner(cfg: RunnerConfig): {
     return memory?.log === log;
   }
 
-  function launch(toolDeps: AgentToolDeps): void {
+  /** The armed connection's model at the seat, as this launch finds the connection. */
+  function modelSeat(): Seat {
+    const adapter = buildAdapter(cfg);
+    const capabilities = modelCapabilities(cfg.providerId, cfg.model, cfg.customBaseUrl);
+    const thinking = offeredThinking(cfg.providerId, cfg.model, cfg.customBaseUrl).find((choice) => thinkingChoiceKey(choice) === cfg.effort);
+    const replyEffort = lightestEffort(capabilities);
+    const replyConnection = { model: cfg.model, capabilities, thinking: replyEffort ? { effort: replyEffort } : undefined };
+    const promptOpts = cfg.uiLocale !== undefined ? { uiLocale: cfg.uiLocale } : {};
+    return {
+      adapter, model: cfg.model, capabilities, thinking,
+      system: buildSystemPrompt(cfg.registry, promptOpts),
+      connection: {
+        providerId: cfg.providerId,
+        model: cfg.model,
+        ...(cfg.customBaseUrl !== undefined ? { customBaseUrl: cfg.customBaseUrl } : {}),
+        ...(cfg.region !== undefined ? { region: cfg.region } : {}),
+      },
+      failedOn: connectionStamp(cfg),
+      done: (log) => { cancelReply = suggestReply(session, log, adapter, replyConnection); },
+    };
+  }
+
+  /** The job's memory begun at its order: the materials drawn once for the ground it covers, and its script session. */
+  function drawMemory(log: SessionLog, toolDeps: AgentToolDeps): void {
+    memory = { log, shortlist: drawShortlist(Math.random, jobCells(toolDeps.getState(), toolDeps.getRegion())), script: scriptSession('lead') };
+    toolDeps.shortlist = memory.shortlist;
+  }
+
+  function launch(toolDeps: AgentToolDeps, seat: Seat = modelSeat()): void {
     cancelReply();
     unwatchHeld();
     unwatchHeld = () => {};
@@ -204,32 +276,23 @@ export function createRunner(cfg: RunnerConfig): {
     const unwatchBuilt = layer
       ? putAwayWhileBuilding(log, layer, () => hasJobCheckpoint(log) && toolDeps.getExecutor().historyDepth() > jobUndoFloor(log))
       : () => {};
-    const adapter = buildAdapter(cfg);
-    const capabilities = modelCapabilities(cfg.providerId, cfg.model, cfg.customBaseUrl);
-    const thinking = thinkingChoices(capabilities, cfg.providerId).find((choice) => thinkingChoiceKey(choice) === cfg.effort);
-    const replyEffort = lightestEffort(capabilities);
-    const replyConnection = { model: cfg.model, capabilities, thinking: replyEffort ? { effort: replyEffort } : undefined };
-    launched = {
-      providerId: cfg.providerId,
-      model: cfg.model,
-      ...(cfg.customBaseUrl !== undefined ? { customBaseUrl: cfg.customBaseUrl } : {}),
-      ...(cfg.region !== undefined ? { region: cfg.region } : {}),
-    };
-    const promptOpts = cfg.uiLocale !== undefined ? { uiLocale: cfg.uiLocale } : {};
-    const system = buildSystemPrompt(cfg.registry, promptOpts);
+    launched = seat.connection;
+    seated = seat.outside?.seat;
     // `runner-host.ts` mutates this config in place, so a changed oversight tier applies to the next
     // write of the running job.
     const loopDeps: LoopDeps = Object.assign(jobLoopDeps({
-      toolDeps, adapter, model: cfg.model, capabilities, thinking, system,
+      toolDeps, adapter: seat.adapter, model: seat.model, capabilities: seat.capabilities, thinking: seat.thinking, system: seat.system,
       oversight: () => cfg.oversight, signal: controller.signal, log, script: kept.script,
+      ...(seat.outside ? { outside: { tools: seat.outside.tools } } : {}),
       onChildProgress: (callId, p) => {
         if (session.log() === log) session.setChildLive(callId, p);
       },
     }), {
-      // The user's words meet the export content check before any provider does.
-      screen: (text: string) => screenText(text, cfg.uiLocale),
+      // The user's words meet the export content check before any provider does. A caller outside the app has none in
+      // its job: its order is the app's own sentence and what is typed meanwhile goes back to the field.
+      ...(seat.outside ? {} : { screen: (text: string, kind: ScreenedText) => screenText(text, cfg.uiLocale, kind) }),
       sleep: sleeper.sleep,
-      failedOn: connectionStamp(cfg),
+      ...(seat.failedOn ? { failedOn: seat.failedOn } : {}),
       // The turn as it arrives. Everything the panel shows while a turn is in flight comes through
       // here: the loop appends nothing until the turn closes, so without this the phase never
       // leaves `thinking`, the assistant's sentence appears only once it is finished, and a tool
@@ -240,7 +303,10 @@ export function createRunner(cfg: RunnerConfig): {
     });
     inflight = runJob(log, loopDeps)
       .then((outcome) => {
-        if (outcome === 'done') cancelReply = suggestReply(session, log, adapter, replyConnection);
+        if (outcome === 'done') seat.done?.(log);
+        // A refused order goes back to the field to be revised; a caller outside the app keeps its own words.
+        const refused = seat.outside ? undefined : refusedOrder(log);
+        if (refused !== undefined && session.log() === log) session.returnNotes([refused]);
         return outcome;
       })
       .catch((err): JobOutcome => {
@@ -252,16 +318,23 @@ export function createRunner(cfg: RunnerConfig): {
       .finally(() => {
         inflight = undefined;
         launched = undefined;
+        seated = undefined;
         if (abortController === controller) abortController = undefined;
         unwatchLog();
         unwatchMap();
         unwatchBuilt();
+        // Nobody is left to continue a caller's job from outside: what a stop or a fault would hold ends there.
+        const hold = seat.outside ? deriveHold(log) : undefined;
+        if (hold) append(log, { kind: 'jobEnd', outcome: 'aborted', undoIndex: toolDeps.getExecutor().historyDepth(), ...(hold.by ? { stoppedBy: hold.by } : {}) });
         watchHeld(log, toolDeps);
         handBackNotes(log);
         // The loop clears the live parts on every path it takes itself; this covers the one it
         // does not, the stray throw caught above, which would otherwise leave a half-streamed turn
         // standing in the panel for the rest of the session.
         if (session.log() === log) { session.setLive(null); session.setChildLive(null, null); }
+        // Last, since a call that arrived as the job closed begins the caller's next one.
+        const { signal } = controller;
+        seat.outside?.seat.settled(signal.aborted ? stopCause(signal) ?? 'stop' : undefined);
       });
   }
 
@@ -290,6 +363,10 @@ export function createRunner(cfg: RunnerConfig): {
     const phase = derivePhase(log);
     const route = composerRoute(phase);
 
+    // No model reads the user's words in a job a caller outside the app works: what is typed meanwhile goes back to
+    // the field, and a question there is answered by its own controls.
+    if (inflight && seated) { session.returnNotes([trimmed]); return; }
+
     if (inflight && (route === 'order' || route === 'resume-note')) {
       queueSteer(log, trimmed); // reentry: a live job already owns this log
       return;
@@ -298,8 +375,7 @@ export function createRunner(cfg: RunnerConfig): {
     if (route === 'order') {
       const toolDeps = cfg.makeToolDeps();
       // Drawn once when the order is filed: the order reads it and the job's scripts and helpers build from the same draw.
-      memory = { log, shortlist: drawShortlist(), script: scriptSession('lead') };
-      toolDeps.shortlist = memory.shortlist;
+      drawMemory(log, toolDeps);
       const mapContext = buildMapContext(toolDeps.getState(), toolDeps.getRegion(), toolDeps);
       const region = orderRegion(toolDeps.getRegion());
       // The map the order is filed against, stamped at submission for the panel's rollback guard.
@@ -328,6 +404,8 @@ export function createRunner(cfg: RunnerConfig): {
     },
     stop(by?: JobStopCause): void {
       cancelReply();
+      // A job bound to no connection loses nothing with a key.
+      if (inflight && by === 'key-removed' && !launched) return;
       if (inflight) { abortController?.abort(by); return; }
       // An order no loop took up is held like any other stop, written here.
       const log = session.log();
@@ -366,6 +444,44 @@ export function createRunner(cfg: RunnerConfig): {
     },
     connection(): LiveConnection | undefined {
       return inflight === undefined ? undefined : launched;
+    },
+    outside(name: string): OutsideCaller {
+      const caller = callerName(name);
+      const wiring = (): AgentToolDeps => (cfg.makeOutsideDeps ?? cfg.makeToolDeps)(caller);
+      const seat = createOutsideSeat({
+        open(): string | undefined {
+          if (inflight) return seated === seat ? undefined : seatTaken();
+          const log = session.log();
+          // Only where typed words would be an order: a held job is the user's to continue or end first.
+          if (composerRoute(derivePhase(log)) !== 'order') return seatTaken();
+          const toolDeps = wiring();
+          drawMemory(log, toolDeps);
+          const region = orderRegion(toolDeps.getRegion());
+          const mapId = toolDeps.getState().template.id;
+          append(log, { kind: 'order', text: outsideOrder(), mapContext: '', outside: caller, ...(region ? { region } : {}), ...(mapId ? { mapId } : {}) });
+          const tools = hostTools(toolDeps).map(({ name: tool, description, parameters }) => ({ name: tool, description, parameters }));
+          launch(toolDeps, { adapter: seat.adapter, model: caller, system: '', outside: { seat, tools } });
+          return undefined;
+        },
+        stop: () => { if (seated === seat) runner.stop(); },
+      });
+      // Built at each use over the map that is live then, as a job's wiring is at each launch.
+      const host = (): ToolHost => createToolHost({
+        deps: wiring(), rules: cfg.registry,
+        execute: async (call, signal) => {
+          const answer = await seat.call(call.name, call.input, signal);
+          return { content: answer.content, isError: answer.isError, ...(answer.image !== undefined ? { image: { dataUrl: answer.image } } : {}) };
+        },
+      });
+      return {
+        host: {
+          tools: () => host().tools(),
+          call: (tool, input, signal) => host().call(tool, input, signal),
+          resources: () => host().resources(),
+          read: (uri) => host().read(uri),
+        },
+        leave: () => seat.leave(),
+      };
     },
   };
   return runner;

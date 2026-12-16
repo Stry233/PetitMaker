@@ -18,7 +18,7 @@
 import * as PIXI from 'pixi.js-legacy';
 import { APP_FONT_FAMILY } from '../../../assets/fonts/family';
 import { TILE_SIZE, gridCellPx } from '../geometry/world';
-import { chipTextSize, routeWidth, zoneGrid, zoneHasCaption, type AnnotationsState, type ChipNote, type MapAnnotation, type RouteNote, type ZoneNote } from '../../../core/model/annotations';
+import { chipTextSize, routeWidth, zoneGrid, zoneHasCaption, type AnnotationsState, type ChipNote, type MapAnnotation, type RouteNote, type ZoneNote } from '../../../core/model/annotation/annotations';
 import { INK_ZONE_DISC, isAnnotationInk } from '../../../config/annotation-palette';
 import { INK_CELLS } from '../../../core/model/annotation/text-metrics';
 import { routeSamples, zoneLabelAnchor } from '../../../core/model/annotation/geometry';
@@ -30,15 +30,12 @@ import { MAP_INK, MAP_TEXT as MAP_TEXT_HEX } from '../../../assets/brand-palette
 import { animConfig, easeOutQuad } from '../../shared/motion/anim-config';
 import { settleAtOnce, type Beat, type PlayBeat } from '../../shared/viewport/frame-loop';
 import {
-  ANNOTATION_LINE, annotationDashes, annotationLineCells, annotationLineColor, dashRuns, zoneBorderPaths,
+  ANNOTATION_LINE, NOTE_LABEL, annotationDashes, annotationLineCells, annotationLineColor, dashRuns, zoneBorderPaths,
 } from '../../shared/annotation/annotation-line';
 
 /** The map-label lettering ink and its outline, as numbers because a canvas takes no CSS. */
 const MAP_TEXT = hexStringToNumber(MAP_TEXT_HEX);
 const INK = hexStringToNumber(MAP_INK);
-
-const WASH_ALPHA = 0.3;
-const WASH_ALPHA_INK = 0.38;
 
 /** A saved note colour may carry an alpha pair (`#rrggbbaa`): the ink draws its rgb, and white for
  *  one that does not parse. */
@@ -316,7 +313,7 @@ function selectionStroke(g: PIXI.Graphics, runs: readonly (readonly number[])[],
 
 function zoneWash(zone: ZoneNote): PIXI.Graphics {
   const g = new PIXI.Graphics();
-  g.beginFill(hex(zone.color), isAnnotationInk(zone.color) ? WASH_ALPHA_INK : WASH_ALPHA);
+  g.beginFill(hex(zone.color), isAnnotationInk(zone.color) ? NOTE_LABEL.wash.flat.inkAlpha : NOTE_LABEL.wash.flat.alpha);
   // Zone ink lives on the road grid, or the half grid for a half-cell step: the wash covers its cells.
   const px = gridCellPx(zoneGrid(zone));
   for (const c of zone.cells) g.drawRect(c.x * px, c.y * px, px, px);
@@ -342,23 +339,25 @@ function zoneLabel(zone: ZoneNote, label: string, inkScale: number): PIXI.Contai
   const X = x * TILE_SIZE;
   const Y = y * TILE_SIZE;
   const text = label ? makeText(label, labelStyle(fs, MAP_TEXT)) : null;
-  const numR = fs * 0.62;
-  const total = (withNum ? numR * 2 + (label ? fs * 0.3 : 0) : 0) + (text?.width ?? 0);
+  const { zone: Z, rim } = NOTE_LABEL;
+  const numR = fs * Z.discRadius;
+  const gap = label ? fs * Z.gap : 0;
+  const total = (withNum ? numR * 2 + gap : 0) + (text?.width ?? 0);
   let x0 = X - total / 2;
   if (withNum) {
     const g = new PIXI.Graphics();
-    g.lineStyle(Math.max(1.6, fs * 0.06), 0xffffff, 0.85);
+    g.lineStyle(Math.max(rim.flatFloorPx.disc, fs * rim.disc), 0xffffff, rim.alpha);
     g.beginFill(isAnnotationInk(zone.color) ? hexStringToNumber(INK_ZONE_DISC) : hex(zone.color), 1);
     g.drawCircle(x0 + numR, Y, numR);
     g.endFill();
     box.addChild(g);
     const num = makeText(String(zone.num), {
-      fontFamily: APP_FONT_FAMILY, fontSize: fs * 0.68, fontWeight: '800', fill: 0xffffff,
+      fontFamily: APP_FONT_FAMILY, fontSize: fs * Z.numberSize, fontWeight: NOTE_LABEL.weight, fill: 0xffffff,
     });
     num.anchor.set(0.5, 0.5);
     num.position.set(x0 + numR, Y);
     box.addChild(num);
-    x0 += numR * 2 + (label ? fs * 0.3 : 0);
+    x0 += numR * 2 + gap;
   }
   if (text) {
     text.anchor.set(0, 0.5);
@@ -376,14 +375,15 @@ function chipBody(note: ChipNote, label: string, selected: boolean, ink: LabelIn
   const Y = note.y * TILE_SIZE;
   const fs = INK_CELLS.text[note.size] * inkScale * TILE_SIZE;
   const text = makeText(label, {
-    fontFamily: APP_FONT_FAMILY, fontSize: fs, fontWeight: '800', fill: isAnnotationInk(note.color) ? INK : 0xffffff,
+    fontFamily: APP_FONT_FAMILY, fontSize: fs, fontWeight: NOTE_LABEL.weight, fill: isAnnotationInk(note.color) ? INK : 0xffffff,
   });
-  const padX = fs * 0.5;
-  const h = fs * 1.6;
+  const { chip: C, rim } = NOTE_LABEL;
+  const padX = fs * C.padX;
+  const h = fs * C.height;
   const g = new PIXI.Graphics();
-  g.lineStyle(Math.max(1.8, fs * 0.07), 0xffffff, 0.85);
+  g.lineStyle(Math.max(rim.flatFloorPx.chip, fs * rim.chip), 0xffffff, rim.alpha);
   g.beginFill(hex(note.color), 1);
-  g.drawRoundedRect(X - text.width / 2 - padX, Y - h / 2, text.width + padX * 2, h, h * 0.36);
+  g.drawRoundedRect(X - text.width / 2 - padX, Y - h / 2, text.width + padX * 2, h, h * C.cornerOfHeight);
   g.endFill();
   box.addChild(g);
   text.anchor.set(0.5, 0.5);
@@ -426,9 +426,9 @@ function routeBody(route: RouteNote, selected: boolean, lineCells: number, restr
     g.lineStyle({ width: w * (L.halo.scale - 1), color: halo, alpha: L.halo.alpha, join: PIXI.LINE_JOIN.ROUND });
     g.beginFill(ink, 1);
     g.drawPolygon([
-      ex + Math.cos(ang) * ah * 0.9, ey + Math.sin(ang) * ah * 0.9,
-      ex + Math.cos(ang + 2.5) * ah, ey + Math.sin(ang + 2.5) * ah,
-      ex + Math.cos(ang - 2.5) * ah, ey + Math.sin(ang - 2.5) * ah,
+      ex + Math.cos(ang) * ah * L.arrowTip, ey + Math.sin(ang) * ah * L.arrowTip,
+      ex + Math.cos(ang + L.arrowWing) * ah, ey + Math.sin(ang + L.arrowWing) * ah,
+      ex + Math.cos(ang - L.arrowWing) * ah, ey + Math.sin(ang - L.arrowWing) * ah,
     ]);
     g.endFill();
     g.lineStyle();
@@ -453,8 +453,8 @@ function makeText(content: string, style: Partial<PIXI.ITextStyle>): PIXI.Text {
 
 function labelStyle(px: number, fill: number): Partial<PIXI.ITextStyle> {
   return {
-    fontFamily: APP_FONT_FAMILY, fontSize: px, fontWeight: '800', fill,
-    stroke: INK, strokeThickness: px * 0.15, lineJoin: 'round',
+    fontFamily: APP_FONT_FAMILY, fontSize: px, fontWeight: NOTE_LABEL.weight, fill,
+    stroke: INK, strokeThickness: px * NOTE_LABEL.outline, lineJoin: 'round',
   };
 }
 
@@ -472,7 +472,7 @@ export function dimensionBody(
     if (selected) selectionStroke(g, drawing.guides.slice(0, 4).map((line) => px(path(line))), w);
   }, lineCells, restroke));
   for (const { at, value } of drawing.labels) {
-    const text = makeText(String(value), labelStyle(0.55 * inkScale * TILE_SIZE, MAP_TEXT));
+    const text = makeText(String(value), labelStyle(NOTE_LABEL.flatDimensionCells * inkScale * TILE_SIZE, MAP_TEXT));
     text.anchor.set(0.5, 0.5);
     text.position.set(at.x * TILE_SIZE, at.y * TILE_SIZE);
     box.addChild(text);

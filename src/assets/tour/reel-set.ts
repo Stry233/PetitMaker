@@ -1,5 +1,5 @@
 /**
- * The reel set's format: the forms a reel is recorded in, the two encodings and where each file of a
+ * The reel set's format: the forms a reel is recorded in, its encoding and where each file of a
  * set sits. Separate from the files, so the format can be read without loading one.
  *
  * A set lives at `assets/tour/<form>/` and serves every locale, since its recordings draw the interface's words

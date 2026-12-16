@@ -1,5 +1,6 @@
 import { cssMotion } from '../../../design/motion';
-import { EDITION_COPY, SUPPORTS_CLIPBOARD } from '../../../../platform/build/edition';
+import { SUPPORTS_CLIPBOARD } from '../../../../platform/build/edition';
+import { EDITION_COPY } from '../../../../i18n/terms/edition-copy';
 import { useState, type CSSProperties, type DragEvent } from 'react';
 import { motion } from 'framer-motion';
 import { useInteractionProfiles } from '../../../design/input-mode';
@@ -7,7 +8,7 @@ import { cursors, radii } from '../../../design/styles';
 import { skin } from '../../../design/window-skin';
 import { roleFont } from '../../../design/text-weight';
 import { useT } from '../../../../i18n/context';
-import { Spinner } from '../../../primitives/Spinner';
+import { Spinner } from '../../../primitives/marks/Spinner';
 
 export interface ImportDropZoneProps {
   /** Fills the box with the active yellow whatever the pointer does: the page overlay's echo of a

@@ -10,11 +10,11 @@ import { font } from '../../../../design/styles';
 import { skin } from '../../../../design/window-skin';
 import { LINE_HEIGHT, roleFont } from '../../../../design/text-weight';
 import { SIZE_GROWS, SIZE_SHRINKS } from '../../../../design/tokens';
-import { Switch } from '../../../../primitives/Switch';
+import { Switch } from '../../../../primitives/controls/Switch';
 import { HelpBubble } from '../HelpBubble';
-import { ReviewSlot } from '../review/ReviewIndicator';
-import { TextField } from '../../../../primitives/TextField';
-import { Spinner } from '../../../../primitives/Spinner';
+import { ReviewSlot } from '../../review/ReviewIndicator';
+import { TextField } from '../../../../primitives/controls/TextField';
+import { Spinner } from '../../../../primitives/marks/Spinner';
 
 const rowLabel: CSSProperties = { ...roleFont('label'), color: skin.ink };
 export const rowDesc: CSSProperties = { ...roleFont('caption'), color: skin.plateInk, opacity: 0.8, lineHeight: LINE_HEIGHT.snug };

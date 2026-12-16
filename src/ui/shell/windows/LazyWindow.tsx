@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
-import { RenderBoundary } from '../../primitives/RenderBoundary';
+import { RenderBoundary } from '../../primitives/render/RenderBoundary';
 import { ChunkNotice } from '../../chrome/guards/FailureNotice';
-import { useLatch } from '../../primitives/use-latch';
+import { useLatch } from '../../primitives/render/use-latch';
 
 /**
  * A window whose code is a lazy chunk, mounted from its first opening inside its chunk's boundary.

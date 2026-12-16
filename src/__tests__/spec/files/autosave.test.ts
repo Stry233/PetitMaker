@@ -7,22 +7,22 @@ import { spec } from '../../_support/spec';
 import { createAutosave, readRestorableAutosave } from '../../../io/storage/autosave';
 import { AUTOSAVE_DEBOUNCE_MS } from '../../../io/storage/facts';
 import { listPlanets } from '../../../io/storage/planet-library';
-import { restoreSession } from '../../../editor/session/restore';
+import { restoreSession } from '../../../editor/opening/restore';
 import { useEditorStore } from '../../../state/store';
 import { PREFS } from '../../../platform/storage/prefs';
 import { __resetKeptStorage } from '../../../platform/storage/keep';
 import { CURRENT_VERSION } from '../../../io/save/format';
 import { RETIRED_CATALOG_IDS } from '../../../config/catalog/retired-ids';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { candidateObject } from '../../../tools/objects';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { createExecutor } from '../../../state/executor';
 import { createDefaultRegistry } from '../../../rules';
 import type { GridState } from '../../../core/model/types';
 import { planetFixture } from '../../_support/planet';
 import { TerrainType, rect, type SpecWorld } from '../_world';
-import { builtMap, houseInGems, seen } from './_files';
+import { builtMap, houseInGems, repaired, saplingsByHouse, saplingsStandClear, seen, setAside } from './_files';
 
 const CAMERA = { view2d: { x: 40, y: -12, zoom: 1.5 }, view3d: { az: 30, el: 25, dist: 0.6, tx: 2, tz: -3 } };
 const stored = (): string | null => localStorage.getItem(PREFS.autosave.key);
@@ -231,6 +231,16 @@ describe('the autosaved session', () => {
     }
   });
 
+  spec('PLAN-29', 'offers a session saved while saplings stood against a house without its undo, the house where it stood and only those saplings set aside, each moved a cell away', () => {
+    const { w, house, clear } = saplingsByHouse();
+    autosaveOf(w).schedule(w.state);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    const offer = readRestorableAutosave()!;
+    expect(offer.history).toBeUndefined();
+    expect(setAside(offer.cleared)).toEqual(['tree-apple-sapling', 'tree-apple-sapling']);
+    expect(saplingsStandClear(repaired(offer.state, offer.cleared), house, clear)).toBe(true);
+  });
+
   /** Stands in for the browser's storage manager and agent; `kept` is whether the origin is already persistent. */
   function storageManager(kept: boolean, userAgent = navigator.userAgent) {
     const persist = vi.fn(async () => true);
@@ -240,6 +250,26 @@ describe('the autosaved session', () => {
     }));
     return persist;
   }
+
+  spec('FILE-35', 'resumes a session whose undo history holds a house since taken off the map, and Undo puts the house back where it stood, reload after reload', () => {
+    const w = builtMap();
+    const at = w.openGround(9, 8);
+    const placed = w.place('building-myhouse', at.x + 2, at.y + 1);
+    if (!placed.ok) throw new Error(`the house was refused: ${placed.refusedBy.join(', ')}`);
+    const stood = { ...w.object(placed.id!)!.position };
+    expect(w.remove(placed.id!).ok).toBe(true);
+    autosaveOf(w).schedule(w.state);
+    vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    for (let reload = 0; reload < 3; reload++) {
+      const { state, executor } = resume();
+      expect(executor.undo()).toBe(true);
+      expect([...state.objects.values()].find((o) => o.catalogId === 'building-myhouse')!.position).toEqual(stood);
+      executor.redo();
+      // The save the next edit of the resumed session leaves.
+      createAutosave({ camera: () => CAMERA, history: () => executor.getUndoEntries() }).schedule(state);
+      vi.advanceTimersByTime(AUTOSAVE_DEBOUNCE_MS);
+    }
+  });
 
   spec('FILE-36', 'asks once, after the first autosave, that the browser keep the stored session', async () => {
     __resetKeptStorage();

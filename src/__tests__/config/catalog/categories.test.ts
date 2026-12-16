@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATEGORIES, ItemCategory } from '../../../config/catalog/categories';
-import { isCoatingItem, isCrossing } from '../../../core/model/traits';
+import { isCoatingItem, isCrossing } from '../../../core/model/catalog/traits';
 import { LANDMARK_ITEMS } from '../../../config/catalog/landmarks';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

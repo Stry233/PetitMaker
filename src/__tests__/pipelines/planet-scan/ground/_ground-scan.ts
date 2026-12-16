@@ -3,7 +3,8 @@
 import { expect } from 'vitest';
 import { CHUNK_SIZE } from '../../../../core/game/profile';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
-import { fitPalette, readGround, type GroundReading } from '../../../../pipelines/planet-scan/ground/classify';
+import { readGround, type GroundReading } from '../../../../pipelines/planet-scan/ground/classify';
+import { fitPalette } from '../../../../pipelines/planet-scan/ground/palette-fit';
 import { localPalette, PaletteSampler, SEA } from '../../../../pipelines/planet-scan/ground/color';
 import { EvidenceAccumulator, evidenceGrid, reduceDeviation, type CellEvidence } from '../../../../pipelines/planet-scan/ground/evidence';
 import { detectLandmarks } from '../../../../pipelines/planet-scan/ground/landmark';

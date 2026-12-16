@@ -6,6 +6,8 @@ name: Issue desk
 on:
   issues:
     types: [opened]
+  release:
+    types: [published]
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
@@ -69,7 +71,7 @@ jobs:
             }
 
   stale:
-    if: github.repository == 'Stry233/PetitMaker' && github.event_name != 'issues'
+    if: github.repository == 'Stry233/PetitMaker' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       # Only issues the maintainers have explicitly marked as waiting on the reporter are ever
@@ -91,3 +93,59 @@ jobs:
             Closed for lack of the information needed to act on it. Add the details in a comment and it can be reopened.
 
             因缺少处理所需的信息而关闭。补充信息后可以重新打开。
+
+  # A publication commit closes each issue it fixes with GitHub's own `Fixes #<n>` line, written by the
+  # publication from the source commits' `Public-Issue` trailers; once its Release is out, each of those
+  # issues is told which release fixed it, once, and closed if still open.
+  released:
+    if: github.repository == 'Stry233/PetitMaker' && github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Name the Release on the issues it fixes
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const marker = '<!-- issue-desk:released -->';
+            const release = context.payload.release;
+            const { data: commit } = await github.rest.repos.getCommit({ ...context.repo, ref: release.tag_name });
+            const numbers = [...new Set([...commit.commit.message.matchAll(/^Fixes[ \t]+#([1-9][0-9]{0,6})[ \t]*$/gm)].map((m) => Number(m[1])))];
+            const unanswered = [];
+            for (const number of numbers) {
+              try {
+                const { data: issue } = await github.rest.issues.get({ ...context.repo, issue_number: number });
+                // A pull request is the pull request desk's to answer.
+                if (issue.pull_request) continue;
+                const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: number, per_page: 100 });
+                if (!comments.some((c) => (c.body ?? '').includes(marker))) {
+                  await github.rest.issues.createComment({
+                    ...context.repo,
+                    issue_number: number,
+                    body: [
+                      marker,
+                      `This issue is fixed in ${release.tag_name} (${release.html_url}). Thank you for the report.`,
+                      '',
+                      '---',
+                      '',
+                      `此问题已在 ${release.tag_name} 中修复（${release.html_url}）。感谢反馈。`,
+                    ].join('\n'),
+                  });
+                }
+                if (issue.state === 'open') {
+                  await github.rest.issues.update({ ...context.repo, issue_number: number, state: 'closed', state_reason: 'completed' });
+                }
+                core.info(`Released #${number}.`);
+              } catch (error) {
+                // A number this repository does not hold (mistyped, deleted, transferred) has no one to
+                // tell, on this run or any other; any other refusal may pass on a run of the job again.
+                if (error.status === 404 || error.status === 410) {
+                  core.warning(`#${number} is not an issue of this repository; nothing to tell.`);
+                  continue;
+                }
+                unanswered.push(`#${number}`);
+                core.error(`#${number}: ${error.message}`);
+              }
+            }
+            if (unanswered.length) core.setFailed(`Not told of the release: ${unanswered.join(', ')}. Run this job again; it tells each issue once.`);

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { turnCount } from '../../../../agent/core/loop/governor';
+import { turnCount } from '../../../../agent/core/loop/job/governor';
 import { append, createLog } from '../../../../agent/core/log';
-import { deriveMessages, type ProviderMessage } from '../../../../agent/core/loop/project-messages';
+import { deriveMessages } from '../../../../agent/core/loop/request/project-messages';
+import type { ProviderMessage } from '../../../../agent/core/adapter';
 
 type Log = ReturnType<typeof createLog>;
 

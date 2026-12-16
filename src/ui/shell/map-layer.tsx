@@ -7,7 +7,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useUiPreview } from '../design/preview';
 import { z } from '../design/styles';
-import { veilTransition } from './controls/RailButton';
+import { veilTransition } from './controls/rail/RailButton';
 
 const MapLayerContext = createContext<HTMLElement | null>(null);
 

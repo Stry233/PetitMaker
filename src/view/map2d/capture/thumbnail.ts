@@ -18,18 +18,16 @@
  * the 2D canvas's background, so there is no seam and no letterbox — a card shows what the editor
  * shows when it fits the map to the window.
  */
-import { WATER_COLOR } from '../../../core/model/palette';
+import { WATER_COLOR } from '../../../core/game/palette';
 import type { GridState, PlacedObject } from '../../../core/model/types';
-import { objectRect } from '../../../state/object-geometry';
-import { cellsCaptureFrame, cellsCapturing, type MapFrame } from '../../../core/grid/map-chunks';
-import type { AnnotationsState } from '../../../core/model/annotations';
+import { objectRect } from '../../../state/objects/object-geometry';
+import { type MapFrame } from '../../../core/grid/map-chunks';
+import { cellsCaptureFrame, cellsCapturing, type CellFrame } from '../../../core/grid/capture-frame';
+import type { AnnotationsState } from '../../../core/model/annotation/annotations';
 import { boundedMap, type BoundedMap } from '../../../core/base/bounded-map';
 import { useEditorStore } from '../../../state/store';
 import { pictureNotes } from '../../shared/annotation/draw-options';
 import { getMapRenderer } from '../scene/renderer-registry';
-
-/** A rectangle of macro cells a picture is framed on, where the whole template is not the answer. */
-export interface CellFrame { x: number; y: number; width: number; height: number }
 
 /**
  * Air kept around a focused region, as a share of one of its sides and never fewer than a couple of

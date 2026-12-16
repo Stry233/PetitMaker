@@ -1,5 +1,5 @@
 // Minimal little-endian byte writer and reader for payload frames and their records.
-import { ImportError } from '../../save/import-error';
+import { ImportError } from '../../save/admission/import-error';
 
 export class ByteWriter {
   private out: number[] = [];

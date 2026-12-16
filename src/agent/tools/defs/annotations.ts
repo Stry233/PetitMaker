@@ -1,4 +1,4 @@
-import { CUSTOM_TAG_MAX, CUSTOM_TAG_TEXT_MAX, HALVES, admitTagText, ZONE_CELL_MAX, chipTextSize, generateAnnotationId, generateCustomTagId, isCustomTagId, nextZoneNumber, zoneHalfCells, type CustomTag, type MapAnnotation, type NoteTag, type ZoneNote } from '../../../core/model/annotations';
+import { CUSTOM_TAG_MAX, CUSTOM_TAG_TEXT_MAX, HALVES, admitTagText, ZONE_CELL_MAX, chipTextSize, generateAnnotationId, generateCustomTagId, isCustomTagId, nextZoneNumber, zoneHalfCells, type CustomTag, type MapAnnotation, type NoteTag, type ZoneNote } from '../../../core/model/annotation/annotations';
 import { ANNOTATION_COLORS } from '../../../config/annotation-palette';
 import { SELECTABLE_ANNOTATION_TAGS, isTagId } from '../../../config/annotation-tags';
 import { anchorHandles } from '../../../core/base/spline';
@@ -10,7 +10,8 @@ import type { AgentToolDeps } from '../deps';
 import { bool, int, list, num, obj, oneOf, req, str } from '../schema';
 import { defineTool, type ToolOutcome } from '../spec';
 import { cellKey } from '../../../core/grid/rect';
-import { noteLabel, noteTag, openGround, surveyAnnotations, surveyText, tagWords, zoneLine, zoneWholeCells } from '../reading/annotation-survey';
+import { noteLabel, noteTag, surveyText, tagWords, zoneLine } from '../reading/annotation-survey';
+import { openGround, surveyAnnotations, zoneWholeCells } from '../../../tools/reading';
 import { BUILDABLE_ZONES } from '../reading/game-terms';
 import { TOOL_LIMITS } from '../defaults';
 import { districtGround, splitDistricts } from '../reading/districts';
@@ -63,6 +64,7 @@ export const setAnnotationTool = defineTool({
   access: 'write',
   sketches: true,
   annotates: true,
+  needs: ['editAnnotations'],
   example: 'kind: "zone", tag: "homes", shapes: [{ type: "rect", x1: 40, y1: 20, x2: 70, y2: 38 }, { type: "band", points: [{ x: 40, y: 29 }, { x: 70, y: 29 }], width: 3, cut: true }]',
   run: (deps, input) => editAnnotation(deps, input),
 });
@@ -72,6 +74,7 @@ export const removeAnnotationTool = defineTool({
   input: obj({ id: req(str()) }),
   access: 'write',
   annotates: true,
+  needs: ['editAnnotations'],
   run: (deps, input) => editAnnotation(deps, input, true),
 });
 
@@ -88,7 +91,7 @@ export function annotationContext(state: GridState, ownAway = false): string {
   const items = notes?.items ?? [];
   const head = `Planning annotations: ${items.length}; visible=${layerSeen(notes?.visible ?? true, ownAway)}; locked=${notes?.locked ?? false}.`;
   if (items.length === 0) return `${head} Annotation edits use the Annotations undo lane; terrain undo and job rewind do not change them.`;
-  const survey = surveyAnnotations(state);
+  const survey = surveyAnnotations(state, noteLabel);
   const zones = survey.zones.slice(0, 24).map((z) => zoneLine(z, survey.content.get(z.id)));
   const others = items.filter((n) => n.kind !== 'zone').slice(0, 12).map((n) => otherLine(state, n));
   const more = items.length - zones.length - others.length;
@@ -119,7 +122,7 @@ function getAnnotations(deps: AgentToolDeps, input: Record<string, unknown>): To
   const tags = (data?.customTags ?? []).map((t) => tagWords(t.text));
   return { isError: false, content: [
     `visible=${layerSeen(data?.visible ?? true, deps.ownAnnotations?.away() === true)}; locked=${data?.locked ?? false}.`,
-    surveyText(surveyAnnotations(state)),
+    surveyText(surveyAnnotations(state, noteLabel)),
     ...others,
     ...(tags.length ? [`Custom tags: ${tags.join(', ')}.`] : []),
   ].join('\n') };
@@ -440,6 +443,6 @@ function splitZones(
 /** One annotation as the write result reads it back. */
 function describeNote(state: GridState, note: MapAnnotation): string {
   if (note.kind !== 'zone') return otherLine(state, note);
-  return `zone ${zoneLine(surveyAnnotations(state).zones.find((z) => z.id === note.id)!)}`;
+  return `zone ${zoneLine(surveyAnnotations(state, noteLabel).zones.find((z) => z.id === note.id)!)}`;
 }
 

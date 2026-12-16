@@ -3,8 +3,9 @@ import type { JobView } from '../../../agent/panel';
 import { useLocale, useT } from '../../../i18n/context';
 import { shortDate, shortTime } from '../../../i18n/locale-info';
 import { MUTED } from '../../design/tokens';
-import { FloatMenu, type FloatMenuItem } from '../../primitives/FloatMenu';
+import { FloatMenu, type FloatMenuItem } from '../../primitives/surface/FloatMenu';
 import { ENDED_KEY, endingOf, pastGroups, type Ending, type PastGroupId } from '../derive/past-jobs';
+import { orderWords } from '../derive/outside';
 import { recede } from '../panel-skin';
 import { Icon, type IconId } from '../parts/sprite';
 import { FIGURES, text } from '../parts/text';
@@ -51,13 +52,14 @@ export function PastJobs({ jobs, now, busy = false, initialOpen = false, otherMa
     const recent = group.id === 'today' || group.id === 'yesterday';
     return group.jobs.map((job, i): FloatMenuItem => {
       const ended = t(ENDED_KEY[endingOf(job)]);
+      const order = orderWords(job, t);
       return {
         id: String(job.orderSeq),
         ...(i === 0 ? { heading: t(group.label) } : {}),
         attrs: { 'data-testid': 'past-job', 'data-order-seq': String(job.orderSeq), 'data-group': group.id },
         icon: <span role="img" aria-label={ended} title={ended} style={{ display: 'inline-flex', flex: 'none', ...apart }}><Icon id={ENDED_ICON[endingOf(job)]} size={14} /></span>,
-        label: <span title={job.orderText} style={{ ...ORDER, ...apart }}>{job.orderText}</span>,
-        text: job.orderText,
+        label: <span title={order} style={{ ...ORDER, ...apart }}>{order}</span>,
+        text: order,
         sub: <span style={{ whiteSpace: 'nowrap', ...FIGURES, ...apart }}>{recent ? shortTime(locale, job.orderAt) : shortDate(locale, job.orderAt)}</span>,
       };
     });

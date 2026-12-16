@@ -2,41 +2,13 @@
  * The drawn hint tokens. Keycap text arrives already resolved (catalogue.ts); the arrow cap and
  * the mouse are SVG because font glyphs for arrows and mice vary by OS and read too thin at 8px.
  */
-import type { CSSProperties } from 'react';
-import { radii } from '../../design/styles';
 import { useReadableWeight } from '../../design/scale';
-import { roleFont, roleSize } from '../../design/text-weight';
+import { roleSize } from '../../design/text-weight';
+import { KeyCap, RepeatBadge, keyCapStyle } from '../../primitives/marks/KeyCap';
 import { useT } from '../../../i18n/context';
 import type { MouseButton, MouseMark, ResolvedToken } from '../../../editor/help/key-tokens';
-import { FRAME_INK, ON_DARK, ACTIVE, TEXT_SECONDARY, inkTint } from '../../design/tokens';
+import { FRAME_INK, ACTIVE, TEXT_SECONDARY } from '../../design/tokens';
 
-
-const capStyle: CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-  minWidth: 22, height: 22, padding: '0 6px', borderRadius: radii.chip,
-  background: ON_DARK, border: `1.5px solid ${inkTint(0.18)}`, borderBottomWidth: 3,
-  ...roleFont('small'), color: FRAME_INK, lineHeight: 1, position: 'relative',
-};
-
-const badgeStyle: CSSProperties = {
-  position: 'absolute', top: -6, right: -7, background: ACTIVE,
-  border: `1.5px solid ${FRAME_INK}`, borderRadius: radii.pill, fontSize: roleSize('small'),
-  padding: '0 2px', lineHeight: 1.1,
-};
-
-function RepeatBadge() {
-  const weightAt = useReadableWeight();
-  return <span style={{ ...badgeStyle, fontWeight: weightAt(900, roleSize('small')) }}>×2</span>;
-}
-
-function KeyCap({ label, x2 }: { label: string; x2?: boolean }) {
-  return (
-    <span style={capStyle}>
-      {label}
-      {x2 && <RepeatBadge />}
-    </span>
-  );
-}
 
 function Arrow({ rot }: { rot: number }) {
   return (
@@ -48,7 +20,7 @@ function Arrow({ rot }: { rot: number }) {
 
 function ArrowsCap() {
   return (
-    <span style={{ ...capStyle, gap: 2 }}>
+    <span style={{ ...keyCapStyle, gap: 2 }}>
       <Arrow rot={0} /><Arrow rot={180} /><Arrow rot={270} /><Arrow rot={90} />
     </span>
   );

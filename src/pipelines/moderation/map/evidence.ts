@@ -1,8 +1,8 @@
-import { lexicalEvidence } from '../text/lexical';
-import { politicalEvidence } from '../text/political';
-import { simplifiedChinese } from '../text/chinese';
+import { lexicalEvidence } from '../text/match/lexical';
+import { politicalEvidence } from '../text/match/political';
+import { simplifiedChinese } from '../text/match/chinese';
 import { cuss } from 'cuss';
-import type { Provisional } from '../text/segmenter';
+import type { Provisional } from '../text/match/segmenter';
 
 type ImageScores = { className: string; probability: number }[];
 

@@ -2,9 +2,9 @@
  * The commands over the session this browser saved: the answers to the welcome-back offer. Both act
  * on the map, since resuming replaces it and declining lets the saved one go, so no job is offered them.
  */
-import { restoreOfferShown } from '../../state/greetings';
+import { restoreOfferShown } from '../../state/onboarding/greetings';
 import { useEditorStore } from '../../state/store';
-import { acceptRestoreOffer, declineRestoreOffer, restoreOffer } from '../session/restore';
+import { acceptRestoreOffer, declineRestoreOffer, restoreOffer } from '../opening/restore';
 import { type Command, refuse } from './types';
 
 const NO_OFFER = 'No saved session is on offer: the offer stands once, as the page opens, until it is answered or the user sets to work.';

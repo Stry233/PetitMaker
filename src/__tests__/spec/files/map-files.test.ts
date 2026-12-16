@@ -1,10 +1,10 @@
 /** A map exported as a JSON file and opened again through Import, as a person moves it. */
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
-import { createGridState } from '../../../core/model/template';
+import { createGridState } from '../../../core/model/planet/template';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { candidateObject } from '../../../tools/objects';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { createExecutor } from '../../../state/executor';
 import { createDefaultRegistry } from '../../../rules';
 import { listPlanets } from '../../../io/storage/planet-library';

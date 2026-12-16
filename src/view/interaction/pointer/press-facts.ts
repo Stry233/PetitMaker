@@ -1,68 +1,58 @@
-/** The facts a press is resolved against, gathered one way for every caller. */
+/** The live editor's side of a press's facts: its store, held keys, active view and tools, gathered
+ *  one way for the press path, the nav tap and the hover probe (`press-runner.ts`). */
+import { mapLookOnly, walksMap } from '../../../state/display/scene-view';
 import { useEditorStore, type EditorStore } from '../../../state/store';
 import { getActiveToolManager, getActiveView } from '../../active-view';
-import { resolvePointer, toolDeclares, type ActiveView, type Tool, type ToolContext } from '../../../tools/pointer/runtime';
+import type { ActiveView } from '../../../tools/pointer/runtime';
 import { armingOf } from '../../../state/editing/arming';
-import { cellAtPoint } from '../../../core/grid/pointer';
 import { isCommandHeld } from '../../../state/keymap/held';
-import { PLACEMENT_GRID } from '../../../core/game/profile';
-import { groupProbeOf, isDraggableObject, pointerTarget, type PointerTarget } from '../selection-hover';
 import type { GridState } from '../../../core/model/types';
-import type { GridCell, GridId, MapPoint } from '../../../core/grid/grids';
 import type { PressFacts } from '../press/press-plan';
 import { modalityOf } from '../../../platform/input/gesture-timing';
-import { activeToolOf, armedItemOf } from '../../../state/editing/edit-mode';
-import { pasteOffered } from '../../../state/clipboard';
-import { groupUnder, selectedGroupFrame, type GroupProbe } from '../../../state/placed-groups';
-import { sameSelection, shownOn } from '../../../state/selection';
-import { rectContains, type Rect } from '../../../core/grid/rect';
-import { standInShown } from '../../../state/map-stand-in';
+import { canTakePointer, pointerTaken } from '../../../platform/input/pointer-lock';
+import { pasteOffered } from '../../../state/selection/clipboard';
+import { shownOn } from '../../../state/selection/selection';
+import { armedPlacement, gatherPressFacts, probeGround, type PressProbe, type PressReadings } from './press-runner';
 
-/** Whether `cell` lies inside `rect`, none for null. */
-const inside = (rect: Rect | null, cell: { x: number; y: number }): boolean => !!rect && rectContains(rect, cell.x, cell.y);
-
-/** The group a press on `on` selects whole, and whether the selection already is it. */
-function pressedGroup(store: EditorStore, on: GroupProbe): PressFacts['group'] {
-  const under = groupUnder(store, on);
-  return under ? { refs: under.refs, selected: sameSelection(store.selection, under.refs) } : null;
+/** What one press places under `store`'s arming. */
+export function armedPlacementOf(store: EditorStore): string | null {
+  return armedPlacement(armingOf(store));
 }
 
-/** What is under the pointer at one screen position, resolved once: the hover probe reads it for
- *  its box and its change key, and builds the press facts from it without picking again. */
-interface PointerProbe {
+/** What a press reads of the live editor's session. */
+function storeReadings(store: EditorStore): PressReadings {
+  const walks = walksMap(store.sceneView);
+  return {
+    arming: armingOf(store),
+    groups: store,
+    copyHeld: pasteOffered(store),
+    selectingRegion: store.selectingRegion,
+    panDragHeld: isCommandHeld('camera.pan_drag'),
+    multiSelectHeld: isCommandHeld('selection.multi'),
+    moveLatched: store.moveLatched,
+    lookOnly: mapLookOnly(store),
+    walks,
+    takesPointer: walks && canTakePointer() && !pointerTaken(),
+  };
+}
+
+/** What is under the pointer of the live view, with the view and the store it was read from: the
+ *  hover probe reads it for its box and its change key, and builds the press facts from it without
+ *  picking again. */
+interface PointerProbe extends PressProbe {
   view: ActiveView;
   store: EditorStore;
   gridState: GridState;
-  point: MapPoint;
-  /** The placement-grid cell under the pointer. */
-  macro: GridCell<typeof PLACEMENT_GRID>;
-  target: PointerTarget;
-  tool: Tool | undefined;
-  /** A copy of the live context: `resolvePointer` writes the probed point into it, and the live one
-   *  belongs to whatever stroke is in progress. */
-  ctx: ToolContext | null;
-  /** The cell the active tool resolves the pointer to, on its own grid. */
-  toolCoord: GridCell<GridId>;
 }
 
-/** Resolves what is under screen (x, y): one projection, one object pick (a mesh raycast in 3D).
- *  Null without a live view or a loaded map. */
+/** Resolves what is under screen (x, y) of the view on screen. Null without a live view or a
+ *  loaded map. */
 export function probePointer(x: number, y: number): PointerProbe | null {
   const view = getActiveView();
   const store = useEditorStore.getState();
   const gridState = store.gridState;
   if (!view || !gridState) return null;
-  const point = view.projection.screenToPoint(x, y);
-  const macro = cellAtPoint(point, PLACEMENT_GRID);
-  // Mesh-precise pick first (a tree's canopy selects the tree), then the footprint test, which
-  // covers flat items and views without mesh picking.
-  const target = pointerTarget(gridState, point, view.projection.pickObject?.(x, y) ?? undefined, shownOn(store));
-  const tools = getActiveToolManager();
-  const tool = tools?.getActiveTool();
-  const context = tools?.getContext();
-  const ctx = context ? { ...context } : null;
-  const toolCoord = ctx && tool ? resolvePointer(view, tool, ctx, x, y).cell : macro;
-  return { view, store, gridState, point, macro, target, tool, ctx, toolCoord };
+  return { view, store, gridState, ...probeGround({ map: gridState, view, tools: getActiveToolManager(), shown: shownOn(store) }, x, y) };
 }
 
 /**
@@ -79,38 +69,6 @@ export function buildPressFacts(button: number, pointerType: string, x: number, 
 }
 
 /** The press facts for a resolved pointer; `pointerType` is the pressing pointer's. */
-export function pressFactsAt(button: number, pointerType: string, probe: PointerProbe): PressFacts {
-  const { store, macro, tool, ctx, toolCoord } = probe;
-  const { hit, terrain, pick } = probe.target;
-  // Keyed by the store's tool type, as the selection rules are: they hold with no live tool too.
-  const declared = toolDeclares(activeToolOf(store));
-  const arming = armingOf(store);
-  const toolGrabs = !!(ctx && (tool?.grabAt?.(macro, ctx) ?? false));
-  return {
-    button,
-    inputMode: modalityOf({ pointerType }),
-    selectMode: declared.selectMode(arming),
-    brush: declared.brush,
-    armedPlacement: armedItemOf(store) ?? declared.armedPlacement(arming),
-    copyHeld: pasteOffered(store),
-    selection: store.selection,
-    selectingRegion: store.selectingRegion,
-    panDragHeld: isCommandHeld('camera.pan_drag'),
-    multiSelectHeld: isCommandHeld('selection.multi'),
-    moveLatched: store.moveLatched,
-    macro,
-    terrain,
-    pick,
-    hit: hit ? { id: hit.id, draggable: isDraggableObject(hit), locked: !!hit.locked } : null,
-    placementAllowed: !tool?.canActAt || !ctx || tool.canActAt(toolCoord, ctx),
-    toolGrabs,
-    toolSelects: !!(ctx && (tool?.selects?.(ctx) ?? false)),
-    toolSelectHit: (ctx && tool?.selectHit) ? tool.selectHit(macro, ctx) : null,
-    pendingGesture: (ctx ? tool?.hasPending?.(ctx) : false) ?? false,
-    inPlacement: inside(selectedGroupFrame(store), macro),
-    group: pressedGroup(store, groupProbeOf(probe.target, macro)),
-    clickOnlyStroke: !!(ctx && tool?.clickOnly?.(macro, ctx)),
-    armedStrokes: !!(ctx && tool?.strokes?.(ctx)),
-    lookOnly: standInShown(store),
-  };
+export function pressFactsAt(button: number, pointerType: string, probe: Omit<PointerProbe, 'point' | 'view' | 'gridState'>): PressFacts {
+  return gatherPressFacts(button, modalityOf({ pointerType }), storeReadings(probe.store), probe);
 }

@@ -8,101 +8,46 @@
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
-import { getCatalogItem } from '../../../../state/catalog';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
 import { ScaleProvider, TOUCH_TARGET, usePx } from '../../../design/scale';
 import { useTouchMode } from '../../../design/input-mode';
 import { cursors } from '../../../design/styles';
-import { mapEdgeAttr } from '../../../primitives/map-edge';
-import { SCROLL_FADE, useScrollFade } from '../../../primitives/scroll-fade';
-import { withinStop } from '../../../primitives/scroll-geometry';
-import { useWheelToHorizontal } from '../../../primitives/wheel-horizontal';
-import { useSwapReel } from '../../../primitives/use-swap-clip';
+import { mapEdgeAttr } from '../../../chrome/on-map/map-edge';
+import { SCROLL_FADE, useScrollFade } from '../../../primitives/scroll/scroll-fade';
+import { withinStop } from '../../../primitives/scroll/scroll-geometry';
+import { useWheelToHorizontal } from '../../../primitives/scroll/wheel-horizontal';
+import { useSwapReel } from '../../../primitives/motion/use-swap-clip';
 import { MORPH_ANIMATION, MORPH_PIECE_ATTR, MORPH_STAND_IN_ATTR, snapshot } from '../../../primitives/morph';
 import { easingCss, fadeShares, seconds } from '../../../design/motion';
-import { MorphOnChange } from '../../../primitives/MorphOnChange';
+import { MorphOnChange } from '../../../primitives/motion/MorphOnChange';
 import { useUiPreview } from '../../../design/preview';
-import { SEAM_HANDLE, SeamHandle } from '../../../primitives/SeamHandle';
+import { SeamHandle } from '../../../primitives/controls/SeamHandle';
 import { createSignal } from '../../../../core/base/signal';
-import { helpTargetAttr } from '../../../session/help-targets';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { useFrameLayout } from '../../frame-layout';
 import { useFrameZoom } from '../../use-frame-zoom';
 import { EDGE, SHELF_SCALE, UPRIGHT_SPACE } from '../../units';
 import { BarText } from '../bar-atoms';
-import { PanelTone, UPRIGHT_FOOT, useBarSurface } from '../bar-panel';
-import { clipToBand } from '../ShelfBand';
-import { CarryCancel } from './CarryCancel';
+import { PanelTone, useBarSurface } from '../upright/bar-panel';
+import { clipToBand } from '../shelf/ShelfBand';
+import { CarryCancel } from '../shelf/CarryCancel';
 import { CARD_PAN_VAR, ItemCard, SmartCard } from './ItemCard';
-import { CELL_NAME_H, ShelfGridCell } from './ShelfGridCell';
-import { FOLDED_CARD, ROW, UPRIGHT_GRID, uprightCardFit } from './object-shelf';
-import { ShelfSearchPill, underOpenSearch } from './ShelfSearchPill';
+import { ShelfGridCell } from './ShelfGridCell';
+import { FOLDED_CARD, ROW, UPRIGHT_GRID, uprightCardFit } from '../shelf/object-shelf';
+import { ShelfSearchPill, underOpenSearch } from '../shelf/ShelfSearchPill';
 import { ShelfBrushButton } from './ShelfBrushButton';
-import { centreSpanIn } from '../row-scroll';
-import { useWindowRange, type WindowRange } from '../../../primitives/use-window-range';
-import { TAB_MARK_DEPTH } from '../ShelfTabs';
-import { nearestStop, useHandleFollow } from '../use-handle-follow';
+import { centreSpanIn } from '../shelf/row-scroll';
+import { useWindowRange, type WindowRange } from '../../../primitives/scroll/use-window-range';
+import { TAB_MARK_DEPTH } from '../shelf/ShelfTabs';
+import { nearestStop, useHandleFollow } from '../upright/use-handle-follow';
 import { NoMatch, ShelfCategoryTabs, type ObjectShelfModel } from './use-object-shelf';
 import type { CatalogItem } from '../../../../core/model/types';
+import { UPRIGHT_HEAD_H, uprightCellH, uprightGridHeight, uprightObjectLeast, uprightGridLeast, uprightGridTurn, TURN_SLACK } from './upright-grid-size';
 
 
 /** The planting card's key where an item's catalog id stands. */
 const PATCH = 'patch';
-
-/** The tabs and search row over the grid, in frame px. */
-const UPRIGHT_HEAD_H = TOUCH_TARGET;
-
-/** One grid cell's depth: the card and the name under it, in frame px at the shelf's scale. */
-function uprightCellH(px: (n: number) => number): number {
-  return px(ROW.card) + UPRIGHT_GRID.gap / 2 + CELL_NAME_H;
-}
-
-/** What an upright shelf panel stands around what its handle sizes: its handle, its head, the row gap
- *  and its foot, in frame px. */
-export const GRID_SURROUND = SEAM_HANDLE.h + UPRIGHT_HEAD_H + UPRIGHT_SPACE.row + UPRIGHT_FOOT;
-
-/**
- * The upright object grid's height, the most a handle may draw it to and the heights it rests at, in
- * frame px. A height the handle set (`asked`) is kept between one row (`least`) and what the panel's
- * `reach` leaves it, over the column up to the top row; with none set, the grid stands at its `resting`
- * rows, kept within what `room` leaves it, so a resting panel stands clear of undo and redo
- * (`FrameLayout.bar`). A grid that would rest short of `turn`, where its cards stand in a grid, rests at
- * one row instead, since they then stand in one sideways row. `stops` are where a let-go handle rests:
- * one row, the resting rows and the most, each once and least first, leaving out any the rule above
- * would rest at one row.
- */
-export function uprightGridHeight({ asked, least, turn, resting, room, reach }: {
-  asked: number | null; least: number; turn: number; resting: number; room?: number; reach?: number;
-}): { height: number; most: number; stops: number[] } {
-  const gridFor = (panel: number | undefined) => Math.max(least, (panel ?? Infinity) - GRID_SURROUND);
-  const most = gridFor(reach ?? room);
-  const kept = (h: number) => Math.min(most, Math.max(least, h));
-  const rest = (h: number) => (h < turn ? least : h);
-  const atRest = Math.min(gridFor(room), kept(resting));
-  const height = rest(asked !== null ? kept(asked) : atRest);
-  const stops = [least, rest(atRest), rest(most)].filter((stop, i, all) => i === 0 || stop - all[i - 1]! > 1);
-  return { most, stops, height };
-}
-
-/** The least the upright object panel works in: its handle, its head and one row of cards with the
- *  panel's padding (`bar-panel.tsx:useBarSurface`'s `least`). */
-function uprightObjectLeast(px: (n: number) => number): number {
-  return GRID_SURROUND + uprightGridLeast(px);
-}
-
-/** The grid's least height, in frame px: one row of cards. */
-function uprightGridLeast(px: (n: number) => number): number {
-  return uprightCellH(px) + UPRIGHT_GRID.gap;
-}
-
-/** The least height the cards stand in a grid at, in frame px: one row with its names, the gap and the
- *  next row's cards whole, their names left to scroll into view. */
-function uprightGridTurn(px: (n: number) => number): number {
-  return uprightCellH(px) + UPRIGHT_GRID.gap + px(ROW.card);
-}
-
-/** How far past the grid's turning height a held handle draws it before the cards turn, either way, in
- *  frame px: half the grid's gap, so a finger resting at the turn never flaps between the two. */
-const TURN_SLACK = UPRIGHT_GRID.gap / 2;
 
 /** A drag as the handle reads it: the panel's rubber band, not a clamp, holds it near its ends. */
 const keepDrag = (dy: number) => dy;

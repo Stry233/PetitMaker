@@ -4,7 +4,7 @@
 
 {app}, maintained by {operator}, is a browser-based map-planning tool. Maps are edited and saved in the current browser; you export and keep files for long-term storage.
 
-Visiting the site still generates ordinary network requests. Online AI features send relevant instructions, map information or images to the service you choose. Export content checks and local illustration processing run on your device without uploading text or maps for that purpose. Importing a planet from a game video reads the recording on your device; the video is not uploaded. The same on-device check screens Agent task text and custom illustration style text before a request is sent, and a refused request is not sent.
+Visiting the site still generates ordinary network requests. Online AI features send relevant instructions, map information or images to the service you choose or to an external agent program you connect. Export content checks and local illustration processing run on your device without uploading text or maps for that purpose. Importing a planet from a game video reads the recording on your device; the video is not uploaded. The same on-device check screens Agent task text and custom illustration style text before a request is sent, and a refused request is not sent.
 
 This policy explains how each category of information is used, where it is stored and how it can be deleted. Service-use rules and content responsibilities are in the [Terms of Use](/terms). Privacy questions can be sent to {email}.
 
@@ -33,7 +33,7 @@ Where applicable law requires a processing basis, we rely on what is necessary t
 | Export settings | Remembers the preset, size, display options and footer template, including custom text in that template. Image titles and descriptions are not stored as export preferences; JSON notes may be saved with the map |
 | Own-image recognition | Stores content digests of recent successful image exports to recognize your own work when you import it again in this browser. These records stay in local storage and are not added to shared files; no browser fingerprint or personal identifier is collected for this purpose |
 | Agent connection settings | Remembers the provider, model, endpoint, reasoning effort and supervision mode; keys are handled under Section 7 |
-| Agent conversation | Saves task instructions, replies, tool results, plans, answers and necessary record state to restore the conversation when the panel is reopened |
+| Agent conversation | Saves task instructions, replies, tool results, plans, answers, the name of a connected external agent and necessary record state to restore the conversation when the panel is reopened |
 | Illustration settings | Remembers the image service, model, endpoint, style direction and custom style instructions; keys are handled under Section 7 |
 
 The Agent saves a structured record for restoring the interface, rather than complete raw provider responses or images from tool results. Only short excerpts of reasoning are retained. Clearing a task record removes its conversation content and affected summaries; later requests use the cleaned conversation. This does not undo map edits or delete content a provider has already received.
@@ -123,6 +123,10 @@ How a provider retains request content, reviews it or uses it for product improv
 Where the assistant offers sign-in, a window opens on the provider's own page. After you consent there, the provider returns a one-time code to this site, and the application exchanges it for a key or token of your own account with that provider; usage is charged to that account. The provider learns that the sign-in came from this site.
 
 With OpenRouter the exchange goes directly from your browser to OpenRouter. ModelScope requires a secret that a web page cannot hold, so on the mainland China site the code passes through an edge function the project operates. The function adds the secret, forwards the request to ModelScope and returns the token to your browser. It does not store or record the code or the token, and requests to models still go directly from your browser to the provider.
+
+### 6.7 Connecting an External Agent
+
+You can connect an agent program that you start on your own device to the current map. The connection is made only after you choose Connect; the pairing code can be typed or filled in by a pairing link. While it stands, that program receives map text and tool results, and rendered maps when it asks to view the map. This content is sent over a local connection on your device and does not pass through the tool's servers. How that program and the model service it uses keep and use what they receive depends on your agreements with them. After you disconnect, the app sends it nothing further.
 
 ## 7. API-Key Storage and Protection
 

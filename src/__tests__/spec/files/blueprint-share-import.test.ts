@@ -10,13 +10,13 @@ import { beforeEach, describe, expect, vi } from 'vitest';
 const raster = vi.hoisted(() => ({ decode: null as null | ((bytes: Uint8Array) => Promise<{ pixels: Uint8Array; width: number; height: number }>) }));
 vi.mock('../../../io/import/raster', () => ({
   readRasterImage: async (file: Blob) => {
-    const { readBlob } = await import('../../../io/import/read-blob');
+    const { readBlob } = await import('../../../io/save/admission/read-blob');
     return raster.decode!(new Uint8Array(await readBlob(file, 'bytes')));
   },
 }));
 const review = vi.hoisted(() => ({ reviewText: vi.fn() }));
-vi.mock('../../../pipelines/moderation/text/reviewer', async (load) => ({
-  ...await load<typeof import('../../../pipelines/moderation/text/reviewer')>(),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (load) => ({
+  ...await load<typeof import('../../../pipelines/moderation/text/run/reviewer')>(),
   reviewText: review.reviewText,
 }));
 
@@ -30,9 +30,9 @@ import { SHARE_CATALOG_LIMIT, SHARE_CATALOG_ORDER } from '../../../io/share/code
 import { encodeGlyph } from '../../../io/share/glyph/encode';
 import { moduleBaseFor } from '../../../io/share/glyph/geometry';
 import { inspectImportFile } from '../../../io/import/file';
-import { routeImport, routeImports, type ImportRouting } from '../../../editor/session/import-flow';
+import { routeImport, routeImports, type ImportRouting } from '../../../editor/opening/import-flow';
 import { shownBlueprints } from '../../../editor/editing/blueprint';
-import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/background-review';
+import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/run/background-review';
 import { captureBlueprint } from '../../../tools/blueprint';
 import { useEditorStore } from '../../../state/store';
 import { exportable } from '../../_support/exportable';

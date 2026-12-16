@@ -1,0 +1,48 @@
+# Checks for the PUBLIC repository: every pull request and every release is type-checked, tested and
+# built on Linux and on Windows, where a checkout's paths and line endings differ. Authored here and
+# shipped by the export like the issue desk; every job is gated on the public repository's own name,
+# so it never runs where it is authored. It runs the contributor's code with a read-only token and no
+# secret, on `pull_request` and never `pull_request_target`.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.repository == 'Stry233/PetitMaker'
+    name: verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: .node-version
+      - run: npm ci --ignore-scripts
+      - name: Type-check and lint
+        run: npm run lint
+      # Vitest is called directly: npm runs package scripts through cmd.exe on Windows, which keeps
+      # the script's single quotes around the project glob.
+      - name: Test
+        run: npx vitest run --project 'unit-*'
+      - name: Build
+        run: npm run build

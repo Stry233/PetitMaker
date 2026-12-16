@@ -512,6 +512,32 @@ describe('the row is the chooser, and an explicit pick outranks the shape', () =
   });
 });
 
+describe('a plain http address in the setup endpoint field', () => {
+  function openEndpoint(address: string) {
+    renderWithI18n(<SetupScreen listModels={() => new Promise(() => {})} />);
+    fireEvent.click(screen.getByTestId('setup-prov-row'));
+    fireEvent.click(screen.getByText(translations.en['agent.setup_custom_endpoint']!));
+    fireEvent.change(screen.getByTestId('setup-endpoint-input'), { target: { value: address } });
+  }
+
+  it('is refused once typing rests where it is not on the local network', async () => {
+    vi.useFakeTimers();
+    openEndpoint('http://relay.example/v1');
+    await act(async () => { vi.advanceTimersByTime(IDLE * 2); });
+    expect(screen.getByTestId('setup-endpoint-note').textContent).toBe(translations.en['agent.setup_endpoint_http']);
+    expect((screen.getByTestId('setup-endpoint-save') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('is taken on the local network, with a note that it travels unencrypted', async () => {
+    vi.useFakeTimers();
+    openEndpoint('http://192.168.1.6:3425/v1');
+    await act(async () => { vi.advanceTimersByTime(IDLE * 2); });
+    expect(screen.getByTestId('setup-endpoint-note').textContent).toBe(translations.en['agent.setup_note_local_http']);
+    fireEvent.click(screen.getByTestId('setup-endpoint-save'));
+    expect(useAgentConnection.getState().customBaseUrl).toBe('http://192.168.1.6:3425/v1');
+  });
+});
+
 describe('the chooser outranks the check it was opened over', () => {
   it('holds the advance while the list is open, and after Back', async () => {
     vi.useFakeTimers();

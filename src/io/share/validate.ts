@@ -1,7 +1,8 @@
 import type { MapTemplate } from '../../core/model/types';
-import { isCustomTemplate } from '../../core/model/planet';
-import { templateHash, catalogHash } from '../save/canonical';
-import type { ImportWarning } from '../save/import-error';
+import { isCustomTemplate } from '../../core/model/planet/planet';
+import { templateHash } from '../save/canonical';
+import { catalogHash } from '../save/records/catalog-signature';
+import type { ImportWarning } from '../save/import-warning';
 
 /** The template and catalog identities a share code recorded when it was made. */
 interface RecordedIdentity { templateHash: number; catalogHash: number }

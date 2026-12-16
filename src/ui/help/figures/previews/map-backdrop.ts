@@ -2,8 +2,8 @@
 import { useMemo } from 'react';
 import { useEditorStore } from '../../../../state/store';
 import { DEFAULT_MAP } from '../../../../config/maps';
-import { bareGridState } from '../../../../core/model/template';
-import { useMapShot } from '../../../agent/parts/map-shot';
+import { bareGridState } from '../../../../core/model/planet/template';
+import { useMapShot } from '../../../agent/site/map-shot';
 
 /** The visitor's own map (a bare default map before one exists), drawn by the 2D renderer's capture. */
 export function useMapBackdrop(aspect: number): string | null {

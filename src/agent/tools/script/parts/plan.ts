@@ -3,8 +3,8 @@
  * matched pairs either side, planned from the site as it stands.
  */
 import { DOOR_ROTATION, ROTATION_FACING } from '../../../../core/grid/directions';
-import { getOfferedItem } from '../../../../state/catalog';
-import { hasGate } from '../../../../state/object-geometry';
+import { getOfferedItem } from '../../../../state/catalog/catalog';
+import { hasGate } from '../../../../state/objects/object-geometry';
 import { hasFront } from '../../reading/serialize';
 import { Rect, type Cell } from '../kit';
 import { OPPOSITE, type Side } from '../sides';

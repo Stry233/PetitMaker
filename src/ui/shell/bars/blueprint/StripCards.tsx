@@ -4,7 +4,7 @@
 import type { CSSProperties } from 'react';
 import { zCards } from '../../../design/styles';
 import { tourTargetAttr } from '../../../chrome/tour/steps';
-import { MorphOnChange } from '../../../primitives/MorphOnChange';
+import { MorphOnChange } from '../../../primitives/motion/MorphOnChange';
 import type { MorphFirst } from '../../../primitives/morph';
 import { BlueprintCard, NewBlueprintCard } from './BlueprintCard';
 import { useAsks } from './blueprint-asks';

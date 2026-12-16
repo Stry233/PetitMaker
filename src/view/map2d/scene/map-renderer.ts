@@ -3,13 +3,11 @@ import * as PIXI from 'pixi.js-legacy';
 import '@pixi/unsafe-eval'; // self-installs on import (7.1+) and keeps strict-CSP shader builds
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import type { EventBus } from '../../../core/commands/event-bus';
-import type { GridState, MacroCoord, PlacedObject } from '../../../core/model/types';
-import { footprintCells } from '../../../core/grid/footprint';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
+import type { GridState } from '../../../core/model/types';
 import type { EditorEvents } from '../../../state/editing/events';
 import { TILE_SIZE } from '../geometry/world';
 import { Beats, FrameLoop, listenAll, type PlayBeat } from '../../shared/viewport/frame-loop';
-import { WATER_COLOR } from '../../../core/model/palette';
+import { WATER_COLOR } from '../../../core/game/palette';
 import { getCell } from '../../../core/model/grid-model';
 import { pageZoom } from '../../../platform/device/page-zoom';
 import { hexStringToNumber } from '../../../core/base/color';
@@ -18,6 +16,7 @@ import { BaseLayer } from '../layers/base-layer';
 import { resolveHistoryFlash } from '../../shared/overlay/error-flash';
 import { hideLoupe, loupeFramePainted, releaseLoupeSource, showLoupe, type LoupeSource } from '../../shared/overlay/loupe';
 import { LoupeRegion, type LoupeSquare } from './loupe-region';
+import { LayerNumbers } from './layer-numbers';
 import { TerrainLayer } from '../layers/terrain-layer';
 import { ObjectLayer } from '../layers/object-layer';
 import { AnnotationLayer } from '../layers/annotation-layer';
@@ -25,16 +24,16 @@ import { OverlayLayer } from '../layers/overlay-layer';
 import { GridLayer } from '../layers/grid-layer';
 import { LabelLayer } from '../layers/label-layer';
 import { LiveCapture } from '../capture/live-capture';
+import { mapPicturesReady } from '../capture/map-pictures';
 import { captureDetachedState, type DetachedCaptureOptions } from '../capture/detached-capture';
-import { DEFAULT_CAPTURE_PX, type MapCaptureOptions } from '../../map-capture';
+import type { MapCaptureOptions } from '../../map-capture';
 import type { PassiveOverlays, ViewSettingsTarget } from '../../shared/viewport/view-settings';
 import { Viewport } from '../camera/viewport';
 import { type CameraTweenHandle } from '../camera/tween';
 import { camera2d } from '../camera/camera-2d';
 import { MISSED_RENDER_CHECK, MissedRenderCheck, viewFrameReader } from './missed-render-check';
 import { watchContextLoss } from '../../shared/gl/context-loss';
-import { StagedArrival, arrivalSteps } from '../../shared/motion/staged-arrival';
-import { STAGED_CAUSE } from '../../../core/commands/events';
+import { StagedArrival, arrivalSteps, stagedWithoutTerrain } from '../../shared/motion/staged-arrival';
 import { TERRAIN_GRID } from '../../../core/game/profile';
 import { cellSet, type GridId } from '../../../core/grid/grids';
 import { cellsOn } from '../../../core/grid/grid-convert';
@@ -43,7 +42,7 @@ import { cellsOn } from '../../../core/grid/grid-convert';
 // pixels, a uniform blur no texture LOD can fix.
 PIXI.settings.ROUND_PIXELS = true;
 // Nothing in the scene is a Pixi event target: the pointer machine listens on the container and
-// hit-tests through state/object-index. Without its event system Pixi adds no document listeners and
+// hit-tests through state/objects/object-index. Without its event system Pixi adds no document listeners and
 // keeps no callback on its system ticker, which otherwise requests an animation frame on every frame.
 PIXI.extensions.remove(PIXI.EventSystem);
 // Nor is anything in it an accessible target: the plugin would hear every key press and, on a
@@ -69,10 +68,12 @@ export class MapRenderer implements ViewSettingsTarget {
   private readonly overlayLayer: OverlayLayer;
   private readonly gridLayer = new GridLayer();
   private readonly labelLayer = new LabelLayer(() => this.requestRender());
+  /** The layer numbers' upkeep over the terrain and object layers. */
+  private readonly numbers: LayerNumbers;
 
   private readonly eventBus: EventBus<EditorEvents>;
   private currentState: GridState | null = null;
-  /** The map drawn is a still one (a stand-in, `state/map-stand-in.ts`): the bus's edits and their
+  /** The map drawn is a still one (a stand-in, `state/map/map-stand-in.ts`): the bus's edits and their
    *  flashes belong to the live map, so they leave it as it is. */
   private still = false;
   /** Work that landed at once and is still arriving on screen. */
@@ -160,7 +161,7 @@ export class MapRenderer implements ViewSettingsTarget {
   /** Everything owed to the frame about to be drawn: the dirty chunks, the layer numbers and the overlay's ghosts. */
   private flushFrame(): void {
     this.flushDirtyChunks();
-    this.drawOwedNumbers();
+    this.numbers.drawOwed();
     this.overlayLayer.flush();
   }
 
@@ -241,6 +242,10 @@ export class MapRenderer implements ViewSettingsTarget {
     this.overlayLayer = new OverlayLayer(this.requestRender, () => this.currentState, this.play);
     this.overlayLayer.setShapeSource((x, y) =>
       (this.currentState ? getCell(this.currentState.cells, x, y)?.terrain : null) ?? null);
+    this.numbers = new LayerNumbers({
+      state: () => this.currentState, terrain: this.terrainLayer, objects: this.objectLayer,
+      world: this.worldContainer, requestRender: this.requestRender,
+    });
 
     // Notes sit over the map and its grid and labels, under the tool feedback.
     this.worldContainer.addChild(
@@ -271,24 +276,23 @@ export class MapRenderer implements ViewSettingsTarget {
           if (!this.currentState) return;
           this.baseLayer.redrawCells(cells, this.currentState);
           this.terrainLayer.redrawCells(cells, this.currentState);
-          this.refreshNumbers(cells);
+          this.numbers.refresh(cells);
           if (staged && cells.length > 0) this.overlayLayer.flashCommit([cellSet(TERRAIN_GRID, cells)]);
           this.requestRender();
         };
-        // A staged change that moved no terrain shows nothing here, so it takes no turn.
-        if (data.cause === STAGED_CAUSE && cells.length === 0) show(false);
+        if (stagedWithoutTerrain(data.cause, cells)) show(false);
         else this.arrival.show(data.cause, show);
       },
       'objects-changed': (data) => {
         if (this.still) return;
         for (const step of arrivalSteps(data)) {
           this.arrival.show(step.cause, (staged) => {
-            const numbers = this.terrainLayer.isShowingNumbers();
-            const masked = numbers ? this.numberCellsMaskedBy(step.removed ?? [], step.added ?? []) : null;
+            const numbers = this.numbers.shown();
+            const masked = numbers ? this.numbers.maskedBy(step.removed ?? [], step.added ?? []) : null;
             if (step.removed) this.objectLayer.removeObjects(step.removed);
             if (staged) for (const added of step.added ?? []) this.objectLayer.requestPlop(added.id);
             if (step.added) this.objectLayer.addObjects(step.added);
-            if (numbers) this.refreshNumbers(masked ?? undefined);
+            if (numbers) this.numbers.refresh(masked ?? undefined);
             this.requestRender();
           });
         }
@@ -322,7 +326,7 @@ export class MapRenderer implements ViewSettingsTarget {
     this.currentState = state;
     this.still = opts?.still ?? false;
     // Number rasters built so far are the previous map's, which the view settings may rebuild just before a swap.
-    this.terrainLayer.markNumbersDirty();
+    this.numbers.mapChanged();
     this.gridLayer.setMap(state.template, grid, showChunks ?? false);
     this.requestRender();
     this.baseLayer.drawFull(state);
@@ -354,7 +358,7 @@ export class MapRenderer implements ViewSettingsTarget {
   resyncObjects(): void {
     if (!this.currentState) return;
     this.objectLayer.sync(this.currentState.objects);
-    this.refreshNumbers();
+    this.numbers.refresh();
     this.requestRender();
   }
 
@@ -369,54 +373,7 @@ export class MapRenderer implements ViewSettingsTarget {
       this.gridLayer.setVisibility(flags.grid, flags.chunks, this.viewport.getZoom());
       this.requestRender();
     }
-    if (!prev || prev.numbers !== flags.numbers) this.setShowLayerNumbers(flags.numbers);
-  }
-
-  /** The layer numbers have dirty rasters the next drawn frame repaints. */
-  private numbersOwed = false;
-
-  /** Refreshes the layer-number overlay after an edit, only while it is shown. The dirty mark is
-   *  synchronous, so a capture that draws numbers itself rebuilds; the repaint coalesces to one per
-   *  frame, since this runs once per command. With `cells`, only their chunk rasters repaint. */
-  private refreshNumbers(cells?: MacroCoord[]): void {
-    if (!this.currentState || !this.terrainLayer.isShowingNumbers()) return;
-    if (cells) this.terrainLayer.markNumberCellsDirty(cells);
-    else this.terrainLayer.markNumbersDirty();
-    this.numbersOwed = true;
-    this.requestRender();
-  }
-
-  /** The cells whose layer numbers an object change can show or hide: where the removed and the
-   *  re-added objects stood as drawn and where the added ones stand. Null when a removed object was
-   *  never drawn, so its footprint is unknown. Read before the object layer forgets them. */
-  private numberCellsMaskedBy(removed: readonly string[], added: readonly PlacedObject[]): MacroCoord[] | null {
-    const cells: MacroCoord[] = [];
-    for (const id of removed) {
-      const was = this.objectLayer.drawnCells(id);
-      if (!was) return null;
-      cells.push(...was);
-    }
-    for (const obj of added) {
-      const was = this.objectLayer.drawnCells(obj.id);
-      if (was) cells.push(...was);
-      const size = getPlacedObjectSize(obj);
-      cells.push(...footprintCells(obj.position.x, obj.position.y, size.w, size.h));
-    }
-    return cells;
-  }
-
-  /** Repaints the number rasters an edit dirtied, in the frame that draws the edit. */
-  private drawOwedNumbers(): void {
-    if (!this.numbersOwed) return;
-    this.numbersOwed = false;
-    if (!this.currentState || !this.terrainLayer.isShowingNumbers()) return;
-    if (this.terrainLayer.drawNumbers(this.currentState)) this.mountNumberContainer();
-  }
-
-  /** Builds every chunk of the number overlay now: a capture bakes the whole world at once. */
-  private flushNumbers(): void {
-    if (!this.currentState || !this.terrainLayer.isShowingNumbers()) return;
-    if (this.terrainLayer.drawNumbers(this.currentState, 'all')) this.mountNumberContainer();
+    if (!prev || prev.numbers !== flags.numbers) this.numbers.setShown(flags.numbers);
   }
 
   /** Layer visibility from the panel: only the affected cells redraw, and the number raster, which
@@ -424,18 +381,7 @@ export class MapRenderer implements ViewSettingsTarget {
   setLayerVisibility(visibility: Readonly<Record<number, boolean>>): void {
     this.terrainLayer.applyLayerVisibility(this.currentState, visibility);
     this.objectLayer.setLayerVisibility(visibility);
-    this.terrainLayer.markNumbersDirty();
-    if (this.currentState && this.terrainLayer.drawNumbers(this.currentState)) this.mountNumberContainer();
-  }
-
-  /** The layer-number toggle: swaps the number raster and the per-object labels, never terrain. */
-  private setShowLayerNumbers(on: boolean): void {
-    this.terrainLayer.setShowNumbers(on);
-    this.objectLayer.setShowNumbers(on);
-    this.terrainLayer.markNumbersDirty();
-    if (!this.currentState) return;
-    this.terrainLayer.drawNumbers(this.currentState);
-    this.mountNumberContainer();
+    this.numbers.layersChanged();
   }
 
   /** The notes layer's drawn extent (`AnnotationLayer.inkExtent`), its fades settled first. */
@@ -453,14 +399,6 @@ export class MapRenderer implements ViewSettingsTarget {
   drawAnnotations(...args: Parameters<AnnotationLayer['draw']>): void {
     this.overlayLayer.setNoteInkScale(args[1].inkScale);
     this.annotationLayer.draw(...args);
-  }
-
-  /** Mounts the number overlay just above the terrain layer. */
-  private mountNumberContainer(): void {
-    const nc = this.terrainLayer.numberContainer;
-    if (nc.parent) nc.parent.removeChild(nc);
-    const terrainIdx = this.worldContainer.getChildIndex(this.terrainLayer.container);
-    this.worldContainer.addChildAt(nc, terrainIdx + 1);
   }
 
   /** This renderer as the tool layer's active view, built once: the viewport's projection, the Pixi
@@ -502,12 +440,7 @@ export class MapRenderer implements ViewSettingsTarget {
     this.worldContainer.rotation = stage.rotation;
     if (this.currentState && this.gridLayer.follow(zoom)) this.settleGridLater();
     const rect = this.cullLayers();
-    // The number overlay hides and frees its rasters when zoomed out, builds chunks the camera
-    // reaches, and does nothing on a plain pan.
-    this.terrainLayer.setNumberZoom(zoom);
-    if (this.currentState && this.terrainLayer.drawNumbers(this.currentState, rect)) {
-      this.mountNumberContainer();
-    }
+    this.numbers.follow(zoom, rect);
     this.objectLayer.updateLod(zoom, this.app.renderer.resolution);
     this.objectLayer.setNumberZoom(zoom);
     this.overlayLayer.setViewZoom(zoom);
@@ -587,9 +520,12 @@ export class MapRenderer implements ViewSettingsTarget {
       labelLayer: this.labelLayer,
       mapLayers: [this.baseLayer.container, this.terrainLayer.container, this.objectLayer.container],
       state: () => this.currentState,
+      settle: () => this.arrival.land(),
+      withAllLayers: (state, capture) =>
+        this.terrainLayer.withAllLayersVisible(state, () => this.objectLayer.withAllLayersVisible(capture)),
       uncull: () => this.uncullForCapture(),
       flushDirtyChunks: () => this.flushDirtyChunks(),
-      flushNumbers: () => this.flushNumbers(),
+      flushNumbers: () => this.numbers.buildAll(),
       restoreGrid: () => { if (this.currentState) this.gridLayer.redraw(this.viewport.getZoom()); },
       requestRender: () => this.requestRender(),
     });
@@ -598,22 +534,7 @@ export class MapRenderer implements ViewSettingsTarget {
   /** The live map as `options` describe it (`view/map-capture.ts`). A `complete` capture shows
    *  every layer, hidden ones included, as a saved map holds them. */
   capture(options: MapCaptureOptions = {}): HTMLCanvasElement | null {
-    this.arrival.land();
-    const { content = 'map', maxPx = DEFAULT_CAPTURE_PX, grid = false, annotations, rect, tile } = options;
-    switch (content) {
-      case 'notes': return this.live.annotationsCanvas(maxPx);
-      case 'grid': return this.live.gridCanvas(maxPx);
-      case 'complete': {
-        const state = this.currentState;
-        if (!state) return null;
-        return this.terrainLayer.withAllLayersVisible(state, () =>
-          this.objectLayer.withAllLayersVisible(() => this.capture({ ...options, content: 'map', annotations: annotations ?? true })));
-      }
-      case 'map':
-        return tile
-          ? this.live.regionCanvas(tile.region, tile.resolution, grid, annotations)
-          : this.live.mapCanvas(maxPx, grid, rect, annotations);
-    }
+    return this.live.capture(options);
   }
 
   /** `capture` as a PNG data URL, or null when the capture or its encoding failed. */
@@ -625,6 +546,12 @@ export class MapRenderer implements ViewSettingsTarget {
   /** Longest side a render target may have here. */
   textureCap(): number {
     return this.live.textureCap();
+  }
+
+  /** Resolves once the pictures the live map's objects and roads draw from have arrived or failed to
+   *  (`capture/map-pictures.ts`); at once with no map. */
+  picturesReady(): Promise<void> {
+    return this.currentState ? mapPicturesReady(this.currentState) : Promise.resolve();
   }
 
   /** Detached layers preserve the live camera, culling and sprites while capturing another state

@@ -6,14 +6,14 @@
  */
 import type { GridState } from '../../core/model/types';
 import { SKETCH_PROFILE as P } from './sketch-tuning';
-import { roleOf } from '../../state/catalog';
+import { roleOf } from '../../state/catalog/catalog';
 import { bridgeSpanRange } from '../../tools/placement';
-import { getObjectIndex } from '../../state/object-index';
+import { getObjectIndex } from '../../state/objects/object-index';
 import { NEIGHBORS4 } from '../../core/grid/directions';
 import { cellCentre } from '../../core/grid/grid-convert';
 import { readMap, segmentRegions, waterBodies, type MapMasks, type Region } from '../../tools/reading';
 import { cellKey, indexBounds } from '../../core/grid/rect';
-import { nearestRegionCell } from '../../core/grid/cell-sets';
+import { meanPoint, nearestRegionCell } from '../../core/grid/cell-sets';
 
 export type SketchKind = 'lane' | 'pond' | 'bridge' | 'grove';
 
@@ -54,12 +54,6 @@ function direction(g: MapMasks, p: SketchPoint): SketchDir {
 
 const cellX = (g: MapMasks, i: number): number => i % g.W;
 const cellY = (g: MapMasks, i: number): number => (i / g.W) | 0;
-
-function centroid(g: MapMasks, cells: readonly number[]): SketchPoint {
-  let sx = 0; let sy = 0;
-  for (const i of cells) { sx += cellX(g, i); sy += cellY(g, i); }
-  return { x: sx / cells.length, y: sy / cells.length };
-}
 
 /** The cell of `cells` nearest `to` — a figure has to land on ground the region actually holds, and
  *  a centroid of a crescent sits outside it. */
@@ -139,7 +133,7 @@ function laneOrigin(g: MapMasks): SketchPoint | null {
   }
   const from = anchor.length > 0 ? anchor : paved;
   if (from.length === 0) return null;
-  return nearestCell(g, from, centroid(g, from));
+  return nearestCell(g, from, meanPoint(from, g.W));
 }
 
 /* ── the four analysers ─────────────────────────────────────────────────────── */

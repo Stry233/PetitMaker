@@ -9,7 +9,7 @@ import { circleCells } from '../../../core/grid/shapes';
 import { cellKey } from '../../../core/grid/rect';
 import { BASE_SUPPORT, ELEVATION_MAX } from '../../../core/game/profile';
 import { isBuildableZone } from '../../../core/game/zones';
-import { paintBleedsOffBuildable } from '../../../rules/zone-restriction';
+import { paintBleedsOffBuildable } from '../../../rules/ground/zone-restriction';
 import { makeRng } from '../../../core/base/rng';
 
 type Region = ReadonlySet<string> | null;

@@ -13,9 +13,9 @@
  * anchor tally and the ledger shapes. Pure and deterministic: no commands, no randomness.
  */
 import type { GridState, PlacedObject } from '../../../core/model/types';
-import { categoryOf, getCatalogItem } from '../../../state/catalog';
-import { objectRect } from '../../../state/object-geometry';
-import { familyOf } from '../../../tools/generation/designer/dressing/palette';
+import { categoryOf, getCatalogItem } from '../../../state/catalog/catalog';
+import { objectRect } from '../../../state/objects/object-geometry';
+import { familyOf } from '../../../tools/generation/designer/dressing/kits/palette';
 import type { Direction } from '../../../tools/generation/designer/types';
 import { placeArrivals } from './arrivals';
 import { climbReading, type ClimbReading } from './climb';
@@ -33,8 +33,8 @@ import {
   fountainPresence, streamShape, waterStoryLedger, type FountainPresence, type StreamShape,
   type WaterStoryLedger,
 } from './water';
-import { isBridge, isCoatingItem, isSurfacePrint, isRamp } from '../../../core/model/traits';
-import { templateAnchor } from '../../../core/model/landmarks';
+import { isBridge, isCoatingItem, isSurfacePrint, isRamp } from '../../../core/model/catalog/traits';
+import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { ELEVATION_MAX } from '../../../core/game/profile';
 import { DIR_OFFSETS, NEIGHBORS4, ROTATION_FACING } from '../../../core/grid/directions';
 import { anchorCatalogItems } from '../../../tools/generation/designer/places/region-list';

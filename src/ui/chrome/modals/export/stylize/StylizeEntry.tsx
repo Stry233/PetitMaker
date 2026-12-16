@@ -10,8 +10,9 @@ import { useStylizeVersions } from './use-stylize-versions';
 import { amplitude, framerMotion } from '../../../../design/motion';
 import type { I18nKey } from '../../../../../i18n/keys';
 import { useHover, useInteractionProfiles } from '../../../../design/input-mode';
-import { ChevronRightIcon } from '../../../../primitives/line-glyphs';
+import { ChevronRightIcon } from '../../../../primitives/marks/line-glyphs';
 import { pressCommand } from '../../../../../editor/commands/run';
+import { exportPiece } from '../ExportControls';
 
 const capStyle: CSSProperties = { ...roleFont('subhead'), color: skin.muted };
 
@@ -60,7 +61,8 @@ function FannedCards() {
 }
 
 /** The Art style group in export controls: one entry button that opens the stylize window, its live
- *  sub-line naming whichever take the export currently carries. */
+ *  sub-line naming whichever take the export currently carries. Its root is the controls' `art` piece,
+ *  so an edition without the group leaves no empty piece among them. */
 export function StylizeEntry() {
   const t = useT();
   const profiles = useInteractionProfiles();
@@ -68,7 +70,7 @@ export function StylizeEntry() {
   const { selected } = useStylizeVersions();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div {...exportPiece('art')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={capStyle}>{t('stylize.entry')}</div>
       <motion.button
         type="button"

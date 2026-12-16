@@ -3,7 +3,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { sitePictures, type PanelView, type PictureTaking, type SitePictures } from '../../../agent/panel';
 import { useAgentSession } from '../../../agent/boot';
 import { useEditorStore } from '../../../state/store';
-import { takeCellShot } from '../parts/map-shot';
+import { takeCellShot } from './map-shot';
 import { siteFrame } from './site';
 
 /** A site picture's long side in px: the window's picture at twice its width. */

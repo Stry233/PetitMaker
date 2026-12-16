@@ -12,22 +12,22 @@ import { useT } from '../../../i18n/context';
 import { providerName } from '../../../i18n/terms/providers';
 import { useUiPreview } from '../../design/preview';
 import { DANGER_INK } from '../../design/tokens';
-import { FloatMenu } from '../../primitives/FloatMenu';
-import { InfoLine } from '../../primitives/InfoLine';
+import { FloatMenu } from '../../primitives/surface/FloatMenu';
+import { InfoLine } from '../../primitives/marks/InfoLine';
 import { useZoomedLayoutTransform } from '../../shell/use-frame-zoom';
 import { ACTION_ROW, PrimaryAction, QuietAction } from '../parts/actions';
 import { HelpLink } from '../parts/HelpLink';
 import { SetupKeyField, type Mark } from './SetupKeyField';
 import { SetupProviderFace } from './SetupProviderFace';
-import { FOOT_LABEL, noteLine, rosterItems, rowFace, urlHost } from './setup-copy';
+import { ENDPOINT_PROBLEM_NOTES, FOOT_LABEL, noteLine, OUTSIDE_ITEM, rosterItems, rowFace, urlHost } from './setup-copy';
 import { useKeyReading, type KeyReading } from './use-key-reading';
 import { ManageScreen } from './ManageScreen';
-import { EndpointField } from '../parts/EndpointField';
+import { EndpointField } from './EndpointField';
 import {
   FOOT_STYLE, GROUP_STYLE, NOTE_STYLE, SAY_STYLE, stepSlide, WRAP_STYLE,
   type SetupFace,
 } from './setup-parts';
-import { endpointUrlLooksUsable, endpointUrlProblem } from '../../../platform/remote/endpoint-url';
+import { endpointUrlLooksUsable, endpointUrlProblem, isLocalNetworkHttp } from '../../../platform/remote/endpoint-url';
 
 interface SetupScreenProps {
   /** Called once a key, a provider and a model are all settled. The shell leaves setup on it. */
@@ -46,6 +46,8 @@ interface SetupScreenProps {
   focusKey?: boolean;
   /** A key standing pasted in the field at the key step, for a Help figure; read once at mount. */
   pasted?: string;
+  /** Opens the pairing step of an agent outside the app; with it the provider list ends on that item. */
+  onOutside?: () => void;
 }
 
 /** What the panel may ask of a standing setup screen. */
@@ -64,6 +66,7 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
   onManage,
   focusKey = false,
   pasted,
+  onOutside,
 }, ref) {
   const t = useT();
   const zoomedLayout = useZoomedLayoutTransform();
@@ -150,11 +153,12 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
       onClose={() => r.setRowOpen(false)}
       onPick={(choice) => {
         if (choice === 'automatic') { r.detectAutomatically(); return; }
+        if (choice === OUTSIDE_ITEM) { onOutside?.(); return; }
         const [id, region] = choice.split(':');
         r.pickProvider(id as ProviderId, region === '1' ? 1 : region === '0' ? 0 : undefined);
       }}
       {...(pinned ? { activeId: pinned } : {})}
-      items={rosterItems(t, shape, pinned !== null, regionProvider)}
+      items={rosterItems(t, shape, pinned !== null, regionProvider, onOutside !== undefined)}
       row={<SetupProviderFace row={row} mark={mark} />}
     />
   );
@@ -195,7 +199,7 @@ export const SetupScreen = forwardRef<SetupHandle, SetupScreenProps>(function Se
               data-testid="setup-endpoint-note"
               style={url.bad ? { ...NOTE_STYLE, color: DANGER_INK } : NOTE_STYLE}
             >
-              {t(!url.bad ? 'agent.setup_note_custom' : endpointUrlProblem(url.value) === 'http' ? 'agent.setup_endpoint_http' : 'agent.setup_endpoint_invalid')}
+              {t(url.bad ? ENDPOINT_PROBLEM_NOTES[endpointUrlProblem(url.value) ?? 'invalid'] : isLocalNetworkHttp(url.value) ? 'agent.setup_note_local_http' : 'agent.setup_note_custom')}
             </p>
           </div>
           <div style={FOOT_STYLE}>

@@ -11,11 +11,11 @@ import { KeyboardModal } from '../../../chrome/modals/keyboard/KeyboardModal';
 import { ChangePlanetModal } from '../../../chrome/modals/planet/ChangePlanetModal';
 import { useEditorStore } from '../../../../state/store';
 import { useT } from '../../../../i18n/context';
-import { usePlanetName } from '../../../chrome/modals/planet/use-planet-library';
+import { usePlanetName } from '../../../session/readings/use-planet-library';
 import { iconUrl } from '../../../../assets/icon-urls';
 import { DEFAULT_MAP, MAP_LIST } from '../../../../config/maps';
-import { ArrivalCard } from '../../../chrome/floating/ArrivalToast';
-import { ARRIVAL_LEAD_KEY } from '../../../chrome/floating/arrival-lines';
+import { ArrivalCard } from '../../../chrome/notices/ArrivalToast';
+import { ARRIVAL_LEAD_KEY } from '../../../chrome/notices/arrival-lines';
 import { useShownMap } from './share';
 
 const noop = () => {};

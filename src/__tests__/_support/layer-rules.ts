@@ -1,7 +1,6 @@
 /**
  * The layer rules of `scripts/layers.mts` as a dependency-cruiser rule set, and the cruise that
- * holds `src/` to it. Every rule is built from `LAYERS`, `APART_LAYERS` and `LEAF_RANKS`; the
- * allowlisted type-only upward edges are the exceptions of the type-only rules. Paths are
+ * holds `src/` to it. Every rule is built from `LAYERS`, `APART_LAYERS` and `LEAF_RANKS`. Paths are
  * repository-relative, as dependency-cruiser reports them with `baseDir` at the repository root.
  */
 import { cruise, type DependencyType, type ICruiseResult, type IRegularForbiddenRuleType, type IViolation } from 'dependency-cruiser';
@@ -46,20 +45,9 @@ export function layerOfPath(file: string): Layer | null {
 
 const rank = (layer: Layer): number => LAYER_RANK.get(layer)!;
 
-/** `importer -> target` keys of the allowlist split into their parts; the target has no extension
- *  and may name a folder's index. */
-function splitEdge(key: string): { from: string; to: string } {
-  const [from, to] = key.split(' -> ') as [string, string];
-  return { from, to };
-}
-
-/** The module an allowlisted target names, as a file or a folder's index, never a same-stem sibling. */
-const targetPattern = (to: string): string => `^${escape(to)}(?:\\.(?:tsx?|m?js)|/index\\.(?:tsx?|m?js))$`;
-
-/** The forbidden rules: no import joins an apart pair; no runtime import points up; no type-only
- *  import points up unless `typeOnlyUpward` lists it; tools reach the store, toasts and held keys
- *  only through `ToolContext`. */
-function layerRules(typeOnlyUpward: Readonly<Record<string, string>>): IRegularForbiddenRuleType[] {
+/** The forbidden rules: no import joins an apart pair; no import points up, type-only imports
+ *  included; tools reach the store, toasts and held keys only through `ToolContext`. */
+function layerRules(): IRegularForbiddenRuleType[] {
   const rules: IRegularForbiddenRuleType[] = [];
   for (const [a, b] of APART_LAYERS) {
     for (const [x, y] of [[a, b], [b, a]] as const) {
@@ -72,37 +60,16 @@ function layerRules(typeOnlyUpward: Readonly<Record<string, string>>): IRegularF
       });
     }
   }
-  const listed = Object.keys(typeOnlyUpward).map(splitEdge);
   for (const group of LAYERS.slice(0, -1)) {
     const r = rank(group[0]);
     const name = group.join('+');
-    const from = layerPaths((l) => rank(l) === r);
-    const above = layerPaths((l) => rank(l) > r);
     rules.push({
       name: `upward:${name}`,
-      comment: `${name} imports only from its own layer or below (scripts/layers.mts:LAYERS)`,
+      comment: `${name} imports only from its own layer or below, type-only imports included (scripts/layers.mts:LAYERS)`,
       severity: 'error',
-      from,
-      to: { ...above, dependencyTypesNot: TYPE_ONLY },
+      from: layerPaths((l) => rank(l) === r),
+      to: layerPaths((l) => rank(l) > r),
     });
-    const importers = [...new Set(listed.map((e) => e.from))].filter((file) => inPaths(from, file));
-    rules.push({
-      name: `upward-type-only:${name}`,
-      comment: `a type-only import from ${name} that points up is listed with its reason in repo/import-direction-allowlist.json`,
-      severity: 'error',
-      from: importers.length ? { path: from.path, pathNot: anyOf([...(from.pathNot ? [from.pathNot] : []), ...importers.map((f) => `^${escape(f)}$`)]) } : from,
-      to: { ...above, dependencyTypes: TYPE_ONLY },
-    });
-    for (const importer of importers) {
-      const allowed = listed.filter((e) => e.from === importer).map((e) => targetPattern(e.to));
-      rules.push({
-        name: `upward-type-only:${importer}`,
-        comment: `a type-only import that points up is listed with its reason in repo/import-direction-allowlist.json`,
-        severity: 'error',
-        from: { path: `^${escape(importer)}$` },
-        to: { path: above.path, pathNot: anyOf([...(above.pathNot ? [above.pathNot] : []), ...allowed]), dependencyTypes: TYPE_ONLY },
-      });
-    }
   }
   rules.push(
     {
@@ -133,30 +100,15 @@ function layerRules(typeOnlyUpward: Readonly<Record<string, string>>): IRegularF
   return rules;
 }
 
-/** Each allowlisted edge that is not a type-only import pointing up in `result`. */
-export function staleTypeOnlyEdges(result: ICruiseResult, typeOnlyUpward: Readonly<Record<string, string>>): string[] {
-  return Object.keys(typeOnlyUpward).filter((key) => {
-    const { from, to } = splitEdge(key);
-    const layer = layerOfPath(from);
-    const target = new RegExp(targetPattern(to));
-    const deps = result.modules.find((m) => m.source === from)?.dependencies ?? [];
-    return !deps.some((d) => {
-      const toLayer = layerOfPath(d.resolved);
-      return target.test(d.resolved) && d.dependencyTypes.some((t) => TYPE_ONLY.includes(t))
-        && layer !== null && toLayer !== null && rank(toLayer) > rank(layer);
-    });
-  });
-}
-
 /** Cruises `src/` (tests excluded) against `layerRules`. */
-export async function cruiseLayers(typeOnlyUpward: Readonly<Record<string, string>>): Promise<ICruiseResult> {
+export async function cruiseLayers(): Promise<ICruiseResult> {
   const reporting = await cruise(['src'], {
     baseDir: REPO,
     exclude: { path: '(?:^|/)__tests__/' },
     doNotFollow: { path: 'node_modules' },
     tsPreCompilationDeps: true,
     validate: true,
-    ruleSet: { forbidden: layerRules(typeOnlyUpward) },
+    ruleSet: { forbidden: layerRules() },
   });
   return reporting.output as ICruiseResult;
 }

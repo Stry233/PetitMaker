@@ -14,7 +14,8 @@
  * fixed counts, so a renderer can pair rings vertex by vertex across insets.
  */
 import type { PlacedObject } from '../../../core/model/types';
-import type { RoadLookup } from '../../../core/model/road-lookup';
+import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
+import { roadCellShape, roadCellShapeKey } from '../../../core/domain/edge-cut/road-cut-states';
 import { ROAD_ARC_STEPS, roadBodyElements, roadCutFeeds, type RoadEl, type RoadPt } from './shape';
 import { cellKey, quantisedKey } from '../../../core/grid/rect';
 
@@ -39,17 +40,18 @@ export interface RoadRegion {
    *  vertex's inset direction already points into the surface. */
   rings: RoadRegionRing[];
   /** Everything the outline was derived from, as one comparable string — members and the foreign
-   *  cut tiles the region feeds into, whose corners shape the fills. A renderer caching drawn
-   *  regions must key on this: keying on members alone goes stale when a neighbouring cut
-   *  changes, which redraws nothing the user can see until their next edit. */
+   *  cut tiles the region feeds into, each with the shape it holds on the map, which shapes the
+   *  fills. A renderer caching drawn regions must key on this: keying on members alone goes stale
+   *  when a neighbouring cut changes, which redraws nothing the user can see until their next edit. */
   signature: string;
   /** The signature's entries with the cell each piece draws in: the entries near an area determine
    *  the outline there as the whole signature determines the whole outline. */
   pieces: readonly RoadRegionPiece[];
 }
 
-/** One piece of a region: the cell it draws in, its signature entry, and the tile it is collected
- *  from with its place among that tile's pieces. */
+/** One piece of a region: the cell it draws in, its signature entry (the tile, its cell and the
+ *  shape it holds on the map, never its stored tokens, which mean another shape once the road
+ *  turns), and the tile it is collected from with its place among that tile's pieces. */
 interface RoadRegionPiece {
   x: number;
   y: number;
@@ -118,6 +120,7 @@ function offsetEndpoint(el: RoadEl, p: RoadPt, t: number): RoadPt {
 interface Piece {
   part: number;            // its place among the pieces of its tile: the body, then the feeds
   road: PlacedObject;      // the tile whose cell this piece draws in
+  shape: string;           // the key of the shape that tile holds on the map
   material: string;        // the surface it belongs to (a feed carries its feeder's)
   members: PlacedObject[]; // the member tiles this piece speaks for (a feed names its feeders)
   els: RoadEl[];
@@ -158,14 +161,17 @@ function collectPieces(all: readonly PlacedObject[], roads: RoadLookup): Piece[]
   const oriented = (els: RoadEl[]): RoadEl[] => (orientationOf(els) < 0 ? reverseEls(els) : els);
   for (const road of all) {
     const { x, y } = road.position;
+    const held = roadCellShape(roads, road);
+    const shape = roadCellShapeKey(held);
     pieces.push({
-      part: 0, road, material: road.catalogId, members: [road],
-      els: oriented(roadBodyElements(roads, road, { x, y, w: 1, h: 1 })),
+      part: 0, road, shape, material: road.catalogId, members: [road],
+      els: oriented(roadBodyElements(held, { x, y, w: 1, h: 1 })),
     });
-    for (const [i, feed] of roadCutFeeds(roads, road).entries()) {
+    for (const [i, feed] of roadCutFeeds(roads, road, held).entries()) {
       pieces.push({
         part: i + 1,
         road,
+        shape,
         material: feed.feeders[0]!.catalogId,
         members: [...feed.feeders],
         els: oriented(feed.elements({ x, y, w: 1, h: 1 })),
@@ -508,9 +514,9 @@ export function buildRoadRegions(all: readonly PlacedObject[], roads: RoadLookup
       }
       const first = pieces[entry.pieceIdx[0]!]!;
       const regionPieces = entry.pieceIdx.map((i): RoadRegionPiece => {
-        const { road, part } = pieces[i]!;
+        const { road, part, shape } = pieces[i]!;
         const { x, y } = road.position;
-        return { x, y, key: `${road.id}:${x},${y}:${road.corners?.join('') ?? ''}`, host: road.id, part };
+        return { x, y, key: `${road.id}:${x},${y}:${shape}`, host: road.id, part };
       });
       const signature = `${first.material}@${first.road.elevation}|${regionPieces.map((p) => p.key).sort().join('|')}`;
       regions.push({

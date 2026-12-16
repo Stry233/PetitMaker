@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { append, createLog } from '../../../../agent/core/log';
-import { deriveMessages } from '../../../../agent/core/loop/project-messages';
+import { deriveMessages } from '../../../../agent/core/loop/request/project-messages';
 
 const reasoning = (text: string) => ({ dialect: 'chat', fields: { reasoning_content: text }, calls: [] });
 

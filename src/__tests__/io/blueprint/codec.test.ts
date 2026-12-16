@@ -4,7 +4,7 @@ import {
   measureBlueprintFile, WHOLE_BLUEPRINT_FILE, writeBlueprintFile, type BlueprintRecord,
 } from '../../../io/blueprint';
 import { APP_VERSION } from '../../../platform/build/build-info';
-import { catalogHash } from '../../../io/save/canonical';
+import { catalogHash } from '../../../io/save/records/catalog-signature';
 import { carrying, serializeWithSections } from '../../../io/save/sections';
 import { exportable } from '../../_support/exportable';
 import { makeState } from '../../_support/map-state';

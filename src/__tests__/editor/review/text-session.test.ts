@@ -3,8 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ reviewText: vi.fn(), atCommit: false }));
-vi.mock('../../../pipelines/moderation/text/reviewer', async (load) => ({
-  ...await load<typeof import('../../../pipelines/moderation/text/reviewer')>(),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (load) => ({
+  ...await load<typeof import('../../../pipelines/moderation/text/run/reviewer')>(),
   reviewText: mocks.reviewText,
 }));
 vi.mock('../../../editor/review/edition-review', async (load) => ({

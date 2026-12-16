@@ -8,7 +8,7 @@
 import type { GridState } from '../../core/model/types';
 import { liveHistoryMark, liveMapAt } from '../../editor/editing/rewind';
 import type { HistoryMark } from '../../editor/operations/undo-depth';
-import type { CellFrame } from '../../view/map2d/capture/thumbnail';
+import type { CellFrame } from '../../core/grid/capture-frame';
 import type { JobView, PanelView } from '../core/view/project-view';
 import { jobFocus, jobFootprint, type CellBox } from '../tools/geometry';
 

@@ -17,7 +17,7 @@ import type { ScriptSession } from './deps';
 import {
   askUserTool, delegateTaskTool, listSkillsTool, loadSkillTool, redoTool, suggestReplyTool, undoTool, updatePlanTool,
 } from './defs/job';
-import { toolCrashed, unknownTool } from '../core/loop/nudges';
+import { toolCrashed, unknownTool } from '../core/loop/request/nudges';
 import { loopNoteResult } from '../core/tool-result';
 import type { GuideTools, ToolFacts } from '../core/tool-facts';
 import type { AgentToolDeps } from './deps';
@@ -187,6 +187,35 @@ export function toolFacts(deps: AgentToolDeps): ToolFacts {
 export function wireSchemas(opts?: { subagent?: boolean; district?: boolean }): { name: string; description: string; parameters: Record<string, unknown> }[] {
   const schemas = opts?.subagent ? SUBAGENT_TOOL_SCHEMAS : opts?.district ? DISTRICT_TOOL_SCHEMAS : LEAD_TOOL_SCHEMAS;
   return schemas.map((s) => ({ name: s.name, description: s.description, parameters: s.inputSchema }));
+}
+
+/** One tool as a host outside the loop offers it: the schema a provider is sent, and whether a call can change nothing. */
+export interface HostTool { name: string; description: string; parameters: Record<string, unknown>; readOnly: boolean }
+
+/** The tools with a handler whose every need `wires` answers for, in wire order. A protocol tool has no handler,
+ *  since the in-app loop answers it, so no host but that loop offers one. */
+function offeredBy(wires: (seam: keyof AgentToolDeps) => boolean): HostTool[] {
+  return TOOL_SCHEMAS.flatMap((schema) => {
+    const spec = toolSpec(schema.name)!;
+    if (!spec.run || spec.needs?.some((seam) => !wires(seam))) return [];
+    const readOnly = spec.access === 'read' && !spec.reaches && !spec.nests;
+    return [{ name: schema.name, description: schema.description, parameters: schema.inputSchema, readOnly }];
+  });
+}
+
+/** What a host that wires `has` offers: every tool with a handler whose `needs` the host wires. */
+export function hostTools(has: Partial<AgentToolDeps>): HostTool[] {
+  return offeredBy((seam) => has[seam] !== undefined);
+}
+
+/**
+ * What the page offers a caller outside the app, known without a page: the page wires every seam a tool may need (the
+ * rendered view, the selection, the app's commands, the notes' edit), so it is every tool with a handler. The local
+ * program lists these before a tab is connected; a connected tab's own list, made from its wiring by `hostTools`, is
+ * the same.
+ */
+export function pageHostTools(): HostTool[] {
+  return offeredBy(() => true);
 }
 
 /** A call's arguments checked against its tool's schema before anything runs: the accepted

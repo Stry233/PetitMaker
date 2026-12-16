@@ -10,10 +10,10 @@
 import { illustrationProviderName, providerName } from '../../i18n/terms/providers';
 import type { HelpFactsOf } from './page-schema';
 import { NOTE_LIMITS } from '../../core/model/notes';
-import { PLANET_PROFILE, CHUNK_LOAD_LIMIT, ELEVATION_MAX, BASE_SUPPORT, DOOR, LANDMARKS, layerNumber, type LayerNumber } from '../../core/game/profile';
-import { hasGate } from '../../state/object-geometry';
+import { PLANET_PROFILE, CHUNK_LOAD_LIMIT, FARM_PLOTS, farmPlotsAt, ELEVATION_MAX, BASE_SUPPORT, DOOR, LANDMARKS, layerNumber, type LayerNumber } from '../../core/game/profile';
+import { hasGate } from '../../state/objects/object-geometry';
 import { ANNOTATION_COLORS } from '../../config/annotation-palette';
-import { getAllItems, getCatalogItem, getPlaceableByRole, getPlaceableWhere, itemRole } from '../../state/catalog';
+import { getAllItems, getCatalogItem, getPlaceableByRole, getPlaceableWhere, itemRole } from '../../state/catalog/catalog';
 import { AUTOSAVE_DEBOUNCE_MS } from '../../io/storage/facts';
 import { CANDIDATES, DRAWN_SEED_MAX, MAZE_MAX_ELEVATION, RECIPE_RANGES, SEED_MAX, STENCIL_MIN_SIDE } from '../../tools/generation/facts';
 import { BLUEPRINT_MAX_SIDE } from '../../tools/blueprint/facts';
@@ -21,8 +21,8 @@ import { BRUSH_SIZE, TERRAIN_THICKNESS } from '../../state/editing/edit-mode';
 import { OBJECT_SPACING } from '../../state/editing/vocabulary';
 import { RECENT_HISTORY_STEPS } from '../../io/export/facts';
 import { TOUCH_UI_ZOOM_DEFAULT, TOUCH_WIDE_UI_ZOOM_DEFAULT, UI_ZOOM_DEFAULT, UI_ZOOM_MAX, UI_ZOOM_MIN } from '../../platform/storage/facts';
-import { UI_SCALE_STEP, scaleLattice } from '../../state/ui-scale';
-import { MAX_SHOTS, MIN_SHOTS } from '../../state/shot-list';
+import { UI_SCALE_STEP, scaleLattice } from '../../state/display/ui-scale';
+import { MAX_SHOTS, MIN_SHOTS } from '../../view/map3d/capture/shot-list';
 import { CREEP_FACTOR, RUN_FACTOR } from '../../view/interaction/use-view-shortcuts';
 import { CUSTOM_PROMPT_MAX, STYLIZE_PROVIDERS } from '../../pipelines/stylize/facts';
 import { ruleToast } from '../../i18n/terms/rule-copy';
@@ -31,7 +31,7 @@ import { searchExamples } from './search-examples';
 import { formatNumber, localizedName, quantityParams, translateFor, translatorFor } from '../../i18n/context';
 import type { Locale } from '../../core/model/locale';
 import { joinList } from '../../i18n/locale-info';
-import { findTrait, groundZonesOf, hasTrait, isBridge, isCoatingItem, isRamp, RAMP_UPPER_RUN } from '../../core/model/traits';
+import { findTrait, groundZonesOf, hasTrait, isBridge, isCoatingItem, isRamp, RAMP_UPPER_RUN } from '../../core/model/catalog/traits';
 
 /** A fact ending in `Layer` is a layer number as the game counts it, made only by `layerNumber`; one
  *  ending in `Layers` lists them. Copy names a layer only through those. */
@@ -129,6 +129,9 @@ function ownFacts(locale: Locale): HelpFacts {
     objectSpacingMin: OBJECT_SPACING.min,
     objectSpacingMax: OBJECT_SPACING.max,
     recentSteps: RECENT_HISTORY_STEPS,
+    farmPlotsStart: FARM_PLOTS.base,
+    farmPlotsMost: farmPlotsAt(FARM_PLOTS.maxLevel),
+    planetLevelMax: FARM_PLOTS.maxLevel,
     uiScaleMin: percent(UI_ZOOM_MIN),
     uiScaleStep: percent(UI_SCALE_STEP),
     uiScaleDefault: percent(UI_ZOOM_DEFAULT),

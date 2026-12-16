@@ -14,17 +14,17 @@ import { createExecutor } from '../../../state/executor';
 import { setStoreState } from '../../_support/store';
 import { makeState } from '../../_support/map-state';
 import { DEFAULT_FOOTER } from '../../../io/export/footer-template';
-import { reviewText } from '../../../pipelines/moderation/text/reviewer';
-import { runImageExport } from '../../../io/export/run-image-export';
+import { reviewText } from '../../../pipelines/moderation/text/run/reviewer';
+import { runImageExport } from '../../../io/export/run/run-image-export';
 import { downloadBlob } from '../../../io/export/download';
 
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...await original<typeof import('../../../pipelines/moderation/text/reviewer')>(), reviewText: vi.fn(),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>(), reviewText: vi.fn(),
 }));
-vi.mock('../../../ui/chrome/modals/export/review/ExportNotice', () => ({
+vi.mock('../../../ui/chrome/modals/review/ExportNotice', () => ({
   useExportNotice: () => ({ request: async () => true, notice: null }),
 }));
-vi.mock('../../../io/export/run-image-export', () => ({
+vi.mock('../../../io/export/run/run-image-export', () => ({
   runImageExport: vi.fn(async () => ({ status: 'done', blob: new Blob(['png']), carriesCode: false })),
 }));
 vi.mock('../../../io/export/download', async (original) => ({

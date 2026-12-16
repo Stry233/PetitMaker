@@ -4,7 +4,7 @@
  * to a refused order marked as local. A helper's trail on its call's result is stored by the same rules.
  */
 import { deepFreeze, eventsOf, type SessionLog } from '../core/log';
-import { NOTE_MARK } from '../core/loop/nudges';
+import { NOTE_MARK } from '../core/loop/request/nudges';
 import { REASONING_EXCERPT_CHARS, type Part, type SessionEvent, type ToolResultDetail } from '../core/types';
 import { validStoredEvents } from './validate-log';
 

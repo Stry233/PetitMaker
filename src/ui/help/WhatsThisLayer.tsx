@@ -1,5 +1,5 @@
 import { framerMotion } from '../design/motion';
-import { ActionButton } from '../primitives/ActionButton';
+import { ActionButton } from '../primitives/controls/ActionButton';
 import { clientPoint, toClientPoint, viewportSize } from '../../platform/device/viewport-space';
 /** The full-window picker consumes control clicks and resolves the foreground help target.
  * Hit testing uses physical pixels; outlines use logical editor coordinates for zoom and rotation.
@@ -15,18 +15,18 @@ import { INK, MAP_TEXT, PANEL_EDGE, PLATE, FOCUS_RING, ON_DARK, rgbaOf } from '.
 import { SCREEN_EDGES, cursors, font, z, radii, shadows } from '../design/styles';
 import { useDenseScript, useDevicePixelRatio, useGlidingChromeScale, useViewportSize } from '../design/scale';
 import { useLayoutShape } from '../design/input-mode';
-import { bandCentre, bandMaxWidth } from '../chrome/floating/toast-band';
+import { bandCentre, bandMaxWidth } from '../chrome/notices/toast-band';
 import { HELP_PAGES } from '../../editor/help/catalog';
 import type { HelpPageId } from '../../editor/help/page-schema';
 import { pageForEditState } from '../../editor/help/mode-pages';
 import { pressCommand } from '../../editor/commands/run';
-import { openHelp, helpTargetAt } from '../session/help-targets';
-import { inheritedHelpTarget } from '../primitives/help-target';
-import { useOverlayLock } from '../primitives/use-overlay-lock';
-import { scrollsAlong } from '../primitives/scroll-geometry';
+import { openHelp, helpTargetAt } from '../session/standings/help-targets';
+import { inheritedHelpTarget } from '../primitives/surface/help-target';
+import { useOverlayLock } from '../primitives/surface/use-overlay-lock';
+import { scrollsAlong } from '../primitives/scroll/scroll-geometry';
 import { visualRect, type VisualRect } from '../design/visual-rect';
-import { FLOATING_MARGIN, placeFloating } from '../primitives/floating-position';
-import { QuestionIcon } from '../primitives/line-glyphs';
+import { FLOATING_MARGIN, placeFloating } from '../primitives/surface/floating-position';
+import { QuestionIcon } from '../primitives/marks/line-glyphs';
 
 interface Hover {
   rect: VisualRect;

@@ -1,11 +1,11 @@
 /** The Settings pictures: the map stamp the grid, chunk and quality tiles draw, the motion samples and the cursor choices. */
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { cssMotion, holdSeconds, presence } from '../../../design/motion';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { DeviceIcon } from '../../../primitives/line-glyphs';
-import { fadeMask } from '../../../primitives/scroll-fade';
-import { useSizeGlide } from '../../../primitives/use-size-glide';
-import { useTransient } from '../../../primitives/use-transient';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { DeviceIcon } from '../../../primitives/marks/line-glyphs';
+import { fadeMask } from '../../../primitives/scroll/scroll-fade';
+import { useSizeGlide } from '../../../primitives/motion/use-size-glide';
+import { useTransient } from '../../../primitives/motion/use-transient';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { MotionSample } from '../../../design/motion/MotionSample';
 import { font, radii, cursors, visuallyHidden } from '../../../design/styles';
@@ -13,18 +13,18 @@ import { FRAME_INK, ON_DARK, inkTint, SHADE, rgbaOf } from '../../../design/toke
 import { pickedRing, skin } from '../../../design/window-skin';
 import { roleFont } from '../../../design/text-weight';
 import { CellZone } from '../../../../core/game/zones';
-import { ELEVATION_COLORS, WATER_COLOR, ZONE_COLORS } from '../../../../core/model/palette';
-import { templateAnchor } from '../../../../core/model/landmarks';
+import { ELEVATION_COLORS, WATER_COLOR, ZONE_COLORS } from '../../../../core/game/palette';
+import { templateAnchor } from '../../../../core/model/planet/landmarks';
 import { DEFAULT_MAP } from '../../../../config/maps';
 import { GRIDS, PLACEMENT_GRID, TERRAIN_GRID } from '../../../../core/game/profile';
 import type { GridId } from '../../../../core/grid/grids';
 import { CHUNK_GRID_STYLE } from '../../../../view/shared/grid/reference-grid';
-import type { GridMode, MotionPref } from '../../../../platform/storage/prefs';
+import type { GridMode, MotionPref } from '../../../../platform/storage/setting-values';
 import { resolveReducedMotion } from '../../../../platform/storage/facts';
 import { CURSOR_SIZE } from '../../../../assets/cursors/cursor-spec';
 import { picturedCursor } from '../../../design/cursors/pictured-cursor';
 import { iconUrl } from '../../../../assets/icon-urls';
-import { useOsReducedMotion } from '../../../session/use-motion-enabled';
+import { useOsReducedMotion } from '../../../session/root/use-motion-enabled';
 
 /* ── the mini-map every picture tile draws ─────────────────────────────────
  * A 10×7-cell postage stamp of a map in the real palette (zone + elevation
@@ -344,24 +344,6 @@ export function MotionDemo({ pref }: { pref: MotionPref }) {
     </span>
   );
 }
-
-export const choiceStyle = (on: boolean): CSSProperties => ({
-  flex: 1,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 10,
-  padding: '8px 12px',
-  borderRadius: radii.md,
-  border: 'none',
-  background: on ? skin.active : skin.plate,
-  boxShadow: on ? 'none' : `inset 0 0 0 1px ${inkTint(0.10)}`,
-  cursor: cursors.clickable,
-  transition: cssMotion('control.paint', ['background-color', 'box-shadow']),
-  ...roleFont('chip'),
-  fontFamily: font.family,
-  color: skin.plateInk,
-});
 
 /** The square each choice's arrow is drawn in. */
 const ARROW_PICTURE_PX = 24;

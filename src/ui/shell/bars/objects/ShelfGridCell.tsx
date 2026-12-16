@@ -6,7 +6,7 @@ import { ON_DARK } from '../../../design/tokens';
 import { roleSize } from '../../../design/text-weight';
 import { useFrameReadableWeight } from '../../use-frame-zoom';
 import { BAR_LINE_HEIGHT } from '../bar-atoms';
-import { UPRIGHT_GRID } from './object-shelf';
+import { UPRIGHT_GRID } from '../shelf/object-shelf';
 
 /** The name line's depth under a card, in css px. */
 export const CELL_NAME_H = roleSize('small') * BAR_LINE_HEIGHT;

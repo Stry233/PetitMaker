@@ -1,7 +1,7 @@
 // What the autosave promises, read without loading its codec: the debounce and its longest wait, the content worth
 // keeping and whether a save is stored.
-import { isCustomTemplate } from '../../core/model/planet';
-import { isUntouchedMap } from '../../core/model/template';
+import { isCustomTemplate } from '../../core/model/planet/planet';
+import { isUntouchedMap } from '../../core/model/planet/template';
 import { readStoredPref } from '../../platform/storage/prefs';
 import type { GridState } from '../../core/model/types';
 

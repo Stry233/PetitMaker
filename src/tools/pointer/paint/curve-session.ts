@@ -3,7 +3,7 @@
  * still movable.
  *
  * One `CurveSessions` per editor, reached through `ToolHost.curve`: the handles are a React overlay
- * (`ui/chrome/floating/CurveHandles`) that has to read the session every frame of a drag, while the
+ * (`ui/chrome/on-map/handles/CurveHandles`) that has to read the session every frame of a drag, while the
  * thing that owns the curve is the drawing tool. A subscription is the seam between them, and it
  * keeps a session's bookkeeping, which is not UI state, out of the editor store. Each host that is
  * not handed one gets its own, so a Help figure's curve never closes the editor's. What closes an

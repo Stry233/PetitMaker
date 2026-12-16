@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { createDefaultRegistry } from '../../../../rules';
 import type { GridState } from '../../../../core/model/types';
-import { categoryOf } from '../../../../state/catalog';
+import { categoryOf } from '../../../../state/catalog/catalog';
 import { applyMacro } from '../../../../tools/macros';
 import type { EditContext } from '../../../../core/commands/edit-context';
 import { makeState, makeExecutor } from '../../../_support/map-state';

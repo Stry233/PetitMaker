@@ -9,4 +9,3 @@ export {
   writeBlueprintFile,
   type BlueprintFileChoices, type BlueprintFilePart, type BlueprintFileRefusal, type OutgoingBlueprint,
 } from './codec';
-export { blueprintThumbPreview, blueprintThumbs, blueprintTopView, framingOn, staged as stageBlueprint, type Staged, type ThumbKind } from './thumbs';

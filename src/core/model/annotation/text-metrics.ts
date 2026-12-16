@@ -1,5 +1,5 @@
 /* Note text sizes in cells: the ink scale, the label size tables and the plate estimates hit testing reads. */
-import { chipTextSize, type ChipNote, type ZoneNote } from '../annotations';
+import { chipTextSize, type ChipNote, type ZoneNote } from './annotations';
 
 /** Scale annotations from the template's longest dimension; 36 cells maps to scale 1. */
 export function annotationInkScale(template: { width: number; height: number }): number {
@@ -14,6 +14,10 @@ export const INK_CELLS = {
    *  from the view (`view/shared/annotation/annotation-line.ts`). */
   route: 0.22,
 } as const;
+
+/** A label's box in font sizes, shared by the estimates below and the drawn label: a chip's plate
+ *  height, a zone's number disc radius, and the gap between the disc and the caption. */
+export const LABEL_BOX = { chipHeight: 1.6, discRadius: 0.62, discGap: 0.3 } as const;
 
 /** Route hit distance in cells, with a minimum target for pointer input. */
 export function routeHitDistCells(inkScale: number): number {
@@ -35,14 +39,14 @@ export function chipApproxWidthCells(note: ChipNote, label: string, inkScale = 1
 
 /** A chip's plate height in cells, from the same size table the width uses. */
 export function chipApproxHeightCells(note: ChipNote, inkScale = 1): number {
-  return INK_CELLS.text[note.size]! * inkScale * 1.6;
+  return INK_CELLS.text[note.size]! * inkScale * LABEL_BOX.chipHeight;
 }
 
 /** Estimate the selectable width of a zone's centered number-and-label caption. */
 export function zoneLabelApproxWidthCells(zone: ZoneNote, label: string, inkScale = 1): number {
   const fs = INK_CELLS.zoneLabel[chipTextSize(zone.size ?? 'm')] * inkScale;
-  const numR = zone.num > 0 ? fs * 0.62 : 0;
-  return Math.max(fs, numR * 2 + (zone.num > 0 && label ? fs * 0.3 : 0) + labelUnits(label) * fs);
+  const numR = zone.num > 0 ? fs * LABEL_BOX.discRadius : 0;
+  return Math.max(fs, numR * 2 + (zone.num > 0 && label ? fs * LABEL_BOX.discGap : 0) + labelUnits(label) * fs);
 }
 
 /** The caption's height in cells, matching the drawn number disc. */

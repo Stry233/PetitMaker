@@ -1,8 +1,8 @@
 import { HoverMemo } from '../runtime/hover-memo';
 import { removeObjectCommand } from '../../../core/model/command-build';
 import type { Stroke } from '../../../core/commands/command-executor';
-import { coatingLayer } from '../../../core/model/traits';
-import { getCatalogItem } from '../../../state/catalog';
+import { coatingLayer } from '../../../core/model/catalog/traits';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { TerrainType } from '../../../core/model/types';
 import { ToolType } from '../../../state/editing/vocabulary';
 import type { Command, GridState, MacroCell, MacroCoord } from '../../../core/model/types';

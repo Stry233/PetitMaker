@@ -9,7 +9,7 @@ import { COMMAND_META } from '../../../state/keymap/registry';
 import { effectiveCombo } from '../../../state/keymap/resolve';
 import { normalizeCombo } from '../../../platform/input/combo';
 import { ShortcutManager } from '../../../platform/input/shortcut-manager';
-import { ModalShell } from '../../../ui/primitives/ModalShell';
+import { ModalShell } from '../../../ui/primitives/window/ModalShell';
 import { removePref, writePref } from '../../../platform/storage/prefs';
 
 const bound = (id: string): string | null => effectiveCombo(useKeybinds.getState().overrides, id);

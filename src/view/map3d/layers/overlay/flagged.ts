@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { PlacedObject } from '../../../../core/model/types';
-import { flatOutline, footprintMark, isFlatBody, underLandmark } from '../../geometry/object-marks';
-import { ribbonStrips } from '../../geometry/ink-path';
+import { flatOutline, footprintMark, isFlatBody, underLandmark } from '../../geometry/objects/object-marks';
+import { ribbonStrips } from '../../geometry/overlay/ink-path';
 import { toPlainGeometry } from '../../draw/mesh-upload';
 import { FLAG_MARK, GHOST_LOSS } from '../../../shared/viewport/view-constants';
 import { BodyOutlines3D, type BodyOutlineLook } from '../body-outlines';
@@ -39,7 +39,7 @@ const lineOf = (xray: boolean) => flagMaterial(new THREE.MeshBasicMaterial({ opa
 /**
  * Objects flagged as standing where they may not, as the 2D overlay draws them, each mark where the
  * object's visible geometry is: the footprint's ground mark (the selection shadow's,
- * `boxes.ts:footprintShadow` over `geometry/object-marks.ts:footprintMark`) washed and edged in the
+ * `boxes.ts:footprintShadow` over `geometry/objects/object-marks.ts:footprintMark`) washed and edged in the
  * loss red, and the outline in it: a body's screen-space outline (the move origin's,
  * `body-outlines.ts`), or a flat coating's face edge, a ribbon on the face. The ground marks are
  * seated in the scene, except under a landmark, whose model would hide them; there they and every

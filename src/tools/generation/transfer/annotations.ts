@@ -3,7 +3,7 @@
  * anywhere on its map and nowhere off it: what lands off the destination is left behind, as terrain
  * and objects that do not fit are, and its cells join the transfer's lost cells.
  */
-import { HALVES, movedNote, zoneHalfCells, zoneWithHalfCells, type AnnotationsState, type MapAnnotation } from '../../../core/model/annotations';
+import { HALVES, movedNote, zoneHalfCells, zoneWithHalfCells, type AnnotationsState, type MapAnnotation } from '../../../core/model/annotation/annotations';
 import type { MacroCoord, MapTemplate } from '../../../core/model/types';
 
 /** The notes as they arrive, and the destination cells of every note or zone cell left behind. */

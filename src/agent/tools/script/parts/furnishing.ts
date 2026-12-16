@@ -5,10 +5,10 @@
 import type { Rotation } from '../../../../core/model/types';
 import { cellKey } from '../../../../core/grid/rect';
 import { DOOR_ROTATION, ROTATION_FACING } from '../../../../core/grid/directions';
-import { isRamp } from '../../../../core/model/traits';
+import { isRamp } from '../../../../core/model/catalog/traits';
 import { SET_KINDS, setSummary, type SetKind } from '../../../../tools/sets';
-import { getCatalogItem, getOfferedItem } from '../../../../state/catalog';
-import { getPlacedObjectSize, hasHalfStep } from '../../../../state/object-geometry';
+import { getCatalogItem, getOfferedItem } from '../../../../state/catalog/catalog';
+import { getPlacedObjectSize, hasHalfStep } from '../../../../state/objects/object-geometry';
 import { hasFront } from '../../reading/serialize';
 import { Rect, type Cell } from '../kit';
 import { Outcome } from '../outcome';
@@ -20,8 +20,8 @@ export function createFurnishing(base: KitBase, pieces: Pieces) {
   const { boundsFor, region, cellsIn, session, state, span, mirrorFrame } = base.ctx;
   const { palette, fits, unknownId, turnFor, footprint } = base.items;
   const { at, bare, uprightPlace, frontOf, acrossLine, arrival } = base.reading;
-  const { plant, remove, set, put } = base.writes;
-  const { streamOf, piece, lineBox, sidesOf, gateOf, clump, gateList } = pieces;
+  const { plant, pave, remove, set, put } = base.writes;
+  const { streamOf, piece, lineBox, sidesOf, gateOf, clump, gateList, openBeyond, rimOf, gatesIn } = pieces;
 
   /** Whether a cell lies against a stair, where nothing may stand in the way of whoever climbs it. */
   const besideStair = (c: Cell): boolean => STEPS4.some((d) => {
@@ -231,21 +231,27 @@ export function createFurnishing(base: KitBase, pieces: Pieces) {
       `${pairs} pair${pairs === 1 ? '' : 's'} of ${id} down both sides of ${walk.toString()}, ${pitch} apart`, { pairs });
   }
 
-  async function hedge(target: unknown, opts: { open?: unknown; id?: string; groups?: boolean } = {}): Promise<Outcome> {
+  async function hedge(target: unknown, opts: { open?: unknown; id?: string; groups?: boolean; sides?: unknown } = {}): Promise<Outcome> {
     const r = boundsFor(target, 'hedge');
     const id = opts.id ?? palette.fence;
     if (!id) return new Outcome({ ok: false, text: `hedge ${r.toString()}: the catalogue has no fence` });
-    const ring = r.ring(1);
+    // Sides named make it a line between two grounds; none named, the whole edge.
+    const sides = opts.sides === undefined || opts.sides === null ? undefined : sidesOf(opts.sides, []);
+    const ring = rimOf(r, sides && sides.length > 0 ? sides : undefined);
     const crossed = ring.filter((c) => at(c).paving !== null).length;
     // A path that crosses the line is its opening; where none does, the middle of the arrival side stays open.
-    const gates = crossed > 0 && opts.open === undefined ? [] : sidesOf(opts.open, [arrival(r)]).map((side) => gateOf(r, side));
+    const gates = (crossed > 0 && opts.open === undefined) || sides ? [] : sidesOf(opts.open, [arrival(r)]).map((side) => gateOf(r, side));
     const open = new Set(gates.flatMap((g) => g.rect.cells()).map((c) => cellKey(c.x, c.y)));
-    const line = ring.filter((c) => !open.has(cellKey(c.x, c.y)) && bare(c));
-    const grown = await plant(line, id);
+    const free = ring.filter((c) => !open.has(cellKey(c.x, c.y)) && bare(c));
+    // The fence stands where open level ground lies beyond; a step or water closes a side by itself.
+    const line = free.filter((c) => openBeyond(c, r));
+    const closed = free.length - line.length;
+    const grown = line.length > 0 ? await plant(line, id) : new Outcome({ ok: false, text: `hedge ${r.toString()}: a step or water closes every side named, so no fence stands` });
+    const gated = grown.ok ? await gatesIn(r, id, sides && sides.length > 0 ? sides : undefined) : [];
     // Behind the line, planting in groups: one at each corner and one each side of the middle of a long side, each with its mirror image.
     const inner = r.inset(1), level = at(r.cx, r.cy).level;
     const groups: Outcome[] = [];
-    if (opts.groups !== false && inner.w >= 6 && inner.h >= 6) {
+    if (opts.groups !== false && !(sides && sides.length > 0) && inner.w >= 6 && inner.h >= 6) {
       const spots: [Cell, Cell[]][] = [
         [{ x: inner.x1, y: inner.y1 }, [{ x: inner.x1 + 1, y: inner.y1 }, { x: inner.x1, y: inner.y1 + 1 }]],
         [{ x: inner.x2, y: inner.y1 }, [{ x: inner.x2 - 1, y: inner.y1 }, { x: inner.x2, y: inner.y1 + 1 }]],
@@ -263,12 +269,12 @@ export function createFurnishing(base: KitBase, pieces: Pieces) {
       for (const [i, [tree, beside]] of spots.entries()) groups.push(...await clump(tree, beside, level, i < 4 ? 0 : 1));
     }
     const grouped = groups.reduce((n, g) => n + g.done, 0);
-    return piece('hedge', r, [grown, ...groups], `${grown.done} ${id} along the edge${grouped > 0 ? ` and ${grouped} plants in groups behind it` : ''}, open where ${crossed > 0 ? `paving crosses it (${crossed} cells)` : ''}${gates.length > 0 ? `${crossed > 0 ? ' and ' : ''}${gates.map((g) => `the ${g.side} side's middle, ${g.wide} wide`).join(', ')}` : ''}`,
+    return piece('hedge', r, [grown, ...gated, ...groups], `${grown.done} ${id} along ${sides && sides.length > 0 ? `its ${sides.join(' and ')} side${sides.length === 1 ? '' : 's'}` : 'the edge'}${closed > 0 ? ` (none on ${closed} cells a step or water closes)` : ''}${gated.length > 0 ? `, ${gated.length} gate${gated.length === 1 ? '' : 's'} where paving crosses it` : ''}${grouped > 0 ? ` and ${grouped} plants in groups behind it` : ''}, open where ${crossed > 0 ? `paving crosses it (${crossed} cells)` : ''}${gates.length > 0 ? `${crossed > 0 ? ' and ' : ''}${gates.map((g) => `the ${g.side} side's middle, ${g.wide} wide`).join(', ')}` : ''}`,
       { gates: gateList(gates) });
   }
 
   /** One thing in the middle of `target`: a court's focus on its centre. */
-  async function centred(id: string, target: unknown, opts: { rot?: Rotation; toward?: unknown } = {}): Promise<Outcome> {
+  async function centred(id: string, target: unknown, opts: { rot?: Rotation; toward?: unknown; alone?: boolean } = {}): Promise<Outcome> {
     const r = target instanceof Outcome && target.centre instanceof Rect ? target.centre : boundsFor(target, 'centred');
     if (!getOfferedItem(id)) return new Outcome({ ok: false, text: `centred ${id}: ${unknownId(id)}` });
     // A piece whose things face one way (a stop's face its road) turns its focus that way.
@@ -285,7 +291,22 @@ export function createFurnishing(base: KitBase, pieces: Pieces) {
     const says = !made.ok || !odd ? '' : exact?.ok ? '; on the exact middle, on a half cell' : '; half a cell off the middle, since one is even and the other odd';
     // A house gives the cell before its door, where a path to it ends.
     const front = made.ok ? (made as Outcome & { front?: Cell }).front : undefined;
-    return piece('centred', r, [made], `${made.line}${says}`, front ? { front, house: made } : {});
+    // On a floor made to hold a focus the thing stands in a group: low planting at the four corners about it, each on planting
+    // paving, all four or none, so the centre is a composition and the seats a pair gives it look at more than one thing.
+    const group: Outcome[] = [];
+    const low = palette.flowers[1] ?? palette.flowers[0];
+    if (made.ok && !front && low && opts.alone !== true && target instanceof Outcome && target.group === true) {
+      const stood = made.at as Cell, level = at(r.cx, r.cy).level;
+      const x1 = Math.floor(stood.x) - 1, y1 = Math.floor(stood.y) - 1, x2 = Math.ceil(stood.x + f.w), y2 = Math.ceil(stood.y + f.h);
+      const corners = [{ x: x1, y: y1 }, { x: x2, y: y1 }, { x: x1, y: y2 }, { x: x2, y: y2 }];
+      const free = (c: Cell): boolean => { const a = at(c); return a.object === null && a.level === level && a.water === null && a.edge === null; };
+      if (corners.every(free)) {
+        const bed = await pave(corners, palette.bed);
+        if (bed.ok) group.push(bed, await plant(corners, low));
+      }
+    }
+    const grouped = group.length > 1 && group[1]!.ok ? `; ${group[1]!.done} ${low} at the corners about it, so it stands in a group ({alone: true} leaves it by itself)` : '';
+    return piece('centred', r, [made, ...group], `${made.line}${says}${grouped}`, front ? { front, house: made } : {});
   }
 
   /** A matched pair: the item at its first legal place in `target` and again at that place's mirror image. */

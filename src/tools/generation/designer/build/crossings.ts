@@ -16,8 +16,8 @@ import {
   TerrainType, type GridState, type MacroCoord, type PlacedObject,
 } from '../../../../core/model/types';
 import { rampOrientation } from '../../../../core/domain/terrain/ramp-span';
-import { findTrait } from '../../../../core/model/traits';
-import { crossingRunsAlongX, objectRect } from '../../../../state/object-geometry';
+import { findTrait } from '../../../../core/model/catalog/traits';
+import { crossingRunsAlongX, objectRect } from '../../../../state/objects/object-geometry';
 import { crossingPool } from '../../../placement/crossings';
 import { removePlaced, tryPlace, type PlaceCtx } from '../../../placement/object';
 import type { RampSpec, StreetPlan } from '../streets/model';

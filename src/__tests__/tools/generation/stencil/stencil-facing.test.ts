@@ -5,11 +5,11 @@ import type { Rotation } from '../../../../core/model/types';
 import { makeState, makeExecutor } from '../../../_support/map-state';
 import type { Stencil, StencilPlan } from '../../../../tools/generation/recipe';
 import { ELEVATION_MAX } from '../../../../core/game/profile';
-import { runStencilPlan } from '../../../../tools/generation/stencil/stencil-generator';
+import { runStencilPlan } from '../../../../tools/generation/stencil/lay/generator';
 import { stencilFrame } from '../../../../tools/generation/stencil/stencil-turn';
-import { pieceSize, pieceTurn } from '../../../../tools/generation/stencil/stencil-piece';
-import { strokeTileMask } from '../../../../tools/generation/stencil/stencil-line-tiles';
-import { __setCatalogItem } from '../../../../state/catalog';
+import { pieceSize, pieceTurn } from '../../../../tools/generation/stencil/lay/piece';
+import { strokeTileMask } from '../../../../tools/generation/stencil/lay/line-tiles';
+import { __setCatalogItem } from '../../../../state/catalog/catalog';
 import { ItemCategory } from '../../../../config/catalog/categories';
 
 const CABIN = 'building-forest-cabin';   // 4 wide, 5 deep, turns

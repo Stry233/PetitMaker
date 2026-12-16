@@ -5,9 +5,9 @@
 import type { Rotation } from '../../../../core/model/types';
 import { cellKey } from '../../../../core/grid/rect';
 import { DOOR_ROTATION, ROTATION_FACING } from '../../../../core/grid/directions';
-import { isRamp } from '../../../../core/model/traits';
-import { getCatalogItem, getOfferedItem } from '../../../../state/catalog';
-import { getPlacedObjectSize, hasGate } from '../../../../state/object-geometry';
+import { isRamp } from '../../../../core/model/catalog/traits';
+import { getCatalogItem, getOfferedItem } from '../../../../state/catalog/catalog';
+import { getPlacedObjectSize, hasGate } from '../../../../state/objects/object-geometry';
 import { hasFront } from '../../reading/serialize';
 import { Rect, boundsOf, spread, type Cell } from '../kit';
 import { Outcome, amended } from '../outcome';
@@ -23,13 +23,18 @@ interface HomeOptions { front?: unknown }
 
 interface StopOptions { side?: unknown }
 
+interface CrossOptions { edge?: boolean; id?: string }
+
+/** The least a cross is across: a walk, the floor at its centre, two quarters two cells wide and the frame. */
+const CROSS_LEAST = 13;
+
 /** The floor and raised-ground pieces of one run. */
 export function createGrounds(base: KitBase, pieces: Pieces, furnishing: Furnishing) {
   const { boundsFor, framed, selected, region, state, session, span } = base.ctx;
   const { palette, carriageway, unknownId, footprint } = base.items;
   const { arrival, at, bare, open, frontOf, acrossLine, uprightPlace, firm } = base.reading;
   const { pave, plant, route, remove, put, terrain } = base.writes;
-  const { sidesOf, gateOf, piece, gateList, stairAcross, aim, sideToward, streamOf, clump, edgeLine, turnOf } = pieces;
+  const { sidesOf, gateOf, piece, gateList, stairAcross, aim, sideToward, streamOf, clump, edgeLine, turnOf, accentOf } = pieces;
   const { centred } = furnishing;
 
   async function court(target: unknown, opts: CourtOptions = {}): Promise<Outcome> {
@@ -55,7 +60,7 @@ export function createGrounds(base: KitBase, pieces: Pieces, furnishing: Furnish
       // The openings take the trim, the line in and the patch the accent: small marks in two kinds on the one floor.
       const gateCells = gates.flatMap((g) => g.rect.cells());
       const gateKeys = new Set(gateCells.map((c) => cellKey(c.x, c.y)));
-      parts.push(await pave(frame, palette.bed), await pave(openCells.filter((c) => !gateKeys.has(cellKey(c.x, c.y))), palette.accent));
+      parts.push(await pave(frame, palette.bed), await pave(openCells.filter((c) => !gateKeys.has(cellKey(c.x, c.y))), accentOf(r)));
       parts.push(await pave(gateCells, palette.trim));
       const flower = opts.flower ?? palette.flowers[0];
       if (flower) {
@@ -80,7 +85,50 @@ export function createGrounds(base: KitBase, pieces: Pieces, furnishing: Furnish
       }
     }
     return piece('court', r, parts, `floor ${floor.toString()}${framedCourt ? `, planted frame${planted}` : ''}, open ${gates.map((g) => `${g.side} ${g.wide} wide`).join(', ')}; centre ${centre.toString()}`,
-      { floor, centre, gates: gateList(gates) });
+      { floor, centre, gates: gateList(gates), group: Math.min(floor.w, floor.h) >= 6 });
+  }
+
+  /**
+   * A place entered from all four sides, whole: a walk from the middle of each side to a floor at its centre, the four quarters between
+   * the walks alike, on planting paving, for what the place is for, and a frame round the whole: planting in a group at each corner and
+   * a fence where open level ground lies beyond, open at each walk.
+   */
+  async function cross(target: unknown, opts: CrossOptions = {}): Promise<Outcome> {
+    const r = boundsFor(target, 'cross');
+    if (r.w < CROSS_LEAST || r.h < CROSS_LEAST) {
+      return new Outcome({ ok: false, rect: r, text: `cross ${r.toString()}: nothing built. It wants ${CROSS_LEAST} each way for its walks, its centre and four quarters; a court suits this ground` });
+    }
+    const level = at(r.cx, r.cy).level;
+    // A walk three wide on an odd side and two on an even one, so each lies on the middle line of its side.
+    const wx = r.w % 2 === 1 ? 3 : 2, wy = r.h % 2 === 1 ? 3 : 2;
+    const floor = framed(r.center(wx + 2, wy + 2));
+    const up = new Rect(floor.x1 + 1, r.y1, floor.x2 - 1, r.y2), over = new Rect(r.x1, floor.y1 + 1, r.x2, floor.y2 - 1);
+    const gates = (['north', 'south', 'west', 'east'] as const).map((side) => gateOf(r, side, side === 'north' || side === 'south' ? wx : wy));
+    const walk = [...up.cells(), ...over.cells()].filter((c) => !floor.contains(c.x, c.y));
+    const parts: Outcome[] = [await pave(walk, opts.id ?? palette.main), await pave(floor, accentOf(floor))];
+    // One cell of open ground between a quarter and the walk, and between it and the frame.
+    const quarter = (x1: number, y1: number, x2: number, y2: number): Rect => framed(new Rect(x1, y1, x2, y2));
+    const quarters = [
+      quarter(r.x1 + 2, r.y1 + 2, up.x1 - 2, over.y1 - 2), quarter(up.x2 + 2, r.y1 + 2, r.x2 - 2, over.y1 - 2),
+      quarter(r.x1 + 2, over.y2 + 2, up.x1 - 2, r.y2 - 2), quarter(up.x2 + 2, over.y2 + 2, r.x2 - 2, r.y2 - 2),
+    ];
+    parts.push(await pave(quarters.flatMap((q) => q.cells()).filter((c) => open(c, level)), palette.bed));
+    const inner = r.inset(1);
+    const corners: [Cell, Cell[]][] = [
+      [{ x: inner.x1, y: inner.y1 }, [{ x: inner.x1 + 1, y: inner.y1 }, { x: inner.x1, y: inner.y1 + 1 }]],
+      [{ x: inner.x2, y: inner.y1 }, [{ x: inner.x2 - 1, y: inner.y1 }, { x: inner.x2, y: inner.y1 + 1 }]],
+      [{ x: inner.x1, y: inner.y2 }, [{ x: inner.x1 + 1, y: inner.y2 }, { x: inner.x1, y: inner.y2 - 1 }]],
+      [{ x: inner.x2, y: inner.y2 }, [{ x: inner.x2 - 1, y: inner.y2 }, { x: inner.x2, y: inner.y2 - 1 }]],
+    ];
+    for (const [tree, beside] of corners) parts.push(...await clump(tree, beside, level, 0));
+    const fence = opts.edge === false ? [] : await edgeLine(r.ring(1), level, { within: r });
+    parts.push(...fence);
+    const centre = framed(floor.center(floor.w % 2 === 0 ? 2 : 1, floor.h % 2 === 0 ? 2 : 1));
+    return piece('cross', r, parts,
+      `walks ${wx} and ${wy} wide from the middle of each side to a floor ${floor.toString()} at the centre; four quarters alike on planting paving, `
+        + `${quarters.map((q) => q.toString()).join(', ')}, for what the place is for (flowers, crops, a pool each): give all four the same call; `
+        + `planting in a group at each corner${fence.length > 0 ? ' and a fence where open level ground lies beyond, open at each walk' : ''}; centre ${centre.toString()}`,
+      { floor, centre, quarters, gates: gateList(gates), group: true });
   }
 
   /** How far a way out of a piece looks for a standing path where nothing is selected, and how long it is laid where none lies that near, in cells. */
@@ -330,7 +378,7 @@ export function createGrounds(base: KitBase, pieces: Pieces, furnishing: Furnish
     const same = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y;
     const lined = [...border, ...ring].filter((c, i, all) => all.findIndex((k) => same(k, c)) === i && !patch.some((k) => same(k, c)));
     if (lined.length > 0) parts0.push(await pave(lined, second));
-    if (patch.length > 0) parts0.push(await pave(patch, palette.accent));
+    if (patch.length > 0) parts0.push(await pave(patch, accentOf(r)));
     const nearFloor = (c: Cell): boolean => STEPS4.some((d) => on.has(keyOf({ x: c.x + d.x, y: c.y + d.y })));
     // Where a walk may come to the floor: on each side, its outermost paved cell nearest the middle of that side.
     const shore = (['north', 'south', 'west', 'east'] as const).flatMap((side) => {
@@ -355,7 +403,7 @@ export function createGrounds(base: KitBase, pieces: Pieces, furnishing: Furnish
     const centre = framed(new Rect(Math.min(mx1, mx2), Math.min(my1, my2), Math.max(mx1, mx2), Math.max(my1, my2)));
     const done = parts0.reduce((n0, p0) => n0 + p0.done, 0);
     return piece('plaza', r, parts0, `a ${opts.shape === 'free' ? 'free' : 'round'} floor over ${done} cells, ${says.join(', ')}; centre ${centre.toString()}`,
-      { centre, shore, level, sideways: !uprightPlace(),
+      { centre, shore, level, sideways: !uprightPlace(), group: true,
         floor: framed(new Rect(
           Math.round(cx - body0.rx * 0.7), Math.round(cy - body0.ry * 0.7), Math.round(cx + body0.rx * 0.7), Math.round(cy + body0.ry * 0.7),
         )) });
@@ -425,10 +473,12 @@ export function createGrounds(base: KitBase, pieces: Pieces, furnishing: Furnish
       : [[{ x: front === 'east' ? top.x1 : top.x2, y: top.y1 }, [{ x: front === 'east' ? top.x1 : top.x2, y: top.y1 + 1 }]],
         [{ x: front === 'east' ? top.x1 : top.x2, y: top.y2 }, [{ x: front === 'east' ? top.x1 : top.x2, y: top.y2 - 1 }]]];
     for (const [tree, beside] of corners) parts.push(...await clump(tree, beside, level + 1, 0));
-    parts.push(...await edgeLine(r.ring(1), level));
+    // The fence stands where open level ground lies beyond; a step or water closes a side by itself.
+    const fence = await edgeLine(r.ring(1), level, { within: r });
+    parts.push(...fence);
     return piece('home', r, parts,
       `${house.ok ? `${id} on raised ground ${top.toString()} at level ${level + 1}, facing ${front}, its door joined by a stair to` : `raised ground ${top.toString()} without the house (${house.line}), and`} a court below `
-        + `${yard.ok && yard.floor instanceof Rect ? yard.floor.toString() : ''} with the way in from the ${front} and a fence round the whole; .yards are the ground beside the house, .centre the middle of the court`,
+        + `${yard.ok && yard.floor instanceof Rect ? yard.floor.toString() : ''} with the way in from the ${front} and ${fence.length > 0 ? 'a fence along the sides where open level ground lies beyond' : 'no fence, since a step or water closes every side'}; .yards are the ground beside the house, .centre the middle of the court`,
       { house: stood, top, level: level + 1, floor: yard.floor, centre: yard.centre, yards, gates: yard.gates });
   }
   /** A stop on a through road: the lane, a bay drawn out of it, a walk past and a platform behind, with the places its shelter and seats take. */
@@ -478,7 +528,7 @@ export function createGrounds(base: KitBase, pieces: Pieces, furnishing: Furnish
     const marked = [palette.trim, palette.accent].find((id) => id !== surface && id !== platform && id !== edging);
     if (marked) parts.push(await pave(ends.flatMap((e) => e.cells()).filter((c) => firm(c, level) && at(c).object === null), marked));
     // A fence line behind the platform, the backdrop its seats stand against.
-    parts.push(...await edgeLine(box(floorA, depth - 1, floorB, depth - 1).cells(), level));
+    parts.push(...await edgeLine(box(floorA, depth - 1, floorB, depth - 1).cells(), level, { id: palette.rail }));
     // Groups of planting on the ground either side of the platform and along the far verge.
     let n = 0;
     for (const a of [1, length - 2]) {
@@ -498,7 +548,7 @@ export function createGrounds(base: KitBase, pieces: Pieces, furnishing: Furnish
       { lane, bay, platform: floor, floor, centre, ends, rot, facing: rot, side: waiting });
   }
 
-  return { court, approach, road, terrace, stand, plaza, home, stop };
+  return { court, approach, road, terrace, stand, plaza, home, stop, cross };
 }
 
 export type Grounds = ReturnType<typeof createGrounds>;

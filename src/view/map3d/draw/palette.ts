@@ -30,6 +30,39 @@ export function waterColor(): Rgb {
   return WATER.rgb;
 }
 
+/** The opacity of the water material: the sea, ground-level water, water sides and waterfalls. */
+export const WATER_OPACITY = 0.8;
+
+/** The opacity of raised water wherever it stands still, its surface and its open sides alike:
+ *  clear enough for the ground under it to show. */
+export const RAISED_WATER_OPACITY = 0.45;
+
+/** The opacity of falling water: the same water a step denser, which is all that tells a waterfall
+ *  from still water; the cliff still shows through it. */
+export const FALL_OPACITY = 0.7;
+
+/** The deeper blue under the sea's translucent surface, and the deep end of the water's own blues. */
+export const DEEP_WATER: Rgb = hexToRgb01('#3f9ec9');
+
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+/** The ground under raised water, drawn unlit in two tones of one family so that none of it goes
+ *  dark and none glows: its bed, the water colour 60% of the way to the deep blue. */
+export function bedColor(): Rgb {
+  return mix(WATER.rgb, DEEP_WATER, 0.6);
+}
+
+/** And the walls of its basin, the banks under the surface: 90% of the way, a step darker than the bed. */
+export function basinWallColor(): Rgb {
+  return mix(WATER.rgb, DEEP_WATER, 0.9);
+}
+
+/** Ground of colour `ground` as it shows behind a waterfall: 65% of the way to the basin walls' tone,
+ *  so the cliff's layers still tell through the water without turning it green. */
+export function underWaterColor(ground: Rgb): Rgb {
+  return mix(ground, basinWallColor(), 0.65);
+}
+
 /** An object's tint: its own colour, else its item's tint (`itemTint`), as the poofs pick theirs. */
 export function objectColor(
   obj: { color?: string },

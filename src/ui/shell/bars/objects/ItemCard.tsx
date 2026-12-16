@@ -6,14 +6,14 @@
  * press, or a mouse press that moves, carries it onto the map instead (`use-card-carry.ts`).
  */
 import { tourTargetAttr } from '../../../chrome/tour/steps';
-import { ActionButton } from '../../../primitives/ActionButton';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRef, useState, type RefObject } from 'react';
-import type { RevealBind } from '../../../primitives/use-reveal';
-import { tileNameType, useTileReach } from '../CardNameBubble';
+import type { RevealBind } from '../../../primitives/callout/use-reveal';
+import { tileNameType, useTileReach } from '../shelf/CardNameBubble';
 import { useFrameReadableWeight } from '../../use-frame-zoom';
 import { iconArt } from '../../../../assets/icon-urls';
-import { IconImage, knownIconSize } from '../../../primitives/IconImage';
+import { IconImage, knownIconSize } from '../../../primitives/media/IconImage';
 import type { CatalogItem } from '../../../../core/model/types';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
 import { usePx } from '../../../design/scale';
@@ -21,17 +21,14 @@ import { btnReset, cursors } from '../../../design/styles';
 import { ACTIVE, ON_DARK, PLATE } from '../../../design/tokens';
 import { GlyphIcon } from '../../GlyphIcon';
 import { CardCount, Plate } from '../bar-atoms';
-import { CARD, ROW, cardIconSize } from './object-shelf';
-import { SMART } from '../smart-menu';
+import { CARD, ROW, cardIconSize } from '../shelf/object-shelf';
+import { SMART } from '../toolbar/smart-menu';
 
 import cardPlate from '../../../../assets/shell/shelf-object/roundrect-1.svg';
 import { useTransition } from '../../../design/motion/use-motion';
-import { MOTIONS } from '../../../design/motion/registry';
+import { LIFT_SCALE } from '../shelf/shelf-card';
 import { useCardCarry } from './use-card-carry';
 import { useMorphPresence } from '../../../primitives/morph';
-
-/** How much a carried card grows as it rises off the row: the registry's own amplitude. */
-export const LIFT_SCALE = 1 + MOTIONS['item.carry.lift'].amplitude;
 
 type Reach = (at: { name: string; centre: number } | null) => void;
 

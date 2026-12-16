@@ -40,7 +40,10 @@ export function providerName(id: AssistantProviderId, t: Translate): string {
   return t(PROVIDER_NAME_KEYS[id]);
 }
 
+/** The illustration providers a name is written for. */
+export type IllustrationProviderId = keyof typeof ILLUSTRATION_NAME_KEYS;
+
 /** An illustration provider's name. */
-export function illustrationProviderName(id: keyof typeof ILLUSTRATION_NAME_KEYS, t: Translate): string {
+export function illustrationProviderName(id: IllustrationProviderId, t: Translate): string {
   return t(ILLUSTRATION_NAME_KEYS[id]);
 }

@@ -6,7 +6,7 @@
  */
 import type { EditionNeed } from '../../platform/build/edition';
 import { RECIPE_RANGES, defaultConfig, type GenerateAlgorithm, type GenerateConfig, type MazeGates, type StencilPlan } from './recipe';
-import { pictureRecipe, type StencilFillKind } from './stencil/fill-recipes';
+import { pictureRecipe, type StencilFillKind } from './stencil/plan/fill-recipes';
 import { STENCIL_MIN_SIDE } from './stencil/stencil';
 
 /** User-selectable generation workflows. */

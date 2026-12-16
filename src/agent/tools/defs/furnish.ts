@@ -3,23 +3,23 @@ import { fnv1a32 } from '../../../core/base/hash';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
 import { DIRECTIONS, type Direction } from '../../../core/grid/directions';
 import { cellSet } from '../../../core/grid/grids';
-import { rectIntersection, type Rect } from '../../../core/grid/rect';
+import { rectIntersection, rectWithin, type Rect } from '../../../core/grid/rect';
 import type { CommandExecutor } from '../../../core/commands/command-executor';
 import type { GridState, MacroCoord, PlacedObject, ValidationError } from '../../../core/model/types';
-import { isCoatingItem, isRug, isTable } from '../../../core/model/traits';
+import { isCoatingItem, isRug, isTable } from '../../../core/model/catalog/traits';
 import { FURNISHING_THEMES, type FurnishingTheme } from '../../../config/catalog/furnishing';
-import { getCatalogItem, getPlaceableWhere } from '../../../state/catalog';
-import { laidElevation, objectRect, placedFootprint, surfaceElevationAt } from '../../../state/object-geometry';
-import { rectWithin, ridersAmong } from '../../../state/table-top';
+import { getCatalogItem, getPlaceableWhere } from '../../../state/catalog/catalog';
+import { laidElevation, objectRect, placedFootprint, surfaceElevationAt } from '../../../state/objects/object-geometry';
+import { ridersAmong } from '../../../state/objects/table-top';
 import {
   centredIn, composeSet, mirrorPlan, piecesAt, seriesFor, SET_KINDS, setSummary, setSymmetry, type SetKind, type SetPlan,
 } from '../../../tools/sets';
+import { levelAnchors } from '../../../tools/placement';
 import type { AgentToolDeps } from '../deps';
 import { argError, capLines, dedupe, formatErrors } from '../feedback';
 import { corners } from '../geometry';
 import { buildPlaceCmd, placeCommands } from './objects';
 import { obj, oneOf, req, str } from '../schema';
-import { levelAnchors } from './search';
 import { defineTool } from '../spec';
 import { outOfRegionResult, regionGuard, runStrokeBody, strayObject, strayWords, type RegionGuard } from '../stroke';
 

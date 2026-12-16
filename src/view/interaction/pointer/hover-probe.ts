@@ -7,7 +7,7 @@
 import { clientPoint } from '../../../platform/device/viewport-space';
 import { useEditorStore, type EditorStore } from '../../../state/store';
 import { getActiveView } from '../../active-view';
-import { toolDeclares } from '../../../tools/pointer/runtime';
+import { toolDeclares } from '../../../tools/pointer/manager';
 import { armingInputs, armingOf } from '../../../state/editing/arming';
 import { isCommandHeld } from '../../../state/keymap/held';
 import { hoveredGroup, selectionHoverBox } from '../selection-hover';
@@ -18,7 +18,7 @@ import {
   setCursorForbidden, setCursorOverSelected, setCursorCtrlHint, setCursorPressSelects,
 } from '../cursor-controller';
 import { activeToolOf } from '../../../state/editing/edit-mode';
-import { standInShown } from '../../../state/map-stand-in';
+import { mapLookOnly } from '../../../state/display/scene-view';
 
 /**
  * Non-positional inputs that invalidate hover previews and cursors, compared by identity so a large
@@ -102,9 +102,9 @@ export class HoverProbe {
     }
     const { x: sx, y: sy } = clientPoint(e);
     const probe = probePointer(sx, sy);
-    // The box is the press's own target, so what the box shows is what a click selects; over a
-    // stand-in a click selects nothing.
-    const box = probe && !standInShown(probe.store)
+    // The box is the press's own target, so what the box shows is what a click selects; on a map
+    // that is only looked at a click selects nothing.
+    const box = probe && !mapLookOnly(probe.store)
       ? selectionHoverBox(
         probe.gridState, probe.target, toolDeclares(activeToolOf(probe.store)).selectMode(armingOf(probe.store)),
         probe.store.selectingRegion, hoveredGroup(probe.store, probe.target, probe.macro),

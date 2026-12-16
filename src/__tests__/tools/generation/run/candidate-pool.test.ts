@@ -7,12 +7,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { CellZone } from '../../../../core/game/zones';
 import type { GridState, MapTemplate } from '../../../../core/model/types';
 import { defaultConfig, type GenerateConfig } from '../../../../tools/generation/recipe';
-import { encodeCells } from '../../../../core/model/grid-wire';
+import { encodeCells } from '../../../../tools/generation/run/grid-wire';
 import type { WireTransferPreview } from '../../../../tools/generation/run/candidate-wire';
-import type { RuleDispatcher } from '../../../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../../../core/commands/rule-dispatcher';
 import { WAIT_MS } from '../../../_support/limits';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
-import type { AnnotationsState } from '../../../../core/model/annotations';
+import type { AnnotationsState } from '../../../../core/model/annotation/annotations';
 
 type Pool = typeof import('../../../../tools/generation/run/candidate-pool');
 

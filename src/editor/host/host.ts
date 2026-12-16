@@ -14,15 +14,15 @@ import { placeInSight } from '../../view/shared/viewport/place-sight';
 import { getMapRenderer } from '../../view/map2d/scene/renderer-registry';
 import { cameraOfPose, poseOfCamera } from '../../view/map2d/camera/viewport';
 import { get3DCamera, set3DCamera } from '../../view/map3d/scene/renderer-registry';
-import type { CameraAngle, View2dCamera, ViewCameras } from '../../state/view-camera';
-import { paintSpinRing } from '../../view/shared/overlay/selection-paint';
-import { singleSelection } from '../../state/selection';
+import type { CameraAngle, View2dCamera, ViewCameras } from '../../state/display/view-camera';
+import { spinMarks } from '../../view/shared/overlay/turn-marks';
+import { singleSelection } from '../../state/selection/selection';
 import { useEditorStore } from '../../state/store';
-import { layerNumbersDrawn } from '../../state/layer-utils';
+import { layerNumbersDrawn } from '../../state/map/layer-utils';
 import type { GridState, MacroCoord, PlacedObject } from '../../core/model/types';
 import { captureMapStills } from '../../view/map3d/capture/stills';
 import type { Rect } from '../../core/grid/rect';
-import type { PlanetFrame } from '../../core/model/planet';
+import type { PlanetFrame } from '../../core/model/planet/planet';
 import { cellSet, type CellSet } from '../../core/grid/grids';
 import { TERRAIN_GRID } from '../../core/game/profile';
 import { viewportSize } from '../../platform/device/viewport-space';
@@ -97,16 +97,15 @@ export const host = {
     },
     plop(id: string): void { getActiveView()?.plopObject(id); },
     spin(id: string, from: number, to: number): void {
-      // The ring rides the same per-tick progress the icon/instance gets (see
-      // view/shared/overlay/selection-paint.ts:paintSpinRing) — only repainted while `id` is still the live single selection, so a rotate
-      // fired from a stale/closed-over id never redraws a ring for something the user isn't looking at.
+      // The marks ride the progress the object is drawn at (`view/shared/overlay/turn-marks.ts:spinMarks`),
+      // set only while `id` is the one object selected, so a spin of anything else marks nothing.
       const onFrame = (eased: number) => {
         const view = getActiveView();
         const s = useEditorStore.getState();
         if (!view || !s.gridState) return;
         const sel = singleSelection(s.selection);
         if (sel?.kind === 'object' && sel.id === id) {
-          paintSpinRing(view.overlay, s.gridState, id, eased, layerNumbersDrawn(s));
+          view.overlay.setSelectionMarks(spinMarks(s.gridState, id, eased, layerNumbersDrawn(s)));
         }
       };
       getActiveView()?.animateRotation(id, from, to, onFrame);
@@ -190,6 +189,9 @@ export const host = {
   /** Longest side one 2D capture may have on this GPU. */
   capture2dTextureCap(): number {
     return getMapRenderer()?.textureCap() ?? SAFE_TEXTURE_SIDE;
+  },
+  capture2dReady(): Promise<void> {
+    return getMapRenderer()?.picturesReady() ?? Promise.resolve();
   },
   capture3dStills(state: GridState, angles: CameraAngle[] | undefined, opts: { maxPx?: number; aspect?: number }): Promise<string[]> {
     return captureMapStills(state, angles, opts);

@@ -47,7 +47,7 @@ describe('another game profile', () => {
 
   it('reads cells under a body and under a point from the object grid\'s offset', async () => {
     const { bodyEvidence, footprintCells, wholeCellsOf } = await import('../../core/grid/footprint');
-    const { zoneCellAt } = await import('../../core/model/annotations');
+    const { zoneCellAt } = await import('../../core/model/annotation/annotations');
     const { cellAtPoint } = await import('../../core/grid/pointer');
     const { mapPoint } = await import('../../core/grid/grids');
     const { PLACEMENT_GRID } = await import('../../core/game/profile');
@@ -72,16 +72,16 @@ describe('another game profile', () => {
 
   it('keeps the storage bucket an engine unit apart from the game chunk', async () => {
     const { BUCKET_SIZE, bucketCounts } = await import('../../core/grid/buckets');
-    const { dirtyChunksFor } = await import('../../view/map3d/geometry/chunk-dirty');
+    const { dirtyChunksFor } = await import('../../view/shared/terrain/chunk-dirty');
     expect(BUCKET_SIZE).toBe(16);
     expect(bucketCounts(100, 40)).toEqual({ cols: 7, rows: 3 });
     expect([...dirtyChunksFor([{ x: 16, y: 0 }], 100, 40)].sort()).toEqual(['0,0', '1,0']);
   });
 
   it('loads the catalog, builds a map, sweeps the rules, transfers and generates', async () => {
-    const { getCatalogItem, getRoadMaterials } = await import('../../state/catalog');
+    const { getCatalogItem, getRoadMaterials } = await import('../../state/catalog/catalog');
     const { makeTemplate } = await import('../_support/map-state');
-    const { createGridState } = await import('../../core/model/template');
+    const { createGridState } = await import('../../core/model/planet/template');
     const { createDefaultRegistry } = await import('../../rules/index');
     const { buildTransfer } = await import('../../tools/generation/transfer');
     const { createExecutor } = await import('../../state/executor');

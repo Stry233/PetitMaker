@@ -40,6 +40,10 @@ const FACE: Record<ErrorClass, RepairFace> = {
     sentenceKey: 'agent.error_cors', errorWord: 'agent.status_err_cors', retryWord: AGAIN,
     composerKey: 'agent.composer_blocked_endpoint',
   },
+  'local-network': {
+    sentenceKey: 'agent.error_local_network', errorWord: 'agent.status_err_cors', retryWord: AGAIN,
+    composerKey: 'agent.composer_blocked_endpoint',
+  },
   config: {
     sentenceKey: 'agent.error_config', errorWord: 'agent.status_err_config', retryWord: AGAIN,
     composerKey: 'agent.composer_blocked_endpoint',

@@ -25,7 +25,7 @@ afterEach(() => __resetStorageGate());
 describe('wipeLocalData', () => {
   it('[FILE-33] clears every persisted key and survives the missing IndexedDB vault', async () => {
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     localStorage.setItem('petit-agent-settings-v1', '{"keys":{"claude":"c2stc2VjcmV0"}}');
     localStorage.setItem('petit-planet-autosave', '{"cells":[]}');
     localStorage.setItem('petit-planet-locale', 'en');
@@ -42,9 +42,9 @@ describe('wipeLocalData', () => {
 
 describe('an autosave still owed when the wipe runs', () => {
   async function owedThenWiped() {
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
-    const { createGridState } = await import('../../../core/model/template');
+    const { createGridState } = await import('../../../core/model/planet/template');
     const { resolveTemplate } = await import('../../../config/maps/resolve');
     const { readStoredPref } = await import('../../../platform/storage/prefs');
     const { TerrainType } = await import('../../../core/model/types');
@@ -80,7 +80,7 @@ describe('an autosave still owed when the wipe runs', () => {
 
 describe('a reset while a Show me stands', () => {
   it('[FILE-33] leaves nothing written after the wipe, the view it lent out included', async () => {
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
     const { useEditorStore } = await import('../../../state/store');
     const s = () => useEditorStore.getState();
@@ -99,7 +99,7 @@ describe('a reset while a Show me stands', () => {
 
 describe('an assistant session still owed when the wipe runs', () => {
   async function session() {
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
     const { useAgentSession } = await import('../../../agent/session/session-store');
     const { append } = await import('../../../agent/core/log');
@@ -149,7 +149,7 @@ describe('an assistant session still owed when the wipe runs', () => {
 
 describe('a setting changed after the wipe began', () => {
   it('[FILE-33] is not stored, and no database is opened again', async () => {
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
     const { writePref } = await import('../../../platform/storage/prefs');
     const { sealSecret } = await import('../../../platform/storage/vault');
@@ -192,7 +192,7 @@ describe('a database the browser does not confirm deleted', () => {
   }
 
   async function reset() {
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
     const wipe = async (): Promise<unknown> => { try { return await wipeLocalData(autosave); } finally { autosave.setSuspended(false); } };
     return { wipe };
@@ -233,7 +233,7 @@ describe('a database the browser does not confirm deleted', () => {
       expect(shown).toHaveBeenCalledWith(translate('modal.settings_reset_unfinished'), 'error');
     } finally {
       stop();
-      const { autosave } = await import('../../../editor/session/autosave');
+      const { autosave } = await import('../../../editor/live/autosave');
       autosave.setSuspended(false);
     }
   });

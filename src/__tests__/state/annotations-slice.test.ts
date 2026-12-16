@@ -8,7 +8,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { useEditorStore } from '../../state/store';
 import { createDefaultRegistry } from '../../rules/index';
 import { makeTemplate } from '../_support/map-state';
-import type { CustomTagId, ZoneNote } from '../../core/model/annotations';
+import type { CustomTagId, ZoneNote } from '../../core/model/annotation/annotations';
 import type { EditorStore } from '../../state/store';
 import { serialize } from '../../io/save/json-codec';
 import { deserialize } from '../_support/save-file';

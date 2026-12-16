@@ -9,7 +9,8 @@
     "ru": "Столик из ротанга «Пальмовый бриз»",
     "fr": "Guéridon en rotin brise de palmier",
     "th": "โต๊ะข้างหวายสานสายลมใบไม้",
-    "id": "Palm Breeze Rattan Side Table"
+    "id": "Palm Breeze Rattan Side Table",
+    "vi": "Bàn Mây Gió Cọ"
   },
   "icon": "furniture-palm-breeze-rattan-side-table",
   "width": 1,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.71
+      "height": 0.83
     }
   ],
   "furnishing": {

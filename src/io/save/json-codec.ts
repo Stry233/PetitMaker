@@ -1,28 +1,28 @@
-import { attributedNotes } from '../../state/notes-attribution';
-import { readImageAttribution } from './image-attribution';
-import { ImportError } from './import-error';
-import { rleDecode } from './rle';
+import { attributedNotes } from '../../state/map/notes-attribution';
+import { readImageAttribution } from './sections/image-attribution';
+import { ImportError } from './admission/import-error';
+import { rleDecode } from './admission/rle';
 import { rleEncode } from '../../core/base/rle';
 import { serializeTemplate } from './planet-codec';
 import type { ParsedSave } from './parse';
-import { isCustomTemplate } from '../../core/model/planet';
+import { isCustomTemplate } from '../../core/model/planet/planet';
 import { clampNotes } from '../../core/model/notes';
 import { type GridState, type PlacedObject, type Rotation } from '../../core/model/types';
 import { CellZone } from '../../core/game/zones';
 import { createGrid } from '../../core/model/grid-model';
-import { templateLandmarkObjects } from '../../core/model/landmarks';
+import { templateLandmarkObjects } from '../../core/model/planet/landmarks';
 import { generateObjectId } from '../../core/model/object-id';
-import { admitSaveObject } from './admission';
-import { recordFootprints, writtenFootprints } from './footprints';
+import { admitSaveObject } from './admission/admission';
+import { recordFootprints, writtenFootprints } from './admission/footprints';
 import { isValidId } from '../../core/base/guards';
-import { MAX_OBJECTS_PER_CELL } from './limits';
+import { MAX_OBJECTS_PER_CELL } from './admission/limits';
 import { CURRENT_VERSION, type SaveFile, type SaveObject, type PersistedCamera } from './format';
-import { serializeProvenance, deserializeProvenance, markLegacyUnknown } from '../../core/provenance/serialize';
-import { cellToToken, tokenToCell } from './terrain-token';
+import { serializeProvenance, deserializeProvenance, markLegacyUnknown } from './sections/provenance-codec';
+import { cellToToken, tokenToCell } from './records/terrain-token';
 import { decodeCorners, NO_TERRAIN_TOKEN } from '../../core/model/terrain-text';
-import { objectRecord } from './object-record';
-import { decodeAnnotations } from './annotations-codec';
-import { decodeGroups, encodeGroups } from './groups-codec';
+import { objectRecord } from './records/object-record';
+import { decodeAnnotations } from './sections/annotations-codec';
+import { decodeGroups, encodeGroups } from './sections/groups-codec';
 import { APP_VERSION } from '../../platform/build/build-info';
 
 /* Save files are migrated to the schema in ./format/types before decoding. */
@@ -84,7 +84,7 @@ export function serialize(state: GridState, camera?: PersistedCamera): string {
 }
 
 /** Decodes a parsed save into the map as saved; a load path installs it only through
- *  `import/open-save.ts:loadParsedSave`, which clears under its landmarks. The ids of objects
+ *  `open-save.ts:loadParsedSave`, which clears under its landmarks. The ids of objects
  *  written at another footprint than their item's today are added to `resized`. */
 export function decodeSave(parsed: ParsedSave, resized?: Set<string>): GridState {
   const { file: save, template } = parsed;

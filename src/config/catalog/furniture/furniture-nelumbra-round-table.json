@@ -9,7 +9,8 @@
     "ru": "Круглый стол «Нелумбра»",
     "fr": "Table ronde nelumbra",
     "th": "โต๊ะกลมลายบัวตัด",
-    "id": "Nelumbra Round Table"
+    "id": "Nelumbra Round Table",
+    "vi": "Bàn Tròn Bóng Sen Mờ"
   },
   "icon": "furniture-nelumbra-round-table",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.77
+      "height": 0.9
     }
   ],
   "furnishing": {

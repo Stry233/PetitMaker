@@ -4,12 +4,12 @@ import { stripCoatingsFor } from '../../../../tools/placement/coatings';
 import { makeToolCtx } from '../../../_support/tool-ctx';
 import { makeState, makeExecutor, paintCmd, placeCmd } from '../../../_support/map-state';
 import { TerrainType, type PlacedObject } from '../../../../core/model/types';
-import { roadLookup, objectAt, getObjectIndex } from '../../../../state/object-index';
-import { getRoadMaterials } from '../../../../state/catalog';
+import { roadLookup, objectAt, getObjectIndex } from '../../../../state/objects/object-index';
+import { getRoadMaterials } from '../../../../state/catalog/catalog';
 import { encodeMapPayload, decodeMapPayload } from '../../../../io/share/codec/payload';
 import { canonicalBytes, canonicalize } from '../../../../io/save/canonical';
 import { getMapTemplate } from '../../../../config/maps';
-import { createGridState } from '../../../../core/model/template';
+import { createGridState } from '../../../../core/model/planet/template';
 
 const pavement = 'path-simple-brick', print = 'print-field-junction';
 const at = { x: 4, y: 4 };

@@ -5,13 +5,13 @@
  */
 import * as PIXI from 'pixi.js-legacy';
 import type { GridState, PlacedObject } from '../../../core/model/types';
-import type { RoadLookup } from '../../../core/model/road-lookup';
+import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
 import type { RoadMaterialSpec } from '../../../config/catalog/road-material';
 import { hexStringToNumber } from '../../../core/base/color';
-import { getCatalogItem } from '../../../state/catalog';
-import { coatingLayer } from '../../../core/model/traits';
-import { roadLookup } from '../../../state/object-index';
-import { objectElevation } from '../../../state/object-geometry';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { coatingLayer } from '../../../core/model/catalog/traits';
+import { roadLookup } from '../../../state/objects/object-index';
+import { objectElevation } from '../../../state/objects/object-geometry';
 import { iconArt } from '../../../assets/icon-urls';
 import type { RoadRegion } from '../../shared/road/region';
 import { RoadRegionCache, roadSurfaceTiles } from '../../shared/road/region-cache';
@@ -19,7 +19,7 @@ import { roadBandLayout, roadMaterialReady, type RoadBandWindow } from '../../sh
 import { RoadBuildCache } from '../../shared/road/build-cache';
 import { carriedRoadSurfaces, standingRoadSurfaces } from '../../shared/road/flight';
 import { FALLBACK_TINT } from '../../shared/icon/item-tint';
-import { bandWindowGraphics, drawBandWindow, drawRegion, fadeQuadsByWindow, phaseBandWindow, roadFillTexture } from '../draw/road-surface';
+import { bandWindowGraphics, drawBandWindow, drawMounds, drawRegion, fadeQuadsByWindow, phaseBandWindow, roadFillTexture } from '../draw/road-surface';
 
 /** What the surfaces need from the object layer that holds them. */
 interface RoadSurfaceHost {
@@ -39,7 +39,7 @@ interface RoadSurfaceHost {
 
 export class RoadSurfaces {
   /** The drawn road surfaces, one Graphics per region, keyed by the region's content (members,
-   *  corners, cells) so an unchanged surface is never redrawn. Region graphics sit in their
+   *  the shapes they hold, cells) so an unchanged surface is never redrawn. Region graphics sit in their
    *  elevation's coatings container at their material's coating layer, under every wrapper and
    *  under the prints above them, and skip chunk bucketing (a surface spans chunks; a handful of
    *  Graphics needs no cull). */
@@ -109,9 +109,10 @@ export class RoadSurfaces {
         continue;
       }
       const spec = getCatalogItem(region.material)?.roadMaterial;
-      const entry = spec && roadMaterialReady(this.onBandsReady)
-        ? this.drawBandedRegion(region, spec)
-        : { g: this.drawUnbandedRegion(region), unbanded: !!spec };
+      const entry = spec?.mound ? { g: this.drawMoundRegion(region) }
+        : spec && roadMaterialReady(this.onBandsReady)
+          ? this.drawBandedRegion(region, spec)
+          : { g: this.drawUnbandedRegion(region), unbanded: !!spec };
       const elev = objectElevation(gridState, region.members[0]!);
       entry.g.zIndex = coatingLayer(getCatalogItem(region.material));
       this.host.surfaceContainerFor(elev).addChild(entry.g);
@@ -148,6 +149,13 @@ export class RoadSurfaces {
       }));
     }
     return { g: node, windows: layout.windows.map((w) => w.key) };
+  }
+
+  /** A raised surface, one mound per member tile, as the 3D view builds it. */
+  private drawMoundRegion(region: RoadRegion, g = new PIXI.Graphics()): PIXI.Graphics {
+    const spec = getCatalogItem(region.material)!.roadMaterial!;
+    drawMounds(g, region.members.map((m) => m.position), { ...spec, mound: spec.mound! }, () => this.repaintMaterial(region.material));
+    return g;
   }
 
   /** A surface drawn whole: a path's tile art or colour, or an authored material's swatch colour
@@ -219,7 +227,8 @@ export class RoadSurfaces {
     const g = new PIXI.Graphics();
     for (const surface of carriedRoadSurfaces(obj, roads)) {
       const spec = getCatalogItem(surface.material)?.roadMaterial;
-      if (spec && roadMaterialReady()) {
+      if (spec?.mound) this.drawMoundRegion(surface, g);
+      else if (spec && roadMaterialReady()) {
         const layout = roadBandLayout(surface, spec);
         const fade = fadeQuadsByWindow(surface, spec, layout);
         for (const window of layout.windows) drawBandWindow(g, spec, { fade: fade.get(window), patches: window.patches() }, 1, this.repaint);

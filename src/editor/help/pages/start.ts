@@ -4,7 +4,7 @@
  * Descriptor data only: copy uses full i18n key literals and key tables name command ids.
  */
 import type { HelpPage } from '../page-schema';
-import { EDITION_COPY } from '../../../platform/build/edition';
+import { EDITION_COPY } from '../../../i18n/terms/edition-copy';
 
 export const START_PAGES: readonly HelpPage[] = [
   {
@@ -64,6 +64,10 @@ export const START_PAGES: readonly HelpPage[] = [
     sections: [
       { kind: 'prose', anchor: 'camera-drag', titleKey: 'help.camera.drag_t', bodyKeys: ['help.camera.drag_b1', 'help.camera.drag_b2'] },
       { kind: 'prose', anchor: 'camera-3d', titleKey: 'help.camera.view3d_t', bodyKeys: ['help.camera.view3d_b1'], lite: false },
+      {
+        kind: 'prose', anchor: 'camera-views', titleKey: 'help.camera.views_t',
+        bodyKeys: ['help.camera.views_b1', 'help.camera.views_b2', 'help.camera.views_b3'], lite: false,
+      },
       { kind: 'prose', anchor: 'camera-wheel', titleKey: 'help.camera.wheel_t', bodyKeys: ['help.camera.wheel_b1', 'help.camera.wheel_b2'] },
       {
         kind: 'keys',
@@ -75,6 +79,8 @@ export const START_PAGES: readonly HelpPage[] = [
           { doKey: 'help.camera.k_space', tokens: [{ kind: 'cmd', id: 'camera.pan_drag', held: true }, { kind: 'sep', sep: 'plus' }, { kind: 'mouse', button: 'left', mark: 'drag' }] },
           { doKey: 'help.camera.k_fit', tokens: [{ kind: 'cmd', id: 'camera.fit' }] },
           { doKey: 'help.camera.k_view', tokens: [{ kind: 'cmd', id: 'view.toggle' }] },
+          { doKey: 'help.camera.k_scene', tokens: [{ kind: 'cmd', id: 'view.scene_next' }], lite: false },
+          { doKey: 'help.camera.k_teleport', tokens: [{ kind: 'cmd', id: 'view.teleport', held: true }], lite: false },
         ],
         afterKeys: ['help.camera.keys_b1'],
       },

@@ -10,12 +10,12 @@ import { readFileSync } from 'node:fs';
 vi.hoisted(() => { Object.assign(globalThis, { __PETIT_LITE__: true, __PETIT_LITE_HOST__: 'xhs' }); });
 // The Xiaohongshu build's alias, as `scripts/edition-build.mts` applies it.
 vi.mock('../../../platform/host/host-bridge', () => import('../../../platform/host/host-bridge-xhs'));
-vi.mock('../../../pipelines/moderation/text/reviewer', () => import('../../../pipelines/moderation/text/reviewer-lite'));
+vi.mock('../../../pipelines/moderation/text/run/reviewer', () => import('../../../pipelines/moderation/text/run/reviewer-lite'));
 // The acknowledgement's few seconds and the composition's canvas work are another requirement's.
-vi.mock('../../../ui/chrome/modals/export/review/ExportNotice', () => ({
+vi.mock('../../../ui/chrome/modals/review/ExportNotice', () => ({
   useExportNotice: () => ({ request: async () => true, notice: null }),
 }));
-vi.mock('../../../io/export/run-image-export', () => ({ runImageExport: vi.fn() }));
+vi.mock('../../../io/export/run/run-image-export', () => ({ runImageExport: vi.fn() }));
 vi.mock('../../../view/map2d/PixiCanvas', () => ({ PixiCanvas: () => null }));
 
 import { spec } from '../../_support/spec';
@@ -25,9 +25,9 @@ import { useEditorStore } from '../../../state/store';
 import { setStoreState } from '../../_support/store';
 import { createDefaultRegistry } from '../../../rules';
 import { createExecutor } from '../../../state/executor';
-import { openSave } from '../../../io/import/open-save';
+import { openSave } from '../../../io/save/open-save';
 import { getMapTemplate } from '../../../config/maps';
-import { runImageExport } from '../../../io/export/run-image-export';
+import { runImageExport } from '../../../io/export/run/run-image-export';
 import { LiteShareWindow } from '../../../ui/lite/LiteShareWindow';
 
 const SAVE = translateFor('en', 'lite.save_album');
@@ -93,5 +93,20 @@ describe('saving the picture to the Xiaohongshu album', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: TAP })).toBeNull());
     fireEvent.click(tap);
     expect(xhs.saveImageToPhotosAlbum).not.toHaveBeenCalled();
+  });
+
+  spec('UI-25', 'lets a readied picture go when a choice changes, and offers the save again', async () => {
+    const xhs = installXhs();
+    seedMap();
+    render(<LiteShareWindow />, { wrapper: Wrapper });
+    act(() => { useEditorStore.getState().setModal('share', true); });
+    await pressWhenReady(SAVE);
+    const tap = await screen.findByRole('button', { name: TAP });
+    fireEvent.click(screen.getByRole('switch', { name: translateFor('en', 'export.importable') }));
+    await screen.findByRole('button', { name: SAVE });
+    expect(screen.queryByRole('button', { name: TAP })).toBeNull();
+    fireEvent.click(tap);
+    expect(xhs.saveImageToPhotosAlbum).not.toHaveBeenCalled();
+    expect(useEditorStore.getState().modals.share).toBe(true);
   });
 });

@@ -14,14 +14,14 @@ import { CALIBRATED_FRAMING, surveyPlacement, type Placement, type ScanFraming }
 import type { VideoTrack } from '../../../pipelines/planet-scan/media/container';
 import { DECODE_QUEUE, DecodeError, type CodecPlatform, type DecodedFrame, type FrameDecoder } from '../../../pipelines/planet-scan/media/decode-webcodecs';
 import { LINK_CREDITS, type DecoderMessage, type LinkPort, type ScanMessage } from '../../../pipelines/planet-scan/track/frame-link';
-import { SCAN_PROFILE } from '../../../pipelines/planet-scan/profile';
+import { SCAN_PROFILE } from '../../../pipelines/planet-scan/model/profile';
 import { buildSampleMap, rectifyGrey, rgbaToGrey } from '../../../pipelines/planet-scan/frame/rectify';
-import { MAP_VIEW_RECTIFICATION } from '../../../pipelines/planet-scan/profile';
+import { MAP_VIEW_RECTIFICATION } from '../../../pipelines/planet-scan/model/profile';
 import { FramePrep, type PreparedFrame, type ScanOutcome } from '../../../pipelines/planet-scan/run';
 import { scanFromPort, type ScanPasses } from '../../../pipelines/planet-scan/scan-file';
 import { surveyFraming } from '../../../pipelines/planet-scan/media/survey';
-import { ScanError } from '../../../pipelines/planet-scan/errors';
-import type { RgbaImage } from '../../../pipelines/planet-scan/types';
+import { ScanError } from '../../../pipelines/planet-scan/model/errors';
+import type { RgbaImage } from '../../../pipelines/planet-scan/model/types';
 import { planetFixture } from '../../_support/planet';
 import { cluster, frame, mkvFile, simpleBlock } from './ebml';
 import { hudFrame, plainFrame, rng } from './synthetic';

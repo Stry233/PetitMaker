@@ -3,7 +3,7 @@
  * picture of the map laid by its cells, and an image shown whole as the model was shown it.
  */
 import type { CSSProperties } from 'react';
-import type { CellFrame } from '../../../view/map2d/capture/thumbnail';
+import type { CellFrame } from '../../../core/grid/capture-frame';
 import { roleFont } from '../../design/text-weight';
 import { INSET } from '../../design/tokens';
 import { CELL_RADIUS, nest } from '../panel-skin';

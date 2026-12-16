@@ -6,6 +6,7 @@
 import type { GridState, MacroCoord } from '../../../core/model/types';
 import type { Direction } from '../../../core/grid/directions';
 import { cellKey, parseCellKey } from '../../../core/grid/rect';
+import { getCell } from '../../../core/model/grid-model';
 import { touchesWaterfallDependency, waterfallFaceMap } from '../../../core/domain/terrain/waterfall-geometry';
 
 /** `cellKey` of a terrain cell → the directions its faces flow. */
@@ -28,6 +29,14 @@ interface WaterfallArrow {
 const FLOW: Record<Direction, { dx: number; dy: number }> = {
   north: { dx: 0, dy: -1 }, south: { dx: 0, dy: 1 }, west: { dx: -1, dy: 0 }, east: { dx: 1, dy: 0 },
 };
+
+/** Whether an arrow's cell shows on `state`: it hides with the layer its terrain stands on. */
+export function arrowCellShown(state: GridState, hiddenLayers: ReadonlySet<number>): (x: number, y: number) => boolean {
+  return (x, y) => {
+    const t = getCell(state.cells, x, y)?.terrain;
+    return !!t && !hiddenLayers.has(t.elevation);
+  };
+}
 
 /** The arrows of `faces`, leaving out every cell `shown` refuses. */
 export function waterfallArrowTriangles(faces: WaterfallFaces, shown: (x: number, y: number) => boolean = () => true): WaterfallArrow[] {

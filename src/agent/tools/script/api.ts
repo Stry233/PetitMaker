@@ -16,12 +16,14 @@ import type { ToolCall, ToolResult } from '../spec';
 import { leftSince, ownStep } from '../stroke';
 import { R, Rect, both, spread } from './kit';
 import { nextMacrotask } from '../../../platform/async/abort';
-import { callData, inKitWords, sized } from './membrane';
+import { callData, sized } from './bounds';
+import { inKitWords } from './kit-words';
 import { readFrame, type KitContext, type NestedCall } from './context';
 import { Outcome, show, wasRead } from './outcome';
 import { createItems } from './parts/items';
 import { createReading } from './parts/reading';
-import { createWrites, type RouteOptions } from './parts/writes';
+import type { RouteOptions } from './parts/path-writes';
+import { createWrites } from './parts/writes';
 import { createHelp } from './parts/help';
 import { createPieces, type KitBase } from './parts/pieces';
 import { createFurnishing } from './parts/furnishing';
@@ -59,13 +61,13 @@ const KIT_TOOLS: ReadonlySet<string> = new Set([
   'place_object', 'place_set', 'remove_object', 'rotate_object', 'check_build', 'view_map', 'find_ramp_sites', 'find_bridge_sites', 'find_flat_areas',
 ]);
 
-export { REMOVE_KINDS, REMOVE_PAVING_RULE } from './parts/writes';
+export { REMOVE_KINDS, REMOVE_PAVING_RULE } from './parts/thing-writes';
 
 /** The kit functions that reach a tool: a script calls them as plain functions and the runner awaits them. */
 export const ASYNC_NAMES = [
   'view', 'check', 'sites', 'raise', 'lower', 'water', 'flatten', 'pool', 'fall', 'pave', 'route', 'plant', 'put', 'place', 'set',
   'remove', 'face', 'call', 'undo', 'court', 'approach', 'road', 'terrace', 'pond', 'hedge', 'pair', 'beds', 'centred', 'lake', 'stop', 'cascade', 'home',
-  'paths', 'grove', 'mere', 'plaza', 'flank', 'stand', 'furnish', 'stair',
+  'paths', 'grove', 'mere', 'plaza', 'flank', 'stand', 'furnish', 'stair', 'cross',
 ] as const;
 
 /** The call the job's gate ended a run at: the user declined it, or the job was stopped while it asked. */
@@ -223,7 +225,7 @@ export function createScriptApi(deps: AgentToolDeps, host: ScriptHost, session: 
   const furnishing = createFurnishing(base, pieces);
   const { grove, furnish, flank, hedge, centred, pair, beds } = furnishing;
   const grounds = createGrounds(base, pieces, furnishing);
-  const { court, approach, road, terrace, stand, plaza, home, stop } = grounds;
+  const { court, approach, road, terrace, stand, plaza, home, stop, cross } = grounds;
   const water = createWater(base, pieces, grounds);
   const { pond, lake, cascade, mere, formedWater } = water;
   const plan = createPlan(base, pieces);
@@ -273,7 +275,7 @@ export function createScriptApi(deps: AgentToolDeps, host: ScriptHost, session: 
     region,
     S: session.store,
     palette, materials,
-    court: write(court), approach: write(approach), road: write(road), terrace: write(terrace), pond: write(pond), hedge: write(hedge),
+    court: write(court), cross: write(cross), approach: write(approach), road: write(road), terrace: write(terrace), pond: write(pond), hedge: write(hedge),
     lake: write(lake), stop: write(stop), cascade: write(cascade), home: write(home), paths: write(paths), grove: write(grove), mere: write(mere),
     plaza: write(plaza), flank: write(flank), stand: write(stand), furnish: write(furnish),
     site, parts, levels, ledges, stair: write(stair),

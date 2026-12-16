@@ -1,6 +1,6 @@
 import { motion, type MotionValue } from 'framer-motion';
 import { useT } from '../../../i18n/context';
-import { DOCK_CHROME, DOCK_CHROME_FILE_H, type DockSide } from '../../shell/panel-frame';
+import { DOCK_CHROME, DOCK_CHROME_FILE_H, type DockSide } from '../../shell/dock/panel-frame';
 import { STATUS_CARD_HEIGHT } from './StatusCard';
 import { IconButton, PIN_KNOB_OUT } from '../parts/IconButton';
 import { PANEL_PAD } from '../panel-skin';

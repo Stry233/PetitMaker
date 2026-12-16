@@ -4,7 +4,7 @@ import { shortlistContext } from '../reading/shortlist';
 import { standingContext } from '../reading/standing';
 import { regionBounds } from '../../../core/grid/rect';
 import { getCell } from '../../../core/model/grid-model';
-import { getAllItems, getCatalogItem, getOfferedItem } from '../../../state/catalog';
+import { getAllItems, getCatalogItem, getOfferedItem } from '../../../state/catalog/catalog';
 import { categoryLines } from '../reading/catalog-lines';
 import { localizedName } from '../../../i18n/context';
 import type { AgentToolDeps } from '../deps';
@@ -65,6 +65,7 @@ export const getSelectionTool = defineTool({
   description: "Get the user's current region selection (bbox + cell count). Call when the user refers to 'here' or 'the selected area'.",
   input: obj({}),
   access: 'read',
+  needs: ['getSelectedBlock'],
   run: (deps) => ({ isError: false, content: `${selectionContext(deps.getRegion())}\n${selectedBlockContext(deps)}` }),
 });
 
@@ -168,6 +169,7 @@ export const viewMapTool = defineTool({
   input: obj({ x1: num(), y1: num(), x2: num(), y2: num(), layer: oneOf(['map', 'plan', 'ground'], { description: 'map (default): the rendered map as built, true colours. plan: the same with the planning annotations drawn over it. ground: the terrain alone by level.' }) }),
   access: 'read',
   verifies: true,
+  needs: ['snapshot'],
   example: REGION_CALL,
   async run(deps, { x1, y1, x2, y2, layer }) {
     const given = [x1, y1, x2, y2].filter((c) => c !== undefined).length;

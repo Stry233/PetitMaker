@@ -27,8 +27,10 @@ const allowed = (command: Pick<Command, 'target' | 'effect' | 'rewinds'>): boole
  *  ask approval only to be refused. */
 const offered = (command: CommandInfo): boolean => command.offered && allowed(command);
 
-/** The approval an action asks when nothing says it needs less. */
-const STRICTEST: GateLevel = 'wide';
+/** The approval `command` asks: its effect's, and the user's own answer under every oversight for one
+ *  that discards the map's undo history, since a job's take-back rests on that history. */
+const gateOf = (command: Pick<Command, 'effect' | 'discardsHistory'>): GateLevel =>
+  (command.discardsHistory ? 'always' : EFFECT_GATE[command.effect] ?? 'wide');
 
 const UNAVAILABLE = 'App actions are only available in the live editor, not in this context.';
 
@@ -118,6 +120,7 @@ export const listAppActionsTool = defineTool({
   description: 'List what you can do in the app outside the map: settings, view options, windows, preparing an export, the blueprint and planet libraries, and reading the app\'s Help and key bindings. Returns each action id with its arguments, its effect (answer, change or outward) and its current value. Call it before run_app_action, unless the action and its arguments are already named to you.',
   input: obj({}),
   access: 'read',
+  needs: ['listAppActions'],
   run(deps) {
     if (!deps.listAppActions) return { isError: true, content: UNAVAILABLE };
     return { isError: false, content: JSON.stringify(deps.listAppActions().filter(offered).map(shownAction)) };
@@ -147,12 +150,13 @@ export const runAppActionTool = defineTool({
   access: 'read',
   // A setting changed, a window opened or a Help page read for an answer is the job's delivery.
   delivers: true,
+  needs: ['listAppActions', 'runAppAction'],
   example: '{"id":"overlay.chunks","on":true}',
   // Asked by the action's own effect whether or not the page can run it at this moment, so one that has become runnable
   // by the time the call runs was asked about. An id that names nothing a job may ever run asks nothing: it is refused.
   gate: (deps, input) => {
     const command = deps.listAppActions?.().find((entry) => entry.id === input.id && allowed(entry));
-    return command ? EFFECT_GATE[command.effect] ?? STRICTEST : 'none';
+    return command ? gateOf(command) : 'none';
   },
   // Only an action that answers leaves the app as it found it; any other may close what the user holds open.
   reaches: (deps, input) => deps.listAppActions?.().some((entry) => entry.id === input.id && allowed(entry) && entry.effect !== 'answer') === true,

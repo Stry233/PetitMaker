@@ -1,14 +1,15 @@
 import type { MapTemplate } from '../../core/model/types';
-import { fitPalette, readGround } from './ground/classify';
+import { readGround } from './ground/classify';
+import { fitPalette } from './ground/palette-fit';
 import { localPalette, PaletteSampler } from './ground/color';
-import { ScanError, type ScanFailure } from './errors';
+import { ScanError, type ScanFailure } from './model/errors';
 import { EvidenceAccumulator, evidenceGrid, reduceDeviation, type ReducedDeviation } from './ground/evidence';
 import { hudLayout, readHud, type HudLayout, type HudReading } from './frame/hud';
 import { ScanGate } from './frame/scan-gate';
 import { bridgeLostSteps, latticePins, lineProfiles, periodScale, resolveChunkSlips, type ChunkSlips, type FrameLines, type RunProfiles } from './track/lattice';
 import { detectLandmarks } from './ground/landmark';
 import { coveragePreview, type ScanPreview } from './ground/preview';
-import { MAP_VIEW_RECTIFICATION, SCAN_PROFILE } from './profile';
+import { MAP_VIEW_RECTIFICATION, SCAN_PROFILE } from './model/profile';
 import { buildSampleMap, rectifyGrey, rectifyRgba, rgbaToGrey, sampledRows, type SampleMap } from './frame/rectify';
 import { CALIBRATED_FRAMING, worldMeasured, type ScanFraming } from './frame/framing';
 import { coastCoverage, landCells, reviewCells } from './ground/review';
@@ -18,7 +19,7 @@ import { scannedPlanet } from './to-template';
 import { KeptFrames } from './track/thin';
 import { Tracker, type ClosureStats } from './track/track';
 import type { PathSolveOptions } from './track/path-solve';
-import type { RgbaImage } from './types';
+import type { RgbaImage } from './model/types';
 
 // One scan from decoded frames to a planet, in the two passes the pipeline needs. Pass 1 reads
 // every frame: the HUD check, the rectified grey tile for the still runs and, for the distinct

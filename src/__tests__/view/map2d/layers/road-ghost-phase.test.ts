@@ -6,7 +6,7 @@ import '../../../_support/pixi-env';
 import * as PIXI from 'pixi.js-legacy';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GridState, PlacedObject } from '../../../../core/model/types';
-import type { RoadLookup } from '../../../../core/model/road-lookup';
+import type { RoadLookup } from '../../../../core/domain/edge-cut/road-lookup';
 import { makeState } from '../../../_support/map-state';
 import { RoadSurfaces } from '../../../../view/map2d/layers/road-surfaces';
 import { TILE_SIZE } from '../../../../view/map2d/geometry/world';

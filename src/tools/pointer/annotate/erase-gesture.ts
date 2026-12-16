@@ -6,7 +6,7 @@
  * brush's half-cell steps (`note-edits.ts`).
  */
 import type { MacroCoord } from '../../../core/model/types';
-import { HALVES, removeZoneCells, zoneCellSet, zoneHalfCells, zoneWithHalfCells, type ZoneNote } from '../../../core/model/annotations';
+import { HALVES, removeZoneCells, zoneCellSet, zoneHalfCells, zoneWithHalfCells, type ZoneNote } from '../../../core/model/annotation/annotations';
 import { cellKey } from '../../../core/grid/rect';
 import type { AnnotateContext } from './channel';
 import { annotationInkScale, routeHitDistCells } from '../../../core/model/annotation/text-metrics';

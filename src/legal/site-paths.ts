@@ -1,6 +1,7 @@
 import { DEPLOY_TARGETS, targetOfOrigin } from '../platform/build/deploy-targets';
+import type { DocId } from '../state/slices/shell';
 
-/** Static documents share these slugs with the edge router. */
+/** The slug each static document's page is written at; one for each document the store can open. */
 export const DOC_SLUGS = {
   privacy: 'privacy',
   terms: 'terms',
@@ -11,10 +12,7 @@ export const DOC_SLUGS = {
   security: 'security',
   contact: 'contact',
   changelog: 'changelog',
-} as const;
-
-/** A static document, by the key its slug is filed under. */
-export type DocId = keyof typeof DOC_SLUGS;
+} as const satisfies Record<DocId, string>;
 
 /** Every document in footer, page and sitemap order. */
 export const DOC_IDS = Object.keys(DOC_SLUGS) as DocId[];

@@ -10,7 +10,7 @@ import type { GridState } from '../../../core/model/types';
 import { buildProcFields } from './fields';
 import { procPack } from './packs';
 import type { ProcView } from './draw';
-import { bandGeometry } from '../../../core/grid/map-chunks';
+import { bandGeometry } from '../../../core/grid/capture-frame';
 import { applySubstrate } from './draw';
 import { fnv1a32, fnv1aInts } from '../../../core/base/hash';
 import type { NeuralListener } from '../neural/eta';

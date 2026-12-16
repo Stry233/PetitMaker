@@ -8,7 +8,7 @@ import { translate } from '../../i18n/context';
 import type { TextKey } from '../../i18n/keys';
 import type { AutosaveFault } from '../../io/storage/autosave';
 import { commandControl, pressCommand } from '../commands/run';
-import { autosave } from './autosave';
+import { autosave } from '../live/autosave';
 
 const FAULT_COPY: Readonly<Record<AutosaveFault, TextKey>> = {
   unavailable: 'autosave.fault_unavailable',

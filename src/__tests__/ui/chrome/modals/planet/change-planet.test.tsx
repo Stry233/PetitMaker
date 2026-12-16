@@ -9,7 +9,7 @@
  * left it, and acts once.
  */
 import { afterPaint } from '../../../../../platform/async/after-paint';
-import { MAX_IMPORT_BYTES } from '../../../../../io/save/limits';
+import { MAX_IMPORT_BYTES } from '../../../../../io/save/admission/limits';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, act, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
 import { ChangePlanetModal } from '../../../../../ui/chrome/modals/planet/ChangePlanetModal';
@@ -27,16 +27,16 @@ import { planetFixture, NO_PLAZA } from '../../../../_support/planet';
 import { jsonFile } from '../../../../_support/json-file';
 import { newMap } from '../../../../../editor/operations';
 import { transferPreviewOf } from '../../../../../tools/generation/run/planet-preview';
-import { currentEditor, editorPort } from '../../../../../editor/session/context';
-import { stopPlanetEditing } from '../../../../../editor/session/planet-editing';
+import { currentEditor, editorPort } from '../../../../../editor/live/context';
+import { stopPlanetEditing } from '../../../../../editor/planet/planet-editing';
 import { createExecutor } from '../../../../../state/executor';
 import { installPictureRenderer } from '../../../../_support/picture-renderer';
-import { watchUncheckedPlanetNames } from '../../../../../editor/session/planet-library';
+import { watchUncheckedPlanetNames } from '../../../../../editor/session/planet-name-watch';
 import { reviewPlanetNames } from '../../../../../editor/review/edition-review';
 
 // Names are checked by the export text review; these tests stub its verdict as approved.
-vi.mock('../../../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...await original<typeof import('../../../../../pipelines/moderation/text/reviewer')>(),
+vi.mock('../../../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...await original<typeof import('../../../../../pipelines/moderation/text/run/reviewer')>(),
   reviewText: vi.fn(async () => ({ allowed: true })),
 }));
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { append, createLog } from '../../../../agent/core/log';
-import { deriveMessages, type ProviderMessage } from '../../../../agent/core/loop/project-messages';
+import { deriveMessages } from '../../../../agent/core/loop/request/project-messages';
+import type { ProviderMessage } from '../../../../agent/core/adapter';
 
 type Log = ReturnType<typeof createLog>;
 

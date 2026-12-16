@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { ScanError } from '../../../pipelines/planet-scan/errors';
+import { ScanError } from '../../../pipelines/planet-scan/model/errors';
 import { lineProfiles, periodScale, resolveChunkSlips, type RunProfiles } from '../../../pipelines/planet-scan/track/lattice';
-import { SCAN_PROFILE } from '../../../pipelines/planet-scan/profile';
-import { EDGE_CONSECUTIVE } from '../../../pipelines/planet-scan/track/path-solve';
+import { SCAN_PROFILE } from '../../../pipelines/planet-scan/model/profile';
+import { EDGE_CONSECUTIVE } from '../../../pipelines/planet-scan/track/edge-list';
 import { firstPassFailure, latticeFailure, ScanSession, solveTracked, type FirstPassReading } from '../../../pipelines/planet-scan/run';
 import type { ScanSolution } from '../../../pipelines/planet-scan/track/scan-solve';
 import { Tracker } from '../../../pipelines/planet-scan/track/track';
-import type { GreyImage } from '../../../pipelines/planet-scan/types';
+import type { GreyImage } from '../../../pipelines/planet-scan/model/types';
 import { broadbandField, cropAt, hudFrame, latticeDeviation, plainFrame, rasterPath, rng, toLine } from './synthetic';
 
 const { width: TW, height: TH } = SCAN_PROFILE.tile;

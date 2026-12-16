@@ -3,7 +3,7 @@
  *
  * The terrain twin of this (`trim-preview.ts`) runs the real trim pass over a scratch copy of the
  * Cells. A road is not a cell: it is an object carrying a `surfaceCoating` trait, and every
- * "what is paved here?" question in the cut geometry goes through `state/object-index:roadLookup`.
+ * "what is paved here?" question in the cut geometry goes through `state/objects/object-index:roadLookup`.
  * Putting the stroke's unlaid tiles on a scratch grid would therefore mean placing objects and
  * rebuilding that index on every pointer move.
  *
@@ -22,10 +22,10 @@ import { copyCorners } from '../../core/model/corners';
 import type { Command, Corners, GridState, MacroCoord, PlacedObject, ValidationResult } from '../../core/model/types';
 import type { AutoEdgeCut } from '../../state/editing/vocabulary';
 import { cellKey } from '../../core/grid/rect';
-import type { RoadLookup } from '../../core/model/road-lookup';
+import type { RoadLookup } from '../../core/domain/edge-cut/road-lookup';
 import { detectRoadConn } from '../../core/domain/edge-cut/road-cut-states';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
-import { roadLookup } from '../../state/object-index';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
+import { roadLookup } from '../../state/objects/object-index';
 import { strippableRefusal } from '../placement/coatings';
 import { applyAutoEdgeCut } from './auto-edge-cut';
 import { region, TRIM_PREVIEW_MAX_RIM, type GhostShape, type TrimmedCell } from './trim-preview';

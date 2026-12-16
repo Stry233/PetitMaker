@@ -1,6 +1,6 @@
 /** What a press on the notes layer lands on, read in the order both views paint the notes. */
 import type { MacroCoord } from '../../../core/model/types';
-import { zoneCellAt, zoneCellSet, zoneGrid, zoneHasCaption, type ChipNote, type MapAnnotation, type RouteNote, type ZoneNote } from '../../../core/model/annotations';
+import { zoneCellAt, zoneCellSet, zoneGrid, zoneHasCaption, type ChipNote, type MapAnnotation, type RouteNote, type ZoneNote } from '../../../core/model/annotation/annotations';
 import { cellKey } from '../../../core/grid/rect';
 import { annotationInkScale, chipApproxHeightCells, chipApproxWidthCells, INK_CELLS, routeHitDistCells, zoneLabelApproxHeightCells, zoneLabelApproxWidthCells } from '../../../core/model/annotation/text-metrics';
 import { routeSamples, zoneLabelAnchor } from '../../../core/model/annotation/geometry';

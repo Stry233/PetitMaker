@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { migrateToCurrent } from '../../../../io/save/format/migrate';
-import { ImportError } from '../../../../io/save/import-error';
+import { ImportError } from '../../../../io/save/admission/import-error';
 import { MIGRATIONS } from '../../../../io/save/format/migrations';
 import { CURRENT_VERSION, type Migration, type RawSave } from '../../../../io/save/format/types';
 

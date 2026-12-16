@@ -4,16 +4,16 @@
  * at once a composition is realized. Every stage reads the planet through these, so the plan and the
  * commit cannot disagree about the shoreline or the hub.
  */
-import { templateAnchor } from '../../../core/model/landmarks';
+import { templateAnchor } from '../../../core/model/planet/landmarks';
 import { stepDistance } from '../../../core/grid/cell-sets';
 import { boundsWhere, flatIndex, rectContains, type Rect } from '../../../core/grid/rect';
 import { footprintTerrain, wholeCellsOf } from '../../../core/grid/footprint';
 import { isBuildableZone } from '../../../core/game/zones';
-import { bleedsOffBuildable } from '../../../rules/zone-restriction';
+import { bleedsOffBuildable } from '../../../rules/ground/zone-restriction';
 import { BASE_SUPPORT } from '../../../core/game/profile';
 import type { MapTemplate } from '../../../core/model/types';
 import type { CompositionPlan } from './composition/composition';
-import { baseTerrain } from '../../../core/model/template';
+import { baseTerrain } from '../../../core/model/planet/template';
 
 /** Tiers a cell may stand above the nearest ground nothing stands on, per cell of distance. */
 export const TIER_PER_CELL = BASE_SUPPORT.reach;
@@ -77,7 +77,7 @@ export function anchorTier(template: MapTemplate): number {
 
 /**
  * Where terrain may be painted at all (V-ZONE-01): a buildable cell a painted block does not bleed
- * off of (`rules/zone-restriction.ts:bleedsOffBuildable`), the anchor's cells counting as unbuildable.
+ * off of (`rules/ground/zone-restriction.ts:bleedsOffBuildable`), the anchor's cells counting as unbuildable.
  * Every stage that asks how high the ground stands reads this, so the plan and the commit cannot
  * disagree about the shoreline.
  */

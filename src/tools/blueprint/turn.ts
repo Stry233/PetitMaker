@@ -2,8 +2,8 @@
 import { normQuarters, type Orientation } from '../../core/base/coords';
 import { mirrorCorners, turnCorners } from '../../core/model/corners';
 import type { BlueprintBody, BlueprintCell, BlueprintObject } from '../../core/model/blueprint';
-import { getCatalogItem } from '../../state/catalog';
-import { getPlacedObjectSize } from '../../state/object-geometry';
+import { getCatalogItem } from '../../state/catalog/catalog';
+import { getPlacedObjectSize } from '../../state/objects/object-geometry';
 import { mirroredFacing, turnedFacing } from '../../core/domain/terrain/facing';
 
 /** `body` turned `quarters` clockwise quarter turns (taken mod 4, negative counts turn back): the

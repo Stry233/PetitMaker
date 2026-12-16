@@ -6,9 +6,9 @@ import { ELEVATION_MAX } from '../../../core/game/profile';
 import { trimRoadCommand, trimTerrainCommand } from '../../../core/model/command-build';
 import { isBuildableZone } from '../../../core/game/zones';
 import { isLegalMap } from '../../../rules/legality';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import type { MacroCoord, PlacedObject, TerrainCell } from '../../../core/model/types';
-import { getPlacedObjectSize } from '../../../state/object-geometry';
+import { getPlacedObjectSize } from '../../../state/objects/object-geometry';
 import { rect, TerrainType, world, type SpecWorld } from '../../spec/_world';
 import { placeItem, plateau } from '../../spec/editing/_editing';
 
@@ -379,6 +379,24 @@ describe('placeBlueprint', () => {
     expect(w.fingerprint()).not.toBe(before);
     expect(w.undo()).toBe(true);
     expect(w.fingerprint()).toBe(before);
+  });
+
+  it('lays a cut hill beside terrain of its height with the corners facing it square and its outer cuts kept', () => {
+    const src = world();
+    const hill = shift(src.openGround(5, 5), 2, 2);
+    expect(src.stroke([hill], TerrainType.Mountain, 1).ok).toBe(true);
+    expect(src.sandbox.execute(trimTerrainCommand(hill.x, hill.y, ['tri-SE', 'tri-SW', 'tri-NE', 'tri-NW'])).success).toBe(true);
+    const out = captureBlueprint(src.state, { x: hill.x, y: hill.y, w: 1, h: 1 });
+    if (!('body' in out)) throw new Error(`refused: ${out.refusal}`);
+
+    const w = world();
+    const at = w.openGround(8, 5);
+    expect(w.stroke(rect(at, 3, 3), TerrainType.Mountain, 1).ok).toBe(true);
+    const beside = shift(at, 3, 1);
+    placeBlueprint(w.sandbox.door(), out.body, { at: beside, quarters: 0 });
+    expect(w.state.cells[beside.y]![beside.x]!.terrain).toEqual({ type: TerrainType.Mountain, elevation: 1, corners: ['square', 'tri-SW', 'square', 'tri-NW'] });
+    expect(w.state.cells[beside.y]![beside.x - 1]!.terrain?.corners, 'the plateau stays square').toBeUndefined();
+    expect(isLegalMap(w.state, w.sandbox.kit.registry)).toBe(true);
   });
 
   it('skips layers past the height limit', () => {

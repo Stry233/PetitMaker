@@ -19,13 +19,13 @@ interface Sent { url: string; mode: RequestMode | undefined; auth: string | null
  *  `cors: false` is a server that sends no cross-origin permission: the browser fails every request a
  *  page may read with a bare TypeError, and lets only an unreadable `no-cors` request through. `down`
  *  answers nothing at all. */
-function relay({ cors = true, down = false }: { cors?: boolean; down?: boolean } = {}): Sent[] {
+function relay({ cors = true, down = false, origin = RELAY }: { cors?: boolean; down?: boolean; origin?: string } = {}): Sent[] {
   const sent: Sent[] = [];
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
     const url = request.url;
     sent.push({ url, mode: init?.mode, auth: request.headers.get('Authorization') });
-    if (!url.startsWith(RELAY)) return new Response('', { status: 404 });
+    if (!url.startsWith(origin)) return new Response('', { status: 404 });
     if (down) throw new TypeError('Failed to fetch');
     if (init?.mode === 'no-cors') return new Response(null, { status: 200 });
     if (!cors) throw new TypeError('Failed to fetch');
@@ -124,6 +124,61 @@ describe('a plain http address', () => {
     made.confirm();
     expect(made.get().endpointNote).not.toBe('http');
     expect(connection().customBaseUrl).toBe('http://localhost:1234/v1');
+  });
+});
+
+describe('a plain http address on the local network', () => {
+  const LOCAL = 'http://192.168.1.6:3425';
+
+  spec('ASST-06', 'is filed as typed, without its credentials, where any other plain http address is refused', () => {
+    connection().pinProvider('custom');
+    const made = createEndpointReading({ listModels: defaultListModels });
+    stops.push(made.start());
+    const local = [
+      'http://192.168.1.6:3425/v1', 'http://10.0.0.2:8080/v1', 'http://172.16.0.1/v1', 'http://172.31.255.254:3000/v1',
+      'http://169.254.10.1:3000', 'http://gateway.local:3425/v1', 'http://[fd12:3456::1]:3425/v1', 'http://[fe80::1]:3425/v1',
+    ];
+    for (const address of local) {
+      made.edit(address);
+      made.confirm();
+      expect(made.get().endpointNote, address).toBeNull();
+      expect(connection().customBaseUrl, address).toBe(address);
+    }
+    made.edit('http://user:secret@192.168.1.6:3425/v1');
+    made.confirm();
+    expect(connection().customBaseUrl).toBe('http://192.168.1.6:3425/v1');
+    for (const address of ['http://172.32.0.1/v1', 'http://192.169.1.1/v1', 'http://local.example/v1', 'http://[2001:db8::1]/v1']) {
+      made.edit(address);
+      made.confirm();
+      expect(made.get().endpointNote, address).toBe('http');
+    }
+    expect(connection().customBaseUrl).toBe('http://192.168.1.6:3425/v1');
+  });
+
+  spec('ASST-06', 'lists its models and answers a turn where the browser lets the page reach it', async () => {
+    relay({ origin: LOCAL });
+    const state = await settledReading(readingAt(`${LOCAL}/v1`));
+    expect(state.endpointNote).toBeNull();
+    expect(state.models).toEqual(['relay-model']);
+    expect(await turn(`${LOCAL}/v1`)).toContainEqual(expect.objectContaining({ t: 'text', delta: 'Hello' }));
+  });
+
+  spec('ASST-06', 'that nothing answers says the browser may have blocked it, apart from a gateway that refuses web pages', async () => {
+    relay({ origin: LOCAL, down: true });
+    expect((await settledReading(readingAt(`${LOCAL}/v1`))).endpointNote).toBe('local-blocked');
+    expect(await turn(`${LOCAL}/v1`)).toContainEqual(expect.objectContaining({ t: 'error', error: expect.objectContaining({ cls: 'local-network' }) }));
+
+    stops.splice(0).forEach((stop) => stop());
+    forgetRosters();
+    __resetAgentConnection();
+    relay({ origin: LOCAL, cors: false });
+    expect((await settledReading(readingAt(`${LOCAL}/v1`))).endpointNote).toBe('blocked');
+  });
+
+  spec('ASST-06', 'that nothing answers while the page holds local network access reads as a server that does not answer', async () => {
+    vi.stubGlobal('navigator', { ...navigator, permissions: { query: async () => ({ state: 'granted' }) } });
+    relay({ origin: LOCAL, down: true });
+    expect((await settledReading(readingAt(`${LOCAL}/v1`))).endpointNote).toBe('unavailable');
   });
 });
 

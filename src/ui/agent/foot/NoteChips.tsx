@@ -5,8 +5,8 @@
 import { memo, useState, type CSSProperties } from 'react';
 import { useT } from '../../../i18n/context';
 import { INSET } from '../../design/tokens';
-import { Pill } from '../../primitives/Pill';
-import { ScrollArea } from '../../primitives/ScrollArea';
+import { Pill } from '../../primitives/controls/Pill';
+import { ScrollArea } from '../../primitives/scroll/ScrollArea';
 import { Icon } from '../parts/sprite';
 import { FieldRow, ROW_GLYPH } from './FieldRow';
 import { WELL_PAD } from './metrics';

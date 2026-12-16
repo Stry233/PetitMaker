@@ -7,17 +7,17 @@
  * only when what it shows moves, and whenever a remounted view starts with an empty one.
  */
 import type { GridState } from '../../core/model/types';
-import type { PlanetFrame } from '../../core/model/planet';
+import type { PlanetFrame } from '../../core/model/planet/planet';
 import type { Rect } from '../../core/grid/rect';
-import { templateLandmark } from '../../core/model/landmarks';
+import { templateLandmark } from '../../core/model/planet/landmarks';
 import { onMapEdited } from '../../core/commands/map-edits';
 import { PLACEMENT_GRID } from '../../core/game/profile';
 import { cellSet } from '../../core/grid/grids';
 import { coalesceToFrame } from '../../platform/async/after-paint';
-import { objectRect } from '../../state/object-geometry';
+import { objectRect } from '../../state/objects/object-geometry';
 import { useEditorStore, type EditorStore } from '../../state/store';
 import { onActiveViewChange } from '../../view/active-view';
-import { sessionFrame } from '../operations/planet-session';
+import { sessionFrame } from '../../state/session/planet-canvas';
 import { host } from '../host/host';
 
 const frameOf = (state: GridState | null): PlanetFrame | null => (state ? sessionFrame(state) : null);

@@ -6,7 +6,7 @@ import { createExecutor } from '../../../../state/executor';
 import { makeState } from '../../../_support/map-state';
 import { executeToolCall, type AgentToolDeps } from '../../../../agent/tools';
 import { append, createLog } from '../../../../agent/core/log';
-import { deriveMessages } from '../../../../agent/core/loop/project-messages';
+import { deriveMessages } from '../../../../agent/core/loop/request/project-messages';
 import { deriveView } from '../../../../agent/core/view/project-view';
 import { serializeLog } from '../../../../agent/session/log-codec';
 

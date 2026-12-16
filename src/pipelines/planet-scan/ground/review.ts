@@ -1,8 +1,8 @@
-import { groundUnderRim } from '../../../core/model/shore';
+import { groundUnderRim } from '../../../core/model/planet/shore';
 import { isGrassZone } from '../../../core/game/zones';
 import type { GroundReading } from './classify';
 import { SEA } from './color';
-import { SCAN_PROFILE } from '../profile';
+import { SCAN_PROFILE } from '../model/profile';
 import { chessboardDistance } from './raster';
 import type { ScannedPlanet } from '../to-template';
 

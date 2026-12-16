@@ -38,6 +38,9 @@ export interface ToolSpec<S extends Shape = Shape> {
   /** Whether this call can reach the map's history or an edit the user has in flight, where the arguments decide it and
    *  `access` does not say: the door every call passes (`registry.ts:reachesMap`) asks what a call can do, not its label. */
   reaches?(deps: AgentToolDeps, input: Record<string, unknown>): boolean;
+  /** The seams of `AgentToolDeps` the tool has no answer of its own without (the rendered view, the selection, the
+   *  app's commands, the notes' edit): a host offers the tool only where it wires each (`registry.ts:hostTools`). */
+  needs?: readonly (keyof AgentToolDeps)[];
   /** A minimal valid call in the tool's flat argument shape, shown beside an argument refusal. */
   example?: string | (() => string);
   /** Absent exactly for the protocol tools in `core/protocol.ts`, which the loop or the executor answers. */

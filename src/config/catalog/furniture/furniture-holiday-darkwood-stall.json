@@ -9,7 +9,8 @@
     "ru": "Киоск из тёмного дерева «Каникулы»",
     "fr": "Échoppe en bois sombre vacances",
     "th": "แผงไม้สีเข้มวันหยุด",
-    "id": "Holiday Darkwood Stall"
+    "id": "Holiday Darkwood Stall",
+    "vi": "Sạp Nhỏ Gỗ Sẫm Ngày Nghỉ"
   },
   "icon": "furniture-holiday-darkwood-stall",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.71
+      "height": 0.84
     }
   ],
   "furnishing": {

@@ -1,24 +1,24 @@
 /** Catalog swatches share native scrolling and portal tooltips, so hover art can extend beyond the row.
  * Picking a material marks tileMaterialPicked; until then road macros infer their material from the map. */
-import { TILE, GAP, INNER, GROW, SLACK, useSwatchStripRow } from '../swatch-strip';
-import { SWATCH_FACE, SwatchTile } from '../SwatchTile';
+import { TILE, GAP, INNER, GROW, SLACK, useSwatchStripRow } from '../toolbar/swatch-strip';
+import { SWATCH_FACE, SwatchTile } from '../toolbar/SwatchTile';
 import { useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { useSwapReel } from '../../../primitives/use-swap-clip';
-import { SproutIcon, SwapIcon } from '../../../primitives/line-glyphs';
+import { useSwapReel } from '../../../primitives/motion/use-swap-clip';
+import { SproutIcon, SwapIcon } from '../../../primitives/marks/line-glyphs';
 import { iconArt, type IconArt } from '../../../../assets/icon-urls';
-import { IconImage } from '../../../primitives/IconImage';
+import { IconImage } from '../../../primitives/media/IconImage';
 import { localizedName, useLocale, useT } from '../../../../i18n/context';
-import { hasTrait, isSurfacePrint } from '../../../../core/model/traits';
-import { getRoadMaterials, getCatalogItem } from '../../../../state/catalog';
+import { hasTrait, isSurfacePrint } from '../../../../core/model/catalog/traits';
+import { getRoadMaterials, getCatalogItem } from '../../../../state/catalog/catalog';
 import { useEditorStore } from '../../../../state/store';
 import { z } from '../../../design/styles';
 import { PLATE, DARK_PLATE, PLATE_INK, TILE_MODE_GREEN } from '../../../design/tokens';
 import { SHELF_SCALE } from '../../units';
-import { CardNameBubble, useTileReach, type CardNameReach } from '../CardNameBubble';
-import { ROW } from '../objects/object-shelf';
+import { CardNameBubble, useTileReach, type CardNameReach } from '../shelf/CardNameBubble';
+import { ROW } from '../shelf/object-shelf';
 import { usePlanGlide, useRailClearance } from '../../frame-layout';
-import { SWATCH_ROW_BOTTOM } from '../terrain-cells';
+import { SWATCH_ROW_BOTTOM } from '../toolbar/tool-cells';
 import { cssMotion } from '../../../design/motion';
 import { useRunCommand } from '../../use-shell-commands';
 

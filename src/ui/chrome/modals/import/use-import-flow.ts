@@ -1,12 +1,12 @@
 /**
- * An import surface's file flow (`editor/session/import-flow.ts:createImportFlow`), one per mounted
+ * An import surface's file flow (`editor/opening/import-flow.ts:createImportFlow`), one per mounted
  * surface: the Import window, the page-level drop overlay, Import planet's window and the blueprint
  * shelf each take their files through this hook.
  */
 import { useRef, useState, useSyncExternalStore } from 'react';
 import {
   createImportFlow, type ImportFlow, type ImportFlowOptions, type ImportFlowState, type ImportRouting,
-} from '../../../../editor/session/import-flow';
+} from '../../../../editor/opening/import-flow';
 
 export type { ImportRouting };
 

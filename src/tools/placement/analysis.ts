@@ -2,7 +2,7 @@ import { TerrainType, type GridState, type MacroCoord } from '../../core/model/t
 import { getCell } from '../../core/model/grid-model';
 import { componentCells, labelComponents, stepDistance } from '../../core/grid/cell-sets';
 import { isBuildableZone } from '../../core/game/zones';
-import { buildObjectOccupancy } from '../../state/object-geometry';
+import { buildObjectOccupancy } from '../../state/objects/object-geometry';
 import { cellKey } from '../../core/grid/rect';
 import { surfaceElevation } from '../../core/domain/terrain/terrain-surface';
 

@@ -1,9 +1,9 @@
 /** What a working job's status says, read from its log alone. */
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
-import { answerGate, askGate } from '../../../agent/core/loop/gates';
+import { answerGate, askGate } from '../../../agent/core/loop/input/gates';
 import { append, createLog, type SessionLog } from '../../../agent/core/log';
-import { turnCount } from '../../../agent/core/loop/governor';
+import { turnCount } from '../../../agent/core/loop/job/governor';
 import { timeWorked } from '../../../agent/core/view/job-readings';
 import { runJob, type LoopDeps } from '../../../agent/core/loop/loop';
 import { derivePhase, deriveView } from '../../../agent/core/view/project-view';

@@ -6,12 +6,12 @@
  */
 
 import type { HistoryEntry } from '../../core/commands/command-apply';
-import { decodeHistory } from '../save/history-codec';
-import { writtenFootprints } from '../save/footprints';
+import { decodeHistory } from '../save/sections/history-codec';
+import { historyFootprintsOf } from '../save/admission/footprints';
 import type { GridState } from '../../core/model/types';
-import { isGenerationConfig } from '../save/generation-record';
+import { isGenerationConfig } from '../save/sections/generation-record';
 import { ELEVATION_MAX } from '../../core/game/profile';
-import { persistedCamera, readParsedSaveCamera, readView2d } from '../save/camera';
+import { persistedCamera, readParsedSaveCamera, readView2d } from '../save/sections/camera';
 import type { PersistedCamera } from '../save/format';
 import type { SectionKey } from '../save/sections';
 
@@ -27,7 +27,7 @@ interface SectionRestoreResult { restored: SectionKey[]; dropped: SectionKey[] }
 
 /** Best-effort restore of the optional top-level sections a "keep everything" export may
  *  carry. Each section is independent: a throw or shape mismatch drops just that section, and the
- *  history is dropped when `historyHolds` is false (`open-save.ts:loadParsedSave`). */
+ *  history is dropped when `historyHolds` is false (`save/open-save.ts:loadParsedSave`). */
 export function applyOptionalSections(raw: unknown, deps: SectionRestoreDeps, historyHolds = true): SectionRestoreResult {
   const restored: SectionKey[] = [];
   const dropped: SectionKey[] = [];
@@ -74,7 +74,7 @@ export function applyOptionalSections(raw: unknown, deps: SectionRestoreDeps, hi
     dropped.push('history');
   } else if ('history' in obj) {
     try {
-      const entries = decodeHistory(obj.history, deps.state.template, writtenFootprints(obj.footprints), deps.state.objects);
+      const entries = decodeHistory(obj.history, deps.state.template, historyFootprintsOf(obj.footprints, obj.objects), deps.state.objects);
       if (entries && deps.executor) {
         deps.executor.restoreHistory(entries);
         restored.push('history');

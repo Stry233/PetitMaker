@@ -6,8 +6,9 @@ import { animConfig, easeOutBack } from '../../../shared/motion/anim-config';
 import { isMotionReduced } from '../../../../platform/channels/motion-state';
 import { selectionPopAmplitude } from '../object-animations';
 import type { Rect } from '../../../../core/grid/rect';
-import type { SelectionOpts } from '../../../../tools/pointer/runtime';
+import { NO_SELECTION_MARKS, type SelectionMark, type SelectionMarks } from '../../../../state/selection/selection-marks';
 import type { GridId } from '../../../../core/grid/grids';
+import { PLACEMENT_GRID } from '../../../../core/game/profile';
 import { HOVER_BOX, SELECTION_MARKS, bracketArm, ringRadius } from '../../../shared/overlay/selection-marks';
 import { MAP_TEXT, MAP_INK, MAP_EDGE_ALPHA } from '../../../../assets/brand-palette';
 import type { OverlayHost } from './host';
@@ -22,6 +23,12 @@ const SELECTION_EDGE = hexStringToNumber(MAP_INK);
 const SELECTION_EDGE_ALPHA = MAP_EDGE_ALPHA;
 const { stroke: MARK_STROKE, edge: MARK_EDGE, pad: MARK_PAD, groupPad: MARK_GROUP_PAD, ringStroke: RING_STROKE, ringEdge: RING_EDGE } = SELECTION_MARKS;
 
+/** A mark's rect in world px. */
+function worldRect({ rect, ...mark }: SelectionMark): WorldRect {
+  const shift = gridOffsetPx(mark.kind === 'box' ? mark.grid : PLACEMENT_GRID);
+  return { x: rect.x * TILE_SIZE + shift.x, y: rect.y * TILE_SIZE + shift.y, w: rect.w * TILE_SIZE, h: rect.h * TILE_SIZE };
+}
+
 /** Selection marks and the hover box, in screen px whatever the zoom. */
 export class OverlayMarks {
   constructor(private readonly host: OverlayHost) {}
@@ -32,9 +39,9 @@ export class OverlayMarks {
   readonly selectionFrame = new PIXI.Graphics();
   /** Holds the selection's elevation label. */
   readonly labelSlot = new PIXI.Container();
+  /** The marks shown, and each one's rect in world px. */
+  private selection: SelectionMarks = NO_SELECTION_MARKS;
   private selectionRects: WorldRect[] = [];
-  private selectionUnion: WorldRect | null = null;
-  private selectionExact = false;
   private selectionLabel: PIXI.Text | null = null;
 
   private lastSelKey = '';
@@ -102,60 +109,43 @@ export class OverlayMarks {
   }
 
   /**
-   * Mark a selection at (x, y) with optional width and height: corner brackets around one member,
-   * a ring per member plus brackets around the whole of a group. A regular body (`exact`: a terrain
-   * cell, a lone road) gets its exact outline instead. If elevation is provided, a label is drawn at
-   * the bottom-left corner. The rect lies on `grid`.
-   *
-   * `append` adds a member to the marks already drawn this paint instead of starting over: a group
-   * selection is one `clearSelection()` up front, then one `append` call per member. Each append
-   * costs one ring and one redraw of the group brackets. An appended member skips the entrance pop
-   * and the elevation label.
+   * The selection's marks, whole: one mark alone wears corner brackets, or its exact outline where
+   * it is a regular body's (a terrain cell, a lone road, a picked cell), with its layer's label at
+   * the bottom-left corner; several wear a ring each inside the brackets of the whole. A lone mark
+   * pops as it replaces another, or each time it is set where its marks say so.
    */
-  showSelection({ x, y, w, h }: Rect, grid: GridId, { elevation, append = false, exact = false }: SelectionOpts = {}): void {
+  setSelection(set: SelectionMarks): void {
     this.host.requestRender();
-    const shift = gridOffsetPx(grid);
-    const rect = { x: x * TILE_SIZE + shift.x, y: y * TILE_SIZE + shift.y, w: w * TILE_SIZE, h: h * TILE_SIZE };
-    if (!append) {
-      this.selectionRects = [rect];
-      this.selectionUnion = rect;
-      this.selectionExact = exact;
-      this.drawSelectionMarks();
-    } else {
-      const u = this.selectionUnion ?? rect;
-      const x0 = Math.min(u.x, rect.x), y0 = Math.min(u.y, rect.y);
-      this.selectionUnion = { x: x0, y: y0, w: Math.max(u.x + u.w, rect.x + rect.w) - x0, h: Math.max(u.y + u.h, rect.y + rect.h) - y0 };
-      this.selectionRects.push(rect);
-      // The second member turns the first one's brackets into a ring; after that each append adds one.
-      if (this.selectionRects.length === 2) this.drawSelectionMarks();
-      else { this.drawRing(rect); this.drawGroupFrame(); }
-      return;
-    }
-    // Pop only when a new selection appears (not on a re-paint of the same one,
-    // e.g. after rotating the selected object).
-    const selKey = `${x},${y},${w},${h},${shift.x},${shift.y}`;
-    if (selKey !== this.lastSelKey) {
-      this.lastSelKey = selKey;
-      this.popSelection(rect.x + rect.w / 2, rect.y + rect.h / 2, Math.max(w, h) * TILE_SIZE);
-    }
+    this.selection = set;
+    this.selectionRects = set.marks.map(worldRect);
+    this.drawSelectionMarks();
+    const mark = set.plural ? undefined : set.marks[0];
+    const rect = mark && this.selectionRects[0];
+    const key = rect ? `${rect.x},${rect.y},${rect.w},${rect.h}` : '';
+    if (rect && (set.entersEachTime || key !== this.lastSelKey)) this.popSelection(rect.x + rect.w / 2, rect.y + rect.h / 2, Math.max(rect.w, rect.h));
+    this.lastSelKey = key;
 
     if (this.selectionLabel) {
       this.selectionLabel.parent?.removeChild(this.selectionLabel);
       this.selectionLabel.destroy();
       this.selectionLabel = null;
     }
-    if (elevation !== undefined) {
+    if (rect && set.layer !== null) {
       // The numerals' look, a size up and in the selection's colours.
-      const label = new PIXI.Text(layerNumeral(elevation), {
+      const label = new PIXI.Text(layerNumeral(set.layer), {
         fontSize: 16, fontWeight: NUMERAL_LOOK.fontWeight, fontFamily: APP_FONT_FAMILY,
         fill: SELECTION_CREAM, stroke: SELECTION_EDGE, strokeThickness: NUMERAL_LOOK.strokeThickness,
       });
-      label.x = x * TILE_SIZE + NUMERAL_LOOK.inset + shift.x;
-      label.y = (y + h) * TILE_SIZE - NUMERAL_LOOK.inset + shift.y;
+      label.x = rect.x + NUMERAL_LOOK.inset;
+      label.y = rect.y + rect.h - NUMERAL_LOOK.inset;
       label.anchor.set(0, 1);
       this.selectionLabel = label;
       this.labelSlot.addChild(label);
     }
+  }
+
+  shownSelection(): readonly SelectionMark[] {
+    return this.selection.marks;
   }
 
   /** Redraw what keeps its screen size after a zoom change. */
@@ -167,19 +157,18 @@ export class OverlayMarks {
   private drawSelectionMarks(): void {
     if (this.host.disposed) return;
     this.selectionGraphics.clear(); this.selectionFrame.clear();
-    if (this.selectionRects.length === 1) {
-      if (this.selectionExact) this.drawOutline(this.selectionRects[0]!);
-      else this.drawBrackets(this.selectionGraphics, this.selectionRects[0]!, MARK_PAD);
+    const rects = this.selectionRects;
+    if (rects.length === 0) return;
+    if (!this.selection.plural) {
+      const mark = this.selection.marks[0]!;
+      if (mark.kind === 'box' && mark.exact) this.drawOutline(rects[0]!);
+      else this.drawBrackets(this.selectionGraphics, rects[0]!, MARK_PAD);
       return;
     }
-    for (const r of this.selectionRects) this.drawRing(r);
-    this.drawGroupFrame();
-  }
-
-  private drawGroupFrame(): void {
-    if (this.host.disposed) return;
-    this.selectionFrame.clear();
-    if (this.selectionUnion) this.drawBrackets(this.selectionFrame, this.selectionUnion, MARK_GROUP_PAD);
+    for (const r of rects) this.drawRing(r);
+    const x0 = Math.min(...rects.map((r) => r.x)), y0 = Math.min(...rects.map((r) => r.y));
+    const whole = { x: x0, y: y0, w: Math.max(...rects.map((r) => r.x + r.w)) - x0, h: Math.max(...rects.map((r) => r.y + r.h)) - y0 };
+    this.drawBrackets(this.selectionFrame, whole, MARK_GROUP_PAD);
   }
 
   private drawBrackets(g: PIXI.Graphics, r: WorldRect, padPx: number): void {
@@ -211,22 +200,6 @@ export class OverlayMarks {
     g.drawCircle(r.x + r.w / 2, r.y + r.h / 2, radius);
     g.lineStyle({ width: RING_STROKE * k, color: SELECTION_CREAM, alpha: 1 });
     g.drawCircle(r.x + r.w / 2, r.y + r.h / 2, radius);
-  }
-
-  /**
-   * Clear the selection rectangle and any elevation label.
-   */
-  clearSelection(): void {
-    this.host.requestRender();
-    this.selectionRects = [];
-    this.selectionUnion = null;
-    if (!this.host.disposed) { this.selectionGraphics.clear(); this.selectionFrame.clear(); }
-    this.lastSelKey = '';
-    if (this.selectionLabel) {
-      this.selectionLabel.parent?.removeChild(this.selectionLabel);
-      this.selectionLabel.destroy();
-      this.selectionLabel = null;
-    }
   }
 
   dispose(): void {

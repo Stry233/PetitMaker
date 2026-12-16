@@ -6,9 +6,9 @@ import type { Rotation } from '../../../../core/model/types';
 import { ROTATION_FACING } from '../../../../core/grid/directions';
 import { getRotatedSize } from '../../../../core/grid/footprint';
 import { placeObjectCommand } from '../../../../core/model/command-build';
-import { hasTrait, joinsSameItem } from '../../../../core/model/traits';
-import { getAllItems, getCatalogItem, getOfferedItem, getPlaceableByRole, getPlaceableWhere, getRoadMaterials } from '../../../../state/catalog';
-import { doorOf, doorwayCells, hasGate } from '../../../../state/object-geometry';
+import { hasTrait, joinsSameItem } from '../../../../core/model/catalog/traits';
+import { getAllItems, getCatalogItem, getOfferedItem, getPlaceableByRole, getPlaceableWhere, getRoadMaterials } from '../../../../state/catalog/catalog';
+import { doorOf, doorwayCells, hasGate } from '../../../../state/objects/object-geometry';
 import { executorDoor, placementPlan } from '../../../../tools/placement';
 import { candidateObject } from '../../../../tools/objects';
 import { defaultRoadId } from '../../defaults';
@@ -25,6 +25,10 @@ type Found = { id: string; name: string; names: string[]; w: number; h: number; 
 /** The job's materials by the part each plays; outside a job, the catalogue's first of each. */
 interface Palette {
   main: string; curb: string; accent: string; trim: string; bed: string; fence: string | null; trees: string[]; flowers: string[]; paving: string[];
+  /** The fence of a line along water, a drop or the back of a platform; the job's fence where it drew no second. */
+  rail: string | null;
+  /** The accents the job's floors take in turn, the first its `accent`. */
+  accents: string[];
 }
 
 /** The catalogue readers of one run. */
@@ -146,10 +150,12 @@ export function createItems(ctx: KitContext) {
       main, curb: s?.paving[1] ?? main, accent: s?.paving[2] ?? main, trim: s?.paving[3] ?? s?.paving[2] ?? main,
       bed: s?.bed ?? getRoadMaterials().find((i) => hasTrait(i, 'plantable'))?.id ?? main,
       fence: s?.edge ?? getPlaceableWhere((i) => joinsSameItem(i))[0]?.id ?? null,
+      rail: s?.rail ?? s?.edge ?? getPlaceableWhere((i) => joinsSameItem(i))[0]?.id ?? null,
       // Copies: a script may write into its palette, and the job's own lists are read again every turn.
       trees: [...(s?.trees ?? getPlaceableByRole('canopy').slice(0, 2).map((i) => i.id))],
       flowers: [...(s?.flowers ?? getPlaceableByRole('groundcover').slice(0, 3).map((i) => i.id))],
       paving: [...(s?.paving ?? [main])],
+      accents: [s?.paving[2] ?? main, ...(s?.accents ?? [])],
     };
   })();
 
@@ -162,7 +168,9 @@ export function createItems(ctx: KitContext) {
     if (n !== 1 && n !== 2) return new Outcome({ ok: false, text: 'materials: say which paving set the job builds from, materials(1) or materials(2)', ...held });
     settlePaving(s, n === 2);
     const main = s.paving[0] ?? palette.main;
-    Object.assign(palette, { main, curb: s.paving[1] ?? main, accent: s.paving[2] ?? main, trim: s.paving[3] ?? s.paving[2] ?? main, paving: [...s.paving] });
+    const accent = s.paving[2] ?? main;
+    const accents = [accent, ...(s.accents ?? [])];
+    Object.assign(palette, { main, curb: s.paving[1] ?? main, accent, trim: s.paving[3] ?? accent, paving: [...s.paving], accents });
     return new Outcome({ ok: true, text: `materials: paving set ${n} taken for the job: ${said()}`, main: palette.main, curb: palette.curb, accent: palette.accent, trim: palette.trim });
   }
 

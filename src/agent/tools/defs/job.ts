@@ -3,7 +3,7 @@
  * delegation, and the job's own history. The protocol tools (`core/protocol.ts`) have no `run`: the
  * loop or the executor answers them, and they are declared here so the model is offered them.
  */
-import { ASK_LIMITS } from '../../core/loop/ask';
+import { ASK_LIMITS } from '../../core/loop/input/ask';
 import { SKILLS, type AgentSkill } from '../../skills';
 import { fillTokens } from '../../../core/base/text';
 import { SKILL_TOKENS, TOOL_DEFAULTS, TOOL_LIMITS } from '../defaults';
@@ -51,11 +51,14 @@ function listSkills(): string {
   ].join('\n\n');
 }
 
+/** The skills by name, as `list_skills` answers. */
+export const skillsListing = (): string => `Available skills:\n${listSkills()}\nUse load_skill to get the full playbook.`;
+
 export const listSkillsTool = defineTool({
   description: 'List the available build playbooks (proven multi-step recipes for villages, hills, rivers…). Cheap — call it when the user asks for a composite scene.',
   input: obj({}),
   access: 'read',
-  run: () => ({ isError: false, content: `Available skills:\n${listSkills()}\nUse load_skill to get the full playbook.` }),
+  run: () => ({ isError: false, content: skillsListing() }),
 });
 
 /** A skill's playbook as the model reads it, its `{token}`s filled. */
@@ -64,6 +67,9 @@ export const skillText = (skill: AgentSkill): string => fillTokens(skill.body, S
 /** What a loaded playbook binds the model to, said once after one or several of them. */
 export const SKILL_SCOPE = "Apply only the techniques relevant to the user's request. Preserve existing work and explicit constraints. Examples, dimensions and optional stages are not additional tasks or mandatory score targets.";
 
+/** A skill's playbook and what it binds the model to, as `load_skill` answers. */
+export const skillReading = (skill: AgentSkill): string => `${skillText(skill)}\n\n${SKILL_SCOPE}`;
+
 export const loadSkillTool = defineTool({
   description: 'Load a technique or style reference from list_skills when relevant. Apply the parts that help the requested result; examples and optional features do not expand the task. Do not reload an already loaded skill.',
   input: obj({ name: req(str()) }),
@@ -71,7 +77,7 @@ export const loadSkillTool = defineTool({
   run(_deps, { name }) {
     const skill = SKILLS[name];
     return skill
-      ? { isError: false, content: `${skillText(skill)}\n\n${SKILL_SCOPE}`, detail: { skill: { name, kind: skill.kind, title: skill.title } } }
+      ? { isError: false, content: skillReading(skill), detail: { skill: { name, kind: skill.kind, title: skill.title } } }
       : { isError: true, content: `Unknown skill "${name}". Call list_skills for the catalogue.` };
   },
 });
@@ -81,16 +87,16 @@ const briefItems = (description: string) => list(str(), { maxItems: 8, descripti
 /** The helper this spawns runs its own writes in a fresh context, so this one approval covers that
  *  whole burst and is the only place a user in checkpoint oversight can decline it. */
 export const delegateTaskTool = defineTool({
-  description: `Hand one region of a job of several regions to a helper: a sub-agent with a fresh context that builds on the same map and sees none of this conversation, so the brief must say everything it needs. Build the shared ground and paths yourself first. The helper edits only inside x1,y1..x2,y2 (inclusive corners, cut to the user's region when one is set) and cannot undo. A region of at most ${TOOL_LIMITS.placeCells} cells with no side over ${TOOL_LIMITS.placeSide} is one place, built by a helper. A larger one, up to ${TOOL_LIMITS.districtSide} on a side, is a district: it goes to a lead of its own, who plans it and builds its places. A job briefs at most ${TOOL_LIMITS.helpersPerJob}, so hand over only the parts that need a design of their own and build the rest yourself. Helpers briefed in the same turn work at the same time, so brief every region that is ready in one turn and give them bounds that do not overlap. The result gives a status (done, partial, capped or failed), how many write calls landed and how many were refused or reverted, what the region gained or lost, and the helper's report. Read it instead of inspecting the region again, and look only where it names a problem.`,
+  description: `Hand one region of a job of several regions to a helper, which builds it on the same map while the others build theirs. Build the shared ground and paths yourself first. A helper for one place starts as a copy of you at this point: it has this whole conversation, the plan and what your scripts kept in S, and goes straight to building, so its brief names the place and adds only what this conversation has not settled. A district's lead starts fresh, sees none of this conversation, and its brief must say everything it needs. The helper edits only inside x1,y1..x2,y2 (inclusive corners, cut to the user's region when one is set) and cannot undo. A region of at most ${TOOL_LIMITS.placeCells} cells with no side over ${TOOL_LIMITS.placeSide} is one place, built by a helper. A larger one, up to ${TOOL_LIMITS.districtSide} on a side, is a district: it goes to a lead of its own, who plans it and builds its places. In a job of several places, every place that needs a design of its own goes to a helper, and you build what one rule fills (a field, a grove, a frame) and what joins the places. Helpers briefed in the same turn work at the same time, at most ${TOOL_LIMITS.helpersAtOnce} at once, and a round takes as long as its slowest helper, about the time you need to build two places yourself. So a round pays from three places: brief every place that is ready in one turn, up to ${TOOL_LIMITS.helpersAtOnce}, with bounds that do not overlap, and when their results are back brief a further round in your next turn, up to ${TOOL_LIMITS.helpersPerJob} over the job, only while three or more places remain. One or two you build yourself, sooner than helpers would return. A brief sent while ${TOOL_LIMITS.helpersAtOnce} are at work is not started; send it again in the next turn. Keep a brief short: what the place is, what it holds by name and where it is entered. Give no counts, sizes, spacings or positions: the helper sees the ground and works them out, and each figure in a brief is one it stops to work through. The result gives a status (done, partial, capped or failed), how many write calls landed and how many were refused or reverted, what the region gained or lost, and the helper's report. Read it instead of inspecting the region again, and look only where it names a problem.`,
   input: obj({
-    label: str({ description: 'Short name shown to the user while the helper works, a few words, e.g. "north grove".' }),
+    label: req(str({ description: 'Short name shown to the user while the helper works, a few words, e.g. "north grove".' })),
     ...corners,
-    goal: str({ description: 'The idea of the whole place in a sentence, then what this region is and the one thing that makes it memorable.' }),
-    include: briefItems('What must be there, one short phrase each.'),
+    goal: req(str({ description: 'The idea of the whole place in a sentence, then what this region is and the one thing that makes it memorable.' })),
+    include: briefItems('What the place holds, each named in a few words (a building by its catalogId), with no count, size, spacing or position.'),
     preserve: briefItems('What must be kept as it is, one short phrase each.'),
     interfaces: str({ description: 'How the region meets its neighbours: entry cells, the ground level at its edges.' }),
     skills: list(oneOf(() => Object.keys(SKILLS)), { maxItems: 3, description: 'Skills the helper loads before it builds.' }),
-    done: briefItems('Completion checks, one short phrase each.'),
+    done: briefItems('Only a check the user\'s order itself sets for this place. Leave it out otherwise: every place is finished when it is built to its edges and its way in is joined.'),
   }),
   access: 'wide',
   example: 'label: "north grove", x1: 10, y1: 10, x2: 30, y2: 24, goal: "An oak grove around a small clearing."',

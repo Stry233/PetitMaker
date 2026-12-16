@@ -13,8 +13,8 @@
  */
 import { placeObjectCommand, removeObjectCommand } from '../../../core/model/command-build';
 import type { CategoryId, GridState, MacroCoord, PlacedObject } from '../../../core/model/types';
-import type { CategoryRole } from '../../../core/model/traits';
-import { catalogLoadValue, categoriesWithRole, categoryOf, getCatalogItem, getPlaceableByCategory } from '../../../state/catalog';
+import type { CategoryRole } from '../../../core/model/catalog/traits';
+import { catalogLoadValue, categoriesWithRole, categoryOf, getCatalogItem, getPlaceableByCategory } from '../../../state/catalog/catalog';
 import { PLANT_SPECIES, plantSpecies, type PlantSpecies } from '../../../config/catalog/plant-species';
 import { makeCtx, tryPlace } from '../../placement/object';
 import type { SpeciesPicker } from './nature';

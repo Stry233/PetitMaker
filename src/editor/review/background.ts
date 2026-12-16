@@ -10,8 +10,8 @@ import { listPlanets, settlePlanetName, type PlanetEntry } from '../../io/storag
 import { blueprintPartText, type BlueprintRecord, type BlueprintTextPart } from '../../io/blueprint';
 import { BlueprintLibraryWiped } from '../../io/storage/blueprint-library';
 import { blueprintPlaceholderName, editorBlueprintLibrary } from '../editing/blueprint';
-import { uncheckedPlanetName } from '../../state/planet-name-verdict';
-import { recordTextVerdict, textVerdictKnown } from '../../state/text-verdicts';
+import { uncheckedPlanetName } from '../../state/text-check/planet-name-verdict';
+import { recordTextVerdict, textVerdictKnown } from '../../state/text-check/text-verdicts';
 import { useEditorStore } from '../../state/store';
 import type { PlacedGroup } from '../../core/model/placed-group';
 

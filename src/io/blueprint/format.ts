@@ -1,9 +1,8 @@
 /** The blueprint file's wire contract: one JSON shape for a library record and an exported file. */
 import { clampText } from '../../core/base/text';
 import type { BlueprintBody } from '../../tools/blueprint';
-import type { CellFrame } from '../../view/map2d/capture/thumbnail';
-import type { SeenView } from '../../view/map3d/camera/camera-pose';
-import type { CameraAngle } from '../../state/view-camera';
+import type { CellFrame } from '../../core/grid/capture-frame';
+import type { CameraAngle, SeenView } from '../../state/display/view-camera';
 
 export const BLUEPRINT_FILE_FORMAT = 'petitmaker.blueprint';
 /** Append-only. Version 1 files each name one folder for every record they hold, or none; from

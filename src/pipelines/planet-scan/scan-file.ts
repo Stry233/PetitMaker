@@ -11,7 +11,7 @@ import { Inbox, type DecoderMessage, type LinkPort, type ScanMessage } from './t
 import { PreviewClock, type ScanPreview } from './ground/preview';
 import type { ScanFraming } from './frame/framing';
 import type { PreparedFrame, ScanOutcome } from './run';
-import type { RgbaImage } from './types';
+import type { RgbaImage } from './model/types';
 
 /** The passes of a `ScanSession` this path drives. */
 export interface ScanPasses {

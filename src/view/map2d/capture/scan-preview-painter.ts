@@ -4,7 +4,7 @@
  * (the latest state at once under reduced motion). It works in cells (`ScanVocabulary.cell`), so a cell
  * is square on screen. The scan's vocabulary and the window's look arrive as arguments.
  */
-import { ZONE_COLORS } from '../../../core/model/palette';
+import { ZONE_COLORS } from '../../../core/game/palette';
 import { hexChannels, numberToHexString } from '../../../core/base/color';
 import type { CellZone } from '../../../core/game/zones';
 import { CHUNK_GRID_STYLE, chunkDashRects, chunkStrokeCells } from '../../shared/grid/reference-grid';

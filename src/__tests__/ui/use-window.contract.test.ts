@@ -22,7 +22,7 @@ const sources = (dir: string): string[] => walkFiles(dir, { accept: /\.tsx$/ });
 
 const files = sources(UI)
   .map((full) => ({ path: relative(UI, full).replace(/\\/g, '/'), text: readFileSync(full, 'utf8') }))
-  .filter((f) => f.path !== 'primitives/ModalShell.tsx');
+  .filter((f) => f.path !== 'primitives/window/ModalShell.tsx');
 const windows = files.filter((f) => f.text.includes('<ModalShell'));
 
 /** The text of each `<ModalShell ...>` opening tag: up to the first `>` outside braces and quotes. */

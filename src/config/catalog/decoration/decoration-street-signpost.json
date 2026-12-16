@@ -9,7 +9,8 @@
     "ru": "Уличный указатель",
     "fr": "Panneau de rue",
     "th": "ป้ายบอกทางริมทาง",
-    "id": "Street Signpost"
+    "id": "Street Signpost",
+    "vi": "Biển Báo Đường Phố"
   },
   "icon": "decoration-street-signpost",
   "width": 1,

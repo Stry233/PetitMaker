@@ -6,21 +6,21 @@
  */
 import type { CommandExecutor } from '../../core/commands/command-executor';
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';
-import type { PlannedMove, RelocationPlan } from '../../core/model/compatibility';
+import type { PlannedMove, RelocationPlan } from '../../state/session/compatibility';
 import { copyCorners } from '../../core/model/corners';
 import { bumpObjectsVersion, cloneGridState, clonePlacedObject } from '../../core/model/grid-model';
-import type { RuleDispatcher } from '../../core/model/rule-dispatcher';
-import { isCoating } from '../../core/model/traits';
+import type { RuleDispatcher } from '../../core/commands/rule-dispatcher';
+import { isCoating } from '../../core/model/catalog/traits';
 import type { GridState, MacroCoord, PlacedObject, ValidationError } from '../../core/model/types';
 import { ProvSource, type SourceContext } from '../../core/provenance/types';
 import { cellKey, rectsOverlap, type Rect } from '../../core/grid/rect';
 import { landmarkRects, standingViolations } from '../../rules/legality';
-import { viewWithout } from '../../state/view-without';
-import { widestExclusion } from '../../rules/placement';
-import { getCatalogItem } from '../../state/catalog';
+import { viewWithout } from '../../state/objects/view-without';
+import { widestExclusion } from '../../rules/placement/spacing';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import { createExecutor } from '../../state/executor';
-import { objectRect, surfaceElevationAt } from '../../state/object-geometry';
-import { entriesNear, getObjectIndex } from '../../state/object-index';
+import { objectRect, surfaceElevationAt } from '../../state/objects/object-geometry';
+import { entriesNear, getObjectIndex } from '../../state/objects/object-index';
 
 /** How far from the spot its shift points it to an object may be planned, in cells. */
 const RELOCATION_RADIUS = 16;

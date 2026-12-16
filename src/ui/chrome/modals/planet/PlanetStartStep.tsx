@@ -1,6 +1,6 @@
 /**
  * Change Planet's second step: the ways a map can start on the planet chosen
- * (`editor/session/planet-switch.ts:startsOffered`), each a picture of the map that would open: the
+ * (`editor/opening/planet-switch.ts:startsOffered`), each a picture of the map that would open: the
  * planet from its original terrain, from flat ground, and with the build laid onto it, every cell
  * that does not fit in red. They are radio options; a tap on a picture chooses it and a drag pans it.
  */
@@ -11,7 +11,7 @@ import {
   cachedCarryPreview, carryPreviewsVersion, requestCarryPreview, subscribeCarryPreviews,
 } from '../../../../editor/operations/transfer-map';
 import type { TransferPreview } from '../../../../tools/generation/run';
-import type { StartChoice } from '../../../../editor/session/planet-switch';
+import type { StartChoice } from '../../../../editor/opening/planet-switch';
 import { planetBounds } from '../../../../view/map2d/capture/planet-painter';
 import { PlanetPreview } from './PlanetPreview';
 import { PictureChoices, type PictureChoice } from './PictureOption';

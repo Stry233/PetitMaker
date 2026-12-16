@@ -2,11 +2,13 @@
 import { illustrationProviderName, providerName } from '../../i18n/terms/providers';
 import { describe, it, expect } from 'vitest';
 import { DOCS, docBody, docNodes, localizeZhSlug } from '../../legal/registry';
-import { DOC_IDS, type DocId } from '../../legal/site-paths';
+import { DOC_IDS } from '../../legal/site-paths';
+import type { DocId } from '../../state/slices/shell';
 import type { Inline, MdNode } from '../../legal/markdown';
 import { LEGAL, memberUrl } from '../../legal/config';
-import { agentProviderDisclosureList, illustrationProviderDisclosureList } from '../../legal/providers-list';
+import { agentProviderDisclosureList, illustrationProviderDisclosureList } from '../../legal/provider-disclosure';
 import { PROVIDER_IDS, PROVIDER_META } from '../../agent/providers/defaults';
+import { DISCLOSED_PROVIDERS } from '../../agent/providers/disclosed';
 import { STYLIZE_PROVIDERS } from '../../pipelines/stylize/providers';
 import { en as enStrings } from '../../i18n/locales/en';
 import { zh as zhStrings } from '../../i18n/locales/zh';
@@ -14,6 +16,9 @@ import { parseLegalMarkdown } from '../../legal/markdown';
 import { renderedLink } from '../_support/legal-links';
 import { renderHtml } from '../../legal/markdown-html';
 import { APP_NAME } from '../../i18n/terms/brand';
+
+/** The rosters the privacy policy discloses, as its readers hand them in. */
+const DISCLOSED = DISCLOSED_PROVIDERS;
 
 const TERMS_SECTIONS_EN = [
   "Scope and Definitions",
@@ -166,7 +171,7 @@ describe('DOCS registry', () => {
     for (const id of DOC_IDS) {
       const langs: Array<'en' | 'zh'> = DOCS[id].source.zh ? ['en', 'zh'] : ['en'];
       for (const lang of langs) {
-        const body = docBody(id, lang, LEGAL);
+        const body = docBody(id, lang, LEGAL, DISCLOSED);
         LINK_RE.lastIndex = 0;
         let m: RegExpExecArray | null;
         while ((m = LINK_RE.exec(body)) !== null) {
@@ -228,8 +233,8 @@ describe('DOCS registry', () => {
     expect(en.length).toBeGreaterThan(0);
     expect(zh.length).toBeGreaterThan(0);
 
-    const enBody = docBody('privacy', 'en', LEGAL);
-    const zhBody = docBody('privacy', 'zh', LEGAL);
+    const enBody = docBody('privacy', 'en', LEGAL, DISCLOSED);
+    const zhBody = docBody('privacy', 'zh', LEGAL, DISCLOSED);
     for (const token of en) expect(enBody).toContain(token);
     for (const token of zh) expect(zhBody).toContain(token);
   });
@@ -237,11 +242,11 @@ describe('DOCS registry', () => {
   it('every other doc keeps its required headings in its en body (zh only when present)', () => {
     for (const id of DOC_IDS.filter((i) => i !== 'privacy' && i !== 'terms')) {
       const requiredTokens = REQUIRED_HEADINGS[id];
-      const enBody = docBody(id, 'en', LEGAL);
+      const enBody = docBody(id, 'en', LEGAL, DISCLOSED);
       for (const token of requiredTokens.en) expect(enBody).toContain(token);
 
       if (DOCS[id].source.zh !== null) {
-        const zhBody = docBody(id, 'zh', LEGAL);
+        const zhBody = docBody(id, 'zh', LEGAL, DISCLOSED);
         for (const token of requiredTokens.zh) expect(zhBody).toContain(token);
       } else {
         expect(requiredTokens.zh).toEqual([]);
@@ -252,8 +257,8 @@ describe('DOCS registry', () => {
 
 describe('docBody — token substitution', () => {
   it('substitutes {app} with the locale brand name', () => {
-    const en = docBody('privacy', 'en', LEGAL);
-    const zh = docBody('privacy', 'zh', LEGAL);
+    const en = docBody('privacy', 'en', LEGAL, DISCLOSED);
+    const zh = docBody('privacy', 'zh', LEGAL, DISCLOSED);
     expect(en).toContain(APP_NAME);
     expect(zh).toContain('谷地工坊');
     expect(en).not.toContain('{app}');
@@ -281,7 +286,7 @@ describe('docBody — token substitution', () => {
   it('does not author {effectiveDate}/{policyVersion} into the body (emitted programmatically instead)', () => {
     for (const id of ['privacy', 'terms'] as DocId[]) {
       for (const lang of ['en', 'zh'] as const) {
-        const body = docBody(id, lang, LEGAL);
+        const body = docBody(id, lang, LEGAL, DISCLOSED);
         expect(body, `${id}.${lang} must not carry the effectiveDate stamp in-body`).not.toContain('{effectiveDate}');
         expect(body, `${id}.${lang} must not carry the policyVersion stamp in-body`).not.toContain('{policyVersion}');
       }
@@ -300,12 +305,12 @@ describe('docBody — token substitution', () => {
     expect(zh).toContain(zhName);
     expect(zh).not.toContain('运营主体待确定');
 
-    const privacy = docBody('privacy', 'en', LEGAL);
+    const privacy = docBody('privacy', 'en', LEGAL, DISCLOSED);
     expect(privacy).not.toContain('{origin}');
   });
 
   it('resolves {providers} in privacy and {team} in about; no token stays deferred', () => {
-    const privacy = docBody('privacy', 'en', LEGAL);
+    const privacy = docBody('privacy', 'en', LEGAL, DISCLOSED);
     expect(privacy).not.toContain('{providers}');
     expect(privacy).not.toContain('{deployment-facts}');
 
@@ -327,7 +332,7 @@ describe('docBody — token substitution', () => {
   it('leaves no unresolved {...} tokens beyond the deferred allowlist', () => {
     for (const id of DOC_IDS) {
       for (const lang of ['en', 'zh'] as const) {
-        const body = docBody(id, lang, LEGAL);
+        const body = docBody(id, lang, LEGAL, DISCLOSED);
         const unresolved = unresolvedTokens(body).filter((t) => !DEFERRED_TOKENS.includes(t));
         expect(unresolved, `${id}/${lang} left unresolved tokens`).toEqual([]);
       }
@@ -338,7 +343,7 @@ describe('docBody — token substitution', () => {
     for (const id of DOC_IDS) {
       for (const lang of ['en', 'zh'] as const) {
         if (lang === 'zh' && DOCS[id].source.zh === null) continue;
-        expect(docBody(id, lang, LEGAL)).not.toContain('{deployment-facts}');
+        expect(docBody(id, lang, LEGAL, DISCLOSED)).not.toContain('{deployment-facts}');
       }
     }
   });
@@ -387,7 +392,7 @@ describe('zh slug localization (docNodes / localizeZhSlug)', () => {
 
   it('zh doc bodies render /zh/ hrefs for cross-doc slug links', () => {
     for (const id of ['about', 'terms', 'contact'] as DocId[]) {
-      const nodes = docNodes(id, 'zh', LEGAL, 'T');
+      const nodes = docNodes(id, 'zh', LEGAL, 'T', DISCLOSED);
       const hrefs = linkHrefs(nodes);
       const rootRelative = hrefs.filter((h) => h.startsWith('/') && !h.startsWith('/zh/'));
       for (const h of rootRelative) {
@@ -436,33 +441,33 @@ describe('privacy — required substance tokens', () => {
   ];
 
   it('carries every en substance token', () => {
-    const body = docBody('privacy', 'en', LEGAL);
+    const body = docBody('privacy', 'en', LEGAL, DISCLOSED);
     for (const token of PRIVACY_TOKENS_EN) {
       expect(body, `privacy.en missing "${token}"`).toContain(token);
     }
   });
 
   it('carries every zh substance token', () => {
-    const body = docBody('privacy', 'zh', LEGAL);
+    const body = docBody('privacy', 'zh', LEGAL, DISCLOSED);
     for (const token of PRIVACY_TOKENS_ZH) {
       expect(body, `privacy.zh missing "${token}"`).toContain(token);
     }
   });
 
   it('renders the AI-provider disclosure as a markdown list', () => {
-    const en = docBody('privacy', 'en', LEGAL);
-    for (const entry of agentProviderDisclosureList('en')) {
+    const en = docBody('privacy', 'en', LEGAL, DISCLOSED);
+    for (const entry of agentProviderDisclosureList(DISCLOSED.agent, 'en')) {
       expect(en, `privacy.en missing provider entry "${entry}"`).toContain(`- ${entry}`);
     }
-    for (const entry of illustrationProviderDisclosureList('en')) {
+    for (const entry of illustrationProviderDisclosureList(DISCLOSED.illustration, 'en')) {
       expect(en, `privacy.en missing illustration provider entry "${entry}"`).toContain(`- ${entry}`);
     }
-    expect(en).toContain(`offers ${agentProviderDisclosureList('en').length} connection options`);
-    expect(en).toContain(`offers ${illustrationProviderDisclosureList('en').length} connection options`);
+    expect(en).toContain(`offers ${agentProviderDisclosureList(DISCLOSED.agent, 'en').length} connection options`);
+    expect(en).toContain(`offers ${illustrationProviderDisclosureList(DISCLOSED.illustration, 'en').length} connection options`);
 
-    const zh = docBody('privacy', 'zh', LEGAL);
-    expect(zh).toContain(`提供 ${agentProviderDisclosureList('zh').length} 种连接选项`);
-    expect(zh).toContain(`提供 ${illustrationProviderDisclosureList('zh').length} 种连接选项`);
+    const zh = docBody('privacy', 'zh', LEGAL, DISCLOSED);
+    expect(zh).toContain(`提供 ${agentProviderDisclosureList(DISCLOSED.agent, 'zh').length} 种连接选项`);
+    expect(zh).toContain(`提供 ${illustrationProviderDisclosureList(DISCLOSED.illustration, 'zh').length} 种连接选项`);
   });
 });
 
@@ -486,12 +491,12 @@ describe('privacy — deployment-facts disclosure (§8)', () => {
   ];
 
   it('en carries every deployment fact', () => {
-    const body = docBody('privacy', 'en', LEGAL);
+    const body = docBody('privacy', 'en', LEGAL, DISCLOSED);
     for (const token of DEPLOY_TOKENS_EN) expect(body, `privacy.en missing "${token}"`).toContain(token);
   });
 
   it('zh carries every deployment fact', () => {
-    const body = docBody('privacy', 'zh', LEGAL);
+    const body = docBody('privacy', 'zh', LEGAL, DISCLOSED);
     for (const token of DEPLOY_TOKENS_ZH) expect(body, `privacy.zh missing "${token}"`).toContain(token);
   });
 });
@@ -666,7 +671,7 @@ describe('contact — required substance tokens', () => {
 // The disclosure is derived from the provider registry so every reachable provider is represented.
 describe('provider disclosure lists', () => {
   it('represents every provider id in src/agent/providers/defaults.ts', () => {
-    const list = agentProviderDisclosureList('en');
+    const list = agentProviderDisclosureList(DISCLOSED.agent, 'en');
     for (const id of PROVIDER_IDS) {
       if (id === 'custom') {
         expect(
@@ -683,25 +688,25 @@ describe('provider disclosure lists', () => {
   });
 
   it('has exactly one entry per selectable provider', () => {
-    expect(agentProviderDisclosureList('en')).toHaveLength(PROVIDER_IDS.length);
+    expect(agentProviderDisclosureList(DISCLOSED.agent, 'en')).toHaveLength(PROVIDER_IDS.length);
   });
 
   it('uses the same localized provider names as the interface', () => {
     for (const lang of ['en', 'zh'] as const) {
       const strings: Readonly<Record<string, string>> = lang === 'zh' ? zhStrings : enStrings;
-      const list = agentProviderDisclosureList(lang);
+      const list = agentProviderDisclosureList(DISCLOSED.agent, lang);
       const ids = PROVIDER_IDS.filter(id => id !== 'custom');
       expect(list.slice(0, -1)).toEqual(ids.map(id => providerName(id, key => strings[key] ?? key)));
     }
-    expect(agentProviderDisclosureList('zh')).toContain('豆包');
-    expect(agentProviderDisclosureList('zh')).toContain('月之暗面');
-    expect(agentProviderDisclosureList('zh')).not.toContain('Doubao');
-    expect(agentProviderDisclosureList('zh').slice(-1)[0]).not.toBe(agentProviderDisclosureList('en').slice(-1)[0]);
+    expect(agentProviderDisclosureList(DISCLOSED.agent, 'zh')).toContain('豆包');
+    expect(agentProviderDisclosureList(DISCLOSED.agent, 'zh')).toContain('月之暗面');
+    expect(agentProviderDisclosureList(DISCLOSED.agent, 'zh')).not.toContain('Doubao');
+    expect(agentProviderDisclosureList(DISCLOSED.agent, 'zh').slice(-1)[0]).not.toBe(agentProviderDisclosureList(DISCLOSED.agent, 'en').slice(-1)[0]);
   });
 
   it('derives the illustration list from its provider registry and locale labels', () => {
-    const en = illustrationProviderDisclosureList('en');
-    const zh = illustrationProviderDisclosureList('zh');
+    const en = illustrationProviderDisclosureList(DISCLOSED.illustration, 'en');
+    const zh = illustrationProviderDisclosureList(DISCLOSED.illustration, 'zh');
     expect(en).toHaveLength(STYLIZE_PROVIDERS.length);
     expect(zh).toHaveLength(STYLIZE_PROVIDERS.length);
     for (const [index, provider] of STYLIZE_PROVIDERS.entries()) {
@@ -752,7 +757,7 @@ describe('internal anchor links resolve to a real heading id (every doc x langua
       if (lang === 'zh' && DOCS[id].source.zh === null) continue;
 
       it(`${id}/${lang}: every #fragment href matches a rendered heading id`, () => {
-        const html = renderHtml(parseLegalMarkdown(docBody(id, lang, LEGAL)));
+        const html = renderHtml(parseLegalMarkdown(docBody(id, lang, LEGAL, DISCLOSED)));
         const hrefs = internalFragmentHrefs(html);
         const ids = headingIds(html);
         for (const href of hrefs) {
@@ -789,7 +794,7 @@ describe('link hygiene: no bare URL or bare email outside a link (every doc x la
   // (license-files.test.ts), and the third-party dependency table is generated by
   // scripts/license-audit-core.mts; the hand-written Fonts section below that table is still scanned.
   function scannableText(id: DocId, lang: 'en' | 'zh'): string {
-    const html = renderHtml(parseLegalMarkdown(docBody(id, lang, LEGAL)));
+    const html = renderHtml(parseLegalMarkdown(docBody(id, lang, LEGAL, DISCLOSED)));
     if (id === 'license') return '';
     if (id === 'third-party') return nonLinkText(html.replace(/<div class="tbl">[\s\S]*?<\/div>/, ''));
     return nonLinkText(html);

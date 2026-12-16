@@ -6,14 +6,14 @@
 import { describe, it, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { planetFixture } from '../../_support/planet';
-import { defaultStart, startsOffered } from '../../../editor/session/planet-switch';
+import { defaultStart, startsOffered } from '../../../editor/opening/planet-switch';
 import { getMapTemplate } from '../../../config/maps';
-import { createGridState } from '../../../core/model/template';
-import { paintTerrainCommand, placeObjectCommand } from '../../../core/model/command-build';
+import { createGridState } from '../../../core/model/planet/template';
+import { paintTerrainCommand, placeObjectCommand, trimTerrainCommand } from '../../../core/model/command-build';
 import { TerrainType, type GridState, type MacroCoord, type PlacedObject } from '../../../core/model/types';
 import { createDefaultRegistry } from '../../../rules';
 import { createExecutor } from '../../../state/executor';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import { candidateObject } from '../../../tools/objects';
 import { buildTransfer } from '../../../tools/generation/transfer';
 
@@ -45,6 +45,21 @@ function rampsOn(planetId: string, item: string): { state: GridState; ramps: Pla
 }
 
 describe('a carried build arrives as it stood', () => {
+  it('[PLAN-24] a cut hill arriving beside the planet\'s own terrain of its height keeps its outer cuts, the corners facing that terrain square', () => {
+    // The plaza of the planet left stands on bare ground; the one arrived at stands on a mountain one layer up.
+    const state = createGridState(planetFixture({ terrain: null }));
+    const target = planetFixture({ terrain: new Uint8Array(48 * 32).fill(1) });
+    const base = createGridState(target).cells.flatMap((row, y) => row.flatMap((cell, x) => (cell.terrain ? [{ x, y }] : [])));
+    const east = Math.max(...base.map((c) => c.x));
+    const hill = { x: east + 1, y: base.filter((c) => c.x === east)[5]!.y };
+    const executor = createExecutor(state, createDefaultRegistry());
+    expect(executor.execute(paintTerrainCommand([hill], TerrainType.Mountain, 1)).success).toBe(true);
+    expect(executor.execute(trimTerrainCommand(hill.x, hill.y, ['tri-SE', 'tri-SW', 'tri-NE', 'tri-NW'])).success).toBe(true);
+    const { dest, offset } = buildTransfer(state, target);
+    expect(offset).toEqual({ x: 0, y: 0 });
+    expect(dest.cells[hill.y]![hill.x]!.terrain).toEqual({ type: TerrainType.Mountain, elevation: 1, corners: ['square', 'tri-SW', 'square', 'tri-NW'] });
+  });
+
   for (const item of ['ramp-park-steps', 'ramp-plank']) {
     it(`[PLAN-24] keeps every ${item} against its cliff, turned as it was`, () => {
       const { state, ramps } = rampsOn('hexia', item);

@@ -6,10 +6,10 @@
  */
 import type { MotionId } from '../../../design/motion/registry';
 import { ScaleProvider } from '../../../design/scale';
-import { helpTargetAttr } from '../../../session/help-targets';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { useFrameLayout } from '../../frame-layout';
 import { SHELF_SCALE } from '../../units';
-import { useBarSurface } from '../bar-panel';
+import { useBarSurface } from '../upright/bar-panel';
 import { ExplorerKept, UnfoldingShelf } from '../explorer/UnfoldingShelf';
 import { BlueprintExplorer, explorerViewIn } from './BlueprintExplorer';
 import { BlueprintRow } from './BlueprintRow';

@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useT } from '../../i18n/context';
-import { RenderBoundary } from '../primitives/RenderBoundary';
-import { useLatch } from '../primitives/use-latch';
+import { RenderBoundary } from '../primitives/render/RenderBoundary';
+import { useLatch } from '../primitives/render/use-latch';
 import { ChunkNotice } from '../chrome/guards/FailureNotice';
 import { showToast } from '../../platform/channels/toast-bus';
 import { useEditorStore } from '../../state/store';
-import { arrivalLoss, subscribeArrival } from '../../editor/session/arrival';
+import { arrivalLoss, subscribeArrival } from '../../editor/opening/arrival';
 import { EditorWindows } from '../shell/windows/EditorWindows';
 import { LiteShareWindow } from './LiteShareWindow';
 import { LinkImport } from './LinkImport';

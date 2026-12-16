@@ -8,16 +8,16 @@
  * tool-driven and capped at REGION_CAP per axis — the agent subdivides rather than dumping whole maps.
  */
 import { TerrainType, type CatalogItem, type GridState, type MacroCoord, type PlacedObject } from '../../../core/model/types';
-import { joinsSameItem } from '../../../core/model/traits';
+import { joinsSameItem } from '../../../core/model/catalog/traits';
 import { FURNISHING_FRONTS } from '../../../config/catalog/furnishing';
 import { isBuildableZone, isOpenSeaZone, isRimZone, type CellZone } from '../../../core/game/zones';
 import { getCell } from '../../../core/model/grid-model';
 import { regionBounds } from '../../../core/grid/rect';
 import { terrainCellsUnder, wholeCellsInRegion } from '../../../core/grid/footprint';
-import { getCatalogItem } from '../../../state/catalog';
-import { doorOf, hasGate, objectElevation, objectRect } from '../../../state/object-geometry';
-import { getMapStats } from '../../../state/map-stats';
-import { isChunkLoadEnforced, roundLoad } from '../../../core/model/load';
+import { getCatalogItem } from '../../../state/catalog/catalog';
+import { doorOf, hasGate, objectElevation, objectRect } from '../../../state/objects/object-geometry';
+import { getMapStats } from '../../../state/map/map-stats';
+import { isChunkLoadEnforced, shownLoad } from '../../../core/model/load';
 import { chunkName, mapChunkOrigin } from '../../../core/grid/map-chunks';
 import { CHUNK_LOAD_LIMIT, CHUNK_SIZE, ELEVATION_MAX } from '../../../core/game/profile';
 import { BUILDABLE_ZONES, ZONE_ORDER, anchorTerm, landmarkName, zoneName } from './game-terms';
@@ -341,7 +341,7 @@ export function mapSummary(state: GridState): string {
   }).sort((a, b) => a.cy - b.cy || a.cx - b.cx);
   const near = occupied.filter(({ chunk }) => chunk.load >= NEAR_LIMIT_SHARE * CHUNK_LOAD_LIMIT);
   const loads = near.map(({ cx, cy, chunk }) =>
-    `${chunkName(cx, cy)} load=${chunk.load} remaining=${roundLoad(CHUNK_LOAD_LIMIT - chunk.load)}${chunk.unknownLoads > 0 ? ` unknown=${chunk.unknownLoads}` : ''}`);
+    `${chunkName(cx, cy)} load=${shownLoad(chunk.load)} remaining=${shownLoad(CHUNK_LOAD_LIMIT - chunk.load)}${chunk.unknownLoads > 0 ? ` unknown=${chunk.unknownLoads}` : ''}`);
   lines.push(`Regions are named as in the UI and the game: row letter from the top, column number from the left (B4 is row 2, column 4). Regions at ${NEAR_LIMIT_SHARE * 100}% of the limit or more: ${loads.join('; ') || 'none'}. Occupied regions below that share: ${occupied.length - near.length}. Empty regions have zero load.`);
   return lines.join('\n');
 }

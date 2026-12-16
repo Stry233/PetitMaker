@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { baseUrlFor, QUIRKS, type Quirks } from '../../../agent/providers/defaults';
+import { baseUrlFor, PROVIDER_IDS, QUIRKS, type Quirks } from '../../../agent/providers/defaults';
 import { detectProviderFromKey } from '../../../agent/providers/detect';
 import { readKeyShape } from '../../../agent/connection/key-grammar';
-import { agentProviderDisclosureList } from '../../../legal/providers-list';
-import type { ProviderMessage } from '../../../agent/core/loop/project-messages';
+import { agentProviderDisclosureList } from '../../../legal/provider-disclosure';
 import type { StreamEvent } from '../../../agent/core/types';
-import type { AdapterRequest } from '../../../agent/core/adapter';
+import type { AdapterRequest, ProviderMessage } from '../../../agent/core/adapter';
 
 const { createMock, ctorMock, listMock, responsesMock } = vi.hoisted(() => ({
   createMock: vi.fn(),
@@ -872,8 +871,8 @@ describe('providers/openai: the Perplexity Router entry', () => {
   });
 
   it('is disclosed by name in the privacy policy', () => {
-    expect(agentProviderDisclosureList('en')).toContain('Perplexity');
-    expect(agentProviderDisclosureList('zh')).toContain('Perplexity');
+    expect(agentProviderDisclosureList(PROVIDER_IDS, 'en')).toContain('Perplexity');
+    expect(agentProviderDisclosureList(PROVIDER_IDS, 'zh')).toContain('Perplexity');
   });
 
   it('names the provider from the key prefix, with no probe', () => {

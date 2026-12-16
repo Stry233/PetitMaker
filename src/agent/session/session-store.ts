@@ -2,10 +2,10 @@
 import { create, type StoreApi, type UseBoundStore } from 'zustand';
 import { createLog, eventsOf, subscribe, type SessionLog } from '../core/log';
 import { helperView, type HelperSource, type HelperView } from '../core/view/helper-view';
-import { isJobActive } from '../core/loop/job-reads';
-import { returnedSteers, returnSteers } from '../core/loop/steering';
+import { isJobActive } from '../core/loop/job/job-reads';
+import { returnedSteers, returnSteers } from '../core/loop/input/steering';
 import { deriveView, type PanelView, type ProjectionFacts } from '../core/view/project-view';
-import { jobOwnsMap } from '../core/view/view-types';
+import { jobOwnsMap } from '../core/phase/session-phase';
 import type { Part } from '../core/types';
 import { eraseRecords } from './erase-records';
 import {

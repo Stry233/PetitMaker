@@ -5,13 +5,13 @@
  * photographs them, so a figure is a dealt card's own build.
  */
 import { isBuildableZone } from '../../core/game/zones';
-import { templateAnchor } from '../../core/model/landmarks';
+import { templateAnchor } from '../../core/model/planet/landmarks';
 import { TerrainType, type GridState, type MacroCoord } from '../../core/model/types';
 import { KIND_ENGINE, RECIPE_RANGES, type StencilFillKind } from '../../tools/generation/facts';
 import type { StencilKind } from '../../tools/generation/kinds';
 import type { StencilBox, StencilSource } from '../../tools/generation/stencil';
 import { renderThumbnail } from '../../view/map2d/capture/thumbnail';
-import { kindCandidate } from '../editing/generate-batch';
+import { kindCandidate } from '../editing/generate/cards';
 import { SandboxWorld } from './demo-world';
 import { sceneNeighbourhood } from './neighbourhood';
 import { buildableBox, cellsBox, stencilPlanOn } from './stencil-shots';

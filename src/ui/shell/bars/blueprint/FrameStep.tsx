@@ -9,9 +9,9 @@ import { BLUEPRINT_MAX_SIDE, frameRefusal, type CaptureRefusal } from '../../../
 import { backOut } from '../../../../editor/back/back-out';
 import { useEditorStore } from '../../../../state/store';
 import { regionOf } from '../../../../state/editing/region';
-import { useMapDerived } from '../../../session/use-map-derived';
+import { useMapDerived } from '../../../session/readings/use-map-derived';
 import { useRunCommand } from '../../use-shell-commands';
-import { ScopeScreen } from '../generate/ScopeScreen';
+import { ScopeScreen } from '../region/ScopeScreen';
 
 const REFUSAL: Record<CaptureRefusal, I18nKey> = {
   'too-big': 'blueprint.frame_too_big',

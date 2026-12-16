@@ -26,9 +26,10 @@ export interface GuideTools {
   helper: string;
 }
 
-/** The approval a call needs: none, an ordinary write's (asked under strict oversight) or a wide
- *  call's (asked under checkpoint oversight too). */
-export type GateLevel = 'none' | 'write' | 'wide';
+/** The approval a call needs: none, an ordinary write's (asked under strict oversight), a wide
+ *  call's (asked under checkpoint oversight too) or, for a call nothing takes back, the user's own
+ *  answer under every oversight, which no approval of the rest of a job stands in for. */
+export type GateLevel = 'none' | 'write' | 'wide' | 'always';
 
 export interface ToolFacts {
   /** What the named tool may do to the map, or undefined for a name no tool has. */

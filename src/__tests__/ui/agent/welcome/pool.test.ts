@@ -7,10 +7,10 @@ import { NEIGHBORS } from '../../../../config/neighbors';
 import { ANCHOR_LANDMARK, LANDMARKS } from '../../../../core/game/profile';
 import { GRASS_ZONE, isSandZone } from '../../../../core/game/zones';
 import { LOCALES } from '../../../../core/model/locale';
-import { createGridState } from '../../../../core/model/template';
+import { createGridState } from '../../../../core/model/planet/template';
 import type { GridState } from '../../../../core/model/types';
 import { localizedName, translateFor } from '../../../../i18n/context';
-import { getCatalogItem } from '../../../../state/catalog';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { kindPicture, taskPicture, warmPictures } from '../../../../ui/agent/welcome/task-pictures';
 import { TASK_POOL, offeredOn, taskNames } from '../../../../ui/agent/welcome/tasks';
 

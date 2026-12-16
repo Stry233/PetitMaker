@@ -8,7 +8,7 @@ import type { MacroCoord, PlacedObject } from '../../../core/model/types';
 import type { MapWriter } from './types';
 import { getCell } from '../../../core/model/grid-model';
 import { isBuildableZone } from '../../../core/game/zones';
-import { objectOccupancyMask, objectRect } from '../../../state/object-geometry';
+import { objectOccupancyMask, objectRect } from '../../../state/objects/object-geometry';
 import { EMPTY_CORNERS } from '../../../core/model/corners';
 import { footprintCells } from '../../../core/grid/footprint';
 import { makeScope } from './scope';

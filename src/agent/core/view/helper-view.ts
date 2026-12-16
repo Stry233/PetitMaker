@@ -3,7 +3,7 @@
  * projection of that log (`deriveView`) with the helper's standing read off it: while it works, from
  * the log its executor publishes; once it has finished, from the record its result keeps.
  */
-import { turnCount } from '../loop/governor';
+import { turnCount } from '../loop/job/governor';
 import type { SessionLog } from '../log';
 import { deriveView } from './project-view';
 import type { ErrorClass, HelperIdentity, HelperRecord, Part, SessionEvent } from '../types';

@@ -21,7 +21,7 @@ import { bumpObjectsVersion } from '../../../../core/model/grid-model';
 import { useEditorStore } from '../../../../state/store';
 import { CommandExecutor } from '../../../../core/commands/command-executor';
 import { createDefaultRegistry } from '../../../../rules/index';
-import { ToolManager } from '../../../../tools/pointer/runtime/tool-manager';
+import { ToolManager } from '../../../../tools/pointer/manager/tool-manager';
 import { makeStubView, headlessViewVerbs } from '../../../_support/tool-manager';
 import { makeState } from '../../../_support/map-state';
 import { setStoreState, armedEditMode } from '../../../_support/store';
@@ -30,7 +30,7 @@ import { armedItemOf } from '../../../../state/editing/edit-mode';
 import { editorToolWiring } from '../../../../editor/session/tool-wiring';
 import { carryItem, watchCappedArming } from '../../../../editor/editing/object-shelf';
 import { RUN } from '../../../../editor/commands/commands';
-import { __setCatalogItem } from '../../../../state/catalog';
+import { __setCatalogItem } from '../../../../state/catalog/catalog';
 import { ItemCategory } from '../../../../config/catalog/categories';
 
 const CARRIED = 'tree-apple';
@@ -52,7 +52,7 @@ const POINTER = 7;
 function makeView() {
   const overlay = {
     showGhost: vi.fn(), showGhostSpans: vi.fn(), clearGhost: vi.fn(),
-    showSelection: vi.fn(), clearSelection: vi.fn(),
+    setSelectionMarks: vi.fn(),
     showHover: vi.fn(), clearHover: vi.fn(), flashCommit: vi.fn(),
     showBuildableRegion: vi.fn(), clearBuildableRegion: vi.fn(),
     showBand: vi.fn(), clearBand: vi.fn(), showPlacementGhost: vi.fn(), showObjectMove: vi.fn(),

@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createKeyReading, type ListModels, type SetupEntry } from '../../../agent/panel';
 import { useAgentConnection } from '../../../agent/boot';
-import { useEndpointDraft } from '../hooks/use-endpoint-draft';
+import { useEndpointDraft } from './use-endpoint-draft';
 
 export function useKeyReading({ entry, pasted, listModels, onManage, onLeave, focusKey, pictured }: {
   entry: SetupEntry;

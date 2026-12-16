@@ -10,7 +10,7 @@ vi.mock('../../../../assets/moderation/lexicon-index.json', () => {
   return { default: { version: 1, logTotal: Math.log(1000), groups: {} } };
 });
 
-const { lexiconLoaded, loadLexicon } = await import('../../../../pipelines/moderation/text/segmenter');
+const { lexiconLoaded, loadLexicon } = await import('../../../../pipelines/moderation/text/match/segmenter');
 
 it('loads the lexicon on the next try after a load that failed', async () => {
   const outcome = (): Promise<string> => loadLexicon().then(() => 'loaded', () => 'failed');

@@ -9,7 +9,7 @@ import {
 } from '../../../../core/domain/edge-cut/road-cut-states';
 import { validateCut } from '../../../../core/domain/edge-cut/cut-validator';
 import { reconcileCuts } from '../../../../core/domain/edge-cut/cut-reconcile';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 import { bumpObjectsVersion } from '../../../../core/model/grid-model';
 import type { Corners, GridState, PlacedObject } from '../../../../core/model/types';
 import { copyCorners } from '../../../../core/model/corners';

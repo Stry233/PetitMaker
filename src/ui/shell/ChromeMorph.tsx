@@ -15,7 +15,7 @@ import type { MotionId } from '../design/motion/registry';
 import { useUiPreview } from '../design/preview';
 import { useViewportSize } from '../design/scale';
 import { measureMorph, playMorph, stopMorph, watchShownBoxes, type MorphFirst } from '../primitives/morph';
-import { MorphOnChange } from '../primitives/MorphOnChange';
+import { MorphOnChange } from '../primitives/motion/MorphOnChange';
 
 /** How long a flip waits, held where it stood, for the window to turn to its shape: a device reports
  *  its turn before the window takes the new size. */

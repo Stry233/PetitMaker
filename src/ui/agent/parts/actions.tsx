@@ -1,6 +1,6 @@
 import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import { INSET, PLATE } from '../../design/tokens';
-import { ActionButton, type ActionButtonProps } from '../../primitives/ActionButton';
+import { ActionButton, type ActionButtonProps } from '../../primitives/controls/ActionButton';
 
 /** A row of actions on one line; an action too wide for it takes a line of its own, whole. */
 export const ACTION_ROW: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 8 };

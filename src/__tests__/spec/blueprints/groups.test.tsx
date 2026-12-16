@@ -5,23 +5,23 @@ import { afterEach, expect, vi } from 'vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
 import { spec } from '../../_support/spec';
-import { __resetTextVerdicts, textApproved } from '../../../state/text-verdicts';
+import { __resetTextVerdicts, textApproved } from '../../../state/text-check/text-verdicts';
 import { __resetTriedGroupText, reviewGroupText } from '../../../editor/review/background';
-import { reviewText } from '../../../pipelines/moderation/text/reviewer';
+import { reviewText } from '../../../pipelines/moderation/text/run/reviewer';
 import { deserialize } from '../../_support/save-file';
 import { SHARE_META } from '../../_support/share-identity';
 import { I18nProvider } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
-import { selectedObjectIds, type BlockRef } from '../../../state/selection';
+import { selectedObjectIds, type BlockRef } from '../../../state/selection/selection';
 import { armBlueprint, moveSelectedGroup, originFor, placeArmedAt, saveBlueprint, selectedGroupDrag } from '../../../editor/editing/blueprint';
 import { deleteSelection, rotateSelection } from '../../../editor/editing/group-edit';
 import { pressSelectionDelete } from '../../../editor/editing/object-menu';
 import { RUN } from '../../../editor/commands/commands';
-import { SelectionMarks } from '../../../ui/chrome/floating/SelectionMarks';
+import { SelectionMarks } from '../../../ui/chrome/on-map/selection/SelectionMarks';
 import { setActiveView } from '../../../view/active-view';
 import type { ActiveView } from '../../../tools/pointer/runtime';
 import { groupHoverFrame, hoveredGroup, selectionHoverBox } from '../../../view/interaction/selection-hover';
-import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
+import { SelectionCard } from '../../../ui/chrome/on-map/selection/SelectionCard';
 import { pressFactsAt } from '../../../view/interaction/pointer/press-facts';
 import { resolvePress, type PressPlan } from '../../../view/interaction/press/press-plan';
 import { ObjectDragSession } from '../../../tools/pointer/objects';
@@ -36,10 +36,10 @@ import type { BlueprintRecord } from '../../../io/blueprint';
 import { TerrainType } from '../_world';
 import { blueprintEditor, open, ROAD, roads, scene, shift, type Scene } from './_blueprints';
 import { groupOf } from '../../../core/model/placed-group';
-import { groupRefs } from '../../../state/placed-groups';
+import { groupRefs } from '../../../state/selection/placed-groups';
 
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async () => ({ allowed: true })),
 }));
 
@@ -81,7 +81,6 @@ function click(on: On): void {
     if (intent.kind === 'select') store.setSelection([intent.block]);
     if (intent.kind === 'select-group') store.setSelection([...intent.blocks]);
     if (intent.kind === 'collapse-select') store.setSelection([{ kind: 'object', id: intent.id }]);
-    if (intent.kind === 'select-on-release' && intent.select.kind === 'select') store.setSelection([intent.select.block]);
   }
 }
 

@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { append, createLog } from '../../../agent/core/log';
-import { SUBAGENT_MAX_TURNS } from '../../../agent/core/loop/governor';
+import { SUBAGENT_MAX_TURNS } from '../../../agent/core/loop/job/governor';
 import type { HelperSource } from '../../../agent/core/view/helper-view';
 import { deriveView } from '../../../agent/core/view/project-view';
-import { returnSteers } from '../../../agent/core/loop/steering';
+import { returnSteers } from '../../../agent/core/loop/input/steering';
 import type { SessionEventInput } from '../../../agent/core/types';
 import { helperViews, jobRunningIn, panelView, useAgentSession } from '../../../agent/session/session-store';
 import { PREFS } from '../../../platform/storage/prefs';

@@ -11,7 +11,7 @@ import {
   TOP_RIGHT, TOP_RIGHT_H, TOP_RIGHT_TOP, KIT_BUTTONS_UNSTEPPED, cornerWidth, modeRowRight, railCell, railStack, viewKitCell,
   type FrameArt, type RailCell,
 } from './frame';
-import { CHARACTER_SEAT, PANEL_LEFT, PANEL_TOP, TOUCH_FRAME_REACH, modeRowSpan, uprightTopRow } from './panel-frame';
+import { CHARACTER_SEAT, PANEL_LEFT, PANEL_TOP, TOUCH_FRAME_REACH, modeRowSpan, uprightTopRow } from './dock/panel-frame';
 import { EDGE, EDGE_LEFT, EDGE_RIGHT, EDGE_TOP, LABEL_BOX_DEPTH, MODE, PLATE_BAND, RAIL, RAIL_FLOOR, SHELF_HEADING_HEIGHT, SHELF_TABS, UPRIGHT_MODE_GAP, UPRIGHT_SPACE, UPRIGHT_TOUCH_EDGE } from './units';
 
 /** A group of `n` round buttons broken into `files` files, in css px of depth. */
@@ -137,14 +137,14 @@ export interface FrameLayout {
    *  stands on the map). */
   modeRow: { left: number; top: number; gap: number; placement: 'top' | 'bottom'; band: number;
     /** On a wide window too narrow for the whole row beside the corner actions, the modes fold into one
-     *  stack at the row's start (`controls/ModeRow.tsx:ModeTiles`); `open`, it stands unfolded. */
+     *  stack at the row's start (`controls/modes/ModeRow.tsx:ModeTiles`); `open`, it stands unfolded. */
     folded?: true; open?: true;
     /** Upright, where the margins leave less than the whole row needs: the tiles keep their size, abut and
-     *  scroll sideways in a box this wide (`controls/ModeRow.tsx`). */
+     *  scroll sideways in a box this wide (`controls/modes/ModeRow.tsx`). */
     scroll?: { width: number } };
-  /** The character's folded seat box, top-left corner (`panel-frame.ts:CHARACTER_SEAT`). */
+  /** The character's folded seat box, top-left corner (`dock/panel-frame.ts:CHARACTER_SEAT`). */
   character: { left: number; top: number };
-  /** The free assistant panel's top-left corner, before it slides up for room (`panel-frame.ts:panelTop`). */
+  /** The free assistant panel's top-left corner, before it slides up for room (`dock/panel-frame.ts:panelTop`). */
   panel: { left: number; top: number };
   /** The bottom band the shelves stand on: its bottom edge and visible height above the window's foot,
    *  and `tabsTop`, how far above the foot the shelves' row of names stands (the top of the shelf body).
@@ -172,6 +172,19 @@ export interface FrameLayout {
   plateMaxWidth: number;
   compact: boolean;
   rail: RailPlan;
+}
+
+/**
+ * Where the walking views' touch stick stands: the right-hand column mirrored across the frame. It
+ * is as far from the left edge as the column is from the right. Where the view kit hangs from the
+ * floor (the wide arrangement) its base ends on the line the kit's lowest row ends on; where the
+ * column hangs from the top (the upright one) nothing stands at the foot, and it is as far from the
+ * foot as from the side. `bottom` is from the frame's foot.
+ */
+export function stickPlace(layout: FrameLayout): { left: number; bottom: number } {
+  const { rail, edgeRight } = layout;
+  const kitFoot = layout.height - rail.kitTop - foldedHeight(rail.kitButtons, rail.kitFiles);
+  return { left: edgeRight, bottom: layout.shape === 'portrait' ? edgeRight : kitFoot };
 }
 
 /** The landscape mode row, and what a surface drawn outside a frame (a Help picture) stands on. */
@@ -336,7 +349,7 @@ export function planFrame(
   const modeBottom = PANEL_TOP;
   // A top row too narrow for the whole mode row beside the corner actions folds the modes into one
   // stack at the row's start, so the corner keeps its place; unfolded, the row passes over the corner,
-  // which steps away until it folds again (`controls/CornerActions.tsx`).
+  // which steps away until it folds again (`controls/corner/CornerActions.tsx`).
   const count = opts.modes ?? MODES.length;
   const folded = width - edgeRight - corner < modeRowRight(count) + RAIL.groupMin;
   const open = folded && !!opts.rowOpen;

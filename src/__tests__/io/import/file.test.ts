@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { prepareOwnImageReceipt } from '../../../io/export/own-image-receipts';
-import { captureImageAttribution } from '../../../io/save/image-attribution';
+import { prepareOwnImageReceipt } from '../../../io/storage/own-image-receipts';
+import { captureImageAttribution } from '../../../io/save/sections/image-attribution';
 // Routing + outcome-shape coverage for the shared file-import routine (ImportModal's
 // picker/drop-zone and the window-level drag-drop overlay both call this; see
 // src/io/import/file.ts). Drives the JSON path with a real serialize()/deserialize() round
@@ -9,7 +9,7 @@ import { captureImageAttribution } from '../../../io/save/image-attribution';
 // __tests__/ui/chrome/modals/import/import-modal.test.tsx.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { importFile, inspectImportFile, type ImportFileDeps } from '../../../io/import/file';
-import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
+import { MAX_IMPORT_BYTES } from '../../../io/save/admission/limits';
 import { serialize } from '../../../io/save/json-codec';
 import { CURRENT_VERSION } from '../../../io/save/format';
 import { PLANET_FILE_FORMAT } from '../../../io/save/planet-codec';

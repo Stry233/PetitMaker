@@ -9,7 +9,7 @@ import { getCell } from '../../../core/model/grid-model';
 import { cellKey, parseCellKey } from '../../../core/grid/rect';
 import { SQUARE_CORNERS, isSquareCorners } from '../../../core/model/corners';
 import { reconcileCuts } from '../../../core/domain/edge-cut/cut-reconcile';
-import { roadLookup } from '../../../state/object-index';
+import { roadLookup } from '../../../state/objects/object-index';
 import { applyAutoEdgeCut } from '../../trim/auto-edge-cut';
 import type { ToolContext } from '../runtime/types';
 import { paintTrimMode } from './trim-mode';

@@ -6,18 +6,18 @@
 import { paintTerrainCommand, placeObjectCommand } from '../core/model/command-build';
 import { bumpCellsVersion, bumpObjectsVersion, CLEARING_ELEVATION, createDefaultTerrainCell } from '../core/model/grid-model';
 import { structuralTop } from '../core/domain/terrain/terrain-surface';
-import { isLaidLandmark } from '../core/model/landmarks';
-import type { RuleDispatcher } from '../core/model/rule-dispatcher';
-import { isCoating } from '../core/model/traits';
-import { holdsBase, holdsPlanetTerrain } from '../core/model/template';
+import { isLaidLandmark } from '../core/model/planet/landmarks';
+import type { RuleDispatcher } from '../core/commands/rule-dispatcher';
+import { isCoating } from '../core/model/catalog/traits';
+import { holdsBase, holdsPlanetTerrain } from '../core/model/planet/template';
 import { TerrainType, type GridState, type MacroCoord, type ValidationError } from '../core/model/types';
 import { cellKey, rectsOverlap, type Rect } from '../core/grid/rect';
 import { GRIDS } from '../core/game/profile';
-import { traitPlacementRule } from './placement';
-import { getCatalogItem } from '../state/catalog';
-import { objectRect } from '../state/object-geometry';
-import { entriesCovering, getObjectIndex } from '../state/object-index';
-import { viewWithout } from '../state/view-without';
+import { traitPlacementRule } from './placement/placement';
+import { getCatalogItem } from '../state/catalog/catalog';
+import { objectRect } from '../state/objects/object-geometry';
+import { entriesCovering, getObjectIndex } from '../state/objects/object-index';
+import { viewWithout } from '../state/objects/view-without';
 
 /** The map rects of the cells `v` names as evidence, on the grid it names them on. */
 export function evidenceBoxes(v: ValidationError): Rect[] {

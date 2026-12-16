@@ -2,7 +2,8 @@
  *  joins the library in the folder its file names for it, a blueprint the file files under no folder or
  *  someone's My Blueprints in its author's (an older file's in the folder open), with pictures drawn
  *  afresh, and the folder they landed in opens once the page shows it. */
-import { BLUEPRINT_NAME_MAX, blueprintThumbs, builtInFolderId, decodeBlueprints, framingOn, MY_FOLDER, type BlueprintRecord } from '../../../io/blueprint';
+import { BLUEPRINT_NAME_MAX, builtInFolderId, decodeBlueprints, MY_FOLDER, type BlueprintRecord } from '../../../io/blueprint';
+import { blueprintThumbs, framingOn } from '../../../io/export/run/blueprint-thumbs';
 import { clampText } from '../../../core/base/text';
 import type { ReceivedBlueprints } from '../../../io/import/file';
 import type { I18nKey } from '../../../i18n/keys';

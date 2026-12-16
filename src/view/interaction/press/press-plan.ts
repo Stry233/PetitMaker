@@ -12,7 +12,7 @@
  * then the tool. Each step returns, so an earlier one always wins.
  */
 import { type MacroCoord } from '../../../core/model/types';
-import { type BlockRef } from '../../../state/selection';
+import { type BlockRef } from '../../../state/selection/selection';
 import type { InputMode } from '../../../platform/device/input-mode';
 import { PRIMARY_BUTTON } from './pointer-buttons';
 
@@ -41,8 +41,6 @@ export type PressIntent =
   | { kind: 'move-selection'; anchorId: string }
   /** The drag moves the placed blueprint the selection is, whole. */
   | { kind: 'move-placement' }
-  /** A tap runs `select` on its release, so a drag from the same press still finds the selection it started on. */
-  | { kind: 'select-on-release'; select: PressIntent }
   /** The drag carries a copy of the selection, leaving the originals (EDIT-60). */
   | { kind: 'copy-selection'; anchorId: string }
   /** The drag carries a copy of the placed blueprint the selection is, whole, leaving it (EDIT-60). */
@@ -53,7 +51,11 @@ export type PressIntent =
   /** The finger carries the armed item's preview over the map; nothing is placed while it moves. */
   | { kind: 'preview-placement' }
   /** One zoom step in, around the press. */
-  | { kind: 'zoom-in' };
+  | { kind: 'zoom-in' }
+  /** The press takes the pointer, so the mouse looks round a walking view with no button held. */
+  | { kind: 'take-pointer' }
+  /** The finger aims a teleport of a walking view at the ground under it, until it lifts. */
+  | { kind: 'aim-teleport' };
 
 /** What the press landed on. `draggable` is `isDraggableObject`, resolved by the caller because it
  *  reads the catalog, which this floor may not. */
@@ -85,7 +87,7 @@ export interface PressFacts {
    *  selection names a terrain cell. */
   terrain: MacroCoord;
   /** The placement cell a press picks where it hits no object and `terrain` is open ground
-   *  (`selection-hover.ts:PointerTarget.pick`); null elsewhere. */
+   *  (`pointer-target.ts:PointerTarget.pick`); null elsewhere. */
   pick: MacroCoord | null;
   hit: PressHit | null;
   /** The active tool's own `canActAt` answer for this cell. */
@@ -118,9 +120,13 @@ export interface PressFacts {
   /** The active tool's `strokes` answer: the armed item paints a stroke, so a press acts at once and
    *  its drag is the stroke, never a preview or a selection. */
   armedStrokes: boolean;
-  /** The views draw a stand-in, not the map the press would act on (`state/map-stand-in.ts`): a
-   *  press only moves the camera. */
+  /** The map is only looked at (`state/display/scene-view.ts:mapLookOnly`): the views draw a stand-in, not
+   *  the map the press would act on, or a walking view of the 3D map is on. A press only moves the camera. */
   lookOnly: boolean;
+  /** A walking view of the 3D map is on (`state/display/scene-view.ts:walksMap`), where a held finger aims a teleport. */
+  walks: boolean;
+  /** A mouse's press here takes the pointer (`pointer/walk-pointer.ts`). */
+  takesPointer: boolean;
 }
 
 export interface PressPlan {
@@ -232,10 +238,6 @@ function resolveSelectionPress(f: PressFacts, dragMode: boolean): PressPlan {
     } else {
       down.push({ kind: 'select', block });
     }
-  } else if (!ctrl && f.inPlacement) {
-    // Inside a placement just laid the drag carries it whole; a click still selects what it lands on.
-    onTap.push({ kind: 'select-on-release', select: selectFor(f) });
-    onDrag.push({ kind: 'move-placement' });
   } else if (!ctrl) {
     const sel = lone(f.selection);
     if (!f.pick && sel && sel.kind === 'terrain' && sel.x === f.terrain.x && sel.y === f.terrain.y) {
@@ -380,10 +382,13 @@ export function resolvePress(f: PressFacts): PressPlan {
     return plan({ down: [paint], onDrag: [paint] });
   }
   if (f.lookOnly) {
-    // A finger's press still waits, so a second finger pinches and a double tap zooms as on open ground.
-    return f.inputMode === 'touch'
-      ? { down: [], onTap: [], onDrag: leftDragPan(true), onHold: [], onDoubleTap: [{ kind: 'zoom-in' }], pending: true }
-      : plan({ onDrag: leftDragPan(true) });
+    // A finger's press still waits, so a second finger pinches and a double tap zooms as on open
+    // ground; held still in a walking view, it aims a teleport.
+    if (f.inputMode === 'touch') {
+      return { down: [], onTap: [], onDrag: leftDragPan(true), onHold: f.walks ? [{ kind: 'aim-teleport' }] : [], onDoubleTap: [{ kind: 'zoom-in' }], pending: true };
+    }
+    // In a walking view a mouse's press takes the pointer and its travel looks round from then on.
+    return f.takesPointer ? plan({ down: [{ kind: 'take-pointer' }] }) : plan({ onDrag: leftDragPan(true) });
   }
   if (touchPressWaits(f)) return resolvePendingPress(f);
 

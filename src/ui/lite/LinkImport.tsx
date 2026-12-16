@@ -1,14 +1,14 @@
 /**
  * The confirmation for a map the page was opened with through a link
- * (`editor/export/host-deliveries.ts:HOST_MAP_LINK`), which `editor/session/link-import.ts` reads and installs.
+ * (`editor/export/host-deliveries.ts:HOST_MAP_LINK`), which `editor/opening/link-import.ts` reads and installs.
  */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useEditorStore } from '../../state/store';
 import { useT } from '../../i18n/context';
 import { autosaveWorthy } from '../../io/storage/facts';
-import { createLinkImport } from '../../editor/session/link-import';
-import { ModalShell } from '../primitives/ModalShell';
-import { windowColumn, windowFrame } from '../primitives/Window';
+import { createLinkImport } from '../../editor/opening/link-import';
+import { ModalShell } from '../primitives/window/ModalShell';
+import { windowColumn, windowFrame } from '../primitives/window/Window';
 import { ImportConfirm } from '../chrome/modals/import/ImportConfirm';
 import { IMPORT_CARD_WIDTH } from '../chrome/modals/import/ImportDropZone';
 import { HOST_MAP_LINK } from '../../editor/export/host-deliveries';

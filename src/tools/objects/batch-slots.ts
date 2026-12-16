@@ -9,7 +9,7 @@ import type { CatalogItem, MacroCoord, Rotation } from '../../core/model/types';
 import { getRotatedSize } from '../../core/grid/footprint';
 import { cellKey } from '../../core/grid/rect';
 import { tracePath, type CellLink } from '../../core/grid/shapes';
-import { placementGrab } from '../../state/object-geometry';
+import { placementGrab } from '../../state/objects/object-geometry';
 
 /** One spot of a stroke: the item it holds, its top-left anchor and its turn. */
 export interface BatchSlot {

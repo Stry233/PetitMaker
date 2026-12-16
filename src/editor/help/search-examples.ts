@@ -6,7 +6,7 @@
  */
 import { SEARCH_EXAMPLE_IDS } from '../../config/help-examples';
 import { localizedName } from '../../i18n/context';
-import { getCatalogItem } from '../../state/catalog';
+import { getCatalogItem } from '../../state/catalog/catalog';
 import type { CatalogEntry } from '../../config/catalog/catalog-entry';
 import type { Locale } from '../../core/model/locale';
 import { graphemes } from '../../core/base/text';

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useT } from '../../../i18n/context';
 import { cursors } from '../../design/styles';
 import { INK, INSET, MUTED } from '../../design/tokens';
-import { ActionButton } from '../../primitives/ActionButton';
+import { ActionButton } from '../../primitives/controls/ActionButton';
 import { Glyph } from '../glyphs/Glyph';
 import { CELL_RADIUS } from '../panel-skin';
 import { text } from '../parts/text';

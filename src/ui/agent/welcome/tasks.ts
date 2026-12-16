@@ -1,13 +1,13 @@
 /* The recommended tasks both welcomes draw their rows from. */
 import { NEIGHBORS } from '../../../config/neighbors';
 import { groundZone, isSandZone } from '../../../core/game/zones';
-import { hasLandmark, templateLandmark } from '../../../core/model/landmarks';
+import { hasLandmark, templateLandmark } from '../../../core/model/planet/landmarks';
 import type { Locale } from '../../../core/model/locale';
 import type { GridState } from '../../../core/model/types';
 import { localizedName } from '../../../i18n/context';
 import type { I18nKey } from '../../../i18n/keys';
 import type { SubtitleKey } from '../derive/subtitles';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import type { TaskId } from './task-pictures';
 
 /** The station's item, which is also its object on every map that has one. */

@@ -66,7 +66,7 @@ describe('optional arguments sent empty', () => {
     expect(checkToolArgs('undo', { steps: 2 })).toEqual({ input: { steps: 2 } });
     expect(refusal('undo', { steps: -1 })).not.toBe('accepted');
     expect(refusal('set_annotation', { kind: 'bogus' })).not.toBe('accepted');
-    expect(refusal('delegate_task', { x1: null, y1: 1, x2: 9, y2: 9, goal: 'a grove' })).toMatch(/x1 is required/);
+    expect(refusal('delegate_task', { label: 'grove', x1: null, y1: 1, x2: 9, y2: 9, goal: 'a grove' })).toMatch(/x1 is required/);
     expect(refusal('remove_annotation', { id: '' })).toBe('accepted');
     expect(checkToolArgs('remove_annotation', { id: '' })).toEqual({ input: { id: '' } });
   });

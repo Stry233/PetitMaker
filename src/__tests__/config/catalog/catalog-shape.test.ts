@@ -5,13 +5,13 @@
  * would otherwise read as absent), and every trait it declares is one placement validates.
  */
 import { describe, it, expect } from 'vitest';
-import { getKnownItems } from '../../../state/catalog';
+import { getKnownItems } from '../../../state/catalog/catalog';
 import { CATEGORY_BY_ID } from '../../../config/catalog/categories';
-import { traitPlacementRule } from '../../../rules/placement';
+import { traitPlacementRule } from '../../../rules/placement/placement';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { makeState } from '../../_support/map-state';
 import type { PlacementTrait, StandingSurface } from '../../../core/model/types';
-import { hasTrait } from '../../../core/model/traits';
+import { hasTrait } from '../../../core/model/catalog/traits';
 import type { CatalogEntry } from '../../../config/catalog/catalog-entry';
 import { SHOP_CURRENCIES } from '../../../config/catalog/shop-currencies';
 import { LOCALES } from '../../../core/model/locale';
@@ -21,11 +21,11 @@ import { LOCALES } from '../../../core/model/locale';
 const TRAIT_FIELDS: Record<PlacementTrait['type'], readonly string[]> = {
   flat: [], coatingSupport: [], plantable: [], growsOnPlantable: [], terrainBase: [],
   halfStep: [], footprintTurn: [], joinsSameItem: ['sidesOnly:boolean?'],
-  joinsAtEnds: ['item:string'],
+  joinsAtEnds: ['item:string'], crop: ['lays:string'], farmland: [],
   waterSpan: ['min', 'max'],
   heightDrop: ['layers'],
   surfaceCoating: ['layer?'],
-  exclusionRadius: ['radius'],
+  exclusionRadius: ['radius', 'from:object?'],
   groundZones: ['onGrass:boolean', 'onSand:boolean', 'acrossBoundary:boolean'],
   surfaces: ['on:object'],
   tableTop: ['height'],

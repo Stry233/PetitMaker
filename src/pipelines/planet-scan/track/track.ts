@@ -1,7 +1,7 @@
-import { EDGE_CLOSURE, EDGE_CONSECUTIVE, EDGE_GATED, EdgeList, SOURCE_ASSUMED, SOURCE_RECOVERED, SOURCE_VERIFIED } from './path-solve';
+import { EDGE_CLOSURE, EDGE_CONSECUTIVE, EDGE_GATED, EdgeList, SOURCE_ASSUMED, SOURCE_RECOVERED, SOURCE_VERIFIED } from './edge-list';
 import { type HighPassScratch, PhaseCorrelator, highPass, highPassScratch, overlapNcc } from './phase-correlate';
-import { SCAN_PROFILE } from '../profile';
-import type { GreyImage, ShiftEstimate } from '../types';
+import { SCAN_PROFILE } from '../model/profile';
+import type { GreyImage, ShiftEstimate } from '../model/types';
 
 // Camera tracking over distinct frames. Each frame's tile is high-passed and matched against the
 // previous frame (consecutive edges), and kept as signed bytes so that revisits can be matched

@@ -1,4 +1,4 @@
-import type { AnnotationsState, MapAnnotation, NoteTag } from '../../../core/model/annotations';
+import type { AnnotationsState, MapAnnotation, NoteTag } from '../../../core/model/annotation/annotations';
 import type { GridState } from '../../../core/model/types';
 import { tagLabel } from '../../../i18n/terms/annotation-tags';
 import { useEditorStore } from '../../../state/store';

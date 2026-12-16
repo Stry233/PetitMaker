@@ -4,7 +4,8 @@
  */
 import type { CellBox, CellPicture } from '../../../agent/panel';
 import type { Rect } from '../../../core/grid/rect';
-import { focusFrame, type CellFrame } from '../../../view/map2d/capture/thumbnail';
+import { focusFrame } from '../../../view/map2d/capture/thumbnail';
+import type { CellFrame } from '../../../core/grid/capture-frame';
 import type { MarkDress } from '../glyphs/HelperMark';
 
 /** Width over height of every picture of a place: tall enough that a place of a few cells fills

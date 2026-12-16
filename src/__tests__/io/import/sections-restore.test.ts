@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { applyOptionalSections } from '../../../io/import/sections-restore';
-import { encodeHistory } from '../../../io/save/history-codec';
+import { encodeHistory } from '../../../io/save/sections/history-codec';
 import { makeState, makeExecutor } from '../../_support/map-state';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import { defaultConfig } from '../../../tools/generation/recipe';

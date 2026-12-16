@@ -7,7 +7,7 @@
  */
 import { describe, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, act, screen as page, fireEvent } from '@testing-library/react';
-import { SelectionCard } from '../../../ui/chrome/floating/SelectionCard';
+import { SelectionCard } from '../../../ui/chrome/on-map/selection/SelectionCard';
 import { I18nProvider } from '../../../i18n/context';
 import { useRef } from 'react';
 import { spec } from '../../_support/spec';
@@ -16,7 +16,8 @@ import { placeItem, plateau } from './_editing';
 import { usePointerInteraction } from '../../../view/interaction/use-pointer-interaction';
 import { registerToolManager, setActiveView } from '../../../view/active-view';
 import { __resetCursorController } from '../../../view/interaction/cursor-controller';
-import { ToolManager, type ActiveView, type ToolOverlay } from '../../../tools/pointer/runtime';
+import type { ActiveView, ToolOverlay } from '../../../tools/pointer/runtime';
+import { ToolManager } from '../../../tools/pointer/manager';
 import { editorToolWiring } from '../../../editor/session/tool-wiring';
 import { COMMAND_BY_ID, type CommandContext } from '../../../editor/commands/commands';
 import { installClipboardBridge, pasteAtCell } from '../../../editor/editing/clipboard';
@@ -26,12 +27,13 @@ import { encodeArrangement } from '../../../io/clipboard/payload';
 import { translateFor } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import { armedItemOf } from '../../../state/editing/edit-mode';
-import { selectedObjectIds } from '../../../state/selection';
+import { selectedObjectIds } from '../../../state/selection/selection';
+import type { SelectionMarks } from '../../../state/selection/selection-marks';
 import { ToolType } from '../../../state/editing/vocabulary';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
 import { armedEditMode, resetStore, setStoreState } from '../../_support/store';
 import { headlessViewVerbs } from '../../_support/tool-manager';
-import { objectRect, surfaceElevationAt } from '../../../state/object-geometry';
+import { objectRect, surfaceElevationAt } from '../../../state/objects/object-geometry';
 import type { MacroCoord, PlacedObject } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
 import type { PlanetSession } from '../../../state/slices/planet-session';
@@ -43,13 +45,14 @@ const CABIN = 'building-forest-cabin';
 const RAMP = 'ramp-park-steps';
 const SIDEBOARD = 'furniture-afternoon-faceted-sideboard';
 const noop = (): void => {};
-/** The selection marks the overlay was last told to draw: the rects of `showSelection` since the
- *  last `clearSelection`, on the grid each lies on. */
+/** The boxes among the selection marks the overlay was last set to: each one's rect on the grid it
+ *  lies on. An object's own mark is its body's, which a view draws from the object. */
 let marks: { rect: Rect; grid: string }[] = [];
 const overlay = new Proxy({} as ToolOverlay, {
   get: (_, name) => {
-    if (name === 'showSelection') return (rect: Rect, grid: string, opts?: { append?: boolean }) => { marks = opts?.append ? [...marks, { rect, grid }] : [{ rect, grid }]; };
-    if (name === 'clearSelection') return () => { marks = []; };
+    if (name === 'setSelectionMarks') {
+      return (set: SelectionMarks) => { marks = set.marks.flatMap((mark) => (mark.kind === 'box' ? [{ rect: mark.rect, grid: mark.grid }] : [])); };
+    }
     return noop;
   },
 });

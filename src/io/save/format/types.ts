@@ -1,8 +1,7 @@
 /** Versioned save contracts. Pure migrations run before decoding. */
-import type { SerializedProvenance } from '../../../core/provenance/serialize';
-import type { ImageAttribution } from '../../../core/model/types';
-import type { SerializedTemplate } from '../planet-codec';
+import type { ImageAttribution, MacroCoord, Rotation } from '../../../core/model/types';
 import type { MapNotes } from '../../../core/model/types';
+import type { ProvenanceOperation, ProvenanceState, UnitTaint } from '../../../core/provenance/types';
 
 export type { MapNotes };
 
@@ -28,11 +27,43 @@ export interface SaveObject {
 }
 
 /** Camera poses are stored separately because the 2D and 3D views use different coordinates. The
- *  wire shape of `state/view-camera.ts:ViewCameras`, restated so a written version stays fixed
+ *  wire shape of `state/display/view-camera.ts:ViewCameras`, restated so a written version stays fixed
  *  when the editor's own type changes. */
 export interface PersistedCamera {
   view2d?: { x: number; y: number; zoom: number; rotation?: number };
   view3d?: { az: number; el: number; dist: number; tx?: number; tz?: number };
+}
+
+export interface SerializedLandmark { id: string; x: number; y: number; width: number; height: number; rotation?: Rotation }
+
+export interface SerializedTemplate {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  /** RLE of one zone digit per cell, row-major. */
+  zones: string;
+  /** The template's landmarks, in profile order. */
+  landmarks?: SerializedLandmark[];
+  /** The anchor landmark alone, as templates stored it before they carried a landmark list; read, never written. */
+  plaza?: Omit<SerializedLandmark, 'id'> | null;
+  chunkGrid: { origin: MacroCoord; columns: number; rows: number };
+  /** The planet's terrain in the map cell text (`core/model/terrain-text.ts`), row-major; absent when it
+   *  has none. Written from version 3 on. */
+  cells?: string;
+  /** RLE of one elevation digit per cell, row-major, as version 2 stored the terrain; read, never written. */
+  terrain?: string;
+  /** RLE of one 0/1 digit per cell marking water, as version 2 stored it; read, never written. */
+  water?: string;
+}
+
+/** Compact wire shape. Cell taint is a sparse list keyed by "x,y" (most cells are null). */
+export interface SerializedProvenance {
+  v: 1;
+  ledger: ProvenanceOperation[];
+  session: ProvenanceState['session'];
+  cells: { k: string; t: UnitTaint }[];
+  objects: { id: string; t: UnitTaint }[];
 }
 
 /** The current on-disk save envelope. */
@@ -45,7 +76,7 @@ export interface SaveFile {
   template?: SerializedTemplate;
   cells: string;
   objects: SaveObject[];
-  /** The footprints of the items in `objects` that differ from the baseline (`save/footprints.ts`). */
+  /** The footprints of the items in `objects` that differ from the baseline (`save/admission/footprints.ts`). */
   footprints?: unknown;
   metadata: { savedAt: string };
   provenance?: SerializedProvenance;
@@ -54,7 +85,7 @@ export interface SaveFile {
   imageAttribution?: ImageAttribution;
   /** Optional annotation data, validated and bounded by json-codec. */
   annotations?: unknown;
-  /** Placed blueprints kept as groups (`save/groups-codec.ts`), validated against the decoded map. */
+  /** Placed blueprints kept as groups (`save/sections/groups-codec.ts`), validated against the decoded map. */
   groups?: unknown;
   generation?: unknown;
   session?: unknown;

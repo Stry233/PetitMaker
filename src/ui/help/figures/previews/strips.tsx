@@ -1,20 +1,20 @@
 /** Inert previews reuse the editor controls and shelf cards. */
 import { INERT, PreviewFrame } from './PreviewFrame';
 import type { BuildShape, BuildTool } from '../../../../state/editing/edit-mode';
-import { getCatalogItem } from '../../../../state/catalog';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
 import { sandboxArming } from '../../../../editor/sandbox/demo-world';
 import { ScaleProvider } from '../../../design/scale';
 import { PLATE_BAND, QUAD, SHELF_SCALE } from '../../../shell/units';
 import { ObjectShelf } from '../../../shell/bars/objects/ObjectShelf';
-import { ShelfBand } from '../../../shell/bars/ShelfBand';
+import { ShelfBand } from '../../../shell/bars/shelf/ShelfBand';
 import { AutoTrim } from '../../../shell/bars/terrain/AutoTrim';
 import { TerrainRow } from '../../../shell/bars/terrain/TerrainBar';
-import { BrushSizeControl } from '../../../shell/bars/BrushSizeControl';
-import { TOOL_CELLS } from '../../../shell/bars/terrain-cells';
+import { BrushSizeControl } from '../../../shell/bars/toolbar/BrushSizeControl';
+import { TOOL_CELLS } from '../../../shell/bars/toolbar/tool-cells';
 import { BUILD_SHAPES } from '../../../../state/editing/edit-mode';
 import type { ContentType } from '../../../../state/editing/edit-mode';
 import { ItemCard, SmartCard } from '../../../shell/bars/objects/ItemCard';
-import { TILE_NAME_H } from '../../../shell/bars/CardNameBubble';
+import { TILE_NAME_H } from '../../../shell/bars/shelf/CardNameBubble';
 
 
 const noop = () => {};

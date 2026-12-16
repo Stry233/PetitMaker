@@ -1,35 +1,36 @@
-import { ActionButton } from '../../../primitives/ActionButton';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { BrandName } from '../../BrandName';
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useLocale, useT } from '../../../../i18n/context';
 import { font, radii, cursors } from '../../../design/styles';
 import { skin, windowPill } from '../../../design/window-skin';
-import { WindowBody, WindowHeader, windowFrame } from '../../../primitives/Window';
+import { WindowBody, WindowHeader, windowFrame } from '../../../primitives/window/Window';
 import { roleFont } from '../../../design/text-weight';
 import { BUILD_NUMBER } from '../../../../platform/build/build-info';
 import { EDITION_LOCALES } from '../../../../platform/build/edition';
 import { LOCALE_INFO } from '../../../../i18n/locale-info';
-import { ModalShell } from '../../../primitives/ModalShell';
-import { useOpenCount } from '../../../primitives/use-open-count';
+import { ModalShell } from '../../../primitives/window/ModalShell';
+import { useOpenCount } from '../../../primitives/window/use-open-count';
 import { pressCommand, runCommand } from '../../../../editor/commands/run';
-import { ConfirmationModal } from '../../../primitives/ConfirmationModal';
+import { ConfirmationModal } from '../../../primitives/window/ConfirmationModal';
 import { useEditorStore } from '../../../../state/store';
-import { useOfferedCommands } from '../../../session/use-offered-commands';
+import { useOfferedCommands } from '../../../session/readings/use-offered-commands';
 import { useWindow, type WindowProps } from '../use-window';
 import { KeymapMiniature } from '../keyboard/KeymapMiniature';
-import { useFullscreen } from '../../../primitives/use-fullscreen';
-import { helpTargetAttr } from '../../../session/help-targets';
+import { useFullscreen } from '../../../primitives/media/use-fullscreen';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { DANGER_INK, DANGER_SURFACE, HAIRLINE, SEA, WASH } from '../../../design/tokens';
-import { ChevronRightIcon } from '../../../primitives/line-glyphs';
+import { ChevronRightIcon } from '../../../primitives/marks/line-glyphs';
 import { GRID_MODES, NEW_MAP_STARTS, QUALITIES_3D } from '../../../../platform/storage/facts';
 import { stepIn } from '../../../../core/base/cycle';
-import type { GridMode, MotionPref } from '../../../../platform/storage/prefs';
+import type { GridMode, MotionPref } from '../../../../platform/storage/setting-values';
 import type { I18nKey } from '../../../../i18n/keys';
-import { QualityShot, picStyle, tileStyle, capStyle, MapTile, GridOverlay, ChunkOverlay, stepStyle, stepName, MotionDemo, choiceStyle, SYSTEM_ARROW, PAINTED_ARROW } from './settings-pictures';
+import { QualityShot, picStyle, tileStyle, capStyle, MapTile, GridOverlay, ChunkOverlay, stepStyle, stepName, MotionDemo, SYSTEM_ARROW, PAINTED_ARROW } from './settings-pictures';
 import { PlanetStill } from '../planet/PlanetStill';
 import { DEFAULT_MAP } from '../../../../config/maps';
-import { createGridState } from '../../../../core/model/template';
+import { createGridState } from '../../../../core/model/planet/template';
 import { UiScaleSlider } from './UiScaleSlider';
+import { PlanetLevelChoice } from './PlanetLevelChoice';
 import { useWindowColumns } from '../use-window-columns';
 import { useTouchMode } from '../../../design/input-mode';
 import { useMorphPresence } from '../../../primitives/morph';
@@ -42,25 +43,30 @@ const cardStyle: CSSProperties = { ...windowFrame, gap: CARD_ROW_GAP };
 /** Every row under the title scrolls together past the card's height cap; the title and Close stay. */
 const rowsStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: CARD_ROW_GAP };
 
+/** The pills share out the band's width, so the band meets the mosaic's edges; a narrow window wraps it. */
 const langBandStyle: CSSProperties = {
   display: 'flex',
   flexWrap: 'wrap',
-  gap: 8,
-  justifyContent: 'center',
+  gap: 4,
 };
 
 const langPill = (on: boolean): CSSProperties => ({
   ...windowPill(on ? 'active' : 'quiet'),
+  padding: '6px 9px',
+  flex: '1 1 auto',
 });
 
 // The mosaic after the classic Control Panel: one cell per setting, the map's on the left and the
 // interface's on the right, rows of equal height, one gutter; each control self-describes.
 const bodyStyle = (columns: 1 | 2): CSSProperties => ({
   display: 'grid',
-  gridTemplateColumns: columns === 2 ? '272px 1fr' : 'minmax(0, 1fr)',
+  gridTemplateColumns: columns === 2 ? `${LEFT_COLUMN}px 1fr` : 'minmax(0, 1fr)',
   gap: CARD_ROW_GAP,
   alignItems: 'stretch',
 });
+
+/** The left column's width in two columns, in css px. */
+const LEFT_COLUMN = 272;
 
 /** The command the tips control presses, read for whether it stands. */
 const TOUR_COMMAND = ['tour.start'];
@@ -80,34 +86,39 @@ const cellStyle: CSSProperties = {
   minWidth: 0,
 };
 
-type CellId = 'tiles' | 'scale' | 'quality' | 'motion' | 'start' | 'cursor';
-/** Where each cell stands: in two columns the map's cells on the left level with the interface's on
- *  the right, the start cell across both where touch mode shows no cursor cell; in one column the
- *  map's cells first, the start cell under quality. */
+type CellId = 'tiles' | 'scale' | 'quality' | 'motion';
+/** Where each cell stands. In two columns the map's tiles and quality stand on the left beside the
+ *  interface's scale and motion, and the lower row runs under both. In one column the map's cells come
+ *  first. */
 const TWO_COLUMN_CELLS: Record<CellId, CSSProperties> = {
   tiles: { gridColumn: 1, gridRow: 1 }, scale: { gridColumn: 2, gridRow: 1 },
   quality: { gridColumn: 1, gridRow: 2 }, motion: { gridColumn: 2, gridRow: 2 },
-  start: { gridColumn: 1, gridRow: 3 }, cursor: { gridColumn: 2, gridRow: 3 },
 };
-const ONE_COLUMN_ROWS: Record<CellId, number> = { tiles: 1, quality: 2, start: 3, scale: 4, motion: 5, cursor: 6 };
-const cellAt = (id: CellId, columns: 1 | 2, touch: boolean): CSSProperties => ({
+const ONE_COLUMN_ROWS: Record<CellId, number> = { tiles: 1, quality: 2, scale: 4, motion: 5 };
+const cellAt = (id: CellId, columns: 1 | 2): CSSProperties => ({
   ...cellStyle,
-  ...(columns === 1 ? { gridColumn: 1, gridRow: ONE_COLUMN_ROWS[id] }
-    : id === 'start' && touch ? { gridColumn: '1 / -1', gridRow: 3 } : TWO_COLUMN_CELLS[id]),
+  ...(columns === 1 ? { gridColumn: 1, gridRow: ONE_COLUMN_ROWS[id] } : TWO_COLUMN_CELLS[id]),
 });
+/** The planet level's cell at its narrowest, in css px: its − and + either side of the number. */
+const PLANET_CELL_MIN = 148;
+/** The lower row: the new-map start under quality as wide as the left column, wherever the row leaves
+ *  room, the cursor as wide as its names, and the planet level the rest; in one column, one under another. */
+const lowerRow = (columns: 1 | 2, cursor: boolean): CSSProperties => columns === 1
+  ? { display: 'grid', gap: CARD_ROW_GAP, gridColumn: 1, gridRow: 3 }
+  : {
+    display: 'grid', gap: CARD_ROW_GAP, gridColumn: '1 / -1', gridRow: 3,
+    gridTemplateColumns: `minmax(0, ${LEFT_COLUMN}px)${cursor ? ' max-content' : ''} minmax(${PLANET_CELL_MIN}px, 1fr)`,
+  };
 
-/** The bottom row's two pairs, the new-map start and the cursor, drawn alike and one height: a
- *  picture at the start and the label after it, the chosen one filled. */
-const PAIR_HEIGHT = 56;
-const pairPill: CSSProperties = { height: PAIR_HEIGHT, minWidth: 0 };
-/** The start pills stand in the narrow column, so their picture keeps a square and their margins
- *  tighten, leaving every language's label its whole width beside it. */
-const startPill: CSSProperties = { ...pairPill, gap: 6, padding: '6px 8px 6px 6px', justifyContent: 'flex-start' };
-const pairLabel: CSSProperties = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
-/** The planet as Change Planet's start step pictures it, a square at the pill's height. */
+/** The start and cursor pictures, square, over their names as the motion steps draw theirs. */
+const PAIR_PICTURE = 44;
 const startPicture: CSSProperties = {
-  width: 44, height: 44, flex: 'none', borderRadius: radii.chip, boxShadow: `inset 0 0 0 1px ${HAIRLINE}`, background: SEA,
+  width: PAIR_PICTURE, height: PAIR_PICTURE, flex: 'none', borderRadius: radii.chip, boxShadow: `inset 0 0 0 1px ${HAIRLINE}`, background: SEA,
 };
+/** A cursor arrow's box, narrower than the start's picture so the cursor's cell stays narrow. */
+const arrowBox: CSSProperties = { width: 36, height: PAIR_PICTURE, display: 'grid', placeItems: 'center', flex: 'none' };
+const pairTile = (on: boolean): CSSProperties => ({ ...stepStyle(on), padding: '10px 6px 8px' });
+const pairName: CSSProperties = { ...stepName, whiteSpace: 'nowrap' };
 
 const rowOfTiles: CSSProperties = { display: 'flex', gap: 12 };
 
@@ -269,7 +280,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
 
         {/* The mosaic: one cell per setting, rows of equal height across the two columns, one gutter. */}
         <div ref={bodyRef} data-columns={columns} style={bodyStyle(columns)}>
-          <div {...helpTargetAttr('settings', 'settings-map')} style={cellAt('tiles', columns, touch)}>
+          <div {...helpTargetAttr('settings', 'settings-map')} style={cellAt('tiles', columns)}>
             <div style={rowOfTiles}>
               {/* Each press moves to the next grid mode. */}
               <MapTile on={gridMode !== 'off'} onPress={() => pressCommand('overlay.grid', { value: stepIn(GRID_MODES, gridMode, 1) })} announce
@@ -283,7 +294,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
             </div>
           </div>
 
-          <div style={cellAt('scale', columns, touch)}>
+          <div style={cellAt('scale', columns)}>
             <UiScaleSlider label={t('modal.settings_ui_scale')} stacked />
           </div>
 
@@ -291,7 +302,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
               software rasterizer (device-quality.ts:maxRenderScale reads this pref). Auto follows
               the GL probe; Full and Lite pin the choice, for a misread GPU or a screenshot worth
               the wait. Shown as the same map at each quality. */}
-          <div {...helpTargetAttr('settings', 'settings-map')} style={cellAt('quality', columns, touch)}>
+          <div {...helpTargetAttr('settings', 'settings-map')} style={cellAt('quality', columns)}>
             <div style={rowOfTiles} role="radiogroup" aria-label={t('modal.settings_quality3d')}>
               {QUALITIES_3D.map((q) => (
                 <ActionButton interaction="toggle"
@@ -313,7 +324,7 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
 
           {/* Motion preference: Auto ('system') follows the OS reduce-motion setting; the others
               override it. Each step's falling cell performs the choice. */}
-          <div {...helpTargetAttr('settings', 'settings-feel')} style={cellAt('motion', columns, touch)}>
+          <div {...helpTargetAttr('settings', 'settings-feel')} style={cellAt('motion', columns)}>
             <div style={{ display: 'flex', gap: 10 }} role="radiogroup" aria-label={t('modal.settings_motion')}>
               {motionOptions.map((p) => (
                 <ActionButton interaction="pill"
@@ -331,9 +342,9 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
             </div>
           </div>
 
-          {/* How every new map starts; the open map stays as it is. The title stands beside the pair and
-              keeps a CJK word whole, wrapping only at a space. */}
-          <div {...helpTargetAttr('settings', 'settings-map')} data-testid="settings-new-map-start" style={cellAt('start', columns, touch)}>
+          <div style={lowerRow(columns, !touch)}>
+          {/* How every new map starts; the open map stays as it is. */}
+          <div {...helpTargetAttr('settings', 'settings-map')} data-testid="settings-new-map-start" style={cellStyle}>
             <div style={{ display: 'flex', gap: 10 }} role="radiogroup" aria-label={t('modal.settings_new_map_start')}>
               {NEW_MAP_STARTS.map((start) => (
                 <ActionButton interaction="pill"
@@ -341,43 +352,49 @@ function SettingsBody({ onClose, onReset }: { onClose: () => void; onReset: () =
                   type="button"
                   role="radio"
                   aria-checked={newMapStart === start}
-                  style={{ ...choiceStyle(newMapStart === start), ...startPill }}
+                  style={pairTile(newMapStart === start)}
                   onClick={() => pressCommand('settings.new_map_start', { value: start })}
                >
                   <PlanetStill template={DEFAULT_MAP} {...(start === 'original' ? { state: originalStart } : {})} margin={0} style={startPicture} />
-                  <span style={pairLabel}>{t(start === 'original' ? 'modal.settings_start_original' : 'modal.settings_start_flat')}</span>
+                  <span style={pairName}>{t(start === 'original' ? 'modal.settings_start_original' : 'modal.settings_start_flat')}</span>
                 </ActionButton>
               ))}
             </div>
           </div>
 
-          {/* Cursor — the accessibility opt-out. A custom CSS cursor is an image, so it cannot
-              honour the pointer size or theme the OS is configured with; a user who relies on
-              those needs a way back. The choice shows the two arrows themselves. */}
-          {!touch && <div {...helpTargetAttr('settings', 'settings-feel')} {...cursorOnly} style={cellAt('cursor', columns, touch)}>
-            <div style={{ display: 'flex', gap: 10 }} role="radiogroup" aria-label={t('modal.settings_cursor')}>
-              <ActionButton interaction="pill"
-                type="button"
-                role="radio"
-                aria-checked={!systemCursors}
-                style={{ ...choiceStyle(!systemCursors), ...pairPill }}
-                onClick={() => pressCommand('settings.system_cursors', { on: false })}
-             >
-                {PAINTED_ARROW}
-                {t('modal.settings_cursor_painted')}
-              </ActionButton>
-              <ActionButton interaction="pill"
-                type="button"
-                role="radio"
-                aria-checked={systemCursors}
-                style={{ ...choiceStyle(systemCursors), ...pairPill }}
-                onClick={() => pressCommand('settings.system_cursors', { on: true })}
-             >
-                {SYSTEM_ARROW}
-                {t('modal.settings_cursor_system')}
-              </ActionButton>
+            {/* Cursor — the accessibility opt-out. A custom CSS cursor is an image, so it cannot
+                honour the pointer size or theme the OS is configured with; a user who relies on
+                those needs a way back. The choice shows the two arrows themselves. */}
+            {!touch && <div {...helpTargetAttr('settings', 'settings-feel')} {...cursorOnly} style={cellStyle}>
+              <div style={{ display: 'flex', gap: 8 }} role="radiogroup" aria-label={t('modal.settings_cursor')}>
+                <ActionButton interaction="pill"
+                  type="button"
+                  role="radio"
+                  aria-checked={!systemCursors}
+                  style={pairTile(!systemCursors)}
+                  onClick={() => pressCommand('settings.system_cursors', { on: false })}
+               >
+                  <span style={arrowBox}>{PAINTED_ARROW}</span>
+                  <span style={pairName}>{t('modal.settings_cursor_painted')}</span>
+                </ActionButton>
+                <ActionButton interaction="pill"
+                  type="button"
+                  role="radio"
+                  aria-checked={systemCursors}
+                  style={pairTile(systemCursors)}
+                  onClick={() => pressCommand('settings.system_cursors', { on: true })}
+               >
+                  <span style={arrowBox}>{SYSTEM_ARROW}</span>
+                  <span style={pairName}>{t('modal.settings_cursor_system')}</span>
+                </ActionButton>
+              </div>
+            </div>}
+
+            {/* The planet's level, which sets the farm plots a map may hold; it acts on the open map at once. */}
+            <div {...helpTargetAttr('settings', 'settings-planet-level')} style={cellStyle}>
+              <PlanetLevelChoice />
             </div>
-          </div>}
+          </div>
         </div>
 
         {/* The keyboard, painted: every keycap wears its command's category color from the live

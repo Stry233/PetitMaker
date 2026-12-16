@@ -5,7 +5,7 @@
  * median of 4 to 7 is the middling grain this reading catches.
  */
 import type { GridState, PlacedObject } from '../../../core/model/types';
-import { categoryOf } from '../../../state/catalog';
+import { categoryOf } from '../../../state/catalog/catalog';
 import { gapClusters } from './grid';
 import { readMap, waterBodies, type MapMasks } from '../../../tools/reading';
 import { ItemCategory } from '../../../config/catalog/categories';

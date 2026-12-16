@@ -1,4 +1,4 @@
-import { EDITION_COPY } from '../../platform/build/edition';
+import { EDITION_COPY } from '../../i18n/terms/edition-copy';
 import { useLocale, useT } from '../../i18n/context';
 import { baseBrandName } from '../../i18n/terms/brand';
 import { roleFont } from '../design/text-weight';

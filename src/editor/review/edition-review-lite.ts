@@ -1,5 +1,5 @@
 // The Lite edition's text-review and export policy. Text a player types, and text that arrives from outside,
-// passes the review the web edition runs, here on this thread (`pipelines/moderation/text/reviewer-lite.ts`),
+// passes the review the web edition runs, here on this thread (`pipelines/moderation/text/run/reviewer-lite.ts`),
 // then the host's own check where its container has one. The map is not checked automatically, since its
 // check needs a worker the package refuses, and a preset also sets the presentation choices the Lite card is
 // drawn with.

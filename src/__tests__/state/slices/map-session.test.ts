@@ -6,7 +6,7 @@ import { resetStore } from '../../_support/store';
 import { makeState } from '../../_support/map-state';
 import { createDefaultRegistry } from '../../../rules';
 import { getMapTemplate } from '../../../config/maps';
-import { holdEditInFlight } from '../../../state/edits-in-flight';
+import { holdEditInFlight } from '../../../state/session/edits-in-flight';
 import { paintTerrainCommand } from '../../../core/model/command-build';
 import { TerrainType, type GridState } from '../../../core/model/types';
 import type { ParkedEditor } from '../../../state/slices/planet-session';
@@ -27,6 +27,7 @@ function standEverything(): GridState {
   useEditorStore.setState({
     selection: [house], pickedCell: { x: 3, y: 3 }, multiSelectLatched: true, moveLatched: true,
     contextMenu: { x: 4, y: 4, target: house, mode: 'pc' },
+    viewMode: '3d', sceneView: 'play', sceneLens: 2,
   });
   s().setSelectingRegion(true, 'generator');
   s().commitRegion([{ x: 5, y: 5 }]);
@@ -38,12 +39,12 @@ function expectFresh(): void {
   const st = s();
   expect({
     selection: st.selection, pickedCell: st.pickedCell, multiSelectLatched: st.multiSelectLatched, moveLatched: st.moveLatched,
-    contextMenu: st.contextMenu,
+    contextMenu: st.contextMenu, sceneView: st.sceneView, sceneLens: st.sceneLens,
     selectingRegion: st.selectingRegion, regionSelectionOwner: st.regionSelectionOwner, regions: st.regions,
     regionUndoLane: st.regionUndoLane, regionRedoLane: st.regionRedoLane,
   }).toEqual({
     selection: [], pickedCell: null, multiSelectLatched: false, moveLatched: false,
-    contextMenu: null,
+    contextMenu: null, sceneView: 'free', sceneLens: 1,
     selectingRegion: false, regionSelectionOwner: null, regions: {},
     regionUndoLane: [], regionRedoLane: [],
   });

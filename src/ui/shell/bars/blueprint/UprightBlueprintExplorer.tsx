@@ -5,7 +5,7 @@
 import { useRef } from 'react';
 import { useTouchMode } from '../../../design/input-mode';
 import { SPACE } from '../../../design/styles';
-import { useScrollRow } from '../../../primitives/use-scroll-row';
+import { useScrollRow } from '../../../primitives/scroll/use-scroll-row';
 import { useFrameZoom } from '../../use-frame-zoom';
 import { BlueprintViewSwitch, ExplorerView, PickButton, VIEW_BLEED } from './BlueprintExplorer';
 import { headFamily } from '../explorer/ExplorerFrame';

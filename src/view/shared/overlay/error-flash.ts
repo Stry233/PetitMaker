@@ -8,7 +8,7 @@ import type { PlacedObject, ValidationError } from '../../../core/model/types';
 import type { Rect } from '../../../core/grid/rect';
 import type { CellSet, GridCellRef, GridId } from '../../../core/grid/grids';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
-import { objectRect } from '../../../state/object-geometry';
+import { objectRect } from '../../../state/objects/object-geometry';
 import { bodyCells } from '../../../core/grid/footprint';
 import { groupByGrid } from '../../../core/grid/cell-spans';
 import { cellSet } from '../../../core/grid/grids';

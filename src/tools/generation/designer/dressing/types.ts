@@ -7,13 +7,13 @@
  * A kit declares a style, not a drawing: the block it tiles its ground with, the mix of elements
  * over those blocks, how hungry it is for ground, and the ground treatment it wants cut before
  * anything is planted. Each family file declares its kits as a table keyed by theme (or anchor kind);
- * `elements.ts` turns a style plus a canvas into marks, and `index.ts` reads a region's kit off the
+ * `planting/elements.ts` turns a style plus a canvas into marks, and `index.ts` reads a region's kit off the
  * tables and plants the result.
  */
 import type { Rect } from '../../../../core/grid/rect';
 import type { Rng } from '../../../../core/base/rng';
-import type { RegionPalette } from './palette';
-import type { DesignPlan, Direction } from '../types';
+import type { RegionPalette } from './kits/palette';
+import type { DesignPlan, Direction, KitGround } from '../types';
 import type { PlaceCtx } from '../../../placement/object';
 import type { AnchorPlan } from '../places/anchors';
 import type { FurnishingTheme } from '../../../../config/catalog/furnishing';
@@ -21,28 +21,6 @@ import type { SetKind } from '../../../sets/recipes';
 
 /** One planted cell. */
 export interface PlantMark { x: number; y: number; catalogId: string }
-
-/** The ground treatment a region's kit asks for, decided at plan time so the terrain sculpt can cut
- *  it: terrain must be down before a road or a plant is. `pools` are water beds framed by the
- *  region's own terrace, `sunken` drops a court a tier below its platform, `ring` raises a one-layer
- *  terrace inside the lot's border, and `place` is the site its furnished place keeps. */
-export interface KitGround {
-  regionId: string;
-  pools: number;
-  sunken: boolean;
-  ring: boolean;
-  place: PlaceSite | null;
-}
-
-/** Where a block's furnished place may stand: `rect`, centred on its lot's street side, which no
- *  sunken court takes; `band`, the whole street side it lies in; and the side the place opens to.
- *  The water passes and the seam erosion still take what ground of either they reach, so the place
- *  is laid along the band where the ground they left carries it. */
-export interface PlaceSite {
-  rect: Rect;
-  band: Rect;
-  opens: Direction;
-}
 
 /**
  * The elements a kit tiles its ground with. There are two planting grammars: a flower is planted as

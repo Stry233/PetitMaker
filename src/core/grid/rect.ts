@@ -97,6 +97,10 @@ export function rectsOverlap(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
+/** Whether `inner` lies wholly within `outer`. */
+export const rectWithin = (inner: Rect, outer: Rect): boolean =>
+  inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.w <= outer.x + outer.w && inner.y + inner.h <= outer.y + outer.h;
+
 /** Whether `a` and `b` overlap or come within `pad` cells of each other. */
 /** Open cells between two rects, the larger of the two axes' gaps (0 where they touch or overlap):
  *  a diagonal neighbour is as close as a side neighbour. */

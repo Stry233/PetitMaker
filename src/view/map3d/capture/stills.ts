@@ -14,13 +14,12 @@
  */
 import { surfaceImagesReady } from '../../shared/road/surface-image';
 import { roadMaterialSettled } from '../../shared/road/material';
-import { getCatalogItem } from '../../../state/catalog';
+import { getCatalogItem } from '../../../state/catalog/catalog';
 import type { GridState } from '../../../core/model/types';
 import { hasWebGL2 } from '../../../platform/device/device-quality';
 import { loadSceneFor } from '../scene/preload';
-import type { CameraAngle } from '../../../state/view-camera';
-import { buildSmartAngles } from '../../../state/shot-list';
-import type { SeenView } from '../camera/camera-pose';
+import type { CameraAngle, SeenView } from '../../../state/display/view-camera';
+import { buildSmartAngles } from './shot-list';
 import { createSignal } from '../../../core/base/signal';
 import type { GridId } from '../../../core/grid/grids';
 

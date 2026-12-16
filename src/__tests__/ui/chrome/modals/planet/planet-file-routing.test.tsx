@@ -14,7 +14,7 @@ import { I18nProvider, translate } from '../../../../../i18n/context';
 import { useEditorStore } from '../../../../../state/store';
 import { setToastPresenter } from '../../../../../platform/channels/toast-bus';
 import { newMap } from '../../../../../editor/operations/map';
-import { editorPort } from '../../../../../editor/session/context';
+import { editorPort } from '../../../../../editor/live/context';
 import { writePlanetFile } from '../../../../../io/save/planet-codec';
 import { listPlanets } from '../../../../../io/storage/planet-library';
 import { serialize } from '../../../../../io/save/json-codec';

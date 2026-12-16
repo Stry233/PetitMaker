@@ -10,8 +10,8 @@
  */
 
 import type { ProvenanceState } from '../provenance/types';
-import type { AnnotationsState } from './annotations';
-import type { FurnishingFacts } from './furnishing';
+import type { AnnotationsState } from './annotation/annotations';
+import type { FurnishingFacts } from './catalog/furnishing';
 import type { PlacedGroup } from './placed-group';
 import type { GridCell, GridId } from '../grid/grids';
 import type { LocalizedName } from './locale';
@@ -19,6 +19,7 @@ import type { Rect } from '../grid/rect';
 import type { ChunkGrid } from '../grid/map-chunks';
 import type { MacroCoord, Rotation } from '../base/coords';
 import type { CellZone, GroundZone, SandZone } from '../game/zones';
+import type { CategoryRole } from './catalog/traits';
 
 // --- Coordinate Types ---
 export type { MacroCoord,   Rotation } from '../base/coords';
@@ -52,8 +53,8 @@ export interface MacroCell {
   zone: CellZone;
   terrain: TerrainCell | null;
   /** A shore rim cell's own ground when it is sand; a rim cell without it lies over the off-map zone. Only a
-   *  planet session canvas sets it, and `core/game/zones.ts:groundZone` is the one reader. `grid-wire.ts`
-   *  does not carry it: no worker job reads a session canvas. */
+   *  planet session canvas sets it, and `core/game/zones.ts:groundZone` is the one reader. The worker
+   *  wire (`tools/generation/run/grid-wire.ts`) does not carry it: no worker job reads a session canvas. */
   under?: SandZone;
 }
 
@@ -110,7 +111,10 @@ export type PlacementTrait =
   | { type: 'plantable' }
   // Stands on a `plantable` coating and keeps it (flowers and trees).
   | { type: 'growsOnPlantable' }
-  | { type: 'exclusionRadius'; radius: number }
+  // Keeps `radius` open cells from every other item carrying the trait; with `from`, only from
+  // carriers whose category plays one of those roles (a sapling, kept from houses and facilities
+  // and free beside trees and its own kind).
+  | { type: 'exclusionRadius'; radius: number; from?: readonly CategoryRole[] }
   // Footprint that other terrain may use as a structural base (3x3 support), at
   // the layer the object stands at (a landmark).
   | { type: 'terrainBase' }
@@ -138,11 +142,16 @@ export type PlacementTrait =
   // cells and stands on the ground under it; it draws and picks beneath them.
   | { type: 'rug' }
   // A fence that joins the fences of the same item around it on its layer, read from where they stand
-  // (`state/fence-joins.ts`) and never stored; with `sidesOnly` it joins the four side neighbours alone,
+  // (`state/objects/fence-joins.ts`) and never stored; with `sidesOnly` it joins the four side neighbours alone,
   // never a diagonal one.
   | { type: 'joinsSameItem'; sidesOnly?: boolean }
   // A fixed piece of the run of `item`'s fences: a member of that fence's join family, joining at the two ends of its length.
-  | { type: 'joinsAtEnds'; item: string };
+  | { type: 'joinsAtEnds'; item: string }
+  // Farmland: a coating only crops may stand on, each of its cells one farm plot of the planet's limit.
+  | { type: 'farmland' }
+  // A crop: it stands only on farmland, and where it lands without farmland it lays `lays` under it, a
+  // farmland that leaves with the crop; farmland that stood there first stays.
+  | { type: 'crop'; lays: string };
 
 /** The colour families a plant can read as at map scale, in the order generation offers them.
  *  Neutrals (grey, black, brown) name no plant. */
@@ -157,7 +166,7 @@ interface PlantFacts {
    *  and a flowering shrub), its foliage where the foliage is the mass (every tree). */
   colorFamily: ColorFamily;
   /** Its growth stage where the entry is not the grown plant: a sapling is its species' young form,
-   *  which a person places and no engine picks on its own (`traits.ts:isYoungPlant`). */
+   *  which a person places and no engine picks on its own (`catalog/traits.ts:isYoungPlant`). */
   stage?: 'sapling';
 }
 
@@ -223,7 +232,7 @@ export interface MapTemplate {
   /** At most one of each landmark, in profile order. */
   landmarks: LandmarkConfig[];
   /** The planet's terrain in the map cell text (`terrain-text.ts:encodePlanetTerrain`), row-major; absent
-   *  when it has none. Read through `template.ts:planetTerrain`, which also derives the base every map lays. */
+   *  when it has none. Read through `planet/template.ts:planetTerrain`, which also derives the base every map lays. */
   cells?: string;
   /** Complete reference grid, including sea outside the saved cell rectangle. Origin uses macro cells. */
   chunkGrid?: ChunkGrid;
@@ -238,7 +247,7 @@ export interface MapTemplate {
 export interface MapNotes { title?: string; description?: string }
 
 /** An image import's original notes and its content as units, kept apart from authorship. The
- *  units are a persisted contract (`state/notes-attribution.ts:attributionUnits`). */
+ *  units are a persisted contract (`state/map/notes-attribution.ts:attributionUnits`). */
 export interface ImageAttribution {
   version: 1;
   templateId: string;
@@ -265,6 +274,9 @@ export interface ObjectsDelta {
 interface MapSessionFields {
   /** Session policy, copied to previews and workers. */
   ignoreChunkLoad?: boolean;
+  /** The farm plots the map may hold, from the planet level the user set; absent, no limit. Session
+   *  policy like `ignoreChunkLoad`. */
+  farmPlotLimit?: number;
   /** What the mutation that produced `objectsVersion` changed, when the mutator knows: it lets the
    *  memoized object index patch itself instead of rebuilding from every object, which keeps a long
    *  stroke (a road fill places one object per cell) linear. Absent means something changed but not
@@ -285,17 +297,17 @@ interface MapSessionFields {
  * - `cells` is row-major: cells[y][x].
  * - `lockedLayers` is written by the editor's layer-lock state; rules read but never write it.
  * - Per-chunk object load is not stored here: it is recomputed from `objects` where needed
- *   (rules/chunk-load.ts).
+ *   (rules/placement/chunk-load.ts).
  */
 export interface GridState extends MapSessionFields {
   template: MapTemplate;
   cells: MacroCell[][];
   objects: Map<string, PlacedObject>;
   /** Bumped on every mutation of `objects` (add, remove, in-place edit): the freshness key for
-   *  state/object-index's memoized spatial index. Mutators call bumpObjectsVersion. */
+   *  state/objects/object-index's memoized spatial index. Mutators call bumpObjectsVersion. */
   objectsVersion: number;
   /** Bumped on every mutation of `cells`: the freshness key for terrain-derived memoized data
-   *  (state/map-stats), the sibling of `objectsVersion`. */
+   *  (state/map/map-stats), the sibling of `objectsVersion`. */
   cellsVersion: number;
   lockedLayers: Set<number>;
   provenance?: ProvenanceState;   // provenance ledger + taint (optional; absent on legacy)
@@ -310,13 +322,13 @@ export interface GridState extends MapSessionFields {
    *  Saves and PetitGlyph payloads carry it separately from the canonical terrain/object map. */
   annotations?: AnnotationsState;
   /** The placed blueprints kept as groups (`placed-group.ts`). Saves carry them; share codes, exports
-   *  and the canonical map never do. Changed only through `Stroke.setGroups`, so undo restores them. */
+   *  and the canonical map never do. Changed only through the history's groups rider, so undo restores them. */
   groups?: readonly PlacedGroup[];
 }
 
 /** The recipe of the map's last full generation. Core stores it without reading it: its shape is the
  *  generators' (`tools/generation/recipe.ts:GenerateConfig`), and a reader that needs more than these
- *  fields checks it with `io/save/generation-record.ts:isGenerationConfig`. */
+ *  fields checks it with `io/save/sections/generation-record.ts:isGenerationConfig`. */
 export interface GenerationRecord { readonly algorithm: string; readonly seed: number }
 
 /** What a generation covered: the cells of the region it was given, or the whole map when it was

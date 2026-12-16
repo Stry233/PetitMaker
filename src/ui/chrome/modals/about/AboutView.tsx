@@ -7,20 +7,22 @@ import type { MutableRefObject, ReactElement } from 'react';
 import { motion } from 'framer-motion';
 import { useLocale, useT } from '../../../../i18n/context';
 import { joinList } from '../../../../i18n/locale-info';
-import { EDITION_COPY, SUPPORTS_CLIPBOARD, SUPPORTS_EXTERNAL_LINKS, inEdition } from '../../../../platform/build/edition';
+import { SUPPORTS_CLIPBOARD, SUPPORTS_EXTERNAL_LINKS, inEdition } from '../../../../platform/build/edition';
+import { EDITION_COPY } from '../../../../i18n/terms/edition-copy';
 import { APP_VERSION, BUILD_DATE, BUILD_NUMBER, BUILD_SHA, BUILD_YEAR } from '../../../../platform/build/build-info';
 import { copyText } from '../../../../platform/device/clipboard';
 import { APP_NAME } from '../../../../i18n/terms/brand';
-import { DOCS, qqChannelPageUrl, teamInReadingOrder, type DocId } from '../../../../legal/registry';
+import { DOCS, qqChannelPageUrl, teamInReadingOrder } from '../../../../legal/registry';
+import type { DocId } from '../../../../state/slices/shell';
 import {
   AboutIcon, ChevronRightIcon, ClockIcon, DocumentIcon, ExternalLinkIcon, HeartIcon, LockIcon, MailIcon, PackageIcon, PaletteIcon,
   ScalesIcon, ShieldIcon,
-} from '../../../primitives/line-glyphs';
+} from '../../../primitives/marks/line-glyphs';
 import { LEGAL, memberUrl } from '../../../../legal/config';
-import { teamAvatarUrl } from '../../../../legal/team-avatars';
+import { teamAvatarUrl } from '../../../../assets/team-avatars';
 import { cursors } from '../../../design/styles';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { CopiedBubble, useCopyFeedback } from '../../../primitives/CopiedBubble';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { CopiedBubble, useCopyFeedback } from '../../../primitives/callout/CopiedBubble';
 import { BrandLockup } from '../../BrandLockup';
 import {
   avatarBadge, avatarImg, avatarRing, bandRight, brandBand, brandBlock, chevron, disclaimerStyle, filingLabel, filingLink,

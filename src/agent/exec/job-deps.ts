@@ -6,18 +6,20 @@
  * returned object, whose `oversight` stays a live getter.
  */
 import type { Adapter } from '../core/adapter';
-import { mayAsk, type Oversight } from '../core/loop/gates';
-import { SUBAGENT_MAX_TURNS } from '../core/loop/governor';
+import { mayAsk } from '../core/loop/input/gates';
+import type { Oversight } from '../core/types';
+import { SUBAGENT_MAX_TURNS } from '../core/loop/job/governor';
 import type { SessionLog } from '../core/log';
 import type { LoopDeps } from '../core/loop/loop';
-import { rawIsAllFrom } from '../core/loop/project-messages';
+import { rawIsAllFrom } from '../core/loop/request/project-messages';
 import { districtSystemPrompt, helperSystemPrompt } from '../prompts/index';
 import { wireSchemas, type AgentToolDeps } from '../tools';
 import type { ScriptSession } from '../tools/deps';
 import { PROTOCOL } from '../core/protocol';
 import { TOOL_LIMITS } from '../tools/defaults';
 import { regionBounds } from '../../core/grid/rect';
-import { createExecutor, type DelegateOpts } from './executor';
+import { createExecutor } from './executor';
+import type { DelegateOpts } from './hand-over';
 
 /** Which job runs: the lead of the user's order, a helper on one place, or a district lead. */
 type JobRole = 'lead' | 'helper' | 'district';
@@ -44,6 +46,9 @@ interface JobWiring {
   onChildLog?: DelegateOpts['onChildLog'];
   /** The script session of a job launched before, so a continuation's scripts read what its earlier ones kept. */
   script?: ScriptSession;
+  /** Present where the seat is a caller outside the app (`outside-seat.ts`): the tools its host offers, in place of the
+   *  role's list. No model sits there, so the job has no allowance of turns or of context, and it briefs no one. */
+  outside?: { tools: LoopDeps['tools'] };
 }
 
 /** Whether the user's region, or the whole map without one, reaches past one district on a side, so its places are
@@ -67,16 +72,16 @@ export function jobLoopDeps(wiring: JobWiring): LoopDeps {
     ...(wiring.onChildLog ? { onChildLog: wiring.onChildLog } : {}),
   };
   // Helpers and district leads brief no one, and nor does a lead whose job is one district or less: each builds its area itself.
-  const solo = role !== 'lead' || !overDistrict(toolDeps);
+  const solo = wiring.outside !== undefined || role !== 'lead' || !overDistrict(toolDeps);
   const kept = wiring.script ? { script: wiring.script } : {};
   const stoppable: AgentToolDeps = { ...toolDeps, stopped: () => signal.aborted };
   const executor = role === 'helper' ? createExecutor(stoppable, { subagent: true, ...kept })
     : createExecutor(stoppable, { ...(solo ? {} : { delegate }), ...(role === 'district' ? { district: true } : {}), ...kept });
-  const maxTurns = wiring.maxTurns ?? (role === 'helper' ? SUBAGENT_MAX_TURNS : undefined);
-  return {
+  const maxTurns = wiring.maxTurns ?? (wiring.outside ? Infinity : role === 'helper' ? SUBAGENT_MAX_TURNS : undefined);
+  const loop: LoopDeps = {
     adapter, model, capabilities, thinking,
     system: role === 'helper' ? helperSystemPrompt(system, wiring.skills) : role === 'district' ? districtSystemPrompt(system, wiring.skills) : system,
-    tools: wireSchemas(role === 'helper' ? { subagent: true } : role === 'district' ? { district: true } : undefined)
+    tools: wiring.outside?.tools ?? wireSchemas(role === 'helper' ? { subagent: true } : role === 'district' ? { district: true } : undefined)
       .filter((t) => !solo || t.name !== PROTOCOL.delegate)
       // A job launched under an oversight that asks nothing is offered no questions of its own.
       .filter((t) => t.name !== PROTOCOL.ask || mayAsk(wiring.oversight())),
@@ -84,9 +89,14 @@ export function jobLoopDeps(wiring: JobWiring): LoopDeps {
     get oversight() { return wiring.oversight(); },
     // One log may carry turns of several models, so raw replay is decided per launch.
     sameModel: rawIsAllFrom(log, model),
-    contextWindow: capabilities?.context,
+    contextWindow: wiring.outside ? Infinity : capabilities?.context,
     ...(maxTurns !== undefined ? { maxTurns } : {}),
+    ...(wiring.outside ? { addressed: false as const } : {}),
     signal,
     undoStackSize: () => toolDeps.getExecutor().historyDepth(),
   };
+  // A helper forked from this job opens its requests as the job does, so it reads the list the job is sending now.
+  delegate.tools = () => loop.tools;
+  if (maxTurns !== undefined) delegate.maxTurns = maxTurns;
+  return loop;
 }

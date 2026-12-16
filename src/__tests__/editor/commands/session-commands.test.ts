@@ -5,15 +5,15 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMapTemplate } from '../../../config/maps';
-import { templateAnchor } from '../../../core/model/landmarks';
-import { createGridState } from '../../../core/model/template';
+import { templateAnchor } from '../../../core/model/planet/landmarks';
+import { createGridState } from '../../../core/model/planet/template';
 import { keyBindings } from '../../../editor/commands/commands';
 import { runCommand } from '../../../editor/commands/run';
 import { newMap } from '../../../editor/operations';
-import { editorPort } from '../../../editor/session/context';
-import { commitImport } from '../../../editor/session/import-flow';
-import { cancelRepair, repairByHand } from '../../../editor/session/landmark-repair';
-import { startPlanetEditing, stopPlanetEditing } from '../../../editor/session/planet-editing';
+import { editorPort } from '../../../editor/live/context';
+import { commitImport } from '../../../editor/opening/import-flow';
+import { cancelRepair, repairByHand } from '../../../editor/opening/landmark-repair';
+import { startPlanetEditing, stopPlanetEditing } from '../../../editor/planet/planet-editing';
 import { inspectImportFile } from '../../../io/import/file';
 import { serialize } from '../../../io/save/json-codec';
 import { TOOLBAR_CONTEXTS } from '../../../state/keymap/toolbar';

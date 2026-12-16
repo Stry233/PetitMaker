@@ -2,6 +2,7 @@ import { NEIGHBORS4 } from '../../../core/grid/directions';
 import type { MacroCoord } from '../../../core/model/types';
 import { IndexHeap } from '../../../core/base/heap';
 import type { Portal } from './portals';
+import { stampsSpent } from './search-stamps';
 
 export interface RouteJump {
   from: MacroCoord;
@@ -35,7 +36,7 @@ interface SearchBuffers { cap: number; gen: number; costs: Float64Array; parents
 let buffers: SearchBuffers = { cap: 0, gen: 0, costs: new Float64Array(0), parents: new Int32Array(0), mark: new Int32Array(0), seen: new Int32Array(0) };
 
 function searchBuffers(count: number): SearchBuffers {
-  if (count > buffers.cap || buffers.gen >= 0x7fffffff) {
+  if (count > buffers.cap || stampsSpent(buffers.gen)) {
     const cap = Math.max(count, buffers.cap);
     buffers = { cap, gen: 0, costs: new Float64Array(cap), parents: new Int32Array(cap), mark: new Int32Array(cap), seen: new Int32Array(cap) };
   }

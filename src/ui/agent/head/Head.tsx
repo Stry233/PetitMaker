@@ -7,7 +7,7 @@ import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import type { PanelView } from '../../../agent/panel';
 import { useT } from '../../../i18n/context';
 import { flipProfile, outMotion, turnSeconds } from '../../design/motion';
-import { useTransient } from '../../primitives/use-transient';
+import { useTransient } from '../../primitives/motion/use-transient';
 import { Character } from '../character/Character';
 import { useCharacterChannel } from '../character/intent';
 import { characterPose, type PoseName } from '../character/poses';

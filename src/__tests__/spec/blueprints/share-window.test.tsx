@@ -11,8 +11,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MotionConfig } from 'framer-motion';
 import { readFileSync } from 'node:fs';
 
-vi.mock('../../../io/export/blueprint-image', async (original) => {
-  const real = await original<typeof import('../../../io/export/blueprint-image')>();
+vi.mock('../../../io/export/run/blueprint-image', async (original) => {
+  const real = await original<typeof import('../../../io/export/run/blueprint-image')>();
   const { encodePng } = await import('../../_support/png-raster');
   return {
     ...real,
@@ -37,8 +37,8 @@ vi.mock('../../../io/export/download', async (original) => ({
 vi.mock('../../../platform/device/clipboard', async (original) => ({
   ...(await original<typeof import('../../../platform/device/clipboard')>()), copyText: io.copyText,
 }));
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async () => ({ allowed: true })),
 }));
 // The picture check, answered as the on-device check answers.
@@ -47,7 +47,7 @@ vi.mock('../../../editor/review/map-review', async (original) => ({
   ...(await original<typeof import('../../../editor/review/map-review')>()), reviewPictures: check.pictures,
 }));
 // The notice every export opens, answered as the person answers it.
-vi.mock('../../../ui/chrome/modals/export/review/ExportNotice', () => ({
+vi.mock('../../../ui/chrome/modals/review/ExportNotice', () => ({
   useExportNotice: () => ({ request: io.notice, notice: null }),
 }));
 
@@ -56,7 +56,7 @@ import { PREFS } from '../../../platform/storage/prefs';
 import { importFromBytes } from '../../_support/png-raster';
 import { decodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { readArchive } from '../../../io/import/archive';
-import { readBlob } from '../../../io/import/read-blob';
+import { readBlob } from '../../../io/save/admission/read-blob';
 import { I18nProvider, translate, translateFor } from '../../../i18n/context';
 import { useEditorStore } from '../../../state/store';
 import { setReducedMotion, __resetMotionState } from '../../../platform/channels/motion-state';
@@ -64,7 +64,7 @@ import { InputModeProvider } from '../../../ui/design/input-mode';
 import { FrameLayoutProvider } from '../../../ui/shell/frame-layout';
 import { BlueprintShelf } from '../../../ui/shell/bars/blueprint/BlueprintShelf';
 import { BlueprintShareWindow } from '../../../ui/chrome/modals/blueprint-share/BlueprintShareWindow';
-import { blueprintImageComposition, blueprintImageParts, renderBlueprintImages } from '../../../io/export/blueprint-image';
+import { blueprintImageComposition, blueprintImageParts, renderBlueprintImages } from '../../../io/export/run/blueprint-image';
 import { blueprintEditor, open, scene } from './_blueprints';
 import { __resetBlueprintPictureCheck } from '../../../editor/export/blueprint-image-export';
 

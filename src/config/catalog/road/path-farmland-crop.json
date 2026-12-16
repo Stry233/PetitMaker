@@ -1,0 +1,72 @@
+{
+  "id": "path-farmland-crop",
+  "category": "road",
+  "name": {
+    "en": "Farm Plot",
+    "zh": "耕地",
+    "ja": "栽培用耕地",
+    "ko": "농사 구역",
+    "ru": "Участок для посадок",
+    "th": "แปลงปลูก",
+    "id": "Lahan Bertani",
+    "fr": "Parcelle de culture",
+    "vi": "Đất Canh Tác Trồng Trọt"
+  },
+  "color": "#7b4f30",
+  "width": 1,
+  "height": 1,
+  "loadValue": 0,
+  "rotatable": false,
+  "placementMode": "brush",
+  "disabled": true,
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "surfaceCoating"
+    },
+    {
+      "type": "farmland"
+    }
+  ],
+  "roadMaterial": {
+    "mound": {
+      "height": 0.11,
+      "inset": 0.06,
+      "corner": 0.2,
+      "rim": 0.12,
+      "top": "#7b4f30",
+      "side": "#694228",
+      "planSide": 0.08
+    },
+    "feather": 0.065,
+    "edge": {
+      "color": "#ffffff",
+      "pattern": {
+        "kind": "vector",
+        "repeat": 2,
+        "background": "#7b4f30",
+        "detail": {
+          "grain": 0.06,
+          "clouds": 0.22
+        },
+        "paths": [
+          {
+            "d": "M0.19799999999999998 0.3a0.012 0.009 0 1 0 0.024 0a0.012 0.009 0 1 0 -0.024 0Z",
+            "fill": "#c99a62"
+          },
+          {
+            "d": "M0.668 0.18a0.012 0.009 0 1 0 0.024 0a0.012 0.009 0 1 0 -0.024 0Z",
+            "fill": "#c99a62"
+          },
+          {
+            "d": "M0.408 0.77a0.012 0.009 0 1 0 0.024 0a0.012 0.009 0 1 0 -0.024 0Z",
+            "fill": "#c99a62"
+          }
+        ]
+      }
+    },
+    "layers": []
+  }
+}

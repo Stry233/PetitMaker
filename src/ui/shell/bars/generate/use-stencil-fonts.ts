@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadStencilFonts, stencilFontsReady } from '../../../../editor/editing/generate-batch';
+import { loadStencilFonts, stencilFontsReady } from '../../../../editor/editing/generate/samples';
 
 /** A null input needs no fonts; a replaced input cannot complete another card's readiness. */
 export function useStencilFonts(text: string | null): boolean {

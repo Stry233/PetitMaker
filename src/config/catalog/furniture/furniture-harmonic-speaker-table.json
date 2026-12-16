@@ -9,7 +9,8 @@
     "ru": "Музыкальный столик",
     "fr": "Meuble audio mélodique",
     "th": "โต๊ะเครื่องเสียงท่วงทำนอง",
-    "id": "Harmonic Speaker Table"
+    "id": "Harmonic Speaker Table",
+    "vi": "Bàn Loa Giai Điệu"
   },
   "icon": "furniture-harmonic-speaker-table",
   "width": 2,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.57
+      "height": 0.67
     }
   ],
   "furnishing": {

@@ -9,12 +9,12 @@ import type { MotionId } from '../design/motion/registry';
 import { cornerArt, sessionModes, type LayerMode } from './frame';
 import { planFrame, railClearanceFor, railFoldOf, type FrameLayout, type RailFold, type RailPlan } from './frame-plan';
 import { useEditorStore } from '../../state/store';
-import { useFramePose } from '../session/use-frame-pose';
-import { useEffectEvent } from '../primitives/use-effect-event';
+import { useFramePose } from '../session/readings/use-frame-pose';
+import { useEffectEvent } from '../primitives/render/use-effect-event';
 import { useFrameZoom } from './use-frame-zoom';
-import { PLATE_MIN_WIDTH, colsOf, plateDepth, plateMinDepth } from './controls/layer-plate';
-import { dockAside, dockDepthMostNow, setDockCeiling, useDockDepth, useDockHeld, useDockStage } from './use-dock';
-import { bottomDockCeiling, bottomDockFloor, frameRoomAt, frameRoomBeside, frameZoomAt } from './panel-frame';
+import { PLATE_MIN_WIDTH, colsOf, plateDepth, plateMinDepth } from './controls/layers/layer-plate';
+import { dockAside, dockDepthMostNow, setDockCeiling, useDockDepth, useDockHeld, useDockStage } from './dock/use-dock';
+import { bottomDockCeiling, bottomDockFloor, frameRoomAt, frameRoomBeside, frameZoomAt } from './dock/panel-frame';
 
 /** The panel an open mode raises from the upright bar: the plate it is drawn on, its measured height
  *  above the bar and the least of it that can still work, in frame px. */
@@ -35,7 +35,7 @@ export interface LayoutState extends FrameLayout {
    *  after it, so the leaving one's release never takes the surface from it. */
   claimBarPanel: (owner: symbol, panel: BarPanel | null) => void;
   /** The deepest share of the window's height the bottom dock may take under this plan
-   *  (`panel-frame.ts:bottomDockCeiling`); 1 where the plan bounds nothing. */
+   *  (`dock/panel-frame.ts:bottomDockCeiling`); 1 where the plan bounds nothing. */
   dockCeiling: number;
   /** The rail this plan places in a frame `width` by `height` of its own px, in `fold` where given. */
   railAt: (width: number, height: number, fold?: RailFold) => RailPlan;
@@ -53,7 +53,7 @@ type FrameOptions = Parameters<typeof planFrame>[2];
 
 /**
  * The frame planned with the open layer plate as deep as it draws: the square takes only the columns
- * its planned width holds (`layer-plate.ts:colsOf`), which deepens it, so a plan too narrow for its
+ * its planned width holds (`controls/layers/layer-plate.ts:colsOf`), which deepens it, so a plan too narrow for its
  * columns is planned again at the deeper plate until the columns it places are the ones it planned for.
  */
 function planWithPlate(width: number, height: number, opts: FrameOptions, mode: LayerMode): FrameLayout {

@@ -12,6 +12,8 @@ type StageSite = 'live' | 'result' | 'past';
 
 export type Body =
   | { kind: 'setup'; entry: SetupEntry; focusKey: boolean }
+  /** The pairing step of a connection to an agent outside the app. */
+  | { kind: 'pair' }
   | { kind: 'keyless' }
   | { kind: 'settings' }
   | { kind: 'welcome' }
@@ -19,8 +21,8 @@ export type Body =
   | { kind: 'helper'; job: JobView; past: boolean; helper: JobHelper }
   | { kind: 'stage'; job: JobView; past: boolean; site: StageSite | null };
 
-/** How deep each view lies: the welcome, a job, a record under it, setup and the settings over all. */
-const DEPTH: Record<Body['kind'], number> = { keyless: 0, welcome: 0, stage: 1, process: 2, helper: 2, setup: 3, settings: 3 };
+/** How deep each view lies: the welcome, a job, a record under it, setup and the settings over them, and the pairing step over those it is reached from. */
+const DEPTH: Record<Body['kind'], number> = { keyless: 0, welcome: 0, stage: 1, process: 2, helper: 2, setup: 3, settings: 3, pair: 4 };
 
 type Standing = Pick<SessionLayout, 'opened' | 'settled' | 'offered' | 'showWelcome'>;
 
@@ -32,13 +34,16 @@ export function stagedJob(layout: Standing, view: Pick<PanelView, 'current'>): J
 
 /** The body's view; the first that applies wins. `sheet` is the record open under the staged job and
  *  `helpers` are that job's (`derive/helpers.ts:jobHelpers`). */
-export function bodyOf({ zone, layout, view, sheet, helpers }: {
+export function bodyOf({ zone, layout, view, sheet, helpers, pairing = false }: {
+  /** The pairing step of an agent outside the app stands (`derive/outside.ts:pairing`), over whatever it was opened from. */
+  pairing?: boolean;
   zone: PanelZone;
   layout: Standing;
   view: Pick<PanelView, 'current' | 'phase'>;
   sheet: PanelSheet | null;
   helpers: readonly JobHelper[];
 }): Body {
+  if (pairing) return { kind: 'pair' };
   if (zone.kind === 'setup') return { kind: 'setup', entry: zone.entry, focusKey: zone.focusKey };
   if (layout.showWelcome) return { kind: 'keyless' };
   if (zone.kind === 'manage') return { kind: 'settings' };
@@ -75,5 +80,5 @@ export function isRecord(body: Body): body is Extract<Body, { kind: 'process' | 
 
 /** The view takes its own height and carries its own foot. */
 export function carriesFoot(body: Body): boolean {
-  return body.kind === 'setup' || body.kind === 'settings';
+  return body.kind === 'setup' || body.kind === 'settings' || body.kind === 'pair';
 }

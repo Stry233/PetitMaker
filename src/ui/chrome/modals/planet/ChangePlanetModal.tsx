@@ -10,47 +10,47 @@ import { JSON_ACCEPT } from '../../../../io/import/facts';
 import { hasCarriableContent } from '../../../../editor/operations/transfer-map';
 import {
   changePlanet, defaultStart, planetPick, startsOffered, switchFooter, type StartChoice, type SwitchStep,
-} from '../../../../editor/session/planet-switch';
-import { hasOriginalTerrain } from '../../../../core/model/template';
+} from '../../../../editor/opening/planet-switch';
+import { hasOriginalTerrain } from '../../../../core/model/planet/template';
 import {
   downloadPlanetFile, importPlanetFile, shownPlanetEntries, type PlanetEntry,
-} from '../../../../editor/session/planet-library';
-import { useMapDerived } from '../../../session/use-map-derived';
-import { useUndoDepth } from '../../../session/use-undo-depth';
-import { hasUnsavedEdits } from '../../../../state/unsaved-edits';
+} from '../../../../editor/planet/planet-library';
+import { useMapDerived } from '../../../session/readings/use-map-derived';
+import { useUndoDepth } from '../../../session/readings/use-undo-depth';
+import { hasUnsavedEdits } from '../../../../state/slices/engine';
 import { radii } from '../../../design/styles';
-import { RenderBoundary } from '../../../primitives/RenderBoundary';
+import { RenderBoundary } from '../../../primitives/render/RenderBoundary';
 import { ChunkNotice } from '../../guards/FailureNotice';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { useNameReveal } from '../../../primitives/use-name-reveal';
-import { ModalShell } from '../../../primitives/ModalShell';
-import { DuplicateIcon, EditIcon, ExportFileIcon, RenameIcon, TrashIcon } from '../../../primitives/line-glyphs';
-import { useSizeGlide } from '../../../primitives/use-size-glide';
-import { WindowBody, WindowFooter, WindowHeader, windowColumn, windowFrame } from '../../../primitives/Window';
-import { useOpenCount } from '../../../primitives/use-open-count';
-import { useLatch } from '../../../primitives/use-latch';
-import { useFilePick } from '../../../primitives/use-file-pick';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { useNameReveal } from '../../../primitives/callout/use-name-reveal';
+import { ModalShell } from '../../../primitives/window/ModalShell';
+import { DuplicateIcon, EditIcon, ExportFileIcon, RenameIcon, TrashIcon } from '../../../primitives/marks/line-glyphs';
+import { useSizeGlide } from '../../../primitives/motion/use-size-glide';
+import { WindowBody, WindowFooter, WindowHeader, windowColumn, windowFrame } from '../../../primitives/window/Window';
+import { useOpenCount } from '../../../primitives/window/use-open-count';
+import { useLatch } from '../../../primitives/render/use-latch';
+import { useFilePick } from '../../../primitives/controls/use-file-pick';
 import { skin, windowIconButton } from '../../../design/window-skin';
 import { ERROR, PANEL_EDGE } from '../../../design/tokens';
 import { MOTIONS } from '../../../design/motion/registry';
 import { seconds } from '../../../design/motion';
 import { useTransition } from '../../../design/motion/use-motion';
 import { PlanetStartStep, useCarryPreview } from './PlanetStartStep';
-import { ControlConfirm } from '../../../primitives/ControlConfirm';
+import { ControlConfirm } from '../../../primitives/window/ControlConfirm';
 import { PlanetStep } from './PlanetStep';
 import { PlanetNameField, usePlanetNameReview } from './PlanetNameField';
 import { PlanetPicker } from './PlanetPicker';
 import { PlanetPreview } from './PlanetPreview';
-import { usePlanetLibrary, usePlanetName } from './use-planet-library';
+import { usePlanetLibrary, usePlanetName } from '../../../session/readings/use-planet-library';
 import { loadPlanetImportWindow } from '../../loaders';
 import { useHandedImport } from '../import/use-handed-import';
 import { ExportFirstButton } from '../ExportFirstButton';
 import { useWindowColumns } from '../use-window-columns';
-import { useAway } from '../../../primitives/away';
+import { useAway } from '../../../primitives/surface/away';
 import { pressCommand } from '../../../../editor/commands/run';
 
 interface ChangePlanetModalProps extends WindowProps {
-  /** Stands in for the switch (`editor/session/planet-switch.ts:changePlanet`) where the window is a
+  /** Stands in for the switch (`editor/opening/planet-switch.ts:changePlanet`) where the window is a
    *  picture, which must not move the visitor's map: it is handed `target` (a built-in's id, or any
    *  other planet's template) and how the map starts there. */
   onSwitch?: (target: string | MapTemplate, start: StartChoice) => void;

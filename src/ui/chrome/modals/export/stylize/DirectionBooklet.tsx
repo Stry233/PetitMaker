@@ -1,6 +1,6 @@
 /* Style directions grouped into local and provider-backed rows. Each row shows its sample, name,
  * AI status and relative render cost; the list scrolls independently of `DirectionPane`. */
-import { ActionButton } from '../../../../primitives/ActionButton';
+import { ActionButton } from '../../../../primitives/controls/ActionButton';
 import { STYLIZE_PAPER } from '../../../../design/tokens';
 import type { CSSProperties } from 'react';
 import { useEffect, useRef, useState } from 'react';
@@ -15,12 +15,12 @@ import {
 } from '../../../../../pipelines/stylize/facts';
 import { neuralPacksUsable, offeredDirections } from '../../../../../editor/export/stylize';
 import { packSampleUrl } from '../../../../../assets/style-sample-urls';
-import { useScrollFade } from '../../../../primitives/scroll-fade';
+import { useScrollFade } from '../../../../primitives/scroll/scroll-fade';
 import { SampleTile, entering } from './stylize-parts';
 import { cssMotion } from '../../../../design/motion';
 import type { SampleArt } from './sample-art';
 import type { I18nKey } from '../../../../../i18n/keys';
-import { useEffectEvent } from '../../../../primitives/use-effect-event';
+import { useEffectEvent } from '../../../../primitives/render/use-effect-event';
 
 interface DirectionRow {
   id: StylizeDirection;

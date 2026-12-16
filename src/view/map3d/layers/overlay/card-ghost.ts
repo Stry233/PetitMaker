@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { MacroCoord } from '../../../../core/model/types';
 import type { GhostCell, PreviewCell, PreviewIcon } from '../../../../tools/pointer/runtime';
-import { DECAL_LIFT, type DecalMesh } from '../../geometry/overlay-decals';
-import { surfaceHeightAt } from '../../geometry/pick';
+import { DECAL_LIFT, type DecalMesh } from '../../geometry/overlay/overlay-decals';
+import { surfaceHeightAt } from '../../geometry/terrain/pick';
 import { cellCornerWorld } from '../../geometry/coords';
 import type { GridId } from '../../../../core/grid/grids';
 import { previewDots, previewIconRect, previewPalette, type PreviewPalette } from '../../../shared/overlay/preview-cell';

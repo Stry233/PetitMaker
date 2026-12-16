@@ -186,7 +186,7 @@ describe('the blueprint library', () => {
   it('[BLUE-10] empties after a local data wipe', async () => {
     const { blueprintLibrary } = await import('../../../io/storage/blueprint-library');
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     await blueprintLibrary.load();
     await blueprintLibrary.save(record('a'));
     blueprintLibrary.addFolder('Farm');
@@ -377,7 +377,7 @@ describe('the library\'s own order', () => {
   it('[BLUE-10] forgets the arrangement with the rest after a local data wipe', async () => {
     const { blueprintLibrary } = await import('../../../io/storage/blueprint-library');
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     await blueprintLibrary.load();
     await blueprintLibrary.save(record('a', { savedAt: 1 }));
     await blueprintLibrary.save(record('b', { savedAt: 2 }));
@@ -428,7 +428,7 @@ describe('a local data wipe while the library writes', () => {
   it('[BLUE-10] keeps nothing a write in flight or waiting stores once the wipe starts', async () => {
     const { blueprintLibrary } = await import('../../../io/storage/blueprint-library');
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     const { readPref } = await import('../../../platform/storage/prefs');
     await blueprintLibrary.load();
     const release = holdWrites();
@@ -451,7 +451,7 @@ describe('a local data wipe while the library writes', () => {
   it('[BLUE-13] a wipe while the examples are being given leaves them to be given on the next load', async () => {
     const { blueprintLibrary } = await import('../../../io/storage/blueprint-library');
     const { wipeLocalData } = await import('../../../io/storage/local-reset');
-    const { autosave } = await import('../../../editor/session/autosave');
+    const { autosave } = await import('../../../editor/live/autosave');
     const { readPref } = await import('../../../platform/storage/prefs');
     const { giveBlueprintExamples } = await import('../../../editor/editing/blueprint/examples');
     await import('../../../config/blueprints');

@@ -3,7 +3,6 @@
  * OpenAI-compatible) implement in `providers/`. SDK-free: the loop and the tests read it without
  * either SDK.
  */
-import type { ProviderMessage } from './loop/project-messages';
 import type { StreamEvent } from './types';
 
 /** What a model can do, merged from the bundled catalog and native discovery. */
@@ -21,6 +20,11 @@ export interface ModelCapabilities {
 
 /** One thinking setting a model offers: a named effort or a token budget. */
 export interface ThinkingChoice { effort?: string; budget?: number }
+
+export type ProviderMessage =
+  | { role: 'user'; text: string; images?: string[] }
+  | { role: 'assistant'; text: string; toolCalls: { callId: string; name: string; args: Record<string, unknown> }[]; raw?: unknown }
+  | { role: 'tool'; results: { callId: string; name: string; content: string; isError: boolean; image?: string }[] };
 
 export interface AdapterRequest {
   system: string;

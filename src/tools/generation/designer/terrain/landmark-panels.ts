@@ -3,7 +3,7 @@
  * ground each placement may use.
  */
 import { flatIndex, type Rect } from '../../../../core/grid/rect';
-import { rectSum } from '../summed-area';
+import { rectSum } from '../../../../core/grid/summed-area';
 
 // --- finding a rectangle ---------------------------------------------------------------------------------
 

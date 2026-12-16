@@ -3,16 +3,17 @@
  * the active mode's bottom surface and the rail, under one combined page and UI zoom. The armed mode
  * drives the bottom surface; the assistant opens on its own. The shell also runs the tour.
  */
-import { memo, useCallback, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { memo, useCallback, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotionConfig } from 'framer-motion';
 import { SUPPORTS_ASSISTANT } from '../../platform/build/edition';
 import { useEditorStore } from '../../state/store';
-import { restoreOfferShown, shellEngagedIn } from '../../state/greetings';
+import { restoreOfferShown, shellEngagedIn } from '../../state/onboarding/greetings';
 import { blueprintSaving } from '../../state/slices/blueprint';
 import { barUnfolded } from '../../state/keymap/toolbar';
 import { interfaceHidden } from '../../state/slices/shell';
+import { walksMap } from '../../state/display/scene-view';
 import { SurfaceBoundary } from '../chrome/guards/SurfaceBoundary';
-import { useExportNotice } from '../chrome/modals/export/review/ExportNotice';
+import { useExportNotice } from '../chrome/modals/review/ExportNotice';
 import { Tour } from '../chrome/tour/Tour';
 import { useFocusSource } from '../design/focus-source';
 import { isHeldCommandKey } from '../../state/keymap/held';
@@ -24,33 +25,34 @@ import { useFrameZoom } from './use-frame-zoom';
 import { ShapeEdgeFilter } from '../design/shape-edge';
 import { z } from '../design/styles';
 import { EDGE_VIGNETTE, FOCUS_HALO, FOCUS_RING, FOCUS_RING_FIELD, PLATE, VIGNETTE_DEPTH } from '../design/tokens';
-import { useRootCssVars } from '../primitives/use-root-css-vars';
-import { AwayOwner, useAway } from '../primitives/away';
-import { useTransient } from '../primitives/use-transient';
-import { RestoreShelf } from './bars/generate/RestoreShelf';
-import { terrainSurface } from './bars/terrain-cells';
+import { useRootCssVars } from '../primitives/render/use-root-css-vars';
+import { AwayOwner, useAway } from '../primitives/surface/away';
+import { useTransient } from '../primitives/motion/use-transient';
+import { RestoreShelf } from './bars/restore/RestoreShelf';
+import { terrainSurface } from './bars/toolbar/tool-cells';
 import { DockedAssistant } from './dock/DockedAssistant';
 import { useDockPlanes } from './dock/use-dock-planes';
-import { CharacterHost, loadHelpFactsAbove, useAssistantConnected, Windows } from './edition-surfaces';
+import { editionSurfaces, useAssistantConnected } from './handed-surfaces';
 import { sessionModeArt } from './frame';
-import { CornerActions } from './controls/CornerActions';
-import { ModeBar } from './controls/ModeBar';
-import { AssistantBlock, ENTRANCE_CHAR_W, ModeRow, useChromeSwap } from './controls/ModeRow';
+import { CornerActions } from './controls/corner/CornerActions';
+import { ModeBar } from './controls/modes/ModeBar';
+import { AssistantBlock, ENTRANCE_CHAR_W, ModeRow, useChromeSwap } from './controls/modes/ModeRow';
 import { FrameLayoutProvider, useFrameLayout } from './frame-layout';
 import { MapLayer } from './map-layer';
 import { useLayoutShape } from '../design/input-mode';
-import { TOP_ROW_END_VAR, UPRIGHT_EDGE_LEFT_VAR, UPRIGHT_EDGE_RIGHT_VAR, WIDE_SECOND_ROW_VAR } from '../chrome/floating/toast-band';
+import { TOP_ROW_END_VAR, UPRIGHT_EDGE_LEFT_VAR, UPRIGHT_EDGE_RIGHT_VAR, WIDE_SECOND_ROW_VAR } from '../chrome/notices/toast-band';
 import { PlanetNameplate } from './planet/PlanetNameplate';
 import { RepairPlate } from './planet/RepairPlate';
-import { useFramePose } from '../session/use-frame-pose';
+import { useFramePose } from '../session/readings/use-frame-pose';
 import { Rail } from './Rail';
-import { useDockDriver } from './use-dock';
+import { useDockDriver } from './dock/use-dock';
 import { useEditorShortcuts } from './use-editor-shortcuts';
 import { useRestoreOffer } from './use-restore-offer';
-import { useShellEngagedSource } from '../session/engagement';
+import { useShellEngagedSource } from '../session/standings/engagement';
 import { ShellCommandsContext, useShellCommands } from './use-shell-commands';
 import { SCALE, ZOOM } from './units';
-import { MenuSheet } from './controls/MenuSheet';
+import { MenuSheet } from './controls/corner/MenuSheet';
+import { SceneTouch } from './controls/walk/SceneTouch';
 import { ChromeMorph } from './ChromeMorph';
 import { pressCommand } from '../../editor/commands/run';
 
@@ -61,13 +63,16 @@ const FOCUS_VARS = { '--focus-ring': FOCUS_RING, '--focus-halo': FOCUS_HALO, '--
 const toggleAssistant = () => pressCommand('app.assistant', { on: !useEditorStore.getState().assistantOpen });
 
 /** Memoised: the planes' per-render styles re-render `Shell`, and none of them reach the frame's tree. */
-const Frame = memo(function Frame({ splashActive, hidden, onHide, entranceRef, overColumn }: {
+const Frame = memo(function Frame({ splashActive, hidden, walking, onHide, entranceRef, overColumn }: {
   /** The character's seat, measured by her layer outside this frame's zoom. */
   entranceRef: RefObject<HTMLDivElement>;
   /** The boot splash still covers the frame, so the restore offer's countdown waits. */
   splashActive: boolean;
   /** The interface is put away; only the button that hid it stands. */
   hidden: boolean;
+  /** A walking view of the 3D map is on: the mode row, the assistant's block and whatever shelf
+   *  or panel stands open are put away as the veil puts them away, and come back as they stood. */
+  walking: boolean;
   onHide: () => void;
   /** The blueprint library unfolded window wide covers the column and the character's seat, as a
    *  tall upright panel does (`useLibraryOverColumn`). */
@@ -98,9 +103,19 @@ const Frame = memo(function Frame({ splashActive, hidden, onHide, entranceRef, o
   // The editor's one keyboard surface; it also publishes the held modifiers the pointer reads.
   // The notice an export asks when no surface of its own shows one, as the assistant's does; a picture shows none.
   const exportNotice = useExportNotice(!preview, 0, null);
-  const commands = useShellCommands({ toggleMenu, exportNotice: preview ? null : exportNotice.request, pictured: preview, helpFactsAbove: loadHelpFactsAbove });
+  const commands = useShellCommands({
+    toggleMenu, exportNotice: preview ? null : exportNotice.request, pictured: preview, helpFactsAbove: editionSurfaces().loadHelpFactsAbove,
+  });
   useEditorShortcuts(commands);
   const veiled = useAway(hidden);
+  // The walking views' veil over the modes: each part keeps its place in the frame's order, so
+  // nothing changes rung, and `visibility` keeps every surface as it was left.
+  const aside = hidden || walking;
+  const modesAway = useAway(aside);
+  const modesVeil: CSSProperties = {
+    opacity: aside ? 0 : 1, visibility: aside ? 'hidden' : undefined,
+    transition: cssMotion(aside ? 'frame.veil' : 'frame.unveil', ['opacity', 'visibility']),
+  };
 
   return (
     <ShellCommandsContext.Provider value={commands}>
@@ -124,16 +139,20 @@ const Frame = memo(function Frame({ splashActive, hidden, onHide, entranceRef, o
         >
           {/* What the frame portals out of the veil (menus, questions) goes away with it. */}
           <AwayOwner away={hidden}>
-            {/* One row per set of modes, so a planet session hands the row over the way a mode switch hands over the bar. */}
-            <AnimatePresence initial={false}>
-              <ModeRow key={sessionPose} modes={modes} mode={mode} swap={swap} dimmed={multiSelecting}
-                onPick={(id) => pressCommand('mode.set', { mode: mode === id || id === null ? 'none' : id }, commands)} />
-            </AnimatePresence>
-            {SUPPORTS_ASSISTANT && (
-              <AnimatePresence initial={false}>
-                {sessionPose === 'map' && <AssistantBlock key="assistant" entranceRef={entranceRef} onToggle={toggleAssistant} />}
-              </AnimatePresence>
-            )}
+            <div data-testid="shell-modes-veil" {...modesAway} style={modesVeil}>
+              <AwayOwner away={aside}>
+                {/* One row per set of modes, so a planet session hands the row over the way a mode switch hands over the bar. */}
+                <AnimatePresence initial={false}>
+                  <ModeRow key={sessionPose} modes={modes} mode={mode} swap={swap} dimmed={multiSelecting}
+                    onPick={(id) => pressCommand('mode.set', { mode: mode === id || id === null ? 'none' : id }, commands)} />
+                </AnimatePresence>
+                {SUPPORTS_ASSISTANT && (
+                  <AnimatePresence initial={false}>
+                    {sessionPose === 'map' && <AssistantBlock key="assistant" entranceRef={entranceRef} onToggle={toggleAssistant} />}
+                  </AnimatePresence>
+                )}
+              </AwayOwner>
+            </div>
             <AnimatePresence initial={false}>
               <CornerActions key={sessionPose === 'map' ? 'corner-actions' : 'planet-corner'} pose={sessionPose} swap={swap}
                 menuOpen={menuOpen} toggleMenu={toggleMenu} menuButton={menuButton} />
@@ -144,14 +163,19 @@ const Frame = memo(function Frame({ splashActive, hidden, onHide, entranceRef, o
             <AnimatePresence initial={false}>
               {sessionPose === 'repair' && <RepairPlate key="repair-plate" motionProps={swap} />}
             </AnimatePresence>
-            <ModeBar mode={mode} surface={terrainSurface(mode)} />
-            <RestoreOffer busy={menuOpen || mode !== null} inSession={sessionPose === 'planet'} splashActive={splashActive} />
+            <div data-testid="shell-shelf-veil" {...modesAway} style={modesVeil}>
+              <AwayOwner away={aside}>
+                <ModeBar mode={mode} surface={terrainSurface(mode)} />
+                <RestoreOffer busy={menuOpen || mode !== null} inSession={sessionPose === 'planet'} splashActive={splashActive} />
+              </AwayOwner>
+            </div>
           </AwayOwner>
         </div>
         {/* Choosing another mode is the user moving on, so it mounts a failed rail afresh too. */}
         <SurfaceBoundary name="rail" resetKey={mode}>
           <Rail hidden={hidden} onHide={onHide} />
         </SurfaceBoundary>
+        {preview ? null : <SceneTouch />}
         {/* A sibling of the rail rather than inside the veil, whose stacking context would scope the sheet's rung under the rail. */}
         <MenuSheet open={menuOpen} onDismiss={closeMenu} trigger={menuButton} />
       </MapLayer>
@@ -208,6 +232,7 @@ function BandVars() {
  *  otherwise re-render every closed window. */
 const WindowsHost = memo(function WindowsHost() {
   const modals = useEditorStore((s) => s.modals);
+  const { Windows } = editionSurfaces();
   return <SurfaceBoundary name="windows host" resetKey={modals}><Windows /></SurfaceBoundary>;
 });
 
@@ -264,10 +289,14 @@ export function Shell({ children, splashActive = false }: ShellProps) {
   const sessionFrame = useFramePose() !== 'map';
   // Every way of hiding passes here; the store refuses while the interface may not be hidden.
   const hidden = useEditorStore(interfaceHidden);
+  // A walking view of the 3D map stands the modes, the assistant and every open panel away.
+  const walking = useEditorStore((s) => walksMap(s.sceneView));
+  const aside = hidden || walking;
   const toggleHidden = useCallback(() => pressCommand('view.interface_hidden', { on: !interfaceHidden(useEditorStore.getState()) }), []);
   const assistantOpen = useEditorStore((s) => s.assistantOpen);
   const overColumn = useLibraryOverColumn();
   const connected = useAssistantConnected();
+  const { CharacterHost } = editionSurfaces();
   const entranceRef = useRef<HTMLDivElement>(null);
   const openAssistant = useCallback(() => pressCommand('app.assistant', { on: true }), []);
   const closeAssistant = useCallback(() => pressCommand('app.assistant', { on: false }), []);
@@ -285,19 +314,19 @@ export function Shell({ children, splashActive = false }: ShellProps) {
       {/* The docked panel stays outside the sliding frame plane; a picture mounts none. Under a bottom
           dock its plate stands from the moment the dock opens, so a turn that carries the panel in from
           its free place never shows the foot of the window empty. */}
-      {!preview && SUPPORTS_ASSISTANT && assistantOpen && !hidden && planes.dockBottom > 0
+      {!preview && SUPPORTS_ASSISTANT && assistantOpen && !aside && planes.dockBottom > 0
         ? <div ref={planes.plateRef} aria-hidden style={{ position: 'fixed', ...planes.plateBox, zIndex: z.ground, background: PLATE, pointerEvents: 'none' }} />
         : null}
-      {!preview && SUPPORTS_ASSISTANT && <DockedAssistant hidden={hidden} onClose={closeAssistant} />}
+      {!preview && SUPPORTS_ASSISTANT && <DockedAssistant hidden={aside} onClose={closeAssistant} />}
       <div ref={planes.mapRef} data-testid="shell-map-plane" style={planes.mapStyle}>{children}</div>
-      <ShellVignette vignetteRef={planes.vignetteRef} hidden={hidden} box={planes.vignetteBox} />
+      <ShellVignette vignetteRef={planes.vignetteRef} hidden={aside} box={planes.vignetteBox} />
       <ShapeEdgeFilter />
       {/* The frame arrives with the 3D fly-in, by opacity only: a transform would pull its fixed clusters off the window. */}
       <motion.div ref={planes.frameRef} data-testid="shell-frame-plane" style={planes.frameStyle} initial={arriving ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={arrive}>
         <ScaleProvider value={SCALE}>
           <SurfaceZoomProvider value={frameZoom}>
             <FrameLayoutProvider>
-              <Frame splashActive={splashActive} hidden={hidden} onHide={toggleHidden} entranceRef={entranceRef}
+              <Frame splashActive={splashActive} hidden={hidden} walking={walking && !preview} onHide={toggleHidden} entranceRef={entranceRef}
                 overColumn={overColumn} />
             </FrameLayoutProvider>
           </SurfaceZoomProvider>
@@ -309,7 +338,7 @@ export function Shell({ children, splashActive = false }: ShellProps) {
           entranceRef={entranceRef}
           open={assistantOpen}
           connected={connected}
-          hidden={hidden || sessionFrame}
+          hidden={aside || sessionFrame}
           size={ENTRANCE_CHAR_W}
           covered={overColumn}
           onOpen={openAssistant}

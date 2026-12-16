@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decodeMapPayload, encodeMapPayload } from '../../../../io/share/codec/payload';
-import { ImportError } from '../../../../io/save/import-error';
-import { createGridState } from '../../../../core/model/template';
+import { ImportError } from '../../../../io/save/admission/import-error';
+import { createGridState } from '../../../../core/model/planet/template';
 import { getMapTemplate } from '../../../../config/maps';
 import { TerrainType, type GridState } from '../../../../core/model/types';
 import { CellZone } from '../../../../core/game/zones';

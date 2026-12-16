@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ROTATIONS, type GridState, type PlacedObject, type Rotation } from '../../core/model/types';
 import { getRotatedSize } from '../../core/grid/footprint';
-import { findTrait, isYoungPlant } from '../../core/model/traits';
-import { getCatalogItem, getCatalogByRole } from '../../state/catalog';
-import { hasGate } from '../../state/object-geometry';
-import { traitPlacementRule } from '../../rules/placement';
+import { findTrait, isYoungPlant } from '../../core/model/catalog/traits';
+import { getAllItems, getCatalogItem, getCatalogByRole, itemRole } from '../../state/catalog/catalog';
+import { hasGate } from '../../state/objects/object-geometry';
+import { traitPlacementRule } from '../../rules/placement/placement';
 import { createDefaultRegistry } from '../../rules/index';
 import { makeState, placeCmd } from '../_support/map-state';
 
@@ -130,7 +130,7 @@ describe('saplings and the trees\' spacing', () => {
     for (const sapling of saplings) expect(getCatalogItem(grownOf(sapling)), sapling.id).toBeDefined();
   });
 
-  it('[EDIT-99] a sapling stands on every side and corner of another sapling, a grown tree and a house, whichever comes second', () => {
+  it('[EDIT-99] a sapling stands on every side and corner of another sapling and a grown tree, whichever comes second', () => {
     for (const sapling of saplings) {
       const grown = grownOf(sapling);
       for (const p of AROUND) {
@@ -139,9 +139,44 @@ describe('saplings and the trees\' spacing', () => {
         expect(verdict(sapling.id, grown, p), `${grown} beside ${sapling.id} at ${p.x},${p.y}`).toEqual([]);
         expect(verdict(grown, grown, p), `${grown} beside itself at ${p.x},${p.y}`).toEqual(['error.too_close_same_kind']);
       }
-      const house = getCatalogItem(HOUSE)!;
-      expect(verdict(sapling.id, HOUSE, { x: 21, y: 20 }), `${HOUSE} beside ${sapling.id}`).toEqual([]);
-      expect(verdict(HOUSE, sapling.id, { x: 20 + house.width, y: 20 }), `${sapling.id} beside ${HOUSE}`).toEqual([]);
+    }
+  });
+
+  it.each([
+    [HOUSE, 'error.house_tree_too_close'], ['facility-shop', 'error.building_tree_too_close'], ['facility-pavilion', 'error.building_tree_too_close'],
+  ])('[EDIT-99] a sapling keeps the cell its grown tree keeps from %s, on every side and corner, whichever comes second', (building, refusal) => {
+    const { width: w, height: h } = getCatalogItem(building)!;
+    const touching = [
+      { x: 20 + w, y: 20 }, { x: 19, y: 20 + h - 1 }, { x: 20, y: 20 + h }, { x: 20 + w - 1, y: 19 }, { x: 20 + w, y: 20 + h }, { x: 19, y: 19 },
+    ];
+    const clear = [{ x: 21 + w, y: 20 }, { x: 18, y: 20 }, { x: 20, y: 21 + h }, { x: 20, y: 18 }, { x: 21 + w, y: 21 + h }, { x: 18, y: 18 }];
+    /** The refusals of `placed` at `p` on a map where only `standing` stands at `q`. */
+    const pair = (standing: string, q: { x: number; y: number }, placed: string, p: { x: number; y: number }) => {
+      const state = makeState(40, 40);
+      state.objects.set('a', at('a', standing, q.x, q.y));
+      return createDefaultRegistry().validatePreCommand(placeCmd(at('b', placed, p.x, p.y)), state).map((e) => [e.message, e.messageParams?.n]);
+    };
+    for (const sapling of saplings) {
+      for (const p of touching) {
+        expect(pair(building, { x: 20, y: 20 }, sapling.id, p), `${sapling.id} at ${p.x},${p.y}`).toEqual([[refusal, 1]]);
+        expect(pair(sapling.id, p, building, { x: 20, y: 20 }), `${building} beside ${sapling.id} at ${p.x},${p.y}`).toEqual([[refusal, 1]]);
+        expect(pair(building, { x: 20, y: 20 }, grownOf(sapling), p), `${grownOf(sapling)} at ${p.x},${p.y}`).toEqual([[refusal, 1]]);
+      }
+      for (const p of clear) {
+        expect(pair(building, { x: 20, y: 20 }, sapling.id, p), `${sapling.id} at ${p.x},${p.y}`).toEqual([]);
+        expect(pair(sapling.id, p, building, { x: 20, y: 20 }), `${building} a cell from ${sapling.id} at ${p.x},${p.y}`).toEqual([]);
+      }
+    }
+  });
+
+  it('[EDIT-99] a sapling names the roles it keeps its cell from, each one a role of the catalog', () => {
+    const roles = new Set(getAllItems().map((i) => itemRole(i)));
+    for (const sapling of saplings) {
+      const spacing = findTrait(sapling, 'exclusionRadius');
+      expect(spacing?.radius, sapling.id).toBe(findTrait(getCatalogItem(grownOf(sapling)), 'exclusionRadius')!.radius);
+      expect(spacing?.from?.length, sapling.id).toBeGreaterThan(0);
+      for (const role of spacing?.from ?? []) expect(roles.has(role), `${sapling.id} from ${role}`).toBe(true);
+      expect(spacing?.from, sapling.id).not.toContain(itemRole(sapling));
     }
   });
 });

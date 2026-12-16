@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import BASELINE from '../../../config/catalog/footprint-baseline.json';
-import { getKnownItems } from '../../../state/catalog';
-import { isLandmarkItem } from '../../../core/model/landmarks';
+import { getKnownItems } from '../../../state/catalog/catalog';
+import { isLandmarkItem } from '../../../core/model/planet/landmarks';
 
 describe('the footprint baseline', () => {
   it('holds every catalog item, so a file recording none reads it at its first footprint', () => {

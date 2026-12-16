@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, expect, it, vi } from 'vitest';
-import { CompressionMethod, deflate, inflate, type StreamFormat } from '../../../io/share/raster/zlib';
-import { compress, decompress } from '../../../io/share/raster/compression-fallback';
+import { CompressionMethod, deflate, inflate, type StreamFormat } from '../../../io/share/codec/zlib';
+import { compress, decompress } from '../../../io/share/codec/compression-fallback';
 import { crc32 } from '../../../core/base/crc32';
 import { decodeRecord, encodeRecord } from '../../../io/storage/record-codec';
 

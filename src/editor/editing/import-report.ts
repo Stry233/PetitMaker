@@ -2,7 +2,7 @@
 import { translate } from '../../i18n/context';
 import { showToast } from '../../platform/channels/toast-bus';
 import type { FileImportOutcome, ImportRefusal } from '../../io/import/file';
-import { MAX_IMPORT_BYTES } from '../../io/save/limits';
+import { MAX_IMPORT_BYTES } from '../../io/save/admission/limits';
 import { SECTION_LABELS } from '../../io/save/facts';
 import type { I18nKey } from '../../i18n/keys';
 
@@ -11,7 +11,7 @@ import type { I18nKey } from '../../i18n/keys';
 function failureKey({ code, source }: Extract<ImportRefusal, { status: 'failed' }>): I18nKey {
   if (code === 'future-version') return 'import.fail_future';
   if (code === 'incompatible-template') return 'import.fail_planet';
-  if (source === 'json') return code ? 'import.fail_file' : 'import.fail_generic';
+  if (source === 'json' || source === 'sheet') return code ? 'import.fail_file' : 'import.fail_generic';
   if (source === 'link') return 'import.fail_link';
   if (source === 'raster') {
     switch (code) {

@@ -6,9 +6,9 @@ import type { Rotation } from '../../../../core/model/types';
 import { useT } from '../../../../i18n/context';
 import { useEditorStore } from '../../../../state/store';
 import { getActiveView, onProjectionChange } from '../../../../view/active-view';
-import { DirectionArrow, screenAngleOf } from '../../../chrome/floating/map-direction';
-import { SegmentedControl } from '../../../primitives/SegmentedControl';
-import { STRIP } from '../shelf-card';
+import { DirectionArrow, screenAngleOf } from '../../../chrome/on-map/map-direction';
+import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
+import { STRIP } from '../shelf/shelf-card';
 
 const FACINGS = ['0', '90', '180', '270'] as const;
 type Facing = typeof FACINGS[number];

@@ -18,9 +18,9 @@ export type ToolbarContext = typeof TOOLBAR_CONTEXTS[number];
  *  the keys keep the terrain toolbar's layout. */
 export type KeyContext = ToolbarContext | 'map';
 
-/** A surface standing in the bar's place: Blueprint's save step, its frame step, the region screen
+/** A surface standing in the bar's place: Blueprint's save step, its frame step, Save and share's range step, the region screen
  *  of the generate shelf or the assistant, or the object shelf's brush bar (EDIT-64). */
-export type BarFront = 'save' | 'frame' | 'scope' | 'brush';
+export type BarFront = 'save' | 'frame' | 'range' | 'scope' | 'brush';
 
 /** What the bar's front reads of the editor. */
 interface BarFrontInputs {
@@ -43,11 +43,11 @@ export const barUnfolded = (s: Pick<BarFrontInputs, 'blueprintStep' | 'objectBru
   (s.editMode.mode === 'blueprint' && explorerUnfolded(s.blueprintStep)) || (s.editMode.mode === 'object' && s.objectExplorer && !s.objectBrushBar);
 
 /** Which surface stands in the bar's place, or null where the mode's own bar does: the save step,
- *  then a region being painted (Blueprint's as its frame step), then the open brush bar. The screen
+ *  then a region being painted (Blueprint's as its frame step, Save and share's as its range step), then the open brush bar. The screen
  *  the frame shows, where a key acts and what a back-out ends all read this one answer. */
 export function barInFront(s: BarFrontInputs): BarFront | null {
   if (blueprintSaving(s.blueprintStep)) return 'save';
-  if (s.selectingRegion) return s.regionSelectionOwner === 'blueprint' ? 'frame' : 'scope';
+  if (s.selectingRegion) return s.regionSelectionOwner === 'blueprint' ? 'frame' : s.regionSelectionOwner === 'share' ? 'range' : 'scope';
   return brushBarOpen(s) ? 'brush' : null;
 }
 
@@ -60,7 +60,7 @@ interface KeyContextInputs extends BarFrontInputs {
  *  notes (by their armed tool), a terrain surface's build tools, or the map. */
 export function keyContext(s: KeyContextInputs): KeyContext {
   const front = barInFront(s);
-  if (front === 'frame' || front === 'scope') return 'region';
+  if (front === 'frame' || front === 'range' || front === 'scope') return 'region';
   if (front === 'brush') return 'objects';
   if (isAnnotating(s)) {
     const tool = s.annotationTool;

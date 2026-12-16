@@ -3,7 +3,7 @@ import type { RegionGuides } from '../../../../tools/pointer/runtime';
 import { AnnotationLayer3D } from '../annotation-layer';
 import * as THREE from 'three';
 import { regionPulseFactor } from '../../../shared/overlay/region-pulse';
-import { cellDecals } from '../../geometry/overlay-decals';
+import { cellDecals } from '../../geometry/overlay/overlay-decals';
 import { cellSet, type CellSet } from '../../../../core/grid/grids';
 import { isMotionReduced } from '../../../../platform/channels/motion-state';
 import { ROUTE_TINT } from '../../../shared/overlay/preview-cell';

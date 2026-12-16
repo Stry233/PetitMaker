@@ -3,7 +3,7 @@
  * its fragment chips and the length counter. The two fill one rect and crossfade, so choosing a
  * direction never moves the shelf or the canvas.
  */
-import { ActionButton } from '../../../../primitives/ActionButton';
+import { ActionButton } from '../../../../primitives/controls/ActionButton';
 import { STYLIZE_PAPER, rgbaOf } from '../../../../design/tokens';
 import type { CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -16,7 +16,7 @@ import {
   type StylizeDirection,
 } from '../../../../../pipelines/stylize/facts';
 import { entering } from './stylize-parts';
-import { TextField } from '../../../../primitives/TextField';
+import { TextField } from '../../../../primitives/controls/TextField';
 import { DirectionSample, directionRow } from './DirectionBooklet';
 import { framerMotion } from '../../../../design/motion';
 

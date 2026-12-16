@@ -7,12 +7,12 @@ import { makeRng } from '../../../core/base/rng';
 import { cellSet } from '../../../core/grid/grids';
 import { getRotatedSize } from '../../../core/grid/footprint';
 import { PLACEMENT_GRID } from '../../../core/game/profile';
-import { findTrait, isRug, isSurfacePrint, isCoatingItem, standsOnCoating } from '../../../core/model/traits';
-import { getCatalogByRole, getCatalogItem, getRoadMaterials, getOfferedItem, itemRole } from '../../../state/catalog';
-import { roadLookup } from '../../../state/object-index';
-import { hasHalfStep, objectRect, onItemGrid, placedFootprint } from '../../../state/object-geometry';
+import { findTrait, isRug, isSurfacePrint, isCoatingItem, standsOnCoating } from '../../../core/model/catalog/traits';
+import { getCatalogByRole, getCatalogItem, getPavingMaterials, getOfferedItem, itemRole } from '../../../state/catalog/catalog';
+import { roadLookup } from '../../../state/objects/object-index';
+import { hasHalfStep, objectRect, onItemGrid, placedFootprint } from '../../../state/objects/object-geometry';
 import { edgeCutGeneratedRoads } from '../../../tools/trim';
-import { executorDoor, landPlacement, placementPlan } from '../../../tools/placement';
+import { executorDoor, landPlacement, placementPlan, scanBridgeSites } from '../../../tools/placement';
 import { candidateObject, rotateObject } from '../../../tools/objects';
 import { defaultRoadId, TOOL_LIMITS } from '../defaults';
 import type { AgentToolDeps } from '../deps';
@@ -21,14 +21,13 @@ import { argError, dedupe, formatErrors, geometryError, namedId } from '../feedb
 import { cellItem, coordProps, corners, rectInput } from '../geometry';
 import { isBroadBand } from '../reading/quality';
 import { bool, int, list, num, obj, oneOf, req, str } from '../schema';
-import { scanBridgeSites } from './search';
 import { objectLine, zoneGlyph } from '../reading/serialize';
 import { defineTool } from '../spec';
 import { regionGuard, runStroke, runStrokeBody, strayObject } from '../stroke';
 import { zoneArea, zoneArg } from './zone-area';
 import { BUILDABLE_ZONES } from '../reading/game-terms';
 import { ItemCategory } from '../../../config/catalog/categories';
-import { placementMaxCountRule } from '../../../rules/placement-max-count';
+import { placementMaxCountRule } from '../../../rules/placement/placement-max-count';
 
 const firstTreeId = (): string => getCatalogByRole('canopy')[0]?.id ?? 'tree';
 
@@ -260,7 +259,7 @@ export const rotateObjectTool = defineTool({
 export const buildRoadTool = defineTool({
   description: 'Lay a road in one call: places one road tile per cell along a line given as flat x1,y1,x2,y2 (or explicit cells), skipping illegal cells. End-caps and bends are auto-trimmed like the manual road brush (smooth:"off" keeps them square). One undo step. Use instead of placing road cells one by one.',
   input: obj({
-    catalogId: oneOf(() => getRoadMaterials().map((i) => i.id), { description: 'Road material (default: the first listed).' }),
+    catalogId: oneOf(() => getPavingMaterials().map((i) => i.id), { description: 'Road material (default: the first listed).' }),
     shape: oneOf(['line', 'cells'], { description: 'Path form: "line" strokes x1,y1..x2,y2 at width (bare corners mean the same); "cells" reads the cells array.' }),
     ...coordProps,
     width: int({ min: 1, description: 'Line stroke width (default 1).' }),

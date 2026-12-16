@@ -3,7 +3,7 @@
 import { describe, expect } from 'vitest';
 import { spec } from '../../_support/spec';
 import { TerrainType, world } from '../_world';
-import { isLandmarkItem } from '../../../core/model/landmarks';
+import { isLandmarkItem } from '../../../core/model/planet/landmarks';
 import { isGrassZone } from '../../../core/game/zones';
 import { customPlanet, freshPage, generate, landmarkGround, mapValue, maze, planet, ruleFindings } from './_generation';
 

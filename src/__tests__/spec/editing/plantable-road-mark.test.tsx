@@ -6,7 +6,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MotionConfig } from 'framer-motion';
 import { spec } from '../../_support/spec';
 import { I18nProvider, localizedName, translateFor } from '../../../i18n/context';
-import { getRoadMaterials } from '../../../state/catalog';
+import { getRoadMaterials } from '../../../state/catalog/catalog';
 import { RoadStyles } from '../../../ui/shell/bars/terrain/RoadStyles';
 import { world } from '../_world';
 import { inStroke } from '../rules/_rules';

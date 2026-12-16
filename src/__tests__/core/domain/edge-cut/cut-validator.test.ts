@@ -3,7 +3,7 @@ import { TerrainType, type Corners } from '../../../../core/model/types';
 import { cornersOnSide } from '../../../../core/model/corners';
 import { OPPOSITE_SIDE, SIDE_DELTA, type Side } from '../../../../core/grid/directions';
 import { makeState, setTerrain } from '../../../_support/map-state';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 
 const SQUARE: Corners = ['square', 'square', 'square', 'square'];
 

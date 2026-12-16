@@ -9,47 +9,47 @@
  * card off the row, the band shows only the line saying a release over it puts the card back.
  */
 import type { MotionId } from '../../../design/motion/registry';
-import { ShelfSearchField } from './ShelfSearchField';
+import { ShelfSearchField } from '../shelf/ShelfSearchField';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotionConfig } from 'framer-motion';
 import { useT } from '../../../../i18n/context';
-import { useScrollRow } from '../../../primitives/use-scroll-row';
-import { useSwapReel } from '../../../primitives/use-swap-clip';
+import { useScrollRow } from '../../../primitives/scroll/use-scroll-row';
+import { useSwapReel } from '../../../primitives/motion/use-swap-clip';
 import { ScaleProvider, usePx } from '../../../design/scale';
 import { roleSize } from '../../../design/text-weight';
 import { RAIL, SHELF_SCALE, SHELF_TABS } from '../../units';
-import { CardNameBubble, TILE_NAME_H, type CardNameReach } from '../CardNameBubble';
+import { CardNameBubble, TILE_NAME_H, type CardNameReach } from '../shelf/CardNameBubble';
 import { useTouchMode } from '../../../design/input-mode';
-import { centreSpanIn } from '../row-scroll';
-import { useBarSurface } from '../bar-panel';
-import { CarryCancel } from './CarryCancel';
+import { centreSpanIn } from '../shelf/row-scroll';
+import { useBarSurface } from '../upright/bar-panel';
+import { CarryCancel } from '../shelf/CarryCancel';
 import { ItemCard, SmartCard } from './ItemCard';
 import { UprightObjectPanel } from './UprightObjectPanel';
 import { ShelfBrushButton } from './ShelfBrushButton';
-import { ROW, SCROLL, SEARCH, SHELF_BOX, searchFolds, tabRowGap, twoNamesWide } from './object-shelf';
-import { ShelfSearchPill, underOpenSearch } from './ShelfSearchPill';
+import { ROW, SCROLL, SEARCH, SHELF_BOX, searchFolds, tabRowGap, twoNamesWide } from '../shelf/object-shelf';
+import { ShelfSearchPill, underOpenSearch } from '../shelf/ShelfSearchPill';
 import { plateShapeEdge } from '../../../design/tokens';
-import { PAIR_GAP } from '../shelf-card';
+import { PAIR_GAP } from '../shelf/shelf-card';
 import { useEditorStore } from '../../../../state/store';
 import { unfoldObjectShelf } from '../../../../editor/editing/object-shelf';
 import { ExplorerKept, UnfoldingShelf } from '../explorer/UnfoldingShelf';
 import { UnfoldSquare, unfoldSquareBox } from '../explorer/ExplorerFrame';
 import { usePieces } from '../explorer/unfold-pieces';
 import { ObjectExplorer, explorerFirstScreen, itemPiece, objectsViewIn, type ExplorerViewKind } from './ObjectExplorer';
-import { preloadIcons } from '../../../primitives/IconImage';
+import { preloadIcons } from '../../../primitives/media/IconImage';
 import { iconArt } from '../../../../assets/icon-urls';
 import { NoMatch, ShelfCategoryTabs, useObjectShelf, type ObjectShelfModel, type ObjectShelfProps } from './use-object-shelf';
 import { useFrameZoom } from '../../use-frame-zoom';
 import { useFrameLayout, usePlanGlide, useRailClearance } from '../../frame-layout';
 import { LANDSCAPE_BAR } from '../../frame-plan';
 import { cssMotion } from '../../../design/motion';
-import { useAfterMotion } from '../../../primitives/use-after-motion';
-import { ShelfScrollbar, useShelfScrollbar } from '../ShelfScrollbar';
-import { TAB_ROW, namesIndent } from '../ShelfTabs';
-import { helpTargetAttr } from '../../../session/help-targets';
-import { useObservedSize } from '../../../primitives/use-observed-size';
+import { useAfterMotion } from '../../../primitives/motion/use-after-motion';
+import { ShelfScrollbar, useShelfScrollbar } from '../shelf/ShelfScrollbar';
+import { TAB_ROW, namesIndent } from '../shelf/ShelfTabs';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
+import { useObservedSize } from '../../../primitives/render/use-observed-size';
 import { useMorph, useMorphGroup } from '../../../primitives/morph';
-import { useWindowRange } from '../../../primitives/use-window-range';
+import { useWindowRange } from '../../../primitives/scroll/use-window-range';
 
 /** The card row's id, which its scrollbar names as what it scrolls. */
 const ROW_ID = 'shell-shelf-row';
@@ -157,7 +157,7 @@ function ObjectRow({ model, unfoldable, fromRest }: { model: ObjectShelfModel; u
   const piece = usePieces();
 
   // A narrower result can leave the row scrolled past its end, and the hovered name's card is gone.
-  // The wheel glides the row itself (`primitives/scroll-input.ts:wheelGlider`).
+  // The wheel glides the row itself (`primitives/scroll/scroll-input.ts:wheelGlider`).
   const scroll = useShelfScrollbar(rowRef, { id: ROW_ID, content: [items.length, model.tab], reset: `${model.tab}|${query}` });
   const scrollLeft = scroll.offset;
   useEffect(() => setReached(null), [model.tab, query]);

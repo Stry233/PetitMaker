@@ -27,6 +27,8 @@ export interface ZoneFacts {
   visit: number;
   /** The records removed from history; an opened one leaves the zone with them. */
   cleared?: ReadonlySet<number>;
+  /** An agent outside the app is connected: the session is its to work in, whatever provider is armed. */
+  outside?: boolean;
 }
 
 export interface ZoneState {
@@ -64,7 +66,7 @@ function keyNeedsDropping(state: ZoneState): boolean {
 function settle(state: ZoneState): ZoneState {
   const { facts } = state;
   let { zone, keyOwed } = state;
-  if (!facts.connected) {
+  if (!facts.connected && !facts.outside) {
     if (keyOwed) { zone = { kind: 'setup', entry: 'key', focusKey: true }; keyOwed = false; }
     else if (zone.kind === 'manage') zone = SESSION;
   }
@@ -74,7 +76,7 @@ function settle(state: ZoneState): ZoneState {
   if (zone.kind === 'record' && (facts.jobInFlight || facts.cleared?.has(zone.seq) === true)) zone = SESSION;
   // A held but incomplete connection opens setup unless management is already editing it. This rule
   // comes last, after every rule that returns the zone to the session, so settling twice changes nothing.
-  if (facts.connected && !facts.ready && zone.kind !== 'manage' && zone.kind !== 'setup') {
+  if (facts.connected && !facts.ready && !facts.outside && zone.kind !== 'manage' && zone.kind !== 'setup') {
     zone = { kind: 'setup', entry: 'resume', focusKey: false };
   }
   return zone === state.zone && keyOwed === state.keyOwed ? state : { ...state, zone, keyOwed };
@@ -90,7 +92,10 @@ export function reduceZone(state: ZoneState, event: ZoneEvent): ZoneState {
     case 'facts': {
       const reopened = event.facts.visit !== state.facts.visit
         && (state.zone.kind === 'manage' || state.zone.kind === 'record');
-      return settle({ ...state, facts: event.facts, ...(reopened ? { zone: SESSION } : {}) });
+      // A connection to an agent outside the app, once made, leaves the screen it was made from for the session.
+      const paired = event.facts.outside === true && state.facts.outside !== true
+        && (state.zone.kind === 'manage' || state.zone.kind === 'setup');
+      return settle({ ...state, facts: event.facts, ...(reopened || paired ? { zone: SESSION } : {}) });
     }
     case 'manage':
       return at(state.zone.kind === 'manage' ? SESSION : { kind: 'manage' });
@@ -128,7 +133,7 @@ export function sendZoneEvent(dispatch: (event: ZoneEvent) => void, event: ZoneE
 
 export function sameFacts(a: ZoneFacts, b: ZoneFacts): boolean {
   return a.connected === b.connected && a.ready === b.ready && a.open === b.open
-    && a.jobInFlight === b.jobInFlight && a.visit === b.visit && a.cleared === b.cleared;
+    && a.jobInFlight === b.jobInFlight && a.visit === b.visit && a.cleared === b.cleared && (a.outside === true) === (b.outside === true);
 }
 
 /**

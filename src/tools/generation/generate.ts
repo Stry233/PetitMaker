@@ -11,9 +11,9 @@
  */
 import type { MacroCoord } from '../../core/model/types';
 import { DEFAULT_RICHNESS, unknownAlgorithm, type ResolvedMazeGates, type GenerateConfig, type StencilBudgetOutcome } from './recipe';
-import { generateMaze } from './maze/maze-generator';
-import { generateStencil, type StencilRun } from './stencil/run';
-import { printSpares } from './stencil/print-clear';
+import { generateMaze, type StandingMaze } from './maze/maze-generator';
+import { generateStencil, type StencilRun } from './stencil/lay/run';
+import { printSpares } from './stencil/lay/print-clear';
 import { clearAllObjects, clearAllTerrain } from './terrain-plan/clear';
 import type { GenerationContext, MapWriter } from './terrain-plan/types';
 import { generateDesigned, type DesignedOutcome } from './designer';
@@ -31,9 +31,8 @@ export interface GenerateResult {
   /** Where the maze opened ('maze' algorithm only). The requested coordinates are snapped to the
    *  border ring, so a caller that marks the gates must read them back from here. */
   mazeGates?: ResolvedMazeGates;
-  /** The one walk between the gates, over the run's own carved corridors and at their own width
-   *  ('maze' only). */
-  mazeWalk?: MacroCoord[];
+  /** The maze as it stands once laid, which the way between its ends is read over later ('maze' only). */
+  mazeStanding?: StandingMaze;
   /** How an object stencil met its regional load budget ('stencil' only); absent when it fit. */
   stencilBudget?: StencilBudgetOutcome;
   /** Where a text run landed ('stencil' with a shape read). A caller reports it rather than letting
@@ -49,8 +48,8 @@ export interface GenerateResult {
 export function generateTerrain(ctx: GenerationContext, config: GenerateConfig): GenerateResult {
   switch (config.algorithm) {
     case 'maze': {
-      const { placed, skipped, gates, walk } = generateMaze(ctx, config);
-      return { placed, skipped, overwritten: 0, mazeGates: gates, ...(walk ? { mazeWalk: walk } : {}) };
+      const { placed, skipped, gates, standing } = generateMaze(ctx, config);
+      return { placed, skipped, overwritten: 0, mazeGates: gates, ...(standing ? { mazeStanding: standing } : {}) };
     }
     case 'stencil':
       // A picture the shell rasterized. Nothing here reaches for a canvas, which is what lets this

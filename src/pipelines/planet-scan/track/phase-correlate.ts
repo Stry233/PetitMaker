@@ -1,6 +1,6 @@
 import { Fft2d, nextPowerOfTwo, splitRealPair } from './fft';
-import { SCAN_PROFILE } from '../profile';
-import type { GreyImage, ShiftCandidate, ShiftEstimate } from '../types';
+import { SCAN_PROFILE } from '../model/profile';
+import type { GreyImage, ShiftCandidate, ShiftEstimate } from '../model/types';
 
 // Translation between two equally sized grey tiles by phase correlation. Inputs are Hann-windowed
 // and zero-padded to powers of two. The window weights the tile centre, so the true peak is

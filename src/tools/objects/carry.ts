@@ -1,7 +1,7 @@
 /*
  * A body of objects carried as one: lifted off the map together and laid again where a move, a turn
  * or a flip puts each, as one stroke group and one undo entry, all or nothing. A table carries what
- * stands on its top this way (`state/table-top.ts:withRiders`), whether it is moved alone or with a
+ * stands on its top this way (`state/objects/table-top.ts:withRiders`), whether it is moved alone or with a
  * selection.
  */
 import { placeObjectCommand, removeObjectCommand } from '../../core/model/command-build';

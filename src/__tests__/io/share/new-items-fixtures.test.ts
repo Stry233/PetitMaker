@@ -8,11 +8,11 @@
 import { describe, expect, it } from 'vitest';
 import frozen from '../../fixtures/share/new-items.json';
 import { canonicalSha, decodeMapPayload, encodeMapPayload, importPayload, SHARE_META } from '../../_support/share-identity';
-import { openSave } from '../../../io/import/open-save';
+import { openSave } from '../../../io/save/open-save';
 import { serialize } from '../../../io/save/json-codec';
 import { getMapTemplate } from '../../../config/maps';
-import { objectElevation } from '../../../state/object-geometry';
-import { tableUnder } from '../../../state/table-top';
+import { objectElevation } from '../../../state/objects/object-geometry';
+import { tableUnder } from '../../../state/objects/table-top';
 import type { GridState } from '../../../core/model/types';
 
 interface Standing { item: string; x: number; y: number; rotation: number; elevation: number; table: string | null }

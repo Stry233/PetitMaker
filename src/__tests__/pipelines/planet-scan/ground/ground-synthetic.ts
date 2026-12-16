@@ -1,7 +1,7 @@
 import { GRASS, SAND, SEA } from '../../../../pipelines/planet-scan/ground/color';
-import { SCAN_PROFILE } from '../../../../pipelines/planet-scan/profile';
+import { SCAN_PROFILE } from '../../../../pipelines/planet-scan/model/profile';
 import type { FramePosition, LatticeModel } from '../../../../pipelines/planet-scan/track/scan-solve';
-import type { GreyImage, RgbaImage } from '../../../../pipelines/planet-scan/types';
+import type { GreyImage, RgbaImage } from '../../../../pipelines/planet-scan/model/types';
 import { rng } from '../synthetic';
 import { ANCHOR_LANDMARK } from '../../../_support/anchor';
 

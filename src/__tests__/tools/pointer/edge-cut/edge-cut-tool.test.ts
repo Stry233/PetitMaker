@@ -7,7 +7,7 @@ import { computeLockedCorners } from '../../../../core/domain/edge-cut/trim-lock
 import { EdgeCutTool } from '../../../../tools/pointer/edge-cut/edge-cut-tool';
 import { TerrainType, type Command, type GridState } from '../../../../core/model/types';
 import type { ToolContext } from '../../../../tools/pointer/runtime/types';
-import { roadLookup } from '../../../../state/object-index';
+import { roadLookup } from '../../../../state/objects/object-index';
 import { cell, point } from '../../../_support/grid';
 
 function ctxFor(state: GridState, exec: CommandExecutor): ToolContext {

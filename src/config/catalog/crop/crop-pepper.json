@@ -1,0 +1,39 @@
+{
+  "id": "crop-pepper",
+  "category": "crop",
+  "name": {
+    "en": "Pepper",
+    "zh": "辣椒",
+    "ja": "トウガラシ",
+    "ko": "고추",
+    "ru": "Острый перчик",
+    "th": "พริก",
+    "id": "Cabai",
+    "fr": "Piment",
+    "vi": "Ớt"
+  },
+  "icon": "crop-pepper",
+  "iconColor": "#d8352a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
+  },
+  "mainColors": [
+    "green",
+    "red"
+  ]
+}

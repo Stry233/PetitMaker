@@ -1,6 +1,6 @@
 /**
  * The application-layer tween for the UI zoom. The store's `uiZoom` is the persisted target, written
- * once per user action; the session hands each new target here (`session/stored-facts.tsx`) and the app root
+ * once per user action; the session hands each new target here (`session/root/stored-facts.tsx`) and the app root
  * provides it to renders (`SettledUiZoomProvider`, read through `useSettledUiZoom`), while the
  * per-frame writers (`scale.tsx:onLiveScale`) read the live value this module eases toward it, so
  * slider, keyboard and Ctrl+/- ease identically.

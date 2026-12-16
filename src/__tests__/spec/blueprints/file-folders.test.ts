@@ -9,13 +9,13 @@ import {
 } from '../../../editor/editing/blueprint';
 import { TerrainType } from '../../../core/model/types';
 import { reviewBlueprintText } from '../../../editor/review/edition-review';
-import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/background-review';
+import { __resetBackgroundReviews } from '../../../pipelines/moderation/text/run/background-review';
 import { BLUEPRINT_NAME_MAX, builtInFolderId, encodeBlueprints, type BlueprintRecord } from '../../../io/blueprint';
 import { useEditorStore } from '../../../state/store';
 import { blueprintEditor } from './_blueprints';
 
-vi.mock('../../../pipelines/moderation/text/reviewer', async (original) => ({
-  ...(await original<typeof import('../../../pipelines/moderation/text/reviewer')>()),
+vi.mock('../../../pipelines/moderation/text/run/reviewer', async (original) => ({
+  ...(await original<typeof import('../../../pipelines/moderation/text/run/reviewer')>()),
   reviewText: vi.fn(async () => ({ allowed: true })),
 }));
 

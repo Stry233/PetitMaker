@@ -9,11 +9,12 @@
     "ru": "Палатка «Отдых на лугу»",
     "fr": "Tente sieste dans la prairie",
     "th": "เต็นท์ทุ่งหญ้าพักผ่อน",
-    "id": "Meadow Rest Tent"
+    "id": "Meadow Rest Tent",
+    "vi": "Lều Nghỉ Ngơi Đồng Cỏ"
   },
   "icon": "decoration-meadow-nap-tent",
-  "width": 2,
-  "height": 2,
+  "width": 3,
+  "height": 3,
   "loadValue": 250,
   "rotatable": true,
   "placementMode": "point",

@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { useCanStartPlanetEditing } from '../planet/use-planet-session';
-import { loadHelpModal, loadWhatsThisLayer, useContextHelp } from '../edition-surfaces';
+import { editionSurfaces, useContextHelp } from '../handed-surfaces';
 import { useEditorStore } from '../../../state/store';
 import { AboutModal } from '../../chrome/modals/about/AboutModal';
 import { KeyboardModal } from '../../chrome/modals/keyboard/KeyboardModal';
@@ -14,11 +14,11 @@ import { loadPreview3D } from '../../chrome/loaders';
 import { LazyWindow } from './LazyWindow';
 
 const Preview3D = lazy(() => loadPreview3D().then(m => ({ default: m.Preview3D })));
-const HelpModal = lazy(() => loadHelpModal().then(m => ({ default: m.HelpModal })));
-const WhatsThisLayer = lazy(() => loadWhatsThisLayer().then(m => ({ default: m.WhatsThisLayer })));
+const HelpModal = lazy(() => editionSurfaces().loadHelpModal().then(m => ({ default: m.HelpModal })));
+const WhatsThisLayer = lazy(() => editionSurfaces().loadWhatsThisLayer().then(m => ({ default: m.WhatsThisLayer })));
 
 /** Shared window wiring; each host owns its delivery surfaces, and says a planet switch's arrival as
- *  its edition does (`editor/session/arrival.ts`). */
+ *  its edition does (`editor/opening/arrival.ts`). */
 export function EditorWindows() {
   useContextHelp();
   const modals = useEditorStore((s) => s.modals);

@@ -6,11 +6,11 @@
  */
 import * as THREE from 'three';
 import type { GridState } from '../../../core/model/types';
-import type { GroupRotation } from '../../../tools/objects';
+import type { GroupRotation } from '../../../tools/pointer/runtime';
 import { animConfig } from '../../shared/motion/anim-config';
 import { arcMotion, arcOffset, flipOffset, flipSquash, groupEase, spinOffset, type ArcMotion } from '../../shared/motion/group-arc';
 import { plopScale, spinEase } from '../../shared/motion/object-beats';
-import { bodyRoute } from '../geometry/object-meshes';
+import { bodyRoute } from '../geometry/objects/object-meshes';
 import { composeInstance, writeInstance, writeMatrix, type DrawnSlot } from './object-layer';
 
 /** Scratch for one tween frame's instance matrix; three copies it into the instance buffer. */

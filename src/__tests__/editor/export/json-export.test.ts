@@ -13,7 +13,7 @@ import type { MapReview } from '../../../editor/review/map-review';
 import type { ReviewResult } from '../../../editor/review/text-review';
 import { CommandType, TerrainType } from '../../../core/model/types';
 import { translate } from '../../../i18n/context';
-import { MAX_IMPORT_BYTES } from '../../../io/save/limits';
+import { MAX_IMPORT_BYTES } from '../../../io/save/admission/limits';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
 
 vi.mock('../../../io/export/download', async (orig) => ({ ...(await orig<typeof import('../../../io/export/download')>()), downloadJSON: vi.fn() }));

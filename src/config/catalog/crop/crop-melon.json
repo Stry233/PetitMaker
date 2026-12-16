@@ -1,0 +1,39 @@
+{
+  "id": "crop-melon",
+  "category": "crop",
+  "name": {
+    "en": "Melon",
+    "zh": "甜瓜",
+    "ja": "メロン",
+    "ko": "참외",
+    "ru": "Дыня",
+    "th": "เมลอน",
+    "id": "Melon",
+    "fr": "Melon",
+    "vi": "Dưa Lưới"
+  },
+  "icon": "crop-melon",
+  "iconColor": "#f2dc5a",
+  "width": 1,
+  "height": 1,
+  "loadValue": 200,
+  "rotatable": false,
+  "placementMode": "point",
+  "traits": [
+    {
+      "type": "flat"
+    },
+    {
+      "type": "crop",
+      "lays": "path-farmland-crop"
+    }
+  ],
+  "shopPrice": {
+    "amount": 2,
+    "currency": "dough"
+  },
+  "mainColors": [
+    "green",
+    "yellow"
+  ]
+}

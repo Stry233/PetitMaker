@@ -4,11 +4,12 @@
  * `sourcePath` names the repository file each import reads, so every render surface reads the same source.
  */
 
-import { memberUrl, type LegalConfig } from './config';
-import { DOC_IDS, DOC_SLUGS, type DocId } from './site-paths';
+import { memberSite, memberUrl, type LegalConfig } from './config';
+import { DOC_IDS, DOC_SLUGS } from './site-paths';
+import type { DocId } from '../state/slices/shell';
 import { brandName } from '../i18n/terms/brand';
 import { parseLegalMarkdown, type Inline, type MdNode } from './markdown';
-import { agentProviderDisclosureList, illustrationProviderDisclosureList } from './providers-list';
+import { agentProviderDisclosureList, illustrationProviderDisclosureList, type DisclosedProviders } from './provider-disclosure';
 import { loadedTable } from '../i18n/translations';
 import { IS_LITE } from '../platform/build/edition';
 import { editionWording } from './edition-wording';
@@ -33,8 +34,6 @@ import ABOUT_ZH_SRC from './content/about.zh.md?raw';
 import CONTACT_EN_SRC from './content/contact.en.md?raw';
 import CONTACT_ZH_SRC from './content/contact.zh.md?raw';
 import type { I18nKey } from '../i18n/keys';
-
-export type { DocId };
 
 type DocSourceKind = 'authored' | 'canonical-root' | 'generated';
 
@@ -150,7 +149,7 @@ const copy = (lang: 'en' | 'zh') => loadedTable(lang);
 function teamTable(lang: 'en' | 'zh', team: LegalConfig['team']): string {
   const header = `| ${copy(lang)['legal.team_name']} | ${copy(lang)['legal.team_link']} |`;
   const sep = '| --- | --- |';
-  const rows = teamInReadingOrder(team).map((m) => `| ${m.name} | [Bilibili](${memberUrl(m)}) |`);
+  const rows = teamInReadingOrder(team).map((m) => `| ${m.name} | [${memberSite(m, lang)}](${memberUrl(m)}) |`);
   return [header, sep, ...rows].join('\n');
 }
 
@@ -162,8 +161,9 @@ function teamContactList(lang: 'en' | 'zh', team: LegalConfig['team']): string {
     .join('\n');
 }
 
-/** Values available to authored document tokens. Unknown tokens survive for the build validator. */
-function tokensFor(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig): Record<string, string> {
+/** Values available to authored document tokens. Unknown tokens survive for the build validator.
+ *  The privacy policy names the rosters in `disclosed`, which its reader hands in. */
+function tokensFor(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig, disclosed: DisclosedProviders | undefined): Record<string, string> {
   const tokens: Record<string, string> = {
     app: brandName(lang),
     // Email tokens always render as links.
@@ -183,8 +183,9 @@ function tokensFor(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig): Record<strin
   if (id === 'privacy') {
     tokens.effectiveDate = cfg.effectiveDates.privacy;
     tokens.policyVersion = cfg.policyVersions.privacy;
-    const agentProviders = agentProviderDisclosureList(lang);
-    const illustrationProviders = illustrationProviderDisclosureList(lang);
+    if (!disclosed) throw new Error('legal: the privacy policy needs the provider rosters it discloses');
+    const agentProviders = agentProviderDisclosureList(disclosed.agent, lang);
+    const illustrationProviders = illustrationProviderDisclosureList(disclosed.illustration, lang);
     tokens.agentProviderCount = String(agentProviders.length);
     tokens.illustrationProviderCount = String(illustrationProviders.length);
     tokens.providers = agentProviders
@@ -215,11 +216,17 @@ function substituteTokens(src: string, tokens: Record<string, string>): string {
   );
 }
 
-/** Resolved document body; English is the fallback for documents without a Chinese source. */
-export function docBody(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig): string {
+/** A document that names no provider, so its reader hands in no roster. */
+type RosterFreeDoc = Exclude<DocId, 'privacy'>;
+
+/** Resolved document body; English is the fallback for documents without a Chinese source. The
+ *  privacy policy discloses the rosters its reader hands in (`DisclosedProviders`). */
+export function docBody(id: RosterFreeDoc, lang: 'en' | 'zh', cfg: LegalConfig): string;
+export function docBody(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig, disclosed: DisclosedProviders): string;
+export function docBody(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig, disclosed?: DisclosedProviders): string {
   const meta = DOCS[id];
   const src = lang === 'zh' ? (meta.source.zh ?? meta.source.en) : meta.source.en;
-  return substituteTokens(editionWording(src, IS_LITE), tokensFor(id, lang, cfg));
+  return substituteTokens(editionWording(src, IS_LITE), tokensFor(id, lang, cfg, disclosed));
 }
 
 // Root-relative document paths that have a Chinese source.
@@ -278,8 +285,10 @@ function localizeNodeZh(node: MdNode): MdNode {
 }
 
 /** Parsed document nodes with a level-one heading injected when the canonical source has none. */
-export function docNodes(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig, title: string): MdNode[] {
-  const parsed = parseLegalMarkdown(docBody(id, lang, cfg));
+export function docNodes(id: RosterFreeDoc, lang: 'en' | 'zh', cfg: LegalConfig, title: string): MdNode[];
+export function docNodes(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig, title: string, disclosed: DisclosedProviders): MdNode[];
+export function docNodes(id: DocId, lang: 'en' | 'zh', cfg: LegalConfig, title: string, disclosed?: DisclosedProviders): MdNode[] {
+  const parsed = parseLegalMarkdown(disclosed ? docBody(id, lang, cfg, disclosed) : docBody(id as RosterFreeDoc, lang, cfg));
   const nodes = lang === 'zh' ? parsed.map(localizeNodeZh) : parsed;
   if (nodes.some((n) => n.t === 'h' && n.level === 1)) return nodes;
   return [{ t: 'h', level: 1, children: [{ t: 'text', text: title }] }, ...nodes];

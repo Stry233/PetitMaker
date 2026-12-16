@@ -9,7 +9,8 @@
     "ru": "Кухонный остров «Утренний свет»",
     "fr": "Îlot de cuisine première lueur",
     "th": "เคาน์เตอร์กลางแสงอรุณ",
-    "id": "Firstlight Kitchen Island"
+    "id": "Firstlight Kitchen Island",
+    "vi": "Bàn Đảo Bếp Nắng Sớm"
   },
   "icon": "furniture-firstlight-kitchen-island",
   "width": 1,
@@ -35,7 +36,7 @@
     },
     {
       "type": "tableTop",
-      "height": 0.56
+      "height": 0.66
     }
   ],
   "furnishing": {

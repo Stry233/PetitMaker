@@ -13,7 +13,7 @@ import type { IconArt } from '../../../assets/icon-urls';
 import { roadTileCanvas, ROAD_TEXTURE_SIZE } from '../../shared/road/tile-texture';
 import { roadFeatherOutline } from '../../shared/road/feather';
 import { ROAD_BAND_WINDOW, type RoadBandLayout, type RoadBandWindow, type RoadMaterialPatch } from '../../shared/road/material';
-import type { RoadMaterialSpec, RoadMaterialPattern } from '../../../config/catalog/road-material';
+import type { RoadMaterialSpec, RoadMaterialPattern, RoadMound } from '../../../config/catalog/road-material';
 import { roadPatternRepeat } from '../../shared/road/pattern';
 import { roadMaterialTexture } from '../../shared/road/material-texture';
 import { cellCentre } from '../../../core/grid/grid-convert';
@@ -118,6 +118,29 @@ export function drawRegion(
     for (const hole of ringSets) if (!hole.outer) g.drawPolygon(hole.levels[FEATHER_STEPS]!.flat());
     g.endHole();
   }
+  g.endFill();
+}
+
+/**
+ * A raised surface as the 3D view builds it, one mound per tile: each tile's rounded square, inset
+ * from its cell's edges, over its side in the side's colour shifted `planSide` south and east.
+ * `tiles` are the tiles' north-west cells; the top wears the surface's pattern, world-phased.
+ */
+export function drawMounds(
+  g: PIXI.Graphics, tiles: readonly { x: number; y: number }[], spec: RoadMaterialSpec & { mound: RoadMound }, onReady: () => void,
+): void {
+  const { inset, corner, planSide, side } = spec.mound;
+  const size = (1 - 2 * inset) * TILE_SIZE;
+  const radius = corner * TILE_SIZE;
+  const at = (v: number, shift = 0): number => (v + inset + shift) * TILE_SIZE;
+  g.beginFill(hexStringToNumber(side), 1);
+  for (const t of tiles) g.drawRoundedRect(at(t.x, planSide), at(t.y, planSide), size, size, radius);
+  g.endFill();
+  const pattern = spec.edge.pattern;
+  const color = hexStringToNumber(spec.edge.color);
+  if (pattern) g.beginTextureFill({ texture: materialTexture(pattern, onReady), color, alpha: 1, matrix: materialMatrix(pattern) });
+  else g.beginFill(hexStringToNumber(spec.mound.top), 1);
+  for (const t of tiles) g.drawRoundedRect(at(t.x), at(t.y), size, size, radius);
   g.endFill();
 }
 

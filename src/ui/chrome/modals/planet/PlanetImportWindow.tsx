@@ -2,7 +2,7 @@
  * Import planet's window over Change Planet: From a planet file hands the press to Change Planet's
  * picker; From a game video shows the guide, reads the video on this device with progress and Cancel,
  * and opens the planet read in the planet editor. Dropped and picked files go where their kind belongs.
- * The read is the page's (`editor/session/planet-scan.ts:planetScan`): the window draws it, and a
+ * The read is the page's (`editor/planet/planet-scan.ts:planetScan`): the window draws it, and a
  * planet read stays there when the window closes, so the next opening offers it again.
  */
 import { useWindow, type WindowProps } from '../use-window';
@@ -10,24 +10,24 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, 
 import { AnimatePresence, useReducedMotionConfig } from 'framer-motion';
 import { SUPPORTS_JSON_FILES } from '../../../../platform/build/edition';
 import { useLocale, useT } from '../../../../i18n/context';
-import { planetScan, type PlanetScan } from '../../../../editor/session/planet-scan';
+import { planetScan, type PlanetScan } from '../../../../editor/planet/planet-scan';
 import type { HandedImport } from '../../../../state/slices/shell';
 import { useImportFlow, type ImportRouting } from '../import/use-import-flow';
 import { useHandedImport } from '../import/use-handed-import';
 import { showToast } from '../../../../platform/channels/toast-bus';
-import { ConfirmationModal } from '../../../primitives/ConfirmationModal';
+import { ConfirmationModal } from '../../../primitives/window/ConfirmationModal';
 import { useRedirectContent } from '../import/ImportRedirect';
 import { cssMotion, seconds } from '../../../design/motion';
 import { radii } from '../../../design/styles';
 import { OVERLAY_DIM_WORKING } from '../../../design/tokens';
 import { roleFont } from '../../../design/text-weight';
 import { skin, windowChip } from '../../../design/window-skin';
-import { useSizeGlide } from '../../../primitives/use-size-glide';
-import { ActionButton } from '../../../primitives/ActionButton';
-import { ImportFileIcon, VideoIcon } from '../../../primitives/line-glyphs';
-import { ModalShell, PANEL_CAP_W, cappedRoom } from '../../../primitives/ModalShell';
-import { WINDOW_PADDING_X, WindowBody, WindowFooter, WindowHeader, windowColumn, windowFrame } from '../../../primitives/Window';
-import { carriesFiles } from '../../../primitives/use-file-pick';
+import { useSizeGlide } from '../../../primitives/motion/use-size-glide';
+import { ActionButton } from '../../../primitives/controls/ActionButton';
+import { ImportFileIcon, VideoIcon } from '../../../primitives/marks/line-glyphs';
+import { ModalShell, PANEL_CAP_W, cappedRoom } from '../../../primitives/window/ModalShell';
+import { WINDOW_PADDING_X, WindowBody, WindowFooter, WindowHeader, windowColumn, windowFrame } from '../../../primitives/window/Window';
+import { carriesFiles } from '../../../primitives/controls/use-file-pick';
 import { FIT_FLOOR, MIN_UI_ROOM } from '../../../design/scale';
 import { PlanetStep } from './PlanetStep';
 import { VideoImportGuide } from './VideoImportGuide';

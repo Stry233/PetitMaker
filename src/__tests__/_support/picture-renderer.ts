@@ -3,7 +3,7 @@
  * (`view/map2d/capture/thumbnail.ts`): jsdom draws nothing, so it answers each `captureState` with a
  * blank canvas and keeps what it was asked to draw, the notes the picture would carry included.
  */
-import type { AnnotationsState } from '../../core/model/annotations';
+import type { AnnotationsState } from '../../core/model/annotation/annotations';
 import type { GridState } from '../../core/model/types';
 import type { DetachedCaptureOptions } from '../../view/map2d/capture/detached-capture';
 import type { MapRenderer } from '../../view/map2d/scene/map-renderer';

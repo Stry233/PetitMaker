@@ -169,7 +169,7 @@ export const shadows = {
   floatDrop: FLOAT_LAYERS.map((layer) => `drop-shadow(${layer})`).join(' '),
   /** The lift under a switch's knob, which is what says it slides over its track. */
   knob: '0 1px 3px rgba(67,65,62,0.35)',
-  // The one shadow a floating choice list casts (`ui/primitives/FloatMenu`). A menu opens over the
+  // The one shadow a floating choice list casts (`ui/primitives/surface/FloatMenu`). A menu opens over the
   // surface that carries its trigger and the two creams are barely a step apart, so the halo is
   // what separates them; the drop underneath is what says the card is off the page rather than on
   // it. Every other surface in this frame meets the map with an outline instead.

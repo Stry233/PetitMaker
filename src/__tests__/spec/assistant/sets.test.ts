@@ -10,14 +10,14 @@ import { mapGroups } from '../../../core/model/placed-group';
 import { CHUNK_LOAD_LIMIT } from '../../../core/game/profile';
 import { TerrainType, type GridState, type PlacedObject } from '../../../core/model/types';
 import { FURNISHING_FRONTS, FURNITURE_SERIES } from '../../../config/catalog/furnishing';
-import { isRug } from '../../../core/model/traits';
-import { catalogLoadValue, getCatalogItem, getPlaceableWhere } from '../../../state/catalog';
-import { getPlacedObjectSize, surfaceElevationAt } from '../../../state/object-geometry';
+import { isRug } from '../../../core/model/catalog/traits';
+import { catalogLoadValue, getCatalogItem, getPlaceableWhere } from '../../../state/catalog/catalog';
+import { getPlacedObjectSize, surfaceElevationAt } from '../../../state/objects/object-geometry';
 import { placeObjectCommand } from '../../../core/model/command-build';
 import { seriesFor, SET_KINDS } from '../../../tools/sets';
 import { executeToolCall, roleToolNames, TOOL_FACTS, type AgentToolDeps } from '../../../agent/tools';
 import { gateLevelOf } from '../../../agent/core/tool-facts';
-import { shouldGate } from '../../../agent/core/loop/gates';
+import { shouldGate } from '../../../agent/core/loop/input/gates';
 import { makeState, setTerrain } from '../../_support/map-state';
 
 const call = (name: string, input: Record<string, unknown>) => ({ id: 't1', name, input });
@@ -50,7 +50,7 @@ describe('place_set', () => {
   spec('ASST-44', 'asks approval as an edit', () => {
     const level = gateLevelOf(TOOL_FACTS, 'place_set', DINING);
     expect(level).toBe('write');
-    expect(shouldGate({ isWrite: level !== 'none', isWide: level === 'wide', oversight: 'strict', restApproved: false })).toBe(true);
+    expect(shouldGate({ level, oversight: 'strict', restApproved: false })).toBe(true);
   });
 
   spec('ASST-47', 'is within reach of the helpers and district leads, called on its own or from a step of several', () => {

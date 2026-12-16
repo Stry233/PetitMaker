@@ -1,11 +1,11 @@
 import { isRecord } from '../../core/base/guards';
-import { isCustomTemplate, upgradeLandmarks } from '../../core/model/planet';
+import { isCustomTemplate, upgradeLandmarks } from '../../core/model/planet/planet';
 import type { MapTemplate } from '../../core/model/types';
 import { resolveTemplate, UnknownTemplateError } from '../../config/maps/resolve';
 import { parseStoredTemplate } from './planet-codec';
 import { migrateToCurrent, type RawSave, type SaveFile } from './format';
 import { earlierLandmarks, type EarlierLandmark } from './format/earlier-landmarks';
-import { ImportError } from './import-error';
+import { ImportError } from './admission/import-error';
 
 /** A save read once: the input as given, the envelope migrated to the current version, the
  *  template its cells are laid on, and the version it was written at. */

@@ -5,21 +5,21 @@
  * equal margin, centred. The planet's name and size stand over the picture's top-left corner in the
  * map's own label treatment, on a corner wash; an optional toolbar stands at the top right.
  */
-import { useGridRevision } from '../../../session/use-map-derived';
-import { useObservedSize } from '../../../primitives/use-observed-size';
+import { useGridRevision } from '../../../session/readings/use-map-derived';
+import { useObservedSize } from '../../../primitives/render/use-observed-size';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { type GridState, type MapTemplate, type PlacedObject } from '../../../../core/model/types';
-import type { PlanetStart } from '../../../../core/model/template';
+import type { PlanetStart } from '../../../../core/model/planet/template';
 import { paintPlanet, planetPictureSide, type CellExtent, type PlanetPaintInput } from '../../../../view/map2d/capture/planet-painter';
 import { usePlanetPicture } from './use-planet-picture';
-import { Spinner } from '../../../primitives/Spinner';
+import { Spinner } from '../../../primitives/marks/Spinner';
 import { radii } from '../../../design/styles';
 import { roleFont } from '../../../design/text-weight';
 import { CORNER_VIGNETTE, MAP_LABEL, SEA } from '../../../design/tokens';
 import { visualRect } from '../../../design/visual-rect';
-import { usePanZoom } from '../../../primitives/use-pan-zoom';
-import { PanZoomResetHint, stageOutline } from '../../../primitives/pan-zoom-stage';
-import { useEffectEvent } from '../../../primitives/use-effect-event';
+import { usePanZoom } from '../../../primitives/media/use-pan-zoom';
+import { PanZoomResetHint, stageOutline } from '../../../primitives/media/pan-zoom-stage';
+import { useEffectEvent } from '../../../primitives/render/use-effect-event';
 import { useT } from '../../../../i18n/context';
 
 /** The rest view's margin between the land and the stage's tighter pair of edges, in css px. */

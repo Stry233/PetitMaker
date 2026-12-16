@@ -1,5 +1,5 @@
 // Build the visible share-code band for a state (the only carrier).
-import { protectedImageNotes } from '../../state/notes-attribution';
+import { protectedImageNotes } from '../../state/map/notes-attribution';
 import type { ExportableState } from '../save/exportable-state';
 import type { MapProvenanceSummary } from '../../core/provenance/types';
 import { encodeMapPayload, type ShareCodeMeta } from './codec/payload';

@@ -16,11 +16,11 @@ import { cellKey, flatIndex } from '../../../../core/grid/rect';
 import { footprintCells } from '../../../../core/grid/footprint';
 import { NEIGHBORS4 } from '../../../../core/grid/directions';
 import { hash01, mix } from '../../../../core/base/rng';
-import { hasTrait } from '../../../../core/model/traits';
+import { hasTrait } from '../../../../core/model/catalog/traits';
 import type { PlacedObject } from '../../../../core/model/types';
-import { getCatalogItem } from '../../../../state/catalog';
-import { objectRect } from '../../../../state/object-geometry';
-import { exposedRoadAt, getObjectIndex } from '../../../../state/object-index';
+import { getCatalogItem } from '../../../../state/catalog/catalog';
+import { objectRect } from '../../../../state/objects/object-geometry';
+import { exposedRoadAt, getObjectIndex } from '../../../../state/objects/object-index';
 import { placeFloorTile, removePlaced, type PlaceCtx } from '../../../placement/object';
 import type { Scope } from '../../terrain-plan/scope';
 

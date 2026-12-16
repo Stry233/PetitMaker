@@ -5,7 +5,7 @@
  * for `(seed, richness, template)` and does not use browser APIs.
  */
 import { flatIndex } from '../../../core/grid/rect';
-import type { RuleDispatcher } from '../../../core/model/rule-dispatcher';
+import type { RuleDispatcher } from '../../../core/commands/rule-dispatcher';
 import type { Command, GridState, MacroCoord, ValidationResult } from '../../../core/model/types';
 import { makeCtx } from '../../placement/object';
 import { makeScope } from '../terrain-plan/scope';
@@ -16,12 +16,12 @@ import { commitTerrain } from './build/terrain-commit';
 import { planAnchors, type AnchorPlan } from './places/anchors';
 import { planComposition, type CompositionPlan } from './composition/composition';
 import { planDistricts, type DistrictAssignment, type DistrictPlan } from './places/districts';
-import { dressRegions, planKitGround, type DressOutcome, type KitGround } from './dressing';
+import { dressRegions, planKitGround, type DressOutcome } from './dressing';
 import { planMovementLine, type MovementLine } from './composition/movement-line';
 import { planStreets } from './streets/streets';
 import type { StreetPlan } from './streets/model';
 import { sculptTerrain, type TerrainSculpt } from './terrain/terrain-sculpt';
-import type { DesignInput, DesignPlan } from './types';
+import type { DesignInput, DesignPlan, KitGround } from './types';
 import { landMask, readPlanet, type PlanetReading } from './planet';
 import type { PlanetKind } from '../recipe';
 import { pavableMask, plantableSurface } from '../../reading/surface';

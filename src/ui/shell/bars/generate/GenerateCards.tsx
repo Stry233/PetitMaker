@@ -2,11 +2,11 @@
 import { tourTargetAttr } from '../../../chrome/tour/steps';
 import { forwardRef, type CSSProperties } from 'react';
 import { useLocale, useT } from '../../../../i18n/context';
-import { helpTargetAttr } from '../../../session/help-targets';
-import { CandidateCard, ImportCard } from './CandidateCard';
+import { helpTargetAttr } from '../../../session/standings/help-targets';
+import { CandidateCard, ImportCard } from '../shelf/CandidateCard';
 import { CustomCard } from './CustomCard';
 import { CANDIDATES, GENERATE_KIND, hasCustomCard } from './generate-shelf';
-import type { StencilSample } from '../../../../editor/editing/generate-batch';
+import type { StencilSample } from '../../../../editor/editing/generate/samples';
 import { sampleName } from './stencil-samples';
 import type { GenerateRecipe } from './use-generate-recipe';
 

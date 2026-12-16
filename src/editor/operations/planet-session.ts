@@ -8,29 +8,28 @@
  */
 import { removeObjectCommand } from '../../core/model/command-build';
 import { ANCHOR_LANDMARK, PLANET_PROFILE, CHUNK_SIZE, TERRAIN_GRID } from '../../core/game/profile';
-import { cropPlanet, groundFrame, PLANET_MAX_CELLS, type PlanetCrop, type PlanetFrame } from '../../core/model/planet';
-import { groundUnderRim, refreshBoundary } from '../../core/model/shore';
-import { turnedLandmark, hasLandmark, landmarkObjects } from '../../core/model/landmarks';
+import { cropPlanet, PLANET_MAX_CELLS, type PlanetCrop } from '../../core/model/planet/planet';
+import { groundUnderRim, refreshBoundary } from '../../core/model/planet/shore';
+import { turnedLandmark, hasLandmark, landmarkObjects } from '../../core/model/planet/landmarks';
 import { PLANET_CANVAS_ID_PREFIX } from '../../tools/generation/run';
 import { bumpCellsVersion } from '../../core/model/grid-model';
 import { groundZone, OFF_MAP_ZONE, type CellZone } from '../../core/game/zones';
-import { type GridState, type LandmarkConfig, type MacroCoord, type MapTemplate, type PlaceObjectCommand, type PlacedObject, type TerrainCell, type ValidationError, type ValidationResult } from '../../core/model/types';
-import { planetTerrain } from '../../core/model/template';
+import { type GridState, type LandmarkConfig, type MacroCoord, type MapTemplate, type PlaceObjectCommand, type TerrainCell, type ValidationError, type ValidationResult } from '../../core/model/types';
+import { planetTerrain } from '../../core/model/planet/template';
 import { encodePlanetTerrain } from '../../core/model/terrain-text';
 import { createPlanetRegistry } from '../../rules/index';
-import { hasTrait } from '../../core/model/traits';
-import { getCatalogItem } from '../../state/catalog';
 import { type QuarterTurn } from '../../tools/objects';
 import { planObjectPlacement } from '../../tools/placement';
-import type { PlanetReview, PlanetSession } from '../../state/slices/planet-session';
-import type { ViewCameras } from '../../state/view-camera';
-import type { SessionPort } from '../session/context';
+import type { PlanetReview } from '../../state/slices/planet-session';
+import { turnsInSession } from '../../state/session/planet-canvas';
+import type { ViewCameras } from '../../state/display/view-camera';
+import type { SessionPort } from './ports';
 import { cellSet, type CellSet } from '../../core/grid/grids';
 import { cellsOn } from '../../core/grid/grid-convert';
 import { terrainCellsUnder } from '../../core/grid/footprint';
 import { cellKey } from '../../core/grid/rect';
 import { realSurface } from '../../core/domain/terrain/terrain-surface';
-import { objectRect } from '../../state/object-geometry';
+import { objectRect } from '../../state/objects/object-geometry';
 
 /** Numbers each session's canvas id; the id names no planet and is never persisted. */
 let canvasSessions = 0;
@@ -186,36 +185,8 @@ export function leavePlanetSession(port: SessionPort): ViewCameras | null {
     : null;
 }
 
-/** The whole chunks the canvas's ground and landmarks cover, or null when it has no ground. */
-export function sessionFrame(state: GridState): PlanetFrame | null {
-  return groundFrame(state.cells.map((row) => row.map(groundZone)), landmarkObjects(state));
-}
-
 /** A planet as the session saves it: the template and the sand its rim hides (`rimSandOf`). */
 type SessionPlanet = PlanetCrop;
-
-/** Whether the canvas holds any ground (grass or beach); the planet has none to save until it does. */
-export function sessionHasGround(state: GridState | null): boolean {
-  return !!state && sessionFrame(state) !== null;
-}
-
-/** Whether leaving `session` would lose work: an edit (an undo depth above 0), or a planet the
- *  session opened that is not saved yet (one read from a scan), which Back must not throw away unasked. */
-export function sessionHasEdits(session: PlanetSession | null, historyDepth: number): boolean {
-  return historyDepth > 0 || !!session?.review;
-}
-
-/** The landmarks a scan left `session` to place that the canvas `state` still lacks. */
-export function pendingLandmarks(session: PlanetSession | null, state: GridState | null): string[] {
-  return (session?.review?.unplaced ?? []).filter((id) => !state?.objects.has(id));
-}
-
-/** How many things a scanned planet still asks the person to check: its cells, its inferred landmark
- *  and each landmark still to place, counted as one each; 0 for a planet no scan read. */
-export function reviewOpenCount(session: PlanetSession | null, state: GridState | null): number {
-  const review = session?.review;
-  return review ? review.cells.length + (review.landmark ? 1 : 0) + pendingLandmarks(session, state).length : 0;
-}
 
 /**
  * The planet drawn on the canvas (`cropPlanet`): ground and landmarks cropped to their chunk frame, shore
@@ -240,16 +211,6 @@ export function finishPlanetSession(port: SessionPort, name: string): ({ ok: tru
   const state = sessionKit(port)?.state;
   const p = state ? sessionPlanet(state) : null;
   return p ? { ok: true, template: { ...p.template, name: { en: name } }, rimSand: p.rimSand } : { ok: false, reason: 'empty' };
-}
-
-/**
- * Whether `obj` turns through the session's footprint turn: a planet session is open, the object is
- * unlocked and its item declares `footprintTurn`. The one test every rotate entry point asks.
- */
-export function turnsInSession(obj: PlacedObject | null | undefined, inSession: boolean): boolean {
-  if (!obj || !inSession || obj.locked) return false;
-  const item = getCatalogItem(obj.catalogId);
-  return !!item && hasTrait(item, 'footprintTurn');
 }
 
 /** A session landmark edit's result; `cmd` is the placement it made or refused, for the caller's spin or toast. */
