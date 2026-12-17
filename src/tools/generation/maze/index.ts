@@ -17,5 +17,5 @@
  * maze through the generation door.
  */
 export { defaultMazeGates, latticeField, mazeFootprint, type MazeFootprint, type StandingMaze } from './maze-generator';
-export { resolveEnd, type MazeEnd, type MazeField } from './maze-endpoints';
+export { resolveEnd, resolveEntrance, type MazeEnd, type MazeField } from './maze-endpoints';
 export { standingMazeWay } from './standing-way';

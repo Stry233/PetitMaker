@@ -106,6 +106,7 @@ export const RICHNESS = {
 
 /** Corridor width, the maze's own knob. */
 export const CORRIDOR = RECIPE_RANGES.corridorWidth;
+export const ENTRANCE_COUNT = RECIPE_RANGES.entranceCount;
 
 /** The tallest layer a kind may raise. */
 export function maxElevationFor(kind: GenerateKind): number {

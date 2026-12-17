@@ -14,5 +14,5 @@
  * here, and Help figures run the same call. A caller that needs a generator's own readings ahead of
  * a run (the shelf snapping maze marks, rasterizing a word) uses that generator's door.
  */
-export { clearForRun, generateTerrain, type GenerateResult } from './generate';
+export { clearForRun, generateTerrain, generationArea, type GenerateResult } from './generate';
 export { clearAllObjects, clearAllTerrain } from './terrain-plan/clear';

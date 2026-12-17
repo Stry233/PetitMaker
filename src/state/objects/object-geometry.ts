@@ -275,11 +275,13 @@ export function buildObjectOccupancy(state: GridState): Set<string> {
 }
 
 /** `buildObjectOccupancy` as a mask over the template's cells, indexed y*width+x: 1 where an
- *  object's footprint covers the cell. Cells a footprint reaches off the map are dropped. */
-export function objectOccupancyMask(state: GridState): Uint8Array {
+ *  object's footprint covers the cell. A footprint search may omit one object; cells off the map
+ *  are dropped. */
+export function objectOccupancyMask(state: GridState, omit?: PlacedObject): Uint8Array {
   const { width: W, height: H } = state.template;
   const occ = new Uint8Array(W * H);
   for (const [, obj] of state.objects) {
+    if (obj === omit) continue;
     for (const c of terrainCellsUnder(objectRect(obj))) {
       if (c.x >= 0 && c.y >= 0 && c.x < W && c.y < H) occ[c.y * W + c.x] = 1;
     }

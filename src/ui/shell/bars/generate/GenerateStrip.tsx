@@ -10,7 +10,7 @@ import { BarSlider } from '../BarSlider';
 import { Knob, StripChip, StripSwitch } from '../shelf/strip-controls';
 import { FacingChoice } from './FacingChoice';
 import {
-  CONTRAST, CORRIDOR, GENERATE_KIND, RICHNESS, SLIDERS, fillKindsFor, fillLabelKey, fillTakesElevation, fillTakesItem,
+  CONTRAST, CORRIDOR, ENTRANCE_COUNT, GENERATE_KIND, RICHNESS, SLIDERS, fillKindsFor, fillLabelKey, fillTakesElevation, fillTakesItem,
 } from './generate-shelf';
 import { STRIP } from '../shelf/shelf-card';
 import type { GenerateRecipe } from './use-generate-recipe';
@@ -90,6 +90,10 @@ export const GenerateStrip = forwardRef<HTMLDivElement, {
           </span>
         )} />
       ) : slider(upper)}
+      {traits.gates ? slider({
+        label: t('annot.tag_entrance'), value: recipe.entranceCount, set: recipe.setEntranceCount,
+        reading: String(recipe.entranceCount), min: ENTRANCE_COUNT.min, max: ENTRANCE_COUNT.max,
+      }) : null}
       {traits.pickItem ? (
         <StripChip testId="shell-gen-item" name={t('generate.fill_item')}
           value={takesItem ? itemName ?? t('generate.fill_pick') : t('generate.not_applicable')}

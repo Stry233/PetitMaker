@@ -20,10 +20,11 @@ import { createGrid, getCell } from '../../../../core/model/grid-model';
 import { EventBus } from '../../../../core/commands/event-bus';
 import { createDefaultRegistry } from '../../../../rules';
 import { createExecutor } from '../../../../state/executor';
-import { resolveEnd, type MazeField } from '../../../../tools/generation/maze/maze-endpoints';
+import { resolveEnd, resolveEntrance, type MazeField } from '../../../../tools/generation/maze/maze-endpoints';
+import { generateMap } from '../../../../editor/operations/generate';
 import { readFileSync } from 'node:fs';
 import { objectRect } from '../../../../state/objects/object-geometry';
-import { templateLandmarkObjects } from '../../../../core/model/planet/landmarks';
+import { landmarkTerrainCells, templateLandmarkObjects } from '../../../../core/model/planet/landmarks';
 import { realSurface, surfaceElevation } from '../../../../core/domain/terrain/terrain-surface';
 
 function simpleExecutor(state: ReturnType<typeof makeState>) {
@@ -92,6 +93,63 @@ function reachableFromOutside(state: ReturnType<typeof makeState>, w: number, h:
   return seen;
 }
 
+describe('The automatic maze footprint', () => {
+  it('fits across the central landmark and leaves its terrain and building intact', async () => {
+    const state = makeState(64, 64);
+    const footprint = mazeFootprint(state, null, 1);
+    const base = { ...[...islandState().objects.values()][0]!, position: { x: 22, y: 17 } };
+    state.objects.set(base.id, base);
+    expect(mazeFootprint(state, null, 1)).toEqual(footprint);
+
+    const executor = makeExecutor(state);
+    const outcome = await generateMap({ state, executor, registry: executor.getRegistry() }, {
+      config: { algorithm: 'maze', seed: 42, maxElevation: 1, corridorWidth: 1, region: null }, region: null,
+    });
+    expect(outcome.detail).toMatchObject({ kind: 'maze', standing: { footprint } });
+    expect(outcome.placed).toBeGreaterThan(0);
+    expect(state.objects.get(base.id)).toEqual(base);
+    for (const { x, y } of landmarkTerrainCells(state)) expect(getCell(state.cells, x, y)?.terrain ?? null).toBeNull();
+  });
+
+  it('picks the largest usable lattice and keeps terrain outside it when applying the run', async () => {
+    const state = makeState(33, 20);
+    for (let y = 0; y < 20; y++) for (let x = 0; x < 33; x++) {
+      // The first patch has more land, but the second fits more complete corridor pitches.
+      const first = x >= 2 && x <= 16 && y >= 2 && y <= 10;
+      const second = x >= 19 && x <= 29 && y >= 4 && y <= 14;
+      if (!first && !second) setZone(state, x, y, CellZone.Beach);
+    }
+    const saved = { type: TerrainType.Mountain, elevation: 1 } as const;
+    getCell(state.cells, 7, 7)!.terrain = { ...saved };
+    const footprint = mazeFootprint(state, null, 2);
+    expect(footprint).toMatchObject({ origin: { x: 20, y: 5 }, dims: { mazeW: 10, mazeH: 10 } });
+
+    const executor = makeExecutor(state);
+    const outcome = await generateMap({ state, executor, registry: executor.getRegistry() }, {
+      config: { algorithm: 'maze', seed: 42, maxElevation: 1, corridorWidth: 2, region: null }, region: null,
+    });
+    expect(outcome.placed).toBeGreaterThan(0);
+    expect(outcome.detail).toMatchObject({ kind: 'maze', standing: { footprint } });
+    expect(outcome.cells).toHaveLength(100);
+    expect(state.generationScope).toEqual(outcome.cells);
+    expect(getCell(state.cells, 7, 7)?.terrain).toEqual(saved);
+  });
+
+  it.each([{ side: 8, locked: false }, { side: 15, locked: true }])('leaves a planet with no viable rectangle untouched ($side cells, locked $locked)', async ({ side, locked }) => {
+    const state = makeState(side, side);
+    if (locked) state.lockedLayers.add(1);
+    const saved = { type: TerrainType.Mountain, elevation: 1 } as const;
+    getCell(state.cells, 3, 3)!.terrain = { ...saved };
+    const executor = makeExecutor(state);
+    const outcome = await generateMap({ state, executor, registry: executor.getRegistry() }, {
+      config: { algorithm: 'maze', seed: 42, maxElevation: 1, corridorWidth: 3, region: null }, region: null,
+    });
+    expect(outcome).toMatchObject({ placed: 0, cells: [], scopeEmpty: 'empty' });
+    expect(getCell(state.cells, 3, 3)?.terrain).toEqual(saved);
+    expect(executor.historyDepth()).toBe(0);
+  });
+});
+
 describe('Maze gates', () => {
   it('[GEN-07] lets a walker in from outside and reach every passage', () => {
     const state = makeState(24, 24);
@@ -133,6 +191,50 @@ describe('Maze gates', () => {
     expect(reached.has(`${runs[0]![0]!.x},${runs[0]![0]!.y}`)).toBe(true);
   });
 
+  it.each([4, 8, 12])('spreads %i requested entrances across all sides, capped at eight', (entranceCount) => {
+    const state = makeState(24, 24);
+    const entrance = { x: 2, y: 9 };
+    const exit = { x: 9, y: 9 };
+    const { gates, standing: maze } = generateMaze({ state, execute: simpleExecutor(state) }, {
+      seed: 42, maxElevation: 1, corridorWidth: 3, entranceCount, region: gateRegionCells(),
+      mazeGates: { entrance, exit },
+    });
+
+    expect(gates).toEqual({ entrance, exit });
+    const runs = openings(state);
+    expect(runs).toHaveLength(Math.min(8, entranceCount));
+    expect(runs.every((run) => run.length === 1)).toBe(true);
+    const cells = runs.flat();
+    const perSide = Math.min(8, entranceCount) / 4;
+    for (const axis of ['x', 'y'] as const) {
+      for (const edge of [2, 18]) expect(cells.filter((gate) => gate[axis] === edge)).toHaveLength(perSide);
+    }
+    expect(cells).toContainEqual(entrance);
+    expect(maze?.extraEntrances).toHaveLength(Math.min(8, entranceCount) - 1);
+    expect(cells).toEqual(expect.arrayContaining([...maze!.extraEntrances!]));
+    const reached = reachableFromOutside(state, 24, 24);
+    expect(cells.every(({ x, y }) => reached.has(`${x},${y}`))).toBe(true);
+  });
+
+  it('reallocates openings when the outside of one side is blocked', () => {
+    const state = makeState(24, 24);
+    for (let x = 2; x <= 18; x++) getCell(state.cells, x, 1)!.terrain = { type: TerrainType.Water, elevation: 0 };
+    generateMaze({ state, execute: simpleExecutor(state) }, {
+      seed: 42, maxElevation: 1, corridorWidth: 1, entranceCount: 8, region: gateRegionCells(),
+      mazeGates: { entrance: { x: 2, y: 9 }, exit: { x: 9, y: 9 } },
+    });
+
+    const runs = openings(state);
+    expect(runs).toHaveLength(8);
+    const cells = runs.flat();
+    expect(cells.every(({ y }) => y !== 2)).toBe(true);
+    expect([
+      cells.filter(({ x }) => x === 2).length,
+      cells.filter(({ x }) => x === 18).length,
+      cells.filter(({ y }) => y === 18).length,
+    ].sort()).toEqual([2, 3, 3]);
+  });
+
   it('reports the same gates for the same seed, and reports a gate the caller did not ask for as null', () => {
     const runs = [0, 1].map(() => {
       const state = makeState(24, 24);
@@ -149,20 +251,22 @@ describe('Maze gates', () => {
     expect(gates.entrance).not.toBeNull();
   });
 
-  /** An interior end is a destination inside the maze, not a gate snapped to the border. */
-  it('takes an interior coordinate as a destination, cutting no hole for it', () => {
+  it('snaps an entrance requested inside to the outer ring and keeps the exit inside', () => {
     const state = makeState(24, 24);
+    const region = gateRegionCells();
+    const dropped = { x: 6, y: 5 };
+    const field = latticeField(state, mazeFootprint(state, region, 1)!, region);
     const { gates } = generateMaze(
       { state, execute: simpleExecutor(state) },
-      { seed: 42, maxElevation: 1, corridorWidth: 1, region: gateRegionCells(), mazeGates: { entrance: { x: 6, y: 5 } } },
+      { seed: 42, maxElevation: 1, corridorWidth: 1, region, mazeGates: { entrance: dropped, exit: dropped } },
     );
 
-    expect(openings(state)).toEqual([]);
-    const landed = gates.entrance!;
-    expect(landed.x).toBeGreaterThan(GATE_REGION.x0);
-    expect(landed.x).toBeLessThan(GATE_REGION.x1);
-    expect(getCell(state.cells, landed.x, landed.y)?.terrain ?? null).toBeNull();
-    expect(Math.abs(landed.x - 6) + Math.abs(landed.y - 5)).toBeLessThanOrEqual(2);
+    expect(gates.entrance).toEqual(resolveEntrance(field, dropped)?.cell);
+    expect(openings(state)).toEqual([[gates.entrance]]);
+    expect(gates.exit?.x).toBeGreaterThan(GATE_REGION.x0);
+    expect(gates.exit?.x).toBeLessThan(GATE_REGION.x1);
+    expect(gates.exit?.y).toBeGreaterThan(GATE_REGION.y0);
+    expect(gates.exit?.y).toBeLessThan(GATE_REGION.y1);
   });
 
   /** The border wall is one cell thick at any corridor width, so a gate is one cell: the doorway the

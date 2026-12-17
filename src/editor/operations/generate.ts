@@ -14,7 +14,7 @@ import type { GridState, MacroCoord } from '../../core/model/types';
 import type { GenerateConfig } from '../../tools/generation/recipe';
 import type { EditorEvents } from '../../state/editing/events';
 import { GENERATION_RIDER } from '../../state/map/map-riders';
-import { clearAllObjects, clearAllTerrain, clearForRun } from '../../tools/generation';
+import { clearAllObjects, clearAllTerrain, clearForRun, generationArea } from '../../tools/generation';
 import { readRegionBase, repairRegionSeam } from '../../tools/generation/terrain-plan';
 import { commandSink, type EditContext } from '../../core/commands/edit-context';
 import { mapFingerprint } from '../../core/model/fingerprint';
@@ -86,11 +86,12 @@ export async function generateMap(
 ): Promise<Outcome> {
   const { state, executor } = ctx;
   const signal = opts.signal;
-  const { region, config, seed } = runScope(opts);
-  const build = { config, region, signal };
+  const { region: requested, config, seed } = runScope(opts);
+  const build = { config, region: requested, signal };
 
   await nextMacrotask();   // let a caller's busy state paint before the first synchronous chunk
   if (signal?.aborted) return CANCELLED;
+  const region = generationArea(state, requested, config);
 
   // An unusable (or absent) candidate is not a reason to generate on this thread: the same run
   // built through `generateCandidate` rides the worker pool and the cache.
@@ -129,8 +130,8 @@ export async function generateMap(
     });
     if (signal?.aborted) { tx.rollback(); return CANCELLED; }
     const violations = tx.commit();
-    const record = recipeOf(config, region);
-    tx.carry(GENERATION_RIDER, { ...(record ? { record } : {}), scope: region ? [...region] : 'map' });
+    const record = recipeOf(config, requested);
+    if (region?.length !== 0) tx.carry(GENERATION_RIDER, { ...(record ? { record } : {}), scope: region ? [...region] : 'map' });
     return { ...landing.outcome, cells: [...landing.outcome.cells], violations };
   });
 }

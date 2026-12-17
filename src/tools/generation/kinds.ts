@@ -124,6 +124,7 @@ export interface KindSettings {
   richness: number;
   maxElevation: number;
   corridorWidth: number;
+  entranceCount?: number;
   gates: MazeGates | null;
   /** text/image only: the rasterized picture and how to read it. Absent until there is one. */
   stencilPlan?: StencilPlan | null;
@@ -138,7 +139,12 @@ export function kindConfig(s: KindSettings): GenerateConfig {
     // The one 0..1 style knob, as a fraction: the caller holds it as a percentage.
     case 'designed': return defaultConfig(algorithm, { ...shared, richness: s.richness / RICHNESS_PERCENT_MAX });
     case 'maze':
-      return defaultConfig(algorithm, { ...shared, corridorWidth: s.corridorWidth, ...(s.gates ? { mazeGates: s.gates } : {}) });
+      return defaultConfig(algorithm, {
+        ...shared,
+        corridorWidth: s.corridorWidth,
+        ...(s.entranceCount !== undefined && s.entranceCount > RECIPE_RANGES.entranceCount.min ? { entranceCount: s.entranceCount } : {}),
+        ...(s.gates ? { mazeGates: s.gates } : {}),
+      });
     case 'stencil': {
       if (!s.stencilPlan) throw new TypeError(`kindConfig: the ${s.kind} kind runs only with its plan`);
       return defaultConfig(algorithm, { ...shared, stencilPlan: s.stencilPlan });
