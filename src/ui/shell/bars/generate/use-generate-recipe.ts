@@ -57,6 +57,7 @@ export function useGenerateRecipe(initialKind: GenerateKind | undefined, onOwnCh
     store: recipe,
     kind, setKind: recipe.setKind, stencil, base: memory.base, seeds: batchSeeds(memory.base), reroll: recipe.reroll,
     richness: state.richness, setRichness: recipe.setRichness, corridorWidth: state.corridorWidth, setCorridorWidth: recipe.setCorridorWidth,
+    entranceCount: state.entranceCount, setEntranceCount: recipe.setEntranceCount,
     ceiling: maxElevationFor(kind), floor: MIN_ELEVATION, elevation: recipeElevation(state), setMaxElevation: recipe.setMaxElevation,
     fillKind: stencil ? memory.fillKind : 'mountain' as StencilFillKind, setFillKind: stencil ? recipe.setFillKind : () => {},
     fillItem: state.fillItem, setFillItem: recipe.setFillItem, pickingItem, setPickingItem, contrast: state.contrast, setContrast: recipe.setContrast,

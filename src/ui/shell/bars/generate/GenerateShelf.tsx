@@ -142,12 +142,12 @@ function GenerateShelfBody({ initialKind }: { initialKind?: GenerateKind }) {
       {/* While a run stands, a dropped end re-runs it at its own seed: one drop, one generation, one undo entry. */}
       <MazeEndpoints
         ends={maze.shown} ghost={maze.ghost}
-        onMove={(which, cell, dropped) => {
+        onMove={maze.gates ? (which, cell, dropped) => {
           if (!dropped) { maze.dragEnd(which, cell); return; }
           // A drop the command did not take leaves no faint copy behind.
           void runCommand('generate.maze_end', { end: which, x: endCell(cell.x), y: endCell(cell.y) })
             .then((outcome) => { if (!outcome.ok) maze.session.cancelDrag(); });
-        }}
+        } : undefined}
       />
       <motion.div {...helpTargetAttr(traits.helpPage)} {...mapEdgeAttr('bottom')} {...reveal} {...root}>
         <PanelTone tone={tone}>

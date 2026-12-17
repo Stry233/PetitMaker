@@ -164,6 +164,8 @@ export interface MazeConfig extends RecipeBase {
   algorithm: 'maze';
   /** Corridor width in cells, within `RECIPE_RANGES.corridorWidth`. */
   corridorWidth: number;
+  /** Desired exterior entrances. Older recipes use the original single-entrance behavior. */
+  entranceCount?: number;
   mazeGates?: MazeGates;
 }
 
@@ -195,6 +197,8 @@ export const RECIPE_RANGES = {
   seed: { min: 0, max: 0xffff_ffff, drawnMax: 100_000 },
   /** Maze corridor width in cells; the maze clamps to it. */
   corridorWidth: { min: 1, max: 3 },
+  /** The maze's marked exterior entrance, when present, counts toward this limit. */
+  entranceCount: { min: 1, max: 8 },
   richness: { min: 0, max: 1, default: DEFAULT_RICHNESS },
   /** The tallest layer a run may raise, per algorithm. Every run raises at least one layer: zero
    *  clears terrain. */
@@ -267,7 +271,7 @@ function stencilPlanDigest(plan: StencilPlan): unknown {
 /** The version of what the generators lay for a recipe. One recipe on one template and catalog
  *  lays one map per version; a change that moves a generated map on purpose bumps it, together with
  *  the golden digests `generation-determinism.test.ts` holds. Not recorded in recipes or share codes. */
-export const GENERATOR_VERSION = 29;
+export const GENERATOR_VERSION = 30;
 
 /** A run's identity: every setting of `config`, with a stencil's picture folded in by content. A
  *  recipe without a picture hashes as `hashJSON(config)`. The candidate cache and the provenance a

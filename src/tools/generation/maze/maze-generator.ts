@@ -3,14 +3,19 @@ import { MAZE_MAX_ELEVATION, RECIPE_RANGES, type MazeRecipe, type ResolvedMazeGa
 import { raiseBottomUp, type MapWriter, type RaiseTarget } from '../terrain-plan';
 import { getCell } from '../../../core/model/grid-model';
 import { NEIGHBORS4 } from '../../../core/grid/directions';
-import { isBuildableZone } from '../../../core/game/zones';
+import { isBuildableZone, isLandZone } from '../../../core/game/zones';
 import { objectOccupancyMask } from '../../../state/objects/object-geometry';
 import { makeScope } from '../terrain-plan/scope';
-import { landmarkCells } from '../../../core/model/planet/landmarks';
+import { landmarkCells, templateLandmark } from '../../../core/model/planet/landmarks';
 import { makeRng } from '../../../core/base/rng';
-import { defaultEnds, resolveEnd, type MazeEnd, type MazeField } from './maze-endpoints';
-import { boundsWhere, cellKey, cellsBounds } from '../../../core/grid/rect';
+import { defaultEnds, resolveEnd, resolveEntrance, type MazeEnd, type MazeField } from './maze-endpoints';
+import { cellKey, cellsBounds } from '../../../core/grid/rect';
 import { paintBleedsOffBuildable } from '../../../rules/ground/zone-restriction';
+import { raiseMeetsLock } from '../../../rules/locks/layer-lock';
+import { surfaceElevation } from '../../../core/domain/terrain/terrain-surface';
+import { personBlockedMask } from '../../reading/footing';
+import { extraMazeEntrances } from './maze-entrances';
+import { largestMazeRectangle } from './maze-rectangle';
 
 /** The cell-wall lattice a gate is expressed in. `cw` cells of corridor, then one of wall. */
 interface MazeDims { mazeW: number; mazeH: number; cellsW: number; cellsH: number; step: number; cw: number }
@@ -30,35 +35,32 @@ export function defaultMazeGates({ origin: o, dims: d }: MazeFootprint): Resolve
 }
 
 /**
- * The rectangle `generateMaze` will lay its lattice into, for the same arguments — the region's bounding
- * box, or the bounding box of every free grass cell when there is no region. Exported so a caller can ask
- * where the maze goes without generating it, and so a test measures the same rectangle the generator does.
+ * The painted region anchors its own lattice. With no painted region, find the largest full lattice
+ * that fits on usable ground. The central landmark is allowed inside this rectangle; wall placement
+ * still checks all object footprints. The editor reads the same footprint as the generator.
  * Null when the space is too small to hold a maze at all.
  */
-export function mazeFootprint(
-  state: GridState, region: MacroCoord[] | null, corridorWidth: number,
-  occ: Uint8Array = objectOccupancyMask(state),
-): MazeFootprint | null {
+export function mazeFootprint(state: GridState, region: MacroCoord[] | null, corridorWidth: number): MazeFootprint | null {
   const { width, height } = state.template;
+  // A lattice pitch is one corridor followed by one wall; one more wall closes the far edge.
+  const cw = Math.max(RECIPE_RANGES.corridorWidth.min, Math.min(RECIPE_RANGES.corridorWidth.max, Math.round(corridorWidth)));
+  const step = cw + 1;
+  const anchor = templateLandmark(state);
+  const occ = region?.length ? null : objectOccupancyMask(state, anchor?.locked ? anchor : undefined);
   const box = region && region.length > 0
     ? cellsBounds(region)
-    : boundsWhere(width, height, (x, y) => {
+    : largestMazeRectangle(width, height, step, (x, y) => {
       const cell = getCell(state.cells, x, y);
-      return !!cell && isBuildableZone(cell.zone) && !occ[y * width + x];
+      const coord = { x, y };
+      return !!cell && isBuildableZone(cell.zone) && !occ?.[y * width + x]
+        && !paintBleedsOffBuildable(state, coord) && !raiseMeetsLock(state, coord, 1);
     });
-  // No free cell leaves the box inverted, so the lattice below falls to its two-room minimum.
-  const minX = box?.x ?? width, minY = box?.y ?? height;
-  const maxX = box ? box.x + box.w - 1 : 0, maxY = box ? box.y + box.h - 1 : 0;
-
-  // Cell step = corridorWidth + 1 (corridor + wall between)
-  const cw = Math.max(RECIPE_RANGES.corridorWidth.min, Math.min(RECIPE_RANGES.corridorWidth.max, corridorWidth));
-  const step = cw + 1;
-  const cellsW = Math.max(2, Math.floor((maxX - minX) / step));
-  const cellsH = Math.max(2, Math.floor((maxY - minY) / step));
+  if (!box) return null;
+  const cellsW = Math.max(2, Math.floor((box.w - 1) / step));
+  const cellsH = Math.max(2, Math.floor((box.h - 1) / step));
   const mazeW = cellsW * step + 1;
   const mazeH = cellsH * step + 1;
-  if (mazeW < 3 || mazeH < 3) return null;
-  return { origin: { x: minX, y: minY }, dims: { mazeW, mazeH, cellsW, cellsH, step, cw } };
+  return { origin: { x: box.x, y: box.y }, dims: { mazeW, mazeH, cellsW, cellsH, step, cw } };
 }
 
 /** The cells a maze over `region` lays: in its rectangle, on buildable ground and in the region. */
@@ -91,6 +93,22 @@ function carveable(fp: MazeFootprint, laid: (x: number, y: number) => boolean) {
   };
 }
 
+/** The editor and the carve share the walking mask, including the building inside the landmark.
+ *  The outer approach to a door must also be at the maze floor's height. */
+function mazeAccess(state: GridState) {
+  const blocked = personBlockedMask(state);
+  const { width } = state.template;
+  const unblocked = (x: number, y: number): boolean => !blocked[y * width + x];
+  const standable = ({ x, y }: MacroCoord): boolean => {
+    const cell = getCell(state.cells, x, y);
+    return !!cell && isLandZone(cell.zone) && unblocked(x, y);
+  };
+  const canEnter: NonNullable<MazeField['canEnter']> = (gate, outside, inside) =>
+    standable(gate) && standable(outside) && standable(inside)
+    && surfaceElevation(getCell(state.cells, outside.x, outside.y)?.terrain) === 0;
+  return { unblocked, canEnter };
+}
+
 /**
  * The maze's lattice as a field, before (or without) any carve: a cell is walkable when it sits on
  * a room position of the corridor lattice and the maze lays it. Every carve opens every room, so this
@@ -101,12 +119,14 @@ export function latticeField(state: GridState, fp: MazeFootprint, region: MacroC
   const { origin, dims } = fp;
   const room = (m: number): boolean => ((m - 1) % dims.step) < dims.cw;
   const laid = laidOn(state, fp, region);
-  const open = carveable(fp, laid);
+  const { unblocked, canEnter } = mazeAccess(state);
+  const open = carveable(fp, (x, y) => laid(x, y) && unblocked(x, y));
   const roomStart = (m: number): number => m - ((m - 1) % dims.step);
   return {
     origin,
     dims: { mazeW: dims.mazeW, mazeH: dims.mazeH },
     laid,
+    canEnter,
     walkable: (x, y) => {
       const mx = x - origin.x, my = y - origin.y;
       if (mx < 1 || my < 1 || mx >= dims.mazeW - 1 || my >= dims.mazeH - 1) return false;
@@ -165,29 +185,35 @@ function carveLattice(
 
 /** A maze a run left on the map: its rectangle, every cell it laid (walls and corridors alike, on
  *  buildable ground in its region) and the ends it opened. */
-export interface StandingMaze { footprint: MazeFootprint; cells: readonly MacroCoord[]; gates: ResolvedMazeGates }
+export interface StandingMaze {
+  footprint: MazeFootprint;
+  cells: readonly MacroCoord[];
+  gates: ResolvedMazeGates;
+  /** The automatic doors in display order, after the primary entrance when there is one. */
+  extraEntrances?: readonly MacroCoord[];
+}
 
 /**
  * Generate a maze with a recursive backtracker (randomized DFS) on a cell-wall grid: odd coordinates
  * are cells, even ones walls (mountains at the given elevation). The DFS visits only cells strictly
- * inside the border ring, so the maze is sealed and opening the border at the hole ends is the only
- * way in or out. The carve grows one spanning tree per piece of ground it may open (`carveLattice`),
+ * inside the border ring. Openings for the ends and extra entrances are cut after the carve. The
+ * carve grows one spanning tree per piece of ground it may open (`carveLattice`),
  * so one route joins any two corridors of a piece and none joins two pieces.
  *
- * The entrance and the exit stand where they were asked for (`maze-endpoints.ts:resolveEnd`): a door
- * on the maze's edge, cut where it is a wall cell, or a corridor inside. With nothing requested the
+ * The entrance snaps to a door on the outer ring and the exit can also stand on a corridor inside.
+ * With nothing requested the
  * default is in from the edge and out at the plaza, or the longest walk when no plaza is near. The
  * way between them is read off the map the run leaves (`standing`), never kept by the run.
  */
 export function generateMaze(
   { state, execute: executeCommand }: MapWriter,
-  { seed, maxElevation, corridorWidth, region, mazeGates: gates }: MazeRecipe,
+  { seed, maxElevation, corridorWidth, region, entranceCount, mazeGates: gates }: MazeRecipe,
 ): { placed: number; skipped: number; gates: ResolvedMazeGates; standing: StandingMaze | null } {
   const rand = makeRng(seed).float;
   const occ = objectOccupancyMask(state);
   const scope = makeScope(region, state.template.width, state.template.height);
 
-  const footprint = mazeFootprint(state, region, corridorWidth, occ);
+  const footprint = mazeFootprint(state, region, corridorWidth);
   if (!footprint) return { placed: 0, skipped: 0, gates: { entrance: null, exit: null }, standing: null };
   const { origin, dims } = footprint;
   const { x: minX, y: minY } = origin;
@@ -195,7 +221,8 @@ export function generateMaze(
 
   // The carve never reads the ends, so moving one at the same seed changes only its opening and the way.
   const laid = laidOn(state, footprint, region);
-  const grid = carveLattice(dims, rand, carveable(footprint, laid));
+  const { unblocked, canEnter } = mazeAccess(state);
+  const grid = carveLattice(dims, rand, carveable(footprint, (x, y) => laid(x, y) && unblocked(x, y)));
 
   /*
    * The two ends, decided after the DFS has consumed all it needs, so an end cannot shift the
@@ -206,15 +233,8 @@ export function generateMaze(
     origin,
     dims: { mazeW, mazeH },
     laid,
-    /*
-     * A corridor is a cell the lattice left open and a person could stand on.
-     *
-     * The lattice knows nothing about the planet: its rectangle is the bounding box of the free
-     * grass, and on a real map that box also covers sea, sand and the square. Those cells take no
-     * wall either, so a lattice-only reading would call them corridor and could put a way in on a
-     * ring cell out at sea. Asking the map the same question the interface will ask it once the run
-     * has landed keeps the two agreeing.
-     */
+    canEnter,
+    // A painted region's bounding box can include sea, sand or unselected cells between rooms.
     walkable: (x, y) => {
       const mx = x - minX;
       const my = y - minY;
@@ -238,27 +258,30 @@ export function generateMaze(
   // any other request (an older recipe, a caller off the lattice) is resolved here the same way. The
   // generator's own pair is chosen on the carve, whose joins the lattice the interface reads lacks,
   // so it is first put where the interface would show it, and a mark shown over it stands on it.
-  const resolveOn = (on: MazeField, c: MacroCoord | null | undefined): MazeEnd | null => (c ? resolveEnd(on, c) : null);
+  const entranceOn = (on: MazeField, c: MacroCoord | null | undefined): MazeEnd | null => (c ? resolveEntrance(on, c) : null);
+  const exitOn = (on: MazeField, c: MacroCoord | null | undefined): MazeEnd | null => (c ? resolveEnd(on, c) : null);
   const asked = !!(gates?.entrance || gates?.exit);
   const own = asked ? null : defaultEnds(field, bySquare);
   const lattice = own ? latticeField(state, footprint, region) : null;
   const wanted = own && lattice
-    ? { entrance: resolveOn(lattice, own.entrance?.cell)?.cell ?? null, exit: resolveOn(lattice, own.exit?.cell)?.cell ?? null }
+    ? { entrance: entranceOn(lattice, own.entrance?.cell)?.cell ?? null, exit: exitOn(lattice, own.exit?.cell)?.cell ?? null }
     : { entrance: gates?.entrance ?? null, exit: gates?.exit ?? null };
-  const ends = { entrance: resolveOn(field, wanted.entrance), exit: resolveOn(field, wanted.exit) };
+  const ends = { entrance: entranceOn(field, wanted.entrance), exit: exitOn(field, wanted.exit) };
 
-  /** A hole is one wall cell on the maze's edge taken out. A destination costs nothing: it is a corridor
-   *  already. */
-  const cut = (end: MazeEnd | null): void => {
-    if (!end || end.kind !== 'hole') return;
-    grid[end.cell.y - minY]![end.cell.x - minX] = true;
-  };
-  cut(ends.entrance);
-  cut(ends.exit);
   const chosen: ResolvedMazeGates = {
     entrance: ends.entrance?.cell ?? null,
     exit: ends.exit?.cell ?? null,
   };
+
+  // Pick and cut the entrances after carving so the count never changes the corridors or seed.
+  const countRange = RECIPE_RANGES.entranceCount;
+  const count = Math.min(countRange.max, Math.round(entranceCount ?? countRange.min));
+  const cut = (cell: MacroCoord): void => { grid[cell.y - minY]![cell.x - minX] = true; };
+  const extraEntrances = count > countRange.min ? extraMazeEntrances(field, count, chosen.entrance, chosen.exit) : [];
+  for (const gate of extraEntrances) cut(gate);
+  // A hole removes a wall cell; a marked destination is already a corridor.
+  if (ends.entrance?.kind === 'hole') cut(ends.entrance.cell);
+  if (ends.exit?.kind === 'hole') cut(ends.exit.cell);
 
   // A wall cell is buildable only if it's grass, unoccupied, inside the region, and a block painted on it
   // does not bleed off grass (V-ZONE-01's own test), so each layer lands as one batch.
@@ -282,5 +305,5 @@ export function generateMaze(
   const cells: MacroCoord[] = [];
   for (let y = minY; y < minY + mazeH; y++) for (let x = minX; x < minX + mazeW; x++) if (laid(x, y)) cells.push({ x, y });
 
-  return { placed, skipped, gates: chosen, standing: { footprint, cells, gates: chosen } };
+  return { placed, skipped, gates: chosen, standing: { footprint, cells, gates: chosen, extraEntrances } };
 }

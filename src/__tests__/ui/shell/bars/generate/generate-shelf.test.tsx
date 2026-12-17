@@ -92,7 +92,7 @@ import { sampleName } from '../../../../../ui/shell/bars/generate/stencil-sample
 import { APP_NAME, brandName } from '../../../../../i18n/terms/brand';
 import { makeState, placeCmd, setZone } from '../../../../_support/map-state';
 import { CellZone } from '../../../../../core/game/zones';
-import { latticeField, mazeFootprint, resolveEnd } from '../../../../../tools/generation/maze';
+import { latticeField, mazeFootprint, resolveEntrance } from '../../../../../tools/generation/maze';
 import { ELEVATION_MAX } from '../../../../../core/game/profile';
 import { createExecutor } from '../../../../../state/executor';
 import { ItemCategory } from '../../../../../config/catalog/categories';
@@ -386,9 +386,11 @@ describe('the maze ends', () => {
     const mark = () => screen.getByTestId('shell-gate-entrance');
     const was = mark().getAttribute('data-cell')!;
     const [wx, wy] = was.split(',').map(Number) as [number, number];
-    // Along the wall it stands on, far enough that the nearest door is a different one.
-    const onTopOrBottom = wy === 0 || wy === SIZE - 1;
-    const to = onTopOrBottom ? { x: wx + 6, y: wy } : { x: wx, y: wy + 6 };
+    // The automatically fitted maze on this map can open along its bottom and right sides.
+    const field = latticeField(kit.state, mazeFootprint(kit.state, null, 1)!, null);
+    const to = [{ x: SIZE - 1, y: 2 }, { x: 2, y: SIZE - 1 }]
+      .map((cell) => resolveEntrance(field, cell)!.cell)
+      .find(({ x, y }) => x !== wx || y !== wy)!;
     const undoBefore = kit.executor.historyDepth();
 
     // jsdom has no PointerEvent and RTL's fallback carries no coordinates; a MouseEvent under the
@@ -403,7 +405,7 @@ describe('the maze ends', () => {
 
     await waitFor(() => expect(screen.queryByTestId('shell-gate-entrance')).not.toBeNull());
     const now = mark().getAttribute('data-cell')!;
-    expect(now).not.toBe(was);
+    expect(now).toBe(`${to.x},${to.y}`);
     // The drop was a generation: one more undo entry, and the new way in is open.
     await waitFor(() => expect(kit.executor.historyDepth()).toBe(undoBefore + 1));
     const [nx, ny] = now.split(',').map(Number) as [number, number];
@@ -1232,6 +1234,38 @@ describe('what a picture is built from', () => {
     expect(layer().getAttribute('aria-valuenow')).toBe(String(ELEVATION_MAX));
   });
 
+  it('passes the entrance slider setting to both runs and labels all opened doors', async () => {
+    await open('Maze');
+    const slider = screen.getByRole('slider', { name: 'Entrance' });
+    expect(slider.getAttribute('aria-valuemin')).toBe('1');
+    expect(slider.getAttribute('aria-valuemax')).toBe('8');
+    expect(slider.getAttribute('aria-valuenow')).toBe('1');
+
+    vi.mocked(barrelCandidate).mockClear();
+    fireEvent.keyDown(slider, { key: 'End' });
+    await settle();
+    expect(slider.getAttribute('aria-valuenow')).toBe('8');
+    expect(barrelCandidate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      config: expect.objectContaining({ algorithm: 'maze', entranceCount: 8 }),
+    }));
+
+    fireEvent.click(screen.getByRole('button', { name: `Recipe: ${shownSeeds()[0]}` }));
+    await waitFor(() => expect(barrelGenerateMap).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      config: expect.objectContaining({ algorithm: 'maze', entranceCount: 8 }),
+    })));
+    await screen.findByTestId('shell-gate-entrance-8');
+    act(() => { useEditorStore.setState({ locale: 'zh' }); });
+    expect(screen.getByTestId('shell-gate-entrance').textContent).toBe('入1');
+    for (let i = 2; i <= 8; i++) expect(screen.getByTestId(`shell-gate-entrance-${i}`).textContent).toBe(`入${i}`);
+    expect(screen.queryByTestId('shell-gate-exit')).toBeNull();
+
+    const executor = useEditorStore.getState().commandExecutor!;
+    act(() => { executor.undo(); });
+    expect(screen.queryByTestId('shell-gate-entrance-8')).toBeNull();
+    act(() => { executor.redo(); });
+    expect(screen.getByTestId('shell-gate-entrance-8').textContent).toBe('入8');
+  });
+
   /** The chip names the chosen item and is the way back to the shelf that changes it. */
   it('keeps a letter\'s chosen item on the strip, and reopens the shelf that changes it', async () => {
     await open('Letter');
@@ -1534,7 +1568,7 @@ describe('the maze marks keep their roles', () => {
 
   it('keeps a mark on the cell it was dropped on once the run lands', async () => {
     const kit = await standingMaze();
-    const want = resolveEnd(lattice(kit.state), { x: SIZE + 4, y: 11 })!.cell;
+    const want = resolveEntrance(lattice(kit.state), { x: SIZE + 4, y: 11 })!.cell;
     await drop('shell-gate-entrance', { x: SIZE + 4, y: 11 }, kit);
     expect(cellOf('shell-gate-entrance')).toEqual(want);
   });
@@ -1543,7 +1577,7 @@ describe('the maze marks keep their roles', () => {
     const kit = await standingMaze();
     const from = cellOf('shell-gate-entrance');
     const to = { x: SIZE + 4, y: 11 };
-    const want = resolveEnd(lattice(kit.state), to)!.cell;
+    const want = resolveEntrance(lattice(kit.state), to)!.cell;
     const lift = 30;
     const before = kit.executor.historyDepth();
     await act(async () => {
@@ -1563,13 +1597,16 @@ describe('the maze marks keep their roles', () => {
       screen.getByTestId('shell-gate-entrance').dispatchEvent(at('pointerdown', was));
       window.dispatchEvent(at('pointermove', to));
     });
-    expect(cellOf('shell-gate-ghost')).toEqual(resolveEnd(lattice(kit.state), to)!.cell);
+    expect(cellOf('shell-gate-ghost')).toEqual(resolveEntrance(lattice(kit.state), to)!.cell);
     expect(cellOf('shell-gate-entrance'), 'the mark itself stays until the drop').toEqual(was);
     await act(async () => { window.dispatchEvent(at('pointerup', to)); });
   });
 
   it('says the entrance and exit are not connected when no corridor joins them', async () => {
-    const kit = await standingMaze((state) => { for (let x = 0; x < SIZE; x++) setZone(state, x, 20, CellZone.Beach); });
+    const kit = await standingMaze((state) => {
+      for (let x = 0; x < SIZE; x++) setZone(state, x, 20, CellZone.Beach);
+      useEditorStore.setState({ regions: { generator: { cells: rect(2, 2, 36, 36), map: state } } });
+    });
     const heard: string[] = [];
     const stop = setToastPresenter((text) => heard.push(text));
     try {
@@ -1587,7 +1624,7 @@ describe('the maze marks keep their roles', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Maze' }));
     await act(async () => { fireEvent.click(screen.getByRole('switch', { name: ENDS })); });
     const shown = cellOf('shell-gate-entrance');
-    expect(resolveEnd(lattice(kit.state), shown)!.cell).toEqual(shown);
+    expect(resolveEntrance(lattice(kit.state), shown)!.cell).toEqual(shown);
     expect(kit.state.cells[shown.y]![shown.x]!.zone).toBe(CellZone.Grass);
   });
 });

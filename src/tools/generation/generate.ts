@@ -9,9 +9,10 @@
  *
  * A run (`tools/generation/run/generation-run.ts`) and the Help figures call it through `index.ts`.
  */
-import type { MacroCoord } from '../../core/model/types';
+import type { GridState, MacroCoord } from '../../core/model/types';
+import { rectCells } from '../../core/grid/shapes';
 import { DEFAULT_RICHNESS, unknownAlgorithm, type ResolvedMazeGates, type GenerateConfig, type StencilBudgetOutcome } from './recipe';
-import { generateMaze, type StandingMaze } from './maze/maze-generator';
+import { generateMaze, mazeFootprint, type StandingMaze } from './maze/maze-generator';
 import { generateStencil, type StencilRun } from './stencil/lay/run';
 import { printSpares } from './stencil/lay/print-clear';
 import { clearAllObjects, clearAllTerrain } from './terrain-plan/clear';
@@ -68,6 +69,16 @@ export function generateTerrain(ctx: GenerationContext, config: GenerateConfig):
     default:
       return unknownAlgorithm(config);
   }
+}
+
+/** Resolve an automatic maze's scope before clearing anything, so neither clearing nor building
+ *  touches the land outside its footprint. An empty result means no lattice fits. */
+export function generationArea(state: GridState, region: MacroCoord[] | null, config: GenerateConfig): MacroCoord[] | null {
+  if (region || config.algorithm !== 'maze') return region;
+  const footprint = mazeFootprint(state, null, config.corridorWidth);
+  if (!footprint) return [];
+  const { origin, dims } = footprint;
+  return rectCells(origin, { x: origin.x + dims.mazeW - 1, y: origin.y + dims.mazeH - 1 });
 }
 
 /**

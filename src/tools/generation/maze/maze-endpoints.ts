@@ -1,6 +1,6 @@
 /*
- * The maze's two ends. The entrance and the exit keep their roles wherever
- * they stand; where an end stands is read from the drop. A drop on a corridor stays there. A drop on
+ * The maze's two ends. An entrance snaps to a door on the rectangular outer ring. An exit dropped
+ * on a corridor stays there. A drop on
  * ground the maze did not lay, or on its outer wall, takes the nearest door on the maze's real edge,
  * which is where its laid cells meet ground it did not lay (a coast curves inside the maze's
  * rectangle, so the rectangle's ring is not that edge). A door is a corridor already open onto that
@@ -13,6 +13,7 @@
  */
 import type { MacroCoord } from '../../../core/model/types';
 import { NEIGHBORS4 } from '../../../core/grid/directions';
+import { mazeEntranceSides } from './maze-entrances';
 
 /** What an end turned out to be. */
 type EndKind = 'hole' | 'target';
@@ -31,6 +32,8 @@ export interface MazeField {
   /** A corridor cell; every walkable cell is laid. Map coordinates, so a caller with a lattice
    *  converts and a caller with a map does not. */
   walkable(x: number, y: number): boolean;
+  /** On a real map, checks that a door and its approaches can be walked. */
+  canEnter?(gate: MacroCoord, outside: MacroCoord, inside: MacroCoord): boolean;
 }
 
 /** Inside the maze's rectangle at all. */
@@ -124,6 +127,19 @@ function door(field: MazeField, gate: MacroCoord): MazeEnd {
   return { cell: gate, kind: field.walkable(gate.x, gate.y) ? 'target' : 'hole' };
 }
 
+/** A dropped entrance takes the nearest legal outer door, even when dropped inside the maze. */
+export function resolveEntrance(field: MazeField, dropped: MacroCoord): MazeEnd | null {
+  let best: MacroCoord | null = null;
+  let bestD = Infinity;
+  for (const { sites } of mazeEntranceSides(field)) {
+    for (const { gate } of sites) {
+      const dist = Math.abs(gate.x - dropped.x) + Math.abs(gate.y - dropped.y);
+      if (dist < bestD) { bestD = dist; best = gate; }
+    }
+  }
+  return best ? door(field, best) : null;
+}
+
 /**
  * Where an end dropped at a coordinate stands. A corridor keeps it; ground the maze did not lay and
  * the outer wall send it to the nearest door, a hole where that door is a wall cell; anywhere else it
@@ -154,7 +170,7 @@ export function defaultEnds(field: MazeField, isDestination?: (cell: MacroCoord)
   entrance: MazeEnd | null;
   exit: MazeEnd | null;
 } {
-  const sites = edgeSites(field);
+  const sites = mazeEntranceSides(field).flatMap((side) => side.sites);
   if (sites.length === 0) return { entrance: null, exit: null };
 
   const targets = isDestination ? walkableCells(field).filter(isDestination) : [];
@@ -187,12 +203,13 @@ export function defaultEnds(field: MazeField, isDestination?: (cell: MacroCoord)
     }
   }
 
-  const insides = sites.map((site) => site.inside);
-  let pair = { entrance: sites[0]!, exit: sites[0]!, walk: -1 };
+  const exits = edgeSites(field);
+  const insides = exits.map((site) => site.inside);
+  let pair = { entrance: sites[0]!, exit: exits[0] ?? sites[0]!, walk: -1 };
   for (const site of sites) {
     const { cell, dist } = reachFrom(site, insides, 'far');
     if (!cell || dist <= pair.walk) continue;
-    const far = sites.find((s) => s.inside.x === cell.x && s.inside.y === cell.y)!;
+    const far = exits.find((s) => s.inside.x === cell.x && s.inside.y === cell.y)!;
     pair = { entrance: site, exit: far, walk: dist };
   }
   return {

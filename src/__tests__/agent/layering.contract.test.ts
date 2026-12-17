@@ -9,7 +9,7 @@
  * where the facade does, so only the two panel facades import it, and no outside code reaches into it.
  */
 import { describe, it, expect } from 'vitest';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { SRC, importEdges, resolveModule, sourceFiles as sources } from '../_support/source-graph';
 
 const HARNESS = join(SRC, 'agent');
@@ -28,19 +28,19 @@ const staticImports = (file: string): string[] => importEdges(file)
   .flatMap((e) => resolveModule(file, e.spec) ?? []);
 
 /** The top-level harness folder or facade a harness file belongs to. */
-const unitOf = (file: string): string => relative(HARNESS, file).split('/')[0]!.replace(/\.tsx?$/, '');
+const unitOf = (file: string): string => relative(HARNESS, file).split(sep)[0]!.replace(/\.tsx?$/, '');
 const rank = (unit: string): number => ORDER.indexOf(unit as (typeof ORDER)[number]);
 
 describe('the harness layering', () => {
   it('is entered from outside only through its facades', () => {
     const offenders: string[] = [];
     for (const file of sources(SRC)) {
-      if (file.startsWith(HARNESS + '/')) continue;
-      const from = relative(SRC, file);
+      if (file.startsWith(HARNESS + sep)) continue;
+      const from = relative(SRC, file).split(sep).join('/');
       for (const target of staticImports(file)) {
-        if (!target.startsWith(HARNESS + '/')) continue;
+        if (!target.startsWith(HARNESS + sep)) continue;
         const unit = unitOf(target);
-        const ok = FACADES.has(unit) && relative(HARNESS, target).split('/').length === 1
+        const ok = FACADES.has(unit) && relative(HARNESS, target).split(sep).length === 1
           && (unit !== 'panel-runtime' || BOUNDARY.has(from));
         if (!ok) offenders.push(`${from} -> ${relative(SRC, target)}`);
       }
@@ -54,7 +54,7 @@ describe('the harness layering', () => {
       const from = unitOf(file);
       if (rank(from) < 0) { offenders.push(`${relative(SRC, file)}: not in the harness order`); continue; }
       for (const target of staticImports(file)) {
-        if (!target.startsWith(HARNESS + '/')) continue;
+        if (!target.startsWith(HARNESS + sep)) continue;
         const to = unitOf(target);
         if (to === from || rank(to) < rank(from)) continue;
         offenders.push(`${relative(SRC, file)} -> ${relative(SRC, target)}`);

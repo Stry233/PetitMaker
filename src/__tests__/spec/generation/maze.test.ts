@@ -134,9 +134,9 @@ describe('a maze with chosen ends', () => {
   spec('GEN-07', 'keeps the way over a paving tile laid on its corridor, and leads it beside an object a person walks round', async () => {
     freshPage();
     const w = world();
-    // Two cells wide: a tile needs flat ground beside it, which a one-cell corridor between walls lacks.
+    // A placed object can cover more than one terrain cell. Leave room to pass beside its footprint.
     const { ends, way, said } = watchedEnds(w);
-    ends.landed(await generate(w, mazeWith(4, { corridorWidth: 2 })), { seed: 4 });
+    ends.landed(await generate(w, mazeWith(4, { corridorWidth: 3 })), { seed: 4 });
     ends.toggleEnds();
     const cells = way()!;
     const items = CATEGORIES.flatMap((c) => c.items).filter((i) => !i.disabled && i.width === 1 && i.height === 1);
@@ -144,8 +144,7 @@ describe('a maze with chosen ends', () => {
     const middle = cells.slice(Math.floor(cells.length / 3), Math.floor((2 * cells.length) / 3));
     expect(tryEach(items.filter((i) => isCoatingItem(i) && !isSurfacePrint(i)), middle), 'a paving tile goes down on the way').toBe(true);
     expect(way(), 'paving is walked on').toEqual(cells);
-    // The game's flat-ground rule keeps an object off at least one cell of a two-wide corridor, so a
-    // person passes beside it and the way takes no cell under it.
+    // The wider floor leaves the way around the object and keeps its footprint out of the route.
     const decor = items.filter((i) => !isCoatingItem(i) && !isRug(i) && itemRole(i) === 'decor');
     expect(tryEach(decor, middle), 'an object goes down on the way').toBe(true);
     const under = new Set([...w.state.objects.values()].filter((o) => itemRole(getCatalogItem(o.catalogId)) === 'decor')

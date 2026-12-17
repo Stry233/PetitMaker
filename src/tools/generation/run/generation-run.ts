@@ -8,7 +8,7 @@ import { ProvSource } from '../../../core/provenance/types';
 import type { Command, GridState, MacroCoord, ValidationResult } from '../../../core/model/types';
 import { recipeHash, withoutPicture, type GenerateConfig, type RecordedRecipe } from '../recipe';
 import { createRuleRegistry, type RuleSetName } from '../../../rules';
-import { clearForRun, generateTerrain, type GenerateResult } from '../generate';
+import { clearForRun, generateTerrain, generationArea, type GenerateResult } from '../generate';
 import { isPrintGeneration } from '../stencil/lay/print-clear';
 import { readRegionBase, regionUnbuilt, repairRegionSeam } from '../terrain-plan';
 import { commandSink, type EditContext } from '../../../core/commands/edit-context';
@@ -46,7 +46,7 @@ export async function runGeneration(
   opts: { config: GenerateConfig; region: MacroCoord[] | null; signal?: AbortSignal },
 ): Promise<Run> {
   const { state, executor } = ctx;
-  const { region, config, seed } = runScope(opts);
+  const { region: requested, config, seed } = runScope(opts);
 
   /** The run, as the commands that were it: each as the generator built it, kept only if the
    *  executor accepted it. Replayed on the same base, each resolves as it did here. */
@@ -59,17 +59,18 @@ export async function runGeneration(
 
   return executor.transactionAsync({ source: procSource(config, seed) }, async (tx): Promise<Run> => {
     await nextMacrotask();   // let a caller's spinner paint before the first synchronous chunk
+    const region = generationArea(state, requested, config);
     // The ground the region is about to lose, read before the clearing: the map as it stands is
     // legal, so what a cell holds now is what the ground outside the region can be given back if it
     // turns out to have been leaning on it.
-    const seamBase = region ? readRegionBase(state, region) : null;
+    const seamBase = region?.length ? readRegionBase(state, region) : null;
     // Cleared through the executor, so a locked layer refuses the erase here exactly as it would on
     // the live map — and not through `apply`, since the clearing is not part of what a replay lands.
     clearForRun(commandSink(ctx), region, config);
     const bare = mapFingerprint(state);
 
     const result = await executor.transactionAsync({ silent: true }, async () =>
-      generateTerrain({ state, execute: apply, reg: executor.getRegistry() }, config));
+      generateTerrain({ state, execute: apply, reg: executor.getRegistry() }, { ...config, region }));
 
     if (result.stencilBudget === 'blocked') {
       tx.rollback();
@@ -103,7 +104,7 @@ export async function runGeneration(
     const violations = tx.commit();
 
     const cells: MacroCoord[] = region ? [...region] : [];
-    if (cells.length === 0) {
+    if (region === null) {
       for (let y = 0; y < state.template.height; y++) {
         for (let x = 0; x < state.template.width; x++) cells.push({ x, y });
       }
@@ -114,9 +115,9 @@ export async function runGeneration(
     // of it (a region painted inside a tall massif) the run had nowhere to build at all; a region the
     // seam never claimed was the run's to build on, and the design put nothing in it. Reported either
     // way, since a press that appears to do nothing and says nothing reads as a broken button.
-    const scopeEmpty = seamBase && regionUnbuilt(state, seamBase)
-      ? (seam && seam.claimed > 0 ? 'reclaimed' as const : 'empty' as const)
-      : undefined;
+    const scopeEmpty = region?.length === 0 ? 'empty' as const
+      : seamBase && regionUnbuilt(state, seamBase) ? (seam && seam.claimed > 0 ? 'reclaimed' as const : 'empty' as const)
+        : undefined;
 
     const detail = detailOf(result);
     return {

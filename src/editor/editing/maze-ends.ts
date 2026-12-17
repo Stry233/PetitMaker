@@ -14,10 +14,9 @@ import type { HistoryEntry } from '../../core/commands/command-apply';
 import type { GridState, MacroCoord } from '../../core/model/types';
 import type { ResolvedMazeGates } from '../../tools/generation/recipe';
 import {
-  defaultMazeGates, latticeField, mazeFootprint, resolveEnd, standingMazeWay,
+  defaultMazeGates, latticeField, mazeFootprint, resolveEnd, resolveEntrance, standingMazeWay,
   type MazeEnd, type MazeField, type MazeFootprint, type StandingMaze,
 } from '../../tools/generation/maze';
-import { personBlockedMask } from '../../tools/reading';
 import { host } from '../host/host';
 import type { Outcome } from '../operations';
 import { currentEditor } from '../live/context';
@@ -26,8 +25,12 @@ import { createSignal } from '../../core/base/signal';
 import { showToast } from '../../platform/channels/toast-bus';
 import { translate } from '../../i18n/context';
 
-/** The maze's two marks over the map: the entrance and the exit, each where a run will take it. */
-export interface MazeMarks { entrance: MazeEnd | null; exit: MazeEnd | null }
+/** The recipe's two marks and, once generated, the positions of the automatic entrances. */
+export interface MazeMarks {
+  entrance: MazeEnd | null;
+  exit: MazeEnd | null;
+  extraEntrances?: readonly MacroCoord[];
+}
 
 /** Where a maze over `scope` lays its lattice; null where none fits. */
 export function mazeFootprintOn(grid: GridState | null, scope: MacroCoord[] | null, corridorWidth: number): MazeFootprint | null {
@@ -38,8 +41,10 @@ export function mazeFootprintOn(grid: GridState | null, scope: MacroCoord[] | nu
  *  sea is shown on the door the run will open. */
 export function mazeMarks(grid: GridState, footprint: MazeFootprint, gates: ResolvedMazeGates, scope: MacroCoord[] | null): MazeMarks {
   const field = latticeField(grid, footprint, scope);
-  const endOf = (c: MacroCoord | null): MazeEnd | null => (c ? resolveEnd(field, c) : null);
-  return { entrance: endOf(gates.entrance), exit: endOf(gates.exit) };
+  return {
+    entrance: gates.entrance ? resolveEntrance(field, gates.entrance) : null,
+    exit: gates.exit ? resolveEnd(field, gates.exit) : null,
+  };
 }
 
 /** The way between a standing maze's ends where a person can walk on `grid` as it stands, from the
@@ -49,21 +54,11 @@ export function mazeWay(grid: GridState, maze: StandingMaze): MacroCoord[] | nul
   return standingMazeWay(grid, maze);
 }
 
-/** The lattice where a person can stand (`personBlockedMask`): a cell under a building or another
- *  object a person walks round takes no end, so a default end or a mark dropped there moves to the
- *  nearest corridor beside it. */
-function standableField(grid: GridState, footprint: MazeFootprint, scope: MacroCoord[] | null): MazeField {
-  const lattice = latticeField(grid, footprint, scope);
-  const blocked = personBlockedMask(grid);
-  const width = grid.template.width;
-  return { ...lattice, walkable: (x, y) => lattice.walkable(x, y) && !blocked[y * width + x] };
-}
-
 /** The pair the marks start from before any is chosen, each on a cell a person can stand on. */
 function standableDefaults(grid: GridState, footprint: MazeFootprint, scope: MacroCoord[] | null): ResolvedMazeGates {
-  const field = standableField(grid, footprint, scope);
+  const field = latticeField(grid, footprint, scope);
   const { entrance, exit } = defaultMazeGates(footprint);
-  return { entrance: entrance && (resolveEnd(field, entrance)?.cell ?? null), exit: exit && (resolveEnd(field, exit)?.cell ?? null) };
+  return { entrance: entrance && (resolveEntrance(field, entrance)?.cell ?? null), exit: exit && (resolveEnd(field, exit)?.cell ?? null) };
 }
 
 export type MazeEndId = 'entrance' | 'exit';
@@ -77,7 +72,7 @@ export interface MazeEndsView {
   customEnds: boolean;
   /** The gates every run of the batch receives, or null where the generator picks them. */
   gates: ResolvedMazeGates | null;
-  /** The marks to draw over the map; a dragged mark stays where it stood until the drop. */
+  /** The marks to draw over the map, including the doors from a landed run. */
   shown: MazeMarks | null;
   /** A dragged mark's ghost, or null with no drag. */
   ghost: MazeGhost | null;
@@ -245,15 +240,16 @@ export function createMazeEnds(source: MazeEndsSource = LIVE_SOURCE): MazeEndsCo
 
   /** Where an end dragged or dropped on `cell` stands, on the map the marks were last drawn for. The
    *  field is kept until that map changes, so a drag reads the whole map once and not at every move. */
-  function endAt(cell: MacroCoord): MazeEnd | null {
+  function endAt(which: MazeEndId, cell: MacroCoord): MazeEnd | null {
     if (!last?.inputs.gridState) return null;
     const { gridState, scope } = last.inputs;
     const fp = footprintOf(last.inputs);
     const key = [fp, gridState, scope, edits];
     if (!standable || standable.key.some((v, i) => !Object.is(v, key[i]))) {
-      standable = { key, value: fp ? standableField(gridState, fp, scope) : null };
+      standable = { key, value: fp ? latticeField(gridState, fp, scope) : null };
     }
-    return standable.value ? resolveEnd(standable.value, cell) : null;
+    const resolve = which === 'entrance' ? resolveEntrance : resolveEnd;
+    return standable.value ? resolve(standable.value, cell) : null;
   }
 
   function gatesOf(inputs: MazeEndsInputs): ResolvedMazeGates | null {
@@ -266,9 +262,18 @@ export function createMazeEnds(source: MazeEndsSource = LIVE_SOURCE): MazeEndsCo
     version: () => version,
     gates: gatesOf,
     view(inputs) {
-      const gates = gatesOf(inputs);
-      const shown = marksOf(inputs);
-      const view = { customEnds, gates, shown, ghost: shown ? dragging : null };
+      const editable = marksOf(inputs);
+      const gates = editable ? { entrance: editable.entrance?.cell ?? null, exit: editable.exit?.cell ?? null } : null;
+      const maze = inputs.maze && standing?.on && standing.map === inputs.gridState ? standing.maze : null;
+      let shown = editable;
+      if (maze?.extraEntrances?.length) {
+        const first = maze.gates.entrance;
+        shown = {
+          ...(editable ?? { entrance: first ? { cell: first, kind: 'hole' } : null, exit: null }),
+          extraEntrances: maze.extraEntrances,
+        };
+      }
+      const view = { customEnds, gates, shown, ghost: editable ? dragging : null };
       last = { inputs, view };
       return view;
     },
@@ -280,18 +285,18 @@ export function createMazeEnds(source: MazeEndsSource = LIVE_SOURCE): MazeEndsCo
       changed();
     },
     dragEnd(which, cell) {
-      if (!last?.view.shown) return;
-      dragging = { which, end: endAt(cell) };
+      if (!last?.view.gates) return;
+      dragging = { which, end: endAt(which, cell) };
       changed();
     },
     dropEnd(which, cell) {
-      const shown = last?.view.shown;
-      if (!shown) return 'unset';
-      const to = endAt(cell);
+      const gates = last?.view.gates;
+      if (!gates) return 'unset';
+      const to = endAt(which, cell);
       dragging = null;
       const moved: ResolvedMazeGates | null = to && {
-        entrance: which === 'entrance' ? to.cell : shown.entrance?.cell ?? null,
-        exit: which === 'exit' ? to.cell : shown.exit?.cell ?? null,
+        entrance: which === 'entrance' ? to.cell : gates.entrance,
+        exit: which === 'exit' ? to.cell : gates.exit,
       };
       if (moved) chosen = moved;
       changed();

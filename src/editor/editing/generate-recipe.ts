@@ -22,6 +22,8 @@ interface RecipeState {
   byKind: Readonly<Record<GenerateKind, KindMemory>>;
   richness: number;
   corridorWidth: number;
+  /** Desired number of exterior entrances for the maze. */
+  entranceCount: number;
   /** The item an object letter is tiled with: the generator's own setting, not the placer's arming. */
   fillItem: string | null;
   contrast: number;
@@ -44,6 +46,7 @@ export interface GenerateRecipeController {
   setFillKind(fill: StencilFillKind): void;
   setRichness(value: number): void;
   setCorridorWidth(value: number): void;
+  setEntranceCount(value: number): void;
   setFillItem(id: string | null): void;
   setContrast(value: number): void;
   setFacing(facing: Rotation): void;
@@ -80,6 +83,7 @@ export function createGenerateRecipe(
       base: firstSeed, maxElevation: recipeCeiling(kind), fillKind: 'mountain', customSeed: null,
     } satisfies KindMemory])) as Record<GenerateKind, KindMemory>,
     richness: defaults.richness, corridorWidth: defaults.corridorWidth, fillItem: null, contrast: defaults.contrast,
+    entranceCount: RECIPE_RANGES.entranceCount.min,
     facing: 0, ownText: null, ownImage: null,
   };
   const published = createSignal();
@@ -99,6 +103,7 @@ export function createGenerateRecipe(
     setFillKind: (fillKind) => remember({ fillKind }),
     setRichness: (richness) => set({ richness }),
     setCorridorWidth: (corridorWidth) => set({ corridorWidth }),
+    setEntranceCount: (entranceCount) => set({ entranceCount }),
     setFillItem: (fillItem) => set({ fillItem }),
     setContrast: (contrast) => set({ contrast }),
     setFacing: (facing) => set({ facing }),

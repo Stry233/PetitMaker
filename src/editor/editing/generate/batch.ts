@@ -29,6 +29,7 @@ import type { MazeEndId, MazeEndsController } from '../maze-ends';
 
 interface BatchKeyParts {
   kind: GenerateKind; richness: number; maxElevation: number; corridorWidth: number;
+  entranceCount: number;
   /** The maze's chosen ends, for a kind with gates. */
   gates: ResolvedMazeGates | null;
   /** A picture kind's material and knobs and the box it fills; null for the other kinds. */
@@ -38,7 +39,7 @@ interface BatchKeyParts {
 /** The batch's identity: every setting its cards are a function of, the seeds aside. */
 function batchKey(p: BatchKeyParts): string {
   return JSON.stringify([
-    p.kind, p.richness, p.maxElevation, p.corridorWidth, KIND_ENGINE[p.kind].gates ? p.gates : null,
+    p.kind, p.richness, p.maxElevation, p.corridorWidth, KIND_ENGINE[p.kind].gates ? [p.entranceCount, p.gates] : null,
     p.stencil ? [p.stencil.fill, p.stencil.item, p.stencil.contrast, p.stencil.box, p.stencil.facing] : null,
   ]);
 }
@@ -199,7 +200,7 @@ export function createGenerateBatch(options: BatchOptions): GenerateBatch {
     const grid = kit ? kit.state : store.gridState;
     const region = kit ? NO_REGION : regionOf(store, 'generator');
     const state = recipe.get();
-    const { kind, richness, corridorWidth, fillItem, contrast, facing } = state;
+    const { kind, richness, corridorWidth, entranceCount, fillItem, contrast, facing } = state;
     const { base, customSeed, fillKind } = state.byKind[kind];
     const { input, gates: gated } = KIND_ENGINE[kind];
     const fill = input ? fillKind : 'mountain';
@@ -212,11 +213,11 @@ export function createGenerateBatch(options: BatchOptions): GenerateBatch {
       : input === 'image' ? (state.ownImage ? { src: state.ownImage.src } : null) : null;
     return {
       kind, input, scope, ready: !!grid && (!!kit || !store.selectingRegion),
-      settings: { kind, richness, maxElevation, corridorWidth, gates },
+      settings: { kind, richness, maxElevation, corridorWidth, entranceCount, gates },
       base, seeds: batchSeeds(base), customSeed, hand: handOf([input, base]), ownSample, box, fits, planInputs, wordFits,
       shotFrame: frameOf([region, grid]),
       key: batchKey({
-        kind, richness, maxElevation, corridorWidth, gates,
+        kind, richness, maxElevation, corridorWidth, entranceCount, gates,
         stencil: input ? { fill, item: fillItem, contrast, facing, box } : null,
       }),
     };
