@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { execFile } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { DIGEST_CONFIGS, generationDigests } from './_generation-digest';
 import { GENERATOR_VERSION } from '../../../tools/generation/recipe';
@@ -18,11 +19,12 @@ import GOLDEN from '../../fixtures/generation/golden-digests.json';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..', '..');
 const PRINTER = 'src/__tests__/tools/generation/_print-generation-digests.ts';
+const VITE_NODE = createRequire(import.meta.url).resolve('vite-node/cli');
 
 /** The digests a fresh process computes. */
 function digestsInProcess(): Promise<Record<string, string>> {
   return new Promise((done, fail) => {
-    execFile(resolve(ROOT, 'node_modules/.bin/vite-node'), [PRINTER], { cwd: ROOT, maxBuffer: 1 << 24 }, (error: Error | null, stdout: string, stderr: string) => {
+    execFile(process.execPath, [VITE_NODE, PRINTER], { cwd: ROOT, maxBuffer: 1 << 24 }, (error: Error | null, stdout: string, stderr: string) => {
       if (error) { fail(new Error(`${error.message}\n${stderr}`)); return; }
       done(JSON.parse(stdout.trim().split('\n').pop()!) as Record<string, string>);
     });
