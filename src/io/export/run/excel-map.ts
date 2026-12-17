@@ -7,6 +7,8 @@ import { gridCellsUnderRect } from '../../../core/grid/grids';
 import { realSurface } from '../../../core/domain/terrain/terrain-surface';
 import { waterfallFacesAt } from '../../../core/domain/terrain/waterfall-geometry';
 import { formatFooterDate, resolveFooter } from '../footer-template';
+import { layoutWithinDevice } from '../large/canvas-limits';
+import { canvasFitScale, type CanvasLimits } from '../layout/sizing';
 import { FALL_MARKS, INFO, squareValue, TERRAIN_SHEET_FORMAT, TERRAIN_SHEET_VERSION, WATER_MARK } from '../../save/terrain-sheet';
 
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -366,8 +368,13 @@ export function createExcelMap(state: GridState, frame: MapFrame, { words, credi
   return new Blob([archive], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
 
-/** Paints the same grid, coordinates, legend and header as a picture onto `canvas`; whether it painted. */
-export function paintExcelMap(canvas: HTMLCanvasElement, state: GridState, frame: MapFrame, { words, credit, fillWater = false, boundaryMode = 'grid' }: ExcelMapOptions): boolean {
+/** Paints the same grid, coordinates, legend and header as a picture onto `canvas`; whether it painted.
+ *  A picture larger than a canvas of this device (or of `limits`) can hold is painted whole at the
+ *  largest scale that fits, since past its ceiling a browser leaves the canvas blank or ends the page. */
+export function paintExcelMap(
+  canvas: HTMLCanvasElement, state: GridState, frame: MapFrame,
+  { words, credit, fillWater = false, boundaryMode = 'grid' }: ExcelMapOptions, limits?: CanvasLimits,
+): boolean {
   const ctx = canvas.getContext('2d');
   if (!ctx) return false;
   const grid = terrainGrid(state, frame, fillWater, boundaryMode);
@@ -377,18 +384,26 @@ export function paintExcelMap(canvas: HTMLCanvasElement, state: GridState, frame
   const left = margin + size;
   const top = margin + 10 + (rest.length + 1) * lineHeight + size;
   const legendX = left + grid.w * size + 24;
-  canvas.width = legendX + LAND_COLORS.length * size + 160 + margin;
-  canvas.height = top + Math.max(grid.h, legend.length) * size + margin;
+  const width = legendX + LAND_COLORS.length * size + 160 + margin;
+  const height = top + Math.max(grid.h, legend.length) * size + margin;
+  const within = (ceiling: CanvasLimits) => {
+    const fit = canvasFitScale(width, height, ceiling);
+    return { width: Math.floor(width * fit), height: Math.floor(height * fit) };
+  };
+  const box = limits ? within(limits) : layoutWithinDevice(within);
+  canvas.width = box.width;
+  canvas.height = box.height;
+  if (box.width < width || box.height < height) ctx.scale(box.width / width, box.height / height);
   ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = '#' + TEXT_COLOR;
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.font = 'bold 17px system-ui, sans-serif';
-  ctx.fillText(title!, margin, margin + 10, canvas.width - 2 * margin);
+  ctx.fillText(title!, margin, margin + 10, width - 2 * margin);
   ctx.fillText(words.legend, legendX, top - size / 2);
   ctx.font = '13px system-ui, sans-serif';
-  rest.forEach((line, i) => ctx.fillText(line, margin, margin + 10 + (i + 1) * lineHeight, canvas.width - 2 * margin));
+  rest.forEach((line, i) => ctx.fillText(line, margin, margin + 10 + (i + 1) * lineHeight, width - 2 * margin));
   ctx.fillStyle = '#' + LABEL_COLOR;
   ctx.font = 'bold 13px system-ui, sans-serif';
   ctx.textAlign = 'center';

@@ -4,7 +4,7 @@ import { MAP_TEMPLATES } from '../../../../config/maps';
 import { isBuildableZone } from '../../../../core/game/zones';
 import { createGridState } from '../../../../core/model/planet/template';
 import { TerrainType, type GridState } from '../../../../core/model/types';
-import { createExcelMap, excelMapRange, rangeLabels } from '../../../../io/export/run/excel-map';
+import { createExcelMap, excelMapRange, paintExcelMap, rangeLabels } from '../../../../io/export/run/excel-map';
 import { inspectImportFile } from '../../../../io/import/file';
 import { readTerrainSheet, terrainSheetMap } from '../../../../io/import/terrain-sheet';
 import { makeState } from '../../../_support/map-state';
@@ -76,6 +76,30 @@ describe('Excel Terrain', () => {
     expect(rangeLabels(template, frame)).toEqual({ from: 'A2', to: 'B3' });
     expect(excelMapRange(template, ...Object.values(rangeLabels(template, frame)!) as [string, string])).toEqual(frame);
     expect(rangeLabels(template, { x: -40, y: -5, width: 16, height: 16 })).toBeNull();
+  });
+
+  it('[FILE-43] paints the whole map\'s picture within what the device\'s canvas can hold, at one scale', () => {
+    const scales: [number, number][] = [];
+    const draw = () => undefined;
+    const context = { fillRect: draw, strokeRect: draw, fillText: draw, setLineDash: draw, save: draw, restore: draw, beginPath: draw,
+      moveTo: draw, lineTo: draw, stroke: draw, scale: (x: number, y: number) => { scales.push([x, y]); } };
+    const canvas = { width: 0, height: 0, getContext: () => context } as unknown as HTMLCanvasElement;
+    const whole = { x: 0, y: 0, width: HEXIA.width, height: HEXIA.height };
+    // A phone browser's ceiling: 4096 px a side and their square in all.
+    const phone = { maxDim: 4096, maxArea: 4096 * 4096 };
+    expect(paintExcelMap(canvas, createGridState(HEXIA), whole, { words, credit }, phone)).toBe(true);
+    expect(canvas.width).toBeLessThanOrEqual(phone.maxDim);
+    expect(canvas.height).toBeLessThanOrEqual(phone.maxDim);
+    expect(canvas.width * canvas.height).toBeLessThanOrEqual(phone.maxArea);
+    expect(scales).toHaveLength(1);
+    expect(scales[0]![0]).toBeLessThan(1);
+    expect(scales[0]![0]).toBeCloseTo(scales[0]![1], 2);
+
+    // A desktop's ceiling holds the picture whole.
+    const whole28 = { width: 0, height: 0, getContext: () => context } as unknown as HTMLCanvasElement;
+    paintExcelMap(whole28, createGridState(HEXIA), whole, { words, credit }, { maxDim: 16384, maxArea: 16384 * 16384 });
+    expect(whole28.width).toBeGreaterThan(HEXIA.width * 28);
+    expect(scales).toHaveLength(1);
   });
 
   it('[FILE-44] imports the terrain it exported, with the map\'s title and description', async () => {

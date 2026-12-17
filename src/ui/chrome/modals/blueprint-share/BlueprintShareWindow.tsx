@@ -13,7 +13,7 @@ import { SUPPORTS_DOWNLOADS, SUPPORTS_JSON_FILES } from '../../../../platform/bu
 import { ModalShell, useModalEntered } from '../../../primitives/window/ModalShell';
 import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
 import { useTouchMode } from '../../../design/input-mode';
-import { WindowHeader, useShortWindow, windowFrame } from '../../../primitives/window/Window';
+import { WindowHeader, WindowSection, useShortWindow, windowFrame } from '../../../primitives/window/Window';
 import { useWindow } from '../use-window';
 import { SHARE_TAB_LABEL } from '../export/ShareWindow';
 import { BlueprintFilePanel } from './BlueprintFilePanel';
@@ -88,15 +88,15 @@ export function BlueprintShareWindow({ open: posedOpen, section: posedSection, s
         </div>
       )}
       {shown && visited.includes('file') && (
-        <div style={slot(section === 'file')}><BlueprintFilePanel open={open} which={shown.which} onDone={close} /></div>
+        <div style={slot(section === 'file')}><WindowSection><BlueprintFilePanel open={open} which={shown.which} onDone={close} /></WindowSection></div>
       )}
       {shown && visited.includes('image') && (
         <div style={slot(section === 'image')}>
-          <BlueprintImagePanel open={open} entered={hasSettled('image')} which={shown.which} posed={imageOptions} onDone={close} />
+          <WindowSection><BlueprintImagePanel open={open} entered={hasSettled('image')} which={shown.which} posed={imageOptions} onDone={close} /></WindowSection>
         </div>
       )}
       {shown && visited.includes('list') && (
-        <div style={slot(section === 'list')}><BlueprintChecklistPanel which={shown.which} /></div>
+        <div style={slot(section === 'list')}><WindowSection><BlueprintChecklistPanel which={shown.which} /></WindowSection></div>
       )}
     </ModalShell>
   );

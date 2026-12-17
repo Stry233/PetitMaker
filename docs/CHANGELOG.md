@@ -4,6 +4,12 @@ All notable changes to PetitMaker are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.5.882] - 2026-12-16
+
+### Fixed
+
+- Fixed Save and share on a phone closing with "This part of the interface cannot be shown right now." when Excel Terrain was chosen. Where a whole map's terrain picture is larger than a phone browser can hold, its preview and exported image are now scaled down to fit.
+
 ## [2.5.860] - 2026-12-16
 
 ### Added

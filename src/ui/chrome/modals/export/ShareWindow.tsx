@@ -19,7 +19,7 @@ import { ExportPanel } from './ExportModal';
 import { ModalShell, useModalEntered } from '../../../primitives/window/ModalShell';
 import { SegmentedControl } from '../../../primitives/controls/SegmentedControl';
 import { useTouchMode } from '../../../design/input-mode';
-import { WindowBody, WindowHeader, useShortWindow, windowFrame } from '../../../primitives/window/Window';
+import { WindowBody, WindowHeader, WindowSection, useShortWindow, windowFrame } from '../../../primitives/window/Window';
 import type { I18nKey } from '../../../../i18n/keys';
 
 export type { ShareSection };
@@ -129,17 +129,17 @@ export function ShareWindow({ open: posedOpen, section: posedSection, subject, a
 
       {visited.includes('keep') && (
         <div style={slot(section === 'keep')}>
-          <ExportJsonPanel open={open} onDone={close} {...(checkAhead ? { onCheck: checkAhead } : {})} />
+          <WindowSection><ExportJsonPanel open={open} onDone={close} {...(checkAhead ? { onCheck: checkAhead } : {})} /></WindowSection>
         </div>
       )}
       {visited.includes('friend') && (
         <div style={slot(section === 'friend')}>
-          <ExportPanel open={open} entered={hasSettled('friend')} onDone={close} artStyle={artStyle} excelTerrain />
+          <WindowSection><ExportPanel open={open} entered={hasSettled('friend')} onDone={close} artStyle={artStyle} excelTerrain /></WindowSection>
         </div>
       )}
       {visited.includes('stats') && (
         <div style={slot(section === 'stats')}>
-          <WindowBody><BuildChecklist {...(subject ? { subject } : {})} /></WindowBody>
+          <WindowSection><WindowBody><BuildChecklist {...(subject ? { subject } : {})} /></WindowBody></WindowSection>
         </div>
       )}
     </ModalShell>

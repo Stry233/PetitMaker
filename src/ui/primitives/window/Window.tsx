@@ -101,19 +101,37 @@ const WindowPartsContext = createContext<WindowParts | null>(null);
 
 const NO_ROOM: BodyRoom = { shown: 0, content: 0 };
 
+/** Where one body's footer stands: the slot at the body's end, the body's room and whether the footer
+ *  is in the slot. A card holds one, and so does each section of a card that keeps several. */
+type FootPlace = Pick<WindowParts, 'slot' | 'setSlot' | 'body' | 'setBody' | 'joined' | 'setJoined'>;
+
+function useFootPlace(): FootPlace {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [body, setBodyRoom] = useState<BodyRoom>(NO_ROOM);
+  const setBody = useCallback((next: BodyRoom) => setBodyRoom((was) => (was.shown === next.shown && was.content === next.content ? was : next)), []);
+  const [joined, setJoined] = useState(false);
+  return useMemo(() => ({ slot, setSlot, body, setBody, joined, setJoined }), [slot, body, setBody, joined]);
+}
+
 /** One card's shared parts state, for `ModalShell` to stand around the window it holds, given the
  *  card and the height in its own px it may take. */
 export function WindowPartsProvider({ card, room, nameTitle, children }: {
   card: RefObject<HTMLElement | null>; room: number; nameTitle?: (id: string, shown: boolean) => void; children: ReactNode;
 }) {
   const tuck = useMemo(() => motionValue(0), []);
-  const [slot, setSlot] = useState<HTMLElement | null>(null);
-  const [body, setBodyRoom] = useState<BodyRoom>(NO_ROOM);
-  const setBody = useCallback((next: BodyRoom) => setBodyRoom((was) => (was.shown === next.shown && was.content === next.content ? was : next)), []);
-  const [joined, setJoined] = useState(false);
+  const foot = useFootPlace();
   const short = room < SHORT_CARD;
-  const value = useMemo(() => ({ tuck, card, short, slot, setSlot, body, setBody, joined, setJoined, nameTitle }),
-    [tuck, card, short, slot, body, setBody, joined, nameTitle]);
+  const value = useMemo(() => ({ tuck, card, short, ...foot, nameTitle }), [tuck, card, short, foot, nameTitle]);
+  return <WindowPartsContext.Provider value={value}>{children}</WindowPartsContext.Provider>;
+}
+
+/** One of the sections a card keeps mounted and shows in turn, each a body with a footer of its own.
+ *  Its footer stands by its own body's room, so a section put away never decides for the one shown
+ *  nor sends its footer into that one's body; the head, and the title's tuck, stay the card's. */
+export function WindowSection({ children }: { children: ReactNode }) {
+  const card = useContext(WindowPartsContext);
+  const foot = useFootPlace();
+  const value = useMemo(() => (card ? { ...card, ...foot } : null), [card, foot]);
   return <WindowPartsContext.Provider value={value}>{children}</WindowPartsContext.Provider>;
 }
 
