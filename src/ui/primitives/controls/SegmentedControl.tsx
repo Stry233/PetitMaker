@@ -87,9 +87,9 @@ export function SegmentedControl<T extends string>({
 
   const activeIndex = options.indexOf(value);
   const optionCount = options.length;
-  // A gesture label rather than the press's own target: the label shrinks under the finger while the
-  // slot keeps the box the plate is measured from.
-  const pressed = { pressed: profiles.actionTap.whileTap };
+  // Animate the label on hover or press so the slot keeps the box the plate is measured from.
+  const hover = profiles.action.whileHover;
+  const poses = { pressed: profiles.action.whileTap, ...(hover ? { hovered: hover } : {}) };
 
   return (
     <div ref={wrapRef} style={{
@@ -131,7 +131,7 @@ export function SegmentedControl<T extends string>({
       {options.map((o, i) => (
         <Segment key={o} name={label?.(o)} active={o === value} refused={unavailable?.(o) ?? false} onPress={() => onChange(o)}
           buttonRef={(el) => { btnRefs.current[i] = el; }}
-          pressed={pressed} tap={profiles.actionTap.transition} wrapLabels={wrapLabels}
+          poses={poses} tap={profiles.action.transition} wrapLabels={wrapLabels}
           style={{
             // `overflow: hidden` would resolve an automatic least width to 0, so a wrapping slot names its own.
             ...btn, flex: stretch ? 1 : 'none', minWidth: wrapLabels ? 'min-content' : 0,
@@ -145,13 +145,13 @@ export function SegmentedControl<T extends string>({
 }
 
 /** One slot. A slot drawn as a glyph names itself as every glyph-only control does (`use-name-reveal`). */
-function Segment({ name, active, refused, onPress, buttonRef, pressed, tap, wrapLabels, style, children }: {
+function Segment({ name, active, refused, onPress, buttonRef, poses, tap, wrapLabels, style, children }: {
   name: string | undefined;
   active: boolean;
   refused: boolean;
   onPress: () => void;
   buttonRef: (el: HTMLButtonElement | null) => void;
-  pressed: Variants;
+  poses: Variants;
   tap: Transition | undefined;
   wrapLabels: boolean;
   style: CSSProperties;
@@ -162,6 +162,7 @@ function Segment({ name, active, refused, onPress, buttonRef, pressed, tap, wrap
     <motion.button
       ref={buttonRef}
       type="button"
+      whileHover={!refused && poses.hovered ? 'hovered' : undefined}
       whileTap={refused ? undefined : 'pressed'}
       aria-pressed={active}
       aria-disabled={refused || undefined}
@@ -170,7 +171,7 @@ function Segment({ name, active, refused, onPress, buttonRef, pressed, tap, wrap
       style={refused ? { ...style, opacity: UNAVAILABLE, cursor: cursors.blocked } : style}
     >
       <motion.span
-        variants={pressed}
+        variants={poses}
         transition={tap}
         style={{
           position: 'relative', zIndex: 1, display: 'inline-block', whiteSpace: wrapLabels ? 'normal' : 'nowrap',

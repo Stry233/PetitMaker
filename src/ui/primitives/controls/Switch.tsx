@@ -27,7 +27,7 @@ export function Switch({ on, onClick, label, disabled, reachZoom }: {
   on: boolean; onClick: () => void; label?: string; disabled?: boolean; reachZoom?: number;
 }) {
   const settle = useTransition('control.settle');
-  const profiles = useInteractionProfiles();
+  const { toggle } = useInteractionProfiles();
   return (
     <motion.button
       type="button"
@@ -36,7 +36,8 @@ export function Switch({ on, onClick, label, disabled, reachZoom }: {
       aria-disabled={disabled}
       aria-label={label}
       onClick={disabled ? undefined : onClick}
-      whileTap={disabled ? undefined : profiles.toggleTap.whileTap}
+      whileHover={disabled ? undefined : toggle.whileHover}
+      whileTap={disabled ? undefined : toggle.whileTap}
       animate={{ backgroundColor: on ? skin.active : skin.track }}
       transition={settle}
       style={{
