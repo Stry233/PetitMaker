@@ -1,7 +1,7 @@
-// CLI that renders the canonical headers policy into the committed host configurations, deployment
-// reference (private tree only) and index CSP meta tag. The policy lives in
-// security/headers-policy.ts and the pure renderers in generate-headers-core.mts, so tests can
-// import them without running this file's filesystem writes.
+// CLI that renders the canonical headers policy into the committed host configurations, the
+// container image's nginx headers, deployment reference (private tree only) and index CSP meta tag.
+// The policy lives in security/headers-policy.ts and the pure renderers in generate-headers-core.mts,
+// so tests can import them without running this file's filesystem writes.
 //
 // Usage (see package.json):
 //   vite-node scripts/generate-headers.mts            regenerate all outputs
