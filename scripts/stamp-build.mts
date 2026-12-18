@@ -17,11 +17,15 @@
 //                                                HEAD has moved since
 //   vite-node scripts/stamp-build.mts --path      print the stamp's repository-relative
 //                                                path, for shell readers (hook, workflows)
+//   vite-node scripts/stamp-build.mts --identity  print the resolved version, image tag
+//                                                and build identity as JSON for CI/images
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 
-import { STAMP_PATH, checkStamp, parseStamp, stampFromGit } from './build-info-core.mts';
+import {
+  STAMP_PATH, checkStamp, parseStamp, resolveBuildInfo, resolveVersion, stampFromGit, unstampedMessage,
+} from './build-info-core.mts';
 
 function git(args: string): string | null {
   try {
@@ -75,6 +79,29 @@ function check(): void {
   console.log(`[stamp-build] build ${buildNumber} (${sha}) is current with HEAD.`);
 }
 
+/** The version shown on the page and used by container builds, from the one committed stamp. */
+function identity(): void {
+  const { info, stamped } = resolveBuildInfo({ readStamp: read });
+  if (!stamped) {
+    console.error(unstampedMessage(true));
+    process.exitCode = 1;
+    return;
+  }
+  const version = resolveVersion({
+    pkgVersion: JSON.parse(readFileSync('package.json', 'utf8')).version,
+    buildNumber: info.buildNumber, release: info.release, lastRelease: info.lastRelease,
+  });
+  console.log(JSON.stringify({
+    version,
+    tag: `v${version}`,
+    buildNumber: info.buildNumber,
+    sha: info.sha,
+    date: info.date,
+    release: info.release ?? null,
+    isRelease: Boolean(info.release),
+  }, null, 2));
+}
+
 function write(): void {
   const prev = parseStamp(read());
   let stamped: ReturnType<typeof stampFromGit>;
@@ -97,5 +124,6 @@ function write(): void {
 }
 
 if (process.argv.includes('--path')) console.log(STAMP_PATH);
+else if (process.argv.includes('--identity')) identity();
 else if (process.argv.includes('--check')) check();
 else write();

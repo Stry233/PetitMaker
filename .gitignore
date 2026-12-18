@@ -28,6 +28,7 @@ artifacts/
 *.log
 npm-debug.log*
 coverage/
+.vitest-cache/
 
 # OS files
 .DS_Store

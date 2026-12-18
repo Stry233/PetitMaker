@@ -1,0 +1,230 @@
+# Manual image release workflow. Builds linux/amd64 and linux/arm64 images on native runners from
+# a release commit's committed stamp, then publishes a multi-arch manifest to GitHub Container
+# Registry. It is deliberately never triggered by tags or pushes.
+name: Container Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      push_latest:
+        description: Also move the latest tag to this release
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      image: ${{ steps.identity.outputs.image }}
+      version: ${{ steps.identity.outputs.version }}
+      tag: ${{ steps.identity.outputs.tag }}
+      build_number: ${{ steps.identity.outputs.build_number }}
+      sha: ${{ steps.identity.outputs.sha }}
+      date: ${{ steps.identity.outputs.date }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Read build identity
+        id: identity
+        run: |
+          set -eu
+          meta="$(node scripts/stamp-build.mts --identity)"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r '.version' <<<"$meta")" >> "$GITHUB_OUTPUT"
+          echo "tag=$(jq -r '.tag' <<<"$meta")" >> "$GITHUB_OUTPUT"
+          echo "build_number=$(jq -r '.buildNumber' <<<"$meta")" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r '.sha' <<<"$meta")" >> "$GITHUB_OUTPUT"
+          echo "date=$(jq -r '.date' <<<"$meta")" >> "$GITHUB_OUTPUT"
+          echo "release=$(jq -r '.release // empty' <<<"$meta")" >> "$GITHUB_OUTPUT"
+          echo "is_release=$(jq -r '.isRelease' <<<"$meta")" >> "$GITHUB_OUTPUT"
+
+      - name: Validate release stamp
+        env:
+          IS_RELEASE: ${{ steps.identity.outputs.is_release }}
+          RELEASE: ${{ steps.identity.outputs.release }}
+          TAG: ${{ steps.identity.outputs.tag }}
+        run: |
+          set -eu
+          if [ "$IS_RELEASE" != "true" ] || [ -z "$RELEASE" ]; then
+            echo "scripts/build-info.json has no release marker; only release commits can publish a container image" >&2
+            exit 1
+          fi
+          if [ "$TAG" != "v$RELEASE" ]; then
+            echo "Resolved image tag ${TAG} does not match release version v${RELEASE}" >&2
+            exit 1
+          fi
+
+  build:
+    name: Build image (${{ matrix.platform }})
+    needs: prepare
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-24.04
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          provenance: false
+          cache-from: type=gha,scope=build-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=build-${{ matrix.arch }}
+          build-args: |
+            APP_VERSION=${{ needs.prepare.outputs.version }}
+            BUILD_NUMBER=${{ needs.prepare.outputs.build_number }}
+            BUILD_SHA=${{ needs.prepare.outputs.sha }}
+            BUILD_DATE=${{ needs.prepare.outputs.date }}
+          outputs: type=image,"name=${{ needs.prepare.outputs.image }}",push-by-digest=true,name-canonical=true,push=true
+
+      - name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -eu
+          digest="${DIGEST#sha256:}"
+          if [ -z "$digest" ] || [ "$digest" = "$DIGEST" ]; then
+            echo "Build did not return a sha256 digest" >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/digests"
+          printf '%s\n' "$digest" > "$RUNNER_TEMP/digests/${{ matrix.arch }}"
+
+      - name: Upload digest
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/${{ matrix.arch }}
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: Publish multi-arch image
+    needs: [prepare, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download digests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digest-*
+          merge-multiple: true
+
+      - name: Publish multi-arch manifest
+        env:
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PUSH_LATEST: ${{ inputs.push_latest }}
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          set -eu
+          sources=()
+          for arch in amd64 arm64; do
+            if [ ! -f "$arch" ]; then
+              echo "Missing digest for $arch" >&2
+              exit 1
+            fi
+            digest="$(tr -d '\r\n' < "$arch")"
+            if [ -z "$digest" ]; then
+              echo "Empty digest for $arch" >&2
+              exit 1
+            fi
+            sources+=("${IMAGE}@sha256:${digest}")
+          done
+          tags=(-t "${IMAGE}:${TAG}")
+          if [ "$PUSH_LATEST" = "true" ]; then
+            tags+=(-t "${IMAGE}:latest")
+          fi
+          docker buildx imagetools create "${tags[@]}" "${sources[@]}"
+
+      - name: Inspect manifest
+        env:
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PUSH_LATEST: ${{ inputs.push_latest }}
+        run: |
+          set -eu
+          docker buildx imagetools inspect "${IMAGE}:${TAG}"
+          if [ "$PUSH_LATEST" = "true" ]; then
+            docker buildx imagetools inspect "${IMAGE}:latest"
+          fi
+
+      - name: Write summary
+        env:
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+          BUILD_SHA: ${{ needs.prepare.outputs.sha }}
+          PUSH_LATEST: ${{ inputs.push_latest }}
+        run: |
+          {
+            echo "### Container image"
+            echo "- Version: \`${TAG}\` (build \`${BUILD_NUMBER}\`, \`${BUILD_SHA}\`)"
+            echo "- Platforms: \`linux/amd64\`, \`linux/arm64\`"
+            if [ "$PUSH_LATEST" = "true" ]; then
+              echo "- Published tags: \`${IMAGE}:${TAG}\`, \`${IMAGE}:latest\`"
+            else
+              echo "- Published tags: \`${IMAGE}:${TAG}\`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

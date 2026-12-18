@@ -1,0 +1,48 @@
+# Build context filter for the root Dockerfile. Docker reads `.dockerignore` from the context
+# root when building any Dockerfile there.
+#
+# Everything the build reads stays: the manifests, src/, scripts/, security/, public/, edge/,
+# container/nginx/, licenses/ and the committed stamp. What is left out is history, local state
+# and output another machine produced.
+
+# History is not needed: the build identity is the committed scripts/build-info.json.
+.git
+.gitignore
+
+# Local state and secrets. `container/.env` is a symlink to the root file; BuildKit matches
+# nested names only with an explicit `**/` pattern.
+.env
+.env.*
+**/.env
+**/.env.*
+.npmrc
+*.local
+.vscode
+.idea
+.DS_Store
+
+# Dependencies and output from the host; the image installs and builds its own.
+node_modules
+**/node_modules
+dist
+dist-lite
+dist-taptap
+artifacts
+coverage
+.tsbuild
+.vitest-cache
+*.log
+
+# Release media and contributor notes are not read by the build. The Markdown beside them is: the
+# license, security, changelog and third-party notices are imported as text by the legal registry.
+docs/media
+README.md
+CONTRIBUTING.md
+
+# Compose files are deployment config, not build inputs; container/nginx/ stays in context.
+docker-compose.yml
+container/docker-compose.yml
+
+# The Dockerfile and its ignore file are not build inputs.
+Dockerfile
+.dockerignore

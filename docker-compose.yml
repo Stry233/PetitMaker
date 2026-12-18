@@ -1,0 +1,10 @@
+services:
+  petitmaker:
+    container_name: petitmaker
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: petitmaker:latest
+    network_mode: bridge
+    ports:
+      - "${HOST_PORT:-8080}:8080"
