@@ -4,7 +4,7 @@
  * the field), assembled from the session projection. Ancestors of the character's seat stay
  * untransformed, because the fixed character is placed from their measured rectangles.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useMotionValue, useReducedMotionConfig, useTransform } from 'framer-motion';
 import { callerQuiet, composerRoute, signIn, type JobView, type RepairAct, type TakeBackFacts } from '../../agent/panel';
 import { useT } from '../../i18n/context';
@@ -161,8 +161,15 @@ export function PanelShell({ panel, connection, outside, records = {}, region: a
     else dispatch(served ? { type: 'manage' } : { type: 'setup', entry: 'key' });
   };
 
+  // Measure the welcome before the plate starts moving. Its rows and connection cell must
+  // keep their final heights while the plate reveals them.
+  const [welcomeHeight, setWelcomeHeight] = useState<string>();
+  useLayoutEffect(() => {
+    if (stood.key === 'keyless' && !pinned && jobFrameRef.current) setWelcomeHeight(getComputedStyle(jobFrameRef.current).height);
+  }, [stood.key, pinned, maxHeight]);
+
   // The window changes its height as the settings or setup arrive and leave, as key entry turns to another step or form, and as a mode's panel takes or gives back room under it.
-  const { ref: rootRef } = useSizeGlide<HTMLElement>({ axis: 'height', motionId: 'panel.height', change: `${hugs ? `${stood.key} ${setupFace?.step ?? ''}${setupFace?.address ? ' address' : ''}` : 'job'} ${maxHeight}`, disabled: pinned, resetKey: viewport });
+  const { ref: rootRef, gliding } = useSizeGlide<HTMLElement>({ axis: 'height', motionId: 'panel.height', change: `${hugs ? `${stood.key} ${setupFace?.step ?? ''}${setupFace?.address ? ' address' : ''}` : 'job'} ${maxHeight}`, disabled: pinned, resetKey: viewport });
   // Only the live panel is the character host's moving carriage.
   useEffect(() => {
     if (pictured) return undefined;
@@ -263,7 +270,11 @@ export function PanelShell({ panel, connection, outside, records = {}, region: a
           variants={plateVariants}
           // Framer transitions are not inherited, so the plate repeats the holder's.
           transition={plateTransition}
-          style={{ ...(pinned ? dockedStyle(maxHeight, edge) : panelStyle(maxHeight, hugs, asking || holding)), clipPath: wipe }}
+          style={{
+            ...(pinned ? dockedStyle(maxHeight, edge) : panelStyle(maxHeight, hugs, asking || holding)), clipPath: wipe,
+            ...(gliding && stood.key === 'keyless' && welcomeHeight
+              ? { display: 'grid', gridTemplateRows: `max-content ${welcomeHeight} max-content`, gridTemplateColumns: 'minmax(0, 1fr)' } : {}),
+          }}
         >
           {/* Two hidden sprites supply every symbol the panel's icons and glyphs reference. */}
           <IconSprite />
