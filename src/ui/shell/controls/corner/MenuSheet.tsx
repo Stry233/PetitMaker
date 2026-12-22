@@ -28,6 +28,7 @@ type MenuRow = ({ modal: ModalId; labelKey: I18nKey } | { command: string }) & {
 const ROWS: readonly MenuRow[] = forEdition<MenuRow>([
   { modal: 'newProject', labelKey: 'modal.new_title', help: { page: 'planet' } },
   // The Import window reads map pictures in every build that has it.
+  { modal: 'spawnInfo', labelKey: 'spawn.title' },
   { modal: 'import', labelKey: 'import.title', help: { page: 'save' }, needs: 'pictureImport' },
   { modal: 'settings', labelKey: 'modal.settings_title', help: { page: 'settings' }, rule: true },
   { modal: 'help', labelKey: 'modal.help_title' },

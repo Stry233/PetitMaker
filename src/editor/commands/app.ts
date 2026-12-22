@@ -109,7 +109,7 @@ const OWN_CLOSE: Readonly<Partial<Record<ModalId, () => void>>> = { whatsNew: cl
 const WINDOW_LABELS: Readonly<Partial<Record<ModalId, I18nKey>>> = {
   help: 'modal.help_title', keyboard: 'modal.keyboard_title', settings: 'modal.settings_title', about: 'modal.about_title',
   newProject: 'modal.new_title', preview3d: 'view3d.preview_title', import: 'import.title', share: 'share.title',
-  stylize: 'stylize.win_title', regionLoad: 'hud.region_load', blueprintShare: 'blueprint.share',
+  stylize: 'stylize.win_title', regionLoad: 'hud.region_load', spawnInfo: 'spawn.title', blueprintShare: 'blueprint.share',
 };
 
 /** Opens the save-and-share window at `section`. A window already open is closed first and opened
@@ -171,6 +171,8 @@ export const KEY_FORMS: Readonly<Partial<Record<RunCommandId, KeyForm>>> = {
     },
   },
   'overlay.chunks': switchForm('overlay.chunks', () => store().showChunkBounds, (on) => store().setShowChunkBounds(on)),
+  'overlay.fish': switchForm('overlay.fish', () => store().fishOverlay.on, (on) => store().setFishMaster(on)),
+  'overlay.bug': switchForm('overlay.bug', () => store().bugOverlay.on, (on) => store().setBugMaster(on)),
   'overlay.numbers': switchForm('overlay.numbers', () => store().showLayerNumbers, (on) => store().setShowLayerNumbers(on)),
   'view.toggle': {
     args: [{ name: 'value', kind: 'enum', values: VIEW_MODES, optional: true, description: 'The view to show; left out, the command switches to the other one.' }],

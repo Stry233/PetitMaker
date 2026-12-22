@@ -51,6 +51,7 @@ import { useRestoreOffer } from './use-restore-offer';
 import { useShellEngagedSource } from '../session/standings/engagement';
 import { ShellCommandsContext, useShellCommands } from './use-shell-commands';
 import { SCALE, ZOOM } from './units';
+import { SpawnLegend } from './controls/corner/SpawnLegend';
 import { MenuSheet } from './controls/corner/MenuSheet';
 import { SceneTouch } from './controls/walk/SceneTouch';
 import { ChromeMorph } from './ChromeMorph';
@@ -151,6 +152,7 @@ const Frame = memo(function Frame({ splashActive, hidden, walking, onHide, entra
                     {sessionPose === 'map' && <AssistantBlock key="assistant" entranceRef={entranceRef} onToggle={toggleAssistant} />}
                   </AnimatePresence>
                 )}
+                {sessionPose === 'map' && !preview ? <SpawnLegend /> : null}
               </AwayOwner>
             </div>
             <AnimatePresence initial={false}>

@@ -9,6 +9,7 @@ import { StartChoiceWindow } from '../../chrome/modals/planet/StartChoiceWindow'
 import { SettingsModal } from '../../chrome/modals/settings/SettingsModal';
 import { AnnotationDiscardModal } from '../../chrome/modals/AnnotationDiscardModal';
 import { ChunkLoadWindow } from '../../chrome/modals/load/ChunkLoadWindow';
+import { SpawnInfoWindow } from '../../chrome/modals/spawn/SpawnInfoWindow';
 import { LandmarkRepairWindow } from '../../chrome/modals/repair/LandmarkRepairWindow';
 import { loadPreview3D } from '../../chrome/loaders';
 import { LazyWindow } from './LazyWindow';
@@ -51,6 +52,7 @@ export function EditorWindows() {
       <AboutModal />
 
       <ChunkLoadWindow />
+      <SpawnInfoWindow />
       <LandmarkRepairWindow />
       <AnnotationDiscardModal />
 

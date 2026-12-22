@@ -144,6 +144,9 @@ export const PREFS = {
   // Structured records, read through `jsonPref` with their owner's validator.
   // Illustration settings and an optional vault-sealed key.
   stylize:       jsonRecord('petit-planet-stylize-v1'),
+  // The fish and bug overlays: a master switch and one switch per tag (`state/display/`).
+  fishOverlay:   jsonRecord('petit-planet-fish-overlay'),
+  bugOverlay:    jsonRecord('petit-planet-bug-overlay'),
   // Content digests of this browser's own image exports, never included in shared files.
   ownImageExports: jsonRecord('petit-planet-own-image-exports'),
   // Export preset, parts, footer template, and size; title and description are not persisted.

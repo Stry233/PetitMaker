@@ -1,0 +1,2618 @@
+{
+ "creatures": [
+  {
+   "id": "44052",
+   "name": "Kabuto Beetle",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44053",
+   "name": "Ground Beetle",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44054",
+   "name": "Common Tiger",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {"id": "44083", "name": "Black Chafer Beetle", "kind": "bug", "habitat": "crops", "classes": ["bug-low", "bug-high"], "galaxies": ["hexia", "tafa"], "seasons": ["spring", "summer", "autumn", "winter"], "time": ["day", "night"], "weather": "any", "rarity": "common"},
+  {
+   "id": "44055",
+   "name": "Mantis",
+   "kind": "bug", "habitat": "shrubs",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44056",
+   "name": "Orchid Mantis",
+   "kind": "bug", "habitat": "shrubs",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44058",
+   "name": "Honey Bee",
+   "kind": "bug", "habitat": "flowers",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44059",
+   "name": "Five-Bar Swordtail",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44060",
+   "name": "Oleander Hawk Moth",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44061",
+   "name": "Silk Moth",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44062",
+   "name": "Firefly",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44063",
+   "name": "Unicolored Scarab Beetle",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44064",
+   "name": "Indigo Beetle",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44065",
+   "name": "Crimson Tip",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44066",
+   "name": "Azure Metallic Hedge Blue",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44067",
+   "name": "Elephant Hawk Moth",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44068",
+   "name": "Butterfly Dragonfly",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44069",
+   "name": "Common Bluebottle",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44070",
+   "name": "Coffee Clearwing Moth",
+   "kind": "bug", "habitat": "flowers",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44071",
+   "name": "Milu Stag Beetle",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44072",
+   "name": "Jewel Beetle",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44073",
+   "name": "Forest Caterpillar Hunter",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44074",
+   "name": "Aurora Swallowtail",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44075",
+   "name": "Constable Butterfly",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44076",
+   "name": "Jade Baron",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44077",
+   "name": "Moon Moth",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44078",
+   "name": "Veil Hook Moth",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44084",
+   "name": "Six-Spot Ground Beetle",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44085",
+   "name": "Helena Morpho",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44086",
+   "name": "Green-Banded Urania",
+   "kind": "bug", "habitat": "flowers",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44087",
+   "name": "Sunset Moth",
+   "kind": "bug", "habitat": "flowers",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44093",
+   "name": "Bumblebee",
+   "kind": "bug", "habitat": "flowers",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44094",
+   "name": "Wandering Glider",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44095",
+   "name": "Banded Skimmer",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "rain",
+   "rarity": "rare"
+  },
+  {
+   "id": "44096",
+   "name": "Green Tortoise Beetle",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44097",
+   "name": "Rimmed Window Firefly",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44098",
+   "name": "Squeaking Silkmoth",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44099",
+   "name": "Hummingbird Hawkmoth",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44100",
+   "name": "Red-Necked Longhorn Beetle",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "rain",
+   "rarity": "common"
+  },
+  {
+   "id": "44101",
+   "name": "Blue Riverdamselfly",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "rain",
+   "rarity": "rare"
+  },
+  {
+   "id": "44102",
+   "name": "Honeypot Ant",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44103",
+   "name": "Harvester Ant",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44106",
+   "name": "White-Lipped Snail",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "rain",
+   "rarity": "common"
+  },
+  {
+   "id": "44107",
+   "name": "Leopard Gecko",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44108",
+   "name": "Bombardier Beetle",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44112",
+   "name": "Common Yellow Swallowtail",
+   "kind": "bug", "habitat": "flowers",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44113",
+   "name": "Small Tortoiseshell",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44114",
+   "name": "Dark Stag Beetle",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44118",
+   "name": "Guava Skipper",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44119",
+   "name": "Savagei Stag Beetle",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44120",
+   "name": "Dung Beetle",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44121",
+   "name": "Morgan's Sphinx Moth",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44122",
+   "name": "Jupiter Isopod",
+   "kind": "bug", "habitat": "ore",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44123",
+   "name": "Clown Isopod",
+   "kind": "bug", "habitat": "ore",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44125",
+   "name": "Scarlet Skimmer",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44126",
+   "name": "Dark Bee",
+   "kind": "bug", "habitat": "flowers",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "44127",
+   "name": "Spider Wasp",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44128",
+   "name": "Yeti Isopod",
+   "kind": "bug", "habitat": "ore",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "snow",
+   "rarity": "rare"
+  },
+  {
+   "id": "44129",
+   "name": "Odorous House Ant",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44130",
+   "name": "Candy Red Pill Millipede",
+   "kind": "bug", "habitat": "ore",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44132",
+   "name": "Metallic Comb-Clawed beetle",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44133",
+   "name": "Satin Moth",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44135",
+   "name": "Woolly Aphid",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "snow",
+   "rarity": "common"
+  },
+  {
+   "id": "44136",
+   "name": "Snowy Window Firefly",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "snow",
+   "rarity": "rare"
+  },
+  {
+   "id": "44137",
+   "name": "Rosalia Longhorn Beetle",
+   "kind": "bug", "habitat": "trees",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "snow",
+   "rarity": "stellar"
+  },
+  {
+   "id": "44138",
+   "name": "Yellow-Headed Yellowjacket",
+   "kind": "bug", "habitat": "flowers",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44139",
+   "name": "Corrugated Leaf Beetle",
+   "kind": "bug", "habitat": "shrubs",
+   "classes": [
+    "bug-low",
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "44140",
+   "name": "Stinky Giant Mountain Ant",
+   "kind": "bug", "habitat": "open",
+   "classes": [
+    "bug-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41002",
+   "name": "Grass Carp",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41003",
+   "name": "Rainbow Trout",
+   "kind": "fish",
+   "classes": [
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41004",
+   "name": "Target Puffer",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41005",
+   "name": "Golden Puffer",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41006",
+   "name": "Mosquitofish",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41007",
+   "name": "Red-Line Torpedo Barb",
+   "kind": "fish",
+   "classes": [
+    "lake-low",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41008",
+   "name": "Redmoon Snakehead",
+   "kind": "fish",
+   "classes": [
+    "waterfall"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41009",
+   "name": "Fire Eel",
+   "kind": "fish",
+   "classes": [
+    "lake-low"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41010",
+   "name": "Rose Danio",
+   "kind": "fish",
+   "classes": [
+    "lake-low",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41011",
+   "name": "Bluegill",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41012",
+   "name": "Black Carp",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41013",
+   "name": "Rice Fish",
+   "kind": "fish",
+   "classes": [
+    "lake-low",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41014",
+   "name": "Shadow Bass",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41015",
+   "name": "White Cloud Minnow",
+   "kind": "fish",
+   "classes": [
+    "lake-low",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41016",
+   "name": "Taimen",
+   "kind": "fish",
+   "classes": [
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41017",
+   "name": "Golden Rainbow Trout",
+   "kind": "fish",
+   "classes": [
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41018",
+   "name": "Sockeye Salmon",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41019",
+   "name": "Black Tilapia",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41024",
+   "name": "Sweetfish",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41048",
+   "name": "Piranha",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41049",
+   "name": "Neon Tetra",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41050",
+   "name": "Oscar",
+   "kind": "fish",
+   "classes": [
+    "lake-low",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41051",
+   "name": "Obscure Snakehead",
+   "kind": "fish",
+   "classes": [
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41058",
+   "name": "Red-Spotted Loach",
+   "kind": "fish",
+   "classes": [
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "rain",
+   "rarity": "rare"
+  },
+  {
+   "id": "41059",
+   "name": "Eel Loach",
+   "kind": "fish",
+   "classes": [
+    "waterfall"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41060",
+   "name": "Yellow Dappled Koi",
+   "kind": "fish",
+   "classes": [
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "rain",
+   "rarity": "rare"
+  },
+  {
+   "id": "41061",
+   "name": "Hooksnout Carp",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41062",
+   "name": "Light's Bitterling",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41067",
+   "name": "Sharpbelly",
+   "kind": "fish",
+   "classes": [
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41068",
+   "name": "River Trout",
+   "kind": "fish",
+   "classes": [
+    "waterfall",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41069",
+   "name": "Red-Striped Perch",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41070",
+   "name": "Spined Loach",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "summer",
+    "autumn",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41074",
+   "name": "Chum Salmon",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "snow",
+   "rarity": "rare"
+  },
+  {
+   "id": "41075",
+   "name": "Pond Smelt",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "snow",
+   "rarity": "rare"
+  },
+  {
+   "id": "41077",
+   "name": "Kaluga",
+   "kind": "fish",
+   "classes": [
+    "lake-low"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41079",
+   "name": "Arapaima",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41080",
+   "name": "Cherry Salmon",
+   "kind": "fish",
+   "classes": [
+    "waterfall"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41081",
+   "name": "Zebrafish",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41083",
+   "name": "Obscure Pufferfish",
+   "kind": "fish",
+   "classes": [
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41084",
+   "name": "Goldfish",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "common"
+  },
+  {
+   "id": "41085",
+   "name": "Alligator Gar",
+   "kind": "fish",
+   "classes": [
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "stellar"
+  },
+  {
+   "id": "41086",
+   "name": "Rainbow Shiner",
+   "kind": "fish",
+   "classes": [
+    "lake-low",
+    "rare-pond"
+   ],
+   "galaxies": [
+    "hexia",
+    "tafa"
+   ],
+   "seasons": [
+    "winter"
+   ],
+   "time": [
+    "day",
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41087",
+   "name": "Silver Pacu",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "tafa"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "day"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  },
+  {
+   "id": "41088",
+   "name": "Gold Leopard Dojo Loach",
+   "kind": "fish",
+   "classes": [
+    "river",
+    "waterfall",
+    "lake-low",
+    "lake-high"
+   ],
+   "galaxies": [
+    "hexia"
+   ],
+   "seasons": [
+    "spring",
+    "winter"
+   ],
+   "time": [
+    "night"
+   ],
+   "weather": "any",
+   "rarity": "rare"
+  }
+ ]
+}

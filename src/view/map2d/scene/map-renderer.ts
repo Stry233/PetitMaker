@@ -22,6 +22,8 @@ import { ObjectLayer } from '../layers/object-layer';
 import { AnnotationLayer } from '../layers/annotation-layer';
 import { OverlayLayer } from '../layers/overlay-layer';
 import { GridLayer } from '../layers/grid-layer';
+import { SpawnLayer } from '../layers/spawn-layer';
+import { BugLayer } from '../layers/bug-layer';
 import { LabelLayer } from '../layers/label-layer';
 import { LiveCapture } from '../capture/live-capture';
 import { mapPicturesReady } from '../capture/map-pictures';
@@ -67,6 +69,8 @@ export class MapRenderer implements ViewSettingsTarget {
   private readonly annotationLayer: AnnotationLayer;
   private readonly overlayLayer: OverlayLayer;
   private readonly gridLayer = new GridLayer();
+  private readonly spawnLayer: SpawnLayer;
+  private readonly bugLayer: BugLayer;
   private readonly labelLayer = new LabelLayer(() => this.requestRender());
   /** The layer numbers' upkeep over the terrain and object layers. */
   private readonly numbers: LayerNumbers;
@@ -238,6 +242,8 @@ export class MapRenderer implements ViewSettingsTarget {
     this.baseLayer = new BaseLayer(this.requestRender);
     this.terrainLayer = new TerrainLayer(this.requestRender);
     this.objectLayer = new ObjectLayer({ state: () => this.currentState, requestRender: this.requestRender, play: this.play });
+    this.spawnLayer = new SpawnLayer(() => this.currentState, this.requestRender);
+    this.bugLayer = new BugLayer(() => this.currentState, this.requestRender);
     this.annotationLayer = new AnnotationLayer(this.requestRender, this.play);
     this.overlayLayer = new OverlayLayer(this.requestRender, () => this.currentState, this.play);
     this.overlayLayer.setShapeSource((x, y) =>
@@ -251,7 +257,10 @@ export class MapRenderer implements ViewSettingsTarget {
     this.worldContainer.addChild(
       this.baseLayer.container,
       this.terrainLayer.container,
+      this.spawnLayer.container,
+      this.bugLayer.ground,
       this.objectLayer.container,
+      this.bugLayer.marks,
       this.gridLayer.container,
       this.labelLayer.container,
       this.annotationLayer.container,
@@ -272,6 +281,8 @@ export class MapRenderer implements ViewSettingsTarget {
       'cells-changed': (data) => {
         if (!this.currentState || this.still) return;
         const cells = cellsOn(data.cells, TERRAIN_GRID);
+        this.spawnLayer.markDirty();
+        this.bugLayer.markDirty();
         const show = (staged: boolean): void => {
           if (!this.currentState) return;
           this.baseLayer.redrawCells(cells, this.currentState);
@@ -285,6 +296,7 @@ export class MapRenderer implements ViewSettingsTarget {
       },
       'objects-changed': (data) => {
         if (this.still) return;
+        this.bugLayer.markDirty();
         for (const step of arrivalSteps(data)) {
           this.arrival.show(step.cause, (staged) => {
             const numbers = this.numbers.shown();
@@ -327,6 +339,8 @@ export class MapRenderer implements ViewSettingsTarget {
     this.still = opts?.still ?? false;
     // Number rasters built so far are the previous map's, which the view settings may rebuild just before a swap.
     this.numbers.mapChanged();
+    this.spawnLayer.markDirty();
+    this.bugLayer.markDirty();
     this.gridLayer.setMap(state.template, grid, showChunks ?? false);
     this.requestRender();
     this.baseLayer.drawFull(state);
@@ -374,6 +388,8 @@ export class MapRenderer implements ViewSettingsTarget {
       this.requestRender();
     }
     if (!prev || prev.numbers !== flags.numbers) this.numbers.setShown(flags.numbers);
+    if (!prev || prev.fish !== flags.fish) this.spawnLayer.setOverlay(flags.fish ?? null);
+    if (!prev || prev.bugs !== flags.bugs) this.bugLayer.setOverlay(flags.bugs ?? null);
   }
 
   /** Layer visibility from the panel: only the affected cells redraw, and the number raster, which
@@ -583,6 +599,8 @@ export class MapRenderer implements ViewSettingsTarget {
     this.detachBus();
     this.labelLayer.dispose();
     this.overlayLayer.dispose();
+    this.spawnLayer.dispose();
+    this.bugLayer.dispose();
     const canvas = this.app.view as HTMLCanvasElement;
     this.app.destroy(false, { children: true });
     canvas.parentElement?.removeChild(canvas);
