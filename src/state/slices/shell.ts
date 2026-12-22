@@ -63,6 +63,8 @@ export interface BlueprintShareTarget {
 export const MODAL_IDS = [
   'help', 'keyboard', 'settings', 'about', 'newProject',
   'preview3d', 'import', 'regionLoad',
+  // Which creatures can spawn on the open planet.
+  'spawnInfo',
   // The save-and-share window; `openShare` names the section it opens at.
   'share',
   // Blueprint's share window over what `openBlueprintShare` names.
@@ -130,6 +132,11 @@ export interface ShellSlice {
    *  call. Several can be open at once: About opens over Settings and closing it returns there. */
   modals: Record<ModalId, boolean>;
   setModal: (id: ModalId, open: boolean) => void;
+  /** The location Creature Spawning opens filtered to next, consumed as it opens; null keeps its filters. */
+  spawnPlace: 'river' | 'waterfall' | 'lake-low' | 'lake-high' | null;
+  /** Opens Creature Spawning on the fish that live at `place`. */
+  openSpawnInfo: (place: 'river' | 'waterfall' | 'lake-low' | 'lake-high') => void;
+  clearSpawnPlace: () => void;
   /** The section the save-and-share window opens at next, consumed as it opens; null opens the first. */
   shareTarget: ShareSection | null;
   setShareTarget: (section: ShareSection | null) => void;
@@ -291,6 +298,9 @@ export const createShellSlice = (startMode: InputMode): StateCreator<ShellDeps, 
   };
   return {
     modals: Object.fromEntries(MODAL_IDS.map((id) => [id, false])) as Record<ModalId, boolean>,
+    spawnPlace: null,
+    openSpawnInfo: (place) => set((st) => ({ spawnPlace: place, modals: { ...st.modals, spawnInfo: true } })),
+    clearSpawnPlace: () => set({ spawnPlace: null }),
     shareTarget: null,
     setShareTarget: (section) => set({ shareTarget: section }),
     openShare: (section) => set((st) => ({ shareTarget: section, modals: { ...st.modals, share: true } })),

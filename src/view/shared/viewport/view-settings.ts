@@ -11,9 +11,17 @@ import { standInShown } from '../../../state/map/map-stand-in';
 import { armingOf } from '../../../state/editing/arming';
 import { toolDeclares } from '../../../tools/pointer/manager';
 import type { GridId } from '../../../core/grid/grids';
+import type { FishOverlay } from '../../../state/display/fish-overlay';
+import type { BugOverlay } from '../../../state/display/bug-overlay';
 
 /** The passive overlays the Settings choices show; `grid` is the grid the cell lines draw, or null. */
-export interface PassiveOverlays { grid: GridId | null; numbers: boolean; chunks: boolean }
+export interface PassiveOverlays {
+  grid: GridId | null; numbers: boolean; chunks: boolean;
+  /** The fish overlay while it is on, else null. */
+  fish?: FishOverlay | null;
+  /** The bug overlay while it is on, else null. */
+  bugs?: BugOverlay | null;
+}
 
 /** Whether the views draw the passive overlays Settings choose: never over a stand-in, the save
  *  step's frame shown as its blueprint pictures hold it, which carry no grid lines, chunk bounds or
@@ -39,8 +47,14 @@ export interface ViewSettingsTarget {
   setPassiveOverlays(overlays: PassiveOverlays): void;
 }
 
+/** The fish overlay in `s` while it is on, none over a stand-in. */
+export const fishOverlayShown = (s: EditorStore): FishOverlay | null => (s.fishOverlay.on && overlaysOpen(s) ? s.fishOverlay : null);
+
+/** The bug overlay in `s` while it is on, none over a stand-in. */
+export const bugOverlayShown = (s: EditorStore): BugOverlay | null => (s.bugOverlay.on && overlaysOpen(s) ? s.bugOverlay : null);
+
 const passiveOverlaysOf = (s: EditorStore): PassiveOverlays =>
-  ({ grid: shownGridOf(s), numbers: layerNumbersDrawn(s), chunks: chunkBoundsShown(s) });
+  ({ grid: shownGridOf(s), numbers: layerNumbersDrawn(s), chunks: chunkBoundsShown(s), fish: fishOverlayShown(s), bugs: bugOverlayShown(s) });
 
 /** Gives `target` the settings as they stand. */
 export function applyViewSettings(target: ViewSettingsTarget): void {
@@ -55,6 +69,8 @@ export function useViewSettings(targetRef: RefObject<ViewSettingsTarget | null>)
   const grid = useEditorStore(shownGridOf);
   const numbers = useEditorStore(layerNumbersDrawn);
   const chunks = useEditorStore(chunkBoundsShown);
+  const fish = useEditorStore(fishOverlayShown);
+  const bugs = useEditorStore(bugOverlayShown);
   useEffect(() => { targetRef.current?.setLayerVisibility(layerVisibility); }, [targetRef, layerVisibility]);
-  useEffect(() => { targetRef.current?.setPassiveOverlays({ grid, numbers, chunks }); }, [targetRef, grid, numbers, chunks]);
+  useEffect(() => { targetRef.current?.setPassiveOverlays({ grid, numbers, chunks, fish, bugs }); }, [targetRef, grid, numbers, chunks, fish, bugs]);
 }

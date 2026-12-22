@@ -337,6 +337,8 @@ const BODIES: Record<RunCommandId, (ctx: CommandContext, step: CycleStep) => voi
   'overlay.grid':    () => { store().toggleGrid(); },
   'overlay.numbers': () => { const s = store(); s.setShowLayerNumbers(!s.showLayerNumbers); },
   'overlay.chunks':  () => { const s = store(); s.setShowChunkBounds(!s.showChunkBounds); },
+  'overlay.fish':    () => { const s = store(); s.setFishMaster(!s.fishOverlay.on); },
+  'overlay.bug':     () => { const s = store(); s.setBugMaster(!s.bugOverlay.on); },
 };
 
 /* ── what each body does, for any caller ─────────────────────────────────── */
@@ -413,6 +415,8 @@ export const FACTS: Record<RunCommandId, CommandFacts> = {
   'overlay.grid':    onApp('The grid the map draws.'),
   'overlay.numbers': onApp('Whether the map shows each cell\'s layer number, for this session.'),
   'overlay.chunks':  onApp('Whether the map draws the chunk bounds.'),
+  'overlay.fish':    onApp('Whether the map shows the fish overlay: the tiles each fish tag can spawn on. Only the master switch; each tag keeps its own.'),
+  'overlay.bug':     onApp('Whether the map shows the bug overlay: the plants and open ground bugs spawn on. Only the master switch; each tag keeps its own.'),
 };
 
 /** Whether a session that holds the map, or a walking view of the 3D map, withholds `id` now

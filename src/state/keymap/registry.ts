@@ -148,6 +148,8 @@ const ALL_COMMAND_META = [
   { id: 'overlay.grid',    category: 'overlay', labelKey: 'shortcut.toggle_grid',      defaultCombo: null },
   { id: 'overlay.numbers', category: 'overlay', labelKey: 'a11y.toggle_layer_numbers', defaultCombo: null },
   { id: 'overlay.chunks',  category: 'overlay', labelKey: 'shortcut.toggle_chunks',    defaultCombo: null },
+  { id: 'overlay.fish',    category: 'overlay', labelKey: 'shortcut.toggle_fish',      defaultCombo: null },
+  { id: 'overlay.bug',     category: 'overlay', labelKey: 'shortcut.toggle_bug',       defaultCombo: null },
 ] as const satisfies readonly CommandRow[];
 
 type Row = typeof ALL_COMMAND_META[number];

@@ -11,7 +11,9 @@
 import type { StateCreator } from 'zustand';
 import type { Locale } from '../../core/model/locale';
 import type { PlanetStart } from '../../core/model/planet/template';
-import { readPref, removePref, writePref, type PrefId, type ValueOf } from '../../platform/storage/prefs';
+import { jsonPref, readPref, removePref, writeJsonPref, writePref, type PrefId, type ValueOf } from '../../platform/storage/prefs';
+import { DEFAULT_FISH_OVERLAY, parseFishOverlay, withMaster, withTag, type FishOverlay, type FishTag } from '../display/fish-overlay';
+import { bugSwitches, type BugOverlay, type BugTag } from '../display/bug-overlay';
 import { type GridMode, type HintLevel, type MotionPref, type Quality3d, type ViewMode, UI_ZOOM_DEFAULTS, UI_ZOOM_PREFS } from '../../platform/storage/setting-values';
 import { clampUiZoom, scaleLattice, scaleProfileOf } from '../display/ui-scale';
 import { readLayoutShape } from '../../platform/device/layout-shape';
@@ -65,9 +67,16 @@ export interface PrefsSlice {
   setShowChunkBounds: (show: boolean) => void;
   showLayerNumbers: boolean;
   setShowLayerNumbers: (show: boolean) => void;
+  /** The fish and bug overlays' master and tag switches, kept across visits. */
+  fishOverlay: FishOverlay;
+  setFishMaster: (on: boolean) => void;
+  setFishTag: (tag: FishTag, on: boolean) => void;
+  bugOverlay: BugOverlay;
+  setBugMaster: (on: boolean) => void;
+  setBugTag: (tag: BugTag, on: boolean) => void;
 }
 
-type PersistedField = Extract<keyof PrefsSlice, PrefId>;
+type PersistedField = Exclude<Extract<keyof PrefsSlice, PrefId>, 'fishOverlay' | 'bugOverlay'>;
 
 /** `startMode` is the input mode the store starts in (`state/store.ts` reads the device once), whose
  *  UI scale is the one in force at boot. */
@@ -81,6 +90,14 @@ export const createPrefsSlice = (startMode: InputMode): StateCreator<PrefsSlice 
   const setGridMode = (mode: GridMode): void => {
     set(mode === 'off' ? { gridMode: mode } : { gridMode: mode, lastGridMode: mode });
     if (writePref('gridMode', mode)) removePref('legacyShowGrid');
+  };
+  const setFish = (next: FishOverlay): void => {
+    set({ fishOverlay: next });
+    writeJsonPref('fishOverlay', next);
+  };
+  const setBugs = (next: BugOverlay): void => {
+    set({ bugOverlay: next });
+    writeJsonPref('bugOverlay', next);
   };
   return {
     uiZoom: readPref(UI_ZOOM_PREFS[scaleProfileOf(startMode, readLayoutShape('landscape'))]),
@@ -116,5 +133,11 @@ export const createPrefsSlice = (startMode: InputMode): StateCreator<PrefsSlice 
     setShowChunkBounds: persisted('showChunkBounds'),
     showLayerNumbers: false,
     setShowLayerNumbers: (show) => set({ showLayerNumbers: show }),
+    fishOverlay: jsonPref('fishOverlay', parseFishOverlay) ?? DEFAULT_FISH_OVERLAY,
+    setFishMaster: (on) => setFish(withMaster(get().fishOverlay, on)),
+    setFishTag: (tag, on) => setFish(withTag(get().fishOverlay, tag, on)),
+    bugOverlay: jsonPref('bugOverlay', bugSwitches.parse) ?? bugSwitches.initial,
+    setBugMaster: (on) => setBugs(bugSwitches.withMaster(get().bugOverlay, on)),
+    setBugTag: (tag, on) => setBugs(bugSwitches.withTag(get().bugOverlay, tag, on)),
   };
 };

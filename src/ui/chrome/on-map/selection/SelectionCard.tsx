@@ -45,6 +45,7 @@ import { ActionButton } from '../../../primitives/controls/ActionButton';
 import { Disclosure } from '../../../primitives/controls/Disclosure';
 import { ChevronIcon, DuplicateIcon, FlipIcon, MinusIcon, PickIcon, RegionIcon, RotateIcon, SaveBlueprintIcon, TrashIcon } from '../../../primitives/marks/line-glyphs';
 import { MODE_ICONS } from '../../mode-icons';
+import { DEFAULT_WATER_PARAMS, fishTagAt, readSpawns } from '../../../../tools/spawn/facts';
 import { layerName } from '../../../../i18n/terms/layer-name';
 import { helpTargetAttr } from '../../../session/standings/help-targets';
 import { facingAngle, useSelectionCardPlace, type CardPlaceSource } from './use-selection-card-place';
@@ -232,6 +233,8 @@ function CardBody({ target, selection, gs, t, locale, source, detailsOpen, onDro
   const touch = useTouchMode();
   // A placed blueprint selected as a group goes by its blueprint's name, its terrain and objects together.
   useSyncExternalStore(onTextVerdicts, textVerdictsVersion);
+  const openSpawnInfo = useEditorStore((s) => s.openSpawnInfo);
+  const fishOn = useEditorStore((s) => !pictured && s.fishOverlay.on);
   const livePlacementName = useEditorStore((s) => (pictured ? null : selectedGroupName(s)));
   const livePlaced = useEditorStore((s) => (pictured ? null : selectedGroup(s)));
   const shown = source?.read();
@@ -261,6 +264,8 @@ function CardBody({ target, selection, gs, t, locale, source, detailsOpen, onDro
 
   // What the card says about its selection.
   let title = '';
+  /** The fish location of the tile the card stands on, while the overlay names it. */
+  let fishPlace: ReturnType<typeof fishTagAt> = null;
   let thumb: ReactNode = null;
   const facts: [string, string][] = [];
   let kinds: { catalogId: string; name: string; icon?: IconArt; n: number }[] = [];
@@ -305,6 +310,12 @@ function CardBody({ target, selection, gs, t, locale, source, detailsOpen, onDro
     const terrain = getCell(gs.cells, target.block.x, target.block.y)?.terrain;
     const mountain = terrain?.type === TerrainType.Mountain;
     title = t(mountain ? 'mode.mountain' : 'mode.water');
+    // With the fish overlay on, water where fish can spawn is named by its tag.
+    if (!mountain && terrain && fishOn) {
+      const tag = fishTagAt(readSpawns(gs, DEFAULT_WATER_PARAMS), target.block.x, target.block.y);
+      if (tag) title = t(`spawn.class_${tag}` as const);
+      fishPlace = tag;
+    }
     thumb = <Thumb art={{ url: MODE_ICONS[mountain ? 'mountain' : 'water'].rest }} />;
     if (terrain) facts.push([t('selection.layer'), layerName(t, mountain ? surfaceElevation(terrain) : terrain.elevation)]);
   }
@@ -411,6 +422,12 @@ function CardBody({ target, selection, gs, t, locale, source, detailsOpen, onDro
                   <div style={{ display: 'grid', gridTemplateColumns: `repeat(${facts.length > 1 ? 2 : 1}, minmax(0, 1fr))`, gap: 8 }}>
                     {facts.map(([label, value]) => <Fact key={label} label={label} value={value} />)}
                   </div>
+                )}
+                {fishPlace && (
+                  <motion.button type="button" data-testid="selection-spawn" {...profiles.row} onClick={() => openSpawnInfo(fishPlace)}
+                    style={{ ...cardButton, ...KIND_ROW, ...KIND_PRESS, justifyContent: 'center' }}>
+                    {t('selection.fish_here')}
+                  </motion.button>
                 )}
                 {(kinds.length > 1 || (placed && kinds.length + terrains.length > 0)) && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>

@@ -45,6 +45,8 @@ import { SceneNotes } from './scene-notes';
 import { ObjectPreviews } from './object-previews';
 import { anchorMiddle } from '../geometry/walk/walk-world';
 import { layerToY, mapCenterOffset } from '../geometry/coords';
+import { FishTint3D } from '../draw/fish-drape';
+import { BugTint3D } from '../draw/bug-drape';
 import { alignGridUniforms, createGridUniforms } from '../draw/grid-drape';
 import { GridShift } from '../../shared/grid/grid-shift';
 import { LabelLayer3D } from '../layers/label-layer';
@@ -92,6 +94,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
   private sharedMat: THREE.MeshLambertMaterial;
   private modelMat: THREE.MeshLambertMaterial;
   private gridUniforms = createGridUniforms();
+  private fishTint = new FishTint3D(this.scene, () => this.liveState, () => this.requestRender());
+  private bugTint = new BugTint3D(this.scene, () => this.liveState, () => this.requestRender());
   private passive: PassiveOverlays = { grid: null, numbers: false, chunks: false };
   /** Where the draped cell lines stand, gliding when the shown grid changes. */
   private readonly gridShift = new GridShift();
@@ -284,6 +288,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
       const showCells = (data: EditorEvents['cells-changed'], staged: boolean) => {
         this.viewCache = null;
         this.groundTop = null;
+        this.fishTint.markDirty();
+        this.bugTint.markDirty();
         this.walk.stale();
         const { width, height } = this.liveState.template;
         const terrainCells = cellsOn(data.cells, TERRAIN_GRID);
@@ -304,6 +310,7 @@ export class MapRenderer3D implements ViewSettingsTarget {
       };
       const onObjects = (data: EditorEvents['objects-changed']) => {
         this.walk.stale();
+        this.bugTint.markDirty();
         // A paused scene (the 2D view standing over this one) mirrors nothing per object: a road
         // fill is thousands of these events, and instancing them into meshes nobody can see costs
         // more than rebuilding the whole set from the live map once on resume.
@@ -552,6 +559,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
     // The reference grid + chunk bounds are draped onto the terrain via the material shader (world XZ),
     // so they follow the surface as a light texture. Align to macro cells + seed the live toggles.
     alignGridUniforms(this.gridUniforms, state.template, this.passive);
+    this.fishTint.markDirty();
+    this.bugTint.markDirty();
     this.terrain.drape();
     // Trimmed road tiles (edge-cut corners) — a flat custom mesh; untrimmed roads stay instanced.
     this.roads.rebuild();
@@ -628,6 +637,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
     if (flags.grid !== null) this.gridShift.aim(flags.grid, this.passive.grid !== null);
     this.writeCellShift();
     this.passive = { ...flags };
+    this.fishTint.setOverlay(flags.fish ?? null);
+    this.bugTint.setOverlay(flags.bugs ?? null);
     if (rebuild) this.terrain.dirtyAll(this.liveState.template);
     this.gridUniforms.uGrid.value = flags.grid !== null ? 1 : 0;
     this.gridUniforms.uChunks.value = flags.chunks ? 1 : 0;
@@ -819,6 +830,8 @@ export class MapRenderer3D implements ViewSettingsTarget {
     this.busDetach?.();
     this.overlayLayer?.dispose();
     this.notes.dispose();
+    this.fishTint.dispose();
+    this.bugTint.dispose();
     this.terrain.dispose();
     this.roads.dispose();
     window.removeEventListener('resize', this.onResize);
