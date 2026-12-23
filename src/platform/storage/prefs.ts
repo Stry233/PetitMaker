@@ -110,6 +110,8 @@ export const PREFS = {
   // The grid switch `gridMode` replaced, read once to carry its choice over and removed on the first write.
   legacyShowGrid: pref<boolean | null>({ key: 'petit-planet-show-grid', parse: asBool, fallback: () => null }),
   showChunkBounds: pref<boolean>({  key: 'petit-planet-chunk-bounds',    parse: asBool, fallback: () => true, write: fromBool }),
+  // The displayed keyboard layout; bindings use the same physical positions in every layout.
+  keyboardLayout: pref<'qwerty' | 'azerty' | 'qwertz'>({ key: 'petit-planet-keyboard-layout', parse: oneOf(['qwerty', 'azerty', 'qwertz'] as const), fallback: () => 'qwerty' }),
   keybinds:       pref<string>({    key: 'petit-planet-keybinds',        parse: raw, fallback: none }),
   // The keymap revision the saved keybinds were written at (`state/keymap/registry.ts:KEYMAP_REVISION`); 0 before it was kept.
   keybindsRevision: pref<number>({  key: 'petit-planet-keybinds-revision', parse: inRange(0, 1e6), fallback: () => 0 }),

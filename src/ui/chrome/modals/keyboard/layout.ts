@@ -5,7 +5,7 @@
  * layer into a normalized combo string, which the page looks up in the binding index. Pure data +
  * pure helpers, so the board's geometry and combo mapping are unit-testable without the DOM.
  */
-import { normalizeCombo } from '../../../../platform/input/combo';
+import { normalizeCombo, prettyCombo, splitCombo } from '../../../../platform/input/combo';
 import { UNBINDABLE_KEYS, type CommandCategory } from '../../../../state/keymap/registry';
 import { KEY_CATEGORY_COLORS } from '../../../design/tokens';
 
@@ -100,6 +100,65 @@ export const KEY_ROWS: KeyDef[][] = ([
     { base: 'ctrl', label: 'Ctrl', w: 1.5, layerOf: 'ctrl' },
   ],
 ] satisfies KeyDef[][]).map((row) => row.map(drawn));
+
+export type KeyboardLayout = 'qwerty' | 'azerty' | 'qwertz';
+
+/** Replace the keycap legends while keeping the canonical physical-position binding tokens. The
+ *  ISO extra key is inserted beside left Shift and has a separate browser code and token. */
+function isoRows(legends: string[][]): KeyDef[][] {
+  return KEY_ROWS.map((row, ri) => {
+    if (ri === 0 || ri === 5) return row;
+    const labels = legends[ri - 1]!;
+    if (ri === 4) {
+      const left = { ...row[0]!, w: 1.25 };
+      const extra = K('intlbackslash', '< >');
+      return [left, extra, ...row.slice(1, -1).map((key, i) => ({ ...key, label: labels[i]! })), row[row.length - 1]!];
+    }
+    if (ri === 2) {
+      // ISO Enter is an inverted L: its unlabeled 1.5u top arm fills the row's right edge (the
+      // legend lives on the 1.25u stem below), and \ sits on the home row in front of it.
+      return [...row.slice(0, -1).map((key, i) => i === 0 ? key : { ...key, label: labels[i - 1]! }),
+        { base: 'enter', label: '', w: 1.5 }];
+    }
+    if (ri === 3) {
+      const backslash = { ...KEY_ROWS[2]![KEY_ROWS[2]!.length - 1]!, label: labels[labels.length - 1]!, w: 1 };
+      return [...row.slice(0, -1).map((key, i) => i === 0 ? key : { ...key, label: labels[i - 1]! }),
+        backslash, { ...row[row.length - 1]!, w: 1.25 }];
+    }
+    return row.map((key, i) => i < row.length - 1 ? { ...key, label: labels[i]! } : key);
+  });
+}
+
+/** Legends cover the number, upper, home and lower rows, in physical-key order. */
+const AZERTY_ROWS = isoRows([
+  ['²', '& 1', 'é 2', '" 3', "' 4", '( 5', '- 6', 'è 7', '_ 8', 'ç 9', 'à 0', ') °', '= +'],
+  ['A', 'Z', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', '^ ¨', '$ £'],
+  ['Q', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'Ù %', '* µ'],
+  ['W', 'X', 'C', 'V', 'B', 'N', ', ?', '; .', ': /', '! §'],
+]);
+const QWERTZ_ROWS = isoRows([
+  ['^ °', '1 !', '2 "', '3 §', '4 $', '5 %', '6 &', '7 /', '8 (', '9 )', '0 =', 'ß ?', '´ `'],
+  ['Q', 'W', 'E', 'R', 'T', 'Z', 'U', 'I', 'O', 'P', 'Ü', '+ *'],
+  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', 'Ö', 'Ä', "# '"],
+  ['Y', 'X', 'C', 'V', 'B', 'N', 'M', ', ;', '. :', '- _'],
+]);
+
+export function rowsForLayout(layout: KeyboardLayout): KeyDef[][] {
+  return layout === 'azerty' ? AZERTY_ROWS : layout === 'qwertz' ? QWERTZ_ROWS : KEY_ROWS;
+}
+
+/** Show a saved physical binding using the selected layout's keycap legend. */
+export function prettyLayoutCombo(combo: string, layout: KeyboardLayout): string {
+  const parts = splitCombo(combo);
+  if (!parts.key || layout === 'qwerty') return prettyCombo(combo);
+  // The unlabeled ISO-Enter arm shares the stem's base, so skip it in favor of the labeled key.
+  const key = rowsForLayout(layout).flat().find((item) => item.label && (item.base === parts.key || (parts.shift && item.shift === parts.key)));
+  if (!key) return prettyCombo(combo);
+  const legends = key.label.split(' ');
+  const legend = parts.shift && legends.length > 1 ? legends[1]! : legends[0]!;
+  const prefix = [parts.ctrl && 'Ctrl', parts.alt && 'Alt', parts.shift && 'Shift'].filter(Boolean);
+  return [...prefix, legend].join(' ');
+}
 
 const NP = (base: string, label: string, col: number, row: number, span?: { colSpan?: number; rowSpan?: number }): KeyDef =>
   ({ base, label, col, row, ...span });

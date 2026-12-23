@@ -29,10 +29,14 @@ if (typeof Blob.prototype.text !== 'function') {
 }
 
 import { KeyboardModal } from '../../../../../ui/chrome/modals/keyboard/KeyboardModal';
+import { readPref } from '../../../../../platform/storage/prefs';
+import { rowsForLayout, comboFor, prettyLayoutCombo } from '../../../../../ui/chrome/modals/keyboard/layout';
+import { comboFromEvent } from '../../../../../platform/input/combo';
+import { ShortcutManager } from '../../../../../platform/input/shortcut-manager';
 import { boardZoomFor } from '../../../../../ui/chrome/modals/keyboard/BoardHBar';
 import { I18nProvider } from '../../../../../i18n/context';
 import { useKeybinds } from '../../../../../state/keymap/store';
-import { effectiveCombo } from '../../../../../state/keymap/resolve';
+import { effectiveCombo, matchesUiZoomCombo } from '../../../../../state/keymap/resolve';
 import { useEditorStore } from '../../../../../state/store';
 import { TOOLBAR_CONTEXTS } from '../../../../../state/keymap/toolbar';
 import { setStoreState } from '../../../../_support/store';
@@ -51,6 +55,7 @@ function renderWindow() {
 
 beforeEach(() => {
   downloaded.length = 0;
+  useEditorStore.getState().setKeyboardLayout('qwerty');
   setStoreState({ locale: 'en', annotationTool: 'zone', annotationDraft: null, annotationDiscardAction: null });
   useEditorStore.getState().setEditMode({ mode: 'mountain', arm: { kind: 'brush' } });
   act(() => { useKeybinds.getState().resetAll(); });
@@ -62,6 +67,81 @@ afterEach(() => {
 });
 
 describe('the keyboard window', () => {
+  it('changes and remembers the layout while keeping commands in physical positions', async () => {
+    const { baseElement, unmount } = renderWindow();
+    const keysWithLegend = (legend: string) => [...baseElement.querySelectorAll<HTMLElement>('#kbd-region [title]')]
+      .filter((key) => !key.closest('[data-testid="keyboard-transition"]') && key.querySelector(':scope > span')?.textContent === legend);
+    const vBefore = keysWithLegend('V')[0];
+    const rightShiftBefore = keysWithLegend('Shift')[1];
+    expect(vBefore).toBeTruthy();
+    expect(rightShiftBefore).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /QWERTY/ }));
+    expect((await screen.findByRole('menu', { name: 'Keyboard Shortcuts' })).querySelectorAll('[role="menuitemradio"]')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'AZERTY (FR)' }));
+    expect(readPref('keyboardLayout')).toBe('azerty');
+    // Inserting the ISO key must not recycle V or remount the right Shift as another keycap.
+    expect(keysWithLegend('V')[0]).toBe(vBefore);
+    expect(keysWithLegend('Shift')[1]).toBe(rightShiftBefore);
+    // The transition includes changed punctuation and digits as well as moving letters.
+    expect(screen.getByTestId('keyboard-transition').textContent).toContain('& 1');
+    expect(screen.getByTestId('keyboard-transition').textContent).toContain('²');
+    // Moving copies paint their category color immediately, before any animation frame.
+    const travellingPan = screen.getByTestId('keyboard-transition').querySelector<HTMLElement>('[title="Pan up"]');
+    expect(travellingPan?.style.backgroundColor).toBeTruthy();
+    const up = [...baseElement.querySelectorAll<HTMLElement>('#kbd-region [title]')].find((key) => key.title === 'Pan up');
+    expect(up?.textContent).toContain('Z');
+    expect(prettyLayoutCombo('ctrl+z', 'azerty')).toBe('Ctrl W');
+    unmount();
+    renderWindow();
+    expect(screen.getByRole('button', { name: /AZERTY/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /AZERTY/ }));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: 'QWERTZ (DE)' }));
+    expect(readPref('keyboardLayout')).toBe('qwertz');
+    expect(screen.getByRole('button', { name: /QWERTZ/ })).toBeTruthy();
+  });
+
+  it.each(['AZERTY (FR)', 'QWERTZ (DE)'])('keeps unchanged V and Shift keycaps when switching to %s', async (layout) => {
+    const { baseElement } = renderWindow();
+    const keycaps = (legend: string) => [...baseElement.querySelectorAll<HTMLElement>('#kbd-region [title]')]
+      .filter((key) => !key.closest('[data-testid="keyboard-transition"]') && key.querySelector(':scope > span')?.textContent === legend);
+    const v = keycaps('V')[0];
+    const shifts = keycaps('Shift');
+    expect(v).toBeTruthy();
+    expect(shifts).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: /QWERTY/ }));
+    fireEvent.click(await screen.findByRole('menuitemradio', { name: layout }));
+    expect(keycaps('V')[0]).toBe(v);
+    expect(keycaps('Shift')).toEqual(shifts);
+  });
+
+  it('maps AZERTY and QWERTZ legends and events to the same physical shortcuts', () => {
+    const base = { ctrl: false, alt: false, shift: false };
+    const fr = rowsForLayout('azerty');
+    const de = rowsForLayout('qwertz');
+    expect(fr[2]![2]!.label).toBe('Z');
+    expect(comboFor(fr[2]![2]!, base)).toBe('w');
+    expect(de[2]![6]!.label).toBe('Z');
+    expect(comboFor(de[2]![6]!, base)).toBe('y');
+    expect(comboFor(fr[4]![1]!, base)).toBe('intlbackslash');
+    // The ISO Enter draws as an inverted L: an unlabeled 1.5u arm on the upper row's right edge,
+    // above the labeled 1.25u stem on the home row; combos still resolve to the stem's legend.
+    expect(fr[2]!.at(-1)).toMatchObject({ base: 'enter', label: '', w: 1.5 });
+    expect(fr[3]!.at(-1)).toMatchObject({ base: 'enter', label: 'Enter', w: 1.25 });
+    expect(prettyLayoutCombo('enter', 'azerty')).toBe('Enter');
+    const handler = vi.fn();
+    const manager = new ShortcutManager();
+    manager.register('w', handler);
+    for (const key of ['w', 'z']) {
+      const event = new KeyboardEvent('keydown', { key, code: 'KeyW' });
+      expect(comboFromEvent(event)).toBe('w');
+      manager.handleKeyDown(event);
+    }
+    expect(handler).toHaveBeenCalledTimes(2);
+    expect(comboFromEvent(new KeyboardEvent('keydown', { key: 'Dead', code: 'BracketLeft' }))).toBe('[');
+    expect(comboFromEvent(new KeyboardEvent('keydown', { key: '1', code: 'Digit1', shiftKey: true }))).toBe('shift+!');
+    expect(matchesUiZoomCombo('ctrl+=', new KeyboardEvent('keydown', { key: 'Dead', code: 'Equal', ctrlKey: true }))).toBe(true);
+  });
+
   it('follows the active toolbar automatically', () => {
     const { baseElement: container } = renderWindow();
     expect(screen.queryByRole('combobox')).toBeNull();

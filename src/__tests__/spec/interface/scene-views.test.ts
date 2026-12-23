@@ -133,6 +133,20 @@ describe('stepping through the views', () => {
     }
   });
 
+  spec('UI-115', 'Ctrl with a movement key does not walk, and stops a key already walking', () => {
+    const keys = renderHook(() => useWasdPan({ current: null }));
+    fireEvent.keyDown(window, { key: 'z', code: 'KeyW', ctrlKey: true });
+    expect(walkIntent()).toEqual({ x: 0, y: 0 });
+    fireEvent.keyUp(window, { key: 'z', code: 'KeyW', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'z', code: 'KeyW' });
+    expect(walkIntent()).toEqual({ x: 0, y: 1 });
+    fireEvent.keyDown(window, { key: 'Control', code: 'ControlLeft', ctrlKey: true });
+    expect(walkIntent()).toEqual({ x: 0, y: 0 });
+    fireEvent.keyUp(window, { key: 'z', code: 'KeyW', ctrlKey: true });
+    fireEvent.keyUp(window, { key: 'Control', code: 'ControlLeft' });
+    keys.unmount();
+  });
+
   spec('UI-115', 'neither the teleport key nor a walk key answers from a field being typed into or under an open window', () => {
     const keys = renderHook(() => useWasdPan({ current: null }));
     const teleport = effectiveCombo(useKeybinds.getState().overrides, 'view.teleport')!;

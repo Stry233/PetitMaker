@@ -227,6 +227,12 @@ export const MOTIONS = {
     tier: 'inform', curve: 'stiff', amplitude: 10, amplitudeUnit: 'px', stagger: STAGGERS.row,
     says: 'these are the shortcuts, in the order they are read',
   },
+  /** Keycaps move together between keyboard layouts, retaining the chosen settling curve. */
+  'keyboard.layout.change': {
+    tier: 'inform', curve: 'keyboardLayout', duration: 0.75,
+    lengthFrom: 'the time needed to follow keycaps crossing the full keyboard together',
+    says: 'the keyboard now shows the selected physical layout',
+  },
   /** A Settings tile's caption crossfades from the setting's name into the value a press gave it,
    *  its width gliding on the same fade, and back to the name once `hold` has passed. */
   'settings.label.morph': { ...CONTROL_FADE, hold: 1.4, says: 'the setting now holds the value the tile names' },

@@ -4,7 +4,7 @@ import { getActiveView } from '../active-view';
 import { anyOverlayOpen } from '../../platform/channels/overlay-state';
 import { isCommandHeld } from '../../state/keymap/held';
 import { bindingIndex, effectiveCombo, type Overrides } from '../../state/keymap/resolve';
-import { heldToken, normalizeCombo } from '../../platform/input/combo';
+import { heldToken, normalizeCombo, splitCombo } from '../../platform/input/combo';
 import { useKeybinds } from '../../state/keymap/store';
 import { ALIASES, type CommandId } from '../../state/keymap/registry';
 import { walksMap } from '../../state/display/scene-view';
@@ -24,21 +24,26 @@ const PAN_DIR: ReadonlyMap<string, Dir> = new Map(Object.entries(PAN_CMD).map(([
  *  hardcoded arrow list, so the keyboard page and this loop can't disagree); WASD (or any rebound pan
  *  key) comes from the pan commands' effective bindings. Arrows pan by default but the user can
  *  Override one by binding a non-pan command to it — then it stops panning. The key is the combo's
- *  last segment, so a bare-letter rebind pans on that letter (modifiers ignored for held pan). */
-function panKeyMap(overrides: Overrides): Map<string, Dir> {
+ *  last segment identifies the key; Ctrl and Alt must match the assigned chord. Shift remains
+ *  available to slow a bare movement key. */
+interface PanBinding { dir: Dir; ctrl: boolean; alt: boolean; shift: boolean }
+function panKeyMap(overrides: Overrides): Map<string, PanBinding> {
   const idx = bindingIndex(overrides);
-  const m = new Map<string, Dir>();
+  const m = new Map<string, PanBinding>();
   for (const a of ALIASES) {
     const dir = PAN_DIR.get(a.commandId);
     if (!dir) continue;
     const tok = heldToken(normalizeCombo(a.combo));
     const bound = idx.get(tok);
-    if (!bound || PAN_DIR.has(bound)) m.set(tok, dir); // free, or itself a pan binding
+    if (!bound || PAN_DIR.has(bound)) m.set(tok, { dir, ctrl: false, alt: false, shift: false }); // free, or itself a pan binding
   }
   // WASD (and any rebound pan keys) — added last so they set the authoritative direction.
   for (const dir of Object.keys(PAN_CMD) as Dir[]) {
     const combo = effectiveCombo(overrides, PAN_CMD[dir]);
-    if (combo) m.set(heldToken(combo), dir);
+    if (combo) {
+      const { ctrl, alt, shift } = splitCombo(combo);
+      m.set(heldToken(combo), { dir, ctrl, alt, shift });
+    }
   }
   return m;
 }
@@ -117,7 +122,7 @@ export function useHeldPan(pan: (dx: number, dy: number) => void, enabled: () =>
       if (!held?.heading) return;
       let right = 0, forward = 0;
       for (const key of keysDown) {
-        const dir = map.get(key);
+        const dir = map.get(key)?.dir;
         if (dir === 'up') forward += 1;
         else if (dir === 'down') forward -= 1;
         else if (dir === 'left') right -= 1;
@@ -138,7 +143,7 @@ export function useHeldPan(pan: (dx: number, dy: number) => void, enabled: () =>
         let dx = 0;
         let dy = 0;
         for (const key of keysDown) {
-          const dir = map.get(key);
+          const dir = map.get(key)?.dir;
           if (dir === 'up') dy -= speed;
           else if (dir === 'down') dy += speed;
           else if (dir === 'left') dx -= speed;
@@ -152,6 +157,14 @@ export function useHeldPan(pan: (dx: number, dy: number) => void, enabled: () =>
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (!enabled()) return;
+      // Modifier changes can invalidate a key already held, without a second keydown for that key.
+      for (const down of keysDown) {
+        const binding = map.get(down);
+        if (binding && (binding.ctrl !== (e.ctrlKey || e.metaKey) || binding.alt !== e.altKey || (binding.shift && !e.shiftKey))) {
+          keysDown.delete(down); running.delete(down);
+          point();
+        }
+      }
       const key = eventKeyToken(e);
       const other = others.get(key);
       if (!map.has(key) && !other) return;
@@ -160,7 +173,8 @@ export function useHeldPan(pan: (dx: number, dy: number) => void, enabled: () =>
         othersDown.add(key);
         other(true);
       }
-      if (!map.has(key)) return;
+      const binding = map.get(key);
+      if (!binding || binding.ctrl !== (e.ctrlKey || e.metaKey) || binding.alt !== e.altKey || (binding.shift && !e.shiftKey)) return;
       // Auto-repeat is the same press held down, not a second tap.
       if (!e.repeat && !keysDown.has(key)) {
         const since = performance.now() - (lastUp.get(key) ?? -Infinity);
@@ -173,9 +187,9 @@ export function useHeldPan(pan: (dx: number, dy: number) => void, enabled: () =>
     const onKeyUp = (e: KeyboardEvent) => {
       const key = eventKeyToken(e);
       if (othersDown.delete(key)) others.get(key)?.(false);
-      keysDown.delete(key);
+      // A rejected chord must not count as the first tap of a later sprint.
+      if (keysDown.delete(key)) lastUp.set(key, performance.now());
       running.delete(key);
-      lastUp.set(key, performance.now());
       point();
     };
     const letGo = () => {

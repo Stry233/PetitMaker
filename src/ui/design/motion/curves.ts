@@ -11,6 +11,8 @@ import { DURATIONS } from './durations';
 const easing = {
   /** Decelerates into its mark and stops flat. */
   punchy: 'cubic-bezier(0.2, 0, 0, 1)',
+  /** A quick start with a long, smooth landing for a keyboard layout rearrangement. */
+  keyboardLayout: 'cubic-bezier(0.22, 1, 0.36, 1)',
   /** Still gaining speed when it goes. */
   accel: 'cubic-bezier(0.4, 0, 1, 1)',
   /** Comes to rest at both ends. */
@@ -65,6 +67,8 @@ export const CURVES = {
   /** Travel, arrivals, a change in place and a departure that stands alone: decelerates into its mark
    *  with no overshoot, so most of the change shows at once and the end is flat. The default tween. */
   punchy: { ease: bezierOf('punchy') },
+  /** Keyboard keycaps travel together, then ease gently into their new positions. */
+  keyboardLayout: { ease: bezierOf('keyboardLayout') },
   /** The departure half of a turn or a crossing (`outCurve` only): still gaining speed when the
    *  second half takes over, so the speed is greatest where the two meet. */
   accel: { ease: bezierOf('accel') },
@@ -122,6 +126,7 @@ export function isTween(id: CurveId): boolean {
  *  than by Framer; a spring as its nearest bezier. */
 export const CSS_CURVES = {
   punchy: easing.punchy,
+  keyboardLayout: easing.keyboardLayout,
   accel: easing.accel,
   settle: easing.settle,
   stiff: easing.springStiff,

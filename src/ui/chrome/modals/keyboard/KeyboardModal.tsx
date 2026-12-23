@@ -32,9 +32,10 @@ import { COMMANDS, COMMAND_BY_ID, type EditorCommand } from '../../../../editor/
 import { pressCommand, runCommand } from '../../../../editor/commands/run';
 import { aliasIndex, bindingIndex, comboChanged, commandNameMatches, effectiveCombo, detectPreset, reverseCombos } from '../../../../state/keymap/resolve';
 import { useKeybinds } from '../../../../state/keymap/store';
-import { comboFromEvent, prettyCombo } from '../../../../platform/input/combo';
+import { comboFromEvent } from '../../../../platform/input/combo';
+import { useEditorStore } from '../../../../state/store';
 import { PRESETS } from '../../../../state/keymap/registry';
-import { CATEGORY_COLOR, CATEGORY_ORDER, type Layer } from './layout';
+import { CATEGORY_COLOR, CATEGORY_ORDER, prettyLayoutCombo, type KeyboardLayout, type Layer } from './layout';
 import { useObservedSize } from '../../../primitives/render/use-observed-size';
 import { useFilePick } from '../../../primitives/controls/use-file-pick';
 import { boardZoomFor, BoardHBar } from './BoardHBar';
@@ -71,6 +72,12 @@ const comboChip: CSSProperties = {
 /** The preset menu's width, in css px: the longest preset name with its check. */
 const PRESET_MENU_W = 196;
 
+const LAYOUTS: { id: KeyboardLayout; label: string }[] = [
+  { id: 'qwerty', label: 'QWERTY (US)' },
+  { id: 'azerty', label: 'AZERTY (FR)' },
+  { id: 'qwertz', label: 'QWERTZ (DE)' },
+];
+
 /** Room left at each side of the board when the window has it. Inside the viewport caps the board zooms
  *  down to its floor before it scrolls. */
 const BOARD_SIDE_ROOM = 16;
@@ -94,6 +101,10 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
   const overrides = useKeybinds((s) => s.overrides);
   const rebind = useKeybinds((s) => s.rebind);
 
+  const layout = useEditorStore((s) => s.keyboardLayout);
+  const setLayout = useEditorStore((s) => s.setKeyboardLayout);
+  const [layoutOpen, setLayoutOpen] = useState(false);
+  const layoutRef = useRef<HTMLButtonElement>(null);
   const [layer, setLayer] = useState<Layer>(BASE_LAYER);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -191,7 +202,7 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
         <span style={{ width: 13, height: 13, borderRadius: radii.sm, background: CATEGORY_COLOR[selected.category], flex: '0 0 auto' }} />
         <span style={{ ...roleFont('head'), color: skin.ink, fontFamily: font.family }}>{label(selected.id)}</span>
         <span style={recording ? { ...comboChip, background: skin.active, color: skin.ink } : comboChip}>
-          {recording ? t('kbd.recording') : selCombo ? prettyCombo(selCombo) : t('kbd.unbound')}
+          {recording ? t('kbd.recording') : selCombo ? prettyLayoutCombo(selCombo, layout) : t('kbd.unbound')}
         </span>
         <Pill variant="active" style={pillPad} onClick={() => { setNote(null); setRecording(true); }}>{t('kbd.record')}</Pill>
         <Pill on="inset" style={pillPad} disabled={clearOff} onClick={() => { pressCommand('keymap.clear', { command: selected.id }); setNote(null); }}>{t('kbd.clear')}</Pill>
@@ -227,7 +238,7 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
               return {
                 id: c.id,
                 label: <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}><span style={{ width: 11, height: 11, borderRadius: radii.sm, background: CATEGORY_COLOR[c.category], flex: '0 0 auto' }} />{label(c.id)}</span>,
-                sub: combo ? prettyCombo(combo) : t('kbd.unbound'),
+                sub: combo ? prettyLayoutCombo(combo, layout) : t('kbd.unbound'),
               };
             })}
             aria-label={t('kbd.search')}
@@ -245,6 +256,16 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
         <Pill style={chip(layer.alt)} onClick={() => toggleMod('alt')}>Alt</Pill>
 
         <div style={{ flex: '1 1 auto' }} />
+
+        <Pill ref={layoutRef} aria-haspopup="menu" aria-expanded={layoutOpen} onClick={() => setLayoutOpen((o) => !o)} style={pillPad}>
+          {LAYOUTS.find((item) => item.id === layout)!.label}
+          <motion.span aria-hidden animate={{ rotate: layoutOpen ? 180 : 0 }} transition={turn} style={{ display: 'flex' }}><ChevronIcon size={10} /></motion.span>
+        </Pill>
+        <FloatMenu row={null} anchor={layoutRef} width={PRESET_MENU_W} open={layoutOpen}
+          onOpen={() => setLayoutOpen(true)} onClose={() => setLayoutOpen(false)} activeId={layout}
+          onPick={(id) => {
+            if (id === 'qwerty' || id === 'azerty' || id === 'qwertz') { setLayout(id); }
+          }} items={LAYOUTS} aria-label={t('modal.keyboard_title')} />
 
         <Pill ref={presetRef} aria-haspopup="menu" aria-expanded={presetOpen} onClick={() => setPresetOpen((o) => !o)} style={pillPad}>
           <span style={{ color: skin.muted }}>{t('kbd.preset')}</span>
@@ -279,7 +300,7 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
             Ctrl/Shift/Alt press, which replays the entrance instead of switching layer. The container
             stays stable and each key cross-fades its own label + eases its own tint. `initial/animate`
             are fixed labels, so the entrance cascade runs once per open, never on a layer switch. */}
-        <KeyboardBoard layer={layer} index={index} aliases={aliases} selectedId={selectedId} label={label} zoom={boardZoom}
+        <KeyboardBoard layout={layout} layer={layer} index={index} aliases={aliases} selectedId={selectedId} label={label} zoom={boardZoom}
           onPick={pick} onToggleMod={toggleMod} />
       </div>
 

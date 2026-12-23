@@ -142,7 +142,8 @@ export function matchesUiZoomCombo(
   if (!key) return false;
   if (ctrl !== (e.ctrlKey || e.metaKey)) return false;
   if (alt !== e.altKey) return false;
-  const pressed = e.key.toLowerCase();
+  // Zoom follows the same physical key positions as the other shortcuts.
+  const pressed = eventKeyToken({ key: e.key, code: e.code, shiftKey: false });
   if (PLUS_KEYS.has(key)) return PLUS_KEYS.has(pressed);
   if (MINUS_KEYS.has(key)) return MINUS_KEYS.has(pressed);
   return eventKeyToken(e) === key && shift === e.shiftKey;
