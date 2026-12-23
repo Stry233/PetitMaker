@@ -31,7 +31,7 @@ const TURNS: Record<Join, number> = { W: 0, N: 1, E: 2, S: 3 };
 /** The corner a quarter turn clockwise carries each corner to. */
 const CLOCKWISE: Record<CornerPos, CornerPos> = { TL: 'TR', TR: 'BR', BR: 'BL', BL: 'TL' };
 /** The presses' shapes on a road joined on its west, in order: its far end is the east side. */
-const WEST_CYCLE = ['BR round', 'TR round', 'TR straight', 'BR straight', 'TR+BR wedge'];
+const WEST_CYCLE = ['BR round', 'TR round'];
 
 /** `shape` as it reads once the road has turned `quarters` clockwise, its corners in `CORNER_POS` order. */
 function turned(shape: string, quarters: number): string {
@@ -54,12 +54,13 @@ function roadShape(w: SpecWorld, c: MacroCoord): string {
 
 /** A road tile on open ground, joined on `join` to one more tile or standing alone, and the shapes
  *  `presses` presses of the corner tool on it leave, in order. */
-function pressRoad(join: Join | null, presses: number): string[] {
+function pressRoad(join: Join | null, presses: number, extra: readonly [number, number][] = []): string[] {
   const w = world();
-  const at = shift(w.openGround(3, 3), 1, 1);
+  const at = shift(w.openGround(5, 5), 2, 2);
   const pave = brush(w, { contentType: 'road', tileMaterial: ROAD });
   pave.click(at);
   if (join) pave.click(shift(at, JOINS[join][0], JOINS[join][1]));
+  for (const [dx, dy] of extra) pave.click(shift(at, dx, dy));
   expect(roadShape(w, at), 'a road is laid whole').toBe('whole');
   const tool = new Pointer(w, { tool: ToolType.EdgeCut });
   return Array.from({ length: presses }, () => { tool.click(at); return roadShape(w, at); });
@@ -69,20 +70,24 @@ describe('corner cuts', () => {
   for (const join of ['W', 'N', 'E', 'S'] as const) {
     spec('EDIT-103', `a road joined on its ${join} cycles its far corners in one order, turned with the road, and comes back whole`, () => {
       const cycle = WEST_CYCLE.map((shape) => turned(shape, TURNS[join]));
-      expect(pressRoad(join, 12)).toEqual([...cycle, 'whole', ...cycle, 'whole']);
+      expect(pressRoad(join, 6)).toEqual([...cycle, 'whole', ...cycle, 'whole']);
+      const [dx, dy] = JOINS[join];
+      expect(pressRoad(join, 3, [[2 * dx, 2 * dy]])).toEqual([...cycle, 'whole']);
     });
   }
 
-  spec('EDIT-103', 'a road standing alone reaches every corner, round and straight, and every wedge, a side at a time', () => {
-    const sides = (['W', 'N', 'E', 'S'] as const).map((join) => WEST_CYCLE.map((shape) => turned(shape, TURNS[join])));
-    const seen = pressRoad(null, 42);
-    expect(seen.slice(0, 21)).toEqual([...sides.flat(), 'whole']);
-    expect(seen.slice(21), 'the second round repeats the first').toEqual(seen.slice(0, 21));
-    const shapes = [
-      ...CORNER_POS.flatMap((c) => [`${c} round`, `${c} straight`]),
-      'TL+TR wedge', 'TR+BR wedge', 'BL+BR wedge', 'TL+BL wedge',
-    ];
-    expect([...new Set(seen)].sort()).toEqual([...shapes, 'whole'].sort());
+  spec('EDIT-103', 'a bend cycles a rounded corner, a straight corner and whole', () => {
+    expect(pressRoad('W', 3, [[0, -1]])).toEqual(['BR round', 'BR straight', 'whole']);
+  });
+
+  spec('EDIT-103', 'opposite, three and four joined sides stay whole', () => {
+    for (const extra of [[[1, 0]], [[0, -1], [1, 0]], [[0, -1], [1, 0], [0, 1]]] as [number, number][][]) {
+      expect(pressRoad('W', 3, extra)).toEqual(['whole', 'whole', 'whole']);
+    }
+  });
+
+  spec('EDIT-103', 'a road standing alone stays whole when pressed', () => {
+    expect(pressRoad(null, 4)).toEqual(['whole', 'whole', 'whole', 'whole']);
   });
 
   spec('EDIT-16', 'the corner tool cycles a free corner through square, bevel and round and back', () => {

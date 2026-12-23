@@ -21,21 +21,13 @@ export function computeLockedCorners(
     // that's `patchBase` (structuralTop), not the higher fillet tier.
     const elevation = structuralTop(cell.terrain);
 
-    // Waterfall-cell — a water cell carrying a waterfall face is the fall, and locks whole. The
-    // drop side is already locked below, but the corners away from the flow — against the back
-    // wall and the flanking caps, which pin nothing (not same-type) and drop nothing — read as
-    // free, and cutting one rounds the falling water itself. (A rimmed pool has no face and still
-    // rounds by the ordinary geometry.)
-    if (type === TerrainType.Water && !cell.terrain.patchOnly && waterfallFacesAt(state, x, y).length > 0) {
-      return [true, true, true, true];
-    }
-
     // Geometry: a corner is free (cuttable) only if it is a convex corner of the silhouette at this
     // cell's layer. An edge neighbour pins it when it holds same-type mass at this layer (same height
     // or taller); a lower same-type step does not, so the high side rounds down toward the low.
     // Diagonal neighbours never pin.
     // Policy, edge-judged:
-    //   waterfall lip: elevated water never cuts toward a drop (void or lower terrain).
+    //   waterfall lip: elevated water never cuts toward a drop (void or lower terrain); its
+    //      back corners remain cuttable when the ordinary silhouette permits them.
     //   bank: a mountain meeting water on exactly one edge of a corner keeps it, or the water would
     //      be left unbanked; with water on both edges it is a tip in the water and still rounds.
     //   waterfall frame: cap mountains flanking a waterfall face keep their flow-side corners

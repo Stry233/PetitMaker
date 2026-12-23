@@ -16,7 +16,7 @@
 import type { PlacedObject } from '../../../core/model/types';
 import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
 import { roadCellShape, roadCellShapeKey } from '../../../core/domain/edge-cut/road-cut-states';
-import { ROAD_ARC_STEPS, roadBodyElements, roadCutFeeds, type RoadEl, type RoadPt } from './shape';
+import { ROAD_ARC_STEPS, roadBodyElements, type RoadEl, type RoadPt } from './shape';
 import { cellKey, quantisedKey } from '../../../core/grid/rect';
 
 /** One ring of a region outline. `points(t)` is the ring inset by `t` cells toward the region's
@@ -25,24 +25,20 @@ interface RoadRegionRing {
   points(t: number): RoadPt[];
 }
 
-/** One connected road surface: every tile of one material at one level whose shapes join, plus
- *  the fills it feeds into neighbouring cut tiles of other materials. */
+/** One connected road surface: tiles of one material at one level whose shapes join. */
 export interface RoadRegion {
   /** The surface's material (catalogId of its tiles). */
   material: string;
   /** The stored coating level every member shares. */
   elevation: number;
-  /** The member road tiles (feed cells belong to the region but host a foreign tile). */
+  /** The member road tiles. */
   members: PlacedObject[];
-  /** Every cell the region draws in: member cells plus fed cells. */
+  /** Every cell the region draws in: its member cells. */
   cells: { x: number; y: number }[];
   /** Outer outline(s) and holes; which is which never matters to a renderer, because each
    *  vertex's inset direction already points into the surface. */
   rings: RoadRegionRing[];
-  /** Everything the outline was derived from, as one comparable string — members and the foreign
-   *  cut tiles the region feeds into, each with the shape it holds on the map, which shapes the
-   *  fills. A renderer caching drawn regions must key on this: keying on members alone goes stale
-   *  when a neighbouring cut changes, which redraws nothing the user can see until their next edit. */
+  /** The member shapes from which the outline was derived, for renderer caches. */
   signature: string;
   /** The signature's entries with the cell each piece draws in: the entries near an area determine
    *  the outline there as the whole signature determines the whole outline. */
@@ -118,11 +114,11 @@ function offsetEndpoint(el: RoadEl, p: RoadPt, t: number): RoadPt {
 }
 
 interface Piece {
-  part: number;            // its place among the pieces of its tile: the body, then the feeds
+  part: number;            // the body piece within its tile
   road: PlacedObject;      // the tile whose cell this piece draws in
   shape: string;           // the key of the shape that tile holds on the map
-  material: string;        // the surface it belongs to (a feed carries its feeder's)
-  members: PlacedObject[]; // the member tiles this piece speaks for (a feed names its feeders)
+  material: string;        // the surface it belongs to
+  members: PlacedObject[]; // the member tiles this piece speaks for
   els: RoadEl[];
 }
 
@@ -167,16 +163,7 @@ function collectPieces(all: readonly PlacedObject[], roads: RoadLookup): Piece[]
       part: 0, road, shape, material: road.catalogId, members: [road],
       els: oriented(roadBodyElements(held, { x, y, w: 1, h: 1 })),
     });
-    for (const [i, feed] of roadCutFeeds(roads, road, held).entries()) {
-      pieces.push({
-        part: i + 1,
-        road,
-        shape,
-        material: feed.feeders[0]!.catalogId,
-        members: [...feed.feeders],
-        els: oriented(feed.elements({ x, y, w: 1, h: 1 })),
-      });
-    }
+
   }
   return pieces;
 }
@@ -361,7 +348,7 @@ function ringPoints(ring: RoadEl[], junctions: Junction[], t: number): RoadPt[] 
 
 /**
  * How far a change can reach into road geometry, in cells. A tile's pieces read its immediate
- * neighbourhood — its own cut states, the neighbours it joins, the cut foreign tiles it feeds — so
+ * neighbourhood — its own cut states and the neighbours it joins — so
  * two cells is already one more than any read; a region whose every cell is further away than this
  * from every changed cell is the region a full rebuild would produce again.
  */
@@ -399,9 +386,7 @@ export function updateRoadRegions(
       }
     }
   }
-  // A cut tile's fill is a piece of the surface that feeds it, drawn in the tile's own cell, so the
-  // two surfaces share that cell and are re-derived together: a fill is collected from its host tile,
-  // and a host left standing would leave the surface around it rebuilt without the fill.
+  // Index the previous regions by cell so the dirty neighbourhood can find what to rebuild.
   const byCell = new Map<number, RoadRegion[]>();
   for (const region of prev) {
     for (const c of region.cells) {

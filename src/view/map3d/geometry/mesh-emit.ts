@@ -22,8 +22,8 @@ export function area2(a: Pt, b: Pt, c: Pt): number {
 }
 
 /** Fan-triangulate a top polygon (XZ points) at world height `y`. The polygon must be visible
- *  whole from its first vertex (convex, or star-shaped from there — `RoadFeed` polygons lead
- *  with their star vertex for exactly this): a fan across a concave stretch overdraws it. */
+ *  whole from its first vertex (convex, or star-shaped from there): a fan across a concave
+ *  stretch overdraws it. */
 export function pushPolyTop(m: MeshData, pts: Pt[], y: number, col: Rgb): void {
   const base = m.positions.length / 3;
   for (const [px, pz] of pts) { m.positions.push(px, y, pz); m.colors.push(col[0], col[1], col[2]); }

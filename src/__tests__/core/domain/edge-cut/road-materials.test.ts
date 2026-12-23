@@ -44,7 +44,7 @@ describe('road connectivity is per material', () => {
     expect(countRoadNeighbors(roadLookup(state), dirt)).toBe(0);
   });
 
-  it('a cell walled in by foreign material is cuttable as an isolated cell', () => {
+  it('a cell beside foreign material remains isolated and cannot be cut', () => {
     const state = makeState(20, 20);
     const dirt = addRoad(state, 'path-overgrown-dirt', 5, 5);
     addRoad(state, 'path-cobblestone', 4, 5);
@@ -52,7 +52,7 @@ describe('road connectivity is per material', () => {
     const conn = detectRoadConn(roadLookup(state), dirt);
     for (let s = 1; s < CANONICAL_ROAD_STATES.length; s++) {
       const actual = canonicalToActual([...CANONICAL_ROAD_STATES[s]!], conn);
-      expect(validateCut(state, roadLookup(state), { x: 5, y: 5 }, 'road', actual), `state ${s}`).toBe(true);
+      expect(validateCut(state, roadLookup(state), { x: 5, y: 5 }, 'road', actual), `state ${s}`).toBe(false);
     }
   });
 
