@@ -169,6 +169,37 @@ describe('the keyboard window', () => {
     for (const toolbar of TOOLBAR_CONTEXTS) expect(effectiveCombo(useKeybinds.getState().overrides, COMMAND, toolbar)).toBe(CHORD);
   });
 
+  it('moves both bindings through the layout transition when recording an occupied key', async () => {
+    const { baseElement } = renderWindow();
+    const realKey = (title: string) => [...baseElement.querySelectorAll<HTMLElement>(`#kbd-region [title="${title}"]`)]
+      .find((key) => !key.closest('[data-testid="keyboard-transition"]'));
+    fireEvent.click(realKey('Pan left')!);
+    fireEvent.click(screen.getByText('Record'));
+    fireEvent.keyDown(window, { key: 'q', code: 'KeyQ' });
+
+    const transition = screen.getByTestId('keyboard-transition');
+    const legends = (title: string) => [...transition.querySelectorAll(`[title="${title}"] > span`)].map((span) => span.textContent);
+    expect(legends('Pan left')).toEqual(['A', 'Q']);
+    expect(legends('Auto Trim')).toEqual(['Q', 'A']);
+    expect(realKey('Pan left')?.style.opacity).toBe('0');
+    await waitFor(() => expect(transition.children).toHaveLength(0));
+    expect(realKey('Pan left')?.querySelector(':scope > span')?.textContent).toBe('Q');
+    expect(realKey('Auto Trim')?.querySelector(':scope > span')?.textContent).toBe('A');
+  });
+
+  it('moves a recorded chord to the numpad on its modifier layer', () => {
+    const { baseElement } = renderWindow();
+    fireEvent.click(baseElement.querySelector('#kbd-region [title="Brush"]')!);
+    fireEvent.click(screen.getByText('Record'));
+    fireEvent.keyDown(window, { key: '1', code: 'Numpad1', ctrlKey: true });
+
+    const transition = screen.getByTestId('keyboard-transition');
+    const legends = [...transition.querySelectorAll('[title="Brush"] > span')].map((span) => span.textContent);
+    expect(legends).toEqual(['1', '1']);
+    expect(transition.children).toHaveLength(1);
+    expect(screen.getByText('Ctrl Num 1')).toBeTruthy();
+  });
+
   it('carries that rebind out through Export and back in through Import', async () => {
     const { baseElement: container } = renderWindow();
     act(() => { useKeybinds.getState().rebind(COMMAND, CHORD); });

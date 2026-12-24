@@ -19,6 +19,7 @@ import { startPlanetEditing, stopPlanetEditing } from '../../../editor/planet/pl
 import { createDefaultRegistry } from '../../../rules';
 import { heldToken, prettyCombo } from '../../../platform/input/combo';
 import { installKeyTracking } from '../../../platform/input/held-keys';
+import { ShortcutManager } from '../../../platform/input/shortcut-manager';
 import { __resetMotionState, setReducedMotion } from '../../../platform/channels/motion-state';
 import { acquireOverlayLock } from '../../../platform/channels/overlay-state';
 import { setToastPresenter } from '../../../platform/channels/toast-bus';
@@ -144,6 +145,48 @@ describe('stepping through the views', () => {
     expect(walkIntent()).toEqual({ x: 0, y: 0 });
     fireEvent.keyUp(window, { key: 'z', code: 'KeyW', ctrlKey: true });
     fireEvent.keyUp(window, { key: 'Control', code: 'ControlLeft' });
+    keys.unmount();
+  });
+
+  spec('UI-115', 'an AZERTY Z walks on its own and runs the assigned undo chord with Ctrl or Cmd', () => {
+    const store = useKeybinds.getState();
+    expect(store.rebind('history.undo', 'ctrl+w').ok).toBe(true);
+    const undo = vi.fn();
+    const shortcuts = new ShortcutManager();
+    shortcuts.register(effectiveCombo(useKeybinds.getState().overrides, 'history.undo')!, undo);
+    const onKey = (e: KeyboardEvent) => shortcuts.handleKeyDown(e);
+    window.addEventListener('keydown', onKey);
+    const keys = renderHook(() => useWasdPan({ current: null }));
+    const z = { key: 'z', code: 'KeyW' };
+    try {
+      for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
+        fireEvent.keyDown(window, { ...z, ...modifier });
+        expect(walkIntent()).toEqual({ x: 0, y: 0 });
+        fireEvent.keyUp(window, { ...z, ...modifier });
+      }
+      expect(undo).toHaveBeenCalledTimes(2);
+      fireEvent.keyDown(window, z);
+      expect(walkIntent()).toEqual({ x: 0, y: 1 });
+      expect(undo).toHaveBeenCalledTimes(2);
+      fireEvent.keyUp(window, z);
+    } finally {
+      keys.unmount();
+      window.removeEventListener('keydown', onKey);
+    }
+  });
+
+  spec('UI-115', 'a bare pan and a chord on the same physical key can move in different directions', () => {
+    expect(useKeybinds.getState().rebind('camera.pan_left', 'ctrl+w').ok).toBe(true);
+    const keys = renderHook(() => useWasdPan({ current: null }));
+    const w = { key: 'w', code: 'KeyW' };
+    fireEvent.keyDown(window, w);
+    expect(walkIntent()).toEqual({ x: 0, y: 1 });
+    fireEvent.keyUp(window, w);
+    fireEvent.blur(window);
+    fireEvent.keyDown(window, { ...w, ctrlKey: true });
+    expect(walkIntent()).toEqual({ x: -1, y: 0 });
+    fireEvent.keyUp(window, { key: 'Control', code: 'ControlLeft' });
+    expect(walkIntent()).toEqual({ x: 0, y: 0 });
     keys.unmount();
   });
 

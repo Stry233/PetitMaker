@@ -3,9 +3,9 @@
  *
  * Effective binding of a command = its user override (incl. an explicit null = "unbound") else its
  * shipped default (`defaultCombo`: the toolbar table for a toolbar command, the registry row for the
- * rest). Every command is rebindable. Rebinding steals the combo from any prior holder
- * (which becomes unbound) so a combo maps to exactly one command. The one combo a rebind is refused
- * is a shifted twin of a live UI-zoom binding (`uiZoomVariantCombos`). All resolution is pure.
+ * rest). Every command is rebindable. The store exchanges bindings when the target combo already
+ * has a holder. Shifted twins of live UI-zoom bindings are reserved (`uiZoomVariantCombos`).
+ * All resolution is pure.
  */
 import { eventKeyToken, shiftKeepsToken } from '../../platform/input/key-token';
 import { joinCombo, normalizeCombo, splitCombo } from '../../platform/input/combo';
@@ -107,7 +107,7 @@ const MINUS_KEYS = new Set(['-', '_']);
 /** The combos a live UI-zoom binding also answers, beside the binding itself: the shifted keycap of
  *  the key it sits on, and for `-`/`_` the other spelling of that keycap. A zoom binding on any
  *  other key has no twins and is matched exactly, so it contributes nothing here. Never contains
- *  the base combos — those are ordinary bindings and stealing one is an ordinary steal. */
+ *  the base combos, which can be exchanged like other bindings. */
 export function uiZoomVariantCombos(overrides: Overrides): Set<string> {
   const bases = new Set<string>();
   const variants = new Set<string>();

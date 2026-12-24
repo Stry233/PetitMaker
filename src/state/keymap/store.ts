@@ -3,12 +3,12 @@
  */
 import { create } from 'zustand';
 import { readPref, writePref } from '../../platform/storage/prefs';
-import { normalizeCombo } from '../../platform/input/combo';
+import { normalizeCombo, splitCombo } from '../../platform/input/combo';
 import { COMMAND_META, KEYMAP_REVISION, META_BY_ID, PRESETS, UI_ZOOM_IDS, comboBindable, withCurrentIds } from './registry';
-import { bindingIndex, effectiveCombo, overridesFor, uiZoomVariantCombos, type Overrides } from './resolve';
-import { TOOLBAR_CONTEXTS, type ToolbarContext } from './toolbar';
+import { bindingIndex, currentBinds, effectiveCombo, overridesFor, uiZoomVariantCombos, type Overrides } from './resolve';
+import { CONTEXT_FREE_TOOLBAR, TOOLBAR_CONTEXTS, type ToolbarContext } from './toolbar';
 
-interface RebindResult { ok: boolean; displaced?: string; reason?: 'reserved-combo' | 'unbindable-key' }
+interface RebindResult { ok: boolean; displaced?: string; reason?: 'reserved-combo' | 'unbindable-key' | 'conflicting-combo' }
 
 function load(): Overrides {
   try {
@@ -69,15 +69,16 @@ function persist(o: Overrides): void {
 
 interface KeybindStore {
   overrides: Overrides;
-  /** Assign `combo` to `id`, stealing it from any current holder (which becomes unbound). Returns
-   *  the displaced command id when a steal happened. Refuses a key the browser or the system takes
+  /** Assign `combo` to `id`, giving its current holder the command's previous binding. If `id` was
+   *  unbound, its previous binding is null. Returns the id that previously held the target combo.
+   *  Refuses a key the browser or the system takes
    *  (`registry.ts:UNBINDABLE_KEYS`) and a shifted twin of a live UI-zoom binding
    *  (`uiZoomVariantCombos`), which the zoom listener would answer alongside it. */
   rebind: (id: string, combo: string, context?: ToolbarContext) => RebindResult;
   /** Explicitly unbind a command (override = null). */
   clear: (id: string) => void;
-  /** Return one command to its shipped combo in `context`, through `rebind` so a holder of that
-   *  combo is displaced; a command shipped unbound is cleared. */
+  /** Return one command to its shipped combo in `context`, exchanging with its holder via `rebind`.
+   *  A command shipped unbound is cleared. */
   restoreDefault: (id: string, context?: ToolbarContext) => void;
   /** Replace the entire keymap from a binds map (id → combo|null). Commands absent from `binds` fall
    *  back to their default; a combo equal to the default stores no override. Used by preset-apply +
@@ -102,25 +103,60 @@ export const useKeybinds = create<KeybindStore>((set, get) => ({
     if (!comboBindable(n)) return { ok: false, reason: 'unbindable-key' };
     // A zoom command may sit on its own twin (moving the pair around is what a rebind of it means);
     // anything else landing there would fire together with the zoom.
-    if (!UI_ZOOM_IDS.includes(id) && uiZoomVariantCombos(get().overrides).has(n)) {
+    const before = get().overrides;
+    if (!UI_ZOOM_IDS.includes(id) && uiZoomVariantCombos(before).has(n)) {
       return { ok: false, reason: 'reserved-combo' };
     }
-    const next: Overrides = { ...get().overrides };
-    let displaced: string | undefined;
+    const next: Overrides = { ...before };
+    const exchanges = new Map<string, string | null>();
     const defaultCombo = effectiveCombo({}, id, context);
     if (defaultCombo && normalizeCombo(defaultCombo) === n) delete next[id];
     else next[id] = n;
     // A custom binding applies in every available toolbar, including ones not currently shown.
     const own = id in next ? { [id]: next[id]! } : {};
-    for (const scope of TOOLBAR_CONTEXTS) {
+    const active = context ?? CONTEXT_FREE_TOOLBAR;
+    for (const scope of [active, ...TOOLBAR_CONTEXTS.filter((scope) => scope !== active)]) {
       const target = effectiveCombo(own, id, scope);
       if (!target) continue;
-      for (const [combo, holder] of bindingIndex(get().overrides, scope)) {
-        if (combo === normalizeCombo(target) && holder !== id) { next[holder] = null; displaced = holder; }
+      const holder = bindingIndex(before, scope).get(normalizeCombo(target));
+      if (holder && holder !== id && !exchanges.has(holder)) {
+        const previous = effectiveCombo(before, id, scope);
+        exchanges.set(holder, previous === null ? null : normalizeCombo(previous));
+      }
+    }
+    for (const [holder, previous] of exchanges) next[holder] = previous;
+
+    // Toolbar defaults can differ by context, while exchanged overrides are global. Reject an
+    // exchange that would collide in another toolbar or take a third command's effective binding.
+    if (exchanges.size > 0) {
+      const reserved = uiZoomVariantCombos(next);
+      for (const [holder, previous] of exchanges) {
+        if (!previous) continue;
+        // A one-shot shortcut needs a key in addition to any modifier flags.
+        if (!splitCombo(previous).key && !META_BY_ID.get(holder)?.continuous) {
+          return { ok: false, reason: 'conflicting-combo' };
+        }
+        if (reserved.has(previous) && !UI_ZOOM_IDS.includes(holder)) {
+          return { ok: false, reason: 'reserved-combo' };
+        }
+      }
+      for (const scope of TOOLBAR_CONTEXTS) {
+        const oldBinds = currentBinds(before, scope);
+        const newBinds = currentBinds(next, scope);
+        const used = new Set<string>();
+        for (const [command, key] of newBinds) {
+          const old = oldBinds.get(command);
+          const expected = command === id ? effectiveCombo(own, id, scope) : old;
+          if (!exchanges.has(command) && expected && key !== normalizeCombo(expected)) {
+            return { ok: false, reason: 'conflicting-combo' };
+          }
+          if (key && used.has(key)) return { ok: false, reason: 'conflicting-combo' };
+          if (key) used.add(key);
+        }
       }
     }
     set({ overrides: next }); persist(next);
-    return { ok: true, displaced };
+    return { ok: true, displaced: exchanges.keys().next().value };
   },
   clear: (id) => {
     if (!META_BY_ID.has(id)) return;

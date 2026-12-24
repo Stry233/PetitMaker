@@ -32,7 +32,7 @@ import { COMMANDS, COMMAND_BY_ID, type EditorCommand } from '../../../../editor/
 import { pressCommand, runCommand } from '../../../../editor/commands/run';
 import { aliasIndex, bindingIndex, comboChanged, commandNameMatches, effectiveCombo, detectPreset, reverseCombos } from '../../../../state/keymap/resolve';
 import { useKeybinds } from '../../../../state/keymap/store';
-import { comboFromEvent } from '../../../../platform/input/combo';
+import { comboFromEvent, splitCombo } from '../../../../platform/input/combo';
 import { useEditorStore } from '../../../../state/store';
 import { PRESETS } from '../../../../state/keymap/registry';
 import { CATEGORY_COLOR, CATEGORY_ORDER, prettyLayoutCombo, type KeyboardLayout, type Layer } from './layout';
@@ -175,8 +175,16 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
       const r = rebind(selectedId, combo, toolbar);
       // A recorded chord is refused on a key the browser or the system takes, and on a shifted twin
       // of a live UI-scale binding, which the UI-scale listener answers on the same keycap.
-      if (!r.ok) setNote(t(r.reason === 'unbindable-key' ? 'kbd.key_taken' : 'kbd.reserved'));
-      else setNote(r.displaced ? t('kbd.reassigned_from', { action: label(r.displaced) }) : null);
+      if (!r.ok) {
+        const feedback = r.reason === 'unbindable-key' ? 'kbd.key_taken'
+          : r.reason === 'reserved-combo' ? 'kbd.reserved' : 'error.unknown';
+        setNote(t(feedback));
+      } else {
+        // Show the recorded chord's layer so the destination is visible during and after the move.
+        const { ctrl, alt, shift } = splitCombo(combo);
+        setLayer({ ctrl, alt, shift });
+        setNote(r.displaced ? t('kbd.reassigned_from', { action: label(r.displaced) }) : null);
+      }
       setRecording(false);
     };
     window.addEventListener('keydown', onKey, true);
@@ -300,7 +308,7 @@ function KeyboardBody({ onClose }: { onClose: () => void }) {
             Ctrl/Shift/Alt press, which replays the entrance instead of switching layer. The container
             stays stable and each key cross-fades its own label + eases its own tint. `initial/animate`
             are fixed labels, so the entrance cascade runs once per open, never on a layer switch. */}
-        <KeyboardBoard layout={layout} layer={layer} index={index} aliases={aliases} selectedId={selectedId} label={label} zoom={boardZoom}
+        <KeyboardBoard layout={layout} layer={layer} index={index} toolbar={toolbar} aliases={aliases} selectedId={selectedId} label={label} zoom={boardZoom}
           onPick={pick} onToggleMod={toggleMod} />
       </div>
 

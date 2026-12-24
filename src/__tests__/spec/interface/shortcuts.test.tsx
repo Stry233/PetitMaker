@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** Keyboard shortcuts: every one rebinds, a taken key moves, none reaches the map behind a window, and a
+/** Keyboard shortcuts: every one rebinds, an occupied binding is exchanged, none reaches the map behind a window, and a
  *  keymap saved before a command existed gives it its style's key where that key is free. */
 import { afterEach, beforeEach, describe, expect, vi } from 'vitest';
 import { cleanup, fireEvent, render } from '@testing-library/react';
@@ -7,10 +7,9 @@ import { spec } from '../../_support/spec';
 import { useKeybinds } from '../../../state/keymap/store';
 import { COMMAND_META } from '../../../state/keymap/registry';
 import { effectiveCombo } from '../../../state/keymap/resolve';
-import { normalizeCombo } from '../../../platform/input/combo';
 import { ShortcutManager } from '../../../platform/input/shortcut-manager';
 import { ModalShell } from '../../../ui/primitives/window/ModalShell';
-import { removePref, writePref } from '../../../platform/storage/prefs';
+import { readPref, removePref, writePref } from '../../../platform/storage/prefs';
 
 const bound = (id: string): string | null => effectiveCombo(useKeybinds.getState().overrides, id);
 
@@ -18,19 +17,37 @@ beforeEach(() => { useKeybinds.getState().resetAll(); });
 afterEach(() => { useKeybinds.getState().resetAll(); cleanup(); });
 
 describe('rebinding', () => {
-  spec('UI-15', 'takes a new key for every shortcut, moving it from the command that held it, which is left unbound', () => {
-    const combo = normalizeCombo('ctrl+alt+shift+k')!;
-    let holder: string | null = null;
+  spec('UI-15', 'takes an available new key for every shortcut', () => {
+    const combo = 'ctrl+alt+shift+k';
     for (const { id } of COMMAND_META) {
+      useKeybinds.getState().resetAll();
       const result = useKeybinds.getState().rebind(id, combo);
       expect(result.ok, id).toBe(true);
       expect(bound(id), id).toBe(combo);
-      if (holder) {
-        expect(result.displaced, id).toBe(holder);
-        expect(bound(holder), holder).toBeNull();
-      }
-      holder = id;
     }
+  });
+
+  spec('UI-15', 'exchanges left pan and auto trim in one edit and persists both bindings', () => {
+    const store = useKeybinds.getState();
+    expect(bound('camera.pan_left')).toBe('a');
+    expect(bound('tool.option_cycle')).toBe('q');
+    expect(store.rebind('camera.pan_left', 'q', 'terrain')).toEqual({ ok: true, displaced: 'tool.option_cycle' });
+    expect(bound('camera.pan_left')).toBe('q');
+    expect(bound('tool.option_cycle')).toBe('a');
+    expect(JSON.parse(readPref('keybinds')!)).toMatchObject({ 'camera.pan_left': 'q', 'tool.option_cycle': 'a' });
+    expect(store.rebind('camera.pan_left', 'a', 'terrain').ok).toBe(true);
+    expect(bound('camera.pan_left')).toBe('a');
+    expect(bound('tool.option_cycle')).toBe('q');
+  });
+
+  spec('UI-15', 'keeps both keys when an exchange would take a third binding in another toolbar', () => {
+    const store = useKeybinds.getState();
+    const combo = 'ctrl+alt+shift+k';
+    expect(store.rebind('tool.erase', combo, 'terrain').ok).toBe(true);
+    expect(store.rebind('tool.trim', combo, 'terrain')).toEqual({ ok: false, reason: 'conflicting-combo' });
+    expect(bound('tool.erase')).toBe(combo);
+    expect(bound('tool.trim')).toBe('3');
+    expect(effectiveCombo(useKeybinds.getState().overrides, 'tool.shape_cycle', 'region')).toBe('3');
   });
 
   spec('UI-15', 'refuses a key the browser or the system takes, alone or under a modifier, and leaves the command on its key', () => {
