@@ -163,8 +163,8 @@ const ROAD_CUT: Record<RoadCutStyle, RoadCutKind | null> = { square: null, fan: 
  * The road state that leaves `road` with corner `idx` of its cell, as it lies on the map, cut to
  * `style` and its other corners as they stand, or null when no road shape is that. A road's stored
  * corners are markers in the frame of its joined side, so the named corner is found through what
- * each state cuts on the map; a road standing alone turns to the side that gives the shape, as the
- * pointer's corner tool turns it. Stored corners that match no state draw whole and count as uncut.
+ * each state cuts on the map. A previously cut road standing alone can still be reset; its stored
+ * rotation identifies the shape. Stored corners that match no state draw whole and count as uncut.
  */
 function roadCornerCut(roads: RoadLookup, road: PlacedObject, idx: number, style: RoadCutStyle): { corners: Corners; rotation?: Rotation } | null {
   const cut = ROAD_CUT[style];
@@ -202,7 +202,7 @@ function roadShapeRefusal(
   const landing = CORNER_POS.flatMap((pos, i) => (['fan', 'tri'] as const)
     .filter((style) => !(i === asked.idx && style === asked.style) && !(cuts[i] && ROAD_STYLE[cuts[i]] === style) && lands(i, style))
     .map((style) => `${pos} ${style}`));
-  return `A road cell takes one cut, or a fan on both corners of one side, so ${corner} of ${asked.named} cannot be cut to ${asked.style}`
+  return `Road ${asked.named} cannot cut ${corner} to ${asked.style}`
     + ` beside its cut at ${beside.map((b) => `${b.corner} (${b.style})`).join(' and ')}.`
     + (landing.length > 0 ? ` What lands on this road as it is: ${landing.join(', ')}.` : '')
     + ` To cut ${corner} to ${asked.style}, trim ${beside.map((b) => b.corner).join(' and ')} to square first.`;
@@ -234,6 +234,10 @@ export const trimCornerTool = defineTool({
     const roadObj = layer === 'road' ? roadLookup(state)(x, y) ?? undefined : undefined;
     if (layer === 'terrain' && !cell?.terrain) return { isError: true, content: `No terrain under the ${corner} corner of ${named} to trim.` };
     if (layer === 'road' && !roadObj) return { isError: true, content: `No road at ${named} to trim.` };
+    // Like the pointer and auto-trim tools, do not add cuts to a road standing alone.
+    if (roadObj && (style === 'fan' || style === 'tri') && countRoadNeighbors(roadLookup(state), roadObj) === 0) {
+      return { isError: true, content: `Road at ${named} stands alone and cannot be trimmed.` };
+    }
     const idx = CORNER_POS.indexOf(corner);
     const roads = roadLookup(state);
     // The persisted CornerTrim value keeps the frozen compass suffix (TL→'tri-NW', same index).
@@ -261,7 +265,9 @@ export const trimCornerTool = defineTool({
       return { isError: true, content: roadShapeRefusal(roads, roadObj, { idx, style, named }, lands) };
     }
     if (value !== 'square' && !(roadObj && roadCut ? roadKeepsContact(roadObj, roadCut.corners) : validateCut(state, roads, { x, y }, layer, after))) {
-      return { isError: true, content: `Trimming ${corner} of ${named} to ${style} would break edge contact with a neighboring block.` };
+      return { isError: true, content: roadObj
+        ? `Road at ${named} cannot take that shape with its current connections.`
+        : `Trimming ${corner} of ${named} to ${style} would break edge contact with a neighboring block.` };
     }
     return runStroke(
       deps,

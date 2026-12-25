@@ -281,16 +281,19 @@ describe('applyAutoEdgeCut — road/tile', () => {
     return road;
   }
 
-  it('applies a fan-based (round) canonical state to an isolated tile', () => {
+  it('leaves an isolated tile square in both automatic modes', () => {
     const state = makeState(10, 10);
     const road = addRoad(state, 5, 5);
     applyAutoEdgeCut(makeToolCtx(state, exec(state)), 'round', [], [{ x: 5, y: 5 }]);
-    expect(classifyRoadKind(road.corners)).toBe('round');
+    applyAutoEdgeCut(makeToolCtx(state, exec(state)), 'rect', [], [{ x: 5, y: 5 }]);
+    expect(classifyRoadKind(road.corners)).toBeNull();
   });
 
   it('applies a triangle-based (direct) canonical state in rect mode', () => {
     const state = makeState(10, 10);
     const road = addRoad(state, 5, 5);
+    addRoad(state, 4, 5);
+    addRoad(state, 5, 4); // a bend, where a straight cut is available
     applyAutoEdgeCut(makeToolCtx(state, exec(state)), 'rect', [], [{ x: 5, y: 5 }]);
     expect(classifyRoadKind(road.corners)).toBe('direct');
   });

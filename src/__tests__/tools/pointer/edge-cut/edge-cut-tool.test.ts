@@ -19,6 +19,26 @@ function ctxFor(state: GridState, exec: CommandExecutor): ToolContext {
   } as unknown as ToolContext;
 }
 
+describe('EdgeCutTool — waterfall corners', () => {
+  it('rounds both back corners of a two-cell-wide waterfall while keeping its lip square', () => {
+    const state = makeState(12, 12);
+    // Two water cells flow south between mountain caps, with a mountain back wall.
+    for (const x of [4, 5, 6, 7]) setTerrain(state, x, 4, TerrainType.Mountain, 1);
+    for (const x of [4, 7]) setTerrain(state, x, 5, TerrainType.Mountain, 1);
+    for (const x of [5, 6]) setTerrain(state, x, 5, TerrainType.Water, 1);
+    const tool = new EdgeCutTool();
+    const ctx = ctxFor(state, makeExecutor(state));
+
+    for (const x of [4, 6]) tool.onPointerDown(cell({ x, y: 4 }), point({ x, y: 4 }), ctx);
+    expect(getCell(state.cells, 5, 5)!.terrain!.corners?.[0]).toBe('fan');
+    expect(getCell(state.cells, 6, 5)!.terrain!.corners?.[1]).toBe('fan');
+
+    for (const x of [4, 6]) tool.onPointerDown(cell({ x, y: 5 }), point({ x, y: 5 }), ctx);
+    expect(getCell(state.cells, 5, 5)!.terrain!.corners?.[2]).toBe('square');
+    expect(getCell(state.cells, 6, 5)!.terrain!.corners?.[3]).toBe('square');
+  });
+});
+
 describe('EdgeCutTool — gamma over a hidden lower block', () => {
   it('rounds the HIGHER tier at a concave corner (raises the hidden layer-1 block to layer 2), not trims it', () => {
     const state = makeState(20, 20);

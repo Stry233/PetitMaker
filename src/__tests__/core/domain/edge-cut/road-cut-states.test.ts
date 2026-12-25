@@ -24,13 +24,8 @@ describe('classifyRoadKind', () => {
   });
 });
 
-describe('road cut legality — fan/triangle same-direction parity (validateCut)', () => {
-  // drawRoadShape's canonical geometry pairs each fan with a same-direction triangle: state 1 (BR fan)
-  // and state 4 (diagonal /) both keep the connected edge + the N lateral edge, cutting toward the far
-  // bottom; state 2 (TR fan) and state 3 (diagonal \) both keep the connected edge + the S lateral edge,
-  // cutting toward the far top. Every canonical state keeps its full connected edge (all five shapes in
-  // drawRoadShape contain the whole u=0 edge), so wherever the fan of a pair validates, its triangle twin
-  // must too; refusing a triangle where its same-direction fan passes is the user-visible failure.
+describe('road cut legality by connections (validateCut)', () => {
+  // A bend accepts both cut styles; an end accepts only a single round.
   const PAIRS: [number, number][] = [[1, 4], [2, 3]];
   const DIRS: Record<string, [number, number]> = { L: [-1, 0], R: [1, 0], T: [0, -1], B: [0, 1] };
 
@@ -54,10 +49,11 @@ describe('road cut legality — fan/triangle same-direction parity (validateCut)
     return out;
   }
 
-  it('fan-legal implies same-direction-triangle-legal across all untrimmed neighbour configs', () => {
+  it('fan-legal implies same-direction-triangle-legal at a bend', () => {
     const keys = ['L', 'R', 'T', 'B'];
     for (let m = 1; m < 16; m++) {
       const combo = keys.filter((_, i) => m & (1 << i));
+      if (combo.length !== 2) continue;
       const state = makeState(12, 12);
       const road = addRoad(state, 5, 5);
       for (const d of combo) addRoad(state, 5 + DIRS[d]![0], 5 + DIRS[d]![1]);
@@ -70,20 +66,13 @@ describe('road cut legality — fan/triangle same-direction parity (validateCut)
     }
   });
 
-  it('fan-legal implies triangle-legal beside a pre-trimmed neighbour end-cap (each direction × each state)', () => {
-    // The neighbour's stored corners are canonical (that is what the manual tool / auto-trim / reconcile
-    // store); the validator must judge the shared edge from the drawn geometry, not the raw tokens.
+  it('an endpoint refuses straight cuts and wedges, including beside legacy cuts', () => {
     for (const d of ['L', 'R', 'T', 'B']) {
       for (let ns = 1; ns < CANONICAL_ROAD_STATES.length; ns++) {
         const state = makeState(12, 12);
         const road = addRoad(state, 5, 5);
         addRoad(state, 5 + DIRS[d]![0], 5 + DIRS[d]![1], [...CANONICAL_ROAD_STATES[ns]!]);
-        const legal = legalStates(state, road);
-        for (const [fan, tri] of PAIRS) {
-          if (legal.includes(fan)) {
-            expect(legal, `${d}-neighbour state ${ns}: fan ${fan} legal but triangle ${tri} refused`).toContain(tri);
-          }
-        }
+        expect(legalStates(state, road).every((n) => n === 1 || n === 2)).toBe(true);
       }
     }
   });

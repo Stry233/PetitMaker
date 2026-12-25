@@ -146,10 +146,16 @@ function validateRoadCut(roads: RoadLookup, { x, y }: MacroCoord, candidateCorne
       return false;
     }
   }
-  if (connected.size < 2) return true;
+  // Single tiles have no cut; a one-neighbour end offers only its two rounded corners.
+  // Keep the legacy shape tokens readable, but never issue them in these contexts.
+  if (isSquareCorners(candidateCorners)) return true;
+  const candidateState = matchActualRoadState(candidateCorners, detectRoadConn(roads, cand));
+  if (connected.size === 0) return false;
+  if (connected.size === 1) return candidateState === 1 || candidateState === 2;
   const opposite = (connected.has('N') && connected.has('S')) || (connected.has('W') && connected.has('E'));
   if (opposite || connected.size >= 3) return isSquareCorners(candidateCorners);
-  return candidateCorners.every((shape, i) => shape !== 'fan' || !CORNERS[i]!.sides.some((side) => connected.has(side)));
+  return candidateState !== null && candidateState >= 1 && candidateState <= 4
+    && candidateCorners.every((shape, i) => shape !== 'fan' || !CORNERS[i]!.sides.some((side) => connected.has(side)));
 }
 
 /**

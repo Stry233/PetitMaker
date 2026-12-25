@@ -43,6 +43,8 @@ describe('reconcileCuts — terrain', () => {
     setTerrain(state, 4, 5, TerrainType.Mountain, 2); // west cap
     setTerrain(state, 6, 5, TerrainType.Mountain, 2); // east cap
     setTerrain(state, 5, 4, TerrainType.Mountain, 2); // north rim
+    setTerrain(state, 4, 4, TerrainType.Mountain, 2); // rear corners needed when the south bank is peeled
+    setTerrain(state, 6, 4, TerrainType.Mountain, 2);
     setTerrain(state, 5, 6, TerrainType.Mountain, 2); // south bank (about to be peeled)
     setTerrain(state, 4, 6, TerrainType.Mountain, 1); // downstream row, kept uniform (V-WTR-03)
     setTerrain(state, 6, 6, TerrainType.Mountain, 1);

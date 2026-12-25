@@ -4,11 +4,11 @@
  * A waterfall face exists at a water cell when:
  * 1. A cardinal neighbor has lower elevation (height drop = flow direction)
  * 2. The perpendicular axis is capped by mountains on both ends
+ * 3. A fall spanning one water cell with a back wall has a same-height mountain behind each cap
  *
  * Key functions:
- * - `traceToMountain(state, x, y, elev, { dx, dy })`: walks in direction (dx,dy) through
- *   same-elevation water cells. Returns true if the first non-water cell is mountain
- *   at exactly elev. Returns false if it hits ground, map edge, or different-elevation terrain.
+ * - `hasWaterfallFrame(state, x, y, elev, flow)`: checks the perpendicular caps and
+ *   the rear corners of a one-water-cell span.
  * - `cellElevation(state, x, y)`: returns -1 for out-of-bounds, 0 for null terrain
  *   (ground), or the terrain's elevation.
  * - `detectWaterfalls(state)`: full grid scan returning WaterfallInfo[] with faces.
@@ -16,7 +16,7 @@
  */
 import { TerrainType, type GridState, type MacroCoord } from '../../model/types';
 import { getCell } from '../../model/grid-model';
-import { DIRECTIONS, NEIGHBORS4, DIR_OFFSETS, PERP_DIRS, type Direction } from '../../grid/directions';
+import { DIRECTIONS, NEIGHBORS8, DIR_OFFSETS, PERP_DIRS, type Direction } from '../../grid/directions';
 import { cellKey } from '../../grid/rect';
 import { solidTopOf, surfaceElevation } from './terrain-surface';
 
@@ -46,7 +46,8 @@ export function isWaterAtElev(state: GridState, x: number, y: number, elev: numb
   return cell.terrain.type === TerrainType.Water && surfaceElevation(cell.terrain) === elev;
 }
 
-export function traceToMountain(
+/** Follow water at the current tier to a mountain cap topping out at that tier. */
+function traceToMountain(
   state: GridState, x: number, y: number, elev: number, dir: { dx: number; dy: number },
 ): boolean {
   const { dx, dy } = dir;
@@ -65,6 +66,20 @@ export function traceToMountain(
   }
 }
 
+/** The caps and, for a one-water-cell span, the two rear corners that complete a back wall. */
+export function hasWaterfallFrame(state: GridState, x: number, y: number, elev: number, flow: Direction): boolean {
+  const sides = PERP_DIRS[flow].map((dir) => DIR_OFFSETS[dir]);
+  if (!sides.every((side) => traceToMountain(state, x, y, elev, side))) return false;
+  if (elev <= 0 || sides.some(({ dx, dy }) => isWaterAtElev(state, x + dx, y + dy, elev))) return true;
+
+  const { dx, dy } = DIR_OFFSETS[flow];
+  const backX = x - dx, backY = y - dy;
+  const mountainTop = (cx: number, cy: number) => solidTopOf(getCell(state.cells, cx, cy)?.terrain, TerrainType.Mountain);
+  // With no back wall, the single row can pour in both directions.
+  if (mountainTop(backX, backY) < elev) return true;
+  return sides.every((side) => mountainTop(backX + side.dx, backY + side.dy) === elev);
+}
+
 /** The capped waterfall faces of one water cell (empty when (x,y) isn't elevated
  *  capped water). Single-cell core of detectWaterfalls; also drives the
  *  waterfall-frame corner lock in core/trim-lock. */
@@ -76,10 +91,7 @@ export function waterfallFacesAt(state: GridState, x: number, y: number): Waterf
   for (const dir of DIRECTIONS) {
     const { dx, dy } = DIR_OFFSETS[dir];
     if (cellElevation(state, x + dx, y + dy) >= elev) continue;
-    const [perpA, perpB] = PERP_DIRS[dir];
-    const { dx: pdxA, dy: pdyA } = DIR_OFFSETS[perpA];
-    const { dx: pdxB, dy: pdyB } = DIR_OFFSETS[perpB];
-    if (traceToMountain(state, x, y, elev, { dx: pdxA, dy: pdyA }) && traceToMountain(state, x, y, elev, { dx: pdxB, dy: pdyB })) {
+    if (hasWaterfallFrame(state, x, y, elev, dir)) {
       faces.push({ x, y, flowDirection: dir });
     }
   }
@@ -94,7 +106,8 @@ export function touchesWaterfallDependency(state: GridState, x: number, y: numbe
   const isWater = (cx: number, cy: number): boolean =>
     getCell(state.cells, cx, cy)?.terrain?.type === TerrainType.Water;
   if (isWater(x, y)) return true;
-  for (const [dx, dy] of NEIGHBORS4) if (isWater(x + dx, y + dy)) return true;
+  // Rear corners touch the water diagonally.
+  for (const [dx, dy] of NEIGHBORS8) if (isWater(x + dx, y + dy)) return true;
   return false;
 }
 

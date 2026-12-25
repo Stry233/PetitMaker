@@ -11,7 +11,7 @@ describe('V-WTR-03: Waterfall Adjacent Row Uniformity', () => {
     setTerrain(state, 4, 3, TerrainType.Mountain, 2);
     setTerrain(state, 5, 3, TerrainType.Water, 2);
     setTerrain(state, 6, 3, TerrainType.Mountain, 2);
-    setTerrain(state, 5, 2, TerrainType.Mountain, 2);
+    for (const x of [4, 5, 6]) setTerrain(state, x, 2, TerrainType.Mountain, 2);
     setTerrain(state, 4, 4, TerrainType.Mountain, 1);
     setTerrain(state, 5, 4, TerrainType.Mountain, 1);
     setTerrain(state, 6, 4, TerrainType.Mountain, 1);
@@ -25,7 +25,7 @@ describe('V-WTR-03: Waterfall Adjacent Row Uniformity', () => {
     setTerrain(state, 4, 3, TerrainType.Mountain, 2);
     setTerrain(state, 5, 3, TerrainType.Water, 2);
     setTerrain(state, 6, 3, TerrainType.Mountain, 2);
-    setTerrain(state, 5, 2, TerrainType.Mountain, 2);
+    for (const x of [4, 5, 6]) setTerrain(state, x, 2, TerrainType.Mountain, 2);
     setTerrain(state, 4, 4, TerrainType.Mountain, 1);
     // (5,4) stays ground (elev 0)
     setTerrain(state, 6, 4, TerrainType.Mountain, 1);
@@ -37,7 +37,7 @@ describe('V-WTR-03: Waterfall Adjacent Row Uniformity', () => {
     setTerrain(state, 4, 3, TerrainType.Mountain, 2);
     setTerrain(state, 5, 3, TerrainType.Water, 2);
     setTerrain(state, 6, 3, TerrainType.Mountain, 2);
-    setTerrain(state, 5, 2, TerrainType.Mountain, 2);
+    for (const x of [4, 5, 6]) setTerrain(state, x, 2, TerrainType.Mountain, 2);
     // Front row: M W M all at elev 1
     setTerrain(state, 4, 4, TerrainType.Mountain, 1);
     setTerrain(state, 5, 4, TerrainType.Water, 1);
@@ -87,7 +87,7 @@ describe('V-WTR-03: Waterfall Adjacent Row Uniformity', () => {
     setTerrain(state, 4, 1, TerrainType.Mountain, 1);
     setTerrain(state, 5, 1, TerrainType.Water, 1);
     setTerrain(state, 6, 1, TerrainType.Mountain, 1);
-    setTerrain(state, 5, 2, TerrainType.Mountain, 1);
+    for (const x of [4, 5, 6]) setTerrain(state, x, 2, TerrainType.Mountain, 1);
     // North flow: front row at y=0 is all ground (elev 0) -> uniform
     expect(waterfallAdjacentUniformityRule.validate(state)).toHaveLength(0);
   });

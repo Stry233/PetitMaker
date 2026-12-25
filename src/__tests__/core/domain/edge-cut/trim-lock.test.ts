@@ -141,9 +141,8 @@ describe('computeLockedCorners — terrain', () => {
     setTerrain(state, 6, 5, TerrainType.Mountain, 2); // east rim (same level)
     setTerrain(state, 5, 4, TerrainType.Mountain, 2); // north rim (same level)
     setTerrain(state, 5, 6, TerrainType.Mountain, 1); // South bank lowered → a real drop (cascade / peeled bank)
-    // The drop makes this cell a capped waterfall face (falling water), so the whole cell locks,
-    // not only the drop side.
-    expect(computeLockedCorners(state, roadLookup(state), 5, 5, 'terrain')).toEqual([true, true, true, true]);
+    // The lower south bank locks the lip; the two corners against the back wall remain free.
+    expect(computeLockedCorners(state, roadLookup(state), 5, 5, 'terrain')).toEqual([false, false, true, true]);
   });
 
   it('keeps water around a ground islet interior: the islet cut lives on the ground cell, not the water', () => {

@@ -24,7 +24,9 @@ describe('V-WTR-02: Water Containment', () => {
     setTerrain(state, 4, 5, TerrainType.Mountain, 1);
     setTerrain(state, 5, 5, TerrainType.Water, 1);
     setTerrain(state, 6, 5, TerrainType.Mountain, 1);
+    setTerrain(state, 4, 4, TerrainType.Mountain, 1);
     setTerrain(state, 5, 4, TerrainType.Mountain, 1);
+    setTerrain(state, 6, 4, TerrainType.Mountain, 1);
     expect(waterContainmentRule.validate(state)).toHaveLength(0);
   });
 

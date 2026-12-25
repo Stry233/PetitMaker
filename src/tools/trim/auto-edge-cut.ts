@@ -22,7 +22,7 @@ import { cornerWrappedAt, highestNeighborTerrain } from '../../core/domain/edge-
 import { patchSupport } from '../../core/domain/terrain/terrain-surface';
 import { validateCut, isInnerCorner, OUTER_TRI, INNER_TRI } from '../../core/domain/edge-cut/cut-validator';
 import {
-  CANONICAL_ROAD_STATES, canonicalToActual, detectRoadConn,
+  CANONICAL_ROAD_STATES, canonicalToActual, countRoadNeighbors, detectRoadConn,
 } from '../../core/domain/edge-cut/road-cut-states';
 import type { RoadLookup } from '../../core/domain/edge-cut/road-lookup';
 import type { CommandSink } from '../../core/commands/command-sink';
@@ -272,7 +272,7 @@ function cutRoads(ctx: EdgeCutCtx, cells: MacroCoord[], round: boolean): void {
     if (seen.has(k)) continue;
     seen.add(k);
     const road = roads(x, y);
-    if (!road) continue;
+    if (!road || countRoadNeighbors(roads, road) === 0) continue; // isolated tiles cannot be trimmed
     if (!isSquareCorners(road.corners)) continue; // already trimmed
 
     const conn = detectRoadConn(roads, road);

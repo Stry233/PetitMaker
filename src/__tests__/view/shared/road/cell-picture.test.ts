@@ -117,44 +117,19 @@ function roadTile(join: Join | null): { w: SpecWorld; at: MacroCoord; press(): v
 describe('the picture of a road cell', () => {
   beforeAll(() => roadMaterialSettled());
 
-  it('[EDIT-103] fills a lone road turned to its east side with the shape it holds, not the one it held facing west', () => {
+  it('[EDIT-103] keeps a lone road whole in both views when pressed', () => {
     const { w, at, press } = roadTile(null);
     const drawn = view(w);
     press();
-    expect(shapeHeld(w, at)).toBe('BR round');
-    expect(drawn.fill(at)).toBe('BR round');
-    // Eleven more presses bring the same corner tokens back with the road turned half way round.
-    for (let k = 2; k <= 12; k++) { press(); drawn.fill(at); }
-    expect(roadLookup(w.state)(at.x, at.y)).toMatchObject({ corners: ['square', 'square', 'square', 'fan'], rotation: 180 });
-    expect(shapeHeld(w, at)).toBe('BL round');
-    expect(drawn.outline(at)).toBe('BL round');
-    expect(drawn.fill(at)).toBe('BL round');
-  });
-
-  it('[EDIT-103] draws a lone road as each of its twelve shapes in turn, in both views', () => {
-    const { w, at, press } = roadTile(null);
-    const drawn = view(w);
-    const cycle = [...WEST, ...NORTH, ...EAST, ...SOUTH, 'whole'];
-    const seen = { held: [] as string[], fill: [] as string[], outline: [] as string[], faces: [] as string[] };
-    for (let k = 0; k < cycle.length * 2; k++) {
-      press();
-      seen.held.push(shapeHeld(w, at));
-      seen.fill.push(drawn.fill(at));
-      seen.outline.push(drawn.outline(at));
-      seen.faces.push(drawn.faces(at));
-    }
-    expect(seen.held).toEqual([...cycle, ...cycle]);
-    expect(seen.fill).toEqual(seen.held);
-    expect(seen.outline).toEqual(seen.held);
-    expect(seen.faces).toEqual(seen.held);
-    expect(new Set(seen.fill).size, 'twelve shapes and the whole cell').toBe(13);
+    expect(shapeHeld(w, at)).toBe('whole');
+    expect([drawn.fill(at), drawn.outline(at), drawn.faces(at)]).toEqual(['whole', 'whole', 'whole']);
   });
 
   for (const join of ['W', 'N', 'E', 'S'] as const) {
     it(`[EDIT-103] draws a road joined on its ${join} as each shape it holds, in both views`, () => {
       const { w, at, press } = roadTile(join);
       const drawn = view(w);
-      const cycle = [...CYCLES[join], 'whole'];
+      const cycle = [...CYCLES[join].slice(0, 2), 'whole'];
       for (const shape of [...cycle, ...cycle]) {
         press();
         expect(shapeHeld(w, at)).toBe(shape);

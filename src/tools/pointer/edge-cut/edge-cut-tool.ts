@@ -1,5 +1,5 @@
 import { paintTerrainCommand, materialisePatchCommand, trimRoadCommand, trimTerrainCommand } from '../../../core/model/command-build';
-import { TerrainType, type Rotation, ROTATIONS } from '../../../core/model/types';
+import { TerrainType, type Rotation } from '../../../core/model/types';
 import { ToolType } from '../../../state/editing/vocabulary';
 import type { Corners, CornerTrim, GridState, PlacedObject } from '../../../core/model/types';
 import type { Tool, ToolHost } from '../runtime/types';
@@ -10,8 +10,8 @@ import { gammaTier, outerCutSites } from '../../../core/domain/edge-cut/cut-site
 import { patchSupport } from '../../../core/domain/terrain/terrain-surface';
 import { validateCut, isInnerCorner, OUTER_TRI, INNER_TRI } from '../../../core/domain/edge-cut/cut-validator';
 import {
-  CANONICAL_ROAD_STATES, ROTATION_TO_CONN,
-  canonicalToActual, cornersMatch, detectRoadConn, countRoadNeighbors, matchCanonicalRoadState, roadCycleStates,
+  CANONICAL_ROAD_STATES,
+  canonicalToActual, detectRoadConn, countRoadNeighbors, matchCanonicalRoadState, roadCycleStates,
 } from '../../../core/domain/edge-cut/road-cut-states';
 import type { RoadLookup } from '../../../core/domain/edge-cut/road-lookup';
 import { roadLookup } from '../../../state/objects/object-index';
@@ -59,26 +59,20 @@ interface RoadCutResult {
   rotation?: Rotation;
 }
 
-/** The shape a press moves `road` to: its next state in `roadCycleStates` order and whole again after
- *  the last, a lone road running through each side in turn as its rotation says which side that is. */
+/** The next valid connected-road shape; a tile standing alone cannot be trimmed. */
 function nextValidRoadState(state: GridState, roads: RoadLookup, road: PlacedObject): RoadCutResult | null {
   const current = matchCanonicalRoadState(road.corners) ?? 0;
 
   if (countRoadNeighbors(roads, road) === 0) {
-    // A lone road meets no road, so no seam can refuse a shape and validateCut is not consulted.
-    const slots: RoadCutResult[] = [{ corners: [...SQUARE_CORNERS], rotation: 0 }];
-    for (const rotation of ROTATIONS) {
-      for (const cut of roadCycleStates(ROTATION_TO_CONN[rotation])) {
-        slots.push({ corners: [...CANONICAL_ROAD_STATES[cut]!], rotation });
-      }
-    }
-    const at = current === 0 ? 0 : slots.findIndex((slot) => slot.rotation === road.rotation && cornersMatch(slot.corners, road.corners));
-    return slots[(at + 1) % slots.length] ?? null;
+    return null;
   }
 
   // A joined road: the next state its seams accept, whole included.
   const conn = detectRoadConn(roads, road);
-  const cycle = [...roadCycleStates(conn), 0];
+  // An end with one same-material neighbour cycles only the two rounded corners and whole.
+  const endpoint = countRoadNeighbors(roads, road) === 1;
+  const shapes = roadCycleStates(conn);
+  const cycle = [...(endpoint ? shapes.slice(0, 2) : shapes), 0];
   const from = cycle.indexOf(current);
   for (let i = 1; i < cycle.length; i++) {
     const canonical = CANONICAL_ROAD_STATES[cycle[(from + i) % cycle.length]!];

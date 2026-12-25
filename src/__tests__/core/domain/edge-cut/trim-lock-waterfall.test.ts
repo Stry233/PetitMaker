@@ -13,8 +13,8 @@ describe('waterfall-side corner locking', () => {
     setTerrain(state, 5, 5, TerrainType.Water, 1);
     setTerrain(state, 4, 5, TerrainType.Mountain, 1);
     setTerrain(state, 6, 5, TerrainType.Mountain, 1);
-    // backdrop so the water isn't floating context-wise (not required by trim-lock)
-    setTerrain(state, 5, 4, TerrainType.Mountain, 1);
+    // A back wall spans the water and both caps.
+    for (const x of [4, 5, 6]) setTerrain(state, x, 4, TerrainType.Mountain, 1);
     return state;
   }
 
@@ -35,13 +35,11 @@ describe('waterfall-side corner locking', () => {
     expect(west[3]).toBe(true);
   });
 
-  it('locks the falling water itself whole: no corner of a face cell is cuttable', () => {
-    // Every corner of a face cell resists cutting, the corners away from the flow included: the
-    // back wall and caps pin nothing (not same-type) and drop nothing, but a cut there would round
-    // the back of the fall.
+  it('keeps the waterfall lip square while allowing its back corners to be cut', () => {
+    // The back wall and caps leave the inner corners free; the south drop locks the lip.
     const state = waterfallSouth();
     const lip = computeLockedCorners(state, roadLookup(state), 5, 5, 'terrain');
-    expect(lip).toEqual([true, true, true, true]);
+    expect(lip).toEqual([false, false, true, true]);
   });
 
   it('an elevated pool with no face still rounds against its rim', () => {

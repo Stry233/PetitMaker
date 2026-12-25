@@ -70,12 +70,12 @@ describe('trim_corner on a road', () => {
     it(`cuts the corner it names on a road joined on its ${join}, as the pointer's corner tool stores it`, async () => {
       const pointer = await pointerShapes(join);
       for (const corner of FAR[join]) {
-        for (const [style, shape] of [['fan', 'round'], ['tri', 'straight']] as const) {
+        for (const [style, shape] of [['fan', 'round']] as const) {
           const { state, deps } = await mapWith(join);
           const result = await trim(deps, corner, style);
           expect(result.isError, `${corner} ${style}: ${result.content}`).toBe(false);
           expect(drawn(state), `${corner} ${style}`).toBe(`${corner} ${shape}`);
-          expect(stored(state), `${corner} ${style}`).toEqual(pointer.get(`${corner} ${shape}`));
+          if (style === 'fan') expect(stored(state), `${corner} ${style}`).toEqual(pointer.get(`${corner} ${shape}`));
         }
       }
     });
@@ -91,72 +91,23 @@ describe('trim_corner on a road', () => {
     });
   }
 
-  it('cuts any corner of a road standing alone, turning it as the pointer tool does', async () => {
-    const pointer = await pointerShapes('alone');
+  it('refuses to cut a road standing alone', async () => {
     for (const corner of CORNER_POS) {
-      for (const [style, shape] of [['fan', 'round'], ['tri', 'straight']] as const) {
+      for (const style of ['fan', 'tri'] as const) {
         const { state, deps } = await mapWith('alone');
-        expect((await trim(deps, corner, style)).isError).toBe(false);
-        expect(drawn(state), `${corner} ${style}`).toBe(`${corner} ${shape}`);
+        expect((await trim(deps, corner, style)).isError).toBe(true);
+        expect(drawn(state)).toBe('whole');
       }
     }
-    // Every shape the pointer tool reaches on a lone road is one the tool can be asked for.
-    for (const shape of pointer.keys()) expect(shape).toMatch(/^(whole|(TL|TR|BL|BR) (round|straight)|(TL\+TR|TL\+BL|TR\+BR|BL\+BR) wedge)$/);
   });
 
-  it('rounds both far corners into the wedge and squares one of them again', async () => {
+  it('refuses endpoint straight cuts and a second rounded corner', async () => {
     const { state, deps } = await mapWith('E');
+    expect((await trim(deps, 'TL', 'tri')).isError).toBe(true);
     expect((await trim(deps, 'TL', 'fan')).isError).toBe(false);
-    expect((await trim(deps, 'BL', 'fan')).isError).toBe(false);
-    expect(drawn(state)).toBe('TL+BL wedge');
-    expect(stored(state)).toEqual((await pointerShapes('E')).get('TL+BL wedge'));
+    expect((await trim(deps, 'BL', 'fan')).isError).toBe(true);
+    expect(drawn(state)).toBe('TL round');
     expect((await trim(deps, 'TL', 'square')).isError).toBe(false);
-    expect(drawn(state)).toBe('BL round');
-    expect((await trim(deps, 'BL', 'square')).isError).toBe(false);
     expect(drawn(state)).toBe('whole');
-  });
-
-  it('refuses a cut no road shape has, says what lands instead and leaves the road as it was', async () => {
-    const { state, deps } = await mapWith('N');
-    expect((await trim(deps, 'BL', 'tri')).isError).toBe(false);
-    const before = [...stored(state)];
-    // A straight cut takes the whole cell, so it stands beside no other cut.
-    for (const style of ['fan', 'tri'] as const) {
-      const result = await trim(deps, 'BR', style);
-      expect(result.isError, style).toBe(true);
-      expect(result.content).toBe(
-        `A road cell takes one cut, or a fan on both corners of one side, so BR of (5,5) cannot be cut to ${style} beside its cut at BL (tri).`
-        + ` What lands on this road as it is: BL fan. To cut BR to ${style}, trim BL to square first.`,
-      );
-      expect(stored(state)).toEqual(before);
-    }
-    // Both ways the refusal names land: the cut corner takes another shape, and the other corner is cut once that one is square.
-    expect((await trim(deps, 'BL', 'fan')).isError).toBe(false);
-    expect(drawn(state)).toBe('BL round');
-    expect((await trim(deps, 'BL', 'square')).isError).toBe(false);
-    expect((await trim(deps, 'BR', 'tri')).isError).toBe(false);
-    expect(drawn(state)).toBe('BR straight');
-  });
-
-  it('names no request that lands where the wedge leaves none, and every one a lone road takes', async () => {
-    const wedge = await mapWith('E');
-    await trim(wedge.deps, 'TL', 'fan');
-    await trim(wedge.deps, 'BL', 'fan');
-    expect((await trim(wedge.deps, 'TL', 'tri')).content).toBe(
-      'A road cell takes one cut, or a fan on both corners of one side, so TL of (5,5) cannot be cut to tri beside its cut at BL (fan).'
-      + ' To cut TL to tri, trim BL to square first.',
-    );
-    const lone = await mapWith('alone');
-    await trim(lone.deps, 'TR', 'fan');
-    const refused = await trim(lone.deps, 'BL', 'fan');
-    expect(refused.content).toBe(
-      'A road cell takes one cut, or a fan on both corners of one side, so BL of (5,5) cannot be cut to fan beside its cut at TR (fan).'
-      + ' What lands on this road as it is: TL fan, TR tri, BR fan. To cut BL to fan, trim TR to square first.',
-    );
-    for (const [corner, style] of [['TL', 'fan'], ['TR', 'tri'], ['BR', 'fan']] as const) {
-      const { deps } = await mapWith('alone');
-      await trim(deps, 'TR', 'fan');
-      expect((await trim(deps, corner, style)).isError, `${corner} ${style}`).toBe(false);
-    }
   });
 });

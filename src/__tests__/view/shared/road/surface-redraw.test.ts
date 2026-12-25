@@ -11,6 +11,7 @@ import { roadLookup } from '../../../../state/objects/object-index';
 import { buildRoadRegions, type RoadRegion } from '../../../../view/shared/road/region';
 import { RoadRegionCache, roadSurfaceTiles } from '../../../../view/shared/road/region-cache';
 import { roadBandLayout, roadMaterialSettled, type RoadMaterialPatch } from '../../../../view/shared/road/material';
+import { CANONICAL_ROAD_STATES } from '../../../../core/domain/edge-cut/road-cut-states';
 
 const BRICK = 'path-simple-brick';
 const COBBLE = 'path-cobblestone';
@@ -40,8 +41,19 @@ const signatures = (regions: readonly RoadRegion[]): string[] =>
   regions.map((r) => `${r.material}: ${r.pieces.length} pieces in ${r.cells.length} cells`).sort();
 
 describe('road surfaces after an edit', () => {
-  it('keeps the fills in the cut corners of a patch away from the edit', () => {
-    // A brick yard holding two cobble patches with bevelled corners, which the brick fills.
+  it.each([1, 2, 3, 4])('never draws a foreign road into a cut tile, state %i', (shape) => {
+    // Surround the cut tile so every side that used to feed its missing area is occupied.
+    const cut = tile(COBBLE, 5, 5, CANONICAL_ROAD_STATES[shape]);
+    const neighbours = [[4, 5], [6, 5], [5, 4], [5, 6]].map(([x, y]) => tile(BRICK, x!, y!));
+    const { state } = paved(12, 12, [cut, ...neighbours]);
+    const regions = buildRoadRegions(roadSurfaceTiles(state), roadLookup(state));
+    const brick = regions.filter((r) => r.material === BRICK);
+    expect(brick.length).toBeGreaterThan(0);
+    expect(brick.every((r) => r.cells.every((cell) => cell.x !== 5 || cell.y !== 5))).toBe(true);
+  });
+
+  it('keeps foreign materials out of cut corners before and after an edit', () => {
+    // A brick yard holding two cobble patches with bevelled corners.
     const w = world();
     const at = w.openGround(16, 8);
     const pave = (material: string, from: MacroCoord, to: MacroCoord, autoEdgeCut: 'off' | 'rect' = 'off'): void =>
@@ -55,13 +67,14 @@ describe('road surfaces after an edit', () => {
     const built = (): string[] => signatures(buildRoadRegions(roadSurfaceTiles(w.state), roadLookup(w.state)));
     const fed = (): number => buildRoadRegions(roadSurfaceTiles(w.state), roadLookup(w.state))
       .filter((r) => r.material === BRICK).reduce((n, r) => n + r.cells.length - r.members.length, 0);
-    expect(fed(), 'the brick fills the eight cut corners').toBe(8);
+    expect(fed(), 'the brick never fills the cobble cut corners').toBe(0);
     const cache = new RoadRegionCache();
     expect(regions(cache)).toEqual(built());
 
     // One brick beside the left patch changes; the right patch is eight cells away.
     pave(ASPHALT, shift(0, 3), shift(0, 3));
     expect(regions(cache)).toEqual(built());
+    expect(fed(), 'the edit does not add foreign fills').toBe(0);
   });
 });
 
