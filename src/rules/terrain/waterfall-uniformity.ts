@@ -19,7 +19,7 @@
  *   2 0 2   <- height difference -> Illegal
  */
 import { TerrainType, type GridState, type MacroCoord, type ValidationError } from '../../core/model/types';
-import { cellElevation, isWaterAtElev, traceToMountain } from '../../core/domain/terrain/waterfall-geometry';
+import { cellElevation, hasWaterfallFrame, isWaterAtElev } from '../../core/domain/terrain/waterfall-geometry';
 import { DIRECTIONS, DIR_OFFSETS, PERP_DIRS, type Direction } from '../../core/grid/directions';
 import { TERRAIN_GRID } from '../../core/game/profile';
 import { evidenceOn } from '../../core/grid/grids';
@@ -73,9 +73,9 @@ function waterLevel(state: GridState, x: number, y: number): number | null {
 function faceAt(state: GridState, x: number, y: number, elev: number, flowDir: Direction): { key: string; strip: MacroCoord[] } | null {
   const { dx, dy } = DIR_OFFSETS[flowDir];
   if (cellElevation(state, x + dx, y + dy) >= elev) return null;
-  const [perpA, perpB] = PERP_DIRS[flowDir];
-  if (!traceToMountain(state, x, y, elev, DIR_OFFSETS[perpA]) || !traceToMountain(state, x, y, elev, DIR_OFFSETS[perpB])) return null;
-  const strip = fullStrip(state, x, y, elev, perpA);
+  if (!hasWaterfallFrame(state, x, y, elev, flowDir)) return null;
+  const [perp] = PERP_DIRS[flowDir];
+  const strip = fullStrip(state, x, y, elev, perp);
   return { key: `${strip[0]!.x},${strip[0]!.y},${flowDir}`, strip };
 }
 
@@ -115,8 +115,7 @@ export const waterfallAdjacentUniformityRule = definePostRule({
     return errors;
   },
 
-  // A face reads its strip's line and the line one step along its flow, so an edit reaches, for each
-  // flow, the water in the edited cell's line across that flow and in the line one step against it.
+  // A face reads its own line, the downstream row and the rear corners one line upstream.
   follow(state, fail) {
     const { width, height } = state.template;
     // Each water cell's faces by cell and flow, in the order a whole scan meets them.
@@ -151,7 +150,7 @@ export const waterfallAdjacentUniformityRule = definePostRule({
         DIRECTIONS.forEach((flowDir, d) => {
           const { dx, dy } = DIR_OFFSETS[flowDir];
           const lines = new Set<number>();
-          for (const c of changed) for (const line of dy !== 0 ? [c.y, c.y - dy] : [c.x, c.x - dx]) lines.add(line);
+          for (const c of changed) for (const line of dy !== 0 ? [c.y, c.y - dy, c.y + dy] : [c.x, c.x - dx, c.x + dx]) lines.add(line);
           for (const line of lines) {
             if (line < 0 || line >= (dy !== 0 ? height : width)) continue;
             if (dy !== 0) for (let x = 0; x < width; x++) judge(next, x, line, d);

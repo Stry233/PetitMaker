@@ -13,8 +13,8 @@ describe('waterfall-side corner locking', () => {
     setTerrain(state, 5, 5, TerrainType.Water, 1);
     setTerrain(state, 4, 5, TerrainType.Mountain, 1);
     setTerrain(state, 6, 5, TerrainType.Mountain, 1);
-    // backdrop so the water isn't floating context-wise (not required by trim-lock)
-    setTerrain(state, 5, 4, TerrainType.Mountain, 1);
+    // A back wall spans the water and both caps.
+    for (const x of [4, 5, 6]) setTerrain(state, x, 4, TerrainType.Mountain, 1);
     return state;
   }
 
